@@ -148,7 +148,7 @@ export function SlidesTab({ event, eventId, onSearchChange, search }: CallTabPro
                                             <div className="flex items-center justify-between gap-3">
                                                 <div className="flex flex-col gap-1">
                                                     <h3 className="text-sm font-semibold">{freshComparison.label}</h3>
-                                                    <p className="text-muted-foreground text-xs">Compare with the current slide above. Both slide headings support this match.</p>
+                                                    <p className="text-muted-foreground text-xs">Matched by title to the current slide above.</p>
                                                 </div>
                                                 <Button onClick={() => setComparison(null)} size="sm" variant="ghost">
                                                     <XIcon />
