@@ -60,7 +60,9 @@ describe("public live reads and bounded detail polling", () => {
     const wire = { ...AAPL_Q4_EVENT, capture_status: "captured", event_id: EVENT_ID, has_transcript: false };
 
     function useDetail() {
-        const availability = useEventAvailability(EVENT_ID);
+        const keyStamp = useApiKeyStore(state => state.apiKeyUpdatedAt);
+
+        const availability = useEventAvailability(EVENT_ID, keyStamp);
 
         const query = useV2Event(EVENT_ID, {
             active: availability.active,
@@ -164,6 +166,72 @@ describe("public live reads and bounded detail polling", () => {
         expect(getV2Event).toHaveBeenCalledTimes(1);
 
         unmount();
+    });
+
+    it("loads a newly selected key context after expiry and bounds its new activation without passive resets", async () => {
+        const client = new QueryClient({ defaultOptions: { queries: { gcTime: Number.POSITIVE_INFINITY, retry: false } } });
+
+        function QueryWrapper({ children }: { children: React.ReactNode }) {
+            return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
+        }
+
+        vi.mocked(getV2Event).mockResolvedValue(wire);
+
+        const { rerender, result, unmount } = renderHook(useDetail, { wrapper: QueryWrapper });
+
+        await act(() => vi.advanceTimersByTimeAsync(600_001));
+
+        expect(result.current.availability.active).toBe(false);
+
+        const priorCalls = vi.mocked(getV2Event).mock.calls.length;
+
+        const priorDeadline = result.current.availability.untilMs;
+
+        await act(async () => {
+            useApiKeyStore.getState().setApiKey("second-fixture-key");
+
+            await vi.advanceTimersByTimeAsync(1);
+        });
+
+        expect(getV2Event).toHaveBeenCalledTimes(priorCalls + 1);
+
+        expect(getV2Event).toHaveBeenLastCalledWith({ data: { apiKey: "second-fixture-key", eventId: EVENT_ID, expand: ["calendar", "observations"] } });
+
+        expect(result.current.query.data?.event_id).toBe(EVENT_ID);
+
+        expect(result.current.availability.active).toBe(true);
+
+        const deadline = result.current.availability.untilMs;
+
+        expect(deadline).toBeGreaterThan(priorDeadline);
+
+        const stamp = useApiKeyStore.getState().apiKeyUpdatedAt;
+
+        await act(async () => {
+            client.setQueryData(["v2", "event", EVENT_ID, String(stamp)], { ...wire, company_name: "Passive update" });
+
+            await vi.advanceTimersByTimeAsync(1);
+        });
+
+        rerender();
+
+        act(() => window.dispatchEvent(new Event("focus")));
+
+        expect(result.current.availability.untilMs).toBe(deadline);
+
+        await act(() => vi.advanceTimersByTimeAsync(630_000));
+
+        expect(result.current.availability.active).toBe(false);
+
+        const finalCalls = vi.mocked(getV2Event).mock.calls.length;
+
+        await act(() => vi.advanceTimersByTimeAsync(60_000));
+
+        expect(getV2Event).toHaveBeenCalledTimes(finalCalls);
+
+        unmount();
+
+        client.clear();
     });
 
     it("polls every thirty seconds within a fixed ten minutes and only manual refresh restarts it", async () => {

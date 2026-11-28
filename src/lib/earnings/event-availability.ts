@@ -41,19 +41,19 @@ export function usePageVisible(): boolean {
     return React.useSyncExternalStore(subscribeVisibility, () => document.visibilityState === "visible", () => false);
 }
 
-/** One budget per explicit detail activation or manual refresh, not per row or successful poll. */
-export function useEventAvailability(eventId: string) {
+/** One budget per event and explicit key context, or manual refresh; passive data/focus never resets it. */
+export function useEventAvailability(eventId: string, keyContext = 0) {
     const visible = usePageVisible();
 
-    const [session, setSession] = React.useState(() => ({ eventId, untilMs: Date.now() + AVAILABILITY_WINDOW_MS }));
+    const [session, setSession] = React.useState(() => ({ eventId, keyContext, untilMs: Date.now() + AVAILABILITY_WINDOW_MS }));
 
     const [expired, setExpired] = React.useState(false);
 
     React.useEffect(() => {
-        setSession({ eventId, untilMs: Date.now() + AVAILABILITY_WINDOW_MS });
+        setSession({ eventId, keyContext, untilMs: Date.now() + AVAILABILITY_WINDOW_MS });
 
         setExpired(false);
-    }, [eventId]);
+    }, [eventId, keyContext]);
 
     React.useEffect(() => {
         if (!visible) return undefined;
@@ -64,12 +64,12 @@ export function useEventAvailability(eventId: string) {
     }, [session.untilMs, visible]);
 
     const restart = React.useCallback(() => {
-        setSession({ eventId, untilMs: Date.now() + AVAILABILITY_WINDOW_MS });
+        setSession({ eventId, keyContext, untilMs: Date.now() + AVAILABILITY_WINDOW_MS });
 
         setExpired(false);
-    }, [eventId]);
+    }, [eventId, keyContext]);
 
-    return { active: !expired && session.eventId === eventId, restart, untilMs: session.untilMs, visible };
+    return { active: !expired && session.eventId === eventId && session.keyContext === keyContext, restart, untilMs: session.untilMs, visible };
 }
 
 /** Preserve one real completion refresh while hidden without extending the availability budget. */

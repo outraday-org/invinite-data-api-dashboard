@@ -94,6 +94,30 @@ describe("bounded event availability", () => {
 
         expect(vi.getTimerCount()).toBe(0);
     });
+
+    it("starts a new bounded activation for an explicit key context and preserves the actual event identity", () => {
+        const { rerender, result } = renderHook(({ context }) => useEventAvailability("event", context), { initialProps: { context: 1 } });
+
+        const firstDeadline = result.current.untilMs;
+
+        act(() => vi.advanceTimersByTime(AVAILABILITY_WINDOW_MS + 1));
+
+        expect(result.current.active).toBe(false);
+
+        rerender({ context: 2 });
+
+        expect(result.current.active).toBe(true);
+
+        expect(result.current.untilMs).toBeGreaterThan(firstDeadline);
+
+        const secondDeadline = result.current.untilMs;
+
+        act(() => vi.advanceTimersByTime(30_000));
+
+        rerender({ context: 2 });
+
+        expect(result.current.untilMs).toBe(secondDeadline);
+    });
 });
 
 describe("authoritative membership", () => {

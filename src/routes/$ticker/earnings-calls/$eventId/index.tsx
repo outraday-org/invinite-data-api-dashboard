@@ -86,7 +86,9 @@ function CallPage({ eventId, ticker }: { eventId: string; ticker: string }) {
 
     const validId = eventIdSchema.safeParse(eventId).success;
 
-    const availability = useEventAvailability(validId ? eventId : "");
+    const keyStamp = useApiKeyStore(state => state.apiKeyUpdatedAt);
+
+    const availability = useEventAvailability(validId ? eventId : "", keyStamp);
 
     const { data: event, error, isFetching, isLoading, refetch } = useV2Event(validId ? eventId : "", {
         active: availability.active,
@@ -99,8 +101,6 @@ function CallPage({ eventId, ticker }: { eventId: string; ticker: string }) {
         }),
         visible: availability.visible,
     });
-
-    const keyStamp = useApiKeyStore(state => state.apiKeyUpdatedAt);
 
     const refreshAfterCompletion = useCompletionRefresh(`${eventId}:${keyStamp}`, {
         error,
