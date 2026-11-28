@@ -4844,7 +4844,7 @@ export const ALERT_TYPE_FIELDS = {
         },
         requestSchema: {
             additionalProperties: false,
-            description: "holder_change: see HolderChangeAlertConditionInput for the condition and cross-field rules. US ETF subjects are refused; use a company subject.",
+            description: "holder_change: see HolderChangeAlertConditionInput for the condition and cross-field rules. US ETF tickers are accepted, including trust series; series alerts match only their own events.",
             properties: {
                 client_reference_id: {
                     description: "Your id; a second create with it returns the live alert",
