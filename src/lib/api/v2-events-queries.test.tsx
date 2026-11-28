@@ -193,6 +193,8 @@ describe("public live reads and bounded detail polling", () => {
             await vi.advanceTimersByTimeAsync(1);
         });
 
+        await act(() => vi.advanceTimersByTimeAsync(1));
+
         expect(getV2Event).toHaveBeenCalledTimes(priorCalls + 1);
 
         expect(getV2Event).toHaveBeenLastCalledWith({ data: { apiKey: "second-fixture-key", eventId: EVENT_ID, expand: ["calendar", "observations"] } });
