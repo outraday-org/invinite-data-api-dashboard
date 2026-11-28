@@ -133,4 +133,12 @@ describe("public calendar and transcript availability", () => {
         expect(callBadgeStatus({ ...CALENDAR_EVENT, calendar: null, has_transcript: false })).toBe(CALENDAR_EVENT.date_status);
         expect(callBadgeStatus({ ...CALENDAR_EVENT, has_transcript: false, calendar: REPORT_ONLY_CALENDAR })).toBe("no_call");
     });
+
+    it("keeps the public expired-calendar outcome without reading private capture metadata", () => {
+        const expired: V2Event = { ...CALENDAR_EVENT, date_status: "estimated", has_transcript: false, calendar: { ...REPORT_ONLY_CALENDAR, call: { ...REPORT_ONLY_CALENDAR.call, status: "expired" } } };
+        render(<CalendarRowStatus event={expired} />);
+        expect(screen.getByText("Expired estimate")).toBeInTheDocument();
+        expect(callBadgeStatus(expired)).toBe("expired");
+        expect(hasNoCall(expired.calendar)).toBe(false);
+    });
 });

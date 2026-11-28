@@ -150,12 +150,13 @@ function setTranscript(
     };
 }
 
-function Page({ hasAudio = false, hasTranscript = false, historicalTicker }: { hasAudio?: boolean; hasTranscript?: boolean; historicalTicker?: string }) {
+function Page({ hasAudio = false, hasTranscript = false, historicalTicker, verifiedLive = true }: { hasAudio?: boolean; hasTranscript?: boolean; historicalTicker?: string; verifiedLive?: boolean }) {
     const event = eventOf({ hasAudio, hasTranscript });
+    const session = { ...SESSION, isLive: verifiedLive };
 
     return (
-        <CallAudioProvider eventId="evt" hasAudio={hasAudio} live={SESSION}>
-            <LivePlayerSlot event={event} historicalTicker={historicalTicker} session={SESSION} />
+        <CallAudioProvider eventId="evt" hasAudio={hasAudio} live={session}>
+            <LivePlayerSlot event={event} historicalTicker={historicalTicker} session={session} />
             <CallPlayerBar event={event} />
             <LiveTranscript eventId="evt" />
         </CallAudioProvider>
@@ -715,6 +716,29 @@ describe("live → recording without a reload", () => {
 });
 
 describe("quality pass", () => {
+    it.each(["retrying", "error", "ended"])("retains cached highlights in a %s session without an unverified live indicator", (mode) => {
+        setTranscript([], [], mode, {
+            error: mode === "error" ? "The connection was lost" : null,
+            highlights: {
+                ...INITIAL_LIVE_HIGHLIGHTS,
+                keywords: [{ key: "cached", keyword: "outlook", layer: "live", speakerName: "Jane", startMs: null, text: "Cached outlook." }],
+            },
+        });
+        render(<Page verifiedLive={false} />);
+        const card = screen.getByText(mode === "ended" ? "Call ended" : "Call session").closest("[data-slot=card]");
+        expect(card).toBeInTheDocument();
+        expect(card?.querySelector(".animate-pulse")).toBeNull();
+        expect(within(card as HTMLElement).getByText("Cached outlook.")).toBeInTheDocument();
+        if (mode !== "ended") expect(screen.queryByText("Call ended")).toBeNull();
+    });
+
+    it("retains the live indicator for a currently verified active session", () => {
+        setTranscript([]);
+        render(<Page />);
+        const card = screen.getByText("Live call").closest("[data-slot=card]");
+        expect(card?.querySelector(".animate-pulse")).not.toBeNull();
+    });
+
     it("a stream not started yet is never polled: Check again asks once more on a click", () => {
         mocks.stream = { call_t0: T0, expires_at: null, status: "not_started", url: null };
 

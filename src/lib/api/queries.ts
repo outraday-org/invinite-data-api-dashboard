@@ -8,6 +8,7 @@ import type { AssetGroupCategory } from "@/lib/earnings/documents";
 import type { ValueLookup } from "@/lib/financials/value-ref";
 
 import { deniedAvailability } from "@/lib/earnings/event-availability";
+import { LIVE_MEMBERSHIP_MAX_AGE_MS } from "@/lib/earnings/live-membership";
 import { isSymbolParam } from "@/lib/instruments";
 import { marketWindowAnchor, marketWindowBounds, marketWindowProblem, newsSearchWindowProblem } from "@/lib/news/market-window";
 import { isOpenExport } from "@/lib/sec/bulk";
@@ -853,7 +854,7 @@ export function useV2LiveEvents(enabled = true, company?: string) {
         load: apiKey => getV2Events({ data: { apiKey, company, limit: 200, status: ["live"], type: "all" } }),
         queryKey: ["v2", "events", "live", company ?? ""],
         refetchInterval: query => deniedAvailability(query.state.error) ? false : 15 * 1000,
-        staleTime: EARNINGS_LIST_STALE_MS,
+        staleTime: LIVE_MEMBERSHIP_MAX_AGE_MS,
     });
 }
 

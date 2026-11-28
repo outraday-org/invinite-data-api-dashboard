@@ -5,7 +5,7 @@ import type { V2Event } from "@/lib/api/types";
 export const AVAILABILITY_POLL_MS = 30_000;
 export const AVAILABILITY_WINDOW_MS = 10 * 60_000;
 
-const TERMINAL_CALLS = new Set(["cancelled", "no_call", "not_covered", "not_expected", "postponed"]);
+const TERMINAL_CALLS = new Set(["cancelled", "expired", "no_call", "not_covered", "not_expected", "postponed"]);
 
 export function terminalCall(event: Pick<V2Event, "calendar" | "date_status">): boolean {
     return TERMINAL_CALLS.has(event.date_status) || TERMINAL_CALLS.has(event.calendar?.call?.status ?? "")

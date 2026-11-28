@@ -13,6 +13,7 @@ import { availabilityInterval, useEventAvailability } from "@/lib/earnings/event
 import { AAPL_Q4_EVENT } from "@/lib/earnings/o7-earnings-fixtures";
 import { useApiKeyStore } from "@/lib/stores/api-key-store";
 import { HistorySlides, VerifiedHistoricalSlides } from "@/routes/$ticker/earnings-calls/-components/slide-history";
+import { useCallLiveSession } from "@/routes/$ticker/earnings-calls/-components/live/use-call-live-session";
 
 import type { ApiRequestError } from "./errors";
 
@@ -73,6 +74,34 @@ describe("public live reads and bounded detail polling", () => {
         expect(result.current.data).toEqual(page);
         expect(getV2Events).toHaveBeenLastCalledWith({ data: { apiKey: "test-key", company: "0000320193", limit: 200, status: ["live"], type: "all" } });
         unmount();
+    });
+
+    it("never latches a cached stale event after a warm event or key switch, while accepting a fresh partial positive", () => {
+        const client = new QueryClient({ defaultOptions: { queries: { gcTime: Number.POSITIVE_INFINITY, retry: false } } });
+        const scopedWrapper = ({ children }: { children: React.ReactNode }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>;
+        const stamp = useApiKeyStore.getState().apiKeyUpdatedAt;
+        const second = { ...wire, cik: "0000000010", event_id: "second-event" };
+        const page = (row: typeof wire) => ({ data: [row], has_more: false, meta: {}, next_cursor: null });
+        const keyFor = (cik: string, keyStamp: number) => ["v2", "events", "live", cik, String(keyStamp)];
+        client.setQueryData(keyFor(wire.cik, stamp), page(wire), { updatedAt: Date.now() });
+        client.setQueryData(keyFor(second.cik, stamp), page(second), { updatedAt: Date.now() - 60_000 });
+        vi.mocked(getV2Events).mockImplementation(() => new Promise<Awaited<ReturnType<typeof getV2Events>>>(() => undefined));
+        const { rerender, result, unmount } = renderHook(({ current }) => useCallLiveSession(current), { initialProps: { current: wire }, wrapper: scopedWrapper });
+        expect(result.current.sawLive).toBe(true);
+        rerender({ current: second });
+        expect(result.current.sawLive).toBe(false);
+        expect(result.current.isLive).toBe(false);
+        act(() => client.setQueryData(keyFor(second.cik, stamp), { ...page(second), has_more: true, next_cursor: "more" }, { updatedAt: Date.now() }));
+        expect(result.current.sawLive).toBe(true);
+        expect(result.current.isLive).toBe(true);
+        client.setQueryData(keyFor(second.cik, stamp + 1), page(second), { updatedAt: Date.now() - 60_000 });
+        act(() => useApiKeyStore.setState({ apiKeyUpdatedAt: stamp + 1 }));
+        expect(result.current.sawLive).toBe(false);
+        expect(result.current.isLive).toBe(false);
+        expect(result.current.ended).toBe(false);
+        unmount();
+        client.clear();
+        useApiKeyStore.setState({ apiKeyUpdatedAt: stamp });
     });
 
     it("ordinary cached/member reads create no row polling even when the old response says captured", async () => {

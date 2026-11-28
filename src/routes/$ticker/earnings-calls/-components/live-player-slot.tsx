@@ -176,6 +176,7 @@ function Diagnostics({ live, priceRows }: { live: LiveCall; priceRows: number })
 /** The live call's extras above the tabs; the audio controls are the player's, the transcript the Transcript tab's. */
 function LiveCallCard({ event, historicalTicker, live }: { event: V2Event; historicalTicker?: string; live: LiveCall }) {
     const { audio, callEnded, callT0, transcript } = live;
+    const sessionTitle = live.isLive ? "Live call" : "Call session";
 
     // The price line's backlog: the live minute rows (a 404 = none yet). Settled rows of the post-call run use another
     // reference, so only live rows seed the line.
@@ -193,8 +194,8 @@ function LiveCallCard({ event, historicalTicker, live }: { event: V2Event; histo
         <Card size="sm">
             <CardHeader>
                 <div className="flex flex-wrap items-center gap-2">
-                    <LiveDot />
-                    <CardTitle className="text-sm">{callEnded ? "Live call (ended)" : "Live call"}</CardTitle>
+                    {live.isLive && !callEnded && <LiveDot />}
+                    <CardTitle className="text-sm">{callEnded ? "Call ended" : sessionTitle}</CardTitle>
                 </div>
             </CardHeader>
             <CardContent className="flex flex-col gap-4">

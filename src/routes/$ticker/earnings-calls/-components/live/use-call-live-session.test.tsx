@@ -16,6 +16,7 @@ const mocks = vi.hoisted(() => ({
         fetchStatus: "idle",
         isPlaceholderData: false,
         isSuccess: true,
+        isStale: false,
     },
 }));
 
@@ -28,7 +29,7 @@ beforeEach(() => {
     vi.setSystemTime(1_000_000);
     mocks.result = {
         data: { data: [], has_more: false, next_cursor: null }, dataUpdatedAt: Date.now(), error: null,
-        fetchStatus: "idle", isPlaceholderData: false, isSuccess: true,
+        fetchStatus: "idle", isPlaceholderData: false, isStale: false, isSuccess: true,
     };
     useApiKeyStore.setState({ apiKey: "key", apiKeyUpdatedAt: 1, hasHydrated: true });
 });
@@ -73,6 +74,7 @@ describe("public call live session", () => {
         expect(result.current.ended).toBe(false);
         act(() => vi.advanceTimersByTime(31_000));
         mocks.result.error = null;
+        mocks.result.isStale = true;
         rerender();
         expect(result.current.ended).toBe(false);
         expect(result.current.isLive).toBe(false);
@@ -80,6 +82,7 @@ describe("public call live session", () => {
         rerender();
         expect(result.current.ended).toBe(false);
         mocks.result.dataUpdatedAt = Date.now();
+        mocks.result.isStale = false;
         rerender();
         expect(result.current.ended).toBe(true);
     });

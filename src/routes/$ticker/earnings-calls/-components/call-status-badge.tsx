@@ -13,10 +13,11 @@ export const DATE_STATUS_LABELS: Record<V2DateStatus, string> = {
     unconfirmed: "Unconfirmed",
 };
 
-export type CallBadgeStatus = "held" | "live" | "no_call" | "not_covered" | "published" | V2DateStatus;
+export type CallBadgeStatus = "expired" | "held" | "live" | "no_call" | "not_covered" | "published" | V2DateStatus;
 
 const LABELS: Record<CallBadgeStatus, string> = {
     ...DATE_STATUS_LABELS,
+    expired: "Expired estimate",
     held: "Held",
     live: "Live",
     no_call: "No call",
@@ -26,6 +27,7 @@ const LABELS: Record<CallBadgeStatus, string> = {
 
 const TONES: Partial<Record<CallBadgeStatus, string>> = {
     cancelled: "bg-muted text-muted-foreground line-through",
+    expired: "bg-muted text-muted-foreground",
     confirmed: "bg-sky-500/15 text-sky-700 dark:text-sky-300",
     estimated: "bg-amber-500/15 text-amber-800 dark:text-amber-300",
     live: "bg-red-500/15 text-red-700 dark:text-red-300",
@@ -46,7 +48,7 @@ export function callBadgeStatus(event: StatusEvent, live = false): CallBadgeStat
 
     if (status === "no_call" || status === "not_expected") return "no_call";
 
-    if (status === "not_covered" || status === "held") return status;
+    if (status === "expired" || status === "not_covered" || status === "held") return status;
 
     if (status === "cancelled" || status === "postponed") return status;
 

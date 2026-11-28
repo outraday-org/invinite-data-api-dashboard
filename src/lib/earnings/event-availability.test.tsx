@@ -30,7 +30,7 @@ describe("bounded event availability", () => {
         for (const status of [401, 403, 404]) expect(availabilityInterval(event, { ...options, error: { status } })).toBe(false);
     });
 
-    it.each(["cancelled", "postponed", "no_call", "not_expected", "not_covered"])("does not poll terminal %s call outcomes", status => {
+    it.each(["cancelled", "expired", "postponed", "no_call", "not_expected", "not_covered"] as const)("does not poll terminal %s call outcomes", status => {
         const calendar = { ...event.calendar!, call: { ...event.calendar!.call, status } };
         expect(availabilityInterval({ ...event, calendar }, options)).toBe(false);
     });

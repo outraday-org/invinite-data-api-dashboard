@@ -4,7 +4,7 @@ import type { V2Event } from "@/lib/api/types";
 
 import { useV2LiveEvents } from "@/lib/api/queries";
 import { terminalCall } from "@/lib/earnings/event-availability";
-import { liveMembership, LIVE_MEMBERSHIP_MAX_AGE_MS } from "@/lib/earnings/live-membership";
+import { liveMembership } from "@/lib/earnings/live-membership";
 import { useApiKeyStore } from "@/lib/stores/api-key-store";
 
 export type RecordingWait = "gave-up" | "waiting" | null;
@@ -29,8 +29,7 @@ export function useCallLiveSession(event: null | V2Event, options: {
     visible?: boolean;
 } = {}): CallLiveSession {
     const auth = useApiKeyStore(state => state.apiKeyUpdatedAt);
-    const identity = `${event?.event_id ?? ""}:${auth}`;
-    const [fresh, setFresh] = React.useState(false);
+    const identity = `${event?.event_id ?? ""}:${event?.cik ?? ""}:${auth}`;
     const [memory, setMemory] = React.useState(() => emptySession(identity));
     const current = memory.identity === identity ? memory : emptySession(identity);
     const observe = event !== null && options.visible !== false && !terminalCall(event)
@@ -41,23 +40,12 @@ export function useCallLiveSession(event: null | V2Event, options: {
         setMemory(previous => previous.identity === identity ? previous : emptySession(identity));
     }, [identity]);
 
-    React.useEffect(() => {
-        const remaining = live.dataUpdatedAt + LIVE_MEMBERSHIP_MAX_AGE_MS - Date.now();
-
-        setFresh(remaining > 0 && observe);
-
-        if (remaining <= 0 || !observe) return undefined;
-
-        const timer = setTimeout(() => setFresh(false), remaining);
-
-        return () => clearTimeout(timer);
-    }, [live.dataUpdatedAt, observe]);
-
+    // React Query derives staleness from this exact scope/key/timestamp, including the first cached render.
     const membership = liveMembership(event?.event_id ?? "", {
         data: live.data,
         error: live.error,
         fetching: live.fetchStatus === "fetching",
-        fresh: fresh && observe,
+        fresh: observe && live.dataUpdatedAt > 0 && live.isStale === false,
         success: live.isSuccess && !live.isPlaceholderData,
     });
 
