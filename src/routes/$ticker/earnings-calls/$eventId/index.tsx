@@ -10,9 +10,10 @@ import { NotFound } from "@/components/ui/not-found";
 import { Skeleton } from "@/components/ui/skeleton";
 import { isNotFound } from "@/lib/api/errors";
 import { useInstrument, useV2Event } from "@/lib/api/queries";
-import { availabilityInterval, deniedAvailability, useEventAvailability } from "@/lib/earnings/event-availability";
+import { availabilityInterval, deniedAvailability, useCompletionRefresh, useEventAvailability } from "@/lib/earnings/event-availability";
 import { historicalPageTicker, servedDatasets } from "@/lib/instruments";
 import { tickerHead } from "@/lib/layout";
+import { useApiKeyStore } from "@/lib/stores/api-key-store";
 import { IN_PLACE } from "@/lib/url-state";
 
 import type { JumpToTranscript } from "../-components/ask-this-call";
@@ -99,9 +100,12 @@ function CallPage({ eventId, ticker }: { eventId: string; ticker: string }) {
         visible: availability.visible,
     });
 
-    const refreshAfterCompletion = React.useCallback(() => {
-        if (availability.visible && !deniedAvailability(error)) void refetch();
-    }, [availability.visible, error, refetch]);
+    const keyStamp = useApiKeyStore(state => state.apiKeyUpdatedAt);
+    const refreshAfterCompletion = useCompletionRefresh(`${eventId}:${keyStamp}`, {
+        error,
+        refresh: refetch,
+        visible: availability.visible,
+    });
 
     const liveSession = useCallLiveSession(event, {
         availabilityActive: availability.active,

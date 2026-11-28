@@ -67,3 +67,53 @@ export function useEventAvailability(eventId: string) {
 
     return { active: !expired && session.eventId === eventId, restart, untilMs: session.untilMs, visible };
 }
+
+/** Preserve one real completion refresh while hidden without extending the availability budget. */
+export function useCompletionRefresh(identity: string, { error, refresh, visible }: {
+    error: unknown;
+    refresh: () => unknown;
+    visible: boolean;
+}) {
+    const pending = React.useRef<string | null>(null);
+    const mounted = React.useRef(false);
+    const currentIdentity = React.useRef(identity);
+
+    React.useEffect(() => {
+        mounted.current = true;
+        currentIdentity.current = identity;
+
+        return () => {
+            mounted.current = false;
+            pending.current = null;
+        };
+    }, [identity]);
+
+    React.useEffect(() => {
+        if (deniedAvailability(error)) {
+            pending.current = null;
+            return;
+        }
+
+        if (!visible || document.visibilityState !== "visible" || pending.current !== identity) return;
+
+        pending.current = null;
+        void refresh();
+    }, [error, identity, refresh, visible]);
+
+    return React.useCallback(() => {
+        if (!mounted.current || currentIdentity.current !== identity) return;
+
+        if (deniedAvailability(error)) {
+            pending.current = null;
+            return;
+        }
+
+        if (document.visibilityState !== "visible") {
+            pending.current = identity;
+            return;
+        }
+
+        pending.current = null;
+        void refresh();
+    }, [error, identity, refresh]);
+}

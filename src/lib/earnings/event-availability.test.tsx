@@ -3,7 +3,7 @@ import { act, cleanup, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { CALENDAR_EVENT } from "./calendar-fixtures";
-import { availabilityInterval, AVAILABILITY_WINDOW_MS, useEventAvailability } from "./event-availability";
+import { availabilityInterval, AVAILABILITY_WINDOW_MS, useCompletionRefresh, useEventAvailability } from "./event-availability";
 import { liveMembership } from "./live-membership";
 
 const event = { ...CALENDAR_EVENT, has_transcript: false };
@@ -76,5 +76,70 @@ describe("authoritative membership", () => {
         for (const override of [{ fresh: false }, { error: new Error("offline") }, { success: false }]) {
             expect(liveMembership("absent", { ...observation, ...override }).complete).toBe(false);
         }
+    });
+});
+
+describe("deferred authoritative completion", () => {
+    const visibility = (value: "hidden" | "visible") => {
+        Object.defineProperty(document, "visibilityState", { configurable: true, value });
+        document.dispatchEvent(new Event("visibilitychange"));
+    };
+
+    it("queues one refresh while hidden and flushes once visible without restarting an expired budget", () => {
+        const refresh = vi.fn();
+        const { result } = renderHook(() => {
+            const availability = useEventAvailability("event");
+            const notify = useCompletionRefresh("event:key", { error: null, refresh, visible: availability.visible });
+            return { availability, notify };
+        });
+        const deadline = result.current.availability.untilMs;
+        act(() => visibility("hidden"));
+        act(() => { result.current.notify(); result.current.notify(); });
+        expect(refresh).not.toHaveBeenCalled();
+        act(() => vi.advanceTimersByTime(AVAILABILITY_WINDOW_MS + 1));
+        act(() => visibility("visible"));
+        act(() => vi.advanceTimersByTime(0));
+        expect(refresh).toHaveBeenCalledTimes(1);
+        expect(result.current.availability.untilMs).toBe(deadline);
+        expect(result.current.availability.active).toBe(false);
+        act(() => visibility("visible"));
+        expect(refresh).toHaveBeenCalledTimes(1);
+    });
+
+    it("drops queued and late callbacks across key/event changes and unmount", () => {
+        const refresh = vi.fn();
+        act(() => visibility("hidden"));
+        const { rerender, result, unmount } = renderHook(({ identity }) => useCompletionRefresh(identity, { error: null, refresh, visible: document.visibilityState === "visible" }), { initialProps: { identity: "event:key1" } });
+        const oldNotify = result.current;
+        act(() => result.current());
+        rerender({ identity: "event:key2" });
+        act(() => oldNotify());
+        act(() => visibility("visible"));
+        rerender({ identity: "event:key2" });
+        expect(refresh).not.toHaveBeenCalled();
+        act(() => visibility("hidden"));
+        rerender({ identity: "event:key2" });
+        act(() => result.current());
+        rerender({ identity: "another-event:key2" });
+        act(() => visibility("visible"));
+        rerender({ identity: "another-event:key2" });
+        expect(refresh).not.toHaveBeenCalled();
+        const lastNotify = result.current;
+        unmount();
+        act(() => lastNotify());
+        expect(refresh).not.toHaveBeenCalled();
+    });
+
+    it("does not flush denied availability requests", () => {
+        const refresh = vi.fn();
+        act(() => visibility("hidden"));
+        const initial: { error: unknown; visible: boolean } = { error: null, visible: false };
+        const { rerender, result } = renderHook(props => useCompletionRefresh("event:key", { ...props, refresh }), { initialProps: initial });
+        act(() => result.current());
+        act(() => visibility("visible"));
+        rerender({ error: { status: 403 }, visible: true });
+        expect(refresh).not.toHaveBeenCalled();
+        rerender({ error: null, visible: true });
+        expect(refresh).not.toHaveBeenCalled();
     });
 });

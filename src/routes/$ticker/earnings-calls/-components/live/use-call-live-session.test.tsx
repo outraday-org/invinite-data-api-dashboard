@@ -58,6 +58,27 @@ describe("public call live session", () => {
         expect(useV2LiveEvents).toHaveBeenLastCalledWith(false, event.cik);
     });
 
+    it("continues fresh HTTP live membership without a socket, but never polls forever from sticky history alone", () => {
+        mocks.result.data.data = [{ event_id: event.event_id }];
+        const { rerender, result } = renderHook(({ active }) => useCallLiveSession(event, { availabilityActive: active }), { initialProps: { active: true } });
+        rerender({ active: false });
+        expect(useV2LiveEvents).toHaveBeenLastCalledWith(true, event.cik);
+        expect(result.current.isLive).toBe(true);
+        mocks.result.error = new Error("offline");
+        mocks.result.isStale = true;
+        rerender({ active: false });
+        expect(useV2LiveEvents).toHaveBeenLastCalledWith(false, event.cik);
+        expect(result.current.sawLive).toBe(true);
+        expect(result.current.ended).toBe(false);
+        expect(result.current.isLive).toBe(false);
+        act(() => result.current.reportActive?.(true));
+        expect(useV2LiveEvents).toHaveBeenLastCalledWith(true, event.cik);
+        expect(result.current.isLive).toBe(true);
+        act(() => result.current.reportActive?.(false));
+        expect(useV2LiveEvents).toHaveBeenLastCalledWith(false, event.cik);
+        expect(result.current.ended).toBe(false);
+    });
+
     it("admits positive partial membership but does not end on a truncated, failed, stale or cached negative page", () => {
         mocks.result.data = { data: [{ event_id: event.event_id }], has_more: true, next_cursor: "more" };
         const { rerender, result } = renderHook(() => useCallLiveSession(event));

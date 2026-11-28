@@ -76,7 +76,7 @@ describe("public live reads and bounded detail polling", () => {
         unmount();
     });
 
-    it("never latches a cached stale event after a warm event or key switch, while accepting a fresh partial positive", () => {
+    it("never latches a cached stale event after a warm event or key switch, while accepting a fresh partial positive", async () => {
         const client = new QueryClient({ defaultOptions: { queries: { gcTime: Number.POSITIVE_INFINITY, retry: false } } });
         const scopedWrapper = ({ children }: { children: React.ReactNode }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>;
         const stamp = useApiKeyStore.getState().apiKeyUpdatedAt;
@@ -91,7 +91,10 @@ describe("public live reads and bounded detail polling", () => {
         rerender({ current: second });
         expect(result.current.sawLive).toBe(false);
         expect(result.current.isLive).toBe(false);
-        act(() => client.setQueryData(keyFor(second.cik, stamp), { ...page(second), has_more: true, next_cursor: "more" }, { updatedAt: Date.now() }));
+        await act(async () => {
+            client.setQueryData(keyFor(second.cik, stamp), { ...page(second), has_more: true, next_cursor: "more" }, { updatedAt: Date.now() });
+            await vi.advanceTimersByTimeAsync(1);
+        });
         expect(result.current.sawLive).toBe(true);
         expect(result.current.isLive).toBe(true);
         client.setQueryData(keyFor(second.cik, stamp + 1), page(second), { updatedAt: Date.now() - 60_000 });

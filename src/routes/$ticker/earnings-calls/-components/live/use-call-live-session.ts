@@ -18,9 +18,9 @@ export type CallLiveSession = {
     reportEnded?: () => void;
 };
 
-type Session = { ended: boolean; identity: string; lastPositiveAt: number; sawLive: boolean; transportActive: boolean };
+type Session = { ended: boolean; httpVerified: boolean; identity: string; lastPositiveAt: number; sawLive: boolean; transportActive: boolean };
 
-const emptySession = (identity: string): Session => ({ ended: false, identity, lastPositiveAt: 0, sawLive: false, transportActive: false });
+const emptySession = (identity: string): Session => ({ ended: false, httpVerified: false, identity, lastPositiveAt: 0, sawLive: false, transportActive: false });
 
 /** An observed session survives failed/partial refreshes; only complete fresh absence or media completion ends it. */
 export function useCallLiveSession(event: null | V2Event, options: {
@@ -33,7 +33,7 @@ export function useCallLiveSession(event: null | V2Event, options: {
     const [memory, setMemory] = React.useState(() => emptySession(identity));
     const current = memory.identity === identity ? memory : emptySession(identity);
     const observe = event !== null && options.visible !== false && !terminalCall(event)
-        && (options.availabilityActive !== false || (current.sawLive && !current.ended));
+        && (options.availabilityActive !== false || (!current.ended && (current.httpVerified || current.transportActive)));
     const live = useV2LiveEvents(observe, event?.cik);
 
     React.useEffect(() => {
@@ -50,21 +50,24 @@ export function useCallLiveSession(event: null | V2Event, options: {
     });
 
     React.useEffect(() => {
-        if (!membership.verified) return;
-
         setMemory(previous => {
             const session = previous.identity === identity ? previous : emptySession(identity);
 
-            if (membership.present) {
-                if (session.sawLive && !session.ended && session.lastPositiveAt === live.dataUpdatedAt) return session;
+            // This flag keeps an observer alive; it never qualifies membership or authorizes playback.
+            const next = session.httpVerified === membership.present ? session : { ...session, httpVerified: membership.present };
 
-                return { ...session, ended: false, lastPositiveAt: live.dataUpdatedAt, sawLive: true };
+            if (!membership.verified) return next;
+
+            if (membership.present) {
+                if (session.sawLive && !session.ended && session.lastPositiveAt === live.dataUpdatedAt) return next;
+
+                return { ...next, ended: false, lastPositiveAt: live.dataUpdatedAt, sawLive: true };
             }
 
             if (membership.complete && session.sawLive && live.dataUpdatedAt > session.lastPositiveAt && !session.ended)
-                return { ...session, ended: true, transportActive: false };
+                return { ...next, ended: true, httpVerified: false, transportActive: false };
 
-            return session;
+            return next;
         });
     }, [identity, live.dataUpdatedAt, membership.complete, membership.present, membership.verified]);
 
@@ -79,7 +82,7 @@ export function useCallLiveSession(event: null | V2Event, options: {
     React.useEffect(() => { onAvailabilityChange.current = options.onAvailabilityChange; }, [options.onAvailabilityChange]);
     const reportEnded = React.useCallback(() => {
         setMemory(previous => previous.identity === identity && !previous.ended
-            ? { ...previous, ended: true, transportActive: false }
+            ? { ...previous, ended: true, httpVerified: false, transportActive: false }
             : previous);
         onAvailabilityChange.current?.();
     }, [identity]);
