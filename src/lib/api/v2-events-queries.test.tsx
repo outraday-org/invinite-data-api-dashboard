@@ -56,6 +56,7 @@ describe("public live reads and bounded detail polling", () => {
         const availability = useEventAvailability(EVENT_ID);
         const query = useV2Event(EVENT_ID, {
             active: availability.active,
+            canAutoRefresh: () => document.visibilityState === "visible" && Date.now() < availability.untilMs,
             refetchInterval: (event, error) => availabilityInterval(event, {
                 error, nowMs: Date.now(), untilMs: availability.untilMs, visible: availability.visible,
             }),
@@ -85,12 +86,16 @@ describe("public live reads and bounded detail polling", () => {
     });
 
     it("polls every thirty seconds within a fixed ten minutes and only manual refresh restarts it", async () => {
-        vi.mocked(getV2Event).mockResolvedValue(wire);
+        const times: number[] = [];
+        vi.mocked(getV2Event).mockImplementation(async () => {
+            times.push(Date.now());
+            return wire;
+        });
         const { result, unmount } = renderHook(useDetail, { wrapper: stableWrapper() });
         await act(() => vi.advanceTimersByTimeAsync(1));
         for (let tick = 0; tick < 21; tick += 1) await act(() => vi.advanceTimersByTimeAsync(30_000));
         expect(result.current.availability.active).toBe(false);
-        expect(getV2Event).toHaveBeenCalledTimes(20);
+        expect(times).toHaveLength(20);
         act(() => {
             window.dispatchEvent(new Event("focus"));
             document.dispatchEvent(new Event("visibilitychange"));

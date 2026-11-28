@@ -40,13 +40,13 @@ const CELL_META_CLASS = "text-muted-foreground block max-w-52 min-w-36 text-xs w
 
 const NO_CALL_STATUSES = new Set(["no_call", "not_expected"]);
 
-/** A report-only event: no call expected, or no call day / start at all. */
+/** Only an explicit public no-call outcome establishes that no call was expected. */
 export function hasNoCall(calendar: null | undefined | V2EventCalendar) {
     if (!calendar) return false;
 
     const { call } = calendar;
 
-    return NO_CALL_STATUSES.has(call.status ?? "") || (call.date === null && call.at === null);
+    return NO_CALL_STATUSES.has(call.status ?? "");
 }
 
 /** The event status badge (`calendar.status`); nothing for an event without the field (an older API). */

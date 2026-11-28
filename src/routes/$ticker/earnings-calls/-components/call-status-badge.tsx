@@ -42,7 +42,7 @@ export function callBadgeStatus(event: StatusEvent, live = false): CallBadgeStat
 
     if (event.has_transcript) return "published";
 
-    const status = event.calendar?.call.status;
+    const status = event.calendar?.call?.status;
 
     if (status === "no_call" || status === "not_expected") return "no_call";
 
@@ -56,7 +56,7 @@ export function callBadgeStatus(event: StatusEvent, live = false): CallBadgeStat
 export function callStatusDetail(event: StatusEvent, eventStatus?: null | string): string {
     return [
         `Date: ${DATE_STATUS_LABELS[event.date_status]}`,
-        event.calendar?.call.status ? `Call: ${event.calendar.call.status.replaceAll("_", " ")}` : null,
+        event.calendar?.call?.status ? `Call: ${event.calendar.call.status.replaceAll("_", " ")}` : null,
         eventStatus ? `Event: ${eventStatus}` : null,
         event.has_transcript ? "Transcript available" : "Transcript is not available",
     ].filter(Boolean).join(" · ");

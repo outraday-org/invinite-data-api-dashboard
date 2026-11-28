@@ -1,6 +1,6 @@
 import type { InfiniteData, UseQueryOptions } from "@tanstack/react-query";
 
-import { keepPreviousData, useInfiniteQuery, useQueries, useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useInfiniteQuery, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import * as React from "react";
 import { toast } from "sonner";
 
@@ -860,19 +860,39 @@ export function useV2LiveEvents(enabled = true, company?: string) {
 /** One event, sharing its cache with list/navigation reads. Only the active detail opts into bounded polling. */
 export function useV2Event(eventId: string, options?: {
     active?: boolean;
+    canAutoRefresh?: () => boolean;
     refetchInterval?: (event: V2Event, error: unknown) => false | number;
     visible?: boolean;
 }) {
-    return useEarningsQuery<V2Event>({
+    const client = useQueryClient();
+    const stamp = useApiKeyStore(state => state.apiKeyUpdatedAt);
+    const forced = React.useRef(false);
+    const result = useEarningsQuery<V2Event>({
         enabled: eventId.length > 0 && options?.active !== false && options?.visible !== false,
         errorMessage: null,
-        load: apiKey => getV2Event({ data: { apiKey, eventId, expand: ["calendar", "observations"] } }),
+        load: async (apiKey) => {
+            const explicit = forced.current;
+            forced.current = false;
+            const cached = client.getQueryData<V2Event>(["v2", "event", eventId, String(stamp)]);
+
+            // An interval can already be queued when the deadline/visibility changes. Check before network work.
+            if (!explicit && cached && options?.canAutoRefresh?.() === false) return cached;
+
+            return getV2Event({ data: { apiKey, eventId, expand: ["calendar", "observations"] } });
+        },
         queryKey: ["v2", "event", eventId],
         refetchInterval: query => query.state.data ? (options?.refetchInterval?.(query.state.data, query.state.error) ?? false) : false,
         refetchOnWindowFocus: false,
         refetchOnReconnect: false,
         staleTime: EARNINGS_EVENT_STALE_MS,
     });
+    const refetch = React.useCallback((...args: Parameters<typeof result.refetch>) => {
+        forced.current = true;
+
+        return result.refetch(...args).finally(() => { forced.current = false; });
+    }, [result.refetch]);
+
+    return { ...result, refetch };
 }
 
 type V2TranscriptInput = { eventId: string; layer?: V2TranscriptLayer; version?: number; words?: boolean };

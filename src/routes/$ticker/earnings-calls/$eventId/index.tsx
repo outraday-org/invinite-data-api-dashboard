@@ -89,6 +89,7 @@ function CallPage({ eventId, ticker }: { eventId: string; ticker: string }) {
 
     const { data: event, error, isFetching, isLoading, refetch } = useV2Event(validId ? eventId : "", {
         active: availability.active,
+        canAutoRefresh: () => document.visibilityState === "visible" && Date.now() < availability.untilMs,
         refetchInterval: (current, currentError) => availabilityInterval(current, {
             error: currentError,
             nowMs: Date.now(),

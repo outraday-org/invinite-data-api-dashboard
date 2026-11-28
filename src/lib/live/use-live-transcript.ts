@@ -190,6 +190,13 @@ export function useLiveTranscript({ apiKey, apiKeyUpdatedAt, baseUrl, eventId, o
 
         let finished = false;
 
+        const completionFrames = new Set<string>();
+        const notifyCompletion = (type: string) => {
+            if (completionFrames.has(type)) return;
+            completionFrames.add(type);
+            availabilityRef.current?.();
+        };
+
         let tries = 0;
 
         let reconnectTimer: ReturnType<typeof setTimeout> | undefined;
@@ -275,7 +282,7 @@ export function useLiveTranscript({ apiKey, apiKeyUpdatedAt, baseUrl, eventId, o
 
             switch (frame.type) {
                 case "call_ended": {
-                    availabilityRef.current?.();
+                    notifyCompletion(frame.type);
 
                     dispatch({ atMs, ended: true, kind: "backlog", lastSeq: -1, segments: [] });
 
@@ -377,7 +384,7 @@ export function useLiveTranscript({ apiKey, apiKeyUpdatedAt, baseUrl, eventId, o
                 }
 
                 case "transcript_ready": {
-                    availabilityRef.current?.();
+                    notifyCompletion(frame.type);
 
                     dispatch({ atMs, ended: true, kind: "backlog", lastSeq: -1, segments: [] });
 
@@ -421,6 +428,8 @@ export function useLiveTranscript({ apiKey, apiKeyUpdatedAt, baseUrl, eventId, o
             socket = next;
 
             next.addEventListener("open", () => {
+                if (disposed || socket !== next) return;
+
                 setMode("connecting");
 
                 setError(null);
@@ -431,6 +440,8 @@ export function useLiveTranscript({ apiKey, apiKeyUpdatedAt, baseUrl, eventId, o
             });
 
             next.addEventListener("message", (message: MessageEvent) => {
+                if (disposed || socket !== next) return;
+
                 const parsed = parseServerFrame(message.data);
 
                 // Price ticks keep flowing while the transcript is silent: only the other frames

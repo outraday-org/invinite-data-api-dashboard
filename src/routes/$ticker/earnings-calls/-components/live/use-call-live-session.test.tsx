@@ -49,6 +49,14 @@ describe("public call live session", () => {
         expect(useV2LiveEvents).toHaveBeenLastCalledWith(true, event.cik);
     });
 
+    it("stops historical discovery after the activation budget and never polls terminal calendar outcomes", () => {
+        const { rerender } = renderHook(({ active }) => useCallLiveSession(event, { availabilityActive: active }), { initialProps: { active: true } });
+        rerender({ active: false });
+        expect(useV2LiveEvents).toHaveBeenLastCalledWith(false, event.cik);
+        renderHook(() => useCallLiveSession({ ...event, date_status: "cancelled" }));
+        expect(useV2LiveEvents).toHaveBeenLastCalledWith(false, event.cik);
+    });
+
     it("admits positive partial membership but does not end on a truncated, failed, stale or cached negative page", () => {
         mocks.result.data = { data: [{ event_id: event.event_id }], has_more: true, next_cursor: "more" };
         const { rerender, result } = renderHook(() => useCallLiveSession(event));

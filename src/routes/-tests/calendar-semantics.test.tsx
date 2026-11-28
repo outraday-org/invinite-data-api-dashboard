@@ -61,6 +61,11 @@ describe("calendar semantics", () => {
         expect(screen.getByText("no call")).toBeInTheDocument();
     });
 
+    it("missing call times with an unknown outcome do not establish no call", () => {
+        expect(hasNoCall({ ...REPORT_ONLY_CALENDAR, call: { ...REPORT_ONLY_CALENDAR.call, status: null } })).toBe(false);
+        expect(hasNoCall(null)).toBe(false);
+    });
+
     it("an expired date-only call keeps its day; its time reads 'Time TBA'", () => {
         expect(hasNoCall(CALENDAR_EVENT_EXPIRED_CALL.calendar)).toBe(false);
 

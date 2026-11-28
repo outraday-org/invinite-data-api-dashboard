@@ -3,6 +3,7 @@ import * as React from "react";
 import type { V2Event } from "@/lib/api/types";
 
 import { useV2LiveEvents } from "@/lib/api/queries";
+import { terminalCall } from "@/lib/earnings/event-availability";
 import { liveMembership, LIVE_MEMBERSHIP_MAX_AGE_MS } from "@/lib/earnings/live-membership";
 import { useApiKeyStore } from "@/lib/stores/api-key-store";
 
@@ -29,10 +30,12 @@ export function useCallLiveSession(event: null | V2Event, options: {
 } = {}): CallLiveSession {
     const auth = useApiKeyStore(state => state.apiKeyUpdatedAt);
     const identity = `${event?.event_id ?? ""}:${auth}`;
-    const live = useV2LiveEvents(event !== null && options.visible !== false, event?.cik);
     const [fresh, setFresh] = React.useState(false);
     const [memory, setMemory] = React.useState(() => emptySession(identity));
     const current = memory.identity === identity ? memory : emptySession(identity);
+    const observe = event !== null && options.visible !== false && !terminalCall(event)
+        && (options.availabilityActive !== false || (current.sawLive && !current.ended));
+    const live = useV2LiveEvents(observe, event?.cik);
 
     React.useEffect(() => {
         setMemory(previous => previous.identity === identity ? previous : emptySession(identity));
@@ -41,20 +44,20 @@ export function useCallLiveSession(event: null | V2Event, options: {
     React.useEffect(() => {
         const remaining = live.dataUpdatedAt + LIVE_MEMBERSHIP_MAX_AGE_MS - Date.now();
 
-        setFresh(remaining > 0 && options.visible !== false);
+        setFresh(remaining > 0 && observe);
 
-        if (remaining <= 0 || options.visible === false) return undefined;
+        if (remaining <= 0 || !observe) return undefined;
 
         const timer = setTimeout(() => setFresh(false), remaining);
 
         return () => clearTimeout(timer);
-    }, [live.dataUpdatedAt, options.visible]);
+    }, [live.dataUpdatedAt, observe]);
 
     const membership = liveMembership(event?.event_id ?? "", {
         data: live.data,
         error: live.error,
         fetching: live.fetchStatus === "fetching",
-        fresh,
+        fresh: fresh && observe,
         success: live.isSuccess && !live.isPlaceholderData,
     });
 

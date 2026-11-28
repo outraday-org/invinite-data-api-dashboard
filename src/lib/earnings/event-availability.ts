@@ -7,6 +7,11 @@ export const AVAILABILITY_WINDOW_MS = 10 * 60_000;
 
 const TERMINAL_CALLS = new Set(["cancelled", "no_call", "not_covered", "not_expected", "postponed"]);
 
+export function terminalCall(event: Pick<V2Event, "calendar" | "date_status">): boolean {
+    return TERMINAL_CALLS.has(event.date_status) || TERMINAL_CALLS.has(event.calendar?.call?.status ?? "")
+        || TERMINAL_CALLS.has(event.calendar?.status ?? "");
+}
+
 export function deniedAvailability(error: unknown): boolean {
     return typeof error === "object" && error !== null && "status" in error
         && (error.status === 401 || error.status === 403 || error.status === 404);
@@ -20,7 +25,7 @@ export function availabilityInterval(event: Pick<V2Event, "calendar" | "date_sta
 }): false | number {
     if (!options.visible || options.nowMs >= options.untilMs || deniedAvailability(options.error) || event.has_transcript) return false;
 
-    if (TERMINAL_CALLS.has(event.date_status) || TERMINAL_CALLS.has(event.calendar?.call.status ?? "")) return false;
+    if (terminalCall(event)) return false;
 
     return AVAILABILITY_POLL_MS;
 }

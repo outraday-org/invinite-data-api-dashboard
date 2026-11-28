@@ -40,7 +40,7 @@ const CALENDAR_PAGE = 200;
 /** A call page's path (a ⌘ / Ctrl click on a row opens it in a new tab). */
 const callPath = (event: Pick<V2Event, "event_id" | "symbol">) => `/${encodeURIComponent(event.symbol)}/earnings-calls/${encodeURIComponent(event.event_id)}`;
 
-const COLUMNS: Array<ColumnDef<V2Event>> = [
+const calendarColumns = (live: boolean): Array<ColumnDef<V2Event>> => [
     { cell: ({ row }) => <CalendarDayCell event={row.original} />, header: "Day", id: "scheduled_at" },
     { cell: ({ row }) => <CalendarTimeCell event={row.original} />, header: "Time", id: "time" },
     {
@@ -64,7 +64,7 @@ const COLUMNS: Array<ColumnDef<V2Event>> = [
         id: "fiscal_period",
     },
     { cell: ({ row }) => (row.original.session ? SESSION_LABELS[row.original.session] : "—"), header: "Session", id: "session" },
-    { cell: ({ row }) => <CalendarRowStatus event={row.original} />, header: "Status", id: "status" },
+    { cell: ({ row }) => <CalendarRowStatus event={row.original} live={live} />, header: "Status", id: "status" },
     {
         cell: ({ row }) => (
             <div className="flex items-center gap-3">
@@ -86,6 +86,8 @@ export type CalendarViewProps = {
     hasNextPage: boolean;
     isFetchingNextPage: boolean;
     isLoading: boolean;
+    /** Rows came from the authoritative status=live collection, not a client time/capture inference. */
+    live?: boolean;
     now: Date;
     onLoadMore: () => void;
     /** A click on a row (anywhere but its links / buttons) opens the call. */
@@ -99,7 +101,9 @@ export type CalendarViewProps = {
  * today's rows tinted. A client-side filter (session, event status) that found nothing in the pages it loaded by itself
  * says so and leaves "Load more" to the reader (every page is billed).
  */
-export function CalendarView({ capped, error, events, filtering, hasNextPage, isFetchingNextPage, isLoading, now, onLoadMore, onOpenEvent, timeZone }: CalendarViewProps) {
+export function CalendarView({ capped, error, events, filtering, hasNextPage, isFetchingNextPage, isLoading, live = false, now, onLoadMore, onOpenEvent, timeZone }: CalendarViewProps) {
+    const columns = React.useMemo(() => calendarColumns(live), [live]);
+
     const searching = filtering && events.length === 0 && hasNextPage && !capped;
 
     // `DataTable` groups consecutive rows: a date-only event (`scheduled_at` = its day's UTC midnight, the evening before
@@ -116,7 +120,7 @@ export function CalendarView({ capped, error, events, filtering, hasNextPage, is
                 </Notice>
             )}
             <DataTable
-                columns={COLUMNS}
+                columns={columns}
                 emptyIsGenuine={!searching && !capped}
                 emptyText="No calls in this window."
                 errorState={error ? <ErrorState error={error} title="Failed to load the earnings calendar" /> : null}
@@ -293,6 +297,7 @@ function CalendarPage() {
             <CalendarFilters onChange={onFilterChange} search={search} />
             <LiveNowStrip />
             <CalendarView
+                live={search.status === "live"}
                 capped={capped}
                 error={rows.error}
                 events={events}
