@@ -57,14 +57,14 @@ export function slideHeadlineEvidence(slide: V2Slide): "conflict" | "insufficien
 
         const text = match ? cleanHeadline(match[2]) : "";
 
-        return match && usable(text) ? [{ index, level: match[1].length, text }] : [];
+        return match ? [{ index, level: match[1].length, text }] : [];
     });
 
     const priority = Math.min(...headings.map(heading => heading.level));
 
-    if (headings.length === 0 && lines.some(line => /^#{1,6}\s/u.test(line))) return "insufficient";
-
     const strongest = headings.filter(heading => heading.level === priority);
+
+    if (strongest.some(heading => !usable(heading.text))) return "insufficient";
 
     if (new Set(strongest.map(heading => slideTitleKey(heading.text))).size > 1) return "conflict";
 

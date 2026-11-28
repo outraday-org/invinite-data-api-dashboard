@@ -25,6 +25,8 @@ describe("slide title correspondence", () => {
             expect(historicalSlideMatch(current, [current], [{ ...current, markdown }]).reason).toBe("insufficient");
         }
 
+        expect(slideHeadlineEvidence({ ...current, markdown: "# 2024 Outlook\n## Revenue" })).toBe("insufficient");
+
         expect(slideHeadlineEvidence({ ...current, markdown: "# Revenue\n# Outlook" })).toBe("conflict");
 
         expect(slideHeadlineEvidence({ ...current, markdown: "# Revenue\n# revenue" })).toBe("verified");
