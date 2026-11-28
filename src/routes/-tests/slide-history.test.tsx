@@ -100,12 +100,12 @@ describe("historical slide discovery", () => {
         expect(screen.queryByRole("button", { name: /^Compare/ })).toBeNull();
     });
 
-    it("explains conflicting and missing evidence separately and preserves image failure", () => {
+    it("uses the stored title and preserves image failure", () => {
         const event = earlierEvent(2026);
 
         api.events.push(event);
 
-        api.decks[event.event_id] = [{ ...slide(12, "Revenue"), markdown: "Revenue\n#### **Q4 FY24 Outlook**\n**$20 billion**" }];
+        api.decks[event.event_id] = [{ ...slide(12, "Q4 FY24 Outlook"), markdown: "Revenue\n#### **Q4 FY24 Outlook**\n**$20 billion**" }];
 
         const props = { currentSlide: revenue, currentSlides: [revenue], event: current, onSelect: vi.fn() };
 
@@ -115,15 +115,9 @@ describe("historical slide discovery", () => {
 
         expect(api.useV2Slides).toHaveBeenCalledWith({ eventId: event.event_id, include: ["markdown"] });
 
-        expect(screen.getByText("The slide headings do not support this comparison.")).toBeInTheDocument();
+        expect(screen.getByText("No unique matching slide title.")).toBeInTheDocument();
 
         api.decks[event.event_id] = [{ ...slide(7, "Revenue"), markdown: null }];
-
-        rerender(<HistorySlides {...props} />);
-
-        expect(screen.getByText("There is not enough slide text to verify this comparison.")).toBeInTheDocument();
-
-        api.decks[event.event_id] = [slide(7, "Revenue")];
 
         rerender(<HistorySlides {...props} />);
 

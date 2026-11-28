@@ -516,11 +516,11 @@ describe("slide cache retention", () => {
 
         await waitFor(() => expect(screen.queryByAltText("Verified comparison")).toBeNull());
 
-        vi.mocked(getV2Slides).mockResolvedValue({ ...response, slides: [{ ...prior, markdown: "Revenue\n#### **Q4 FY24 Outlook**" }] });
+        vi.mocked(getV2Slides).mockResolvedValue({ ...response, slides: [{ ...prior, title: "Q4 FY24 Outlook" }] });
 
         await act(() => client.invalidateQueries({ queryKey: ["v2", "slides", EVENT_ID] }));
 
-        await waitFor(() => expect(screen.getByText("The slide headings do not support this comparison.")).toBeInTheDocument());
+        await waitFor(() => expect(screen.getByText("No unique matching slide title.")).toBeInTheDocument());
 
         vi.mocked(getV2Slides).mockResolvedValue({ ...response, slides: [{ ...prior, image_url: "https://example.com/fresh.webp" }] });
 
