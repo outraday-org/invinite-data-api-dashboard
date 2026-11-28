@@ -323,7 +323,7 @@ describe("status widget (`/status`, `/status/licensing`)", () => {
 
         expect(rights.getByText("Audio").closest("li")).toHaveTextContent("Not on your plan");
 
-        expect(screen.getByText("Draft")).toBeInTheDocument();
+        expect(screen.queryByText("Draft")).toBeNull();
 
         expect(screen.getByTestId("licensing-internal-use")).toHaveTextContent(V2_LICENSING.notes.internal_use);
 
@@ -333,6 +333,34 @@ describe("status widget (`/status`, `/status/licensing`)", () => {
         ]);
 
         expect(familyReach(V2_LICENSING.families, "free")[1]).toMatchObject({ reachable: 0 });
+    });
+
+    it.each([true, false, undefined] as const)("licensing preserves terms without displaying counsel workflow (%s)", (signedOff) => {
+        const legacy = { ...V2_LICENSING, counsel_signed_off: signedOff ?? false };
+
+        const { counsel_signed_off: _legacyWorkflow, ...candidate } = legacy;
+
+        const response = signedOff === undefined ? candidate : legacy;
+
+        render(<LicensingView licensing={response} plan="standard" />);
+
+        expect(screen.queryByText("Draft")).toBeNull();
+
+        expect(screen.queryByText(/counsel|signed off|approved/i)).toBeNull();
+
+        expect(screen.getByText(`Policy ${V2_LICENSING.policy_version}`)).toBeInTheDocument();
+
+        expect(screen.getByText(V2_LICENSING.resale)).toBeInTheDocument();
+
+        expect(screen.getByTestId("licensing-internal-use")).toHaveTextContent(V2_LICENSING.notes.internal_use);
+
+        const rights = within(screen.getByTestId("licensing-rights"));
+
+        expect(rights.getByText("Redistribute").closest("li")).toHaveTextContent("Allowed");
+
+        expect(rights.getByText("Audio").closest("li")).toHaveTextContent("Not on your plan");
+
+        if (signedOff === undefined) expect(response).not.toHaveProperty("counsel_signed_off");
     });
 
     it("licensing on ENTERPRISE: training and redistribution through the API are granted by contract", () => {
@@ -461,7 +489,7 @@ describe("SDK 13 catalog tabs", () => {
     it("alert types show the complete live fixture and link the exact create/payload type", () => {
         render(<CatalogTable list={{ ...list, rows: ALERT_TYPE_CATALOG_FIXTURE.data }} query="halt" scope="all" spec={CATALOG_SPECS["alert-types"]} />);
 
-        expect(screen.getByTestId("catalog-count")).toHaveTextContent("1 of 18 alert types");
+        expect(screen.getByTestId("catalog-count")).toHaveTextContent(`1 of ${ALERT_TYPE_CATALOG_FIXTURE.data.length} alert types`);
 
         expect(screen.getByRole("link", { name: "halt" })).toHaveAttribute("href", "/alerts/new?type=halt");
 

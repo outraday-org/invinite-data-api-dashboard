@@ -212,7 +212,7 @@ const REACH_COLUMNS: Array<ColumnDef<ReachRow>> = [
 ];
 
 /** The licensing section of `/account` (pure): what the caller's plan may do with the data, and its routes per family. */
-export function LicensingView({ licensing, plan }: { licensing: V2Licensing; plan: V2Plan }) {
+export function LicensingView({ licensing, plan }: { licensing: Omit<V2Licensing, "counsel_signed_off">; plan: V2Plan }) {
     // A pay-as-you-go account (credits without a plan) holds the FREE column's rights: evaluation only.
     const rights = licensing.tiers[plan === "payg" ? "free" : plan];
 
@@ -227,7 +227,6 @@ export function LicensingView({ licensing, plan }: { licensing: V2Licensing; pla
                 <>
                     <Badge variant="secondary">{`${PLAN_LABELS[plan]} plan`}</Badge>
                     <Badge variant="outline">{`Policy ${licensing.policy_version}`}</Badge>
-                    {!licensing.counsel_signed_off && <Badge variant="outline">Draft</Badge>}
                 </>
             )}
             description={(
