@@ -461,7 +461,7 @@ describe("SDK 13 catalog tabs", () => {
     it("alert types show the complete live fixture and link the exact create/payload type", () => {
         render(<CatalogTable list={{ ...list, rows: ALERT_TYPE_CATALOG_FIXTURE.data }} query="halt" scope="all" spec={CATALOG_SPECS["alert-types"]} />);
 
-        expect(screen.getByTestId("catalog-count")).toHaveTextContent("1 of 18 alert types");
+        expect(screen.getByTestId("catalog-count")).toHaveTextContent(`1 of ${ALERT_TYPE_CATALOG_FIXTURE.data.length} alert types`);
 
         expect(screen.getByRole("link", { name: "halt" })).toHaveAttribute("href", "/alerts/new?type=halt");
 
