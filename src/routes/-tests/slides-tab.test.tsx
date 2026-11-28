@@ -132,23 +132,23 @@ describe("SlidesTab historical comparison", () => {
 
         expect(screen.queryByRole("region", { name: "Historical comparison" })).toBeNull();
 
-        historical.slides = [{ ...original[0], markdown: "# Q4 FY24 Outlook" }];
+        historical.slides = [{ ...original[0], title: "Q4 FY24 Outlook" }];
 
         rerender(<TestSlides />);
 
-        expect(screen.getByText("The slide headings do not support this comparison.")).toBeInTheDocument();
+        expect(screen.getByText("No unique matching slide title.")).toBeInTheDocument();
 
         historical.slides = original;
 
-        const oldMarkdown = slides[0].markdown;
+        const oldTitle = slides[0].title;
 
-        slides[0].markdown = "# Outlook";
+        slides[0].title = "Outlook";
 
         rerender(<TestSlides />);
 
         expect(screen.queryByRole("region", { name: "Historical comparison" })).toBeNull();
 
-        slides[0].markdown = oldMarkdown;
+        slides[0].title = oldTitle;
     });
 
     it("opens the requested slide from the URL and scrolls to the viewer", () => {

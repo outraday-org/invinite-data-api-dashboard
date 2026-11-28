@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useV2EventsInfinite, useV2Slides } from "@/lib/api/queries";
 import { formatFiscalPeriod } from "@/lib/earnings/format";
-import { historicalSlideEvents, historicalSlideMatch } from "@/lib/earnings/slide-history";
+import { historicalSlideEvents, matchingHistoricalSlide } from "@/lib/earnings/slide-history";
 import { cn } from "@/lib/utils";
 
 import { MediaState, Notice } from "./media-state";
@@ -32,11 +32,7 @@ type HistoryProps = {
 
 const historicalEventLabel = (event: V2Event) => event.fiscal_year === null ? event.scheduled_at.slice(0, 4) : formatFiscalPeriod(event);
 
-const matchExplanation = {
-    conflict: "The slide headings do not support this comparison.",
-    insufficient: "There is not enough slide text to verify this comparison.",
-    non_unique: "No unique matching slide title.",
-};
+const noMatch = "No unique matching slide title.";
 
 /** Same query as the discovery card: cached/deduplicated, never a separate title-only read.
  * Re-derive on every current/historical refetch instead of trusting the selected array copy.
@@ -53,13 +49,13 @@ export function VerifiedHistoricalSlides({ children, currentSlide, currentSlides
 
     if (!data) return <Skeleton aria-label="Loading comparison slides" className="h-32 w-full" />;
 
-    const result = historicalSlideMatch(currentSlide, currentSlides, data.slides);
+    const match = matchingHistoricalSlide(currentSlide, currentSlides, data.slides);
 
-    if (result.reason !== "match") return <Notice title={matchExplanation[result.reason]} />;
+    if (!match) return <Notice title={noMatch} />;
 
-    if (result.slide.page !== selection.slide.page) return <Notice title="The historical slide changed. Select the comparison again." />;
+    if (match.page !== selection.slide.page) return <Notice title="The historical slide changed. Select the comparison again." />;
 
-    return children({ ...selection, deckUrl: data.deck?.origin !== "player" ? data.deck?.url : undefined, slide: result.slide, slides: data.slides });
+    return children({ ...selection, deckUrl: data.deck?.origin !== "player" ? data.deck?.url : undefined, slide: match, slides: data.slides });
 }
 
 function HistoricalDeck({ currentSlide, currentSlides, event, onSelect, selectedEventId }: HistoryProps) {
@@ -80,18 +76,16 @@ function HistoricalDeck({ currentSlide, currentSlides, event, onSelect, selected
 
     if (!data) return <Skeleton aria-label={`Loading ${label} slides`} className="h-32 w-full" />;
 
-    const result = historicalSlideMatch(currentSlide, currentSlides, data.slides);
+    const match = matchingHistoricalSlide(currentSlide, currentSlides, data.slides);
 
-    if (result.reason !== "match") {
+    if (!match) {
         return (
             <div className="flex min-h-24 flex-col justify-center gap-1 rounded-md border border-dashed p-3 text-xs">
                 <span className="font-medium">{label}</span>
-                <span className="text-muted-foreground">{data.slides.length === 0 ? "Slide images are not available yet." : matchExplanation[result.reason]}</span>
+                <span className="text-muted-foreground">{data.slides.length === 0 ? "Slide images are not available yet." : noMatch}</span>
             </div>
         );
     }
-
-    const match = result.slide;
 
     return (
         <button
@@ -152,7 +146,7 @@ export function HistorySlides(props: HistoryProps) {
                     <div className="flex flex-col gap-1">
                         <h3 className="text-sm font-medium">This slide in earlier years</h3>
                         <p className="text-muted-foreground text-xs">
-                            Same slide title, supported by both slide headings
+                            Unique matching slide title
                             {event.event_type === "earnings_call" && event.fiscal_quarter !== null ? ", same fiscal quarter" : ""}
                             . Select a slide to compare below.
                         </p>
