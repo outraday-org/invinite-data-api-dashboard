@@ -3,7 +3,6 @@ import { z } from "zod";
 import type {
     V2CalendarStatus,
     V2DateKind,
-    V2Event,
     V2EventStatus,
     V2EventType,
     V2Session,

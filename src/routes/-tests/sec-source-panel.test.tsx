@@ -40,7 +40,7 @@ const noop = () => undefined;
 
 describe("SecBlocksView", () => {
     it.each([false, null, undefined] as const)("keeps printed labels untrusted for candidate false/null/missing (%s)", (value) => {
-        const quality = value === undefined ? {} : { printed_labels_trusted: value };
+        const quality: V2DocumentVersionResponse["quality"] = value === undefined ? {} : { printed_labels_trusted: value };
 
         render(<SecBlocksView data={documentWith({ blocks: [block("b00010")], quality })} error={null} isLoading={false} onSelect={noop} renderFigure={() => null} />);
 

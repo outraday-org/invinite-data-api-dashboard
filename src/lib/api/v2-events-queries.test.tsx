@@ -540,13 +540,16 @@ describe("slide cache retention", () => {
 
         const events = Array.from({ length: 5 }, (_, index) => ({ ...current, event_id: `history-${index}`, fiscal_year: 2026 - index, has_slides: true, scheduled_at: `${2025 - index}-11-20T20:00:00Z` }));
 
+        // These two raw transport pages follow the still-pinned 13.3 response, not the omitted-key candidate fixtures.
+        const legacyEvents = events.map(event => ({ ...event, capture_status: "published" }));
+
         const slide = { image_url: "https://example.com/revenue.webp", markdown: "# Revenue\nGuidance is discussed in body text.", page: 3, title: "Revenue" };
 
         const data = { deck: null, event: { cik: "123", conference_date: "2026-11-01", event_id: EVENT_ID, symbol: "TEST" }, slides: [slide] };
 
         vi.mocked(getV2Events)
-            .mockResolvedValueOnce({ data: events.slice(0, 2), has_more: true, meta: {}, next_cursor: "older" })
-            .mockResolvedValue({ data: events.slice(2), has_more: false, meta: {}, next_cursor: null });
+            .mockResolvedValueOnce({ data: legacyEvents.slice(0, 2), has_more: true, meta: {}, next_cursor: "older" })
+            .mockResolvedValue({ data: legacyEvents.slice(2), has_more: false, meta: {}, next_cursor: null });
 
         vi.mocked(getV2Slides).mockResolvedValue(data);
 
