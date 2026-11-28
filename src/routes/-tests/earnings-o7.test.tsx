@@ -14,7 +14,7 @@ import { DocumentTextView } from "@/routes/$ticker/earnings-calls/-components/ta
 import { KpiHistoryView } from "@/routes/$ticker/earnings-calls/-components/tabs/kpi-history-panel";
 import { ComparisonView, PriorPicker } from "@/routes/$ticker/earnings-calls/-components/tabs/metrics-diff-tab";
 import { SpeakerConfidenceBadge } from "@/routes/$ticker/earnings-calls/-components/tabs/transcript-turns";
-import { exactTooShort, TranscriptSearchView, windowText } from "@/routes/search";
+import { exactTooShort, TranscriptSearchView, windowText } from "@/routes/transcript-search";
 
 vi.mock("@tanstack/react-router", () => ({
     createFileRoute: () => () => ({}),
@@ -55,12 +55,15 @@ describe("KpiHistoryView", () => {
 
         expect(within(rows[0]).getByText("$96 billion")).toBeInTheDocument();
 
-        expect(within(rows[2]).getByText("Press release")).toBeInTheDocument();
+        expect(screen.queryByRole("columnheader", { name: "Said in" })).toBeNull();
 
-        // The same words as the KPI table beside it (ORIGIN_LABELS): a call mention is "Transcript".
-        expect(within(rows[0]).getByText("Transcript")).toBeInTheDocument();
+        expect(screen.queryByRole("columnheader", { name: "Filing" })).toBeNull();
 
-        expect(within(rows[2]).getByRole("link", { name: "8-K" })).toHaveAttribute("href", expect.stringContaining("sec.gov"));
+        expect(within(rows[0]).getByRole("link")).toBeInTheDocument();
+
+        expect(within(rows[0]).getByText("$96 billion")).not.toHaveAttribute("title");
+
+        expect(screen.queryByText("Revenue was a record.")).toBeNull();
     });
 
     it("sends the order through onSortChange", () => {
@@ -224,14 +227,16 @@ describe("CallHeader (O7 group 5 facts)", () => {
         expect(screen.getByTestId("sec-dialog")).toHaveTextContent("0000320193-26-000026");
     });
 
-    it("marks a low-confidence time and names why the row expired", () => {
+    it("keeps time certainty without exposing operational expiry reasons", () => {
         render(<CallHeader event={EXPIRED_ESTIMATE_EVENT} />);
 
         expect(screen.getByText("Estimate · low confidence")).toHaveAttribute("title", "The start time may still change");
 
         fireEvent.click(screen.getByRole("button", { name: "Details" }));
 
-        expect(screen.getByText("Estimate replaced by the confirmed date")).toBeInTheDocument();
+        expect(screen.queryByText("Estimate replaced by the confirmed date")).toBeNull();
+
+        expect(screen.queryByText("Expired")).toBeNull();
 
         expect(screen.queryByText("Results filing")).toBeNull();
     });
