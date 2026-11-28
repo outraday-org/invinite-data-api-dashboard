@@ -2,7 +2,7 @@
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { cagrRows, CagrView } from "@/components/financials-pages/cagr";
+import { cagrRows, CagrView, completeCagrPeriods } from "@/components/financials-pages/cagr";
 import { financialsSearchSchema, tabSearch } from "@/components/financials-pages/financials-search";
 import { parseFiscalYear } from "@/components/financials-pages/fiscal-year-range";
 import { GrowthView } from "@/components/financials-pages/growth";
@@ -25,6 +25,7 @@ import {
     V2_AS_REPORTED_Q4,
     V2_AS_REPORTED_SUMMARY,
     V2_CAGR,
+    V2_CAGR_CALCULATIONS,
     V2_FACT,
     V2_FACT_PLACES,
     V2_GROWTH,
@@ -619,6 +620,74 @@ describe("Metrics (`/v1/metrics/*`, `/v1/segments`)", () => {
         render(<CagrView {...list} pages={[V2_CAGR]} />);
 
         expect(screen.getByText("2025")).toBeInTheDocument();
+    });
+
+    it("CAGR: outcomes keep unavailable metrics and legacy numbers on separate rails", () => {
+        const rows = cagrRows(V2_CAGR_CALCULATIONS.data);
+
+        expect(rows).toHaveLength(12);
+
+        expect(rows.find(row => row.metricId === "computed_negative")?.values["2025"]).toBe(-0.1);
+
+        expect(rows.find(row => row.metricId === "computed_zero")?.values["2025"]).toBe(0);
+
+        expect(rows.find(row => row.metricId === "legacy")?.values["2025"]).toBe(-0.05);
+
+        expect(rows.find(row => row.metricId === "zero")?.values["2025"]).toBeUndefined();
+
+        render(<CagrView {...list} pages={[V2_CAGR_CALCULATIONS]} />);
+
+        expect(screen.getByText("Data missing")).toBeInTheDocument();
+
+        expect(screen.getByText("− → +")).toBeInTheDocument();
+
+        expect(screen.getByText("+ → −")).toBeInTheDocument();
+
+        expect(screen.queryByText("No financial data available.")).toBeNull();
+    });
+
+    it("CAGR: status-only years and distinct fiscal anchors survive complete-period paging", () => {
+        const period = V2_CAGR_CALCULATIONS.data[0];
+
+        const rows = [
+            { ...period, calculations: { zero: period.calculations!.zero }, facts: {}, fiscal_quarter: 4, fiscal_year: 2025 },
+            { ...period, calculations: { zero: period.calculations!.zero }, facts: {}, fiscal_quarter: 3, fiscal_year: 2025 },
+            { ...period, facts: {}, fiscal_year: 2024 },
+        ];
+
+        const zeroRow = cagrRows(rows).find(row => row.metricId === "zero");
+
+        expect(Object.keys(zeroRow?.values ?? {}).sort()).toEqual(["2024", "FY2025 Q3", "FY2025 Q4"]);
+
+        expect(completeCagrPeriods(rows, true).map(row => [row.fiscal_year, row.fiscal_quarter])).toEqual([[2025, 4], [2025, 3]]);
+
+        render(<CagrView {...list} pages={[{ ...V2_CAGR_CALCULATIONS, data: rows.slice(0, 2) }]} />);
+
+        expect(screen.getByText("FY2025 Q3")).toBeInTheDocument();
+
+        expect(screen.getAllByRole("columnheader").map(header => header.textContent)).toEqual(["Metric", "FY2025 Q4", "FY2025 Q3"]);
+
+        expect(screen.queryByText("No financial data available.")).toBeNull();
+    });
+
+    it("CAGR: explanation activation leaves the row chart closed and the chart button still works", async () => {
+        render(<CagrView {...list} pages={[V2_CAGR_CALCULATIONS]} />);
+
+        const explain = screen.getByRole("button", { name: /Missing.*Show calculation explanation/ });
+
+        fireEvent.pointerDown(explain, { pointerType: "touch" });
+
+        fireEvent.click(explain);
+
+        expect(await screen.findByText(/endpoint data is missing/)).toBeInTheDocument();
+
+        expect(screen.queryByRole("dialog", { name: "Missing (5Y CAGR)" })).toBeNull();
+
+        fireEvent.click(screen.getByRole("button", { name: "Close" }));
+
+        fireEvent.click(screen.getByRole("button", { name: "Chart Missing (5Y CAGR)" }));
+
+        expect(await screen.findByRole("dialog", { name: "Missing (5Y CAGR)" })).toBeInTheDocument();
     });
 
     it("segments: dimensions in words, the segment picker filters the loaded rows", () => {

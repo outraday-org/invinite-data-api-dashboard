@@ -1,3 +1,5 @@
+import type { ReactNode } from "react";
+
 import { ChartRowButton, MetricChartDialog } from "@/components/metric-chart/metric-chart-dialog";
 import { useChartSelection } from "@/components/metric-chart/use-chart-selection";
 import { MetricCatalogLink } from "@/components/reference/metric-catalog-link";
@@ -22,18 +24,22 @@ export function chartName(row: MetricsTableRow) {
     return row.group ? `${row.group} · ${row.label}` : row.label;
 }
 
-export function FinancialMetricsTable({
+export function FinancialMetricsTable<TRow extends MetricsTableRow>({
+    connectNulls = true,
     formatValue,
     groupLabel = "Category",
     labelHeader = "Metric",
     periodLabels,
+    renderCell,
     rows,
 }: {
+    connectNulls?: boolean;
     formatValue?: (value: number) => string;
     groupLabel?: string;
     labelHeader?: string;
     periodLabels: Array<string>;
-    rows: Array<MetricsTableRow>;
+    rows: Array<TRow>;
+    renderCell?: (row: TRow, period: string, value: number | undefined) => ReactNode;
 }) {
     const hasGroupColumn = rows.some(row => row.group);
 
@@ -95,13 +101,17 @@ export function FinancialMetricsTable({
 
                                     return (
                                         <TableCell className={PERIOD_CELL} key={`${row.key}:${label}`}>
-                                            <span className="tabular-nums">
-                                                {val === undefined
-                                                    ? "—"
-                                                    : ((row.formatValue ?? formatValue)
-                                                            ? (row.formatValue ?? formatValue)!(val)
-                                                            : formatNumberEnCompact(val))}
-                                            </span>
+                                            {renderCell
+                                                ? renderCell(row, label, val)
+                                                : (
+                                                        <span className="tabular-nums">
+                                                            {val === undefined
+                                                                ? "—"
+                                                                : ((row.formatValue ?? formatValue)
+                                                                        ? (row.formatValue ?? formatValue)!(val)
+                                                                        : formatNumberEnCompact(val))}
+                                                        </span>
+                                                    )}
                                         </TableCell>
                                     );
                                 })}
@@ -111,6 +121,7 @@ export function FinancialMetricsTable({
                 </Table>
             </PeriodTableFrame>
             <MetricChartDialog
+                connectNulls={connectNulls}
                 data={selectedRow
                     ? periodLabels.map(period => ({
                             period,

@@ -51,6 +51,7 @@ import type {
     V2AudioResponse,
     V2BeneficialOwnershipResponse,
     V2BeneficialOwnershipType,
+    V2CagrExpansion,
     V2CagrHorizon,
     V2CagrResponse,
     V2CompaniesResponse,
@@ -1837,12 +1838,12 @@ export function useV2GrowthInfinite(input: V2PeriodListInput & { basis?: V2Growt
 }
 
 /** CAGR per period by cursor (`horizon` omitted = every horizon, one row each). */
-export function useV2CagrInfinite(input: V2PeriodListInput & { horizon?: V2CagrHorizon }) {
+export function useV2CagrInfinite(input: V2PeriodListInput & { expand?: V2CagrExpansion; horizon?: V2CagrHorizon }) {
     return useEarningsInfinite<V2CagrResponse>({
         enabled: input.company.trim().length > 0,
         errorMessage: null,
         fetchPage: (cursor, apiKey) => getV2Cagr({ data: { ...input, apiKey, cursor: cursor ?? undefined } }),
-        queryKey: ["v2", "metrics", "cagr", input.company, input.period, input.horizon ?? "", input.limit ?? "", ...fiscalYearKey(input)],
+        queryKey: ["v2", "metrics", "cagr", input.company, input.period, input.horizon ?? "", input.expand ?? "", input.limit ?? "", ...fiscalYearKey(input)],
         refetchInterval: refetchWhileCoveragePending,
         staleTime: FINANCIALS_STALE_MS,
     });

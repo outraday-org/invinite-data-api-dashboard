@@ -243,6 +243,36 @@ describe("metrics hooks", () => {
 });
 
 describe("O7 group 4: point in time, fiscal years, detailed segments, fact places", () => {
+    it("CAGR expansion separates cache entries and survives cursor requests", async () => {
+        vi.mocked(getV2Cagr).mockResolvedValue({ ...V2_CAGR, has_more: true, next_cursor: "expanded-cursor" });
+
+        const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+
+        const stableWrapper = ({ children }: { children: React.ReactNode }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>;
+
+        const { rerender, result } = renderHook(({ expanded }: { expanded: boolean }) => useV2CagrInfinite({
+            company: "AAPL", expand: expanded ? "calculations" : undefined, period: "annual",
+        }), { initialProps: { expanded: false }, wrapper: stableWrapper });
+
+        await waitFor(() => expect(getV2Cagr).toHaveBeenCalledTimes(1));
+
+        rerender({ expanded: true });
+
+        await waitFor(() => expect(getV2Cagr).toHaveBeenCalledTimes(2));
+
+        await waitFor(() => expect(result.current.data?.pages).toHaveLength(1));
+
+        await act(async () => {
+            await result.current.fetchNextPage();
+        });
+
+        expect(vi.mocked(getV2Cagr).mock.lastCall?.[0]?.data).toMatchObject({ cursor: "expanded-cursor", expand: "calculations" });
+
+        expect(client.getQueryCache().findAll({ queryKey: ["v2", "metrics", "cagr"] })).toHaveLength(2);
+
+        client.clear();
+    });
+
     it("as_of / filing and the fiscal-year window reach the statement operation; each selector is its own cache entry", async () => {
         vi.mocked(getV2Standardized).mockResolvedValue(V2_STANDARDIZED_AS_OF);
 

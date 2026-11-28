@@ -1105,6 +1105,21 @@ The app origin is NOT an env var: `src/lib/app-url.ts` (`INVINITE_APP_URL` = `ht
 
 ## Data contract ownership
 
+### Unreleased CAGR candidate preparation
+
+`src/lib/api/cagr-candidate/schema.d.ts` is an isolated normal openapi-typescript projection of immutable API55f88b72
+candidate8f, with its matching SDK contract identity in `candidate.json`. It does not replace the published root
+OpenAPI/SDK/schema/operations pins. CAGR response/outcome types derive from this projection, never a handwritten
+status union. Runtime expansion is enabled only when official generated `OPERATIONS.listCagr.sdk.params` owns
+`expand`; it is off on13.4. The POST server validator rejects unsupported explicit expansion before any API request.
+Official14 adoption remains an atomic release-owner operation after publication, not this candidate fixture.
+
+The CAGR pivot retains fiscal anchors/horizons and the union of facts/outcomes. Its optional shared table cell
+renderer uses a focusable Base UI popover for raw endpoint values/units and reasons without fetching sources.
+Legacy numbers retain unknown explanations; unavailable outcomes remain numeric gaps. CAGR alone passes
+`connectNulls=false` to the shared chart dialog; other pages keep interpolation behavior. Source fact IDs are IDs,
+not invented links. Expanded/unexpanded query keys and cursors stay separate; ordinary API errors remain page states.
+
 ### Segments and sections (Data API 13.2)
 
 The dashboard pins `reference/openapi.json` and `reference/sdk-contract.json` from the published `data-sdk-v13.2.0`

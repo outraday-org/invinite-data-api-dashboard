@@ -86,12 +86,13 @@ function missingKeyFetch(): Promise<Response> {
     }));
 }
 
-export function createApiClient(apiKey?: string) {
+/** Share authentication and recording when a scoped, generated candidate contract is being prepared. */
+export function createTypedApiClient<TPaths extends object>(apiKey?: string) {
     const resolvedKey = apiKey?.trim() || env.INVINITE_DATA_API_KEY?.trim();
 
-    if (!resolvedKey) return createClient<paths>({ baseUrl: env.INVINITE_DATA_API_URL, fetch: missingKeyFetch });
+    if (!resolvedKey) return createClient<TPaths>({ baseUrl: env.INVINITE_DATA_API_URL, fetch: missingKeyFetch });
 
-    const client = createClient<paths>({
+    const client = createClient<TPaths>({
         baseUrl: env.INVINITE_DATA_API_URL,
         headers: {
             Authorization: `Bearer ${resolvedKey}`,
@@ -101,4 +102,8 @@ export function createApiClient(apiKey?: string) {
     client.use(recordingMiddleware);
 
     return client;
+}
+
+export function createApiClient(apiKey?: string) {
+    return createTypedApiClient<paths>(apiKey);
 }

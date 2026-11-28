@@ -1,10 +1,14 @@
+import type { paths as CagrCandidatePaths } from "./cagr-candidate/schema";
 import type { paths } from "./schema";
 
 // Helper type to extract successful JSON response from a path
-type ApiResponse<TPath extends keyof paths, TPathValue extends keyof paths[TPath]>
-    = paths[TPath][TPathValue] extends { responses: { 200: { content: { "application/json": infer R } } } }
+type SuccessfulResponse<TOperation>
+    = TOperation extends { responses: { 200: { content: { "application/json": infer R } } } }
         ? R
         : never;
+
+type ApiResponse<TPath extends keyof paths, TPathValue extends keyof paths[TPath]>
+    = SuccessfulResponse<paths[TPath][TPathValue]>;
 
 // Helper type to extract the query parameters of a path's GET operation
 type ApiQuery<TPath extends keyof paths>
@@ -265,7 +269,10 @@ export type V2AsReportedDetailedResponse = SecJson<ApiResponse<"/v1/financials/a
 export type V2AsReportedPresentationResponse = ApiResponse<"/v1/financials/as-reported/presentation", "get">;
 export type V2RatiosResponse = ApiResponse<"/v1/metrics/ratios", "get">;
 export type V2GrowthResponse = ApiResponse<"/v1/metrics/growth", "get">;
-export type V2CagrResponse = ApiResponse<"/v1/metrics/cagr", "get">;
+/** Unreleased candidate projection; runtime activation follows the installed official contract capability. */
+export type V2CagrResponse = SuccessfulResponse<CagrCandidatePaths["/v1/metrics/cagr"]["get"]>;
+export type V2CagrCalculation = NonNullable<V2CagrResponse["data"][number]["calculations"]>[string];
+export type V2CagrExpansion = NonNullable<NonNullable<CagrCandidatePaths["/v1/metrics/cagr"]["get"]["parameters"]["query"]>["expand"]>;
 export type V2SegmentsResponse = ApiResponse<"/v1/segments", "get">;
 export type V2SegmentsDetailedResponse = ApiResponse<"/v1/segments/detailed", "get">;
 /** The mapping rule, operands and source facts are free JSON in the spec: narrowed to `JsonValue`. */

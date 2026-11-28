@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 
+import type { paths as CagrCandidatePaths } from "./cagr-candidate/schema";
 import type {
     CompanyFiscalPeriod,
     V2ActiveFilter,
@@ -146,7 +147,8 @@ import { SEARCH_MODES } from "../earnings/labels";
 import { env } from "../env";
 import { SYMBOL_MAX_LENGTH } from "../instruments";
 import { OFFERING_ID_PATTERN } from "../sec/ownership";
-import { createApiClient } from "./client.server";
+import { cagrCalculationsSupported } from "./cagr-capability";
+import { createApiClient, createTypedApiClient } from "./client.server";
 import { throwApiError } from "./errors";
 import { apiKeySchema, cursorSchema, pageLimitSchema } from "./server-schemas";
 import {
@@ -1669,10 +1671,13 @@ export const getV2Growth = createServerFn({ method: "POST" })
 
 /** CAGR per period and horizon (`horizon` 3 | 5 | 10 years, v1 `period_years`; omitted = every horizon). */
 export const getV2Cagr = createServerFn({ method: "POST" })
-    .inputValidator(v2PeriodListSchema.extend({ horizon: z.union([z.literal(3), z.literal(5), z.literal(10)]).optional() }))
+    .inputValidator(v2PeriodListSchema.extend({
+        expand: z.literal("calculations").optional().refine(value => value === undefined || cagrCalculationsSupported(), "CAGR explanations are not supported by the installed API contract"),
+        horizon: z.union([z.literal(3), z.literal(5), z.literal(10)]).optional(),
+    }))
     .handler(async ({ data }): Promise<V2CagrResponse> => {
-        const { data: res, error, response } = await createApiClient(data.apiKey).GET("/v1/metrics/cagr", {
-            params: { query: v2Query({ ...periodListQuery(data), horizon: data.horizon }) },
+        const { data: res, error, response } = await createTypedApiClient<CagrCandidatePaths>(data.apiKey).GET("/v1/metrics/cagr", {
+            params: { query: v2Query({ ...periodListQuery(data), expand: data.expand, horizon: data.horizon }) },
         });
 
         if (error) throwApiError(error, response);

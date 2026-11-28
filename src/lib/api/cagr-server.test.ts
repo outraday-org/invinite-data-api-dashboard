@@ -1,0 +1,48 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const mocks = vi.hoisted(() => ({ get: vi.fn(), supported: false }));
+
+vi.mock("../env", () => ({ env: { INVINITE_DATA_API_URL: "https://api.example.test" } }));
+
+vi.mock("./client.server", () => ({ createApiClient: () => ({ GET: mocks.get }), createTypedApiClient: () => ({ GET: mocks.get }) }));
+
+vi.mock("./cagr-capability", () => ({ cagrCalculationsSupported: () => mocks.supported }));
+
+vi.mock("@tanstack/react-start", () => {
+    const builder = (validator?: { parse: (data: unknown) => unknown }) => ({
+        handler: (handler: (request: { data: unknown }) => unknown) => (request: { data: unknown }) => Promise.resolve().then(() => handler({ data: validator ? validator.parse(request.data) : request.data })),
+        inputValidator: (next: { parse: (data: unknown) => unknown }) => builder(next),
+    });
+
+    return { createServerFn: () => builder() };
+});
+
+const { getV2Cagr } = await import("./server-functions");
+
+beforeEach(() => {
+    mocks.supported = false;
+
+    mocks.get.mockReset().mockResolvedValue({ data: { data: [], has_more: false, meta: {}, next_cursor: null }, response: new Response() });
+});
+
+describe("CAGR candidate POST input and official-contract activation", () => {
+    it("does not send an expansion before official adoption and rejects explicit unsupported input", async () => {
+        await getV2Cagr({ data: { apiKey: "fixture-key", company: "AAPL", period: "annual" } });
+
+        expect(mocks.get.mock.lastCall?.[1].params.query.expand).toBeUndefined();
+
+        await expect(getV2Cagr({ data: { company: "AAPL", expand: "calculations", period: "annual" } })).rejects.toThrow("not supported");
+
+        expect(mocks.get).toHaveBeenCalledTimes(1);
+    });
+
+    it("forwards expansion, horizon and cursor exactly once after the official capability is present", async () => {
+        mocks.supported = true;
+
+        await getV2Cagr({ data: { apiKey: "fixture-key", company: "AAPL", cursor: "cursor_1", expand: "calculations", horizon: 5, period: "annual" } });
+
+        expect(mocks.get).toHaveBeenCalledTimes(1);
+
+        expect(mocks.get).toHaveBeenCalledWith("/v1/metrics/cagr", { params: { query: expect.objectContaining({ company: "AAPL", cursor: "cursor_1", expand: "calculations", horizon: 5, period: "annual" }) } });
+    });
+});
