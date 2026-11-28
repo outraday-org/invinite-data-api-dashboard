@@ -101,6 +101,7 @@ function CallPage({ eventId, ticker }: { eventId: string; ticker: string }) {
     });
 
     const keyStamp = useApiKeyStore(state => state.apiKeyUpdatedAt);
+
     const refreshAfterCompletion = useCompletionRefresh(`${eventId}:${keyStamp}`, {
         error,
         refresh: refetch,

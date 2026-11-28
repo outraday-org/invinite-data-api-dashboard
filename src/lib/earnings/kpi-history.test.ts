@@ -27,6 +27,7 @@ describe("kpiHistorySeries", () => {
 describe("call header + transcript labels", () => {
     it("uses public version kind without correction workflow details", () => {
         expect(versionKindText({ version_kind: "final" })).toBe("Final");
+
         expect(versionKindText({ version_kind: "corrected" })).toBe("Corrected");
     });
 

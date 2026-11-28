@@ -866,14 +866,19 @@ export function useV2Event(eventId: string, options?: {
     visible?: boolean;
 }) {
     const client = useQueryClient();
+
     const stamp = useApiKeyStore(state => state.apiKeyUpdatedAt);
+
     const forced = React.useRef(false);
+
     const result = useEarningsQuery<V2Event>({
         enabled: eventId.length > 0 && options?.active !== false && options?.visible !== false,
         errorMessage: null,
         load: async (apiKey) => {
             const explicit = forced.current;
+
             forced.current = false;
+
             const cached = client.getQueryData<V2Event>(["v2", "event", eventId, String(stamp)]);
 
             // An interval can already be queued when the deadline/visibility changes. Check before network work.
@@ -883,15 +888,20 @@ export function useV2Event(eventId: string, options?: {
         },
         queryKey: ["v2", "event", eventId],
         refetchInterval: query => query.state.data ? (options?.refetchInterval?.(query.state.data, query.state.error) ?? false) : false,
-        refetchOnWindowFocus: false,
         refetchOnReconnect: false,
+        refetchOnWindowFocus: false,
         staleTime: EARNINGS_EVENT_STALE_MS,
     });
-    const refetch = React.useCallback((...args: Parameters<typeof result.refetch>) => {
+
+    const { refetch: refetchQuery } = result;
+
+    const refetch = React.useCallback((...args: Parameters<typeof refetchQuery>) => {
         forced.current = true;
 
-        return result.refetch(...args).finally(() => { forced.current = false; });
-    }, [result.refetch]);
+        return refetchQuery(...args).finally(() => {
+            forced.current = false;
+        });
+    }, [refetchQuery]);
 
     return { ...result, refetch };
 }

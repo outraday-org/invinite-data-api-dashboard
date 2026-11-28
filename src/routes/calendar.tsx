@@ -297,7 +297,6 @@ function CalendarPage() {
             <CalendarFilters onChange={onFilterChange} search={search} />
             <LiveNowStrip />
             <CalendarView
-                live={search.status === "live"}
                 capped={capped}
                 error={rows.error}
                 events={events}
@@ -305,6 +304,7 @@ function CalendarPage() {
                 hasNextPage={rows.query.hasNextPage}
                 isFetchingNextPage={rows.isFetchingNextPage}
                 isLoading={rows.isLoading}
+                live={search.status === "live"}
                 now={now}
                 onLoadMore={() => void rows.query.fetchNextPage()}
                 onOpenEvent={onOpenEvent}

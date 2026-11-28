@@ -29,11 +29,16 @@ export function useCallLiveSession(event: null | V2Event, options: {
     visible?: boolean;
 } = {}): CallLiveSession {
     const auth = useApiKeyStore(state => state.apiKeyUpdatedAt);
+
     const identity = `${event?.event_id ?? ""}:${event?.cik ?? ""}:${auth}`;
+
     const [memory, setMemory] = React.useState(() => emptySession(identity));
+
     const current = memory.identity === identity ? memory : emptySession(identity);
+
     const observe = event !== null && options.visible !== false && !terminalCall(event)
         && (options.availabilityActive !== false || (!current.ended && (current.httpVerified || current.transportActive)));
+
     const live = useV2LiveEvents(observe, event?.cik);
 
     React.useEffect(() => {
@@ -50,7 +55,7 @@ export function useCallLiveSession(event: null | V2Event, options: {
     });
 
     React.useEffect(() => {
-        setMemory(previous => {
+        setMemory((previous) => {
             const session = previous.identity === identity ? previous : emptySession(identity);
 
             // This flag keeps an observer alive; it never qualifies membership or authorizes playback.
@@ -79,11 +84,15 @@ export function useCallLiveSession(event: null | V2Event, options: {
 
     const onAvailabilityChange = React.useRef(options.onAvailabilityChange);
 
-    React.useEffect(() => { onAvailabilityChange.current = options.onAvailabilityChange; }, [options.onAvailabilityChange]);
+    React.useEffect(() => {
+        onAvailabilityChange.current = options.onAvailabilityChange;
+    }, [options.onAvailabilityChange]);
+
     const reportEnded = React.useCallback(() => {
         setMemory(previous => previous.identity === identity && !previous.ended
             ? { ...previous, ended: true, httpVerified: false, transportActive: false }
             : previous);
+
         onAvailabilityChange.current?.();
     }, [identity]);
 

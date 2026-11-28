@@ -176,6 +176,7 @@ function Diagnostics({ live, priceRows }: { live: LiveCall; priceRows: number })
 /** The live call's extras above the tabs; the audio controls are the player's, the transcript the Transcript tab's. */
 function LiveCallCard({ event, historicalTicker, live }: { event: V2Event; historicalTicker?: string; live: LiveCall }) {
     const { audio, callEnded, callT0, transcript } = live;
+
     const sessionTitle = live.isLive ? "Live call" : "Call session";
 
     // The price line's backlog: the live minute rows (a 404 = none yet). Settled rows of the post-call run use another

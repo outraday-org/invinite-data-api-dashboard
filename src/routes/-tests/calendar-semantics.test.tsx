@@ -4,8 +4,8 @@ import { afterEach, describe, expect, it } from "vitest";
 
 import type { V2Event, V2EventCalendar } from "@/lib/api/types";
 
-import lifecycle from "@/lib/earnings/lifecycle-fixtures.json";
 import { CALENDAR_EVENT, CALENDAR_EVENT_EXPIRED_CALL } from "@/lib/earnings/calendar-fixtures";
+import lifecycle from "@/lib/earnings/lifecycle-fixtures.json";
 import { matchesCalendarSearch, validateCalendarSearch } from "@/routes/$ticker/earnings-calls/-components/calendar-filters";
 import {
     CalendarDayCell,
@@ -63,6 +63,7 @@ describe("calendar semantics", () => {
 
     it("missing call times with an unknown outcome do not establish no call", () => {
         expect(hasNoCall({ ...REPORT_ONLY_CALENDAR, call: { ...REPORT_ONLY_CALENDAR.call, status: null } })).toBe(false);
+
         expect(hasNoCall(null)).toBe(false);
     });
 
@@ -100,6 +101,7 @@ describe("validateCalendarSearch", () => {
 
     it("leaves authoritative live membership to the API and only filters public calendar/session fields", () => {
         const row = { calendar: { status: "confirmed" as const }, session: "amc" as const };
+
         expect(matchesCalendarSearch(row, { status: "live" })).toBe(true);
     });
 
@@ -119,26 +121,37 @@ describe("validateCalendarSearch", () => {
 });
 
 describe("public calendar and transcript availability", () => {
-    it.each(lifecycle.fixtures)("old/candidate $name share public outcomes without capture details", fixture => {
+    it.each(lifecycle.fixtures)("old/candidate $name share public outcomes without capture details", (fixture) => {
         const candidate = fixture.candidate as V2Event;
+
         const current = fixture.current as V2Event;
+
         expect(callBadgeStatus(candidate, fixture.authoritative_live_member)).toBe(callBadgeStatus(current, fixture.authoritative_live_member));
+
         render(<CalendarRowStatus event={candidate} live={fixture.authoritative_live_member} />);
+
         expect(document.body.textContent).not.toMatch(/Awaiting replay|Processing|Armed|Not captured/);
+
         expect(document.querySelector("[title]")?.getAttribute("title")).not.toMatch(/Capture:|Run:|handed over/);
     });
 
     it("reports transcript availability independently of a cancelled date", () => {
         expect(callBadgeStatus({ ...CALENDAR_EVENT, date_status: "cancelled", has_transcript: true })).toBe("published");
+
         expect(callBadgeStatus({ ...CALENDAR_EVENT, calendar: null, has_transcript: false })).toBe(CALENDAR_EVENT.date_status);
-        expect(callBadgeStatus({ ...CALENDAR_EVENT, has_transcript: false, calendar: REPORT_ONLY_CALENDAR })).toBe("no_call");
+
+        expect(callBadgeStatus({ ...CALENDAR_EVENT, calendar: REPORT_ONLY_CALENDAR, has_transcript: false })).toBe("no_call");
     });
 
     it("keeps the public expired-calendar outcome without reading private capture metadata", () => {
-        const expired: V2Event = { ...CALENDAR_EVENT, date_status: "estimated", has_transcript: false, calendar: { ...REPORT_ONLY_CALENDAR, call: { ...REPORT_ONLY_CALENDAR.call, status: "expired" } } };
+        const expired: V2Event = { ...CALENDAR_EVENT, calendar: { ...REPORT_ONLY_CALENDAR, call: { ...REPORT_ONLY_CALENDAR.call, status: "expired" } }, date_status: "estimated", has_transcript: false };
+
         render(<CalendarRowStatus event={expired} />);
+
         expect(screen.getByText("Expired estimate")).toBeInTheDocument();
+
         expect(callBadgeStatus(expired)).toBe("expired");
+
         expect(hasNoCall(expired.calendar)).toBe(false);
     });
 });

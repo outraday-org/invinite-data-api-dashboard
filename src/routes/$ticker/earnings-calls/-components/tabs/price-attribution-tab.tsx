@@ -19,10 +19,9 @@ import { useV2Participants, useV2PriceAttribution } from "@/lib/api/queries";
 import { formatDecimal, formatSigned } from "@/lib/earnings/labels";
 import { speakerName } from "@/lib/earnings/transcript";
 
-import { useLiveCall } from "../audio-context";
-
 import type { CallTabProps } from "../call-tabs";
 
+import { useLiveCall } from "../audio-context";
 import { MediaState, Notice } from "../media-state";
 import { SeekButton } from "../seek-button";
 

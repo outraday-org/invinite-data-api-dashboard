@@ -237,6 +237,7 @@ export function CallAudioProvider({
     const callEnded = live?.ended === true || transcript.state.ended || transcript.mode === "ended";
 
     const reportActive = live?.reportActive;
+
     const reportEnded = live?.reportEnded;
 
     React.useEffect(() => {
@@ -309,9 +310,9 @@ export function CallAudioProvider({
         ? {
                 audio: liveAudio,
                 callEnded,
-                isLive: live.isLive && !callEnded,
                 callT0,
                 chooseMode,
+                isLive: live.isLive && !callEnded,
                 mode,
                 newestFinal,
                 onAir,

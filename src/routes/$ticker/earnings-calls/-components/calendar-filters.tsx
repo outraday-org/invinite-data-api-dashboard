@@ -131,7 +131,6 @@ export function matchesCalendarSearch(
 ) {
     if (search.session && event.session !== search.session) return false;
 
-
     return !search.calendarStatus || event.calendar?.status === search.calendarStatus;
 }
 

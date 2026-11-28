@@ -27,9 +27,9 @@ const LABELS: Record<CallBadgeStatus, string> = {
 
 const TONES: Partial<Record<CallBadgeStatus, string>> = {
     cancelled: "bg-muted text-muted-foreground line-through",
-    expired: "bg-muted text-muted-foreground",
     confirmed: "bg-sky-500/15 text-sky-700 dark:text-sky-300",
     estimated: "bg-amber-500/15 text-amber-800 dark:text-amber-300",
+    expired: "bg-muted text-muted-foreground",
     live: "bg-red-500/15 text-red-700 dark:text-red-300",
     postponed: "bg-orange-500/15 text-orange-800 dark:text-orange-300",
     published: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300",
@@ -44,7 +44,7 @@ export function callBadgeStatus(event: StatusEvent, live = false): CallBadgeStat
 
     if (event.has_transcript) return "published";
 
-    const status = event.calendar?.call?.status;
+    const status = event.calendar?.call.status;
 
     if (status === "no_call" || status === "not_expected") return "no_call";
 
@@ -58,7 +58,7 @@ export function callBadgeStatus(event: StatusEvent, live = false): CallBadgeStat
 export function callStatusDetail(event: StatusEvent, eventStatus?: null | string): string {
     return [
         `Date: ${DATE_STATUS_LABELS[event.date_status]}`,
-        event.calendar?.call?.status ? `Call: ${event.calendar.call.status.replaceAll("_", " ")}` : null,
+        event.calendar?.call.status ? `Call: ${event.calendar.call.status.replaceAll("_", " ")}` : null,
         eventStatus ? `Event: ${eventStatus}` : null,
         event.has_transcript ? "Transcript available" : "Transcript is not available",
     ].filter(Boolean).join(" · ");
@@ -75,6 +75,7 @@ export function CallStatusTag({ status, title }: { status: CallBadgeStatus; titl
 
 export function CallStatusBadge({ event, live = false }: { event: StatusEvent; live?: boolean }) {
     const status = callBadgeStatus(event, live);
+
     const title = callStatusDetail(event);
 
     return (

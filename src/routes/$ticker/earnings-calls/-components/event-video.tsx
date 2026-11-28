@@ -123,7 +123,6 @@ export function EventVideoSlot({ event, live = false }: { event: Pick<V2Event, "
 
     if (!event.video) return null;
 
-
     const DisclosureIcon = open ? ChevronDown : ChevronRight;
 
     return (

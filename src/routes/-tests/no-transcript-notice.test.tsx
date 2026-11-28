@@ -115,6 +115,7 @@ describe("NoTranscriptNotice", () => {
 
     it("never infers a failed recording from a missing transcript", () => {
         render(<NoTranscriptNotice />);
+
         expect(screen.queryByText(/No recording was captured/)).toBeNull();
     });
 });

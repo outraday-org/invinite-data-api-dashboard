@@ -110,7 +110,9 @@ const NO_WATCH: KeywordWatch = { keywords: [], match: "exact" };
 export function useLiveTranscript({ apiKey, apiKeyUpdatedAt, baseUrl, eventId, onAvailabilityChange, watch = NO_WATCH }: UseLiveTranscriptInput) {
     const availabilityRef = useRef(onAvailabilityChange);
 
-    useEffect(() => { availabilityRef.current = onAvailabilityChange; }, [onAvailabilityChange]);
+    useEffect(() => {
+        availabilityRef.current = onAvailabilityChange;
+    }, [onAvailabilityChange]);
 
     const [state, dispatch] = useReducer(liveTranscriptReducer, INITIAL_LIVE_TRANSCRIPT);
 
@@ -191,9 +193,12 @@ export function useLiveTranscript({ apiKey, apiKeyUpdatedAt, baseUrl, eventId, o
         let finished = false;
 
         const completionFrames = new Set<string>();
+
         const notifyCompletion = (type: string) => {
             if (completionFrames.has(type)) return;
+
             completionFrames.add(type);
+
             availabilityRef.current?.();
         };
 

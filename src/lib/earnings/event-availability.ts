@@ -8,7 +8,7 @@ export const AVAILABILITY_WINDOW_MS = 10 * 60_000;
 const TERMINAL_CALLS = new Set(["cancelled", "expired", "no_call", "not_covered", "not_expected", "postponed"]);
 
 export function terminalCall(event: Pick<V2Event, "calendar" | "date_status">): boolean {
-    return TERMINAL_CALLS.has(event.date_status) || TERMINAL_CALLS.has(event.calendar?.call?.status ?? "")
+    return TERMINAL_CALLS.has(event.date_status) || TERMINAL_CALLS.has(event.calendar?.call.status ?? "")
         || TERMINAL_CALLS.has(event.calendar?.status ?? "");
 }
 
@@ -44,11 +44,14 @@ export function usePageVisible(): boolean {
 /** One budget per explicit detail activation or manual refresh, not per row or successful poll. */
 export function useEventAvailability(eventId: string) {
     const visible = usePageVisible();
+
     const [session, setSession] = React.useState(() => ({ eventId, untilMs: Date.now() + AVAILABILITY_WINDOW_MS }));
+
     const [expired, setExpired] = React.useState(false);
 
     React.useEffect(() => {
         setSession({ eventId, untilMs: Date.now() + AVAILABILITY_WINDOW_MS });
+
         setExpired(false);
     }, [eventId]);
 
@@ -62,6 +65,7 @@ export function useEventAvailability(eventId: string) {
 
     const restart = React.useCallback(() => {
         setSession({ eventId, untilMs: Date.now() + AVAILABILITY_WINDOW_MS });
+
         setExpired(false);
     }, [eventId]);
 
@@ -74,16 +78,20 @@ export function useCompletionRefresh(identity: string, { error, refresh, visible
     refresh: () => unknown;
     visible: boolean;
 }) {
-    const pending = React.useRef<string | null>(null);
+    const pending = React.useRef<null | string>(null);
+
     const mounted = React.useRef(false);
+
     const currentIdentity = React.useRef(identity);
 
     React.useEffect(() => {
         mounted.current = true;
+
         currentIdentity.current = identity;
 
         return () => {
             mounted.current = false;
+
             pending.current = null;
         };
     }, [identity]);
@@ -91,12 +99,14 @@ export function useCompletionRefresh(identity: string, { error, refresh, visible
     React.useEffect(() => {
         if (deniedAvailability(error)) {
             pending.current = null;
+
             return;
         }
 
         if (!visible || document.visibilityState !== "visible" || pending.current !== identity) return;
 
         pending.current = null;
+
         void refresh();
     }, [error, identity, refresh, visible]);
 
@@ -105,15 +115,18 @@ export function useCompletionRefresh(identity: string, { error, refresh, visible
 
         if (deniedAvailability(error)) {
             pending.current = null;
+
             return;
         }
 
         if (document.visibilityState !== "visible") {
             pending.current = identity;
+
             return;
         }
 
         pending.current = null;
+
         void refresh();
     }, [error, identity, refresh]);
 }

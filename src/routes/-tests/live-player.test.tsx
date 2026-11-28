@@ -152,6 +152,7 @@ function setTranscript(
 
 function Page({ hasAudio = false, hasTranscript = false, historicalTicker, verifiedLive = true }: { hasAudio?: boolean; hasTranscript?: boolean; historicalTicker?: string; verifiedLive?: boolean }) {
     const event = eventOf({ hasAudio, hasTranscript });
+
     const session = { ...SESSION, isLive: verifiedLive };
 
     return (
@@ -711,8 +712,6 @@ describe("live → recording without a reload", () => {
 
         expect(screen.getByText("Opening remarks.")).toBeDefined();
     });
-
-
 });
 
 describe("quality pass", () => {
@@ -724,18 +723,27 @@ describe("quality pass", () => {
                 keywords: [{ key: "cached", keyword: "outlook", layer: "live", speakerName: "Jane", startMs: null, text: "Cached outlook." }],
             },
         });
+
         render(<Page verifiedLive={false} />);
+
         const card = screen.getByText(mode === "ended" ? "Call ended" : "Call session").closest("[data-slot=card]");
+
         expect(card).toBeInTheDocument();
+
         expect(card?.querySelector(".animate-pulse")).toBeNull();
+
         expect(within(card as HTMLElement).getByText("Cached outlook.")).toBeInTheDocument();
+
         if (mode !== "ended") expect(screen.queryByText("Call ended")).toBeNull();
     });
 
     it("retains the live indicator for a currently verified active session", () => {
         setTranscript([]);
+
         render(<Page />);
+
         const card = screen.getByText("Live call").closest("[data-slot=card]");
+
         expect(card?.querySelector(".animate-pulse")).not.toBeNull();
     });
 
@@ -770,8 +778,6 @@ describe("quality pass", () => {
 
         expect(mocks.audioIds.every(id => id === "")).toBe(true);
     });
-
-
 });
 
 it("the rescheduled-call return link preserves historical parent scope and the default event symbol", () => {

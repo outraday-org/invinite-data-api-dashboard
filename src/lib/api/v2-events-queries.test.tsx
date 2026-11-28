@@ -12,8 +12,8 @@ import type { HistoricalSlideSelection } from "@/routes/$ticker/earnings-calls/-
 import { availabilityInterval, useEventAvailability } from "@/lib/earnings/event-availability";
 import { AAPL_Q4_EVENT } from "@/lib/earnings/o7-earnings-fixtures";
 import { useApiKeyStore } from "@/lib/stores/api-key-store";
-import { HistorySlides, VerifiedHistoricalSlides } from "@/routes/$ticker/earnings-calls/-components/slide-history";
 import { useCallLiveSession } from "@/routes/$ticker/earnings-calls/-components/live/use-call-live-session";
+import { HistorySlides, VerifiedHistoricalSlides } from "@/routes/$ticker/earnings-calls/-components/slide-history";
 
 import type { ApiRequestError } from "./errors";
 
@@ -37,24 +37,31 @@ const EVENT_ID = "22056489-0000-4000-8000-000000000001";
 describe("public live reads and bounded detail polling", () => {
     beforeEach(() => {
         vi.useFakeTimers();
+
         vi.setSystemTime(1_000_000);
+
         Object.defineProperty(document, "visibilityState", { configurable: true, value: "visible" });
     });
 
     afterEach(() => {
         vi.useRealTimers();
+
         Object.defineProperty(document, "visibilityState", { configurable: true, value: "visible" });
     });
 
     function stableWrapper() {
         const client = new QueryClient({ defaultOptions: { queries: { gcTime: Number.POSITIVE_INFINITY, retry: false } } });
-        return ({ children }: { children: React.ReactNode }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>;
+
+        return function QueryWrapper({ children }: { children: React.ReactNode }) {
+            return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
+        };
     }
 
     const wire = { ...AAPL_Q4_EVENT, capture_status: "captured", event_id: EVENT_ID, has_transcript: false };
 
     function useDetail() {
         const availability = useEventAvailability(EVENT_ID);
+
         const query = useV2Event(EVENT_ID, {
             active: availability.active,
             canAutoRefresh: () => document.visibilityState === "visible" && Date.now() < availability.untilMs,
@@ -63,103 +70,183 @@ describe("public live reads and bounded detail polling", () => {
             }),
             visible: availability.visible,
         });
+
         return { availability, query };
     }
 
     it("scopes detail live membership by issuer and shares a query without inspecting capture fields", async () => {
         const page = { data: [wire], has_more: true, meta: {}, next_cursor: "more" };
+
         vi.mocked(getV2Events).mockResolvedValue(page);
+
         const { result, unmount } = renderHook(() => useV2LiveEvents(true, "0000320193"), { wrapper: stableWrapper() });
+
         await act(() => vi.advanceTimersByTimeAsync(1));
+
         expect(result.current.data).toEqual(page);
+
         expect(getV2Events).toHaveBeenLastCalledWith({ data: { apiKey: "test-key", company: "0000320193", limit: 200, status: ["live"], type: "all" } });
+
         unmount();
     });
 
     it("never latches a cached stale event after a warm event or key switch, while accepting a fresh partial positive", async () => {
         const client = new QueryClient({ defaultOptions: { queries: { gcTime: Number.POSITIVE_INFINITY, retry: false } } });
+
         const scopedWrapper = ({ children }: { children: React.ReactNode }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>;
+
         const stamp = useApiKeyStore.getState().apiKeyUpdatedAt;
+
         const second = { ...wire, cik: "0000000010", event_id: "second-event" };
+
         const page = (row: typeof wire) => ({ data: [row], has_more: false, meta: {}, next_cursor: null });
+
         const keyFor = (cik: string, keyStamp: number) => ["v2", "events", "live", cik, String(keyStamp)];
+
         client.setQueryData(keyFor(wire.cik, stamp), page(wire), { updatedAt: Date.now() });
+
         client.setQueryData(keyFor(second.cik, stamp), page(second), { updatedAt: Date.now() - 60_000 });
+
         vi.mocked(getV2Events).mockImplementation(() => new Promise<Awaited<ReturnType<typeof getV2Events>>>(() => undefined));
+
         const { rerender, result, unmount } = renderHook(({ current }) => useCallLiveSession(current), { initialProps: { current: wire }, wrapper: scopedWrapper });
+
         expect(result.current.sawLive).toBe(true);
+
         rerender({ current: second });
+
         expect(result.current.sawLive).toBe(false);
+
         expect(result.current.isLive).toBe(false);
+
         await act(async () => {
             client.setQueryData(keyFor(second.cik, stamp), { ...page(second), has_more: true, next_cursor: "more" }, { updatedAt: Date.now() });
+
             await vi.advanceTimersByTimeAsync(1);
         });
+
         expect(result.current.sawLive).toBe(true);
+
         expect(result.current.isLive).toBe(true);
+
         client.setQueryData(keyFor(second.cik, stamp + 1), page(second), { updatedAt: Date.now() - 60_000 });
+
         act(() => useApiKeyStore.setState({ apiKeyUpdatedAt: stamp + 1 }));
+
         expect(result.current.sawLive).toBe(false);
+
         expect(result.current.isLive).toBe(false);
+
         expect(result.current.ended).toBe(false);
+
         unmount();
+
         client.clear();
+
         useApiKeyStore.setState({ apiKeyUpdatedAt: stamp });
     });
 
     it("ordinary cached/member reads create no row polling even when the old response says captured", async () => {
         vi.mocked(getV2Event).mockResolvedValue(wire);
-        const { unmount } = renderHook(() => { useV2Event(EVENT_ID); useV2Event(EVENT_ID); }, { wrapper: stableWrapper() });
+
+        const { unmount } = renderHook(() => {
+            useV2Event(EVENT_ID);
+
+            useV2Event(EVENT_ID);
+        }, { wrapper: stableWrapper() });
+
         await act(() => vi.advanceTimersByTimeAsync(1));
+
         expect(getV2Event).toHaveBeenCalledTimes(1);
+
         await act(() => vi.advanceTimersByTimeAsync(20 * 60_000));
+
         expect(getV2Event).toHaveBeenCalledTimes(1);
+
         unmount();
     });
 
     it("polls every thirty seconds within a fixed ten minutes and only manual refresh restarts it", async () => {
-        const times: number[] = [];
-        vi.mocked(getV2Event).mockImplementation(async () => {
+        const times: Array<number> = [];
+
+        vi.mocked(getV2Event).mockImplementation(() => {
             times.push(Date.now());
-            return wire;
+
+            return Promise.resolve(wire);
         });
+
         const { result, unmount } = renderHook(useDetail, { wrapper: stableWrapper() });
+
         await act(() => vi.advanceTimersByTimeAsync(1));
+
         for (let tick = 0; tick < 21; tick += 1) await act(() => vi.advanceTimersByTimeAsync(30_000));
+
         expect(result.current.availability.active).toBe(false);
+
         expect(times).toHaveLength(20);
+
         act(() => {
             window.dispatchEvent(new Event("focus"));
+
             document.dispatchEvent(new Event("visibilitychange"));
         });
+
         await act(() => vi.advanceTimersByTimeAsync(60_000));
+
         expect(getV2Event).toHaveBeenCalledTimes(20);
-        await act(async () => { result.current.availability.restart(); await result.current.query.refetch(); });
+
+        await act(async () => {
+            result.current.availability.restart();
+
+            await result.current.query.refetch();
+        });
+
         expect(getV2Event).toHaveBeenCalledTimes(21);
+
         unmount();
     });
 
     it("stops on publication and on a denied response, with no hidden or unmounted requests", async () => {
         vi.mocked(getV2Event).mockResolvedValue(wire);
+
         const { result, unmount } = renderHook(useDetail, { wrapper: stableWrapper() });
+
         await act(() => vi.advanceTimersByTimeAsync(1));
+
         vi.mocked(getV2Event).mockResolvedValue({ ...wire, has_transcript: true });
+
         await act(() => vi.advanceTimersByTimeAsync(30_000));
+
         expect(result.current.query.data?.has_transcript).toBe(true);
+
         await act(() => vi.advanceTimersByTimeAsync(60_000));
+
         expect(getV2Event).toHaveBeenCalledTimes(2);
+
         vi.mocked(getV2Event).mockRejectedValue(problem(403, "plan_required", "Upgrade"));
-        await act(async () => { await result.current.query.refetch(); });
+
+        await act(async () => {
+            await result.current.query.refetch();
+        });
+
         await act(() => vi.advanceTimersByTimeAsync(60_000));
+
         expect(getV2Event).toHaveBeenCalledTimes(3);
+
         act(() => {
             Object.defineProperty(document, "visibilityState", { configurable: true, value: "hidden" });
+
             document.dispatchEvent(new Event("visibilitychange"));
         });
+
         await act(() => vi.advanceTimersByTimeAsync(60_000));
+
         expect(getV2Event).toHaveBeenCalledTimes(3);
+
         unmount();
+
         await act(() => vi.advanceTimersByTimeAsync(60_000));
+
         expect(getV2Event).toHaveBeenCalledTimes(3);
     });
 });
