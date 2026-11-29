@@ -1318,6 +1318,43 @@ export function useV2FilingsInfinite(input: V2FilingsInput) {
     });
 }
 
+/** The complete company filing history for the point-in-time picker, independent of statement filters. */
+export function useFinancialStatementFilings(company: string) {
+    return useEarningsQuery<Array<V2FilingsResponse>>({
+        cancelable: true,
+        enabled: company.trim().length > 0,
+        errorMessage: null,
+        load: async (apiKey, signal) => {
+            const pages: Array<V2FilingsResponse> = [];
+
+            const seen = new Set<string>();
+
+            let cursor: string | undefined;
+
+            for (;;) {
+                signal?.throwIfAborted();
+
+                const page = await getV2Filings({ data: { apiKey, cursor, limit: 200, sort: "-filed_at", symbol: company }, signal });
+
+                pages.push(page);
+
+                if (!page.has_more) return pages;
+
+                const next = page.next_cursor;
+
+                if (!next || seen.has(next)) throw new Error("The filing history could not be loaded completely. Please retry.");
+
+                seen.add(next);
+
+                cursor = next;
+            }
+        },
+        queryKey: ["v2", "financial-statement-filings", company],
+        retry: false,
+        staleTime: SEC_STALE_MS,
+    });
+}
+
 /** Rows of one page of the market-wide filings list (`/filings`). */
 export const LATEST_FILINGS_PAGE = 100;
 

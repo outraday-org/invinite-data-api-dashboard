@@ -4,9 +4,9 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { cagrRows, CagrView, completeCagrPeriods } from "@/components/financials-pages/cagr";
 import { financialsSearchSchema, tabSearch } from "@/components/financials-pages/financials-search";
-import { parseFiscalYear } from "@/components/financials-pages/fiscal-year-range";
+import { FiscalYearRange, parseFiscalYear } from "@/components/financials-pages/fiscal-year-range";
 import { GrowthView } from "@/components/financials-pages/growth";
-import { filingChoices, PointInTimeBanner, PointInTimeControls } from "@/components/financials-pages/point-in-time";
+import { CompanyPointInTimeControls, filingChoices, PointInTimeBanner, PointInTimeControls } from "@/components/financials-pages/point-in-time";
 import { ratioRows, RatiosView } from "@/components/financials-pages/ratios";
 import { SegmentsView } from "@/components/financials-pages/segments";
 import { segmentFilterOptions, SegmentsDetailedView } from "@/components/financials-pages/segments-detailed";
@@ -15,7 +15,7 @@ import { FinancialsStatementsView } from "@/components/financials-presentation/f
 import { addFactTypes, buildTreeRows } from "@/components/financials-presentation/utils";
 import { highlightStyle } from "@/hooks/use-html-document-processing";
 import { ApiRequestError } from "@/lib/api/errors";
-import { useFinancialVintages, useReportedValueLookup } from "@/lib/api/queries";
+import { useFinancialStatementFilings, useFinancialVintages, useReportedValueLookup } from "@/lib/api/queries";
 import { factExplanationModel, factIdText, factPlaceTargets, readableFormula } from "@/lib/financials/fact-explanation";
 import { completePeriodsOnly, periodLabel, segmentLines, statementLines } from "@/lib/financials/statements";
 import {
@@ -37,6 +37,7 @@ import {
     V2_STANDARDIZED_DETAILED,
     V2_STANDARDIZED_PENDING,
 } from "@/lib/financials/v2-fixtures";
+import { V2_FILINGS } from "@/lib/sec/v2-fixtures";
 
 // The page modules' routes need a router; the pure views do not.
 vi.mock("@tanstack/react-router", () => ({
@@ -51,6 +52,7 @@ vi.mock("@/lib/api/queries", async () => {
 
     return {
         // "Filed values" (`/v1/financials/vintages`): idle until asked, then answered at once.
+        useFinancialStatementFilings: vi.fn(),
         useFinancialVintages: vi.fn((target: unknown) => ({ data: target ? V2_FINANCIAL_VINTAGES : null, error: null, isLoading: false })),
         // A formula member's filing outside the loaded rows: one as-reported detailed request (answered at once here).
         useReportedValueLookup: vi.fn((company: null | string, lookup: unknown) => ({
@@ -731,17 +733,32 @@ describe("Point in time (`as_of`, `filing`, `meta.point_in_time`)", () => {
         expect(screen.queryByTestId("point-in-time-banner")).toBeNull();
     });
 
-    it("the filing choices: the loaded periods' filings, newest first, one per accession; a pinned one the pages lack is kept", () => {
-        const second = { ...V2_STANDARDIZED.data[1], source: { ...V2_STANDARDIZED.data[1].source, filed_at: "2026-05-02T20:30:00Z" } };
+    it("builds choices from every independent filing page, including filings absent from current statements", () => {
+        const older = { ...V2_FILINGS.data[1], accession: "0000320193-25-000079", filed_at: null, filing_date: "2025-08-01", form: "10-Q/A" };
 
-        const page = { ...V2_STANDARDIZED, data: [V2_STANDARDIZED.data[0], second, V2_STANDARDIZED.data[0]] };
+        const page = { ...V2_FILINGS, data: [older, V2_FILINGS.data[0]] };
 
-        expect(filingChoices([page], null)).toEqual([
-            { accession: "0000320193-26-000073", label: "10-Q · Aug 1, 2026" },
-            { accession: "0000320193-26-000052", label: "10-Q · May 2, 2026" },
+        expect(filingChoices([V2_FILINGS, page], null)).toEqual([
+            { accession: V2_FILINGS.data[0].accession, label: "424B2 · Nov 6, 2026" },
+            { accession: V2_FILINGS.data[1].accession, label: "10-K · Nov 3, 2026" },
+            { accession: older.accession, label: "10-Q/A · Aug 1, 2025" },
         ]);
 
-        expect(filingChoices([page], "0000320193-25-000079").at(0)).toEqual({ accession: "0000320193-25-000079", label: "0000320193-25-000079" });
+        expect(filingChoices([], older.accession)).toEqual([{ accession: older.accession, label: older.accession }]);
+    });
+
+    it("loads filing choices by company even on a direct entry with a pinned filing", () => {
+        vi.mocked(useFinancialStatementFilings).mockReturnValue({ data: [V2_FILINGS], error: null, isLoading: false, refetch: vi.fn() } as unknown as ReturnType<typeof useFinancialStatementFilings>);
+
+        const { rerender } = render(<CompanyPointInTimeControls asOf={undefined} company="AAPL" filing={V2_FILINGS.data[1].accession} onChange={vi.fn()} />);
+
+        expect(useFinancialStatementFilings).toHaveBeenLastCalledWith("AAPL");
+
+        expect(screen.getByRole("button", { name: "From filing" })).toHaveTextContent("10-K · Nov 3, 2026");
+
+        rerender(<CompanyPointInTimeControls asOf="2020-01-01" company="AAPL" filing={undefined} onChange={vi.fn()} />);
+
+        expect(useFinancialStatementFilings).toHaveBeenLastCalledWith("AAPL");
     });
 
     it("an as-of day clears a pinned filing (the two exclude each other)", () => {
@@ -751,6 +768,10 @@ describe("Point in time (`as_of`, `filing`, `meta.point_in_time`)", () => {
 
         fireEvent.change(screen.getByLabelText("As of"), { target: { value: "2026-05-01" } });
 
+        expect(onChange).not.toHaveBeenCalled();
+
+        fireEvent.blur(screen.getByLabelText("As of"));
+
         expect(onChange).toHaveBeenCalledWith({ asOf: "2026-05-01", filing: undefined });
     });
 
@@ -758,6 +779,28 @@ describe("Point in time (`as_of`, `filing`, `meta.point_in_time`)", () => {
         expect(financialsSearchSchema.parse({ fyFrom: "2021", horizon: 5 })).toMatchObject({ fyFrom: 2021, horizon: "5" });
 
         expect(financialsSearchSchema.parse({ asOf: "2026-13", filing: "nope", horizon: "7" })).toMatchObject({ asOf: undefined, filing: undefined, horizon: undefined });
+    });
+
+    it("fiscal years stay local until blur and reject incomplete years", () => {
+        const onChange = vi.fn();
+
+        render(<FiscalYearRange from={undefined} onChange={onChange} to={2026} />);
+
+        const input = screen.getByLabelText("Fiscal year from");
+
+        fireEvent.change(input, { target: { value: "20" } });
+
+        fireEvent.blur(input);
+
+        expect(onChange).not.toHaveBeenCalled();
+
+        fireEvent.change(input, { target: { value: "2024" } });
+
+        expect(onChange).not.toHaveBeenCalled();
+
+        fireEvent.blur(input);
+
+        expect(onChange).toHaveBeenCalledExactlyOnceWith({ fyFrom: 2024, fyTo: 2026 });
     });
 
     it("fiscal years: only a four-digit year in the API's window", () => {

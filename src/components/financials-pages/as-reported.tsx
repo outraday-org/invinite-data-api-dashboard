@@ -17,7 +17,7 @@ import type { FinancialsTabProps } from "./financials-frame";
 import { financialsFilterCount, FinancialsFrame, STATEMENT_FILTERS } from "./financials-frame";
 import { useFinancialsSearch } from "./financials-search";
 import { FiscalYearRange } from "./fiscal-year-range";
-import { filingChoices, PointInTimeBanner, PointInTimeControls } from "./point-in-time";
+import { CompanyPointInTimeControls, PointInTimeBanner } from "./point-in-time";
 
 /** Periods per page of `/v1/financials/as-reported*` (one row per period; "Load more" adds older ones). */
 const STATEMENT_PAGE = 8;
@@ -82,8 +82,6 @@ export function AsReportedFinancials({ tabs, ticker }: FinancialsTabProps) {
 
     const pages = React.useMemo(() => data?.pages ?? [], [data]);
 
-    const choices = React.useMemo(() => filingChoices(pages, search.filing ?? null), [pages, search.filing]);
-
     React.useEffect(() => {
         if (pickedView === null && view === "presentation" && isTierError(error)) setPresentationRefused(true);
     }, [error, pickedView, view]);
@@ -97,7 +95,7 @@ export function AsReportedFinancials({ tabs, ticker }: FinancialsTabProps) {
                     <FilterField label="Fiscal years">
                         <FiscalYearRange from={search.fyFrom} onChange={update} to={search.fyTo} />
                     </FilterField>
-                    <PointInTimeControls asOf={search.asOf} choices={choices} filing={search.filing} onChange={update} />
+                    <CompanyPointInTimeControls asOf={search.asOf} company={ticker} filing={search.filing} onChange={update} />
                     <FilterField label="Signs">
                         {id => <FilterSelect aria-label="Display sign" className="w-full" id={id} onValueChange={value => update({ sign: value === "as_filed" ? undefined : value })} options={DISPLAY_SIGN_OPTIONS} value={displaySign} />}
                     </FilterField>

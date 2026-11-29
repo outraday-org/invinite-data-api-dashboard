@@ -8,7 +8,7 @@ export type TabStripOption<T extends string> = { count?: string; label: string; 
 /**
  * A row of exclusive choices kept in the URL by the page (a tab, a window, a pill): `role="tablist"` with one
  * `aria-selected` tab, ←/→ move and select, Home / End jump. The page decides what a value means (`onSelect`).
- * Looks like a quiet segmented control (28 px, 36 px touch targets below 640 px; the app's one focus outline); the line
+ * Looks like a quiet segmented control (32 px overall, 36 px below 640 px; the app's one focus outline); the line
  * tabs of `ui/tabs.tsx` are the in-page tab bars.
  */
 export function TabStrip<T extends string>({

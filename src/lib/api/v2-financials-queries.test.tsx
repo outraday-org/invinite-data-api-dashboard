@@ -18,11 +18,13 @@ import {
     V2_STANDARDIZED_AS_OF,
     V2_STANDARDIZED_PENDING,
 } from "@/lib/financials/v2-fixtures";
+import { V2_FILINGS } from "@/lib/sec/v2-fixtures";
 import { useApiKeyStore } from "@/lib/stores/api-key-store";
 
 import { ApiRequestError } from "./errors";
 import {
     refetchWhileCoveragePending,
+    useFinancialStatementFilings,
     useV2CagrInfinite,
     useV2FactPlaces,
     useV2FinancialsInfinite,
@@ -37,6 +39,7 @@ import {
     getV2AsReportedPresentation,
     getV2Cagr,
     getV2FactPlaces,
+    getV2Filings,
     getV2Growth,
     getV2Ratios,
     getV2Segments,
@@ -53,6 +56,7 @@ vi.mock("./server-functions", () => ({
     getV2Cagr: vi.fn(),
     getV2Fact: vi.fn(),
     getV2FactPlaces: vi.fn(),
+    getV2Filings: vi.fn(),
     getV2Growth: vi.fn(),
     getV2Ratios: vi.fn(),
     getV2Segments: vi.fn(),
@@ -343,5 +347,45 @@ describe("O7 group 4: point in time, fiscal years, detailed segments, fact place
         expect(getV2FactPlaces).toHaveBeenCalledTimes(1);
 
         expect(vi.mocked(getV2FactPlaces).mock.lastCall?.[0]?.data).toMatchObject({ apiKey: "test-key", fact: "320193|is_total_revenue|quarterly|2026|3" });
+    });
+});
+
+describe("useFinancialStatementFilings", () => {
+    it("loads the full company history across all cursor pages without statement or date filters", async () => {
+        const lastPage = { ...V2_FILINGS, has_more: false, next_cursor: null };
+
+        vi.mocked(getV2Filings).mockResolvedValueOnce(V2_FILINGS).mockResolvedValueOnce(lastPage);
+
+        const { rerender, result } = renderHook(({ company }) => useFinancialStatementFilings(company), { initialProps: { company: "AAPL" }, wrapper });
+
+        await waitFor(() => expect(result.current.data).toHaveLength(2));
+
+        expect(getV2Filings).toHaveBeenNthCalledWith(1, { data: { apiKey: "test-key", cursor: undefined, limit: 200, sort: "-filed_at", symbol: "AAPL" }, signal: expect.any(AbortSignal) });
+
+        expect(getV2Filings).toHaveBeenNthCalledWith(2, { data: { apiKey: "test-key", cursor: V2_FILINGS.next_cursor, limit: 200, sort: "-filed_at", symbol: "AAPL" }, signal: expect.any(AbortSignal) });
+
+        rerender({ company: "AAPL" });
+
+        expect(getV2Filings).toHaveBeenCalledTimes(2);
+
+        vi.mocked(getV2Filings).mockResolvedValueOnce(lastPage);
+
+        rerender({ company: "MSFT" });
+
+        await waitFor(() => expect(result.current.data).toHaveLength(1));
+
+        expect(getV2Filings).toHaveBeenLastCalledWith({ data: { apiKey: "test-key", cursor: undefined, limit: 200, sort: "-filed_at", symbol: "MSFT" }, signal: expect.any(AbortSignal) });
+    });
+
+    it("reports a broken pagination chain instead of silently presenting a partial list", async () => {
+        vi.mocked(getV2Filings).mockResolvedValue(V2_FILINGS);
+
+        const { result } = renderHook(() => useFinancialStatementFilings("AAPL"), { wrapper });
+
+        await waitFor(() => expect(result.current.error).not.toBeNull());
+
+        expect(result.current.data).toBeNull();
+
+        expect(result.current.error?.message).toContain("could not be loaded completely");
     });
 });

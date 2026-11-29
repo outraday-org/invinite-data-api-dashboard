@@ -12,7 +12,7 @@ export function parseFiscalYear(text: string): null | number {
 }
 
 /**
- * One year field: commits 300 ms after the last keystroke, but only an empty field (= no bound) or a valid year — a
+ * One year field: commits on blur, but only an empty field (= no bound) or a valid year — a
  * half-typed "20" sends nothing. A value changed from outside (back button, "Clear") replaces the draft.
  */
 function YearInput({ label, onCommit, placeholder, value }: {
@@ -33,26 +33,19 @@ function YearInput({ label, onCommit, placeholder, value }: {
         setDraft(text);
     }
 
-    React.useEffect(() => {
-        const trimmed = draft.trim();
-
-        if (trimmed === text) return;
-
-        const year = parseFiscalYear(trimmed);
-
-        if (trimmed !== "" && year === null) return;
-
-        const timer = window.setTimeout(() => onCommit(year ?? undefined), 300);
-
-        return () => window.clearTimeout(timer);
-    }, [draft, onCommit, text]);
-
     return (
         <Input
             aria-label={label}
             className="min-w-0 flex-1"
             inputMode="numeric"
             maxLength={4}
+            onBlur={() => {
+                const trimmed = draft.trim();
+
+                const year = parseFiscalYear(trimmed);
+
+                if (trimmed !== text && (trimmed === "" || year !== null)) onCommit(year ?? undefined);
+            }}
             onChange={event => setDraft(event.target.value)}
             placeholder={placeholder}
             value={draft}

@@ -1,12 +1,14 @@
 import * as React from "react";
 
-import type { V2FilingSource, V2StatementsResponse } from "@/lib/api/types";
+import type { V2FilingsResponse, V2StatementsResponse } from "@/lib/api/types";
 
+import { SecReadinessNotice } from "@/components/sec/sec-readiness-notice";
 import { Button } from "@/components/ui/button";
+import { DateInput } from "@/components/ui/date-input";
 import { FilterField } from "@/components/ui/filter-bar";
 import { FilterSelect } from "@/components/ui/filter-select";
-import { Input } from "@/components/ui/input";
 import { Notice } from "@/components/ui/notice";
+import { useFinancialStatementFilings } from "@/lib/api/queries";
 import { formatDay } from "@/lib/format";
 
 /** `meta.point_in_time` of a statement page: the selector it was answered for (null = the current renderings). */
@@ -17,26 +19,36 @@ const LATEST = "latest";
 /** One choice of the "From filing" picker: an accession and its form + filing day. */
 export type FilingChoice = { accession: string; label: string };
 
-const choiceLabel = (source: Pick<V2FilingSource, "accession" | "filed_at" | "form">) => `${source.form} · ${formatDay(source.filed_at)}`;
+/** All independently loaded filings, newest first, deduplicated by accession. */
+export function filingChoices(pages: ReadonlyArray<V2FilingsResponse>, pinned: null | string): Array<FilingChoice> {
+    const filings = new Map(pages.flatMap(page => page.data).map(filing => [filing.accession, filing]));
 
-/**
- * The filings the loaded periods were rendered from (newest filing first, one per accession) plus the pinned one when
- * the loaded pages do not name it: the "From filing" picker's options (the API has no list of a company's renderings).
- */
-export function filingChoices(pages: ReadonlyArray<V2StatementsResponse>, pinned: null | string): Array<FilingChoice> {
-    const sources = new Map<string, V2FilingSource>();
+    const choices = [...filings.values()]
+        .sort((a, b) => b.filing_date.localeCompare(a.filing_date) || (b.filed_at ?? "").localeCompare(a.filed_at ?? "") || b.accession.localeCompare(a.accession))
+        .map(filing => ({ accession: filing.accession, label: `${filing.form} · ${formatDay(filing.filing_date)}` }));
 
-    for (const page of pages) {
-        for (const row of page.data) {
-            if (!sources.has(row.source.accession)) sources.set(row.source.accession, row.source);
-        }
-    }
+    return pinned && !filings.has(pinned) ? [{ accession: pinned, label: pinned }, ...choices] : choices;
+}
 
-    const choices = [...sources.values()]
-        .sort((a, b) => b.filed_at.localeCompare(a.filed_at))
-        .map(source => ({ accession: source.accession, label: choiceLabel(source) }));
+/** A company-scoped list shared by both statement tabs; no statement, date or selected-filing filter. */
+export function CompanyPointInTimeControls({ company, ...props }: Omit<React.ComponentProps<typeof PointInTimeControls>, "choices" | "filingsLoading"> & { company: string }) {
+    const { data, error, isLoading, refetch } = useFinancialStatementFilings(company);
 
-    return pinned && !sources.has(pinned) ? [{ accession: pinned, label: pinned }, ...choices] : choices;
+    const choices = React.useMemo(() => filingChoices(data ?? [], props.filing ?? null), [data, props.filing]);
+
+    const coverage = data?.find(page => page.meta.coverage?.state !== undefined && page.meta.coverage.state !== "complete")?.meta.coverage;
+
+    return (
+        <>
+            <PointInTimeControls {...props} choices={choices} filingsLoading={isLoading} />
+            {(error || coverage) && (
+                <div className="col-span-full">
+                    <SecReadinessNotice coverage={coverage} error={error} operationId="listFilings" title="Failed to load filing choices" />
+                    <Button onClick={() => void refetch()} size="sm" variant="outline">Retry filing list</Button>
+                </div>
+            )}
+        </>
+    );
 }
 
 /** The URL patch of a point-in-time change: an as-of day and a pinned filing exclude each other. */
@@ -47,9 +59,10 @@ export type PointInTimePatch = { asOf?: string; filing?: string };
  * newest rendering of each period filed on or before that day; "From filing" = the rendering of one filing. Picking one
  * clears the other. Two labelled `FilterField`s of the tab's `FilterBar` (the "when" row).
  */
-export function PointInTimeControls({ asOf, choices, filing, onChange }: {
+export function PointInTimeControls({ asOf, choices, filing, filingsLoading = false, onChange }: {
     asOf: string | undefined;
     choices: ReadonlyArray<FilingChoice>;
+    filingsLoading?: boolean;
     filing: string | undefined;
     onChange: (patch: PointInTimePatch) => void;
 }) {
@@ -62,13 +75,12 @@ export function PointInTimeControls({ asOf, choices, filing, onChange }: {
         <>
             <FilterField label="As of">
                 {id => (
-                    <Input
+                    <DateInput
                         aria-label="As of"
                         className="w-full"
                         id={id}
-                        onChange={event => onChange({ asOf: event.target.value || undefined, filing: undefined })}
+                        onValueCommit={value => onChange({ asOf: value || undefined, filing: undefined })}
                         title="As filed on or before this day"
-                        type="date"
                         value={asOf ?? ""}
                     />
                 )}
@@ -78,10 +90,11 @@ export function PointInTimeControls({ asOf, choices, filing, onChange }: {
                     <FilterSelect
                         aria-label="From filing"
                         className="w-full"
+                        disabled={filingsLoading}
                         id={id}
                         onValueChange={value => onChange({ asOf: undefined, filing: value === LATEST ? undefined : value })}
                         options={options}
-                        title="The rendering of one filing"
+                        title={filingsLoading ? "Loading all filings…" : "The rendering of one filing"}
                         value={filing ?? LATEST}
                     />
                 )}

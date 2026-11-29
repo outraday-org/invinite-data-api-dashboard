@@ -18,9 +18,17 @@ describe("DayRange (the from / to day pair of every filter row)", () => {
 
         fireEvent.change(screen.getByLabelText("Filed to"), { target: { value: "2026-02-01" } });
 
+        expect(onChange).not.toHaveBeenCalled();
+
+        fireEvent.blur(screen.getByLabelText("Filed to"));
+
         expect(onChange).toHaveBeenLastCalledWith({ to: "2026-02-01" });
 
         fireEvent.change(screen.getByLabelText("Filed from"), { target: { value: "" } });
+
+        expect(onChange).toHaveBeenCalledTimes(1);
+
+        fireEvent.blur(screen.getByLabelText("Filed from"));
 
         expect(onChange).toHaveBeenLastCalledWith({ from: undefined });
     });
