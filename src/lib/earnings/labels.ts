@@ -217,29 +217,34 @@ export function formatSigned(value: null | number | undefined, digits = 2) {
  * One guidance figure in its unit: `usd` → "$9.70 B" (currency code when not USD), `pct` →
  * "45%", `shares` → "1.20 B shares", anything else plain. Null → "—".
  */
-export function formatGuidanceValue(value: null | number, unit: null | string, currency: null | string) {
+export function formatGuidanceValue(
+    value: null | number,
+    unit: null | string,
+    currency: null | string,
+    fractionDigits = 2,
+) {
     if (value === null || !Number.isFinite(value)) return "—";
 
-    const compact = Math.abs(value) >= 1000 ? formatNumberEnCompact(value) : formatDecimal(value);
+    const compact = Math.abs(value) >= 1000 ? formatNumberEnCompact(value) : formatDecimal(value, fractionDigits);
 
     switch (unit) {
         case "pct":
-            return `${formatDecimal(value)}%`;
+            return `${formatDecimal(value, fractionDigits)}%`;
         case "shares":
             return `${compact} shares`;
         case "usd":
             // The money format of every other cell: "$9.7B", "$2.05", "€1.2B".
-            return formatMoneyCompact(value, currency ?? "USD");
+            return formatMoneyCompact(value, currency ?? "USD", fractionDigits);
         default:
             return currency ? `${currency} ${compact}` : compact;
     }
 }
 
-/** "low – high", one value when both are equal or only one is set; nothing → "—". */
-export function formatGuidanceRange(item: Pick<V2GuidanceItem, "currency" | "high" | "low" | "unit">) {
-    const { currency, high, low, unit } = item;
+/** "low – high", a single bound, or the point value when neither bound is set. */
+export function formatGuidanceRange(item: Pick<V2GuidanceItem, "currency" | "high" | "low" | "midpoint" | "unit">) {
+    const { currency, high, low, midpoint, unit } = item;
 
-    if (low === null && high === null) return "—";
+    if (low === null && high === null) return formatGuidanceValue(midpoint, unit, currency, 4);
 
     if (low === null || high === null || low === high) {
         return formatGuidanceValue(low ?? high, unit, currency);

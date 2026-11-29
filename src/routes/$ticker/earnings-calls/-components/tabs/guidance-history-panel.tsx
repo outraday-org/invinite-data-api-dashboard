@@ -118,7 +118,7 @@ function HistoryBody({ company, historicalTicker, target }: { company: string; h
                     <TableRow>
                         <TableHead>Call</TableHead>
                         <TableHead>Period</TableHead>
-                        <TableHead>Range</TableHead>
+                        <TableHead>Outlook</TableHead>
                         <TableHead>Direction</TableHead>
                         <TableHead>Δ low</TableHead>
                         <TableHead>Δ midpoint</TableHead>
