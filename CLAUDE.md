@@ -1199,6 +1199,7 @@ missing, duplicate or unknown id: a new operation of the spec needs its row (pag
 | `getEvent` | `GET /v1/events/{event_id}` | call page; `/people/$personId` (one per loaded call) |
 | `getEventComparison` | `GET /v1/events/{event_id}/comparison` | call page · Metrics & diff tab (`prior` picker, O7 group 5) |
 | `getEventStats` | `GET /v1/events/{event_id}/stats` | call page · Metrics & diff tab |
+| `listFinancialFilings` | `GET /v1/financials/filings` | `/$ticker/financials-standardized` and `/$ticker/financials-as-reported`: shared "From filing" stored-rendering inventory picker, including superseded renderings; scoped by company, basis, statement and period (Data API 14.1) |
 | `listFinancialVintages` | `GET /v1/financials/vintages` | `/$ticker/financials?view=as-reported`: "Filed values" of a clicked filed value (summary: a dialog; detailed: a section of "Explain this number", on a click), the column's `period_end` / `period_start` (Data API 11.2) |
 | `getFact` | `GET /v1/facts/{fact_id}` | `/$ticker/financials` Standardized · Detailed: a value opens "Explain this number" (O7 group 4) |
 | `getFiler` | `GET /v1/filers/{cik}` | `/sec/$cik` (incl. `expand=former_tickers` in the lifecycle block); sidebar (filer context) |
