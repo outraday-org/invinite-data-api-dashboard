@@ -1,6 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
 
-const mocks = vi.hoisted(() => ({ get: vi.fn() }));
+const mocks = vi.hoisted(() => ({ get: vi.fn(), request: new Request("https://dashboard.test/rpc") }));
+
+vi.mock("@tanstack/react-start/server", () => ({ getRequest: () => mocks.request }));
 
 vi.mock("../env", () => ({ env: { INVINITE_DATA_API_URL: "https://api.example.test" } }));
 
@@ -15,7 +17,7 @@ vi.mock("@tanstack/react-start", () => {
     return { createServerFn: () => builder() };
 });
 
-const { getV2Segments, getV2SegmentsDetailed } = await import("./server-functions");
+const { financialFilingsInputSchema, getFinancialFilings, getV2Segments, getV2SegmentsDetailed } = await import("./server-functions");
 
 describe("segment server query forwarding", () => {
     it.each(["standard", "detailed"])("%s sends the exact wire parameters without losing them at validation", async (view) => {
@@ -36,5 +38,48 @@ describe("segment server query forwarding", () => {
                 segment_id: "seg_operating_income_business_segment,seg_total_assets_business_segment",
             }) },
         });
+    });
+});
+
+describe("Financials inventory server reader", () => {
+    const input = { apiKey: "test-key", basis: "as_reported" as const, company: "AAPL", period: "quarterly" as const, statement: ["income-statement" as const] };
+
+    it("preserves the original page and coverage, keeps the key in POST data and forwards the incoming signal", async () => {
+        mocks.get.mockClear();
+
+        const page = { data: [], has_more: false, meta: { coverage: { state: "partial" } }, next_cursor: null };
+
+        mocks.get.mockResolvedValue({ data: page, response: new Response() });
+
+        expect(await getFinancialFilings({ data: { ...input, cursor: "next", limit: 200 } })).toBe(page);
+
+        expect(mocks.get).toHaveBeenCalledExactlyOnceWith("/v1/financials/filings", {
+            params: { query: { basis: "as_reported", company: "AAPL", cursor: "next", limit: 200, period: "quarterly", statement: "income-statement" } },
+            signal: mocks.request.signal,
+        });
+    });
+
+    it.each(["asOf", "filing", "fiscalYearGte", "displaySign"])("rejects non-inventory parameter %s before upstream work", async (field) => {
+        mocks.get.mockClear();
+
+        await expect(async () => getFinancialFilings({ data: { ...input, [field]: "bad" } })).rejects.toThrow();
+
+        expect(mocks.get).not.toHaveBeenCalled();
+    });
+
+    it("requires company, basis and period and validates limit/enums", () => {
+        expect(financialFilingsInputSchema.safeParse({ company: "AAPL" }).success).toBe(false);
+
+        expect(financialFilingsInputSchema.safeParse({ ...input, basis: "as-reported" }).success).toBe(false);
+
+        expect(financialFilingsInputSchema.safeParse({ ...input, limit: 201 }).success).toBe(false);
+
+        expect(financialFilingsInputSchema.safeParse({ ...input, period: "weekly" }).success).toBe(false);
+    });
+
+    it("preserves API refusals instead of returning empty data", async () => {
+        mocks.get.mockResolvedValue({ error: { code: "unavailable", detail: "Renderings pending", title: "Pending", type: "about:blank" }, response: new Response(null, { status: 503 }) });
+
+        await expect(getFinancialFilings({ data: input })).rejects.toMatchObject({ code: "unavailable", status: 503 });
     });
 });

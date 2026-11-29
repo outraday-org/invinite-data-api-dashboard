@@ -16,8 +16,8 @@ const specOperations = Object.entries(spec.paths).flatMap(([path, item]) =>
         .map(([method, operation]) => ({ method: method.toUpperCase(), operation, path })));
 
 describe("operations.gen.ts (pnpm generate:api)", () => {
-    it("has one entry per operation of openapi.json (152)", () => {
-        expect(specOperations).toHaveLength(152);
+    it("has one entry per operation of openapi.json (153)", () => {
+        expect(specOperations).toHaveLength(153);
 
         expect(Object.keys(OPERATIONS)).toHaveLength(specOperations.length);
     });
@@ -36,6 +36,16 @@ describe("operations.gen.ts (pnpm generate:api)", () => {
 
             expect(OPERATION_IDS_BY_ROUTE[`${method} ${path}`]).toBe(operation.operationId);
         }
+    });
+
+    it("derives inventory inspector, cost and SDK metadata from the adopted operation", () => {
+        expect(OPERATIONS.listFinancialFilings).toMatchObject({
+            credits: 1, method: "GET", path: "/v1/financials/filings", tier: "lite",
+        });
+
+        expect(OPERATION_IDS_BY_ROUTE["GET /v1/financials/filings"]).toBe("listFinancialFilings");
+
+        expect(OPERATIONS.listFinancialFilings.sdk).toMatchObject({ className: "FinancialsApi" });
     });
 
     it("links each operation's docs page and orders the route tiers as /v1/me orders its plans", () => {

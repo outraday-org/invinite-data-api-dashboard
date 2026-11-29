@@ -95,7 +95,7 @@ export function AsReportedFinancials({ tabs, ticker }: FinancialsTabProps) {
                     <FilterField label="Fiscal years">
                         <FiscalYearRange from={search.fyFrom} onChange={update} to={search.fyTo} />
                     </FilterField>
-                    <CompanyPointInTimeControls asOf={search.asOf} company={ticker} filing={search.filing} onChange={update} />
+                    <CompanyPointInTimeControls asOf={search.asOf} basis="as_reported" company={ticker} filing={search.filing} onChange={update} period={periodType} statement={statement} />
                     <FilterField label="Signs">
                         {id => <FilterSelect aria-label="Display sign" className="w-full" id={id} onValueChange={value => update({ sign: value === "as_filed" ? undefined : value })} options={DISPLAY_SIGN_OPTIONS} value={displaySign} />}
                     </FilterField>

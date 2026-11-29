@@ -1,10 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import type * as CagrCapabilityModule from "./cagr-capability";
+
 const mocks = vi.hoisted(() => ({ get: vi.fn(), supported: false }));
 
 vi.mock("../env", () => ({ env: { INVINITE_DATA_API_URL: "https://api.example.test" } }));
 
-vi.mock("./client.server", () => ({ createApiClient: () => ({ GET: mocks.get }), createTypedApiClient: () => ({ GET: mocks.get }) }));
+vi.mock("./client.server", () => ({ createApiClient: () => ({ GET: mocks.get }) }));
 
 vi.mock("./cagr-capability", () => ({ cagrCalculationsSupported: () => mocks.supported }));
 
@@ -25,8 +27,14 @@ beforeEach(() => {
     mocks.get.mockReset().mockResolvedValue({ data: { data: [], has_more: false, meta: {}, next_cursor: null }, response: new Response() });
 });
 
-describe("CAGR candidate POST input and official-contract activation", () => {
-    it("does not send an expansion before official adoption and rejects explicit unsupported input", async () => {
+describe("CAGR POST input and official-contract activation", () => {
+    it("activates explanations from the actual published operation metadata", async () => {
+        const { cagrCalculationsSupported } = await vi.importActual<typeof CagrCapabilityModule>("./cagr-capability");
+
+        expect(cagrCalculationsSupported()).toBe(true);
+    });
+
+    it("keeps unexpanded reads and rejects an unsupported expansion before requesting", async () => {
         await getV2Cagr({ data: { apiKey: "fixture-key", company: "AAPL", period: "annual" } });
 
         expect(mocks.get.mock.lastCall?.[1].params.query.expand).toBeUndefined();

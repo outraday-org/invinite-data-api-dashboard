@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { cagrRows, CagrView, completeCagrPeriods } from "@/components/financials-pages/cagr";
@@ -19,6 +19,7 @@ import { useFinancialStatementFilings, useFinancialVintages, useReportedValueLoo
 import { factExplanationModel, factIdText, factPlaceTargets, readableFormula } from "@/lib/financials/fact-explanation";
 import { completePeriodsOnly, periodLabel, segmentLines, statementLines } from "@/lib/financials/statements";
 import {
+    FINANCIAL_FILINGS,
     V2_AS_REPORTED_BALANCE_SHEET,
     V2_AS_REPORTED_DETAILED,
     V2_AS_REPORTED_PRESENTATION,
@@ -37,7 +38,6 @@ import {
     V2_STANDARDIZED_DETAILED,
     V2_STANDARDIZED_PENDING,
 } from "@/lib/financials/v2-fixtures";
-import { V2_FILINGS } from "@/lib/sec/v2-fixtures";
 
 // The page modules' routes need a router; the pure views do not.
 vi.mock("@tanstack/react-router", () => ({
@@ -728,37 +728,144 @@ describe("Point in time (`as_of`, `filing`, `meta.point_in_time`)", () => {
 
         expect(screen.getByTestId("point-in-time-banner")).toHaveTextContent("as rendered by filing 0000320193-26-000052");
 
+        rerender(<PointInTimeBanner onClear={onClear} pointInTime={{ as_of: null, filing: null }} />);
+
+        expect(screen.queryByTestId("point-in-time-banner")).toBeNull();
+
         rerender(<PointInTimeBanner onClear={onClear} pointInTime={null} />);
 
         expect(screen.queryByTestId("point-in-time-banner")).toBeNull();
     });
 
-    it("builds choices from every independent filing page, including filings absent from current statements", () => {
-        const older = { ...V2_FILINGS.data[1], accession: "0000320193-25-000079", filed_at: null, filing_date: "2025-08-01", form: "10-Q/A" };
+    it("uses only verified rendering identity, preserves order and never synthesizes missing selections", () => {
+        const duplicatePage = { ...FINANCIAL_FILINGS, data: [FINANCIAL_FILINGS.data[0]] };
 
-        const page = { ...V2_FILINGS, data: [older, V2_FILINGS.data[0]] };
+        const choices = filingChoices([FINANCIAL_FILINGS, duplicatePage]);
 
-        expect(filingChoices([V2_FILINGS, page], null)).toEqual([
-            { accession: V2_FILINGS.data[0].accession, label: "424B2 · Nov 6, 2026" },
-            { accession: V2_FILINGS.data[1].accession, label: "10-K · Nov 3, 2026" },
-            { accession: older.accession, label: "10-Q/A · Aug 1, 2025" },
-        ]);
+        expect(choices.map(choice => choice.accession)).toEqual(["rendering-B", "rendering-A"]);
 
-        expect(filingChoices([], older.accession)).toEqual([{ accession: older.accession, label: older.accession }]);
+        expect(choices[0]?.label).toContain("10-K/A");
+
+        expect(choices[1]?.label).not.toContain("null");
+
+        expect(filingChoices([])).toEqual([]);
     });
 
-    it("loads filing choices by company even on a direct entry with a pinned filing", () => {
-        vi.mocked(useFinancialStatementFilings).mockReturnValue({ data: [V2_FILINGS], error: null, isLoading: false, refetch: vi.fn() } as unknown as ReturnType<typeof useFinancialStatementFilings>);
+    it("loads scoped inventory independently on a direct entry or date/selection change", () => {
+        vi.mocked(useFinancialStatementFilings).mockReturnValue({ complete: true, data: { pageParams: [null], pages: [FINANCIAL_FILINGS] }, error: null, isLoading: false, refetch: vi.fn() } as unknown as ReturnType<typeof useFinancialStatementFilings>);
 
-        const { rerender } = render(<CompanyPointInTimeControls asOf={undefined} company="AAPL" filing={V2_FILINGS.data[1].accession} onChange={vi.fn()} />);
+        const scope = { basis: "as_reported" as const, company: "AAPL", period: "quarterly" as const, statement: "income-statement" as const };
 
-        expect(useFinancialStatementFilings).toHaveBeenLastCalledWith("AAPL");
+        const { rerender } = render(<CompanyPointInTimeControls {...scope} asOf={undefined} filing="rendering-A" onChange={vi.fn()} />);
 
-        expect(screen.getByRole("button", { name: "From filing" })).toHaveTextContent("10-K · Nov 3, 2026");
+        expect(useFinancialStatementFilings).toHaveBeenLastCalledWith({ ...scope, enabled: true, statement: [scope.statement] });
 
-        rerender(<CompanyPointInTimeControls asOf="2020-01-01" company="AAPL" filing={undefined} onChange={vi.fn()} />);
+        expect(screen.getByRole("button", { name: "From filing" })).toHaveTextContent("rendering-A");
 
-        expect(useFinancialStatementFilings).toHaveBeenLastCalledWith("AAPL");
+        rerender(<CompanyPointInTimeControls {...scope} asOf="2020-01-01" filing={undefined} onChange={vi.fn()} />);
+
+        expect(useFinancialStatementFilings).toHaveBeenLastCalledWith({ ...scope, enabled: true, statement: [scope.statement] });
+    });
+
+    it("keeps over200 choices reachable with bounded searchable picker pages and selects accession unchanged", async () => {
+        const onChange = vi.fn();
+
+        const choices = Array.from({ length: 220 }, (_, i) => ({ accession: `rendering-${i}`, label: `10-K · rendering-${i}` }));
+
+        render(<PointInTimeControls asOf={undefined} choices={choices} filing={undefined} onChange={onChange} />);
+
+        fireEvent.click(screen.getByRole("button", { name: "From filing" }));
+
+        await waitFor(() => expect(screen.getByLabelText("Search rendering choices")).toBeInTheDocument());
+
+        expect(screen.getAllByRole("button").length).toBeLessThan(50);
+
+        fireEvent.click(screen.getByRole("button", { name: "Next choices" }));
+
+        expect(screen.getByRole("button", { name: "10-K · rendering-40" })).toBeInTheDocument();
+
+        fireEvent.change(screen.getByLabelText("Search rendering choices"), { target: { value: "rendering-219" } });
+
+        const finalChoice = screen.getByRole("button", { name: "10-K · rendering-219" });
+
+        const latest = screen.getByRole("button", { name: "Latest filings" });
+
+        latest.focus();
+
+        fireEvent.keyDown(latest, { key: "End" });
+
+        expect(finalChoice).toHaveFocus();
+
+        fireEvent.click(finalChoice);
+
+        expect(onChange).toHaveBeenCalledExactlyOnceWith({ asOf: undefined, filing: "rendering-219" });
+    });
+
+    it("shows unverified selection separately and leaves reset explicit", async () => {
+        const onChange = vi.fn();
+
+        render(<PointInTimeControls asOf={undefined} choices={[]} filing="removed-A" onChange={onChange} />);
+
+        expect(screen.getByRole("button", { name: "From filing" })).toHaveTextContent("unverified");
+
+        fireEvent.click(screen.getByRole("button", { name: "From filing" }));
+
+        await waitFor(() => expect(screen.getByRole("button", { name: "Latest filings" })).toBeInTheDocument());
+
+        expect(screen.queryByRole("button", { name: "removed-A" })).toBeNull();
+
+        fireEvent.click(screen.getByRole("button", { name: "Latest filings" }));
+
+        expect(onChange).toHaveBeenCalledWith({ asOf: undefined, filing: undefined });
+    });
+
+    it.each([
+        ["pending", "first page"],
+        ["partial", "first page"],
+        ["pending", "later page"],
+        ["partial", "later page"],
+    ] as const)("shows %s coverage on the %s honestly and offers explicit refresh", (state, position) => {
+        const refetch = vi.fn();
+
+        const page = { ...FINANCIAL_FILINGS, data: [], meta: { coverage: { state } } };
+
+        const pages = position === "later page"
+            ? [{ ...FINANCIAL_FILINGS, data: [], has_more: true, meta: {}, next_cursor: "coverage" }, page]
+            : [page];
+
+        vi.mocked(useFinancialStatementFilings).mockReturnValue({ complete: false, data: { pageParams: pages.map((_, index) => index === 0 ? null : "coverage"), pages }, error: null, isFetching: false, isLoading: false, refetch } as unknown as ReturnType<typeof useFinancialStatementFilings>);
+
+        render(<CompanyPointInTimeControls asOf={undefined} basis="standardized" company="AAPL" filing={undefined} onChange={vi.fn()} period="quarterly" statement="income-statement" />);
+
+        expect(screen.getByText(`Rendering coverage is ${state}; choices may be incomplete`)).toBeInTheDocument();
+
+        expect(screen.queryByText("No stored renderings for this Financials scope.")).toBeNull();
+
+        fireEvent.click(screen.getByRole("button", { name: "Refresh rendering list" }));
+
+        expect(refetch).toHaveBeenCalledOnce();
+    });
+
+    it("distinguishes complete empty inventory from errors and exposes protocol restart", () => {
+        const restart = vi.fn();
+
+        const scope = { asOf: undefined, basis: "standardized" as const, company: "AAPL", filing: undefined, onChange: vi.fn(), period: "quarterly" as const, statement: "income-statement" as const };
+
+        vi.mocked(useFinancialStatementFilings).mockReturnValue({ complete: true, data: { pageParams: [null], pages: [{ ...FINANCIAL_FILINGS, data: [] }] }, error: null, isLoading: false } as unknown as ReturnType<typeof useFinancialStatementFilings>);
+
+        const { rerender } = render(<CompanyPointInTimeControls {...scope} />);
+
+        expect(screen.getByText("No stored renderings for this Financials scope.")).toBeInTheDocument();
+
+        vi.mocked(useFinancialStatementFilings).mockReturnValue({ complete: false, data: { pageParams: [null], pages: [FINANCIAL_FILINGS] }, error: null, isLoading: false, protocolError: "Broken chain", restart } as unknown as ReturnType<typeof useFinancialStatementFilings>);
+
+        rerender(<CompanyPointInTimeControls {...scope} />);
+
+        expect(screen.queryByText("No stored renderings for this Financials scope.")).toBeNull();
+
+        fireEvent.click(screen.getByRole("button", { name: "Restart rendering list" }));
+
+        expect(restart).toHaveBeenCalledOnce();
     });
 
     it("an as-of day clears a pinned filing (the two exclude each other)", () => {

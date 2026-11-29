@@ -1,13 +1,16 @@
 import * as React from "react";
 
-import type { V2FilingsResponse, V2StatementsResponse } from "@/lib/api/types";
+import type { FinancialFilingBasis, FinancialFilingPeriod, FinancialFilingsResponse, StatementType, V2StatementsResponse } from "@/lib/api/types";
 
-import { SecReadinessNotice } from "@/components/sec/sec-readiness-notice";
 import { Button } from "@/components/ui/button";
+import { tierLabel, usePlanAllows } from "@/components/ui/credit-hint";
 import { DateInput } from "@/components/ui/date-input";
+import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { ErrorState } from "@/components/ui/error-state";
 import { FilterField } from "@/components/ui/filter-bar";
-import { FilterSelect } from "@/components/ui/filter-select";
+import { Input } from "@/components/ui/input";
 import { Notice } from "@/components/ui/notice";
+import { fromSerialized, isTierError } from "@/lib/api/errors";
 import { useFinancialStatementFilings } from "@/lib/api/queries";
 import { formatDay } from "@/lib/format";
 
@@ -19,35 +22,158 @@ const LATEST = "latest";
 /** One choice of the "From filing" picker: an accession and its form + filing day. */
 export type FilingChoice = { accession: string; label: string };
 
-/** All independently loaded filings, newest first, deduplicated by accession. */
-export function filingChoices(pages: ReadonlyArray<V2FilingsResponse>, pinned: null | string): Array<FilingChoice> {
-    const filings = new Map(pages.flatMap(page => page.data).map(filing => [filing.accession, filing]));
+/** Preserve API order and deduplicate verified rendering identities; never fabricate a selected option. */
+export function filingChoices(pages: ReadonlyArray<FinancialFilingsResponse>): Array<FilingChoice> {
+    const seen = new Set<string>();
 
-    const choices = [...filings.values()]
-        .sort((a, b) => b.filing_date.localeCompare(a.filing_date) || (b.filed_at ?? "").localeCompare(a.filed_at ?? "") || b.accession.localeCompare(a.accession))
-        .map(filing => ({ accession: filing.accession, label: `${filing.form} · ${formatDay(filing.filing_date)}` }));
+    return pages.flatMap(page => page.data).filter((filing) => {
+        const identity = `${filing.company.cik}:${filing.accession}`;
 
-    return pinned && !filings.has(pinned) ? [{ accession: pinned, label: pinned }, ...choices] : choices;
+        if (seen.has(identity)) return false;
+
+        seen.add(identity);
+
+        return true;
+    }).map(filing => ({
+        accession: filing.accession,
+        label: `${filing.form ? `${filing.form} · ` : ""}${formatDay(filing.filing_date)} · ${filing.accession}`,
+    }));
 }
 
-/** A company-scoped list shared by both statement tabs; no statement, date or selected-filing filter. */
-export function CompanyPointInTimeControls({ company, ...props }: Omit<React.ComponentProps<typeof PointInTimeControls>, "choices" | "filingsLoading"> & { company: string }) {
-    const { data, error, isLoading, refetch } = useFinancialStatementFilings(company);
+/** Both tabs share one inventory reader; selected filing and date/year/value choices never define membership. */
+export function CompanyPointInTimeControls({ basis, company, period, statement, ...props }: Omit<React.ComponentProps<typeof PointInTimeControls>, "choices" | "filingsLoading"> & {
+    company: string;
+    basis: FinancialFilingBasis;
+    statement: StatementType;
+    period: FinancialFilingPeriod;
+}) {
+    const allowed = usePlanAllows("listFinancialFilings");
 
-    const choices = React.useMemo(() => filingChoices(data ?? [], props.filing ?? null), [data, props.filing]);
+    const query = useFinancialStatementFilings({ basis, company, enabled: allowed !== false, period, statement: [statement] });
 
-    const coverage = data?.find(page => page.meta.coverage?.state !== undefined && page.meta.coverage.state !== "complete")?.meta.coverage;
+    const pages = query.data?.pages;
+
+    const choices = React.useMemo(() => filingChoices(pages ?? []), [pages]);
+
+    const coverage = pages?.find(page => page.meta.coverage && page.meta.coverage.state !== "complete")?.meta.coverage;
+
+    const error = query.error;
+
+    const restart = Boolean(query.protocolError || fromSerialized(error)?.code === "cursor_mismatch");
+
+    const loaded = choices.length > 0;
+
+    const selectedMissing = props.filing && !choices.some(choice => choice.accession === props.filing);
 
     return (
         <>
-            <PointInTimeControls {...props} choices={choices} filingsLoading={isLoading} />
-            {(error || coverage) && (
-                <div className="col-span-full">
-                    <SecReadinessNotice coverage={coverage} error={error} operationId="listFilings" title="Failed to load filing choices" />
-                    <Button onClick={() => void refetch()} size="sm" variant="outline">Retry filing list</Button>
-                </div>
-            )}
+            <PointInTimeControls {...props} choices={choices} filingsLoading={query.isLoading} key={`${company}:${basis}:${statement}:${period}`} />
+            <div aria-live="polite" className="col-span-full space-y-2 text-xs text-muted-foreground">
+                {(allowed === false || isTierError(error)) && <Notice badge={tierLabel("listFinancialFilings") ?? undefined} title="Your plan does not include Financials rendering inventory" />}
+                {error && !isTierError(error) && <ErrorState error={error} title={loaded ? "Loaded rendering choices may be incomplete" : "Unable to load rendering choices"} />}
+                {query.protocolError && <Notice title={query.protocolError} tone="warn" />}
+                {coverage && <Notice title={`Rendering coverage is ${coverage.state}; choices may be incomplete`} tone="warn" />}
+                {!query.complete && !error && !query.protocolError && allowed !== false && <span>{query.isFetching ? "Loading rendering choices…" : "Rendering inventory is incomplete."}</span>}
+                {query.complete && !coverage && <span>{loaded ? `${choices.length} stored renderings loaded.` : "No stored renderings for this Financials scope."}</span>}
+                {selectedMissing && (
+                    <p>
+                        Selected accession
+                        {props.filing}
+                        {" "}
+                        {query.complete ? "is unavailable in this scope" : "has not been verified in this inventory"}
+                        . Keep the selection or choose Latest filings explicitly.
+                    </p>
+                )}
+                {(error || query.protocolError || coverage) && <Button disabled={query.isFetching} onClick={() => void (restart ? query.restart() : query.isFetchNextPageError ? query.fetchNextPage() : query.refetch())} size="sm" variant="outline">{restart ? "Restart rendering list" : coverage && !error ? "Refresh rendering list" : "Retry rendering list"}</Button>}
+            </div>
         </>
+    );
+}
+
+/** Bounded local pages keep every loaded match reachable without mounting an unbounded menu. */
+function RenderingPicker({ choices, disabled, filing, id, onChange }: {
+    choices: ReadonlyArray<FilingChoice>;
+    disabled: boolean;
+    filing: string | undefined;
+    id: string;
+    onChange: (value: string) => void;
+}) {
+    const [open, setOpen] = React.useState(false);
+
+    const [search, setSearch] = React.useState("");
+
+    const [page, setPage] = React.useState(0);
+
+    const matches = choices.filter(choice => choice.label.toLowerCase().includes(search.toLowerCase()));
+
+    const lastPage = Math.max(0, Math.ceil(matches.length / 40) - 1);
+
+    const currentPage = Math.min(page, lastPage);
+
+    const shown = matches.slice(currentPage * 40, (currentPage + 1) * 40);
+
+    const selected = choices.find(choice => choice.accession === filing);
+
+    const choose = (value: string) => {
+        onChange(value);
+
+        setOpen(false);
+    };
+
+    const moveChoiceFocus = (event: React.KeyboardEvent<HTMLButtonElement>) => {
+        const buttons = [...(event.currentTarget.parentElement?.querySelectorAll<HTMLButtonElement>("button") ?? [])];
+
+        const index = buttons.findIndex(button => button === event.currentTarget);
+
+        const moves: Record<string, number> = { ArrowDown: Math.min(index + 1, buttons.length - 1), ArrowUp: Math.max(index - 1, 0), End: buttons.length - 1, Home: 0 };
+
+        if (Object.hasOwn(moves, event.key)) {
+            event.preventDefault();
+
+            buttons[moves[event.key]]?.focus();
+        }
+    };
+
+    return (
+        <Dialog onOpenChange={setOpen} open={open}>
+            <DialogTrigger render={<Button aria-label="From filing" className="w-full min-w-0 justify-start truncate" disabled={disabled} id={id} variant="outline" />}>
+                {filing ? selected?.label ?? `Selected: ${filing} (unverified)` : "Latest filings"}
+            </DialogTrigger>
+            <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-xl">
+                <DialogTitle>From filing</DialogTitle>
+                <DialogDescription>Choose one stored rendering, including its comparison periods and derived values. As-of separately selects the latest rendering per period known by a day.</DialogDescription>
+                <Input
+                    aria-label="Search rendering choices"
+                    onChange={(event) => {
+                        setSearch(event.target.value);
+
+                        setPage(0);
+                    }}
+                    placeholder="Search form, date or accession"
+                    value={search}
+                />
+                <div aria-label="Rendering choices" className="max-h-72 space-y-1 overflow-y-auto" role="group">
+                    <Button aria-pressed={!filing} className="w-full justify-start" onClick={() => choose(LATEST)} onKeyDown={moveChoiceFocus} variant="ghost">Latest filings</Button>
+                    {shown.map(choice => <Button aria-pressed={filing === choice.accession} className="w-full justify-start whitespace-normal text-left" key={choice.accession} onClick={() => choose(choice.accession)} onKeyDown={moveChoiceFocus} variant="ghost">{choice.label}</Button>)}
+                    {!matches.length && <p>No loaded rendering matches.</p>}
+                </div>
+                <div className="flex items-center justify-between gap-2">
+                    <Button disabled={currentPage === 0} onClick={() => setPage(currentPage - 1)} size="sm" variant="outline">Previous choices</Button>
+                    <span role="status">
+                        {matches.length}
+                        {" "}
+                        matches · page
+                        {" "}
+                        {currentPage + 1}
+                        {" "}
+                        of
+                        {" "}
+                        {lastPage + 1}
+                    </span>
+                    <Button disabled={currentPage === lastPage} onClick={() => setPage(currentPage + 1)} size="sm" variant="outline">Next choices</Button>
+                </div>
+            </DialogContent>
+        </Dialog>
     );
 }
 
@@ -66,11 +192,6 @@ export function PointInTimeControls({ asOf, choices, filing, filingsLoading = fa
     filing: string | undefined;
     onChange: (patch: PointInTimePatch) => void;
 }) {
-    const options = React.useMemo(
-        () => [{ label: "Latest filings", value: LATEST }, ...choices.map(choice => ({ label: choice.label, value: choice.accession }))],
-        [choices],
-    );
-
     return (
         <>
             <FilterField label="As of">
@@ -87,15 +208,12 @@ export function PointInTimeControls({ asOf, choices, filing, filingsLoading = fa
             </FilterField>
             <FilterField label="From filing">
                 {id => (
-                    <FilterSelect
-                        aria-label="From filing"
-                        className="w-full"
-                        disabled={filingsLoading}
+                    <RenderingPicker
+                        choices={choices}
+                        disabled={filingsLoading === true && !filing && choices.length === 0}
+                        filing={filing}
                         id={id}
-                        onValueChange={value => onChange({ asOf: undefined, filing: value === LATEST ? undefined : value })}
-                        options={options}
-                        title={filingsLoading ? "Loading all filings…" : "The rendering of one filing"}
-                        value={filing ?? LATEST}
+                        onChange={value => onChange({ asOf: undefined, filing: value === LATEST ? undefined : value })}
                     />
                 )}
             </FilterField>
@@ -105,11 +223,13 @@ export function PointInTimeControls({ asOf, choices, filing, filingsLoading = fa
 
 /** The banner of a point-in-time answer (`meta.point_in_time`), with the way back to the current renderings. */
 export function PointInTimeBanner({ onClear, pointInTime }: { onClear: () => void; pointInTime: null | PointInTime | undefined }) {
-    if (!pointInTime || (!pointInTime.as_of && !pointInTime.filing)) return null;
+    if (!pointInTime) return null;
 
-    const title = pointInTime.filing
-        ? `Point in time: as rendered by filing ${pointInTime.filing}`
-        : `Point in time: as filed on or before ${formatDay(pointInTime.as_of)}`;
+    let title: string;
+
+    if (pointInTime.filing) title = `Point in time: as rendered by filing ${pointInTime.filing}`;
+    else if (pointInTime.as_of) title = `Point in time: as filed on or before ${formatDay(pointInTime.as_of)}`;
+    else return null;
 
     return (
         <div data-testid="point-in-time-banner">

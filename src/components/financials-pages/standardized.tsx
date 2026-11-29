@@ -81,7 +81,7 @@ export function StandardizedFinancials({ tabs, ticker }: FinancialsTabProps) {
                     <FilterField label="Fiscal years">
                         <FiscalYearRange from={search.fyFrom} onChange={update} to={search.fyTo} />
                     </FilterField>
-                    <CompanyPointInTimeControls asOf={search.asOf} company={ticker} filing={search.filing} onChange={update} />
+                    <CompanyPointInTimeControls asOf={search.asOf} basis="standardized" company={ticker} filing={search.filing} onChange={update} period={periodType} statement={statement} />
                 </>
             )}
             onReset={() => update({ asOf: undefined, filing: undefined, fyFrom: undefined, fyTo: undefined })}

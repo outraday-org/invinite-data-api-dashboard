@@ -1,9 +1,10 @@
 import { createServerFn } from "@tanstack/react-start";
+import { getRequest } from "@tanstack/react-start/server";
 import { z } from "zod";
 
-import type { paths as CagrCandidatePaths } from "./cagr-candidate/schema";
 import type {
     CompanyFiscalPeriod,
+    FinancialFilingsResponse,
     V2ActiveFilter,
     V2AlertTypeCatalogResponse,
     V2AnnouncementsResponse,
@@ -148,7 +149,7 @@ import { env } from "../env";
 import { SYMBOL_MAX_LENGTH } from "../instruments";
 import { OFFERING_ID_PATTERN } from "../sec/ownership";
 import { cagrCalculationsSupported } from "./cagr-capability";
-import { createApiClient, createTypedApiClient } from "./client.server";
+import { createApiClient } from "./client.server";
 import { throwApiError } from "./errors";
 import { apiKeySchema, cursorSchema, pageLimitSchema } from "./server-schemas";
 import {
@@ -1565,6 +1566,37 @@ const asReportedQuery = (data: V2AsReportedInput) => v2Query({
     reported_only: data.reportedOnly,
 });
 
+/** Inventory accepts no selected filing, As-of or value/table filters. */
+export const financialFilingsInputSchema = z.object({
+    apiKey: apiKeySchema,
+    basis: z.enum(["standardized", "as_reported"]),
+    company: z.string().trim().min(1).max(800),
+    cursor: cursorSchema,
+    limit: pageLimitSchema,
+    period: periodTypeSchema,
+    statement: z.array(z.enum(V2_STATEMENTS)).optional(),
+}).strict();
+
+export const getFinancialFilings = createServerFn({ method: "POST" })
+    .inputValidator(financialFilingsInputSchema)
+    .handler(async ({ data }): Promise<FinancialFilingsResponse> => {
+        const { data: res, error, response } = await createApiClient(data.apiKey).GET("/v1/financials/filings", {
+            params: { query: {
+                basis: data.basis,
+                company: data.company,
+                cursor: data.cursor,
+                limit: data.limit,
+                period: data.period,
+                statement: v2Expand(data.statement),
+            } },
+            signal: getRequest().signal,
+        });
+
+        if (error) throwApiError(error, response);
+
+        return res;
+    });
+
 /** Standardized statements, summary: `facts` = `{metric_id: value}`. */
 export const getV2Standardized = createServerFn({ method: "POST" })
     .inputValidator(v2StandardizedSchema)
@@ -1676,7 +1708,7 @@ export const getV2Cagr = createServerFn({ method: "POST" })
         horizon: z.union([z.literal(3), z.literal(5), z.literal(10)]).optional(),
     }))
     .handler(async ({ data }): Promise<V2CagrResponse> => {
-        const { data: res, error, response } = await createTypedApiClient<CagrCandidatePaths>(data.apiKey).GET("/v1/metrics/cagr", {
+        const { data: res, error, response } = await createApiClient(data.apiKey).GET("/v1/metrics/cagr", {
             params: { query: v2Query({ ...periodListQuery(data), expand: data.expand, horizon: data.horizon }) },
         });
 

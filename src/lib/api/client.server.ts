@@ -86,7 +86,7 @@ function missingKeyFetch(): Promise<Response> {
     }));
 }
 
-/** Share authentication and recording when a scoped, generated candidate contract is being prepared. */
+/** Share authentication and request recording across clients derived from a generated contract. */
 export function createTypedApiClient<TPaths extends object>(apiKey?: string) {
     const resolvedKey = apiKey?.trim() || env.INVINITE_DATA_API_KEY?.trim();
 

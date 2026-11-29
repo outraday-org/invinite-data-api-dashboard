@@ -143,7 +143,6 @@ const rights = (display: boolean, redistribute: boolean, rag: boolean, audio: bo
 
 export const V2_LICENSING: V2Licensing = {
     by_contract: ["train", "redistribute_api"],
-    counsel_signed_off: false,
     families: [
         {
             family: "company",

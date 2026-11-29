@@ -72,7 +72,7 @@ class FakeHls {
     }
 }
 
-const RECORDING = { bytes: 1, capture_path: "live", codec: "mp3", duration_seconds: 3_600, url: "https://storage.example.com/calls/evt.mp3" };
+const RECORDING = { bytes: 1, codec: "mp3", duration_seconds: 3_600, url: "https://storage.example.com/calls/evt.mp3" };
 
 const mocks = vi.hoisted(() => ({
     audioIds: [] as Array<string>,

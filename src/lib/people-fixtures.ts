@@ -60,7 +60,6 @@ const participation = (eventId: string, title: null | string, firm: null | strin
     image_url: null,
     name: "Richard Kramer",
     person_id: PERSON_ANALYST.person_id,
-    resolved_by: "llm",
     role: "analyst",
     speaker_label: "spk12",
     title,

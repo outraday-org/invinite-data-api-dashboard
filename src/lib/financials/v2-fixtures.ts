@@ -3,6 +3,7 @@
  * (`invinite-data-api` spec/openapi.v2.json, backend tasks/data-api-v2 task 5).
  */
 import type {
+    FinancialFilingsResponse,
     V2AsReportedDetailedResponse,
     V2AsReportedPresentationResponse,
     V2AsReportedResponse,
@@ -502,5 +503,16 @@ export const V2_AS_REPORTED_BALANCE_SHEET: V2AsReportedResponse = {
     ],
     has_more: false,
     meta: { basis: "as_reported", currency: "USD", point_in_time: null },
+    next_cursor: null,
+};
+
+/** Controlled rendering inventory, not general SEC filings or value-source accessions. */
+export const FINANCIAL_FILINGS: FinancialFilingsResponse = {
+    data: [
+        { accession: "rendering-B", company, filed_at: "2026-11-06T12:00:00Z", filing_date: "2026-11-06", form: "10-K/A" },
+        { accession: "rendering-A", company, filed_at: "2025-11-03T12:00:00Z", filing_date: "2025-11-03", form: null },
+    ],
+    has_more: false,
+    meta: { coverage: { state: "complete" } },
     next_cursor: null,
 };
