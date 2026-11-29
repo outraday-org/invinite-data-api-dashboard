@@ -1,11 +1,11 @@
 import type { OperationId } from "@/lib/api/operations.gen";
 import type { SecReadinessStatus, V2MetaCoverage } from "@/lib/api/types";
-import type { SecState } from "@/lib/sec/readiness";
+import type { ResearchCoverageView, SecState } from "@/lib/sec/readiness";
 
 import { tierLabel } from "@/components/ui/credit-hint";
 import { ErrorState } from "@/components/ui/error-state";
 import { Notice } from "@/components/ui/notice";
-import { READINESS_TEXT, reasonText, secErrorState, v2CoverageState } from "@/lib/sec/readiness";
+import { READINESS_TEXT, reasonText, RESEARCH_COMPARISON_TEXT, RESEARCH_PARTIAL_TEXT, secErrorState, v2CoverageState } from "@/lib/sec/readiness";
 
 /** Per-view words for a state (e.g. search's 503 not_ready = "SEC filing search is not switched on yet"). */
 export type SecStateTitles = Partial<Record<SecReadinessStatus, string>>;
@@ -48,6 +48,7 @@ export function SecReadinessNotice({
     coverage,
     error,
     operationId,
+    researchView,
     title = "Failed to load from the SEC store",
     titles,
 }: {
@@ -55,12 +56,22 @@ export function SecReadinessNotice({
     error?: unknown;
     /** The operation asked: its `x-tier` is the plan badge of a plan refusal. */
     operationId?: OperationId;
+    /** Research has quarter/comparison limits, with no promise of automatic completion or polling. */
+    researchView?: ResearchCoverageView;
     title?: string;
     titles?: SecStateTitles;
 }) {
-    const state = error ? secErrorState(error) : v2CoverageState(coverage);
+    const reportedState = error ? secErrorState(error) : v2CoverageState(coverage);
 
-    if (!state) return null;
+    if (!reportedState) return null;
 
-    return <SecStateNotice operationId={operationId} state={state} title={title} titles={titles} />;
+    const state = !error && researchView && reportedState.kind === "readiness"
+        ? { ...reportedState, message: researchView === "changes" ? RESEARCH_COMPARISON_TEXT : null }
+        : reportedState;
+
+    const stateTitles = researchView
+        ? { partial: RESEARCH_PARTIAL_TEXT[researchView], pending: "13F coverage is not ready for this quarter.", ...titles }
+        : titles;
+
+    return <SecStateNotice operationId={operationId} state={state} title={title} titles={stateTitles} />;
 }

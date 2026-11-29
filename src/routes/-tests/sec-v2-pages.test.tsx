@@ -53,7 +53,7 @@ const list = { hasNextPage: false, isFetchingNextPage: false, isLoading: false, 
 const problem = (status: number, code: string, detail: string) => new ApiRequestError(status, { error: code, message: detail });
 
 describe("Holders, one source (`/v1/holders?source=`)", () => {
-    it("13F: the manager, value, the line with coverage through, the snapshot and the counting rule; no fund weight column", () => {
+    it("13F: the manager, value, snapshot and counting rule; no false legacy through or fund weight column", () => {
         render(<HoldersList source="13f" state={{ ...list, error: null, pages: [V2_HOLDERS_13F] }} />);
 
         // A 13F manager links its filer page (its portfolio).
@@ -67,7 +67,7 @@ describe("Holders, one source (`/v1/holders?source=`)", () => {
 
         expect(within(line).getByText("Complete")).toBeInTheDocument();
 
-        expect(within(line).getByText("through Sep 30, 2026")).toBeInTheDocument();
+        expect(within(line).queryByText(/through /)).toBeNull();
 
         expect(within(line).getByText(/^Snapshot /)).toBeInTheDocument();
 
@@ -113,7 +113,7 @@ describe("Holders, one source (`/v1/holders?source=`)", () => {
     it("pending coverage: the pending notice, never 'No institutional holders'", () => {
         render(<HoldersList source="13f" state={{ ...list, error: null, pages: [V2_HOLDERS_PENDING] }} />);
 
-        expect(screen.getByText("Being prepared — asked again in 30 s")).toBeInTheDocument();
+        expect(screen.getByText("13F coverage is not ready for this quarter.")).toBeInTheDocument();
 
         expect(screen.queryByText(/No institutional holders/)).toBeNull();
     });
@@ -231,7 +231,7 @@ describe("13F changes (`/v1/holder-changes`)", () => {
 
         expect(within(row).getAllByText("—").length).toBeGreaterThan(0);
 
-        expect(screen.getByText("Partly available — what is shown may be incomplete")).toBeInTheDocument();
+        expect(screen.getByText("13F comparisons may be incomplete.")).toBeInTheDocument();
 
         expect(changePercentText(1)).toBe("+100%");
 

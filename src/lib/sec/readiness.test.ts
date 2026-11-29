@@ -1,8 +1,8 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { ApiRequestError } from "@/lib/api/errors";
 
-import { coverageReasonText, isSearchGenuineEmpty, isV2GenuineEmpty, reasonText, secErrorState, v2CoverageState } from "./readiness";
+import { combinedCoverage, coverageReasonText, isSearchGenuineEmpty, isV2GenuineEmpty, latestProcessedFilingText, reasonText, researchCoverage, secErrorState, v2CoverageState } from "./readiness";
 
 describe("secErrorState", () => {
     it("400 refusal, 409 restart_required and 413 too_large are their own states", () => {
@@ -81,5 +81,46 @@ describe("meta.coverage on a 200, problems for refusals", () => {
         expect(secErrorState(problem(403, "plan_required", "PRO"))).toEqual({ kind: "tier" });
 
         expect(secErrorState(problem(400, "unknown_parameter", "Unknown parameter: offset"))).toEqual({ kind: "bad_request", message: "Unknown parameter: offset" });
+    });
+});
+
+describe("research coverage dates and scoped pagination", () => {
+    it("keeps the filing calendar day when the viewer is in a US time zone", () => {
+        vi.stubEnv("TZ", "America/Los_Angeles");
+
+        try {
+            expect(latestProcessedFilingText("2026-11-25")).toBe("Latest processed filing: Nov 25, 2026");
+        }
+        finally {
+            vi.unstubAllEnvs();
+        }
+    });
+
+    it("labels a real latest filing date without borrowing the old through boundary", () => {
+        expect(latestProcessedFilingText("2026-11-25")).toBe("Latest processed filing: Nov 25, 2026");
+
+        expect(researchCoverage({ state: "complete", through: "2026-11-25" })).toEqual({ state: "complete", through: undefined });
+
+        expect(researchCoverage(undefined)).toBeUndefined();
+    });
+
+    it.each([undefined, null, "", "2026-02-30", "2026-13-01", "2026-11-25junk", "2026-11-25T00:00:00Z"])("omits unknown or invalid latest date %s", (value) => {
+        expect(latestProcessedFilingText(value)).toBeNull();
+    });
+
+    it("keeps any incomplete page and the maximum valid success date, independent of order", () => {
+        const first = { meta: { coverage: { latest_processed_filing_date: "2026-11-25", state: "complete" as const } } };
+
+        const partial = { meta: { coverage: { latest_processed_filing_date: "2026-11-24", reason: "period_not_computed" as const, state: "partial" as const } } };
+
+        const invalid = { meta: { coverage: { latest_processed_filing_date: "2026-02-30", state: "complete" as const } } };
+
+        expect(combinedCoverage([first, partial, invalid])).toMatchObject({ latest_processed_filing_date: "2026-11-25", reason: "period_not_computed", state: "partial" });
+
+        expect(combinedCoverage([invalid, partial, first])).toEqual(combinedCoverage([first, partial, invalid]));
+
+        expect(combinedCoverage([{ meta: {} }])).toBeUndefined();
+
+        expect(combinedCoverage([first, { meta: { coverage: { state: "pending" } } }])?.state).toBe("pending");
     });
 });

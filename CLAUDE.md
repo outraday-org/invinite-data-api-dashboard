@@ -1105,6 +1105,21 @@ The app origin is NOT an env var: `src/lib/app-url.ts` (`INVINITE_APP_URL` = `ht
 
 ## Data contract ownership
 
+### Unreleased research coverage candidate preparation
+
+`src/lib/api/research-candidate/` is the normal isolated OpenAPI projection of immutable API candidate `cfa83409`
+(14.2.0; source `2fa51b7e`), with spec/SDK/projection hashes in `candidate.json`. It does not replace the published
+root pins or RPCs. Coverage and overview section types derive from that schema; older published responses remain
+assignable because the latest filing date is optional.
+
+Research holders, manager portfolios and Changes suppress the old unproven `through` boundary at their view
+boundary. The latest processed filing date is labelled separately, including on complete data, and never inferred
+from the reporting quarter, snapshot pin or legacy `through`. Each query combines its loaded pages conservatively:
+pagination end cannot erase an earlier partial state. The same coverage drives the warning, toolbar and empty
+state. Overview dates stay in the answered 13F section; N-PORT/issuer reasons and unrelated genuine-through
+boundaries retain their meaning. Rendering performs no new requests. Candidate tests and labelled fixture
+verification are preparation evidence; task 8 owns published-pin adoption and live acceptance.
+
 ### Segments and sections (Data API 13.2)
 
 The dashboard pins `reference/openapi.json` and `reference/sdk-contract.json` from the published `data-sdk-v13.2.0`

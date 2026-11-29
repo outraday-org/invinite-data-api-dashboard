@@ -86,6 +86,14 @@ describe("holder reasons", () => {
         expect(holderReasonText("some_new_reason")).toBe("some new reason");
 
         expect(holderReasonText(null)).toBeNull();
+
+        expect(holderReasonText("coverage_partial", "13f")).toBeNull();
+
+        expect(holderReasonText("source_not_mirrored:awaiting_bulk", "13f")).toBeNull();
+
+        expect(holderReasonText("coverage_partial", "nport")).toMatch(/list may be incomplete/);
+
+        expect(holderReasonText("no_etf_holders", "issuer_file")).toMatch(/No ETF/);
     });
 });
 

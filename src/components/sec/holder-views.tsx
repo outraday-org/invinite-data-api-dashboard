@@ -4,6 +4,7 @@ import type * as React from "react";
 import { Link } from "@tanstack/react-router";
 
 import type { ListState } from "@/lib/api/list-state";
+import type { ResearchHolderSection } from "@/lib/api/research-candidate/types";
 import type {
     V2FilerHoldingChangesResponse,
     V2Holder,
@@ -32,6 +33,7 @@ import {
     HOLDER_SOURCE_NOTES,
     holderReasonText,
 } from "@/lib/sec/fund";
+import { latestProcessedFilingText } from "@/lib/sec/readiness";
 import { formatNumberEn } from "@/lib/utils";
 
 /**
@@ -232,7 +234,7 @@ function issuerFileNote(meta: undefined | V2HoldersResponse["meta"]): string {
 export function HoldersList({ exportScope, source, state }: { exportScope?: string; source: V2HolderSource; state: ListState<V2HoldersResponse> }) {
     const meta = state.pages.at(0)?.meta;
 
-    const reason = holderReasonText(meta?.reason);
+    const reason = holderReasonText(meta?.reason, source);
 
     const note = source === "issuer_file" ? [issuerFileNote(meta), reason].filter(Boolean).join(" ") : reason;
 
@@ -244,6 +246,7 @@ export function HoldersList({ exportScope, source, state }: { exportScope?: stri
             exportConfig={exportScope ? { dataset: `holders-${source}`, scope: exportScope } : undefined}
             note={note && <div className="text-muted-foreground text-xs" data-testid="holders-note">{note}</div>}
             operationId="listHolders"
+            researchView={source === "13f" ? "holders" : undefined}
             state={state}
         />
     );
@@ -363,6 +366,7 @@ export function HolderChangesList({
             errorTitle="Failed to load the 13F changes"
             exportConfig={exportScope ? { dataset: subject === "holder" ? "holder-changes" : "position-changes", scope: exportScope } : undefined}
             operationId={subject === "holder" ? "listHolderChanges" : "listFilerHoldingChanges"}
+            researchView="changes"
             state={state}
         />
     );
@@ -381,8 +385,12 @@ export function sectionCountText(section: V2HolderSection): string {
  * One source of the overview (a `Section`): the source as its title, the state badge, as-of and count as its meta line,
  * the source note and reason, "Show all" as its action, then the top rows.
  */
-function HolderSectionView({ onShowAll, rows, section }: { onShowAll: (source: V2HolderSource) => void; rows: Array<V2Holder>; section: V2HolderSection }) {
-    const reason = holderReasonText(section.reason);
+function HolderSectionView({ onShowAll, rows, section }: { onShowAll: (source: V2HolderSource) => void; rows: Array<V2Holder>; section: ResearchHolderSection }) {
+    const reason = holderReasonText(section.reason, section.source);
+
+    const answered13f = section.source === "13f" && (section.state === "complete" || section.state === "partial" || section.state === "pending");
+
+    const latestFiling = answered13f ? latestProcessedFilingText(section.latest_processed_filing_date) : null;
 
     return (
         <div data-testid={`holders-section-${section.source}`}>
@@ -397,6 +405,7 @@ function HolderSectionView({ onShowAll, rows, section }: { onShowAll: (source: V
                         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
                             <Badge variant={section.state === "complete" ? "secondary" : "outline"}>{HOLDER_SECTION_STATE_LABELS[section.state]}</Badge>
                             {section.as_of && <span>{`as of ${formatDay(section.as_of)}`}</span>}
+                            {latestFiling && <span>{latestFiling}</span>}
                             <span className="tabular-nums">{sectionCountText(section)}</span>
                         </div>
                         <div>{HOLDER_SOURCE_NOTES[section.source]}</div>
@@ -405,6 +414,7 @@ function HolderSectionView({ onShowAll, rows, section }: { onShowAll: (source: V
                 )}
                 title={HOLDER_SOURCE_LABELS[section.source]}
             >
+                {answered13f && (section.state === "partial" || section.state === "pending") && <SecReadinessNotice coverage={{ state: section.state }} researchView="holders" />}
                 {rows.length > 0 && (
                     <DataTable
                         columns={HOLDER_COLUMNS[section.source]}

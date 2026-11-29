@@ -176,8 +176,11 @@ const HOLDER_REASON_TEXT: Record<string, string> = {
 };
 
 /** A holders reason (`meta.reason`, `meta.sections[].reason`; the spec types it as text) in words, else the code with spaces. */
-export function holderReasonText(reason: null | string | undefined): null | string {
+export function holderReasonText(reason: null | string | undefined, source?: V2HolderSource): null | string {
     if (!reason) return null;
+
+    // Research has one quarter-scoped notice; never repeat it or expose private processing reasons as prose.
+    if (source === "13f" && (reason === "coverage_partial" || !Object.hasOwn(HOLDER_REASON_TEXT, reason))) return null;
 
     return HOLDER_REASON_TEXT[reason] ?? reason.replaceAll("_", " ");
 }
