@@ -36,6 +36,8 @@ export type TranscriptJump = { fromLink?: boolean; ms: number; nonce: number };
 
 /** What every tab panel gets. */
 export type CallTabProps = {
+    historicalTicker?: string;
+    newsAvailable?: boolean;
     event: V2Event;
     /** The event every per-event read names (`/v1/events/{event_id}/…`). */
     eventId: string;
@@ -68,7 +70,7 @@ const CALL_TABS: Record<CallTab, CallTabDefinition> = {
     "documents": { flag: "has_documents", label: "Documents", render: props => <DocumentsTab {...props} /> },
     "guidance": { flag: "has_transcript", label: "Guidance & KPIs", render: props => <GuidanceTab {...props} /> },
     "kpi-series": { earningsOnly: true, label: "KPI series", render: props => <KpiSeriesTab {...props} /> },
-    "metrics": { flag: "has_transcript", label: "Metrics & diff", render: props => <MetricsDiffTab {...props} /> },
+    "metrics": { flag: "has_transcript", label: "Metrics & Diff", render: props => <MetricsDiffTab {...props} /> },
     "non-gaap": { earningsOnly: true, label: "Non-GAAP", render: props => <NonGaapTab {...props} /> },
     "participants": { flag: "has_transcript", label: "Participants", render: props => <ParticipantsTab {...props} /> },
     "press-release": { flag: "has_press_release", label: "Press release", render: props => <PressReleaseTab {...props} /> },
@@ -90,6 +92,8 @@ const CALL_TABS: Record<CallTab, CallTabDefinition> = {
  */
 export function CallTabs({
     event,
+    historicalTicker,
+    newsAvailable,
     onSearchChange,
     onTabChange,
     onTranscriptJumpHandled,
@@ -98,6 +102,8 @@ export function CallTabs({
     transcriptJump,
 }: {
     event: V2Event;
+    historicalTicker?: string;
+    newsAvailable?: boolean;
     onSearchChange: (patch: Partial<CallSearch>) => void;
     onTabChange: (tab: CallTab) => void;
     onTranscriptJumpHandled: () => void;
@@ -135,6 +141,8 @@ export function CallTabs({
     const props: CallTabProps = {
         event,
         eventId: event.event_id,
+        historicalTicker,
+        newsAvailable,
         onSearchChange,
         onTabChange,
         onTranscriptJumpHandled,
@@ -171,7 +179,7 @@ export function CallTabs({
                     : available
                         ? active.render(props)
                         : active.flag === "has_transcript"
-                            ? <NoTranscriptNotice captureStatus={event.capture_status} />
+                            ? <NoTranscriptNotice />
                             : <Notice title="Not available for this call" />}
             </TabsContent>
         </Tabs>

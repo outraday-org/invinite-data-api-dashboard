@@ -13,6 +13,35 @@ const [products, services, total] = sales.children ?? [];
 const period = (label: string, facts: Array<V2AsReportedPresentationNode>) => ({ facts, label });
 
 describe("reported presentation alignment", () => {
+    it("keeps the full report's member hierarchy and the original preliminary column indexes", () => {
+        const releaseTotal = { ...total, accession: "release", html_tag_id: "release-total", value: 15 };
+
+        const reportTotal = { ...total, accession: "report", html_tag_id: "report-total", value: 12 };
+
+        const releaseOnly = { concept: "PreliminaryOnly", depth: 0, key: "PreliminaryOnly", label: "Preliminary only", value: 5 };
+
+        const branch = { children: [{ ...sales, children: [{ ...products, value: 8 }, reportTotal] }], concept: "Reported", depth: 0, key: "Reported", label: "Reported" };
+
+        const rows = reportedTreeRows([
+            { ...period("Q3", [releaseTotal, releaseOnly]), preliminary: true },
+            period("Q2", [branch]),
+        ]);
+
+        expect(rows.map(row => row.metricId)).toEqual([branch.key, sales.key, products.key, total.key, releaseOnly.key]);
+
+        expect(rows[1].parentId).toBe(rows[0].id);
+
+        expect(rows[2].values).toEqual({ Q2: 8, Q3: undefined });
+
+        expect(rows[3]).toMatchObject({ chartId: total.key, parentId: rows[1].id, values: { Q2: 12, Q3: 15 } });
+
+        expect(rows[3].nodes?.get(0)).toBe(releaseTotal);
+
+        expect(rows[3].nodes?.get(1)).toBe(reportTotal);
+
+        expect(rows[4].values).toEqual({ Q2: undefined, Q3: 5 });
+    });
+
     it("keeps filed group order and aligns values by the complete member key", () => {
         const olderOnly = { ...services, company_label: "Support", key: `${services.key}Legacy`, value: 0 };
 

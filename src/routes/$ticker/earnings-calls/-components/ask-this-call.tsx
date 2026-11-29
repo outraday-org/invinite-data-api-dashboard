@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { ChevronDown, ExternalLink, FileText, ImageIcon, Play, X } from "lucide-react";
+import { ChevronDown, FileText, ImageIcon, Play, X } from "lucide-react";
 import * as React from "react";
 
 import type {
@@ -39,11 +39,11 @@ export { HighlightedText, SearchCoverageNote, SpanHighlightedText };
 export type JumpToTranscript = (startMs: number, options?: { quiet?: boolean }) => void;
 
 /**
- * One call (the call page), one company (its calls list, hits link to their call) or every company (`/search`: hits
+ * One call (the call page), one company (its calls list, hits link to their call) or every company (`/transcript-search`: hits
  * name their company too).
  */
 export type AskScope
-    = | { eventId: string; kind: "event"; onJumpToTranscript: JumpToTranscript }
+    = | { eventId: string; kind: "event"; onJumpToSlide?: (page: number) => void; onJumpToTranscript: JumpToTranscript }
         | { identifier: string; kind: "company" }
         | { kind: "market" };
 
@@ -57,6 +57,12 @@ export const TYPE_LABELS: Record<V2TranscriptSearchType, string> = {
 };
 
 export const TYPES = Object.keys(TYPE_LABELS) as Array<V2TranscriptSearchType>;
+
+declare module "@tanstack/react-router" {
+    interface HistoryState {
+        transcriptSearchAudioUrl?: string;
+    }
+}
 
 const linkClass = "inline-flex items-center gap-1 underline-offset-4 hover:underline";
 
@@ -85,8 +91,17 @@ export function SearchEmptyState({ coverage }: { coverage: null | SearchCoverage
     return coverage === null || coverage.completeness === "complete" ? <div className="text-muted-foreground">No passages found</div> : null;
 }
 
-function SlideLink({ slide }: { slide: V2TranscriptSearchHit["slide"] }) {
+function SlideLink({ onOpen, slide }: { onOpen?: (page: number) => void; slide: V2TranscriptSearchHit["slide"] }) {
     if (!slide) return null;
+
+    if (onOpen) {
+        return (
+            <button className={linkClass} onClick={() => onOpen(slide.page)} type="button">
+                <ImageIcon className="size-3" />
+                {`Open slide ${slide.page}`}
+            </button>
+        );
+    }
 
     if (!slide.image_url) return <span className="text-muted-foreground">{`Slide ${slide.page}`}</span>;
 
@@ -130,6 +145,7 @@ function hitSpeaker(hit: V2TranscriptSearchHit, imagesByName: SpeakerImages): nu
 }
 
 type HitCardProps = {
+    historicalTicker?: string;
     hit: V2TranscriptSearchHit;
     imagesByName: SpeakerImages;
     onPlayed: () => void;
@@ -169,7 +185,7 @@ function HitShell({
 const timeText = (startMs: null | number) => (startMs === null ? null : <span className="text-muted-foreground tabular-nums">{formatMs(startMs)}</span>);
 
 /** Call page: ▷ m:ss and "Play from here" play the hit and scroll the transcript to it; without audio "Jump to transcript". */
-function EventHitCard({ onJumpToTranscript, onPlayed, ...props }: Omit<HitCardProps, "scope"> & { onJumpToTranscript: JumpToTranscript }) {
+function EventHitCard({ onJumpToSlide, onJumpToTranscript, onPlayed, ...props }: Omit<HitCardProps, "scope"> & { onJumpToSlide?: (page: number) => void; onJumpToTranscript: JumpToTranscript }) {
     const { hit } = props;
 
     const play = useHitPlay(hit, onJumpToTranscript, onPlayed);
@@ -214,44 +230,56 @@ function EventHitCard({ onJumpToTranscript, onPlayed, ...props }: Omit<HitCardPr
                         Jump to transcript
                     </Button>
                 )}
-            <SlideLink slide={hit.slide} />
+            <SlideLink
+                onOpen={onJumpToSlide
+                    ? (page) => {
+                            onJumpToSlide(page);
+
+                            onPlayed();
+                        }
+                    : undefined}
+                slide={hit.slide}
+            />
         </div>
     );
 
     return <HitShell {...props} actions={actions} timestamp={timestamp} />;
 }
 
-/** Company calls list / `/search`: the hit's call page, the audio in a new tab; `market` names the company too. */
-function CompanyHitCard({ market = false, ...props }: Omit<HitCardProps, "onPlayed" | "scope"> & { market?: boolean }) {
+/** Company calls list / `/transcript-search`: open the hit's passage or slide on its call page; `market` names the company too. */
+function CompanyHitCard({ historicalTicker, market = false, ...props }: Omit<HitCardProps, "onPlayed" | "scope"> & { market?: boolean }) {
     const { hit } = props;
 
     const actions = (
         <div className="flex flex-wrap items-center gap-3">
-            {hit.audio_url
-                ? (
-                        <a className={linkClass} href={hit.audio_url} rel="noopener noreferrer" target="_blank">
-                            <Play className="size-3" />
-                            Play from here
-                            <ExternalLink className="size-3" />
-                        </a>
-                    )
-                : hit.start_ms !== null && (
-                    <Link
-                        className={linkClass}
-                        params={{ eventId: hit.event_id, ticker: hit.symbol }}
-                        search={{ tab: "transcript" }}
-                        to="/$ticker/earnings-calls/$eventId"
-                    >
-                        <FileText className="size-3" />
-                        Open transcript
-                    </Link>
-                )}
-            <SlideLink slide={hit.slide} />
+            {(hit.audio_url || hit.start_ms !== null) && (
+                <Link
+                    className={linkClass}
+                    params={{ eventId: hit.event_id, ticker: historicalTicker ?? hit.symbol }}
+                    search={{ play: hit.audio_url ? true : undefined, t: hit.start_ms === null ? undefined : Math.floor(hit.start_ms / 1000), tab: "transcript" }}
+                    state={{ transcriptSearchAudioUrl: hit.audio_url ?? undefined }}
+                    to="/$ticker/earnings-calls/$eventId"
+                >
+                    {hit.audio_url ? <Play className="size-3" /> : <FileText className="size-3" />}
+                    {hit.audio_url ? "Play from here" : "Open transcript"}
+                </Link>
+            )}
+            {hit.slide && (
+                <Link
+                    className={linkClass}
+                    params={{ eventId: hit.event_id, ticker: historicalTicker ?? hit.symbol }}
+                    search={{ slide: hit.slide.page, tab: "slides" }}
+                    to="/$ticker/earnings-calls/$eventId"
+                >
+                    <ImageIcon className="size-3" />
+                    { `Open slide ${hit.slide.page}` }
+                </Link>
+            )}
         </div>
     );
 
     const title = (
-        <EventLink className="font-medium underline-offset-4 hover:underline" event={hit}>
+        <EventLink className="font-medium underline-offset-4 hover:underline" event={hit} ticker={historicalTicker}>
             {[market ? hit.symbol : null, formatDay(hit.conference_date), formatFiscalPeriod(hit)].filter(Boolean).join(" · ")}
         </EventLink>
     );
@@ -261,7 +289,7 @@ function CompanyHitCard({ market = false, ...props }: Omit<HitCardProps, "onPlay
 
 function HitCard({ onPlayed, scope, ...props }: HitCardProps) {
     return scope.kind === "event"
-        ? <EventHitCard {...props} onJumpToTranscript={scope.onJumpToTranscript} onPlayed={onPlayed} />
+        ? <EventHitCard {...props} onJumpToSlide={scope.onJumpToSlide} onJumpToTranscript={scope.onJumpToTranscript} onPlayed={onPlayed} />
         : <CompanyHitCard {...props} market={scope.kind === "market"} />;
 }
 
@@ -297,6 +325,7 @@ export function AskResults({
     data,
     error,
     expanded = true,
+    historicalTicker,
     imagesByName = NO_IMAGES,
     isLoading,
     onClear,
@@ -307,6 +336,7 @@ export function AskResults({
     data: null | V2TranscriptSearchResponse;
     error: unknown;
     expanded?: boolean;
+    historicalTicker?: string;
     /** Speaker name → image (`/v1/participants?event=`); missing = initials. */
     imagesByName?: SpeakerImages;
     isLoading: boolean;
@@ -359,6 +389,7 @@ export function AskResults({
                             <ul className="flex flex-col gap-2">
                                 {data.data.map(hit => (
                                     <HitCard
+                                        historicalTicker={historicalTicker}
                                         hit={hit}
                                         imagesByName={imagesByName}
                                         // A hit has no id: call + position + type is unique within one answer.
@@ -381,7 +412,7 @@ export function AskResults({
  * mode control. Scoped, any word may match (BM25) and the management answer follows a matched analyst question.
  * Runs on submit, never per keystroke; a type chip re-runs the submitted query.
  */
-export function AskThisCall({ scope }: { scope: Exclude<AskScope, { kind: "market" }> }) {
+export function AskThisCall({ historicalTicker, scope }: { historicalTicker?: string; scope: Exclude<AskScope, { kind: "market" }> }) {
     const [draft, setDraft] = React.useState("");
 
     const [query, setQuery] = React.useState("");
@@ -457,6 +488,7 @@ export function AskThisCall({ scope }: { scope: Exclude<AskScope, { kind: "marke
                     data={data}
                     error={error}
                     expanded={expanded}
+                    historicalTicker={historicalTicker}
                     imagesByName={imagesByName}
                     isLoading={isFetching}
                     onClear={clear}

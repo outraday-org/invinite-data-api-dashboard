@@ -958,6 +958,8 @@ export interface paths {
          *     Use the ticker of any listed share class. Request `expand=coverage` to see which datasets hold company records and the latest date where available.
          *
          *     For a fund, a `404 not_covered` response points to `GET /v1/funds/{fund}`. For an ETN it points to `GET /v1/instruments/{symbol}`.
+         *
+         *     A delisted company returns `404 not_covered`: a current row points to its instrument and SEC filer records; a retired listing points to its filer record. Read eligible historical families through the datasets advertised for the subject.
          */
         get: operations["getCompany"];
         put?: never;
@@ -1227,7 +1229,7 @@ export interface paths {
          *
          *     The default is earnings calls. Pass `type` from `GET /v1/catalog/event-types` to include other events. With `company`, you can request the company's full history. Without it, the calendar defaults to today through 14 days ahead and allows a window of up to 92 days. A `status=live` query alone needs no date window.
          *
-         *     Events appear in scheduled order by default. A reported quarter can appear with an estimated call date. Expired events are omitted unless `expired_reason` is `results_without_call`, meaning the company reported results and the expected call never took place.
+         *     Events appear in scheduled order by default. A reported quarter can appear with an estimated call date. Expired estimates are omitted. A quarter where the company reported results and the expected call never took place remains available.
          */
         get: operations["listEvents"];
         put?: never;
@@ -2079,9 +2081,9 @@ export interface paths {
         };
         /**
          * Get a fund
-         * @description Get a listed fund profile by ticker or fund key.
+         * @description Get a current fund profile by ticker or fund key.
          *
-         *     Use a ticker from any listed share class. Check `net_assets_scope` to see whether the reported assets cover this listing or the entire series.
+         *     Use a ticker from any current share class, or a fund key. A current delisted fund with a verified identity retains its profile; a retired fund has no current profile and returns `404 not_covered`. Eligible historical families are named in its instrument’s `datasets`. Check `net_assets_scope` to see whether the reported assets cover this listing or the entire series.
          *
          *     The expense ratio comes from the requested share class when available. Otherwise the profile uses the series' representative class and identifies it in `expense_ratio_class_id`.
          */
@@ -2109,7 +2111,7 @@ export interface paths {
          *
          *     Every position carries its source and reporting date, also given in `meta.source` and `meta.as_of`. Choose an earlier snapshot from `meta.composition.stored_dates` and pass its date in `as_of`.
          *
-         *     Exchange-traded trusts return `404 not_covered` for holdings.
+         *     Exchange-traded trusts return `404 not_covered` for holdings. Only funds listed today are served; delisted funds return `404 not_covered`.
          */
         get: operations["listFundPositions"];
         put?: never;
@@ -2135,7 +2137,7 @@ export interface paths {
          *
          *     The bucket's `basis` identifies how its positions were classified, such as an issuer's stated sector or one derived from SIC. A `mixed` basis means the positions used different classifications. Leveraged exposure can make the weights sum to more than 100 percent.
          *
-         *     When the selected composition has no weights, the response has an empty `data` list and `meta.reason` is `weights_unavailable`.
+         *     When the selected composition has no weights, the response has an empty `data` list and `meta.reason` is `weights_unavailable`. Only funds listed today are served; delisted funds return `404 not_covered`.
          */
         get: operations["listFundWeights"];
         put?: never;
@@ -2159,7 +2161,7 @@ export interface paths {
          *
          *     Select a `company` or `event`. Guidance comes from call transcripts and results releases. Where available, citations point to the source and `change_vs_prior` compares the figures with the earlier forecast.
          *
-         *     The newest calls appear first. Guidance without a number keeps its statement (`statement_text`, `qualifier`); `qualitative` selects it. Use `review=approved` to limit the result to reviewed and approved guidance.
+         *     The newest calls appear first. Guidance without a number keeps its statement (`statement_text`, `qualifier`); `qualitative` selects it.
          */
         get: operations["listGuidance"];
         put?: never;
@@ -2325,7 +2327,7 @@ export interface paths {
          *
          *     Search by ticker prefix or part of a name with `q`. Results are symbols listed today, in ticker order. Use `is_active=all` to include delisted symbols, `is_active=false` for delisted ones only.
          *
-         *     Each instrument identifies the datasets its type supports. A stock points to its company and a fund to its fund profile.
+         *     Each instrument identifies its eligible datasets. Delisted rows name only the historical families served for their verified identity; their current instrument record remains available. A stock points to its company and a fund to its fund profile.
          */
         get: operations["listInstruments"];
         put?: never;
@@ -2347,7 +2349,9 @@ export interface paths {
          * Get an instrument
          * @description Get the instrument type and available datasets for a ticker.
          *
-         *     A known delisted ticker still has a profile with `is_active=false`. For a stock, use its company CIK to look up the issuer. For an ETF or closed-end fund, use its fund key when available. An ETN has neither link.
+         *     A known current delisted ticker still has an instrument profile with `is_active=false`; its `datasets` name its eligible historical families. A row without a verified historical identity exposes its instrument profile only.
+         *
+         *     For a stock, use its company CIK to read an eligible family. For an ETF or closed-end fund, use its fund key when available. An ETN has neither link. A reused ticker identifies its current holder; use the historical registrant’s CIK for eligible history.
          */
         get: operations["getInstrument"];
         put?: never;
@@ -2803,7 +2807,9 @@ export interface paths {
          * List CAGRs
          * @description List compound annual growth rates for company metrics.
          *
-         *     Use `period=annual` and choose a `horizon` of three, five or ten years. Without a horizon, each available period and horizon has its own row. Values are fractions.
+         *     Use `period=annual` and choose a `horizon` of three, five or ten years. Without a horizon, each available period and horizon has its own row. Numeric CAGR values are fractions.
+         *
+         *     Use `expand=calculations` for typed outcomes, selected financial endpoints and evaluated periods that have no numeric CAGR. Classical CAGR requires positive endpoints. An unevaluated or stale explanation is `not_evaluated`; absence does not establish a calculation failure. Endpoint amounts retain their financial units and are not percentages.
          *
          *     For a covered company a nonannual period returns an empty page with the coverage reason `period_not_computed`.
          */
@@ -3648,7 +3654,7 @@ export interface components {
                  */
                 registrant_cik: null | string;
             };
-            /** @description The data families served for this instrument: its type's table (the same table every `company=` / `symbol=` refusal names), without `dividends` when no dividend row is stored for the symbol (an ETF or closed-end fund outside the dividend coverage scope, a stock that never paid); actual depth: `expand=coverage` on the company or fund */
+            /** @description The data families served for this instrument: its type’s table for listed subjects, or its measured eligible historical families for a delisted subject. Dividends are omitted when no dividend row is stored or when a delisted symbol was reused. A current instrument record includes its own profile; a delisted row without a verified historical identity lists only that profile. Actual depth: `expand=coverage` on the company or fund */
             datasets: Array<"alerts" | "beneficial_ownership" | "dividends" | "events" | "filings" | "financials" | "fiscal_periods" | "fund_holdings" | "fund_weights" | "guidance" | "holders" | "insider_holdings" | "insider_sale_notices" | "insider_trades" | "investor_documents" | "ipos" | "metrics" | "news" | "offerings" | "people" | "profile" | "segments" | "splits" | "transcripts">;
         };
         /**
@@ -4536,8 +4542,6 @@ export interface components {
             role: null | string;
             /** @description Naming confidence 0..1 */
             confidence: null | number;
-            /** @description How the name was resolved */
-            resolved_by: null | string;
             /** @description Quotes the name was resolved from */
             evidence: Array<{
                 /** @description Verbatim quote */
@@ -5745,7 +5749,7 @@ export interface components {
              */
             fiscal_year: number;
             /**
-             * @description Fiscal quarter (4 on annual rows)
+             * @description Fiscal quarter of the annual coordinate, preserving the company fiscal calendar
              * @example 4
              */
             fiscal_quarter: number;
@@ -5778,6 +5782,180 @@ export interface components {
             facts: {
                 [key: string]: number;
             };
+            /** @description Typed outcomes keyed by metric ID, present with expand=calculations unless fields projects it away. A missing entry is unknown. Computed values equal facts at the same key; only those values are fractions. */
+            calculations?: {
+                [key: string]: components["schemas"]["CagrCalculation"];
+            };
+        };
+        /**
+         * CagrCalculation
+         * @description A typed classical CAGR result. Only computed has a numeric value; every selected endpoint keeps its original financial amount and unit.
+         */
+        CagrCalculation: components["schemas"]["CagrCalculationComputed"] | components["schemas"]["CagrCalculationHistoryBreak"] | components["schemas"]["CagrCalculationInvalidInput"] | components["schemas"]["CagrCalculationMissingInput"] | components["schemas"]["CagrCalculationNegativeEndpoints"] | components["schemas"]["CagrCalculationNotEvaluated"] | components["schemas"]["CagrCalculationNumericError"] | components["schemas"]["CagrCalculationSignChange"] | components["schemas"]["CagrCalculationZeroEndpoint"];
+        /**
+         * CagrCalculationComputed
+         * @description A classical CAGR from strictly positive financial endpoints.
+         */
+        CagrCalculationComputed: {
+            /**
+             * @description Machine-readable calculation outcome. (enum property replaced by openapi-typescript)
+             * @enum {string}
+             */
+            status: "computed";
+            start: components["schemas"]["CagrEndpoint"];
+            end: components["schemas"]["CagrEndpoint"];
+            /** @description Computed CAGR as a fraction, exactly equal to facts at this metric key. For example, -0.05 means a five percent annual decrease. */
+            value: number;
+        };
+        /**
+         * CagrEndpoint
+         * @description The actual selected financial operand at an exact fiscal coordinate. Its amount is not a CAGR fraction or an absolute-value transform.
+         */
+        CagrEndpoint: {
+            /** @description Exact fiscal year of the operand. */
+            fiscal_year: number;
+            /** @description Exact fiscal quarter of the operand. */
+            fiscal_quarter: number;
+            /** @description Original finite financial amount in its own unit, or null when missing or not representable as a finite number. Never a percentage. */
+            value: null | number;
+            /** @description Actual selected standardized fact ID, including its original registrant identity, or null when no fact was selected. */
+            fact_id: null | string;
+            unit: components["schemas"]["CagrEndpointUnit"];
+        };
+        /**
+         * CagrEndpointUnit
+         * @description Unit recorded on this selected financial fact, or null when unknown. A currency is stated only when evidenced by that unit.
+         */
+        CagrEndpointUnit: null | string;
+        /**
+         * CagrCalculationMissingInput
+         * @description One or both required financial inputs are missing.
+         */
+        CagrCalculationMissingInput: {
+            /**
+             * @description Machine-readable calculation outcome. (enum property replaced by openapi-typescript)
+             * @enum {string}
+             */
+            status: "missing_input";
+            start: components["schemas"]["CagrEndpoint"];
+            end: components["schemas"]["CagrEndpoint"];
+            missing: components["schemas"]["CagrEndpointSides"];
+        };
+        /**
+         * CagrEndpointSides
+         * @description Affected endpoints in stable start, end order, without duplicates.
+         * @enum {array}
+         */
+        CagrEndpointSides: [
+            "end",
+        ] | [
+            "start",
+            "end",
+        ] | [
+            "start",
+        ];
+        /**
+         * CagrEndpointSide
+         * @description The affected financial endpoint.
+         * @enum {string}
+         */
+        CagrEndpointSide: "end" | "start";
+        /**
+         * CagrCalculationInvalidInput
+         * @description Selected inputs are invalid or have proven incompatible units.
+         */
+        CagrCalculationInvalidInput: {
+            /**
+             * @description Machine-readable calculation outcome. (enum property replaced by openapi-typescript)
+             * @enum {string}
+             */
+            status: "invalid_input";
+            start: components["schemas"]["CagrEndpoint"];
+            end: components["schemas"]["CagrEndpoint"];
+            invalid: components["schemas"]["CagrEndpointSides"];
+        };
+        /**
+         * CagrCalculationZeroEndpoint
+         * @description A zero endpoint does not define classical CAGR.
+         */
+        CagrCalculationZeroEndpoint: {
+            /**
+             * @description Machine-readable calculation outcome. (enum property replaced by openapi-typescript)
+             * @enum {string}
+             */
+            status: "zero_endpoint";
+            start: components["schemas"]["CagrEndpoint"];
+            end: components["schemas"]["CagrEndpoint"];
+        };
+        /**
+         * CagrCalculationNegativeEndpoints
+         * @description Two negative endpoints do not define classical CAGR.
+         */
+        CagrCalculationNegativeEndpoints: {
+            /**
+             * @description Machine-readable calculation outcome. (enum property replaced by openapi-typescript)
+             * @enum {string}
+             */
+            status: "negative_endpoints";
+            start: components["schemas"]["CagrEndpoint"];
+            end: components["schemas"]["CagrEndpoint"];
+        };
+        /**
+         * CagrCalculationSignChange
+         * @description The financial endpoints have opposite signs.
+         */
+        CagrCalculationSignChange: {
+            /**
+             * @description Machine-readable calculation outcome. (enum property replaced by openapi-typescript)
+             * @enum {string}
+             */
+            status: "sign_change";
+            start: components["schemas"]["CagrEndpoint"];
+            end: components["schemas"]["CagrEndpoint"];
+            direction: components["schemas"]["CagrSignChangeDirection"];
+        };
+        /**
+         * CagrSignChangeDirection
+         * @description Direction of the financial endpoint sign transition.
+         * @enum {string}
+         */
+        CagrSignChangeDirection: "negative_to_positive" | "positive_to_negative";
+        /**
+         * CagrCalculationHistoryBreak
+         * @description The legal history boundary rejects the selected operand pair.
+         */
+        CagrCalculationHistoryBreak: {
+            /**
+             * @description Machine-readable calculation outcome. (enum property replaced by openapi-typescript)
+             * @enum {string}
+             */
+            status: "history_break";
+            start: components["schemas"]["CagrEndpoint"];
+            end: components["schemas"]["CagrEndpoint"];
+        };
+        /**
+         * CagrCalculationNumericError
+         * @description The selected operands could not produce a finite classical CAGR.
+         */
+        CagrCalculationNumericError: {
+            /**
+             * @description Machine-readable calculation outcome. (enum property replaced by openapi-typescript)
+             * @enum {string}
+             */
+            status: "numeric_error";
+            start: components["schemas"]["CagrEndpoint"];
+            end: components["schemas"]["CagrEndpoint"];
+        };
+        /**
+         * CagrCalculationNotEvaluated
+         * @description No current complete evaluation is authoritative for this explanation. No operands or failure reason are inferred.
+         */
+        CagrCalculationNotEvaluated: {
+            /**
+             * @description Machine-readable calculation outcome. (enum property replaced by openapi-typescript)
+             * @enum {string}
+             */
+            status: "not_evaluated";
         };
         /**
          * Segment
@@ -6760,9 +6938,10 @@ export interface components {
             source: {
                 [key: string]: unknown;
             };
-            /** @description Extraction quality */
+            /** @description Whether printed page labels can be used for navigation */
             quality: {
-                [key: string]: unknown;
+                /** @description True only when printed page labels are trusted; null means unknown */
+                printed_labels_trusted: boolean | null;
             };
             /** @description What `blocks` / `pages` / `printed` / `neighbors` selected */
             selection: {
@@ -8104,20 +8283,6 @@ export interface components {
              * @description When the results press release was filed
              */
             results_released_at: null | string;
-            /** @description Capture state of the call */
-            capture_status: string;
-            /**
-             * @description Why the calendar row expired, set only while `capture_status` is `expired` (a final status: an estimate that never became a call, a duplicate, a non-call issuer, …); null otherwise. Appended 2026-11
-             * @enum {string|null}
-             */
-            expired_reason?: "agent_different_date" | "agent_no_call" | "agent_no_webcast" | "agent_notice_pending" | "date_passed" | "duplicate" | "early_results_filing" | "inactive_company" | "never_planned" | "non_call_issuer" | "release_names_no_call" | "results_without_call" | "superseded_by_reschedule" | "superseded_estimate" | null;
-            /**
-             * @description The kind of the capture run that is planned or running for the call: `live` = captured while the call runs, `replay` = a recording captured after the call (a missed call being recovered; capture_status then moves through pending / armed / capturing / captured like a live capture). Null when no capture run is planned or running (for example after publication or a final miss)
-             * @enum {string|null}
-             */
-            capture_mode?: "live" | "replay" | null;
-            /** @description True while capture_status is `missed` only because the live capture handed the call over to a later replay capture (live capture probe mode) that is still being attempted and has not produced a transcript yet; false otherwise, including every published call and a call whose replay attempts are exhausted. It turns false as soon as the replay capture is queued; capture_mode then reads `replay` */
-            awaiting_replay?: boolean;
             /** @description How often the call was rescheduled */
             reschedule_count: number;
             /** @description A transcript is available */
@@ -8475,8 +8640,6 @@ export interface components {
                 /** @description executive or ir_contact */
                 role: null | string;
             }> | null;
-            /** @description sec, wire, confirmed_domain, unconfirmed (AI-approved) or internal; null = not assessed */
-            trust_tier: null | string;
             /** @description Release text */
             body_text: string;
         };
@@ -8576,11 +8739,6 @@ export interface components {
                 origin: string;
                 /** @description The company's original URL */
                 source_url: null | string;
-                /**
-                 * @description sec, wire, confirmed_domain, unconfirmed (AI-approved) or internal; null = not assessed
-                 * @enum {string|null}
-                 */
-                trust_tier: "confirmed_domain" | "internal" | "sec" | "unconfirmed" | "wire" | null;
             };
             /** @description Pages in order; [] until the pages are rendered */
             slides: Array<{
@@ -8627,11 +8785,6 @@ export interface components {
             bytes: null | number;
             /** @description Audio codec (e.g. mp3) */
             codec: null | string;
-            /**
-             * @description How the audio was captured
-             * @enum {string|null}
-             */
-            capture_path: "browser_audio" | "dial_in" | "direct_download" | "hls_sniff" | "manual_upload" | null;
         };
         /** LiveAudio */
         LiveAudio: {
@@ -8983,15 +9136,8 @@ export interface components {
             published_at: string;
             /** @description Words in the version */
             word_count: number;
-            /** @description Why the version exists, as a sentence for readers (e.g. "Speaker names assigned", "Company transcript text applied", "Transcript updated"); one sentence per change_kind */
+            /** @description Why the version exists, as a sentence for readers (e.g. "Speaker names assigned", "Company transcript text applied", "Transcript updated") */
             change_note: null | string;
-            /**
-             * @description Stable code of the change: live = live transcript, final_pass = final transcription pass, naming = speaker names assigned, company_text = company transcript text applied, company_transcript = built from the company's published transcript, rebase = earlier corrections re-applied, qa_split = question-and-answer split corrected, same_call = copied from the same call's other listing, upgrade_rollback = previous version restored, reshape = transcript structure rebuilt, manual_replay / replay_upgrade = re-processed from the recording, correction = transcript corrected, other = any other update. New kinds may be added
-             * @enum {string}
-             */
-            change_kind: "company_text" | "company_transcript" | "correction" | "final_pass" | "live" | "manual_replay" | "naming" | "other" | "qa_split" | "rebase" | "replay_upgrade" | "reshape" | "same_call" | "upgrade_rollback";
-            /** @description `human` or `system:<stage>` for a corrected version, else null */
-            corrected_by: null | string;
             /**
              * PdfDocument
              * @description Permanent URL of the branded PDF of this version; shared, immutable, deleted on takedown. Carries the notice page; see /status/licensing → PDF documents. Null = no PDF (not rendered yet, or none for this version)
@@ -9252,11 +9398,6 @@ export interface components {
             confidence: number;
             /** @description Call and press release agree */
             cross_validated: boolean | null;
-            /**
-             * @description Review state
-             * @enum {string|null}
-             */
-            review_status: "approved" | "auto" | "needs_review" | null;
             /** @description Citations */
             sources: Array<{
                 /**
@@ -9647,11 +9788,6 @@ export interface components {
             source_url: string;
             /** @description The IR page that listed the document; null on a call document */
             page_url: null | string;
-            /**
-             * @description How the IR section was read (a call document: where it was found)
-             * @enum {string}
-             */
-            origin: "agent" | "agent_archive" | "edgar_exhibit" | "edgar_filing" | "html_page" | "ir_listing" | "ir_site" | "json_feed" | "notified_listing" | "playbook_pattern" | "q4_event" | "q4_events_feed" | "q4_reports" | "q4_reports_feed";
             /** @description company = a transcript the issuer published itself; null = not assessed */
             producer: null | string;
             /**
@@ -9659,11 +9795,6 @@ export interface components {
              * @enum {string}
              */
             confidence: "high" | "low" | "medium";
-            /**
-             * @description sec, wire, confirmed_domain, unconfirmed (AI-approved) or internal
-             * @enum {string|null}
-             */
-            trust_tier: "confirmed_domain" | "internal" | "sec" | "unconfirmed" | "wire" | null;
             /** @description MIME type of the stored file */
             content_type: null | string;
             /** @description File size */
@@ -10292,7 +10423,7 @@ export interface components {
                 };
             };
         };
-        Alert: components["schemas"]["DividendAlert"] | components["schemas"]["EarningsCallAlert"] | components["schemas"]["EarningsCallKeywordAlert"] | components["schemas"]["EarningsResultsAlert"] | components["schemas"]["EventCountdownAlert"] | components["schemas"]["FilingAlert"] | components["schemas"]["FilingKeywordAlert"] | components["schemas"]["FundamentalMetricAlert"] | components["schemas"]["HaltAlert"] | components["schemas"]["IndicatorAlert"] | components["schemas"]["MacroAlert"] | components["schemas"]["NewsAlert"] | components["schemas"]["NewsKeywordAlert"] | components["schemas"]["PriceAlert"] | components["schemas"]["PriceMoveAlert"] | components["schemas"]["PriceReminderAlert"] | components["schemas"]["ScriptAlert"] | components["schemas"]["VolumeSpikeAlert"];
+        Alert: components["schemas"]["BeneficialOwnershipAlert"] | components["schemas"]["DividendAlert"] | components["schemas"]["EarningsCallAlert"] | components["schemas"]["EarningsCallKeywordAlert"] | components["schemas"]["EarningsResultsAlert"] | components["schemas"]["EventCountdownAlert"] | components["schemas"]["FilingAlert"] | components["schemas"]["FilingKeywordAlert"] | components["schemas"]["FundamentalMetricAlert"] | components["schemas"]["HaltAlert"] | components["schemas"]["HolderChangeAlert"] | components["schemas"]["IndicatorAlert"] | components["schemas"]["InsiderSaleNoticeAlert"] | components["schemas"]["InsiderTradeAlert"] | components["schemas"]["IpoStageAlert"] | components["schemas"]["MacroAlert"] | components["schemas"]["NewsAlert"] | components["schemas"]["NewsKeywordAlert"] | components["schemas"]["PriceAlert"] | components["schemas"]["PriceMoveAlert"] | components["schemas"]["PriceReminderAlert"] | components["schemas"]["ScriptAlert"] | components["schemas"]["VolumeSpikeAlert"];
         /** Alert */
         FilingAlert: {
             /** @description Alert id (`alt_…`) */
@@ -12901,6 +13032,599 @@ export interface components {
                 active_duration_seconds?: number;
             };
         };
+        /** Alert */
+        InsiderTradeAlert: {
+            /** @description Alert id (`alt_…`) */
+            id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "insider_trade";
+            /** @enum {string} */
+            status: "active" | "disabled" | "expired" | "paused" | "scheduled" | "triggered";
+            /** @description Why the platform disabled the alert (`script_error`: its script aborted on 3 bars in a row); null otherwise */
+            disabled_reason: null | string;
+            condition: components["schemas"]["InsiderTradeAlertCondition"];
+            trigger: components["schemas"]["InsiderTradeAlertTrigger"];
+            /** @description Destinations the fires are delivered to (empty = pull feed and WebSocket only) */
+            destination_ids: Array<string>;
+            /** @description Your id of the alert (unique per account) */
+            client_reference_id: null | string;
+            /** @description Your end user's id */
+            external_user_id: null | string;
+            /** @description Your own key / value pairs (≤ 50 keys, ≤ 8 KB), echoed in every event */
+            metadata: {
+                [key: string]: unknown;
+            };
+            /** @description The one company's ticker; null for several companies */
+            symbol: null | string;
+            /** @description The one company's CIK (10 digits); null for several companies */
+            cik: null | string;
+            /** @description Fires so far */
+            fire_count: number;
+            /** Format: date-time */
+            last_fired_at: null | string;
+            /** @description Bumped by every change (optimistic updates) */
+            version: number;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        /**
+         * InsiderTradeAlertCondition
+         * @description The insider_trade alert condition.
+         */
+        InsiderTradeAlertCondition: {
+            /** @description Companies by CIK. */
+            ciks?: Array<string>;
+            /** @description Companies by ticker; a US ETF ticker for the types that take ETFs. */
+            symbols?: Array<string>;
+            sides?: Array<"buy" | "sell">;
+            codes?: Array<string>;
+            roles?: Array<"director" | "officer" | "ten_percent_owner">;
+            min_value_usd?: number;
+            /**
+             * @description Include derivative transactions (default false).
+             * @default false
+             */
+            include_derivatives?: boolean;
+            owners?: Array<string>;
+        };
+        /**
+         * InsiderTradeAlertTrigger
+         * @description max_fires and cooldown_seconds require mode every_time. delete_on_expiry requires expires_at.
+         */
+        InsiderTradeAlertTrigger: {
+            /**
+             * @description Repeat mode; once becomes triggered after the first fire (default every_time).
+             * @default every_time
+             * @enum {string}
+             */
+            mode?: "every_time" | "once";
+            /** @description Minimum seconds between fires (at most 366 days) */
+            cooldown_seconds?: number;
+            /** @description The alert becomes `triggered` after this many fires */
+            max_fires?: number;
+            /**
+             * Format: date-time
+             * @description The alert becomes `expired` then
+             */
+            expires_at?: string;
+            /** @description Delete instead of `expired` (needs expires_at) */
+            delete_on_expiry?: boolean;
+            /**
+             * Format: date-time
+             * @description The alert is `scheduled` until then
+             */
+            activate_at?: string;
+            /**
+             * Format: date-time
+             * @description No fires until then
+             */
+            pause_until?: string;
+            /** @description Fires only inside this window: `weekly` (days + from / to in a time zone) or `every` (an anchor, an interval and an active duration) Weekly windows require timezone, days, from and to. Every windows require anchor_at, interval, unit and active_duration_seconds. */
+            active_window?: {
+                /**
+                 * @description Weekly hours or a recurring window.
+                 * @enum {string}
+                 */
+                type: "every" | "weekly";
+                /** @description IANA time zone (default America/New_York). Must name an IANA time zone known to the runtime. */
+                timezone?: string;
+                /** @description Weekdays of a weekly window. */
+                days?: Array<"fr" | "mo" | "sa" | "su" | "th" | "tu" | "we">;
+                /** @description HH:MM (weekly) (HH:MM, 24 h) */
+                from?: string;
+                /** @description HH:MM (weekly) (HH:MM, 24 h) */
+                to?: string;
+                /**
+                 * Format: date-time
+                 * @description Start of the first window (every)
+                 */
+                anchor_at?: string;
+                /** @description Number of units between recurring windows. */
+                interval?: number;
+                /**
+                 * @description Unit of the schedule interval.
+                 * @enum {string}
+                 */
+                unit?: "days" | "hours" | "weeks";
+                /** @description Window length (every) */
+                active_duration_seconds?: number;
+            };
+        };
+        /** Alert */
+        HolderChangeAlert: {
+            /** @description Alert id (`alt_…`) */
+            id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "holder_change";
+            /** @enum {string} */
+            status: "active" | "disabled" | "expired" | "paused" | "scheduled" | "triggered";
+            /** @description Why the platform disabled the alert (`script_error`: its script aborted on 3 bars in a row); null otherwise */
+            disabled_reason: null | string;
+            condition: components["schemas"]["HolderChangeAlertCondition"];
+            trigger: components["schemas"]["HolderChangeAlertTrigger"];
+            /** @description Destinations the fires are delivered to (empty = pull feed and WebSocket only) */
+            destination_ids: Array<string>;
+            /** @description Your id of the alert (unique per account) */
+            client_reference_id: null | string;
+            /** @description Your end user's id */
+            external_user_id: null | string;
+            /** @description Your own key / value pairs (≤ 50 keys, ≤ 8 KB), echoed in every event */
+            metadata: {
+                [key: string]: unknown;
+            };
+            /** @description The one company's ticker; null for several companies */
+            symbol: null | string;
+            /** @description The one company's CIK (10 digits); null for several companies */
+            cik: null | string;
+            /** @description Fires so far */
+            fire_count: number;
+            /** Format: date-time */
+            last_fired_at: null | string;
+            /** @description Bumped by every change (optimistic updates) */
+            version: number;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        /**
+         * HolderChangeAlertCondition
+         * @description The holder_change alert condition.
+         */
+        HolderChangeAlertCondition: {
+            /** @description Companies by CIK. */
+            ciks?: Array<string>;
+            /** @description Companies by ticker; a US ETF ticker for the types that take ETFs. */
+            symbols?: Array<string>;
+            managers?: Array<string>;
+            kinds?: Array<"decreased" | "increased" | "new" | "sold_out">;
+            min_value_usd?: number;
+            min_change_pct?: number;
+        };
+        /**
+         * HolderChangeAlertTrigger
+         * @description max_fires and cooldown_seconds require mode every_time. delete_on_expiry requires expires_at.
+         */
+        HolderChangeAlertTrigger: {
+            /**
+             * @description Repeat mode; once becomes triggered after the first fire (default every_time).
+             * @default every_time
+             * @enum {string}
+             */
+            mode?: "every_time" | "once";
+            /** @description Minimum seconds between fires (at most 366 days) */
+            cooldown_seconds?: number;
+            /** @description The alert becomes `triggered` after this many fires */
+            max_fires?: number;
+            /**
+             * Format: date-time
+             * @description The alert becomes `expired` then
+             */
+            expires_at?: string;
+            /** @description Delete instead of `expired` (needs expires_at) */
+            delete_on_expiry?: boolean;
+            /**
+             * Format: date-time
+             * @description The alert is `scheduled` until then
+             */
+            activate_at?: string;
+            /**
+             * Format: date-time
+             * @description No fires until then
+             */
+            pause_until?: string;
+            /** @description Fires only inside this window: `weekly` (days + from / to in a time zone) or `every` (an anchor, an interval and an active duration) Weekly windows require timezone, days, from and to. Every windows require anchor_at, interval, unit and active_duration_seconds. */
+            active_window?: {
+                /**
+                 * @description Weekly hours or a recurring window.
+                 * @enum {string}
+                 */
+                type: "every" | "weekly";
+                /** @description IANA time zone (default America/New_York). Must name an IANA time zone known to the runtime. */
+                timezone?: string;
+                /** @description Weekdays of a weekly window. */
+                days?: Array<"fr" | "mo" | "sa" | "su" | "th" | "tu" | "we">;
+                /** @description HH:MM (weekly) (HH:MM, 24 h) */
+                from?: string;
+                /** @description HH:MM (weekly) (HH:MM, 24 h) */
+                to?: string;
+                /**
+                 * Format: date-time
+                 * @description Start of the first window (every)
+                 */
+                anchor_at?: string;
+                /** @description Number of units between recurring windows. */
+                interval?: number;
+                /**
+                 * @description Unit of the schedule interval.
+                 * @enum {string}
+                 */
+                unit?: "days" | "hours" | "weeks";
+                /** @description Window length (every) */
+                active_duration_seconds?: number;
+            };
+        };
+        /** Alert */
+        IpoStageAlert: {
+            /** @description Alert id (`alt_…`) */
+            id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "ipo_stage";
+            /** @enum {string} */
+            status: "active" | "disabled" | "expired" | "paused" | "scheduled" | "triggered";
+            /** @description Why the platform disabled the alert (`script_error`: its script aborted on 3 bars in a row); null otherwise */
+            disabled_reason: null | string;
+            condition: components["schemas"]["IpoStageAlertCondition"];
+            trigger: components["schemas"]["IpoStageAlertTrigger"];
+            /** @description Destinations the fires are delivered to (empty = pull feed and WebSocket only) */
+            destination_ids: Array<string>;
+            /** @description Your id of the alert (unique per account) */
+            client_reference_id: null | string;
+            /** @description Your end user's id */
+            external_user_id: null | string;
+            /** @description Your own key / value pairs (≤ 50 keys, ≤ 8 KB), echoed in every event */
+            metadata: {
+                [key: string]: unknown;
+            };
+            /** @description The one company's ticker; null for several companies */
+            symbol: null | string;
+            /** @description The one company's CIK (10 digits); null for several companies */
+            cik: null | string;
+            /** @description Fires so far */
+            fire_count: number;
+            /** Format: date-time */
+            last_fired_at: null | string;
+            /** @description Bumped by every change (optimistic updates) */
+            version: number;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        /**
+         * IpoStageAlertCondition
+         * @description The ipo_stage alert condition.
+         */
+        IpoStageAlertCondition: {
+            /** @description Companies by CIK. */
+            ciks?: Array<string>;
+            /** @description Companies by ticker; a US ETF ticker for the types that take ETFs. */
+            symbols?: Array<string>;
+            stages?: Array<"draft" | "effective" | "exchange_approved" | "price_range" | "priced" | "registered" | "withdrawn">;
+            is_spac?: boolean;
+        };
+        /**
+         * IpoStageAlertTrigger
+         * @description max_fires and cooldown_seconds require mode every_time. delete_on_expiry requires expires_at.
+         */
+        IpoStageAlertTrigger: {
+            /**
+             * @description Repeat mode; once becomes triggered after the first fire (default every_time).
+             * @default every_time
+             * @enum {string}
+             */
+            mode?: "every_time" | "once";
+            /** @description Minimum seconds between fires (at most 366 days) */
+            cooldown_seconds?: number;
+            /** @description The alert becomes `triggered` after this many fires */
+            max_fires?: number;
+            /**
+             * Format: date-time
+             * @description The alert becomes `expired` then
+             */
+            expires_at?: string;
+            /** @description Delete instead of `expired` (needs expires_at) */
+            delete_on_expiry?: boolean;
+            /**
+             * Format: date-time
+             * @description The alert is `scheduled` until then
+             */
+            activate_at?: string;
+            /**
+             * Format: date-time
+             * @description No fires until then
+             */
+            pause_until?: string;
+            /** @description Fires only inside this window: `weekly` (days + from / to in a time zone) or `every` (an anchor, an interval and an active duration) Weekly windows require timezone, days, from and to. Every windows require anchor_at, interval, unit and active_duration_seconds. */
+            active_window?: {
+                /**
+                 * @description Weekly hours or a recurring window.
+                 * @enum {string}
+                 */
+                type: "every" | "weekly";
+                /** @description IANA time zone (default America/New_York). Must name an IANA time zone known to the runtime. */
+                timezone?: string;
+                /** @description Weekdays of a weekly window. */
+                days?: Array<"fr" | "mo" | "sa" | "su" | "th" | "tu" | "we">;
+                /** @description HH:MM (weekly) (HH:MM, 24 h) */
+                from?: string;
+                /** @description HH:MM (weekly) (HH:MM, 24 h) */
+                to?: string;
+                /**
+                 * Format: date-time
+                 * @description Start of the first window (every)
+                 */
+                anchor_at?: string;
+                /** @description Number of units between recurring windows. */
+                interval?: number;
+                /**
+                 * @description Unit of the schedule interval.
+                 * @enum {string}
+                 */
+                unit?: "days" | "hours" | "weeks";
+                /** @description Window length (every) */
+                active_duration_seconds?: number;
+            };
+        };
+        /** Alert */
+        BeneficialOwnershipAlert: {
+            /** @description Alert id (`alt_…`) */
+            id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "beneficial_ownership";
+            /** @enum {string} */
+            status: "active" | "disabled" | "expired" | "paused" | "scheduled" | "triggered";
+            /** @description Why the platform disabled the alert (`script_error`: its script aborted on 3 bars in a row); null otherwise */
+            disabled_reason: null | string;
+            condition: components["schemas"]["BeneficialOwnershipAlertCondition"];
+            trigger: components["schemas"]["BeneficialOwnershipAlertTrigger"];
+            /** @description Destinations the fires are delivered to (empty = pull feed and WebSocket only) */
+            destination_ids: Array<string>;
+            /** @description Your id of the alert (unique per account) */
+            client_reference_id: null | string;
+            /** @description Your end user's id */
+            external_user_id: null | string;
+            /** @description Your own key / value pairs (≤ 50 keys, ≤ 8 KB), echoed in every event */
+            metadata: {
+                [key: string]: unknown;
+            };
+            /** @description The one company's ticker; null for several companies */
+            symbol: null | string;
+            /** @description The one company's CIK (10 digits); null for several companies */
+            cik: null | string;
+            /** @description Fires so far */
+            fire_count: number;
+            /** Format: date-time */
+            last_fired_at: null | string;
+            /** @description Bumped by every change (optimistic updates) */
+            version: number;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        /**
+         * BeneficialOwnershipAlertCondition
+         * @description The beneficial_ownership alert condition.
+         */
+        BeneficialOwnershipAlertCondition: {
+            /** @description Companies by CIK. */
+            ciks?: Array<string>;
+            /** @description Companies by ticker; a US ETF ticker for the types that take ETFs. */
+            symbols?: Array<string>;
+            /** @enum {string} */
+            schedule?: "13D" | "13G";
+            /**
+             * @description Include amendments (default true).
+             * @default true
+             */
+            include_amendments?: boolean;
+            min_percent_of_class?: number;
+            /** @enum {string} */
+            crossing?: "down" | "up";
+        };
+        /**
+         * BeneficialOwnershipAlertTrigger
+         * @description max_fires and cooldown_seconds require mode every_time. delete_on_expiry requires expires_at.
+         */
+        BeneficialOwnershipAlertTrigger: {
+            /**
+             * @description Repeat mode; once becomes triggered after the first fire (default every_time).
+             * @default every_time
+             * @enum {string}
+             */
+            mode?: "every_time" | "once";
+            /** @description Minimum seconds between fires (at most 366 days) */
+            cooldown_seconds?: number;
+            /** @description The alert becomes `triggered` after this many fires */
+            max_fires?: number;
+            /**
+             * Format: date-time
+             * @description The alert becomes `expired` then
+             */
+            expires_at?: string;
+            /** @description Delete instead of `expired` (needs expires_at) */
+            delete_on_expiry?: boolean;
+            /**
+             * Format: date-time
+             * @description The alert is `scheduled` until then
+             */
+            activate_at?: string;
+            /**
+             * Format: date-time
+             * @description No fires until then
+             */
+            pause_until?: string;
+            /** @description Fires only inside this window: `weekly` (days + from / to in a time zone) or `every` (an anchor, an interval and an active duration) Weekly windows require timezone, days, from and to. Every windows require anchor_at, interval, unit and active_duration_seconds. */
+            active_window?: {
+                /**
+                 * @description Weekly hours or a recurring window.
+                 * @enum {string}
+                 */
+                type: "every" | "weekly";
+                /** @description IANA time zone (default America/New_York). Must name an IANA time zone known to the runtime. */
+                timezone?: string;
+                /** @description Weekdays of a weekly window. */
+                days?: Array<"fr" | "mo" | "sa" | "su" | "th" | "tu" | "we">;
+                /** @description HH:MM (weekly) (HH:MM, 24 h) */
+                from?: string;
+                /** @description HH:MM (weekly) (HH:MM, 24 h) */
+                to?: string;
+                /**
+                 * Format: date-time
+                 * @description Start of the first window (every)
+                 */
+                anchor_at?: string;
+                /** @description Number of units between recurring windows. */
+                interval?: number;
+                /**
+                 * @description Unit of the schedule interval.
+                 * @enum {string}
+                 */
+                unit?: "days" | "hours" | "weeks";
+                /** @description Window length (every) */
+                active_duration_seconds?: number;
+            };
+        };
+        /** Alert */
+        InsiderSaleNoticeAlert: {
+            /** @description Alert id (`alt_…`) */
+            id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "insider_sale_notice";
+            /** @enum {string} */
+            status: "active" | "disabled" | "expired" | "paused" | "scheduled" | "triggered";
+            /** @description Why the platform disabled the alert (`script_error`: its script aborted on 3 bars in a row); null otherwise */
+            disabled_reason: null | string;
+            condition: components["schemas"]["InsiderSaleNoticeAlertCondition"];
+            trigger: components["schemas"]["InsiderSaleNoticeAlertTrigger"];
+            /** @description Destinations the fires are delivered to (empty = pull feed and WebSocket only) */
+            destination_ids: Array<string>;
+            /** @description Your id of the alert (unique per account) */
+            client_reference_id: null | string;
+            /** @description Your end user's id */
+            external_user_id: null | string;
+            /** @description Your own key / value pairs (≤ 50 keys, ≤ 8 KB), echoed in every event */
+            metadata: {
+                [key: string]: unknown;
+            };
+            /** @description The one company's ticker; null for several companies */
+            symbol: null | string;
+            /** @description The one company's CIK (10 digits); null for several companies */
+            cik: null | string;
+            /** @description Fires so far */
+            fire_count: number;
+            /** Format: date-time */
+            last_fired_at: null | string;
+            /** @description Bumped by every change (optimistic updates) */
+            version: number;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        /**
+         * InsiderSaleNoticeAlertCondition
+         * @description The insider_sale_notice alert condition.
+         */
+        InsiderSaleNoticeAlertCondition: {
+            /** @description Companies by CIK. */
+            ciks?: Array<string>;
+            /** @description Companies by ticker; a US ETF ticker for the types that take ETFs. */
+            symbols?: Array<string>;
+            min_market_value_usd?: number;
+            relationships?: Array<string>;
+        };
+        /**
+         * InsiderSaleNoticeAlertTrigger
+         * @description max_fires and cooldown_seconds require mode every_time. delete_on_expiry requires expires_at.
+         */
+        InsiderSaleNoticeAlertTrigger: {
+            /**
+             * @description Repeat mode; once becomes triggered after the first fire (default every_time).
+             * @default every_time
+             * @enum {string}
+             */
+            mode?: "every_time" | "once";
+            /** @description Minimum seconds between fires (at most 366 days) */
+            cooldown_seconds?: number;
+            /** @description The alert becomes `triggered` after this many fires */
+            max_fires?: number;
+            /**
+             * Format: date-time
+             * @description The alert becomes `expired` then
+             */
+            expires_at?: string;
+            /** @description Delete instead of `expired` (needs expires_at) */
+            delete_on_expiry?: boolean;
+            /**
+             * Format: date-time
+             * @description The alert is `scheduled` until then
+             */
+            activate_at?: string;
+            /**
+             * Format: date-time
+             * @description No fires until then
+             */
+            pause_until?: string;
+            /** @description Fires only inside this window: `weekly` (days + from / to in a time zone) or `every` (an anchor, an interval and an active duration) Weekly windows require timezone, days, from and to. Every windows require anchor_at, interval, unit and active_duration_seconds. */
+            active_window?: {
+                /**
+                 * @description Weekly hours or a recurring window.
+                 * @enum {string}
+                 */
+                type: "every" | "weekly";
+                /** @description IANA time zone (default America/New_York). Must name an IANA time zone known to the runtime. */
+                timezone?: string;
+                /** @description Weekdays of a weekly window. */
+                days?: Array<"fr" | "mo" | "sa" | "su" | "th" | "tu" | "we">;
+                /** @description HH:MM (weekly) (HH:MM, 24 h) */
+                from?: string;
+                /** @description HH:MM (weekly) (HH:MM, 24 h) */
+                to?: string;
+                /**
+                 * Format: date-time
+                 * @description Start of the first window (every)
+                 */
+                anchor_at?: string;
+                /** @description Number of units between recurring windows. */
+                interval?: number;
+                /**
+                 * @description Unit of the schedule interval.
+                 * @enum {string}
+                 */
+                unit?: "days" | "hours" | "weeks";
+                /** @description Window length (every) */
+                active_duration_seconds?: number;
+            };
+        };
         /**
          * AlertQuotaUsage
          * @description The account's CURRENT alert limits and their use (every page of GET /v1/alerts carries it, whatever the filters): the plan's defaults, or the limits an ENTERPRISE contract sets instead. Alerts with status active, paused or scheduled count; script and indicator alerts are a subset with their own limit. Plan defaults (active / script): FREE 0 / 0, LITE 50 / 5, STANDARD 500 / 50, PRO 2,000 / 500, ENTERPRISE 2,000 / 500. No plan has a daily fire cap: fires_per_day_limit is null unless an ENTERPRISE contract sets one Macro rules count toward the ordinary active-alert limit.
@@ -15232,6 +15956,541 @@ export interface components {
                 active_duration_seconds?: number;
             };
         };
+        /**
+         * @description insider_trade: see InsiderTradeAlertConditionInput for the condition and cross-field rules. US ETF subjects are refused; use a company subject.
+         * @example {
+         *       "type": "insider_trade",
+         *       "condition": {
+         *         "ciks": [
+         *           "320193"
+         *         ],
+         *         "sides": [
+         *           "buy"
+         *         ],
+         *         "include_derivatives": false,
+         *         "min_value_usd": 1000
+         *       }
+         *     }
+         */
+        CreateInsiderTradeAlertRequest: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "insider_trade";
+            condition: components["schemas"]["InsiderTradeAlertConditionInput"];
+            trigger?: components["schemas"]["InsiderTradeAlertTriggerInput"];
+            destination_ids?: components["schemas"]["AlertDestinationIds"];
+            client_reference_id?: components["schemas"]["AlertClientReferenceId"];
+            external_user_id?: components["schemas"]["AlertExternalUserId"];
+            metadata?: components["schemas"]["AlertMetadata"];
+        };
+        /**
+         * InsiderTradeAlertConditionInput
+         * @description The insider_trade alert condition.
+         */
+        InsiderTradeAlertConditionInput: {
+            /** @description Companies by CIK. */
+            ciks?: Array<string>;
+            /** @description Companies by ticker; a US ETF ticker for the types that take ETFs. */
+            symbols?: Array<string>;
+            sides?: Array<"buy" | "sell">;
+            codes?: Array<string>;
+            roles?: Array<"director" | "officer" | "ten_percent_owner">;
+            min_value_usd?: number;
+            /**
+             * @description Include derivative transactions (default false).
+             * @default false
+             */
+            include_derivatives?: boolean;
+            owners?: Array<string>;
+        };
+        /**
+         * InsiderTradeAlertTriggerInput
+         * @description max_fires and cooldown_seconds require mode every_time. delete_on_expiry requires expires_at.
+         */
+        InsiderTradeAlertTriggerInput: {
+            /**
+             * @description Repeat mode; once becomes triggered after the first fire (default every_time).
+             * @default every_time
+             * @enum {string}
+             */
+            mode?: "every_time" | "once";
+            /** @description Minimum seconds between fires (at most 366 days) */
+            cooldown_seconds?: number;
+            /** @description The alert becomes `triggered` after this many fires */
+            max_fires?: number;
+            /**
+             * Format: date-time
+             * @description The alert becomes `expired` then
+             */
+            expires_at?: string;
+            /** @description Delete instead of `expired` (needs expires_at) */
+            delete_on_expiry?: boolean;
+            /**
+             * Format: date-time
+             * @description The alert is `scheduled` until then
+             */
+            activate_at?: string;
+            /**
+             * Format: date-time
+             * @description No fires until then
+             */
+            pause_until?: string;
+            /** @description Fires only inside this window: `weekly` (days + from / to in a time zone) or `every` (an anchor, an interval and an active duration) Weekly windows require timezone, days, from and to. Every windows require anchor_at, interval, unit and active_duration_seconds. */
+            active_window?: {
+                /**
+                 * @description Weekly hours or a recurring window.
+                 * @enum {string}
+                 */
+                type: "every" | "weekly";
+                /** @description IANA time zone (default America/New_York). Must name an IANA time zone known to the runtime. */
+                timezone?: string;
+                /** @description Weekdays of a weekly window. */
+                days?: Array<"fr" | "mo" | "sa" | "su" | "th" | "tu" | "we">;
+                /** @description HH:MM (weekly) (HH:MM, 24 h) */
+                from?: string;
+                /** @description HH:MM (weekly) (HH:MM, 24 h) */
+                to?: string;
+                /**
+                 * Format: date-time
+                 * @description Start of the first window (every)
+                 */
+                anchor_at?: string;
+                /** @description Number of units between recurring windows. */
+                interval?: number;
+                /**
+                 * @description Unit of the schedule interval.
+                 * @enum {string}
+                 */
+                unit?: "days" | "hours" | "weeks";
+                /** @description Window length (every) */
+                active_duration_seconds?: number;
+            };
+        };
+        /**
+         * @description holder_change: see HolderChangeAlertConditionInput for the condition and cross-field rules. US ETF tickers are accepted, including trust series; series alerts match only their own events.
+         * @example {
+         *       "type": "holder_change",
+         *       "condition": {
+         *         "ciks": [
+         *           "320193"
+         *         ],
+         *         "kinds": [
+         *           "increased"
+         *         ],
+         *         "min_change_pct": 10
+         *       }
+         *     }
+         */
+        CreateHolderChangeAlertRequest: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "holder_change";
+            condition: components["schemas"]["HolderChangeAlertConditionInput"];
+            trigger?: components["schemas"]["HolderChangeAlertTriggerInput"];
+            destination_ids?: components["schemas"]["AlertDestinationIds"];
+            client_reference_id?: components["schemas"]["AlertClientReferenceId"];
+            external_user_id?: components["schemas"]["AlertExternalUserId"];
+            metadata?: components["schemas"]["AlertMetadata"];
+        };
+        /**
+         * HolderChangeAlertConditionInput
+         * @description The holder_change alert condition.
+         */
+        HolderChangeAlertConditionInput: ({
+            /** @description Companies by CIK. */
+            ciks: Array<string>;
+        } | {
+            /** @description Companies by ticker; a US ETF ticker for the types that take ETFs. */
+            symbols: Array<string>;
+        }) & {
+            /** @description Companies by CIK. */
+            ciks?: Array<string>;
+            /** @description Companies by ticker; a US ETF ticker for the types that take ETFs. */
+            symbols?: Array<string>;
+            managers?: Array<string>;
+            kinds?: Array<"decreased" | "increased" | "new" | "sold_out">;
+            min_value_usd?: number;
+            min_change_pct?: number;
+        };
+        /**
+         * HolderChangeAlertTriggerInput
+         * @description max_fires and cooldown_seconds require mode every_time. delete_on_expiry requires expires_at.
+         */
+        HolderChangeAlertTriggerInput: {
+            /**
+             * @description Repeat mode; once becomes triggered after the first fire (default every_time).
+             * @default every_time
+             * @enum {string}
+             */
+            mode?: "every_time" | "once";
+            /** @description Minimum seconds between fires (at most 366 days) */
+            cooldown_seconds?: number;
+            /** @description The alert becomes `triggered` after this many fires */
+            max_fires?: number;
+            /**
+             * Format: date-time
+             * @description The alert becomes `expired` then
+             */
+            expires_at?: string;
+            /** @description Delete instead of `expired` (needs expires_at) */
+            delete_on_expiry?: boolean;
+            /**
+             * Format: date-time
+             * @description The alert is `scheduled` until then
+             */
+            activate_at?: string;
+            /**
+             * Format: date-time
+             * @description No fires until then
+             */
+            pause_until?: string;
+            /** @description Fires only inside this window: `weekly` (days + from / to in a time zone) or `every` (an anchor, an interval and an active duration) Weekly windows require timezone, days, from and to. Every windows require anchor_at, interval, unit and active_duration_seconds. */
+            active_window?: {
+                /**
+                 * @description Weekly hours or a recurring window.
+                 * @enum {string}
+                 */
+                type: "every" | "weekly";
+                /** @description IANA time zone (default America/New_York). Must name an IANA time zone known to the runtime. */
+                timezone?: string;
+                /** @description Weekdays of a weekly window. */
+                days?: Array<"fr" | "mo" | "sa" | "su" | "th" | "tu" | "we">;
+                /** @description HH:MM (weekly) (HH:MM, 24 h) */
+                from?: string;
+                /** @description HH:MM (weekly) (HH:MM, 24 h) */
+                to?: string;
+                /**
+                 * Format: date-time
+                 * @description Start of the first window (every)
+                 */
+                anchor_at?: string;
+                /** @description Number of units between recurring windows. */
+                interval?: number;
+                /**
+                 * @description Unit of the schedule interval.
+                 * @enum {string}
+                 */
+                unit?: "days" | "hours" | "weeks";
+                /** @description Window length (every) */
+                active_duration_seconds?: number;
+            };
+        };
+        /**
+         * @description ipo_stage: see IpoStageAlertConditionInput for the condition and cross-field rules. US ETF subjects are refused; use a company subject.
+         * @example {
+         *       "type": "ipo_stage",
+         *       "condition": {
+         *         "stages": [
+         *           "registered"
+         *         ]
+         *       }
+         *     }
+         */
+        CreateIpoStageAlertRequest: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "ipo_stage";
+            condition: components["schemas"]["IpoStageAlertConditionInput"];
+            trigger?: components["schemas"]["IpoStageAlertTriggerInput"];
+            destination_ids?: components["schemas"]["AlertDestinationIds"];
+            client_reference_id?: components["schemas"]["AlertClientReferenceId"];
+            external_user_id?: components["schemas"]["AlertExternalUserId"];
+            metadata?: components["schemas"]["AlertMetadata"];
+        };
+        /**
+         * IpoStageAlertConditionInput
+         * @description The ipo_stage alert condition.
+         */
+        IpoStageAlertConditionInput: {
+            /** @description Companies by CIK. */
+            ciks?: Array<string>;
+            /** @description Companies by ticker; a US ETF ticker for the types that take ETFs. */
+            symbols?: Array<string>;
+            stages?: Array<"draft" | "effective" | "exchange_approved" | "price_range" | "priced" | "registered" | "withdrawn">;
+            is_spac?: boolean;
+        };
+        /**
+         * IpoStageAlertTriggerInput
+         * @description max_fires and cooldown_seconds require mode every_time. delete_on_expiry requires expires_at.
+         */
+        IpoStageAlertTriggerInput: {
+            /**
+             * @description Repeat mode; once becomes triggered after the first fire (default every_time).
+             * @default every_time
+             * @enum {string}
+             */
+            mode?: "every_time" | "once";
+            /** @description Minimum seconds between fires (at most 366 days) */
+            cooldown_seconds?: number;
+            /** @description The alert becomes `triggered` after this many fires */
+            max_fires?: number;
+            /**
+             * Format: date-time
+             * @description The alert becomes `expired` then
+             */
+            expires_at?: string;
+            /** @description Delete instead of `expired` (needs expires_at) */
+            delete_on_expiry?: boolean;
+            /**
+             * Format: date-time
+             * @description The alert is `scheduled` until then
+             */
+            activate_at?: string;
+            /**
+             * Format: date-time
+             * @description No fires until then
+             */
+            pause_until?: string;
+            /** @description Fires only inside this window: `weekly` (days + from / to in a time zone) or `every` (an anchor, an interval and an active duration) Weekly windows require timezone, days, from and to. Every windows require anchor_at, interval, unit and active_duration_seconds. */
+            active_window?: {
+                /**
+                 * @description Weekly hours or a recurring window.
+                 * @enum {string}
+                 */
+                type: "every" | "weekly";
+                /** @description IANA time zone (default America/New_York). Must name an IANA time zone known to the runtime. */
+                timezone?: string;
+                /** @description Weekdays of a weekly window. */
+                days?: Array<"fr" | "mo" | "sa" | "su" | "th" | "tu" | "we">;
+                /** @description HH:MM (weekly) (HH:MM, 24 h) */
+                from?: string;
+                /** @description HH:MM (weekly) (HH:MM, 24 h) */
+                to?: string;
+                /**
+                 * Format: date-time
+                 * @description Start of the first window (every)
+                 */
+                anchor_at?: string;
+                /** @description Number of units between recurring windows. */
+                interval?: number;
+                /**
+                 * @description Unit of the schedule interval.
+                 * @enum {string}
+                 */
+                unit?: "days" | "hours" | "weeks";
+                /** @description Window length (every) */
+                active_duration_seconds?: number;
+            };
+        };
+        /**
+         * @description beneficial_ownership: see BeneficialOwnershipAlertConditionInput for the condition and cross-field rules. US ETF subjects are refused; use a company subject.
+         * @example {
+         *       "type": "beneficial_ownership",
+         *       "condition": {
+         *         "ciks": [
+         *           "320193"
+         *         ],
+         *         "include_amendments": true,
+         *         "min_percent_of_class": 5
+         *       }
+         *     }
+         */
+        CreateBeneficialOwnershipAlertRequest: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "beneficial_ownership";
+            condition: components["schemas"]["BeneficialOwnershipAlertConditionInput"];
+            trigger?: components["schemas"]["BeneficialOwnershipAlertTriggerInput"];
+            destination_ids?: components["schemas"]["AlertDestinationIds"];
+            client_reference_id?: components["schemas"]["AlertClientReferenceId"];
+            external_user_id?: components["schemas"]["AlertExternalUserId"];
+            metadata?: components["schemas"]["AlertMetadata"];
+        };
+        /**
+         * BeneficialOwnershipAlertConditionInput
+         * @description The beneficial_ownership alert condition.
+         */
+        BeneficialOwnershipAlertConditionInput: {
+            /** @description Companies by CIK. */
+            ciks?: Array<string>;
+            /** @description Companies by ticker; a US ETF ticker for the types that take ETFs. */
+            symbols?: Array<string>;
+            /** @enum {string} */
+            schedule?: "13D" | "13G";
+            /**
+             * @description Include amendments (default true).
+             * @default true
+             */
+            include_amendments?: boolean;
+            min_percent_of_class?: number;
+            /** @enum {string} */
+            crossing?: "down" | "up";
+        } & ({
+            crossing?: unknown;
+        } | {
+            min_percent_of_class: number;
+        });
+        /**
+         * BeneficialOwnershipAlertTriggerInput
+         * @description max_fires and cooldown_seconds require mode every_time. delete_on_expiry requires expires_at.
+         */
+        BeneficialOwnershipAlertTriggerInput: {
+            /**
+             * @description Repeat mode; once becomes triggered after the first fire (default every_time).
+             * @default every_time
+             * @enum {string}
+             */
+            mode?: "every_time" | "once";
+            /** @description Minimum seconds between fires (at most 366 days) */
+            cooldown_seconds?: number;
+            /** @description The alert becomes `triggered` after this many fires */
+            max_fires?: number;
+            /**
+             * Format: date-time
+             * @description The alert becomes `expired` then
+             */
+            expires_at?: string;
+            /** @description Delete instead of `expired` (needs expires_at) */
+            delete_on_expiry?: boolean;
+            /**
+             * Format: date-time
+             * @description The alert is `scheduled` until then
+             */
+            activate_at?: string;
+            /**
+             * Format: date-time
+             * @description No fires until then
+             */
+            pause_until?: string;
+            /** @description Fires only inside this window: `weekly` (days + from / to in a time zone) or `every` (an anchor, an interval and an active duration) Weekly windows require timezone, days, from and to. Every windows require anchor_at, interval, unit and active_duration_seconds. */
+            active_window?: {
+                /**
+                 * @description Weekly hours or a recurring window.
+                 * @enum {string}
+                 */
+                type: "every" | "weekly";
+                /** @description IANA time zone (default America/New_York). Must name an IANA time zone known to the runtime. */
+                timezone?: string;
+                /** @description Weekdays of a weekly window. */
+                days?: Array<"fr" | "mo" | "sa" | "su" | "th" | "tu" | "we">;
+                /** @description HH:MM (weekly) (HH:MM, 24 h) */
+                from?: string;
+                /** @description HH:MM (weekly) (HH:MM, 24 h) */
+                to?: string;
+                /**
+                 * Format: date-time
+                 * @description Start of the first window (every)
+                 */
+                anchor_at?: string;
+                /** @description Number of units between recurring windows. */
+                interval?: number;
+                /**
+                 * @description Unit of the schedule interval.
+                 * @enum {string}
+                 */
+                unit?: "days" | "hours" | "weeks";
+                /** @description Window length (every) */
+                active_duration_seconds?: number;
+            };
+        };
+        /**
+         * @description insider_sale_notice: see InsiderSaleNoticeAlertConditionInput for the condition and cross-field rules. US ETF subjects are refused; use a company subject.
+         * @example {
+         *       "type": "insider_sale_notice",
+         *       "condition": {
+         *         "ciks": [
+         *           "320193"
+         *         ],
+         *         "min_market_value_usd": 1000
+         *       }
+         *     }
+         */
+        CreateInsiderSaleNoticeAlertRequest: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "insider_sale_notice";
+            condition: components["schemas"]["InsiderSaleNoticeAlertConditionInput"];
+            trigger?: components["schemas"]["InsiderSaleNoticeAlertTriggerInput"];
+            destination_ids?: components["schemas"]["AlertDestinationIds"];
+            client_reference_id?: components["schemas"]["AlertClientReferenceId"];
+            external_user_id?: components["schemas"]["AlertExternalUserId"];
+            metadata?: components["schemas"]["AlertMetadata"];
+        };
+        /**
+         * InsiderSaleNoticeAlertConditionInput
+         * @description The insider_sale_notice alert condition.
+         */
+        InsiderSaleNoticeAlertConditionInput: {
+            /** @description Companies by CIK. */
+            ciks?: Array<string>;
+            /** @description Companies by ticker; a US ETF ticker for the types that take ETFs. */
+            symbols?: Array<string>;
+            min_market_value_usd?: number;
+            relationships?: Array<string>;
+        };
+        /**
+         * InsiderSaleNoticeAlertTriggerInput
+         * @description max_fires and cooldown_seconds require mode every_time. delete_on_expiry requires expires_at.
+         */
+        InsiderSaleNoticeAlertTriggerInput: {
+            /**
+             * @description Repeat mode; once becomes triggered after the first fire (default every_time).
+             * @default every_time
+             * @enum {string}
+             */
+            mode?: "every_time" | "once";
+            /** @description Minimum seconds between fires (at most 366 days) */
+            cooldown_seconds?: number;
+            /** @description The alert becomes `triggered` after this many fires */
+            max_fires?: number;
+            /**
+             * Format: date-time
+             * @description The alert becomes `expired` then
+             */
+            expires_at?: string;
+            /** @description Delete instead of `expired` (needs expires_at) */
+            delete_on_expiry?: boolean;
+            /**
+             * Format: date-time
+             * @description The alert is `scheduled` until then
+             */
+            activate_at?: string;
+            /**
+             * Format: date-time
+             * @description No fires until then
+             */
+            pause_until?: string;
+            /** @description Fires only inside this window: `weekly` (days + from / to in a time zone) or `every` (an anchor, an interval and an active duration) Weekly windows require timezone, days, from and to. Every windows require anchor_at, interval, unit and active_duration_seconds. */
+            active_window?: {
+                /**
+                 * @description Weekly hours or a recurring window.
+                 * @enum {string}
+                 */
+                type: "every" | "weekly";
+                /** @description IANA time zone (default America/New_York). Must name an IANA time zone known to the runtime. */
+                timezone?: string;
+                /** @description Weekdays of a weekly window. */
+                days?: Array<"fr" | "mo" | "sa" | "su" | "th" | "tu" | "we">;
+                /** @description HH:MM (weekly) (HH:MM, 24 h) */
+                from?: string;
+                /** @description HH:MM (weekly) (HH:MM, 24 h) */
+                to?: string;
+                /**
+                 * Format: date-time
+                 * @description Start of the first window (every)
+                 */
+                anchor_at?: string;
+                /** @description Number of units between recurring windows. */
+                interval?: number;
+                /**
+                 * @description Unit of the schedule interval.
+                 * @enum {string}
+                 */
+                unit?: "days" | "hours" | "weeks";
+                /** @description Window length (every) */
+                active_duration_seconds?: number;
+            };
+        };
         UpdateFilingAlertRequest: {
             /** @enum {string} */
             type: "filing";
@@ -15448,6 +16707,66 @@ export interface components {
             /** @description Apply only to this version (409 conflict otherwise) */
             version?: number;
         };
+        UpdateInsiderTradeAlertRequest: {
+            /** @enum {string} */
+            type: "insider_trade";
+            condition?: components["schemas"]["InsiderTradeAlertConditionInput"];
+            trigger?: components["schemas"]["InsiderTradeAlertTriggerInput"];
+            destination_ids?: components["schemas"]["AlertDestinationIds"];
+            client_reference_id?: components["schemas"]["AlertClientReferenceId"] | null;
+            external_user_id?: components["schemas"]["AlertExternalUserId"] | null;
+            metadata?: components["schemas"]["AlertMetadata"];
+            /** @description Apply only to this version (409 conflict otherwise) */
+            version?: number;
+        };
+        UpdateHolderChangeAlertRequest: {
+            /** @enum {string} */
+            type: "holder_change";
+            condition?: components["schemas"]["HolderChangeAlertConditionInput"];
+            trigger?: components["schemas"]["HolderChangeAlertTriggerInput"];
+            destination_ids?: components["schemas"]["AlertDestinationIds"];
+            client_reference_id?: components["schemas"]["AlertClientReferenceId"] | null;
+            external_user_id?: components["schemas"]["AlertExternalUserId"] | null;
+            metadata?: components["schemas"]["AlertMetadata"];
+            /** @description Apply only to this version (409 conflict otherwise) */
+            version?: number;
+        };
+        UpdateIpoStageAlertRequest: {
+            /** @enum {string} */
+            type: "ipo_stage";
+            condition?: components["schemas"]["IpoStageAlertConditionInput"];
+            trigger?: components["schemas"]["IpoStageAlertTriggerInput"];
+            destination_ids?: components["schemas"]["AlertDestinationIds"];
+            client_reference_id?: components["schemas"]["AlertClientReferenceId"] | null;
+            external_user_id?: components["schemas"]["AlertExternalUserId"] | null;
+            metadata?: components["schemas"]["AlertMetadata"];
+            /** @description Apply only to this version (409 conflict otherwise) */
+            version?: number;
+        };
+        UpdateBeneficialOwnershipAlertRequest: {
+            /** @enum {string} */
+            type: "beneficial_ownership";
+            condition?: components["schemas"]["BeneficialOwnershipAlertConditionInput"];
+            trigger?: components["schemas"]["BeneficialOwnershipAlertTriggerInput"];
+            destination_ids?: components["schemas"]["AlertDestinationIds"];
+            client_reference_id?: components["schemas"]["AlertClientReferenceId"] | null;
+            external_user_id?: components["schemas"]["AlertExternalUserId"] | null;
+            metadata?: components["schemas"]["AlertMetadata"];
+            /** @description Apply only to this version (409 conflict otherwise) */
+            version?: number;
+        };
+        UpdateInsiderSaleNoticeAlertRequest: {
+            /** @enum {string} */
+            type: "insider_sale_notice";
+            condition?: components["schemas"]["InsiderSaleNoticeAlertConditionInput"];
+            trigger?: components["schemas"]["InsiderSaleNoticeAlertTriggerInput"];
+            destination_ids?: components["schemas"]["AlertDestinationIds"];
+            client_reference_id?: components["schemas"]["AlertClientReferenceId"] | null;
+            external_user_id?: components["schemas"]["AlertExternalUserId"] | null;
+            metadata?: components["schemas"]["AlertMetadata"];
+            /** @description Apply only to this version (409 conflict otherwise) */
+            version?: number;
+        };
         AlertSettingsUpdateRequest: {
             /** @description Apply only to this version (409 conflict otherwise) */
             version?: number;
@@ -15543,7 +16862,7 @@ export interface components {
             param: null | string;
             remedy: string;
         };
-        AlertBatchItem: components["schemas"]["AlertBatchActionItem"] | components["schemas"]["DividendAlertBatchWriteItem"] | components["schemas"]["EarningsCallAlertBatchWriteItem"] | components["schemas"]["EarningsCallKeywordAlertBatchWriteItem"] | components["schemas"]["EarningsResultsAlertBatchWriteItem"] | components["schemas"]["EventCountdownAlertBatchWriteItem"] | components["schemas"]["FilingAlertBatchWriteItem"] | components["schemas"]["FilingKeywordAlertBatchWriteItem"] | components["schemas"]["FundamentalMetricAlertBatchWriteItem"] | components["schemas"]["HaltAlertBatchWriteItem"] | components["schemas"]["IndicatorAlertBatchWriteItem"] | components["schemas"]["MacroAlertBatchWriteItem"] | components["schemas"]["NewsAlertBatchWriteItem"] | components["schemas"]["NewsKeywordAlertBatchWriteItem"] | components["schemas"]["PriceAlertBatchWriteItem"] | components["schemas"]["PriceMoveAlertBatchWriteItem"] | components["schemas"]["PriceReminderAlertBatchWriteItem"] | components["schemas"]["ScriptAlertBatchWriteItem"] | components["schemas"]["VolumeSpikeAlertBatchWriteItem"];
+        AlertBatchItem: components["schemas"]["AlertBatchActionItem"] | components["schemas"]["BeneficialOwnershipAlertBatchWriteItem"] | components["schemas"]["DividendAlertBatchWriteItem"] | components["schemas"]["EarningsCallAlertBatchWriteItem"] | components["schemas"]["EarningsCallKeywordAlertBatchWriteItem"] | components["schemas"]["EarningsResultsAlertBatchWriteItem"] | components["schemas"]["EventCountdownAlertBatchWriteItem"] | components["schemas"]["FilingAlertBatchWriteItem"] | components["schemas"]["FilingKeywordAlertBatchWriteItem"] | components["schemas"]["FundamentalMetricAlertBatchWriteItem"] | components["schemas"]["HaltAlertBatchWriteItem"] | components["schemas"]["HolderChangeAlertBatchWriteItem"] | components["schemas"]["IndicatorAlertBatchWriteItem"] | components["schemas"]["InsiderSaleNoticeAlertBatchWriteItem"] | components["schemas"]["InsiderTradeAlertBatchWriteItem"] | components["schemas"]["IpoStageAlertBatchWriteItem"] | components["schemas"]["MacroAlertBatchWriteItem"] | components["schemas"]["NewsAlertBatchWriteItem"] | components["schemas"]["NewsKeywordAlertBatchWriteItem"] | components["schemas"]["PriceAlertBatchWriteItem"] | components["schemas"]["PriceMoveAlertBatchWriteItem"] | components["schemas"]["PriceReminderAlertBatchWriteItem"] | components["schemas"]["ScriptAlertBatchWriteItem"] | components["schemas"]["VolumeSpikeAlertBatchWriteItem"];
         FilingAlertBatchWriteItem: {
             /** @enum {string} */
             op: "create" | "upsert";
@@ -15796,6 +17115,76 @@ export interface components {
             /** @description Apply only to this version (409 conflict otherwise) */
             version?: number;
         };
+        InsiderTradeAlertBatchWriteItem: {
+            /** @enum {string} */
+            op: "create" | "upsert";
+            /** @enum {string} */
+            type: "insider_trade";
+            condition: components["schemas"]["InsiderTradeAlertConditionInput"];
+            trigger?: components["schemas"]["InsiderTradeAlertTriggerInput"];
+            destination_ids?: components["schemas"]["AlertDestinationIds"];
+            client_reference_id?: components["schemas"]["AlertClientReferenceId"];
+            external_user_id?: components["schemas"]["AlertExternalUserId"];
+            metadata?: components["schemas"]["AlertMetadata"];
+            /** @description Apply only to this version (409 conflict otherwise) */
+            version?: number;
+        };
+        HolderChangeAlertBatchWriteItem: {
+            /** @enum {string} */
+            op: "create" | "upsert";
+            /** @enum {string} */
+            type: "holder_change";
+            condition: components["schemas"]["HolderChangeAlertConditionInput"];
+            trigger?: components["schemas"]["HolderChangeAlertTriggerInput"];
+            destination_ids?: components["schemas"]["AlertDestinationIds"];
+            client_reference_id?: components["schemas"]["AlertClientReferenceId"];
+            external_user_id?: components["schemas"]["AlertExternalUserId"];
+            metadata?: components["schemas"]["AlertMetadata"];
+            /** @description Apply only to this version (409 conflict otherwise) */
+            version?: number;
+        };
+        IpoStageAlertBatchWriteItem: {
+            /** @enum {string} */
+            op: "create" | "upsert";
+            /** @enum {string} */
+            type: "ipo_stage";
+            condition: components["schemas"]["IpoStageAlertConditionInput"];
+            trigger?: components["schemas"]["IpoStageAlertTriggerInput"];
+            destination_ids?: components["schemas"]["AlertDestinationIds"];
+            client_reference_id?: components["schemas"]["AlertClientReferenceId"];
+            external_user_id?: components["schemas"]["AlertExternalUserId"];
+            metadata?: components["schemas"]["AlertMetadata"];
+            /** @description Apply only to this version (409 conflict otherwise) */
+            version?: number;
+        };
+        BeneficialOwnershipAlertBatchWriteItem: {
+            /** @enum {string} */
+            op: "create" | "upsert";
+            /** @enum {string} */
+            type: "beneficial_ownership";
+            condition: components["schemas"]["BeneficialOwnershipAlertConditionInput"];
+            trigger?: components["schemas"]["BeneficialOwnershipAlertTriggerInput"];
+            destination_ids?: components["schemas"]["AlertDestinationIds"];
+            client_reference_id?: components["schemas"]["AlertClientReferenceId"];
+            external_user_id?: components["schemas"]["AlertExternalUserId"];
+            metadata?: components["schemas"]["AlertMetadata"];
+            /** @description Apply only to this version (409 conflict otherwise) */
+            version?: number;
+        };
+        InsiderSaleNoticeAlertBatchWriteItem: {
+            /** @enum {string} */
+            op: "create" | "upsert";
+            /** @enum {string} */
+            type: "insider_sale_notice";
+            condition: components["schemas"]["InsiderSaleNoticeAlertConditionInput"];
+            trigger?: components["schemas"]["InsiderSaleNoticeAlertTriggerInput"];
+            destination_ids?: components["schemas"]["AlertDestinationIds"];
+            client_reference_id?: components["schemas"]["AlertClientReferenceId"];
+            external_user_id?: components["schemas"]["AlertExternalUserId"];
+            metadata?: components["schemas"]["AlertMetadata"];
+            /** @description Apply only to this version (409 conflict otherwise) */
+            version?: number;
+        };
         AlertBatchActionItem: {
             /** @enum {string} */
             op: "delete" | "pause" | "resume";
@@ -15820,7 +17209,7 @@ export interface components {
             occurred_at: string;
             payload: components["schemas"]["AlertFiredData"];
         };
-        AlertFiredData: components["schemas"]["DividendAlertFiredData"] | components["schemas"]["EarningsCallAlertFiredData"] | components["schemas"]["EarningsCallKeywordAlertFiredData"] | components["schemas"]["EarningsResultsAlertFiredData"] | components["schemas"]["EventCountdownAlertFiredData"] | components["schemas"]["FilingAlertFiredData"] | components["schemas"]["FilingKeywordAlertFiredData"] | components["schemas"]["FundamentalMetricAlertFiredData"] | components["schemas"]["HaltAlertFiredData"] | components["schemas"]["IndicatorAlertFiredData"] | components["schemas"]["MacroAlertFiredData"] | components["schemas"]["NewsAlertFiredData"] | components["schemas"]["NewsKeywordAlertFiredData"] | components["schemas"]["PriceAlertFiredData"] | components["schemas"]["PriceMoveAlertFiredData"] | components["schemas"]["PriceReminderAlertFiredData"] | components["schemas"]["ScriptAlertFiredData"] | components["schemas"]["VolumeSpikeAlertFiredData"];
+        AlertFiredData: components["schemas"]["BeneficialOwnershipAlertFiredData"] | components["schemas"]["DividendAlertFiredData"] | components["schemas"]["EarningsCallAlertFiredData"] | components["schemas"]["EarningsCallKeywordAlertFiredData"] | components["schemas"]["EarningsResultsAlertFiredData"] | components["schemas"]["EventCountdownAlertFiredData"] | components["schemas"]["FilingAlertFiredData"] | components["schemas"]["FilingKeywordAlertFiredData"] | components["schemas"]["FundamentalMetricAlertFiredData"] | components["schemas"]["HaltAlertFiredData"] | components["schemas"]["HolderChangeAlertFiredData"] | components["schemas"]["IndicatorAlertFiredData"] | components["schemas"]["InsiderSaleNoticeAlertFiredData"] | components["schemas"]["InsiderTradeAlertFiredData"] | components["schemas"]["IpoStageAlertFiredData"] | components["schemas"]["MacroAlertFiredData"] | components["schemas"]["NewsAlertFiredData"] | components["schemas"]["NewsKeywordAlertFiredData"] | components["schemas"]["PriceAlertFiredData"] | components["schemas"]["PriceMoveAlertFiredData"] | components["schemas"]["PriceReminderAlertFiredData"] | components["schemas"]["ScriptAlertFiredData"] | components["schemas"]["VolumeSpikeAlertFiredData"];
         /**
          * FilingAlertFiredData
          * @description A filing fire: its reason details follow FilingFireDetails. Synthetic tests use representative example facts.
@@ -15893,7 +17282,7 @@ export interface components {
              * @description Alert type
              * @enum {string}
              */
-            type: "dividend" | "earnings_call" | "earnings_call_keyword" | "earnings_results" | "event_countdown" | "filing" | "filing_keyword" | "fundamental_metric" | "halt" | "indicator" | "macro" | "news" | "news_keyword" | "price" | "price_move" | "price_reminder" | "script" | "volume_spike";
+            type: "beneficial_ownership" | "dividend" | "earnings_call" | "earnings_call_keyword" | "earnings_results" | "event_countdown" | "filing" | "filing_keyword" | "fundamental_metric" | "halt" | "holder_change" | "indicator" | "insider_sale_notice" | "insider_trade" | "ipo_stage" | "macro" | "news" | "news_keyword" | "price" | "price_move" | "price_reminder" | "script" | "volume_spike";
             /** @description Your reference, as set on the alert */
             client_reference_id: null | string;
             /** @description Your end user, as set on the alert */
@@ -17783,6 +19172,472 @@ export interface components {
                 history_url: string;
             }>;
         };
+        /**
+         * InsiderTradeAlertFiredData
+         * @description A insider_trade fire: its reason details follow InsiderTradeFireDetails. Synthetic tests use representative example facts.
+         * @example {
+         *       "alert": {
+         *         "id": "alt_01JD2Q4X7Y8Z9A0B1C2D3E4F5G",
+         *         "type": "insider_trade",
+         *         "metadata": {},
+         *         "external_user_id": null,
+         *         "client_reference_id": "example-alert"
+         *       },
+         *       "reason": {
+         *         "summary": "A matching filing event.",
+         *         "details": {
+         *           "accession_number": "0000320193-26-000001",
+         *           "form_type": "4",
+         *           "transaction": {
+         *             "id": "trade:1",
+         *             "ownerCik": "12345",
+         *             "ownerName": "Example Person",
+         *             "isDirector": false,
+         *             "isOfficer": true,
+         *             "isTenPercentOwner": false,
+         *             "code": "P",
+         *             "acquiredDisposed": "A",
+         *             "shares": "100",
+         *             "price": "12.5",
+         *             "value": "1250",
+         *             "isDerivative": false
+         *           }
+         *         }
+         *       },
+         *       "source": {
+         *         "kind": "insider.filed",
+         *         "key": "insider:0000320193-26-000001:part:1"
+         *       },
+         *       "subject": {
+         *         "cik": "320193",
+         *         "symbol": null
+         *       },
+         *       "event_id": "evt_01JD2Q4X7Y8Z9A0B1C2D3E4F5G",
+         *       "fired_at": "2026-11-16T09:00:06.067Z",
+         *       "alert_type": "insider_trade"
+         *     }
+         */
+        InsiderTradeAlertFiredData: {
+            /** @description Account event id; deduplicate on this value. */
+            event_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            alert_type: "insider_trade";
+            alert: components["schemas"]["AlertFiredAlertRef"];
+            /** Format: date-time */
+            fired_at: string;
+            reason: {
+                summary: string;
+                details: components["schemas"]["InsiderTradeFireDetails"];
+            };
+            source?: components["schemas"]["AlertFireSource"];
+            /** @description Fires suppressed since the prior delivered fire. */
+            suppressed_since_last?: number;
+            /** @enum {string} */
+            delivery_skipped?: "alert_user_fire_cap" | "fire_cap";
+            /**
+             * @description Synthetic test delivery with representative example facts.
+             * @enum {boolean}
+             */
+            test?: true;
+            subject?: components["schemas"]["AlertFireSubject"];
+        };
+        /**
+         * InsiderTradeFireDetails
+         * @description Facts emitted by insider_trade alerts, including historical optional fields.
+         */
+        InsiderTradeFireDetails: {
+            accession_number: string;
+            form_type: null | string;
+            transaction: {
+                id: string;
+                ownerCik: null | string;
+                ownerName: string;
+                isDirector: boolean;
+                isOfficer: boolean;
+                isTenPercentOwner: boolean;
+                code: string;
+                acquiredDisposed: string;
+                shares: null | string;
+                price: null | string;
+                value?: null | string;
+                isDerivative: boolean;
+            };
+        };
+        /**
+         * HolderChangeAlertFiredData
+         * @description A holder_change fire: its reason details follow HolderChangeFireDetails. Synthetic tests use representative example facts.
+         * @example {
+         *       "alert": {
+         *         "id": "alt_01JD2Q4X7Y8Z9A0B1C2D3E4F5G",
+         *         "type": "holder_change",
+         *         "metadata": {},
+         *         "external_user_id": null,
+         *         "client_reference_id": "example-alert"
+         *       },
+         *       "reason": {
+         *         "summary": "A matching filing event.",
+         *         "details": {
+         *           "accession_number": "0000001004-26-000010",
+         *           "manager_cik": "1004",
+         *           "manager_name": "MANAGER 1004",
+         *           "period_end": "2026-06-30",
+         *           "prior_period_end": "2026-03-31",
+         *           "current_snapshot_id": "11111111-1111-5111-8111-111111111111",
+         *           "prior_snapshot_id": "22222222-2222-5222-8222-222222222222",
+         *           "position": {
+         *             "positionKey": "037833100|position|SH",
+         *             "cusip": "037833100",
+         *             "cik": "320193",
+         *             "symbol": "AAPL",
+         *             "kind": "increased",
+         *             "currentShares": "90",
+         *             "priorShares": "80",
+         *             "currentValueUsd": "900",
+         *             "priorValueUsd": "800"
+         *           }
+         *         }
+         *       },
+         *       "source": {
+         *         "kind": "holders.changed",
+         *         "key": "holders:1004:2026-06-30:0000001004-26-000010:1"
+         *       },
+         *       "subject": {
+         *         "cik": "320193",
+         *         "symbol": "AAPL"
+         *       },
+         *       "event_id": "evt_01JD2Q4X7Y8Z9A0B1C2D3E4F5G",
+         *       "fired_at": "2026-11-16T09:00:06.067Z",
+         *       "alert_type": "holder_change"
+         *     }
+         */
+        HolderChangeAlertFiredData: {
+            /** @description Account event id; deduplicate on this value. */
+            event_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            alert_type: "holder_change";
+            alert: components["schemas"]["AlertFiredAlertRef"];
+            /** Format: date-time */
+            fired_at: string;
+            reason: {
+                summary: string;
+                details: components["schemas"]["HolderChangeFireDetails"];
+            };
+            source?: components["schemas"]["AlertFireSource"];
+            /** @description Fires suppressed since the prior delivered fire. */
+            suppressed_since_last?: number;
+            /** @enum {string} */
+            delivery_skipped?: "alert_user_fire_cap" | "fire_cap";
+            /**
+             * @description Synthetic test delivery with representative example facts.
+             * @enum {boolean}
+             */
+            test?: true;
+            subject?: components["schemas"]["AlertFireSubject"];
+        };
+        /**
+         * HolderChangeFireDetails
+         * @description Facts emitted by holder_change alerts, including historical optional fields.
+         */
+        HolderChangeFireDetails: {
+            accession_number: string;
+            manager_cik: string;
+            manager_name: null | string;
+            /**
+             * Format: date
+             * @description Current holding period end.
+             */
+            period_end: string;
+            /**
+             * Format: date
+             * @description Current holding period end.
+             */
+            prior_period_end: string;
+            current_snapshot_id: string;
+            prior_snapshot_id: null | string;
+            position: {
+                positionKey: string;
+                cusip: null | string;
+                cik: null | string;
+                symbol: null | string;
+                /** @enum {string} */
+                kind: "decreased" | "increased" | "new" | "sold_out";
+                currentShares: null | string;
+                priorShares: null | string;
+                currentValueUsd: null | string;
+                priorValueUsd: null | string;
+            };
+        };
+        /**
+         * IpoStageAlertFiredData
+         * @description A ipo_stage fire: its reason details follow IpoStageFireDetails. Synthetic tests use representative example facts.
+         * @example {
+         *       "alert": {
+         *         "id": "alt_01JD2Q4X7Y8Z9A0B1C2D3E4F5G",
+         *         "type": "ipo_stage",
+         *         "metadata": {},
+         *         "external_user_id": null,
+         *         "client_reference_id": "example-alert"
+         *       },
+         *       "reason": {
+         *         "summary": "A matching filing event.",
+         *         "details": {
+         *           "track_key": "333-1",
+         *           "transition_id": "00000000000000000000000000000000",
+         *           "previous_stage": null,
+         *           "stage": "registered",
+         *           "proposed_symbols": [
+         *             {
+         *               "symbol": "NEWIPO",
+         *               "exchange": "Nasdaq",
+         *               "security_class": "common",
+         *               "source": "regex",
+         *               "ipo_calendar_match": false
+         *             }
+         *           ],
+         *           "is_spac": null,
+         *           "issuer_name": "Issuer"
+         *         }
+         *       },
+         *       "source": {
+         *         "kind": "ipo.stage",
+         *         "key": "ipo:1:333-1:registered:00000000000000000000000000000000"
+         *       },
+         *       "subject": {
+         *         "cik": "1",
+         *         "symbol": null
+         *       },
+         *       "event_id": "evt_01JD2Q4X7Y8Z9A0B1C2D3E4F5G",
+         *       "fired_at": "2026-11-16T09:00:06.067Z",
+         *       "alert_type": "ipo_stage"
+         *     }
+         */
+        IpoStageAlertFiredData: {
+            /** @description Account event id; deduplicate on this value. */
+            event_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            alert_type: "ipo_stage";
+            alert: components["schemas"]["AlertFiredAlertRef"];
+            /** Format: date-time */
+            fired_at: string;
+            reason: {
+                summary: string;
+                details: components["schemas"]["IpoStageFireDetails"];
+            };
+            source?: components["schemas"]["AlertFireSource"];
+            /** @description Fires suppressed since the prior delivered fire. */
+            suppressed_since_last?: number;
+            /** @enum {string} */
+            delivery_skipped?: "alert_user_fire_cap" | "fire_cap";
+            /**
+             * @description Synthetic test delivery with representative example facts.
+             * @enum {boolean}
+             */
+            test?: true;
+            subject?: components["schemas"]["AlertFireSubject"];
+        };
+        /**
+         * IpoStageFireDetails
+         * @description Facts emitted by ipo_stage alerts, including historical optional fields.
+         */
+        IpoStageFireDetails: {
+            track_key: string;
+            transition_id: string;
+            previous_stage: null | string;
+            stage: string;
+            proposed_symbols: Array<{
+                symbol: string;
+                exchange: null | string;
+                security_class: string;
+                source: string;
+                ipo_calendar_match: boolean;
+            }>;
+            is_spac: boolean | null;
+            issuer_name: null | string;
+        };
+        /**
+         * BeneficialOwnershipAlertFiredData
+         * @description A beneficial_ownership fire: its reason details follow BeneficialOwnershipFireDetails. Synthetic tests use representative example facts.
+         * @example {
+         *       "alert": {
+         *         "id": "alt_01JD2Q4X7Y8Z9A0B1C2D3E4F5G",
+         *         "type": "beneficial_ownership",
+         *         "metadata": {},
+         *         "external_user_id": null,
+         *         "client_reference_id": "example-alert"
+         *       },
+         *       "reason": {
+         *         "summary": "A matching filing event.",
+         *         "details": {
+         *           "accession_number": "0000320193-26-000001",
+         *           "schedule": "13G",
+         *           "is_amendment": true,
+         *           "supersedes_accession": null,
+         *           "holder": {
+         *             "ordinal": 1,
+         *             "filerCik": null,
+         *             "filerName": "Example Fund",
+         *             "percentOfClass": "5.5",
+         *             "aggregateAmount": "100000",
+         *             "previousPercentOfClass": null,
+         *             "previousAggregateAmount": null
+         *           }
+         *         }
+         *       },
+         *       "source": {
+         *         "kind": "ownership.filed",
+         *         "key": "ownership:0000320193-26-000001:part:1"
+         *       },
+         *       "subject": {
+         *         "cik": "320193",
+         *         "symbol": null
+         *       },
+         *       "event_id": "evt_01JD2Q4X7Y8Z9A0B1C2D3E4F5G",
+         *       "fired_at": "2026-11-16T09:00:06.067Z",
+         *       "alert_type": "beneficial_ownership"
+         *     }
+         */
+        BeneficialOwnershipAlertFiredData: {
+            /** @description Account event id; deduplicate on this value. */
+            event_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            alert_type: "beneficial_ownership";
+            alert: components["schemas"]["AlertFiredAlertRef"];
+            /** Format: date-time */
+            fired_at: string;
+            reason: {
+                summary: string;
+                details: components["schemas"]["BeneficialOwnershipFireDetails"];
+            };
+            source?: components["schemas"]["AlertFireSource"];
+            /** @description Fires suppressed since the prior delivered fire. */
+            suppressed_since_last?: number;
+            /** @enum {string} */
+            delivery_skipped?: "alert_user_fire_cap" | "fire_cap";
+            /**
+             * @description Synthetic test delivery with representative example facts.
+             * @enum {boolean}
+             */
+            test?: true;
+            subject?: components["schemas"]["AlertFireSubject"];
+        };
+        /**
+         * BeneficialOwnershipFireDetails
+         * @description Facts emitted by beneficial_ownership alerts, including historical optional fields.
+         */
+        BeneficialOwnershipFireDetails: {
+            accession_number: string;
+            /** @enum {string} */
+            schedule: "13D" | "13G";
+            is_amendment: boolean;
+            supersedes_accession: null | string;
+            holder: {
+                ordinal: number;
+                filerCik: null | string;
+                filerName: string;
+                percentOfClass: null | string;
+                aggregateAmount: null | string;
+                previousPercentOfClass: null | string;
+                previousAggregateAmount: null | string;
+            };
+        };
+        /**
+         * InsiderSaleNoticeAlertFiredData
+         * @description A insider_sale_notice fire: its reason details follow InsiderSaleNoticeFireDetails. Synthetic tests use representative example facts.
+         * @example {
+         *       "alert": {
+         *         "id": "alt_01JD2Q4X7Y8Z9A0B1C2D3E4F5G",
+         *         "type": "insider_sale_notice",
+         *         "metadata": {},
+         *         "external_user_id": null,
+         *         "client_reference_id": "example-alert"
+         *       },
+         *       "reason": {
+         *         "summary": "A matching filing event.",
+         *         "details": {
+         *           "accession_number": "0000320193-26-000001",
+         *           "is_amendment": true,
+         *           "seller_cik": null,
+         *           "seller_name": "Example Person",
+         *           "relationships": [
+         *             "Officer"
+         *           ],
+         *           "shares_to_sell": "100",
+         *           "market_value_usd": "1250",
+         *           "approximate_sale_date": "2026-12-01",
+         *           "replaces_accession": "0000320193-26-000000"
+         *         }
+         *       },
+         *       "source": {
+         *         "kind": "sale_notice.filed",
+         *         "key": "sale_notice:0000320193-26-000001"
+         *       },
+         *       "subject": {
+         *         "cik": "320193",
+         *         "symbol": null
+         *       },
+         *       "event_id": "evt_01JD2Q4X7Y8Z9A0B1C2D3E4F5G",
+         *       "fired_at": "2026-11-16T09:00:06.067Z",
+         *       "alert_type": "insider_sale_notice"
+         *     }
+         */
+        InsiderSaleNoticeAlertFiredData: {
+            /** @description Account event id; deduplicate on this value. */
+            event_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            alert_type: "insider_sale_notice";
+            alert: components["schemas"]["AlertFiredAlertRef"];
+            /** Format: date-time */
+            fired_at: string;
+            reason: {
+                summary: string;
+                details: components["schemas"]["InsiderSaleNoticeFireDetails"];
+            };
+            source?: components["schemas"]["AlertFireSource"];
+            /** @description Fires suppressed since the prior delivered fire. */
+            suppressed_since_last?: number;
+            /** @enum {string} */
+            delivery_skipped?: "alert_user_fire_cap" | "fire_cap";
+            /**
+             * @description Synthetic test delivery with representative example facts.
+             * @enum {boolean}
+             */
+            test?: true;
+            subject?: components["schemas"]["AlertFireSubject"];
+        };
+        /**
+         * InsiderSaleNoticeFireDetails
+         * @description Facts emitted by insider_sale_notice alerts, including historical optional fields.
+         */
+        InsiderSaleNoticeFireDetails: {
+            accession_number: string;
+            is_amendment: boolean;
+            seller_cik: null | string;
+            seller_name: null | string;
+            relationships: Array<string> | null;
+            shares_to_sell: null | string;
+            market_value_usd: null | string;
+            /**
+             * Format: date
+             * @description Common proposed sale date when the lines agree.
+             */
+            approximate_sale_date: null | string;
+            replaces_accession: null | string;
+        };
         /** AlertEvent */
         AlertStatusChangedEvent: {
             /** @description Event id (`evt_…`; the `webhook-id` of its deliveries) */
@@ -17811,7 +19666,7 @@ export interface components {
                  * @description Alert type
                  * @enum {string}
                  */
-                type: "dividend" | "earnings_call" | "earnings_call_keyword" | "earnings_results" | "event_countdown" | "filing" | "filing_keyword" | "fundamental_metric" | "halt" | "indicator" | "macro" | "news" | "news_keyword" | "price" | "price_move" | "price_reminder" | "script" | "volume_spike";
+                type: "beneficial_ownership" | "dividend" | "earnings_call" | "earnings_call_keyword" | "earnings_results" | "event_countdown" | "filing" | "filing_keyword" | "fundamental_metric" | "halt" | "holder_change" | "indicator" | "insider_sale_notice" | "insider_trade" | "ipo_stage" | "macro" | "news" | "news_keyword" | "price" | "price_move" | "price_reminder" | "script" | "volume_spike";
                 /** @description Your reference, as set on the alert */
                 client_reference_id: null | string;
                 /** @description Your end user, as set on the alert */
@@ -19776,8 +21631,8 @@ export interface components {
             channel: "news";
         };
         AlertWebhookEnvelope: components["schemas"]["AccountFireCapReachedWebhookEvent"] | components["schemas"]["AlertFiredBatchWebhookEvent"] | components["schemas"]["AlertFiredWebhookEvent"] | components["schemas"]["AlertStatusChangedWebhookEvent"] | components["schemas"]["AlertUserFireCapReachedWebhookEvent"] | components["schemas"]["DestinationDisabledWebhookEvent"] | components["schemas"]["DestinationTestWebhookEvent"];
-        AlertCreateRequest: components["schemas"]["CreateDividendAlertRequest"] | components["schemas"]["CreateEarningsCallAlertRequest"] | components["schemas"]["CreateEarningsCallKeywordAlertRequest"] | components["schemas"]["CreateEarningsResultsAlertRequest"] | components["schemas"]["CreateEventCountdownAlertRequest"] | components["schemas"]["CreateFilingAlertRequest"] | components["schemas"]["CreateFilingKeywordAlertRequest"] | components["schemas"]["CreateFundamentalMetricAlertRequest"] | components["schemas"]["CreateHaltAlertRequest"] | components["schemas"]["CreateIndicatorAlertRequest"] | components["schemas"]["CreateMacroAlertRequest"] | components["schemas"]["CreateNewsAlertRequest"] | components["schemas"]["CreateNewsKeywordAlertRequest"] | components["schemas"]["CreatePriceAlertRequest"] | components["schemas"]["CreatePriceMoveAlertRequest"] | components["schemas"]["CreatePriceReminderAlertRequest"] | components["schemas"]["CreateScriptAlertRequest"] | components["schemas"]["CreateVolumeSpikeAlertRequest"];
-        AlertUpdateRequest: components["schemas"]["AlertSettingsUpdateRequest"] | components["schemas"]["UpdateDividendAlertRequest"] | components["schemas"]["UpdateEarningsCallAlertRequest"] | components["schemas"]["UpdateEarningsCallKeywordAlertRequest"] | components["schemas"]["UpdateEarningsResultsAlertRequest"] | components["schemas"]["UpdateEventCountdownAlertRequest"] | components["schemas"]["UpdateFilingAlertRequest"] | components["schemas"]["UpdateFilingKeywordAlertRequest"] | components["schemas"]["UpdateFundamentalMetricAlertRequest"] | components["schemas"]["UpdateHaltAlertRequest"] | components["schemas"]["UpdateIndicatorAlertRequest"] | components["schemas"]["UpdateMacroAlertRequest"] | components["schemas"]["UpdateNewsAlertRequest"] | components["schemas"]["UpdateNewsKeywordAlertRequest"] | components["schemas"]["UpdatePriceAlertRequest"] | components["schemas"]["UpdatePriceMoveAlertRequest"] | components["schemas"]["UpdatePriceReminderAlertRequest"] | components["schemas"]["UpdateScriptAlertRequest"] | components["schemas"]["UpdateVolumeSpikeAlertRequest"];
+        AlertCreateRequest: components["schemas"]["CreateBeneficialOwnershipAlertRequest"] | components["schemas"]["CreateDividendAlertRequest"] | components["schemas"]["CreateEarningsCallAlertRequest"] | components["schemas"]["CreateEarningsCallKeywordAlertRequest"] | components["schemas"]["CreateEarningsResultsAlertRequest"] | components["schemas"]["CreateEventCountdownAlertRequest"] | components["schemas"]["CreateFilingAlertRequest"] | components["schemas"]["CreateFilingKeywordAlertRequest"] | components["schemas"]["CreateFundamentalMetricAlertRequest"] | components["schemas"]["CreateHaltAlertRequest"] | components["schemas"]["CreateHolderChangeAlertRequest"] | components["schemas"]["CreateIndicatorAlertRequest"] | components["schemas"]["CreateInsiderSaleNoticeAlertRequest"] | components["schemas"]["CreateInsiderTradeAlertRequest"] | components["schemas"]["CreateIpoStageAlertRequest"] | components["schemas"]["CreateMacroAlertRequest"] | components["schemas"]["CreateNewsAlertRequest"] | components["schemas"]["CreateNewsKeywordAlertRequest"] | components["schemas"]["CreatePriceAlertRequest"] | components["schemas"]["CreatePriceMoveAlertRequest"] | components["schemas"]["CreatePriceReminderAlertRequest"] | components["schemas"]["CreateScriptAlertRequest"] | components["schemas"]["CreateVolumeSpikeAlertRequest"];
+        AlertUpdateRequest: components["schemas"]["AlertSettingsUpdateRequest"] | components["schemas"]["UpdateBeneficialOwnershipAlertRequest"] | components["schemas"]["UpdateDividendAlertRequest"] | components["schemas"]["UpdateEarningsCallAlertRequest"] | components["schemas"]["UpdateEarningsCallKeywordAlertRequest"] | components["schemas"]["UpdateEarningsResultsAlertRequest"] | components["schemas"]["UpdateEventCountdownAlertRequest"] | components["schemas"]["UpdateFilingAlertRequest"] | components["schemas"]["UpdateFilingKeywordAlertRequest"] | components["schemas"]["UpdateFundamentalMetricAlertRequest"] | components["schemas"]["UpdateHaltAlertRequest"] | components["schemas"]["UpdateHolderChangeAlertRequest"] | components["schemas"]["UpdateIndicatorAlertRequest"] | components["schemas"]["UpdateInsiderSaleNoticeAlertRequest"] | components["schemas"]["UpdateInsiderTradeAlertRequest"] | components["schemas"]["UpdateIpoStageAlertRequest"] | components["schemas"]["UpdateMacroAlertRequest"] | components["schemas"]["UpdateNewsAlertRequest"] | components["schemas"]["UpdateNewsKeywordAlertRequest"] | components["schemas"]["UpdatePriceAlertRequest"] | components["schemas"]["UpdatePriceMoveAlertRequest"] | components["schemas"]["UpdatePriceReminderAlertRequest"] | components["schemas"]["UpdateScriptAlertRequest"] | components["schemas"]["UpdateVolumeSpikeAlertRequest"];
         /** AlertBatchRequest */
         AlertBatchRequest: {
             items: Array<components["schemas"]["AlertBatchItem"]>;
@@ -20021,7 +21876,7 @@ export interface operations {
                  *       "client_reference_id": "watchlist-aapl-8k"
                  *     }
                  */
-                "application/json": components["schemas"]["CreateDividendAlertRequest"] | components["schemas"]["CreateEarningsCallAlertRequest"] | components["schemas"]["CreateEarningsCallKeywordAlertRequest"] | components["schemas"]["CreateEarningsResultsAlertRequest"] | components["schemas"]["CreateEventCountdownAlertRequest"] | components["schemas"]["CreateFilingAlertRequest"] | components["schemas"]["CreateFilingKeywordAlertRequest"] | components["schemas"]["CreateFundamentalMetricAlertRequest"] | components["schemas"]["CreateHaltAlertRequest"] | components["schemas"]["CreateIndicatorAlertRequest"] | components["schemas"]["CreateMacroAlertRequest"] | components["schemas"]["CreateNewsAlertRequest"] | components["schemas"]["CreateNewsKeywordAlertRequest"] | components["schemas"]["CreatePriceAlertRequest"] | components["schemas"]["CreatePriceMoveAlertRequest"] | components["schemas"]["CreatePriceReminderAlertRequest"] | components["schemas"]["CreateScriptAlertRequest"] | components["schemas"]["CreateVolumeSpikeAlertRequest"];
+                "application/json": components["schemas"]["CreateBeneficialOwnershipAlertRequest"] | components["schemas"]["CreateDividendAlertRequest"] | components["schemas"]["CreateEarningsCallAlertRequest"] | components["schemas"]["CreateEarningsCallKeywordAlertRequest"] | components["schemas"]["CreateEarningsResultsAlertRequest"] | components["schemas"]["CreateEventCountdownAlertRequest"] | components["schemas"]["CreateFilingAlertRequest"] | components["schemas"]["CreateFilingKeywordAlertRequest"] | components["schemas"]["CreateFundamentalMetricAlertRequest"] | components["schemas"]["CreateHaltAlertRequest"] | components["schemas"]["CreateHolderChangeAlertRequest"] | components["schemas"]["CreateIndicatorAlertRequest"] | components["schemas"]["CreateInsiderSaleNoticeAlertRequest"] | components["schemas"]["CreateInsiderTradeAlertRequest"] | components["schemas"]["CreateIpoStageAlertRequest"] | components["schemas"]["CreateMacroAlertRequest"] | components["schemas"]["CreateNewsAlertRequest"] | components["schemas"]["CreateNewsKeywordAlertRequest"] | components["schemas"]["CreatePriceAlertRequest"] | components["schemas"]["CreatePriceMoveAlertRequest"] | components["schemas"]["CreatePriceReminderAlertRequest"] | components["schemas"]["CreateScriptAlertRequest"] | components["schemas"]["CreateVolumeSpikeAlertRequest"];
             };
         };
         responses: {
@@ -20838,7 +22693,7 @@ export interface operations {
         parameters: {
             query: {
                 /**
-                 * @description Ticker (`AAPL`) or CIK of a company (all digits, any padding); a comma list of 1–50 reads several companies in one request (R2). A fund is not a company (GET /v1/funds): an ETF, closed-end fund or ETN answers one 404 `not_covered` naming what is served for it (`datasets` of GET /v1/instruments/{symbol}); a closed-end fund is served where its type has the family (earnings events, IPOs, Form D offerings, beneficial ownership filings). In a mixed list the served subjects answer. Required.
+                 * @description Ticker (`AAPL`) or CIK of a company (all digits, any padding); a comma list of 1–50 reads several companies in one request (R2). A fund is not a company (GET /v1/funds): an ETF, closed-end fund or ETN answers one 404 `not_covered` naming what is served for it (`datasets` of GET /v1/instruments/{symbol}); a listed closed-end fund is served where its type has the family (earnings events, IPOs, Form D offerings, beneficial ownership filings). In a mixed list the served subjects answer. Required. A delisted company’s eligible history is named in its instrument’s `datasets`; use its CIK, or its unambiguous ticker when no listed instrument holds it today. A ticker held by several historical registrants answers 404 `not_covered` naming the identities to use; a former ticker of a listed registrant names its current ticker.
                  * @example AAPL
                  */
                 "company": string;
@@ -21222,7 +23077,7 @@ export interface operations {
         parameters: {
             query: {
                 /**
-                 * @description Ticker (`AAPL`) or CIK of a company (all digits, any padding); a comma list of 1–50 reads several companies in one request (R2). A fund is not a company (GET /v1/funds): an ETF, closed-end fund or ETN answers one 404 `not_covered` naming what is served for it (`datasets` of GET /v1/instruments/{symbol}); a closed-end fund is served where its type has the family (earnings events, IPOs, Form D offerings, beneficial ownership filings). In a mixed list the served subjects answer. Required.
+                 * @description Ticker (`AAPL`) or CIK of a company (all digits, any padding); a comma list of 1–50 reads several companies in one request (R2). A fund is not a company (GET /v1/funds): an ETF, closed-end fund or ETN answers one 404 `not_covered` naming what is served for it (`datasets` of GET /v1/instruments/{symbol}); a listed closed-end fund is served where its type has the family (earnings events, IPOs, Form D offerings, beneficial ownership filings). In a mixed list the served subjects answer. Required. A delisted company’s eligible history is named in its instrument’s `datasets`; use its CIK, or its unambiguous ticker when no listed instrument holds it today. A ticker held by several historical registrants answers 404 `not_covered` naming the identities to use; a former ticker of a listed registrant names its current ticker.
                  * @example AAPL
                  */
                 "company": string;
@@ -22103,7 +23958,7 @@ export interface operations {
         parameters: {
             query: {
                 /**
-                 * @description Ticker (`AAPL`) or CIK of a company (all digits, any padding); a comma list of 1–50 reads several companies in one request (R2). A fund is not a company (GET /v1/funds): an ETF, closed-end fund or ETN answers one 404 `not_covered` naming what is served for it (`datasets` of GET /v1/instruments/{symbol}); a closed-end fund is served where its type has the family (earnings events, IPOs, Form D offerings, beneficial ownership filings). In a mixed list the served subjects answer. Required.
+                 * @description Ticker (`AAPL`) or CIK of a company (all digits, any padding); a comma list of 1–50 reads several companies in one request (R2). A fund is not a company (GET /v1/funds): an ETF, closed-end fund or ETN answers one 404 `not_covered` naming what is served for it (`datasets` of GET /v1/instruments/{symbol}); a listed closed-end fund is served where its type has the family (earnings events, IPOs, Form D offerings, beneficial ownership filings). In a mixed list the served subjects answer. Required. A delisted company’s eligible history is named in its instrument’s `datasets`; use its CIK, or its unambiguous ticker when no listed instrument holds it today. A ticker held by several historical registrants answers 404 `not_covered` naming the identities to use; a former ticker of a listed registrant names its current ticker.
                  * @example AAPL
                  */
                 "company": string;
@@ -22433,8 +24288,7 @@ export interface operations {
                      *       "url": "https://storage.invinite.com/earnings_events/us/789019/earnings/fy2026/q4/audio/q4-fy2026-earnings-call-510kqr.mp3",
                      *       "duration_seconds": 3919,
                      *       "bytes": 31350117,
-                     *       "codec": "mp3",
-                     *       "capture_path": "browser_audio"
+                     *       "codec": "mp3"
                      *     }
                      */
                     "application/json": components["schemas"]["Audio"];
@@ -22664,7 +24518,7 @@ export interface operations {
             header?: never;
             path: {
                 /**
-                 * @description Ticker of any listed class, or CIK, of an operating company. A fund answers 404 `not_covered` naming its GET /v1/funds/{fund}, an ETN its GET /v1/instruments/{symbol}
+                 * @description Ticker of any listed class, or CIK, of an operating company listed today. A delisted company answers 404 `not_covered` naming its current instrument and filer records, or its filer record for a retired listing. A fund answers 404 naming GET /v1/funds/{fund}, an ETN GET /v1/instruments/{symbol}
                  * @example AAPL
                  */
                 company: string;
@@ -22961,36 +24815,7 @@ export interface operations {
                      *         "filed_at": "2026-11-03T13:05:15Z"
                      *       },
                      *       "quality": {
-                     *         "decoding": "ascii",
-                     *         "footnote_marks": {
-                     *           "ambiguous": 0,
-                     *           "resolved": 7,
-                     *           "unresolved": 0
-                     *         },
-                     *         "headerless_tables": 10,
-                     *         "multi_page_tables": 0,
-                     *         "page_break_rule": "css",
-                     *         "page_breaks": {
-                     *           "collapsed": 0,
-                     *           "hr": 0,
-                     *           "page_tag": 0,
-                     *           "style": 64
-                     *         },
-                     *         "pages": 65,
-                     *         "pages_vs_contents": 0,
-                     *         "printed_labels": {
-                     *           "absent": 2,
-                     *           "accepted": 63
-                     *         },
-                     *         "printed_labels_trusted": true,
-                     *         "table_continuations": 4,
-                     *         "toc": {
-                     *           "agree": 37,
-                     *           "disagree": 0,
-                     *           "no_page_in_toc": 4,
-                     *           "no_printed_label": 0,
-                     *           "unresolved_target": 0
-                     *         }
+                     *         "printed_labels_trusted": true
                      *       },
                      *       "selection": {
                      *         "status": "ok",
@@ -23147,9 +24972,9 @@ export interface operations {
                      *       "session": null,
                      *       "started_at": null,
                      *       "ended_at": null,
+                     *       "started_at_source": null,
+                     *       "ended_at_source": null,
                      *       "results_released_at": "2026-07-29T20:04:53.000Z",
-                     *       "capture_status": "published",
-                     *       "expired_reason": null,
                      *       "reschedule_count": 0,
                      *       "has_transcript": true,
                      *       "has_audio": true,
@@ -23721,7 +25546,7 @@ export interface operations {
             header?: never;
             path: {
                 /**
-                 * @description Ticker of any listed class, or the fund key (`S000024908`; `cik:884394` for a fund without a series)
+                 * @description Ticker of any current class, or the fund key (`S000024908`; `cik:884394` for a fund without a series). A current delisted fund with a verified identity is served by fund key or by an unambiguous ticker no listed instrument holds today. A retired fund has no current profile
                  * @example TQQQ
                  */
                 fund: string;
@@ -24049,10 +25874,8 @@ export interface operations {
                      *       "source_label": "Press Release & Webcast",
                      *       "source_url": "https://microsoft.com/en-us/investor/earnings/fy-2026-q1/press-release-webcast",
                      *       "page_url": "https://www.microsoft.com/en-us/Investor/earnings/FY-2026-Q1/press-release-webcast",
-                     *       "origin": "html_page",
                      *       "producer": null,
                      *       "confidence": "high",
-                     *       "trust_tier": "confirmed_domain",
                      *       "content_type": null,
                      *       "bytes": null,
                      *       "pages": null,
@@ -25259,7 +27082,6 @@ export interface operations {
                      *           "role": "executive"
                      *         }
                      *       ],
-                     *       "trust_tier": "sec",
                      *       "body_text": "Exhibit 99.1\n\nMicrosoft Cloud and AI Strength Fuels Fourth Quarter Results\n\nREDMOND, Wash. — July 29, 2026 — Microsoft Corp. today announced the following results for the quarter ended June 30, 2026, as compared to the corresponding period …"
                      *     }
                      */
@@ -25644,8 +27466,7 @@ export interface operations {
                      *         "url": "https://storage.invinite.com/earnings_events/us/789019/earnings/fy2026/q4/q4-fy2026-earnings-presentation.pdf",
                      *         "pages": 23,
                      *         "origin": "ir_page",
-                     *         "source_url": "https://cdn-dynmedia-1.microsoft.com/is/content/microsoftcorp/SlidesFY26Q4.pptx",
-                     *         "trust_tier": "confirmed_domain"
+                     *         "source_url": "https://cdn-dynmedia-1.microsoft.com/is/content/microsoftcorp/SlidesFY26Q4.pptx"
                      *       },
                      *       "slides": [
                      *         {
@@ -25676,7 +27497,7 @@ export interface operations {
         parameters: {
             query: {
                 /**
-                 * @description Ticker (`AAPL`) or CIK of a company (all digits, any padding); a comma list of 1–50 reads several companies in one request (R2). A fund is not a company (GET /v1/funds): an ETF, closed-end fund or ETN answers one 404 `not_covered` naming what is served for it (`datasets` of GET /v1/instruments/{symbol}); a closed-end fund is served where its type has the family (earnings events, IPOs, Form D offerings, beneficial ownership filings). In a mixed list the served subjects answer. Required.
+                 * @description Ticker (`AAPL`) or CIK of a company (all digits, any padding); a comma list of 1–50 reads several companies in one request (R2). A fund is not a company (GET /v1/funds): an ETF, closed-end fund or ETN answers one 404 `not_covered` naming what is served for it (`datasets` of GET /v1/instruments/{symbol}); a listed closed-end fund is served where its type has the family (earnings events, IPOs, Form D offerings, beneficial ownership filings). In a mixed list the served subjects answer. Required. A delisted company’s eligible history is named in its instrument’s `datasets`; use its CIK, or its unambiguous ticker when no listed instrument holds it today. A ticker held by several historical registrants answers 404 `not_covered` naming the identities to use; a former ticker of a listed registrant names its current ticker.
                  * @example AAPL
                  */
                 "company": string;
@@ -25923,7 +27744,7 @@ export interface operations {
         parameters: {
             query: {
                 /**
-                 * @description Ticker (`AAPL`) or CIK of a company (all digits, any padding); a comma list of 1–50 reads several companies in one request (R2). A fund is not a company (GET /v1/funds): an ETF, closed-end fund or ETN answers one 404 `not_covered` naming what is served for it (`datasets` of GET /v1/instruments/{symbol}); a closed-end fund is served where its type has the family (earnings events, IPOs, Form D offerings, beneficial ownership filings). In a mixed list the served subjects answer. Required.
+                 * @description Ticker (`AAPL`) or CIK of a company (all digits, any padding); a comma list of 1–50 reads several companies in one request (R2). A fund is not a company (GET /v1/funds): an ETF, closed-end fund or ETN answers one 404 `not_covered` naming what is served for it (`datasets` of GET /v1/instruments/{symbol}); a listed closed-end fund is served where its type has the family (earnings events, IPOs, Form D offerings, beneficial ownership filings). In a mixed list the served subjects answer. Required. A delisted company’s eligible history is named in its instrument’s `datasets`; use its CIK, or its unambiguous ticker when no listed instrument holds it today. A ticker held by several historical registrants answers 404 `not_covered` naming the identities to use; a former ticker of a listed registrant names its current ticker.
                  * @example AAPL
                  */
                 "company": string;
@@ -26734,7 +28555,7 @@ export interface operations {
         parameters: {
             query: {
                 /**
-                 * @description Ticker (`AAPL`) or CIK of a company (all digits, any padding); a comma list of 1–50 reads several companies in one request (R2). A fund is not a company (GET /v1/funds): an ETF, closed-end fund or ETN answers one 404 `not_covered` naming what is served for it (`datasets` of GET /v1/instruments/{symbol}); a closed-end fund is served where its type has the family (earnings events, IPOs, Form D offerings, beneficial ownership filings). In a mixed list the served subjects answer. Required.
+                 * @description Ticker (`AAPL`) or CIK of a company (all digits, any padding); a comma list of 1–50 reads several companies in one request (R2). A fund is not a company (GET /v1/funds): an ETF, closed-end fund or ETN answers one 404 `not_covered` naming what is served for it (`datasets` of GET /v1/instruments/{symbol}); a listed closed-end fund is served where its type has the family (earnings events, IPOs, Form D offerings, beneficial ownership filings). In a mixed list the served subjects answer. Required. A delisted company’s eligible history is named in its instrument’s `datasets`; use its CIK, or its unambiguous ticker when no listed instrument holds it today. A ticker held by several historical registrants answers 404 `not_covered` naming the identities to use; a former ticker of a listed registrant names its current ticker.
                  * @example AAPL
                  */
                 "company": string;
@@ -27681,7 +29502,7 @@ export interface operations {
                  * @description Only alerts of this type
                  * @example filing
                  */
-                type?: "dividend" | "earnings_call" | "earnings_call_keyword" | "earnings_results" | "event_countdown" | "filing" | "filing_keyword" | "fundamental_metric" | "halt" | "indicator" | "macro" | "news" | "news_keyword" | "price" | "price_move" | "price_reminder" | "script" | "volume_spike";
+                type?: "beneficial_ownership" | "dividend" | "earnings_call" | "earnings_call_keyword" | "earnings_results" | "event_countdown" | "filing" | "filing_keyword" | "fundamental_metric" | "halt" | "holder_change" | "indicator" | "insider_sale_notice" | "insider_trade" | "ipo_stage" | "macro" | "news" | "news_keyword" | "price" | "price_move" | "price_reminder" | "script" | "volume_spike";
                 /**
                  * @description Only alerts of this end user (your own id, set at create)
                  * @example user_8812
@@ -28675,7 +30496,7 @@ export interface operations {
         parameters: {
             query: {
                 /**
-                 * @description Ticker (`AAPL`) or CIK of a company (all digits, any padding); a comma list of 1–50 reads several companies in one request (R2). A fund is not a company (GET /v1/funds): an ETF, closed-end fund or ETN answers one 404 `not_covered` naming what is served for it (`datasets` of GET /v1/instruments/{symbol}); a closed-end fund is served where its type has the family (earnings events, IPOs, Form D offerings, beneficial ownership filings). In a mixed list the served subjects answer. Required.
+                 * @description Ticker (`AAPL`) or CIK of a company (all digits, any padding); a comma list of 1–50 reads several companies in one request (R2). A fund is not a company (GET /v1/funds): an ETF, closed-end fund or ETN answers one 404 `not_covered` naming what is served for it (`datasets` of GET /v1/instruments/{symbol}); a listed closed-end fund is served where its type has the family (earnings events, IPOs, Form D offerings, beneficial ownership filings). In a mixed list the served subjects answer. Required. A delisted company’s eligible history is named in its instrument’s `datasets`; use its CIK, or its unambiguous ticker when no listed instrument holds it today. A ticker held by several historical registrants answers 404 `not_covered` naming the identities to use; a former ticker of a listed registrant names its current ticker.
                  * @example AAPL
                  */
                 "company": string;
@@ -28729,6 +30550,11 @@ export interface operations {
                  * @example eyJ2IjoyfQ
                  */
                 "cursor"?: string;
+                /**
+                 * @description Include typed calculation outcomes and evaluated annual periods, including periods with no numeric CAGR. Omission keeps the numeric-only period universe.
+                 * @example calculations
+                 */
+                "expand"?: "calculations";
             };
             header?: never;
             path?: never;
@@ -29189,7 +31015,7 @@ export interface operations {
         parameters: {
             query: {
                 /**
-                 * @description Ticker of any instrument (a stock, a fund, an ETN), a fund key (`S000024908`, `cik:884394`) or a company CIK (its primary listing); a comma list of 1–50. A bare ticker is a US listing (`TICKER.<MIC>` is refused with a 400). Required.
+                 * @description Ticker of any instrument (a stock, a fund, an ETN), a fund key (`S000024908`, `cik:884394`) or a company CIK (its primary listing); a comma list of 1–50. A bare ticker is a US listing (`TICKER.<MIC>` is refused with a 400). Required. A delisted instrument’s eligible history is named in its instrument’s `datasets`; use its CIK, or its unambiguous ticker when no listed instrument holds it today. A ticker held by several historical registrants answers 404 `not_covered` naming the identities to use; a former ticker of a listed registrant names its current ticker.
                  * @example AAPL
                  */
                 "symbol": string;
@@ -29714,9 +31540,9 @@ export interface operations {
                      *           "session": "amc",
                      *           "started_at": "2026-11-02T22:06:00.034Z",
                      *           "ended_at": "2026-11-02T22:59:26.325Z",
+                     *           "started_at_source": "measured",
+                     *           "ended_at_source": "measured",
                      *           "results_released_at": "2026-11-02T21:30:23.000Z",
-                     *           "capture_status": "published",
-                     *           "expired_reason": null,
                      *           "reschedule_count": 0,
                      *           "has_transcript": true,
                      *           "has_audio": true,
@@ -29779,12 +31605,13 @@ export interface operations {
                      *         "coverage": {
                      *           "state": "complete",
                      *           "through": null,
-                     *           "retry_after_s": null
+                     *           "retry_after_s": null,
+                     *           "reason": "period_not_computed"
                      *         },
                      *         "source": {
-                     *           "dataset_release": "2026q3",
+                     *           "dataset_release": null,
                      *           "version_id": null,
-                     *           "accession": "0000320193-26-000026",
+                     *           "accession": null,
                      *           "fetched_at": null
                      *         }
                      *       }
@@ -30855,7 +32682,7 @@ export interface operations {
         parameters: {
             query?: {
                 /**
-                 * @description Ticker of any instrument (a stock, a fund, an ETN), a fund key (`S000024908`, `cik:884394`), the CIK of any SEC filer or the proposed ticker of an open IPO registration; a comma list of 1–50. A bare ticker is a US listing (`TICKER.<MIC>` is refused with a 400). Omit it to list every filer's filings of a short filed window (default the last 7 days; `filed_at.gte` / `filed_at.lte` move it, at most 7 days).
+                 * @description Ticker of any instrument (a stock, a fund, an ETN), a fund key (`S000024908`, `cik:884394`), the CIK of any SEC filer or the proposed ticker of an open IPO registration; a comma list of 1–50. A bare ticker is a US listing (`TICKER.<MIC>` is refused with a 400). Omit it to list every filer's filings of a short filed window (default the last 7 days; `filed_at.gte` / `filed_at.lte` move it, at most 7 days). A delisted instrument is served only where its `datasets` include filings: use its CIK, or an unambiguous ticker that no listed instrument holds today. An ambiguous historical ticker names the identities to use; a former ticker names its listed replacement. Any known SEC filer CIK and an open registration’s proposed ticker retain the filer lookup described above.
                  * @example AAPL
                  */
                 "symbol"?: string;
@@ -31166,7 +32993,7 @@ export interface operations {
         parameters: {
             query: {
                 /**
-                 * @description Ticker (`AAPL`) or CIK of a company (all digits, any padding); a comma list of 1–50 reads several companies in one request (R2). A fund is not a company (GET /v1/funds): an ETF, closed-end fund or ETN answers one 404 `not_covered` naming what is served for it (`datasets` of GET /v1/instruments/{symbol}); a closed-end fund is served where its type has the family (earnings events, IPOs, Form D offerings, beneficial ownership filings). In a mixed list the served subjects answer. Required.
+                 * @description Ticker (`AAPL`) or CIK of a company (all digits, any padding); a comma list of 1–50 reads several companies in one request (R2). A fund is not a company (GET /v1/funds): an ETF, closed-end fund or ETN answers one 404 `not_covered` naming what is served for it (`datasets` of GET /v1/instruments/{symbol}); a listed closed-end fund is served where its type has the family (earnings events, IPOs, Form D offerings, beneficial ownership filings). In a mixed list the served subjects answer. Required. A delisted company’s eligible history is named in its instrument’s `datasets`; use its CIK, or its unambiguous ticker when no listed instrument holds it today. A ticker held by several historical registrants answers 404 `not_covered` naming the identities to use; a former ticker of a listed registrant names its current ticker.
                  * @example AAPL
                  */
                 company: string;
@@ -31848,7 +33675,7 @@ export interface operations {
         parameters: {
             query: {
                 /**
-                 * @description Ticker (`AAPL`) or CIK of a company (all digits, any padding); a comma list of 1–50 reads several companies in one request (R2). A fund is not a company (GET /v1/funds): an ETF, closed-end fund or ETN answers one 404 `not_covered` naming what is served for it (`datasets` of GET /v1/instruments/{symbol}); a closed-end fund is served where its type has the family (earnings events, IPOs, Form D offerings, beneficial ownership filings). In a mixed list the served subjects answer. Required.
+                 * @description Ticker (`AAPL`) or CIK of a company (all digits, any padding); a comma list of 1–50 reads several companies in one request (R2). A fund is not a company (GET /v1/funds): an ETF, closed-end fund or ETN answers one 404 `not_covered` naming what is served for it (`datasets` of GET /v1/instruments/{symbol}); a listed closed-end fund is served where its type has the family (earnings events, IPOs, Form D offerings, beneficial ownership filings). In a mixed list the served subjects answer. Required. A delisted company’s eligible history is named in its instrument’s `datasets`; use its CIK, or its unambiguous ticker when no listed instrument holds it today. A ticker held by several historical registrants answers 404 `not_covered` naming the identities to use; a former ticker of a listed registrant names its current ticker.
                  * @example AAPL
                  */
                 "company": string;
@@ -32036,11 +33863,6 @@ export interface operations {
                  */
                 basis?: string;
                 /**
-                 * @description Review status: `any` (default) = every served item, whatever its state (`auto`, `needs_review`, `approved`); `approved` = reviewed and approved items only
-                 * @example any
-                 */
-                review?: "any" | "approved";
-                /**
                  * @description `true` = only guidance without a number (a statement), `false` = only numeric guidance; default both
                  * @example false
                  */
@@ -32114,7 +33936,6 @@ export interface operations {
                      *           "prior_item_id": null,
                      *           "confidence": 0.5,
                      *           "cross_validated": false,
-                     *           "review_status": "needs_review",
                      *           "sources": [
                      *             {
                      *               "origin": "transcript",
@@ -32127,6 +33948,10 @@ export interface operations {
                      *               }
                      *             }
                      *           ],
+                     *           "statement_text": null,
+                     *           "qualifier": null,
+                     *           "source_url": null,
+                     *           "source_accession": null,
                      *           "event_id": "2463cda2-9968-411d-886c-e638d71f34b3",
                      *           "conference_date": "2026-11-02T22:00:00.000Z",
                      *           "fiscal_year": 2026,
@@ -32140,12 +33965,13 @@ export interface operations {
                      *         "coverage": {
                      *           "state": "complete",
                      *           "through": null,
-                     *           "retry_after_s": null
+                     *           "retry_after_s": null,
+                     *           "reason": "period_not_computed"
                      *         },
                      *         "source": {
-                     *           "dataset_release": "2026q3",
+                     *           "dataset_release": null,
                      *           "version_id": null,
-                     *           "accession": "0000320193-26-000026",
+                     *           "accession": null,
                      *           "fetched_at": null
                      *         }
                      *       }
@@ -33392,10 +35218,8 @@ export interface operations {
                      *           "source_label": "pdf (FWP filing, , Nov 06, 2026,",
                      *           "source_url": "https://d18rn0p25nwr6d.cloudfront.net/CIK-0000320193/ab147e3a-3afc-421f-af4c-04fbe210e795.pdf",
                      *           "page_url": "https://investor.apple.com/sec-filings/default.aspx",
-                     *           "origin": "html_page",
                      *           "producer": null,
                      *           "confidence": "medium",
-                     *           "trust_tier": "confirmed_domain",
                      *           "content_type": "application/pdf",
                      *           "bytes": 154706,
                      *           "pages": null,
@@ -33414,12 +35238,13 @@ export interface operations {
                      *         "coverage": {
                      *           "state": "complete",
                      *           "through": null,
-                     *           "retry_after_s": null
+                     *           "retry_after_s": null,
+                     *           "reason": "period_not_computed"
                      *         },
                      *         "source": {
-                     *           "dataset_release": "2026q3",
+                     *           "dataset_release": null,
                      *           "version_id": null,
-                     *           "accession": "0000320193-26-000026",
+                     *           "accession": null,
                      *           "fetched_at": null
                      *         }
                      *       }
@@ -33871,7 +35696,7 @@ export interface operations {
         parameters: {
             query: {
                 /**
-                 * @description Ticker (`AAPL`) or CIK of a company (all digits, any padding); a comma list of 1–50 reads several companies in one request (R2). A fund is not a company (GET /v1/funds): an ETF, closed-end fund or ETN answers one 404 `not_covered` naming what is served for it (`datasets` of GET /v1/instruments/{symbol}); a closed-end fund is served where its type has the family (earnings events, IPOs, Form D offerings, beneficial ownership filings). In a mixed list the served subjects answer. Required.
+                 * @description Ticker (`AAPL`) or CIK of a company (all digits, any padding); a comma list of 1–50 reads several companies in one request (R2). A fund is not a company (GET /v1/funds): an ETF, closed-end fund or ETN answers one 404 `not_covered` naming what is served for it (`datasets` of GET /v1/instruments/{symbol}); a listed closed-end fund is served where its type has the family (earnings events, IPOs, Form D offerings, beneficial ownership filings). In a mixed list the served subjects answer. Required. A delisted company’s eligible history is named in its instrument’s `datasets`; use its CIK, or its unambiguous ticker when no listed instrument holds it today. A ticker held by several historical registrants answers 404 `not_covered` naming the identities to use; a former ticker of a listed registrant names its current ticker.
                  * @example AAPL
                  */
                 "company": string;
@@ -35316,7 +37141,7 @@ export interface operations {
         parameters: {
             query?: {
                 /**
-                 * @description Issuer: a CIK (all digits, any padding; any Form D issuer, listed or not) or the ticker of a listed company — ONE value; matches the primary issuer and co-issuers. Without it: every offering. A US ETF answers one 404 `not_covered` naming it, whatever identifier names it — a ticker of either identity (SPY, TQQQ) or the CIK of an ETF that is its own registrant (SPY's): no Form D data exists for a fund. A CIK of no listed company (a private issuer) still reads the Form D data
+                 * @description Issuer: a CIK (all digits, any padding; any Form D issuer, listed or not) or the ticker of a listed company — ONE value; matches the primary issuer and co-issuers. Without it: every offering. A listed US ETF answers one 404 `not_covered` naming it, whatever identifier names it — a ticker of either identity (SPY, TQQQ) or the CIK of an ETF that is its own registrant (SPY's): no Form D data exists for a fund. A CIK of no listed company (a private issuer) still reads the Form D data
                  * @example 0001991882
                  */
                 "company"?: string;
@@ -35568,7 +37393,6 @@ export interface operations {
                      *           "firm": null,
                      *           "role": "operator",
                      *           "confidence": 1,
-                     *           "resolved_by": "llm",
                      *           "evidence": [
                      *             {
                      *               "quote": "At this time, all participants are in a listen-only mode.",
@@ -35585,12 +37409,13 @@ export interface operations {
                      *         "coverage": {
                      *           "state": "complete",
                      *           "through": null,
-                     *           "retry_after_s": null
+                     *           "retry_after_s": null,
+                     *           "reason": "period_not_computed"
                      *         },
                      *         "source": {
-                     *           "dataset_release": "2026q3",
+                     *           "dataset_release": null,
                      *           "version_id": null,
-                     *           "accession": "0000320193-26-000026",
+                     *           "accession": null,
                      *           "fetched_at": null
                      *         }
                      *       }
@@ -35890,7 +37715,7 @@ export interface operations {
         parameters: {
             query: {
                 /**
-                 * @description Ticker (`AAPL`) or CIK of a company (all digits, any padding); a comma list of 1–50 reads several companies in one request (R2). A fund is not a company (GET /v1/funds): an ETF, closed-end fund or ETN answers one 404 `not_covered` naming what is served for it (`datasets` of GET /v1/instruments/{symbol}); a closed-end fund is served where its type has the family (earnings events, IPOs, Form D offerings, beneficial ownership filings). In a mixed list the served subjects answer. Required.
+                 * @description Ticker (`AAPL`) or CIK of a company (all digits, any padding); a comma list of 1–50 reads several companies in one request (R2). A fund is not a company (GET /v1/funds): an ETF, closed-end fund or ETN answers one 404 `not_covered` naming what is served for it (`datasets` of GET /v1/instruments/{symbol}); a listed closed-end fund is served where its type has the family (earnings events, IPOs, Form D offerings, beneficial ownership filings). In a mixed list the served subjects answer. Required. A delisted company’s eligible history is named in its instrument’s `datasets`; use its CIK, or its unambiguous ticker when no listed instrument holds it today. A ticker held by several historical registrants answers 404 `not_covered` naming the identities to use; a former ticker of a listed registrant names its current ticker.
                  * @example AAPL
                  */
                 "company": string;
@@ -36415,7 +38240,7 @@ export interface operations {
         parameters: {
             query: {
                 /**
-                 * @description Ticker (`AAPL`) or CIK of a company (all digits, any padding); a comma list of 1–50 reads several companies in one request (R2). A fund is not a company (GET /v1/funds): an ETF, closed-end fund or ETN answers one 404 `not_covered` naming what is served for it (`datasets` of GET /v1/instruments/{symbol}); a closed-end fund is served where its type has the family (earnings events, IPOs, Form D offerings, beneficial ownership filings). In a mixed list the served subjects answer. Required.
+                 * @description Ticker (`AAPL`) or CIK of a company (all digits, any padding); a comma list of 1–50 reads several companies in one request (R2). A fund is not a company (GET /v1/funds): an ETF, closed-end fund or ETN answers one 404 `not_covered` naming what is served for it (`datasets` of GET /v1/instruments/{symbol}); a listed closed-end fund is served where its type has the family (earnings events, IPOs, Form D offerings, beneficial ownership filings). In a mixed list the served subjects answer. Required. A delisted company’s eligible history is named in its instrument’s `datasets`; use its CIK, or its unambiguous ticker when no listed instrument holds it today. A ticker held by several historical registrants answers 404 `not_covered` naming the identities to use; a former ticker of a listed registrant names its current ticker.
                  * @example AAPL
                  */
                 "company": string;
@@ -36588,7 +38413,7 @@ export interface operations {
         parameters: {
             query: {
                 /**
-                 * @description Ticker (`AAPL`) or CIK of a company (all digits, any padding); a comma list of 1–50 reads several companies in one request (R2). A fund is not a company (GET /v1/funds): an ETF, closed-end fund or ETN answers one 404 `not_covered` naming what is served for it (`datasets` of GET /v1/instruments/{symbol}); a closed-end fund is served where its type has the family (earnings events, IPOs, Form D offerings, beneficial ownership filings). In a mixed list the served subjects answer. Required.
+                 * @description Ticker (`AAPL`) or CIK of a company (all digits, any padding); a comma list of 1–50 reads several companies in one request (R2). A fund is not a company (GET /v1/funds): an ETF, closed-end fund or ETN answers one 404 `not_covered` naming what is served for it (`datasets` of GET /v1/instruments/{symbol}); a listed closed-end fund is served where its type has the family (earnings events, IPOs, Form D offerings, beneficial ownership filings). In a mixed list the served subjects answer. Required. A delisted company’s eligible history is named in its instrument’s `datasets`; use its CIK, or its unambiguous ticker when no listed instrument holds it today. A ticker held by several historical registrants answers 404 `not_covered` naming the identities to use; a former ticker of a listed registrant names its current ticker.
                  * @example AAPL
                  */
                 "company": string;
@@ -36770,7 +38595,7 @@ export interface operations {
         parameters: {
             query: {
                 /**
-                 * @description Ticker of any instrument (a stock, a fund, an ETN), a fund key (`S000024908`, `cik:884394`) or a company CIK (its primary listing); a comma list of 1–50. A bare ticker is a US listing (`TICKER.<MIC>` is refused with a 400). Required.
+                 * @description Ticker of any instrument (a stock, a fund, an ETN), a fund key (`S000024908`, `cik:884394`) or a company CIK (its primary listing); a comma list of 1–50. A bare ticker is a US listing (`TICKER.<MIC>` is refused with a 400). Required. A delisted instrument’s eligible history is named in its instrument’s `datasets`; use its CIK, or its unambiguous ticker when no listed instrument holds it today. A ticker held by several historical registrants answers 404 `not_covered` naming the identities to use; a former ticker of a listed registrant names its current ticker.
                  * @example AAPL
                  */
                 symbol: string;
@@ -36932,8 +38757,6 @@ export interface operations {
                      *           "published_at": "2026-10-08T17:34:32.507Z",
                      *           "word_count": 9372,
                      *           "change_note": "Speaker names assigned",
-                     *           "change_kind": "naming",
-                     *           "corrected_by": null,
                      *           "pdf": {
                      *             "url": "https://storage.invinite.com/earnings_events/us/789019/earnings/fy2026/q4/transcript-v3.pdf",
                      *             "version": 3,
@@ -36950,12 +38773,13 @@ export interface operations {
                      *         "coverage": {
                      *           "state": "complete",
                      *           "through": null,
-                     *           "retry_after_s": null
+                     *           "retry_after_s": null,
+                     *           "reason": "period_not_computed"
                      *         },
                      *         "source": {
-                     *           "dataset_release": "2026q3",
+                     *           "dataset_release": null,
                      *           "version_id": null,
-                     *           "accession": "0000320193-26-000026",
+                     *           "accession": null,
                      *           "fetched_at": null
                      *         }
                      *       }
@@ -38136,8 +39960,7 @@ export interface operations {
                     /**
                      * @example {
                      *       "policy_version": "2026-11-draft-2",
-                     *       "counsel_signed_off": false,
-                     *       "resale": "Invinite data may be used inside the licensee's own organisation from LITE and, from STANDARD, shown and redistributed inside the licensee's own product (on screen, in exports and in embedded widgets) with attribution (\"Source: Invinite\"). Passing the data on through the licensee's own API is an ENTERPRISE right, granted in the contract. It may never be resold, relicensed, white-labelled or offered as a data feed as the licensee's own data, at any tier, under any contract.",
+                     *       "resale": "Invinite data may be used inside the licensee's own organisation from LITE and, from STANDARD, shown and redistributed inside the licensee's own product (on screen, in exports and in embedded widgets) with attribution (\"Source: Invinite\"). …",
                      *       "notes": {
                      *         "internal_use": "Every paid plan may use the data inside the licensee's own organisation: analysis, internal tools and dashboards for the licensee's own staff. Nothing is shown or passed to third parties below STANDARD.",
                      *         "display": "Show the data to the licensee's own users, with attribution; from STANDARD. The FREE plan and pay-as-you-go credits are for evaluation: their data may be read and tested, not shown to the licensee's users. LITE is internal use.",
@@ -38148,16 +39971,10 @@ export interface operations {
                      *         "audio": "Audio files carry a forensic watermark that identifies the recording. Audio is subject to per-company takedown and may not be re-hosted.",
                      *         "sec_data": "Figures and filings originate from SEC EDGAR; the standardisation, mapping and derived metrics are Invinite's.",
                      *         "news": "News text is Invinite's own summary of the issuer's or the SEC's publication (the publisher's text and media are never served); the licensee shows the attribution (publisher, source URL and date) next to it; the resale rule applies.",
-                     *         "pdf_documents": "Branded PDFs of transcripts and news items are permanent URLs to one shared file per version. They may be shown, downloaded and forwarded unmodified with the notice page intact; the resale rule applies unchanged. News PDFs carry Invinite's summary of the issuer's or the SEC's publication under the attribution stated on their notice page; a PDF disappears when the item is taken down or its source's reuse is denied."
+                     *         "pdf_documents": "Branded PDFs of transcripts and news items are permanent URLs to one shared file per version. They may be shown, downloaded and forwarded unmodified with the notice page intact; the resale rule applies unchanged. News PDFs carry Invinite's …"
                      *       },
                      *       "rights": [
-                     *         "display",
-                     *         "redistribute",
-                     *         "rag",
-                     *         "train",
-                     *         "audio",
-                     *         "redistribute_api",
-                     *         "resell"
+                     *         "display"
                      *       ],
                      *       "tiers": {
                      *         "free": {
@@ -38207,8 +40024,7 @@ export interface operations {
                      *         }
                      *       },
                      *       "by_contract": [
-                     *         "train",
-                     *         "redistribute_api"
+                     *         "train"
                      *       ],
                      *       "families": [
                      *         {
@@ -38223,17 +40039,16 @@ export interface operations {
                      *         }
                      *       ],
                      *       "universe": {
-                     *         "companies": 6225,
+                     *         "companies": 5567,
                      *         "earnings_calls": {
                      *           "scope": "all",
-                     *           "companies": 5532
+                     *           "companies": 5241
                      *         }
                      *       }
                      *     }
                      */
                     "application/json": {
                         policy_version: string;
-                        counsel_signed_off: boolean;
                         resale: string;
                         notes: {
                             internal_use: string;
@@ -38449,7 +40264,7 @@ export interface operations {
                  *       "version": 1
                  *     }
                  */
-                "application/json": components["schemas"]["AlertSettingsUpdateRequest"] | components["schemas"]["UpdateDividendAlertRequest"] | components["schemas"]["UpdateEarningsCallAlertRequest"] | components["schemas"]["UpdateEarningsCallKeywordAlertRequest"] | components["schemas"]["UpdateEarningsResultsAlertRequest"] | components["schemas"]["UpdateEventCountdownAlertRequest"] | components["schemas"]["UpdateFilingAlertRequest"] | components["schemas"]["UpdateFilingKeywordAlertRequest"] | components["schemas"]["UpdateFundamentalMetricAlertRequest"] | components["schemas"]["UpdateHaltAlertRequest"] | components["schemas"]["UpdateIndicatorAlertRequest"] | components["schemas"]["UpdateMacroAlertRequest"] | components["schemas"]["UpdateNewsAlertRequest"] | components["schemas"]["UpdateNewsKeywordAlertRequest"] | components["schemas"]["UpdatePriceAlertRequest"] | components["schemas"]["UpdatePriceMoveAlertRequest"] | components["schemas"]["UpdatePriceReminderAlertRequest"] | components["schemas"]["UpdateScriptAlertRequest"] | components["schemas"]["UpdateVolumeSpikeAlertRequest"];
+                "application/json": components["schemas"]["AlertSettingsUpdateRequest"] | components["schemas"]["UpdateBeneficialOwnershipAlertRequest"] | components["schemas"]["UpdateDividendAlertRequest"] | components["schemas"]["UpdateEarningsCallAlertRequest"] | components["schemas"]["UpdateEarningsCallKeywordAlertRequest"] | components["schemas"]["UpdateEarningsResultsAlertRequest"] | components["schemas"]["UpdateEventCountdownAlertRequest"] | components["schemas"]["UpdateFilingAlertRequest"] | components["schemas"]["UpdateFilingKeywordAlertRequest"] | components["schemas"]["UpdateFundamentalMetricAlertRequest"] | components["schemas"]["UpdateHaltAlertRequest"] | components["schemas"]["UpdateHolderChangeAlertRequest"] | components["schemas"]["UpdateIndicatorAlertRequest"] | components["schemas"]["UpdateInsiderSaleNoticeAlertRequest"] | components["schemas"]["UpdateInsiderTradeAlertRequest"] | components["schemas"]["UpdateIpoStageAlertRequest"] | components["schemas"]["UpdateMacroAlertRequest"] | components["schemas"]["UpdateNewsAlertRequest"] | components["schemas"]["UpdateNewsKeywordAlertRequest"] | components["schemas"]["UpdatePriceAlertRequest"] | components["schemas"]["UpdatePriceMoveAlertRequest"] | components["schemas"]["UpdatePriceReminderAlertRequest"] | components["schemas"]["UpdateScriptAlertRequest"] | components["schemas"]["UpdateVolumeSpikeAlertRequest"];
             };
         };
         responses: {

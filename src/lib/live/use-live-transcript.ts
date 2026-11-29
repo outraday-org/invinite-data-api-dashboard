@@ -102,11 +102,18 @@ type UseLiveTranscriptInput = {
     eventId: string;
     /** Keywords to be told about (`keyword_hit`); a change re-subscribes on the open socket. */
     watch?: KeywordWatch;
+    onAvailabilityChange?: () => void;
 };
 
 const NO_WATCH: KeywordWatch = { keywords: [], match: "exact" };
 
-export function useLiveTranscript({ apiKey, apiKeyUpdatedAt, baseUrl, eventId, watch = NO_WATCH }: UseLiveTranscriptInput) {
+export function useLiveTranscript({ apiKey, apiKeyUpdatedAt, baseUrl, eventId, onAvailabilityChange, watch = NO_WATCH }: UseLiveTranscriptInput) {
+    const availabilityRef = useRef(onAvailabilityChange);
+
+    useEffect(() => {
+        availabilityRef.current = onAvailabilityChange;
+    }, [onAvailabilityChange]);
+
     const [state, dispatch] = useReducer(liveTranscriptReducer, INITIAL_LIVE_TRANSCRIPT);
 
     const [prices, dispatchPrice] = useReducer(livePricesReducer, INITIAL_LIVE_PRICES);
@@ -184,6 +191,16 @@ export function useLiveTranscript({ apiKey, apiKeyUpdatedAt, baseUrl, eventId, w
         let disposed = false;
 
         let finished = false;
+
+        const completionFrames = new Set<string>();
+
+        const notifyCompletion = (type: string) => {
+            if (completionFrames.has(type)) return;
+
+            completionFrames.add(type);
+
+            availabilityRef.current?.();
+        };
 
         let tries = 0;
 
@@ -270,6 +287,8 @@ export function useLiveTranscript({ apiKey, apiKeyUpdatedAt, baseUrl, eventId, w
 
             switch (frame.type) {
                 case "call_ended": {
+                    notifyCompletion(frame.type);
+
                     dispatch({ atMs, ended: true, kind: "backlog", lastSeq: -1, segments: [] });
 
                     setMode("ended");
@@ -370,6 +389,8 @@ export function useLiveTranscript({ apiKey, apiKeyUpdatedAt, baseUrl, eventId, w
                 }
 
                 case "transcript_ready": {
+                    notifyCompletion(frame.type);
+
                     dispatch({ atMs, ended: true, kind: "backlog", lastSeq: -1, segments: [] });
 
                     finish("ended");
@@ -412,6 +433,8 @@ export function useLiveTranscript({ apiKey, apiKeyUpdatedAt, baseUrl, eventId, w
             socket = next;
 
             next.addEventListener("open", () => {
+                if (disposed || socket !== next) return;
+
                 setMode("connecting");
 
                 setError(null);
@@ -422,6 +445,8 @@ export function useLiveTranscript({ apiKey, apiKeyUpdatedAt, baseUrl, eventId, w
             });
 
             next.addEventListener("message", (message: MessageEvent) => {
+                if (disposed || socket !== next) return;
+
                 const parsed = parseServerFrame(message.data);
 
                 // Price ticks keep flowing while the transcript is silent: only the other frames

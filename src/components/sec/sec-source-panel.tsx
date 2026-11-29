@@ -154,7 +154,9 @@ export function SecBlocksView({
     onSelect,
     renderFigure,
 }: {
-    data: null | V2DocumentVersionResponse;
+    data: null | (Omit<V2DocumentVersionResponse, "quality"> & {
+        quality?: null | Partial<NonNullable<V2DocumentVersionResponse["quality"]>>;
+    });
     error: unknown;
     focusBlockId?: string;
     isLoading: boolean;

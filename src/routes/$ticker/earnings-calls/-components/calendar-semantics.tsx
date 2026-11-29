@@ -40,13 +40,13 @@ const CELL_META_CLASS = "text-muted-foreground block max-w-52 min-w-36 text-xs w
 
 const NO_CALL_STATUSES = new Set(["no_call", "not_expected"]);
 
-/** A report-only event: no call expected, or no call day / start at all. */
+/** Only an explicit public no-call outcome establishes that no call was expected. */
 export function hasNoCall(calendar: null | undefined | V2EventCalendar) {
     if (!calendar) return false;
 
     const { call } = calendar;
 
-    return NO_CALL_STATUSES.has(call.status ?? "") || (call.date === null && call.at === null);
+    return NO_CALL_STATUSES.has(call.status ?? "");
 }
 
 /** The event status badge (`calendar.status`); nothing for an event without the field (an older API). */
@@ -56,15 +56,11 @@ export function CalendarStatusBadge({ calendar }: { calendar: null | undefined |
     return <Badge title="Event status (calendar)" variant="outline">{CALENDAR_STATUS_LABELS[calendar.status]}</Badge>;
 }
 
-/**
- * ONE status badge per calendar row (`callBadgeStatus`): the capture's outcome once there is one ("Live", "Processing",
- * "Published", "Replay", "Awaiting replay", "Missed", "No call", "Expired", …), else the call's date status; date, capture,
- * run kind and event status in its tooltip.
- */
-export function CalendarRowStatus({ event }: { event: Pick<V2Event, "awaiting_replay" | "calendar" | "capture_mode" | "capture_status" | "date_status" | "expired_reason" | "scheduled_at"> }) {
+/** Public calendar/availability status. A parent live collection may explicitly establish membership. */
+export function CalendarRowStatus({ event, live = false }: { event: Pick<V2Event, "calendar" | "date_status" | "has_transcript">; live?: boolean }) {
     const eventStatus = event.calendar?.status ? CALENDAR_STATUS_LABELS[event.calendar.status] : null;
 
-    return <CallStatusTag status={callBadgeStatus(event)} title={callStatusDetail(event, eventStatus)} />;
+    return <CallStatusTag status={callBadgeStatus(event, live)} title={callStatusDetail(event, eventStatus)} />;
 }
 
 /** The call's day (viewer's timezone; a date-only call its stated day). A report-only event keeps its day too. */

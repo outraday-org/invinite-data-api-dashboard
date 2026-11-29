@@ -95,14 +95,14 @@ describe("/calendar (`/v1/events`, grouped by New York day)", () => {
         expect(onOpenEvent).toHaveBeenCalledTimes(1);
     });
 
-    it("every call status has its own colour; Published is green", () => {
-        const published: V2Event = { ...CALENDAR_EVENT, capture_status: "published", event_id: "pub", symbol: "PUB" };
+    it("public availability is green and an estimated date remains amber", () => {
+        const published: V2Event = { ...CALENDAR_EVENT, event_id: "pub", symbol: "PUB" };
 
-        const estimated: V2Event = { ...CALENDAR_EVENT, capture_status: "scheduled", date_status: "estimated", event_id: "est", symbol: "EST" };
+        const estimated: V2Event = { ...CALENDAR_EVENT, calendar: null, date_status: "estimated", event_id: "est", has_transcript: false, symbol: "EST" };
 
         render(<CalendarView {...view} events={[published, estimated]} />);
 
-        expect(screen.getByText("Published").className).toMatch(/emerald/);
+        expect(screen.getByText("Transcript available").className).toMatch(/emerald/);
 
         expect(screen.getByText("Estimated").className).toMatch(/amber/);
     });

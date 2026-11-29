@@ -1,8 +1,10 @@
+import type { ComponentProps } from "react";
+
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import type { V2DocumentFigureResponse, V2DocumentVersionResponse } from "@/lib/api/types";
+import type { V2DocumentFigureResponse } from "@/lib/api/types";
 
 import { SecReadinessNotice } from "@/components/sec/sec-readiness-notice";
 import { NO_PUBLIC_COPY, SecBlocksView, SecFigureView, V2FilingDocumentsView } from "@/components/sec/sec-source-panel";
@@ -32,13 +34,25 @@ const block = (id: string, extra: Record<string, unknown> = {}) => ({
     ...extra,
 });
 
-type DocumentPatch = Pick<Partial<V2DocumentVersionResponse>, "blocks" | "footnotes" | "quality">;
+type DocumentData = NonNullable<ComponentProps<typeof SecBlocksView>["data"]>;
 
-const documentWith = (patch: DocumentPatch): V2DocumentVersionResponse => ({ ...V2_DOCUMENT_VERSION, ...patch });
+const documentWith = (patch: Pick<Partial<DocumentData>, "blocks" | "footnotes" | "quality">): DocumentData => ({ ...V2_DOCUMENT_VERSION, ...patch });
 
 const noop = () => undefined;
 
 describe("SecBlocksView", () => {
+    it.each([false, null, undefined] as const)("keeps printed labels untrusted for candidate false/null/missing (%s)", (value) => {
+        const quality = value === undefined ? {} : { printed_labels_trusted: value };
+
+        render(<SecBlocksView data={documentWith({ blocks: [block("b00010")], quality })} error={null} isLoading={false} onSelect={noop} renderFigure={() => null} />);
+
+        expect(screen.getByText("p. 9 (ordinal)")).toBeInTheDocument();
+
+        expect(screen.queryByText("p. F-7")).toBeNull();
+
+        expect(screen.getByText("Text of b00010")).toBeInTheDocument();
+    });
+
     it("a trusted printed label is shown exactly; an untrusted one falls back to the ordinal", () => {
         const trusted = documentWith({ blocks: [block("b00010")], quality: { printed_labels_trusted: true } });
 

@@ -122,10 +122,9 @@ export const QUALITATIVE_GUIDANCE: V2GuidanceItem = {
     period_label: "Q1 FY2027",
     prior_item_id: null,
     qualifier: "directional",
-    review_status: "auto",
     source_accession: "0000320193-26-000070",
     source_url: RELEASE_URL,
-    sources: [],
+    sources: [{ origin: "transcript", sentence: "Hidden source evidence remains accessible.", speaker: { label: "A", name: "Example speaker", title: "CEO" }, start_ms: 120000 }],
     statement_text: "We expect revenue to grow year over year in the December quarter.",
     unit: null,
 };

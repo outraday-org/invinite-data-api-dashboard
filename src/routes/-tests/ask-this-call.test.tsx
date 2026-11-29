@@ -10,7 +10,9 @@ import { useV2TranscriptSearch } from "@/lib/api/queries";
 import { AskResults, AskThisCall, SpanHighlightedText } from "@/routes/$ticker/earnings-calls/-components/ask-this-call";
 
 vi.mock("@tanstack/react-router", () => ({
-    Link: ({ children }: { children: React.ReactNode }) => <a href="/">{children}</a>,
+    Link: ({ children, params, search, to }: { search?: Record<string, unknown>; children: React.ReactNode; params: Record<string, string>; to: string }) => (
+        <a data-search={JSON.stringify(search)} href={Object.entries(params).reduce((path, [key, value]) => path.replace(`$${key}`, value), to)}>{children}</a>
+    ),
 }));
 
 // The results body is rendered with its data directly: keep the server functions (TanStack Start) unloaded.
@@ -171,6 +173,32 @@ describe("AskResults", () => {
         expect(onJumpToTranscript).toHaveBeenCalledTimes(2);
     });
 
+    it("opens a search hit in the Slides tab at its page and collapses results, even without an image URL", () => {
+        const onJumpToSlide = vi.fn();
+
+        const onPlayed = vi.fn();
+
+        const hit = { ...HIT, slide: { image_url: null, page: 8 }, type: "presentation" as const };
+
+        render(
+            <AskResults
+                data={answer(coverage("complete"), [hit])}
+                error={null}
+                isLoading={false}
+                onPlayed={onPlayed}
+                scope={{ ...SCOPE, onJumpToSlide }}
+            />,
+        );
+
+        fireEvent.click(screen.getByRole("button", { name: "Open slide 8" }));
+
+        expect(onJumpToSlide).toHaveBeenCalledWith(8);
+
+        expect(onPlayed).toHaveBeenCalledOnce();
+
+        expect(screen.queryByRole("link", { name: "Open slide 8" })).toBeNull();
+    });
+
     it("guesses the highlight from the query for a keyword hit without spans (an attached answer)", () => {
         const attachedAnswer = { ...HIT, match: { lexical_rank: 2, spans: [], type: "lexical" as const } };
 
@@ -236,6 +264,40 @@ describe("AskResults", () => {
 });
 
 describe("AskResults (company scope)", () => {
+    it("keeps historical title and transcript action links under their parent ticker, with listed/global defaults unchanged", () => {
+        const hit = { ...HIT, symbol: "REUSED" };
+
+        const company = { identifier: hit.cik, kind: "company" } as const;
+
+        const { rerender } = render(<AskResults data={answer(coverage("complete"), [hit])} error={null} historicalTicker="OLDCO" isLoading={false} scope={company} />);
+
+        expect(screen.getAllByRole("link")).toHaveLength(2);
+
+        for (const link of screen.getAllByRole("link")) expect(link).toHaveAttribute("href", `/OLDCO/earnings-calls/${hit.event_id}`);
+
+        rerender(<AskResults data={answer(coverage("complete"), [hit])} error={null} isLoading={false} scope={company} />);
+
+        for (const link of screen.getAllByRole("link")) expect(link).toHaveAttribute("href", `/REUSED/earnings-calls/${hit.event_id}`);
+
+        rerender(<AskResults data={answer(coverage("complete"), [hit])} error={null} isLoading={false} scope={{ kind: "market" }} />);
+
+        for (const link of screen.getAllByRole("link")) expect(link).toHaveAttribute("href", `/REUSED/earnings-calls/${hit.event_id}`);
+
+        expect(screen.getByRole("link", { name: /REUSED/ })).toBeInTheDocument();
+    });
+
+    it.each(["company", "market"] as const)("opens the matching transcript time and slide for %s searches", (kind) => {
+        const hit = { ...HIT, audio_url: "https://example.com/audio.mp3", slide: { image_url: "https://example.com/slide.png", page: 8 } };
+
+        const scope = kind === "company" ? { identifier: "ACME", kind } : { kind };
+
+        render(<AskResults data={answer(coverage("complete"), [hit])} error={null} isLoading={false} scope={scope} />);
+
+        expect(JSON.parse(screen.getByRole("link", { name: "Play from here" }).getAttribute("data-search")!)).toEqual({ play: true, t: 60, tab: "transcript" });
+
+        expect(JSON.parse(screen.getByRole("link", { name: "Open slide 8" }).getAttribute("data-search")!)).toEqual({ slide: 8, tab: "slides" });
+    });
+
     it("renders hits without a call player, untimed ones too", () => {
         const company = { identifier: "ACME", kind: "company" } as const;
 

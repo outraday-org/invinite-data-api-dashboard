@@ -60,7 +60,7 @@ function addPeriod(
     places: Map<string, Place>,
     nodes: ReadonlyArray<Node>,
     column: number,
-    seed: boolean,
+    retainPlain: boolean,
     alignment: Alignment,
     exactPath = true,
     canAdd = true,
@@ -124,7 +124,7 @@ function addPeriod(
         // An ancestor found by key moved in this period. Its descendants still need their own unique key
         // to cross the different parent path, even when their immediate parent is the same concept.
         addPeriod(
-            place.children, children, column, seed, alignment,
+            place.children, children, column, retainPlain, alignment,
             exactPath && (!matched || matched === exact), Boolean(matched) || canKeep,
         );
 
@@ -143,7 +143,7 @@ function addPeriod(
 
         if (place.header && place.line && !place.order.includes(null)) place.order.push(null);
 
-        if (matched || !canKeep || (!place.header && !place.line) || (!seed && !place.header && !place.members.size && !place.children.size)) continue;
+        if (matched || !canKeep || (!place.header && !place.line) || (!retainPlain && !place.header && !place.members.size && !place.children.size)) continue;
 
         places.set(id, place);
 
@@ -154,16 +154,28 @@ function addPeriod(
 export function reportedTreeRows(periods: ReadonlyArray<PresentationPeriod>): Array<TreeRow> {
     const places = new Map<string, Place>();
 
-    const nodesByPeriod = periods.map(period => period.facts.filter(node => "concept" in node));
+    const columns = periods.map((period, index) => ({
+        index,
+        nodes: period.facts.filter(node => "concept" in node),
+        preliminary: period.preliminary,
+    }));
 
     const repeatedKeys = new Set<string>();
 
     // A key repeated in any column is ambiguous outside its exact path in every column.
-    for (const nodes of nodesByPeriod) recordRepeatedKeys(nodes, new Set(), repeatedKeys);
+    for (const { nodes } of columns) recordRepeatedKeys(nodes, new Set(), repeatedKeys);
 
     const alignment: Alignment = { memberLines: new Map(), repeatedKeys, uniquePlaces: new Map() };
 
-    nodesByPeriod.forEach((nodes, column) => addPeriod(places, nodes, column, places.size === 0, alignment));
+    // A sparse release can promote a row to the root. Take the hierarchy from the latest full report
+    // while keeping each cell and its filing node in the original column.
+    const baseline = columns.find(column => !column.preliminary && column.nodes.length > 0);
+
+    const ordered = baseline ? [baseline, ...columns.filter(column => column !== baseline)] : columns;
+
+    for (const { index, nodes, preliminary } of ordered) {
+        addPeriod(places, nodes, index, places.size === 0 || Boolean(preliminary), alignment);
+    }
 
     const rows: Array<TreeRow> = [];
 

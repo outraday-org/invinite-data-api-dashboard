@@ -7,8 +7,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { V2Event, V2InvestorDocument } from "@/lib/api/types";
 import type { DocumentsSearch } from "@/lib/earnings/documents";
 
-import { useV2EventsInfinite, useV2InvestorDocumentsInfinite } from "@/lib/api/queries";
+import { useInstrument, useV2Company, useV2EventsInfinite, useV2InvestorDocumentsInfinite } from "@/lib/api/queries";
 import { buildDocumentTree } from "@/lib/earnings/documents";
+import { ACA_INSTRUMENT } from "@/lib/instruments-fixtures";
 import { Route } from "@/routes/$ticker/documents";
 import { DocumentTree } from "@/routes/$ticker/documents/-components/document-tree";
 
@@ -38,6 +39,7 @@ vi.mock("@tanstack/react-router", () => ({
 
 // Keep the server functions (TanStack Start) unloaded; the page's two lists are set per test.
 vi.mock("@/lib/api/queries", () => ({
+    useInstrument: vi.fn(() => ({ data: null })),
     useV2Company: vi.fn(() => ({ data: { cik: "0000000001", name: "Acme Corp" } })),
     useV2EventsInfinite: vi.fn(),
     useV2InvestorDocument: vi.fn(() => ({ data: null, error: null, isLoading: false })),
@@ -69,7 +71,6 @@ const base: V2InvestorDocument = {
     group_label: "Reports 2025",
     kind: "annual_report",
     link_status: null,
-    origin: "html_page",
     page_url: null,
     pages: null,
     pages_url: `${PUBLIC_URL}.pages.json`,
@@ -80,7 +81,6 @@ const base: V2InvestorDocument = {
     source_label: null,
     source_url: "https://ir.example.com/annual-report.pdf",
     title: "Annual Report 2025",
-    trust_tier: "confirmed_domain",
     updated_at: "2026-10-01T00:00:00.000Z",
     url: PUBLIC_URL,
     year: 2025,
@@ -198,7 +198,6 @@ const CALL_DOCUMENT: V2InvestorDocument = {
     group: "earnings/fy2027/q2",
     group_label: "Q2 FY2027",
     kind: "cfo_commentary",
-    origin: "q4_reports",
     pages_url: null,
     period: "Q2",
     section: null,
@@ -258,7 +257,58 @@ describe("Documents page", () => {
     beforeEach(() => {
         route.navigate.mockReset();
 
+        vi.mocked(useInstrument).mockReturnValue({ data: null } as never);
+
+        vi.mocked(useV2Company).mockClear();
+
         route.search = {};
+    });
+
+    it.each(["legacy", "current"] as const)("keeps public document navigation when acquisition metadata is absent (%s)", (shape) => {
+        const legacy = { ...base, origin: "html_page", trust_tier: "confirmed_domain" };
+
+        mockLists(infinite([documentsPage([shape === "legacy" ? legacy : base])]), infinite([eventsPage([])]));
+
+        render(<DocumentsPage />);
+
+        const row = screen.getByText(base.title ?? "").closest("li")!;
+
+        expect(within(row).getByRole("link", { name: "Open" })).toHaveAttribute("href", PUBLIC_URL);
+
+        expect(within(row).getByRole("button", { name: "Show text" })).toBeInTheDocument();
+
+        expect(base).not.toHaveProperty("origin");
+
+        expect(base).not.toHaveProperty("trust_tier");
+    });
+
+    it("uses the historical CIK for documents/events and skips the delisted company profile", () => {
+        vi.mocked(useInstrument).mockReturnValue({ data: ACA_INSTRUMENT } as never);
+
+        mockLists(infinite([documentsPage(DOCUMENTS)]));
+
+        render(<DocumentsPage />);
+
+        expect(useV2InvestorDocumentsInfinite).toHaveBeenLastCalledWith(expect.objectContaining({ company: "0001739445" }));
+
+        expect(useV2EventsInfinite).toHaveBeenLastCalledWith(expect.objectContaining({ company: "0001739445" }));
+
+        // The hook's empty input is disabled before any server request.
+        expect(useV2Company).toHaveBeenLastCalledWith("");
+    });
+
+    it("historical call-tree links retain the scoped ticker when an event prints a different symbol", () => {
+        vi.mocked(useInstrument).mockReturnValue({ data: ACA_INSTRUMENT } as never);
+
+        mockLists(infinite([documentsPage([CALL_DOCUMENT])]), infinite([eventsPage([{ ...CALL_EVENT, symbol: "REUSED" }])]));
+
+        render(<DocumentsPage />);
+
+        const callRow = document.querySelector<HTMLElement>(`[data-event-id="${CALL_EVENT_ID}"]`)!;
+
+        expect(callRow).not.toBeNull();
+
+        for (const link of within(callRow).getAllByRole("link")) expect(link).toHaveAttribute("href", `/ACME/earnings-calls/${CALL_EVENT_ID}`);
     });
 
     it("asks for the library with the call documents and every event", () => {
@@ -327,7 +377,6 @@ describe("Documents page", () => {
             document_id: "00000000-0000-4000-8000-000000000005",
             filing_date: "2026-09-03",
             kind: "sec_filing",
-            origin: "edgar_filing",
             pages: null,
             source_url: "https://www.sec.gov/Archives/edgar/data/1/000000000126000001/acme-20260731.htm",
             title: "Q2 FY2027 Form 10-Q",

@@ -83,7 +83,16 @@ describe("typed webhook reference", () => {
 
         expect(fired).toHaveTextContent(`"${type}"`);
 
-        expect(within(screen.getByRole("navigation", { name: "Webhook types" })).getAllByRole("link").length).toBe(27);
+        const expectedLinks = [
+            "#webhook-envelope-section",
+            "#webhook-delivery-section",
+            ...WEBHOOKS.flatMap(entry => [
+                entry.type === "alert.fired" ? `#webhook-${entry.type}-${type}` : `#webhook-${entry.type}-section`,
+                ...(entry.data.variants ?? []).map(variant => `/alerts/webhooks?type=${variant.value}#webhook-alert.fired-${variant.value}`),
+            ]),
+        ];
+
+        expect(within(screen.getByRole("navigation", { name: "Webhook types" })).getAllByRole("link").map(link => link.getAttribute("href"))).toEqual(expectedLinks);
     });
 
     it("unknown URL values select the first variant and retain all per-type anchors", () => {

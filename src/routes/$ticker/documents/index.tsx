@@ -1,21 +1,18 @@
 import { createFileRoute } from "@tanstack/react-router";
 import * as React from "react";
 
-import type { SecPanelTarget } from "@/components/sec/sec-source-panel";
 import type { V2InvestorDocument } from "@/lib/api/types";
 import type { DocumentsSearch } from "@/lib/earnings/documents";
 
-import { SecFilingSearch } from "@/components/sec/sec-filing-search";
-import { SecSourceDialog } from "@/components/sec/sec-source-panel";
 import { tierLabel } from "@/components/ui/credit-hint";
 import { PageHeader } from "@/components/ui/page-header";
 import { RequestErrorState } from "@/components/ui/request-error-state";
 import { Section } from "@/components/ui/section";
-import { SegmentedButtons } from "@/components/ui/segmented-buttons";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useV2Company, useV2EventsInfinite, useV2InvestorDocumentsInfinite } from "@/lib/api/queries";
+import { useInstrument, useV2Company, useV2EventsInfinite, useV2InvestorDocumentsInfinite } from "@/lib/api/queries";
 import { useAutoLoadPages } from "@/lib/api/use-auto-load-pages";
 import { buildDocumentTree, callEntries, eventTitleMap, filterCallEntries, validateDocumentsSearch } from "@/lib/earnings/documents";
+import { historicalPageTicker, instrumentSubject } from "@/lib/instruments";
 import { tickerHead } from "@/lib/layout";
 import { IN_PLACE } from "@/lib/url-state";
 import { MEDIA_CODES } from "@/routes/$ticker/earnings-calls/-components/media-state";
@@ -50,26 +47,12 @@ function LibraryError({ error }: { error: unknown }) {
     );
 }
 
-/** The search sources: the company's own documents (`/v1/search/investor-documents`) or its SEC filings (`/v1/search/filings`). */
-const SEARCH_SOURCES = [
-    { label: "Company documents", value: "company" },
-    { label: "SEC filings", value: "sec" },
-] as const;
-
-type SearchSource = (typeof SEARCH_SOURCES)[number]["value"];
-
-/** SEC filing search scoped to the company (`symbol=<ticker>`). */
-function SecFilingsSource({ onOpen, target, ticker }: { onOpen: (target: null | SecPanelTarget) => void; target: null | SecPanelTarget; ticker: string }) {
-    return (
-        <>
-            <SecFilingSearch onOpen={onOpen} symbol={ticker} />
-            <SecSourceDialog onClose={() => onOpen(null)} target={target} />
-        </>
-    );
-}
-
 function DocumentsPage() {
     const { ticker } = Route.useParams();
+
+    const { data: instrument } = useInstrument(ticker);
+
+    const subject = instrument ? instrumentSubject(instrument) : ticker;
 
     const search = Route.useSearch();
 
@@ -77,34 +60,18 @@ function DocumentsPage() {
 
     const [textOf, setTextOf] = React.useState<null | V2InvestorDocument>(null);
 
-    const searchSource: SearchSource = search.searchIn === "sec" ? "sec" : "company";
-
-    // `?source=<version id>&block=<block id>`: the cited block of an SEC hit in the source panel (a shareable link).
-    const secTarget: null | SecPanelTarget = search.source && search.block
-        ? { blockId: search.block, kind: "citation", title: `${ticker} · SEC filing`, versionId: search.source }
-        : null;
-
-    const openSecTarget = (target: null | SecPanelTarget) => void navigate({
-        ...IN_PLACE,
-        search: prev => ({
-            ...prev,
-            block: target?.kind === "citation" ? target.blockId : undefined,
-            source: target?.kind === "citation" ? target.versionId : undefined,
-        }),
-    });
-
     // The IR library and every call's documents in one list (`source: company | call`).
     const library = useV2InvestorDocumentsInfinite({
         category: search.category,
-        company: ticker,
+        company: subject,
         fiscalYear: search.year,
         kind: search.kind ? [search.kind] : undefined,
         limit: PAGE_SIZE,
     });
 
-    const events = useV2EventsInfinite({ company: ticker, limit: EVENTS_PAGE_SIZE, sort: "-scheduled_at", type: "all" });
+    const events = useV2EventsInfinite({ company: subject, limit: EVENTS_PAGE_SIZE, sort: "-scheduled_at", type: "all" });
 
-    const { data: details } = useV2Company(ticker);
+    const { data: details } = useV2Company(instrument?.is_active === false ? "" : ticker);
 
     // No totals in the API: load every page of both, so the counts and the text filter see everything.
     useAutoLoadPages({ ...library, hasNextPage: Boolean(library.hasNextPage) });
@@ -132,7 +99,7 @@ function DocumentsPage() {
     );
 
     // v2 lists name no company: its name comes from the company details the layout already loads.
-    const companyName = details?.name ?? null;
+    const companyName = details?.name ?? instrument?.name ?? null;
 
     const onFilterChange = (patch: Partial<DocumentsSearch>) => {
         // In place (URL state rule): no history entry per keystroke or pick, and the filters sit above the tree, so the page
@@ -162,18 +129,8 @@ function DocumentsPage() {
                 title="Documents"
             />
 
-            <Section
-                actions={(
-                    <SegmentedButtons
-                        aria-label="Search source"
-                        onChange={value => void navigate({ ...IN_PLACE, search: prev => ({ ...prev, block: undefined, searchIn: value === "sec" ? "sec" : undefined, source: undefined }) })}
-                        options={SEARCH_SOURCES}
-                        value={searchSource}
-                    />
-                )}
-                title="Search"
-            >
-                {searchSource === "company" ? <DocumentSearch identifier={ticker} /> : <SecFilingsSource onOpen={openSecTarget} target={secTarget} ticker={ticker} />}
+            <Section title="Search">
+                <DocumentSearch historicalTicker={historicalPageTicker(instrument, ticker)} identifier={subject} />
             </Section>
 
             <Section title="Library">
@@ -194,6 +151,7 @@ function DocumentsPage() {
                             : (
                                     <DocumentTree
                                         filtering={Boolean(search.q)}
+                                        historicalTicker={historicalPageTicker(instrument, ticker)}
                                         onShowText={setTextOf}
                                         ticker={ticker}
                                         tree={tree}

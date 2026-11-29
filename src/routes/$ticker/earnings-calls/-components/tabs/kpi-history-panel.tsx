@@ -4,7 +4,6 @@ import { CartesianGrid, ResponsiveContainer, Scatter, ScatterChart, Tooltip, XAx
 import type { V2KpiMention } from "@/lib/api/types";
 
 import { AXIS_TICK } from "@/components/charts/chart-parts";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -12,7 +11,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { useV2KpiHistoryInfinite } from "@/lib/api/queries";
 import { useAutoLoadPages } from "@/lib/api/use-auto-load-pages";
 import { kpiHistoryCallCount, kpiHistorySeries } from "@/lib/earnings/kpi-history";
-import { formatGuidanceValue, metricLabel, ORIGIN_LABELS } from "@/lib/earnings/labels";
+import { formatGuidanceValue, metricLabel } from "@/lib/earnings/labels";
 import { formatDay } from "@/lib/format";
 
 import { EventLink } from "../event-link";
@@ -90,12 +89,14 @@ function KpiHistoryChart({ mentions }: { mentions: ReadonlyArray<V2KpiMention> }
 export function KpiHistoryView({
     company,
     error,
+    historicalTicker,
     isLoading,
     mentions,
     onSortChange,
     sort,
 }: {
     company: string;
+    historicalTicker?: string;
     error: unknown;
     isLoading: boolean;
     mentions: ReadonlyArray<V2KpiMention>;
@@ -140,35 +141,18 @@ export function KpiHistoryView({
                         <TableHead>Call</TableHead>
                         <TableHead>Period</TableHead>
                         <TableHead>Value</TableHead>
-                        <TableHead>Said in</TableHead>
-                        <TableHead>Filing</TableHead>
                     </TableRow>
                 </TableHeader>
                 <TableBody>
                     {mentions.map(mention => (
                         <TableRow key={`${mention.event_id}:${mention.seq}`}>
                             <TableCell className="whitespace-nowrap">
-                                <EventLink className="underline-offset-4 hover:underline" event={{ event_id: mention.event_id, symbol: mention.company.ticker ?? company }}>
+                                <EventLink className="underline-offset-4 hover:underline" event={{ event_id: mention.event_id, symbol: mention.company.ticker ?? company }} ticker={historicalTicker}>
                                     {formatDay(mention.conference_date)}
                                 </EventLink>
                             </TableCell>
                             <TableCell>{mention.period_label ?? "—"}</TableCell>
-                            <TableCell className="tabular-nums" title={mention.source_sentence}>{mention.value_text}</TableCell>
-                            <TableCell><Badge variant="outline">{ORIGIN_LABELS[mention.origin]}</Badge></TableCell>
-                            <TableCell>
-                                {mention.filing_link
-                                    ? (
-                                            <a
-                                                className="underline-offset-4 hover:underline"
-                                                href={mention.filing_link.document_url}
-                                                rel="noopener noreferrer"
-                                                target="_blank"
-                                            >
-                                                {mention.filing_link.form}
-                                            </a>
-                                        )
-                                    : <span className="text-muted-foreground">—</span>}
-                            </TableCell>
+                            <TableCell className="tabular-nums">{mention.value_text}</TableCell>
                         </TableRow>
                     ))}
                 </TableBody>
@@ -177,7 +161,7 @@ export function KpiHistoryView({
     );
 }
 
-function KpiHistoryBody({ company, metric }: { company: string; metric: string }) {
+function KpiHistoryBody({ company, historicalTicker, metric }: { company: string; historicalTicker?: string; metric: string }) {
     const [sort, setSort] = React.useState<KpiHistorySort>("-conference_date");
 
     const query = useV2KpiHistoryInfinite({ company, metric, sort });
@@ -190,6 +174,7 @@ function KpiHistoryBody({ company, metric }: { company: string; metric: string }
         <KpiHistoryView
             company={company}
             error={query.error}
+            historicalTicker={historicalTicker}
             isLoading={query.isLoading}
             mentions={mentions}
             onSortChange={setSort}
@@ -202,7 +187,7 @@ function KpiHistoryBody({ company, metric }: { company: string; metric: string }
  * "KPI history" beside the guidance history (`/v1/kpis?company=&metric=&sort=`, every page): opens for a KPI the API
  * normalized (`metric_normalized`); `metric: null` = closed, no request.
  */
-export function KpiHistoryPanel({ company, metric, onClose }: { company: string; metric: null | string; onClose: () => void }) {
+export function KpiHistoryPanel({ company, historicalTicker, metric, onClose }: { company: string; historicalTicker?: string; metric: null | string; onClose: () => void }) {
     return (
         <Dialog onOpenChange={open => !open && onClose()} open={metric !== null}>
             <DialogContent className="sm:max-w-3xl">
@@ -212,7 +197,7 @@ export function KpiHistoryPanel({ company, metric, onClose }: { company: string;
                             <DialogTitle>{`${metricLabel(metric)} across ${company}'s calls`}</DialogTitle>
                             <DialogDescription>Every time a call or its press release stated this KPI, as said.</DialogDescription>
                         </DialogHeader>
-                        <KpiHistoryBody company={company} metric={metric} />
+                        <KpiHistoryBody company={company} historicalTicker={historicalTicker} metric={metric} />
                     </>
                 )}
             </DialogContent>
