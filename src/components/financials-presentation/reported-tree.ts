@@ -22,6 +22,12 @@ type Place = {
     order: Array<null | string>;
 };
 
+type Alignment = {
+    memberLines: Map<string, Line>;
+    repeatedKeys: ReadonlySet<string>;
+    uniquePlaces: Map<string, Place>;
+};
+
 const isGroup = (node: Node) => keyOf(node) === `${node.concept}#group`;
 
 function partsOf(node: Node) {
@@ -38,13 +44,15 @@ function partsOf(node: Node) {
     return { children: children.filter(child => !child.dimensions?.length), group, key, line, members };
 }
 
-function countPlacements(nodes: ReadonlyArray<Node>, counts: Map<string, number>) {
+function recordRepeatedKeys(nodes: ReadonlyArray<Node>, seen: Set<string>, repeated: Set<string>) {
     for (const node of nodes) {
         const { children, key } = partsOf(node);
 
-        counts.set(key, (counts.get(key) ?? 0) + 1);
+        if (seen.has(key)) repeated.add(key);
 
-        countPlacements(children, counts);
+        seen.add(key);
+
+        recordRepeatedKeys(children, seen, repeated);
     }
 }
 
@@ -53,11 +61,12 @@ function addPeriod(
     nodes: ReadonlyArray<Node>,
     column: number,
     seed: boolean,
-    counts: ReadonlyMap<string, number>,
-    uniquePlaces: Map<string, null | Place>,
+    alignment: Alignment,
     exactPath = true,
     canAdd = true,
 ) {
+    const { memberLines, repeatedKeys, uniquePlaces } = alignment;
+
     const occurrences = new Map<string, number>();
 
     for (const node of nodes) {
@@ -71,17 +80,15 @@ function addPeriod(
 
         const exact = exactPath ? places.get(id) : undefined;
 
-        const unique = counts.get(key) === 1;
+        const unique = !repeatedKeys.has(key);
 
         const matched = exact ?? (unique ? uniquePlaces.get(key) : undefined);
 
         const place: Place = matched ?? { children: new Map<string, Place>(), members: new Map<string, Line>(), order: [] };
 
-        if (group && !place.header && place.members.size === 0) {
-            place.header = node;
+        const canKeep = canAdd && !places.has(id);
 
-            place.order = (node.children ?? []).flatMap<null | string>(child => child.dimensions?.length ? [keyOf(child)] : keyOf(child) === key ? [null] : []);
-        }
+        const needsHeader = group && !place.header && place.members.size === 0;
 
         if (line) {
             place.line ??= { cells: new Map(), node: line };
@@ -89,24 +96,26 @@ function addPeriod(
             place.line.cells.set(column, line);
         }
 
-        if (place.header && place.line && !place.order.includes(null)) place.order.push(null);
-
         for (const member of members) {
             const memberKey = keyOf(member);
 
-            let entry = place.members.get(memberKey);
+            // The API attaches members to the first concept occurrence in each period.
+            // The first displayed placement owns the row even when a later tree puts its cell elsewhere.
+            let entry = memberLines.get(memberKey);
 
             if (!entry) {
+                if (!matched && !canKeep) continue;
+
                 entry = { cells: new Map(), node: member };
+
+                memberLines.set(memberKey, entry);
 
                 place.members.set(memberKey, entry);
 
-                if (!place.order.includes(memberKey)) {
-                    // The newest placement controls the total's position. Older members precede a trailing total.
-                    const trailingTotal = place.order.at(-1) === null;
+                // The newest placement controls the total's position. Older members precede a trailing total.
+                const trailingTotal = place.order.at(-1) === null;
 
-                    place.order.splice(place.order.length - Number(trailingTotal), 0, memberKey);
-                }
+                place.order.splice(place.order.length - Number(trailingTotal), 0, memberKey);
             }
 
             entry.cells.set(column, member);
@@ -114,35 +123,47 @@ function addPeriod(
 
         // An ancestor found by key moved in this period. Its descendants still need their own unique key
         // to cross the different parent path, even when their immediate parent is the same concept.
-        const canKeep = canAdd && !places.has(id);
-
         addPeriod(
-            place.children, children, column, seed, counts, uniquePlaces,
+            place.children, children, column, seed, alignment,
             exactPath && (!matched || matched === exact), Boolean(matched) || canKeep,
         );
 
-        if (matched || !canKeep || (!seed && !place.header && !place.members.size && !place.children.size)) continue;
+        // A valueless older wrapper can still carry a subgroup after its own members align elsewhere.
+        if (needsHeader && (place.members.size > 0 || (!place.line && place.children.size > 0))) {
+            place.header = node;
+
+            place.order = (node.children ?? []).flatMap<null | string>((child) => {
+                const childKey = keyOf(child);
+
+                if (childKey === key) return [null];
+
+                return place.members.has(childKey) ? [childKey] : [];
+            });
+        }
+
+        if (place.header && place.line && !place.order.includes(null)) place.order.push(null);
+
+        if (matched || !canKeep || (!place.header && !place.line) || (!seed && !place.header && !place.members.size && !place.children.size)) continue;
 
         places.set(id, place);
 
-        uniquePlaces.set(key, unique && !uniquePlaces.has(key) ? place : null);
+        if (unique) uniquePlaces.set(key, place);
     }
 }
 
 export function reportedTreeRows(periods: ReadonlyArray<PresentationPeriod>): Array<TreeRow> {
     const places = new Map<string, Place>();
 
-    const uniquePlaces = new Map<string, null | Place>();
+    const nodesByPeriod = periods.map(period => period.facts.filter(node => "concept" in node));
 
-    periods.forEach((period, column) => {
-        const nodes = period.facts.filter(node => "concept" in node);
+    const repeatedKeys = new Set<string>();
 
-        const counts = new Map<string, number>();
+    // A key repeated in any column is ambiguous outside its exact path in every column.
+    for (const nodes of nodesByPeriod) recordRepeatedKeys(nodes, new Set(), repeatedKeys);
 
-        countPlacements(nodes, counts);
+    const alignment: Alignment = { memberLines: new Map(), repeatedKeys, uniquePlaces: new Map() };
 
-        addPeriod(places, nodes, column, places.size === 0, counts, uniquePlaces);
-    });
+    nodesByPeriod.forEach((nodes, column) => addPeriod(places, nodes, column, places.size === 0, alignment));
 
     const rows: Array<TreeRow> = [];
 

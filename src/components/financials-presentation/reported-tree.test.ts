@@ -66,10 +66,12 @@ describe("reported presentation alignment", () => {
     it("keeps a leading total and renders a member-only group without making up a total", () => {
         const leading = SYNTHETIC_Q4_MEMBER_PRESENTATION.data[0].statements.income_statement?.facts ?? [];
 
-        const rows = reportedTreeRows([period("Q4", [...leading, { ...sales, children: [products] }])]);
+        const [costProducts] = cost.children ?? [];
+
+        const rows = reportedTreeRows([period("Q4", [...leading, { ...cost, children: [costProducts] }])]);
 
         expect(rows.map(row => [row.label, row.isTotal, row.depth])).toEqual([
-            ["Total revenue", true, 0], ["Products", false, 1], ["Net sales", false, 0], ["Products", false, 1],
+            ["Total revenue", true, 0], ["Products", false, 1], ["Cost of sales", false, 0], ["Products", false, 1],
         ]);
     });
 
@@ -167,5 +169,98 @@ describe("matching uniquely moved rows", () => {
         ]);
 
         expect(unique.values).toEqual({ Q2: undefined, Q3: 12 });
+    });
+
+    it("disables cross-parent fallback when only an intermediate period repeats the consolidated key", () => {
+        const a = { ...total, value: 12 };
+
+        const b = { ...total, value: 22 };
+
+        const rows = reportedTreeRows([
+            period("Q3", [nested("A", [a]), nested("B", [])]),
+            period("Q2", [nested("A", [{ ...a, value: 11 }]), nested("B", [{ ...b, value: 21 }])]),
+            period("Q1", [nested("B", [{ ...b, value: 20 }])]),
+        ]);
+
+        const totals = rows.filter(row => row.metricId === total.key);
+
+        expect(totals.map(row => row.values)).toEqual([{ Q1: undefined, Q2: 11, Q3: 12 }]);
+
+        expect(totals[0].parentId).toBe(rows.find(row => row.metricId === "A")?.id);
+
+        expect(totals[0].nodes?.has(2)).toBe(false);
+    });
+
+    it("keeps one member chart when the API's first concept placement switches parents", () => {
+        const a = { ...total, value: 12 };
+
+        const b = { ...total, value: 22 };
+
+        const newest = { ...products, value: 8 };
+
+        const older = { ...products, accession: "older-source", html_tag_id: "old-member", value: 7 };
+
+        const recent = [nested("A", [{ ...sales, children: [newest, a] }]), nested("B", [b])];
+
+        const rows = reportedTreeRows([
+            period("Q3", recent),
+            period("Q2", [nested("B", [{ ...sales, children: [older, { ...b, value: 21 }] }]), nested("A", [{ ...a, value: 11 }])]),
+        ]);
+
+        const [aRow, group, member, aTotal, bRow, bTotal] = rows;
+
+        expect(rows.map(row => row.metricId)).toEqual(["A", sales.key, products.key, total.key, "B", total.key]);
+
+        expect(group.parentId).toBe(aRow.id);
+
+        expect(member).toMatchObject({
+            chartId: products.key,
+            id: reportedTreeRows([period("Q3", recent)])[2].id,
+            parentId: group.id,
+            values: { Q2: 7, Q3: 8 },
+        });
+
+        expect(member.nodes?.get(0)).toBe(newest);
+
+        expect(member.nodes?.get(1)).toBe(older);
+
+        expect(aTotal).toMatchObject({ chartId: total.key, parentId: group.id, values: { Q2: 11, Q3: 12 } });
+
+        expect(bTotal).toMatchObject({ chartId: expect.stringMatching(/^path:/), parentId: bRow.id, values: { Q2: 21, Q3: 22 } });
+    });
+
+    it("retains an older-only subgroup under a wrapper whose direct member moved", () => {
+        const newest = { ...products, value: 8 };
+
+        const older = { ...products, accession: "older-source", html_tag_id: "old-member", value: 7 };
+
+        const olderServices = { ...services, accession: "older-source", concept: "Z", html_tag_id: "old-nested-member", key: "Z|srt:ProductOrServiceAxis=us-gaap:ServiceMember", value: 500 };
+
+        const subgroup = { ...sales, children: [olderServices], concept: "Z", key: "Z#group", label: "Nested revenue" };
+
+        const rows = reportedTreeRows([
+            period("Q3", [nested("A", [{ ...sales, children: [newest, { ...total, value: 12 }] }]), nested("B", [])]),
+            period("Q2", [nested("B", [{ ...sales, children: [older, subgroup] }]), nested("A", [{ ...total, value: 11 }])]),
+        ]);
+
+        const [a, aGroup, member, aTotal, b, bGroup, zGroup, nestedMember] = rows;
+
+        expect(rows.map(row => row.metricId)).toEqual(["A", sales.key, products.key, total.key, "B", sales.key, subgroup.key, olderServices.key]);
+
+        expect(rows.map(row => row.parentId)).toEqual([null, a.id, aGroup.id, aGroup.id, null, b.id, bGroup.id, zGroup.id]);
+
+        expect(new Set(rows.map(row => row.id)).size).toBe(rows.length);
+
+        expect(new Set(rows.map(row => row.chartId)).size).toBe(rows.length);
+
+        expect(member).toMatchObject({ chartId: products.key, values: { Q2: 7, Q3: 8 } });
+
+        expect(member.nodes?.get(1)).toBe(older);
+
+        expect(aTotal).toMatchObject({ chartId: total.key, values: { Q2: 11, Q3: 12 } });
+
+        expect(nestedMember).toMatchObject({ chartId: olderServices.key, values: { Q2: 500, Q3: undefined } });
+
+        expect(nestedMember.nodes?.get(1)).toBe(olderServices);
     });
 });
