@@ -1729,6 +1729,25 @@
       "tsMethod": "listFinancialVintages",
       "pyMethod": "list_financial_vintages"
     },
+    "listFinancialFilings": {
+      "label": "GET /v1/financials/filings",
+      "operationId": "listFinancialFilings",
+      "tag": "Financials",
+      "params": [
+        "company",
+        "basis",
+        "statement",
+        "period",
+        "sort",
+        "fields",
+        "limit",
+        "cursor"
+      ],
+      "hasBody": false,
+      "className": "FinancialsApi",
+      "tsMethod": "listFinancialFilings",
+      "pyMethod": "list_financial_filings"
+    },
     "listRatios": {
       "label": "GET /v1/metrics/ratios",
       "operationId": "listRatios",
@@ -3597,6 +3616,7 @@
       "FilingSearchHit",
       "FilingSource",
       "FilingSymbolResolution",
+      "FinancialFiling",
       "FinancialVintage",
       "FiscalPeriod",
       "FormCatalogEntry",
@@ -3770,6 +3790,7 @@
       "ListFilings200Response",
       "ListFilings200ResponseMeta",
       "ListFilings200ResponseMetaFormFacetInner",
+      "ListFinancialFilings200Response",
       "ListFinancialVintages200Response",
       "ListFiscalPeriods200Response",
       "ListFormCatalog200Response",
@@ -3803,6 +3824,7 @@
       "ListMacroSeries200Response",
       "ListMappingRules200Response",
       "ListMarketHolidays200Response",
+      "ListMeta",
       "ListMetricCatalog200Response",
       "ListNews200Response",
       "ListNewsKindCatalog200Response",
@@ -4317,6 +4339,7 @@
       "FilingSearchHit",
       "FilingSource",
       "FilingSymbolResolution",
+      "FinancialFiling",
       "FinancialVintage",
       "FiscalPeriod",
       "FormCatalogEntry",
@@ -4490,6 +4513,7 @@
       "ListFilings200Response",
       "ListFilings200ResponseMeta",
       "ListFilings200ResponseMetaFormFacetInner",
+      "ListFinancialFilings200Response",
       "ListFinancialVintages200Response",
       "ListFiscalPeriods200Response",
       "ListFormCatalog200Response",
@@ -4523,6 +4547,7 @@
       "ListMacroSeries200Response",
       "ListMappingRules200Response",
       "ListMarketHolidays200Response",
+      "ListMeta",
       "ListMetricCatalog200Response",
       "ListNews200Response",
       "ListNewsKindCatalog200Response",
@@ -4770,9 +4795,9 @@
   "provenance": {
     "repository": "https://github.com/outraday-org/invinite-data-api",
     "version": "1.0.0",
-    "specSha256": "2de5380bba59f2446f90d91482ff8b2e2edf0da69c921220649d28ff2078f269",
+    "specSha256": "1b1b1492425bbe18a15df9c07f4a98c284fe27e938da21d4c7dbccb2f88a97f4",
     "sourceHashes": {
-      "openapi.json": "2de5380bba59f2446f90d91482ff8b2e2edf0da69c921220649d28ff2078f269",
+      "openapi.json": "1b1b1492425bbe18a15df9c07f4a98c284fe27e938da21d4c7dbccb2f88a97f4",
       "openapitools.json": "0350a3db0a0a0adf49a7c7cdefe7eff466964480780e911b197763d202db1390",
       "package.json": "62dc9c98a97e546c4f2b86c7b579e545567de5ce5bab81cba28b3847e4574fc5",
       "scripts/check-data-sdk-names.ts": "0c0b3da0a1f4350532162dac83069a5c1f6f7e7859e6bae7f9b0d7cc4dbe140d",
@@ -4780,8 +4805,8 @@
       "scripts/reference-artifacts.ts": "0ef8e67cb5454a3f50f43de77b0be1aebb7897164ddf3f5288b58dc7d0f47255",
       "sdks/data/config/python.json": "8f90ab7c0fd25e125c0c6618ae6e09119ef0b5045818c098fd8b259d1888dd5f",
       "sdks/data/config/typescript.json": "69139143672ed147b18c217784cbed3bf609ebeb6b5fbd00617e09344b99c4f2",
-      "sdks/data/readme/python.md": "862d9c1354014203ac3eb9a3e192b787dc06ed33a28668536df71fb8e8f2a42a",
-      "sdks/data/readme/typescript.md": "c4b85a3ffa76d2478fadf2c1a312b5dc53573ab1402542e408d300c85936b6a9",
+      "sdks/data/readme/python.md": "68926b216b2362beb8c8a8fb9bb6dd917712ead3d9bf50b3b1380f083df768a5",
+      "sdks/data/readme/typescript.md": "b59f338a67f6c924ec38e79181fe29284f5b7c677b5bf0cbe94c5a7af27177ee",
       "sdks/data/sdk-naming.ts": "2738bc0f84f4c91aea3122b2ce4ea64d9bbe69f12790b6781b691f28e1c6df78",
       "sdks/data/templates/python/errors.mustache": "d5ec344532b707b5d4d7984af7cf80c0c16f04506b4e5771a1c31ab28d2ed576",
       "sdks/data/templates/python/model_enum.mustache": "47451800505362f2e36b2c12710dc0d8b6071a01fbbe7147b60da39b09fe4b59",
@@ -4800,7 +4825,7 @@
       "sdks/data/templates/typescript/pagination.mustache": "190dc450794bc089117af5b5c2f7b2ff707dc2bf6175e49465c393cdba89b395",
       "sdks/data/templates/typescript/webhooks.mustache": "757001711eafe57e914c05cd6b2d86b5555c4d32d80bf3b1a94e4f570df0c20a"
     },
-    "revision": "3187881c89c35cf1ae00e75488cf6188dccad570",
-    "fingerprint": "a7955f66bfc00afecf690c291b9207b35f7ce62938cc1112548c48f29de0d1c1"
+    "revision": "d10b15449751abcf3394975909e10d9feb639e92",
+    "fingerprint": "b250c30bfafc2d9967056f8768606dea92ebec327ea7f1b7bbfa30a7a72fcdb3"
   }
 }

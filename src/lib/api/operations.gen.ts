@@ -15807,6 +15807,67 @@ export const OPERATIONS = {
         summary: "List filings",
         tier: "lite",
     },
+    listFinancialFilings: {
+        cli: {
+            action: "financials",
+            group: "filings",
+            positional: "company",
+        },
+        credits: 1,
+        docsUrl: "https://data.invinite.com/docs/get--_v1_financials_filings",
+        method: "GET",
+        path: "/v1/financials/filings",
+        sdk: {
+            body: null,
+            className: "FinancialsApi",
+            params: {
+                basis: {
+                    kind: "string",
+                    py: "basis",
+                    ts: "basis",
+                },
+                company: {
+                    kind: "string",
+                    py: "company",
+                    ts: "company",
+                },
+                cursor: {
+                    kind: "string",
+                    py: "cursor",
+                    ts: "cursor",
+                },
+                fields: {
+                    kind: "string",
+                    py: "fields",
+                    ts: "fields",
+                },
+                limit: {
+                    kind: "number",
+                    py: "limit",
+                    ts: "limit",
+                },
+                period: {
+                    kind: "string",
+                    py: "period",
+                    ts: "period",
+                },
+                sort: {
+                    kind: "string",
+                    py: "sort",
+                    ts: "sort",
+                },
+                statement: {
+                    kind: "string",
+                    py: "statement",
+                    ts: "statement",
+                },
+            },
+            py: "list_financial_filings",
+            ts: "listFinancialFilings",
+        },
+        summary: "List Financials filings",
+        tier: "lite",
+    },
     listFinancialVintages: {
         cli: {
             action: "vintages",
@@ -19847,6 +19908,7 @@ export const OPERATION_IDS_BY_ROUTE: Readonly<Record<string, OperationId>> = {
     "GET /v1/financials/as-reported": "getAsReportedFinancials",
     "GET /v1/financials/as-reported/detailed": "getAsReportedFinancialsDetailed",
     "GET /v1/financials/as-reported/presentation": "getAsReportedFinancialsPresentation",
+    "GET /v1/financials/filings": "listFinancialFilings",
     "GET /v1/financials/standardized": "getStandardizedFinancials",
     "GET /v1/financials/standardized/detailed": "getStandardizedFinancialsDetailed",
     "GET /v1/financials/standardized/presentation": "getStandardizedFinancialsPresentation",

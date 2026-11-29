@@ -39,9 +39,10 @@ browser's `localStorage`). Without a key entered in the UI the live player asks 
 ## API types
 
 The matched `openapi.json` and `sdk-contract.json` come from the unpublished statement-member bundle
-at `1def2dd6080eedcdaf48bd9efe46712aa3469489`, exported from API source
-`3187881c89c35cf1ae00e75488cf6188dccad570` on published Data API 14.0.0 (`data-sdk-v14.0.0`).
-The bundle retains the 23 typed alert variants and adds filed member rows to the as-reported statements.
+at `deea85d0fdd9f415c1ff3d3d9a620b765e2b31cb`, exported from API source
+`d10b15449751abcf3394975909e10d9feb639e92` on published Data API 14.1.0 (`data-sdk-v14.1.0`).
+The bundle includes the filing inventory operation, the 23 typed alert variants, and filed member rows
+in the as-reported statements.
 Copy both artifacts from the same bundle and run `pnpm generate:api` to regenerate the API types and operation
 metadata. Deploy against the published member tag after its API smoke passes.
 `pnpm-workspace.yaml` records pnpm 11's `allowBuilds` decisions (esbuild's postinstall

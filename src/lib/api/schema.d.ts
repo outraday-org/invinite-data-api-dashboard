@@ -1934,6 +1934,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/financials/filings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Financials filings
+         * @description List stored Financials filings for the requested basis, statements and period type, including superseded history.
+         *
+         *     Send an accession unchanged as `filing` to the corresponding statement operation. Rendering metadata belongs to that accession, which may differ from a value source.
+         *
+         *     Dates, selected filing, layout, sign and reported-only choices do not narrow membership. Optional value filters can still produce an empty display.
+         */
+        get: operations["listFinancialFilings"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/financials/standardized": {
         parameters: {
             query?: never;
@@ -20846,6 +20870,35 @@ export interface components {
             /** @description Meaning of the dividend type. */
             description: string;
         };
+        /**
+         * FinancialFiling
+         * @description A stored rendering's own filing metadata; accession is the statement filing selector.
+         */
+        FinancialFiling: {
+            company: components["schemas"]["CompanyRef"];
+            /** @description Rendering accession, accepted unchanged as filing on statement reads */
+            accession: string;
+            /** @description Rendering's own filing form, when stored */
+            form: null | string;
+            /**
+             * Format: date-time
+             * @description Rendering's own filing instant in UTC
+             */
+            filed_at: string;
+            /**
+             * Format: date
+             * @description Rendering's own filing day in America/New_York
+             */
+            filing_date: string;
+        };
+        /**
+         * ListMeta
+         * @description Metadata of a list page; families add documented fields (R3)
+         */
+        ListMeta: {
+            coverage?: components["schemas"]["MetaCoverage"];
+            source?: components["schemas"]["MetaSource"];
+        };
         WebSocketSubscribeMacro: {
             /** @enum {string} */
             type: "subscribe";
@@ -32848,6 +32901,129 @@ export interface operations {
                             /** @description The `symbol` values read as an SEC filer CIK or a proposed ticker; present only when one was */
                             resolved?: Array<components["schemas"]["FilingSymbolResolution"]>;
                         };
+                    };
+                };
+            };
+            304: components["responses"]["NotModified"];
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            402: components["responses"]["PaymentRequired"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    listFinancialFilings: {
+        parameters: {
+            query: {
+                /**
+                 * @description Ticker (`AAPL`) or CIK of a company (all digits, any padding); a comma list of 1–50 reads several companies in one request (R2). A fund is not a company (GET /v1/funds): an ETF, closed-end fund or ETN answers one 404 `not_covered` naming what is served for it (`datasets` of GET /v1/instruments/{symbol}); a listed closed-end fund is served where its type has the family (earnings events, IPOs, Form D offerings, beneficial ownership filings). In a mixed list the served subjects answer. Required. A delisted company’s eligible history is named in its instrument’s `datasets`; use its CIK, or its unambiguous ticker when no listed instrument holds it today. A ticker held by several historical registrants answers 404 `not_covered` naming the identities to use; a former ticker of a listed registrant names its current ticker.
+                 * @example AAPL
+                 */
+                company: string;
+                /**
+                 * @description Financials basis
+                 * @example standardized
+                 */
+                basis: "as_reported" | "standardized";
+                /**
+                 * @description Statements (default all three) — any of `income-statement`, `balance-sheet`, `cash-flow`, comma-separated
+                 * @example income-statement
+                 */
+                statement?: string;
+                /**
+                 * @description Period type
+                 * @example annual
+                 */
+                period: "annual" | "quarterly" | "ttm" | "ytd";
+                /**
+                 * @description Sort by filing instant with stable company and accession tiebreakers
+                 * @example -filed_at
+                 */
+                sort?: "-filed_at" | "filed_at";
+                /**
+                 * @description Comma list of root-level fields to keep (R7)
+                 * @example fiscal_year,period_end
+                 */
+                fields?: string;
+                /**
+                 * @description Rows per page (default 25, max 200)
+                 * @example 25
+                 */
+                limit?: number;
+                /**
+                 * @description Opaque `next_cursor` of the previous page; reuse it with the SAME filters (changed filters → 400 cursor_mismatch)
+                 * @example eyJ2IjoyfQ
+                 */
+                cursor?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A page of rows */
+            200: {
+                headers: {
+                    "X-Request-Id": components["headers"]["X-Request-Id"];
+                    "ETag": components["headers"]["ETag"];
+                    "Cache-Control": components["headers"]["Cache-Control"];
+                    "X-Credits-Charged": components["headers"]["X-Credits-Charged"];
+                    "X-Credits-Remaining": components["headers"]["X-Credits-Remaining"];
+                    "X-RateLimit-Limit-Second": components["headers"]["X-RateLimit-Limit-Second"];
+                    "X-RateLimit-Remaining-Second": components["headers"]["X-RateLimit-Remaining-Second"];
+                    "X-RateLimit-Limit-Minute": components["headers"]["X-RateLimit-Limit-Minute"];
+                    "X-RateLimit-Remaining-Minute": components["headers"]["X-RateLimit-Remaining-Minute"];
+                    "X-RateLimit-Reset": components["headers"]["X-RateLimit-Reset"];
+                    "RateLimit": components["headers"]["RateLimit"];
+                    "RateLimit-Policy": components["headers"]["RateLimit-Policy"];
+                    "Link": components["headers"]["Link"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": [
+                     *         {
+                     *           "company": {
+                     *             "cik": "0000320193",
+                     *             "ticker": "AAPL"
+                     *           },
+                     *           "accession": "0000320193-26-000026",
+                     *           "form": "10-K",
+                     *           "filed_at": "2026-11-03T13:05:15.000000Z",
+                     *           "filing_date": "2026-11-03"
+                     *         }
+                     *       ],
+                     *       "has_more": true,
+                     *       "next_cursor": "eyJ2IjoyLCJhZnRlciI6WyIyMDIwLTEwLTI5VDIyOjA2OjI1LjAwMDAwMFoiLCIzMjAxOTMiLCIwMDAwMzIwMTkzLTIwLTAwMDA5NiJdLCJmIjoiYmE1ZTA2YWMzYTE1MWQwMyJ9",
+                     *       "meta": {
+                     *         "coverage": {
+                     *           "state": "complete",
+                     *           "through": null,
+                     *           "retry_after_s": null,
+                     *           "reason": "period_not_computed"
+                     *         },
+                     *         "source": {
+                     *           "dataset_release": null,
+                     *           "version_id": null,
+                     *           "accession": null,
+                     *           "fetched_at": null
+                     *         }
+                     *       }
+                     *     }
+                     */
+                    "application/json": {
+                        /** @description The rows of this page */
+                        data: Array<components["schemas"]["FinancialFiling"]>;
+                        /** @description true when a next page exists */
+                        has_more: boolean;
+                        /** @description Opaque cursor of the next page; null on the last page */
+                        next_cursor: null | string;
+                        meta: components["schemas"]["ListMeta"];
                     };
                 };
             };
