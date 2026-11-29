@@ -36,6 +36,9 @@ import type {
     Destination,
     DestinationDeliveriesResponse,
     DestinationsListResponse,
+    FinancialFilingBasis,
+    FinancialFilingPeriod,
+    FinancialFilingsResponse,
     FiscalPeriodType,
     Script,
     ScriptsListResponse,
@@ -52,6 +55,7 @@ import type {
     V2AudioResponse,
     V2BeneficialOwnershipResponse,
     V2BeneficialOwnershipType,
+    V2CagrExpansion,
     V2CagrHorizon,
     V2CagrResponse,
     V2CompaniesResponse,
@@ -207,6 +211,7 @@ import {
     getExchangeCatalog,
     getFilerHoldingChanges,
     getFilerHoldings,
+    getFinancialFilings,
     getFinancialVintages,
     getFormCatalog,
     getFund,
@@ -311,6 +316,7 @@ import {
 import { getBulkExport, getBulkExports, getBulkFiles } from "./server-functions-bulk";
 import { getDestination, listDestinationDeliveries, listDestinations } from "./server-functions-destinations";
 import { getScript, listScripts, listScriptVersions } from "./server-functions-scripts";
+import { useAutoLoadPages } from "./use-auto-load-pages";
 
 function useApiKey() {
     const apiKey = useApiKeyStore(s => s.apiKey);
@@ -400,10 +406,12 @@ const nextCursorOf = (lastPage: { next_cursor?: null | string }) => lastPage.nex
  */
 export function useEarningsInfinite<TPage extends { next_cursor?: null | string }>(options: {
     enabled: boolean;
+    getNextPageParam?: (last: TPage, pages: Array<TPage>) => null | string | undefined;
     errorMessage: null | string;
     cancelable?: boolean;
-    retry?: typeof retryUnlessApiError;
+    retry?: false | typeof retryUnlessApiError;
     retryDelay?: number;
+    retryOnMount?: boolean;
     fetchPage: (cursor: null | string, apiKey: string | undefined, signal?: AbortSignal) => Promise<TPage>;
     queryKey: ReadonlyArray<unknown>;
     quietStatuses?: ReadonlyArray<number>;
@@ -417,13 +425,14 @@ export function useEarningsInfinite<TPage extends { next_cursor?: null | string 
 
     const result = useInfiniteQuery<TPage, Error, InfiniteData<TPage, null | string>, ReadonlyArray<unknown>, null | string>({
         enabled: hasHydrated && enabled,
-        getNextPageParam: nextCursorOf,
+        getNextPageParam: options.getNextPageParam ?? nextCursorOf,
         initialPageParam: null,
         queryFn: context => fetchPage(context.pageParam, apiKey ?? undefined, options.cancelable ? context.signal : undefined).catch(rethrowApiError),
         queryKey: [...queryKey, String(apiKeyUpdatedAt)],
         refetchInterval,
         retry: options.retry ?? retryUnlessApiError,
         retryDelay: options.retryDelay,
+        retryOnMount: options.retryOnMount,
         staleTime,
     });
 
@@ -1319,6 +1328,76 @@ export function useV2FilingsInfinite(input: V2FilingsInput) {
     });
 }
 
+/** Guard before scheduling another paid request; retain original pages when a chain is malformed. */
+export function financialInventoryProgress(pages: ReadonlyArray<FinancialFilingsResponse>) {
+    const seen = new Set<string>();
+
+    for (const page of pages) {
+        const next = page.next_cursor;
+
+        if ((page.has_more && !next) || (!page.has_more && next) || (next && seen.has(next))) {
+            return { complete: false, error: "The rendering inventory pagination is incomplete. Restart the list.", next: null };
+        }
+
+        if (next) seen.add(next);
+    }
+
+    const last = pages.at(-1);
+
+    return { complete: Boolean(last && !last.has_more), error: null, next: last?.next_cursor ?? null };
+}
+
+/** Authoritative rendering inventory: one independent cache per effective Financials scope and key context. */
+export function useFinancialStatementFilings(input: {
+    company: string;
+    basis: FinancialFilingBasis;
+    enabled?: boolean;
+    period: FinancialFilingPeriod;
+    statement?: ReadonlyArray<StatementType>;
+}) {
+    const { apiKeyUpdatedAt, hasHydrated } = useApiKey();
+
+    const client = useQueryClient();
+
+    const statement = [...new Set(input.statement)].sort();
+
+    const queryKey = ["v2", "financial-filings", input.company, input.basis, statement.join(","), input.period];
+
+    const query = useEarningsInfinite<FinancialFilingsResponse>({
+        cancelable: true,
+        enabled: input.enabled !== false && input.company.trim().length > 0,
+        errorMessage: null,
+        fetchPage: (cursor, apiKey, signal) => getFinancialFilings({ data: {
+            apiKey, basis: input.basis, company: input.company, cursor: cursor ?? undefined,
+            limit: 200, period: input.period, statement: statement.length ? statement : undefined,
+        }, signal }),
+        getNextPageParam: (_last, pages) => financialInventoryProgress(pages).next,
+        queryKey,
+        retry: false,
+        retryOnMount: false,
+        staleTime: SEC_STALE_MS,
+    });
+
+    const pages = query.data?.pages ?? [];
+
+    const progress = financialInventoryProgress(pages);
+
+    useAutoLoadPages({
+        fetchNextPage: query.fetchNextPage,
+        hasNextPage: query.hasNextPage,
+        isFetching: query.isFetching,
+        isFetchNextPageError: query.isFetchNextPageError,
+        pageCount: pages.length,
+    }, { enabled: hasHydrated && input.enabled !== false && input.company.trim().length > 0 && !query.error && !progress.error });
+
+    return {
+        ...query,
+        complete: progress.complete && !query.error && !progress.error && pages.every(page => !page.meta.coverage?.state || page.meta.coverage.state === "complete"),
+        protocolError: progress.error,
+        restart: () => client.resetQueries({ exact: true, queryKey: [...queryKey, String(apiKeyUpdatedAt)] }),
+    };
+}
+
 /** Rows of one page of the market-wide filings list (`/filings`). */
 export const LATEST_FILINGS_PAGE = 100;
 
@@ -1847,12 +1926,12 @@ export function useV2GrowthInfinite(input: V2PeriodListInput & { basis?: V2Growt
 }
 
 /** CAGR per period by cursor (`horizon` omitted = every horizon, one row each). */
-export function useV2CagrInfinite(input: V2PeriodListInput & { horizon?: V2CagrHorizon }) {
+export function useV2CagrInfinite(input: V2PeriodListInput & { expand?: V2CagrExpansion; horizon?: V2CagrHorizon }) {
     return useEarningsInfinite<V2CagrResponse>({
         enabled: input.company.trim().length > 0,
         errorMessage: null,
         fetchPage: (cursor, apiKey) => getV2Cagr({ data: { ...input, apiKey, cursor: cursor ?? undefined } }),
-        queryKey: ["v2", "metrics", "cagr", input.company, input.period, input.horizon ?? "", input.limit ?? "", ...fiscalYearKey(input)],
+        queryKey: ["v2", "metrics", "cagr", input.company, input.period, input.horizon ?? "", input.expand ?? "", input.limit ?? "", ...fiscalYearKey(input)],
         refetchInterval: refetchWhileCoveragePending,
         staleTime: FINANCIALS_STALE_MS,
     });

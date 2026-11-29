@@ -1,10 +1,13 @@
 import type { paths } from "./schema";
 
 // Helper type to extract successful JSON response from a path
-type ApiResponse<TPath extends keyof paths, TPathValue extends keyof paths[TPath]>
-    = paths[TPath][TPathValue] extends { responses: { 200: { content: { "application/json": infer R } } } }
+type SuccessfulResponse<TOperation>
+    = TOperation extends { responses: { 200: { content: { "application/json": infer R } } } }
         ? R
         : never;
+
+type ApiResponse<TPath extends keyof paths, TPathValue extends keyof paths[TPath]>
+    = SuccessfulResponse<paths[TPath][TPathValue]>;
 
 // Helper type to extract the query parameters of a path's GET operation
 type ApiQuery<TPath extends keyof paths>
@@ -198,7 +201,7 @@ export type V2InvestorDocumentResponse = SecJson<ApiResponse<"/v1/investor-docum
 export type V2InvestorDocumentSearchResponse = ApiResponse<"/v1/search/investor-documents", "get">;
 
 /** The contract's Event (`exchange` a MIC such as XNAS; `video` without a provider). */
-export type V2Event = Omit<V2EventResponse, "awaiting_replay" | "capture_mode" | "capture_status" | "expired_reason">;
+export type V2Event = V2EventResponse;
 /** The company's public broadcast on a video platform (`video` of every event; null = none known). */
 export type V2EventVideo = NonNullable<V2Event["video"]>;
 /** `expand=calendar`: the call / report semantics of the calendar. */
@@ -265,7 +268,10 @@ export type V2AsReportedDetailedResponse = SecJson<ApiResponse<"/v1/financials/a
 export type V2AsReportedPresentationResponse = ApiResponse<"/v1/financials/as-reported/presentation", "get">;
 export type V2RatiosResponse = ApiResponse<"/v1/metrics/ratios", "get">;
 export type V2GrowthResponse = ApiResponse<"/v1/metrics/growth", "get">;
+/** Official published response; runtime activation follows its generated contract capability. */
 export type V2CagrResponse = ApiResponse<"/v1/metrics/cagr", "get">;
+export type V2CagrCalculation = NonNullable<V2CagrResponse["data"][number]["calculations"]>[string];
+export type V2CagrExpansion = NonNullable<ApiQuery<"/v1/metrics/cagr">["expand"]>;
 export type V2SegmentsResponse = ApiResponse<"/v1/segments", "get">;
 export type V2SegmentsDetailedResponse = ApiResponse<"/v1/segments/detailed", "get">;
 /** The mapping rule, operands and source facts are free JSON in the spec: narrowed to `JsonValue`. */
@@ -537,3 +543,10 @@ export type ScriptVersionsResponse = SecJson<ApiResponse<"/v1/scripts/{id}/versi
 export type ScriptVersion = ScriptVersionsResponse["data"][number];
 export type ScriptDiagnostic = ScriptVersion["diagnostics"][number];
 export type CreateScriptRequest = NonNullable<paths["/v1/scripts"]["post"]["requestBody"]>["content"]["application/json"];
+
+/** Stored selectable Financials renderings, independent of table-result filters. */
+export type FinancialFilingsResponse = ApiResponse<"/v1/financials/filings", "get">;
+export type FinancialFiling = FinancialFilingsResponse["data"][number];
+export type FinancialFilingsQuery = ApiQuery<"/v1/financials/filings">;
+export type FinancialFilingBasis = FinancialFilingsQuery["basis"];
+export type FinancialFilingPeriod = FinancialFilingsQuery["period"];

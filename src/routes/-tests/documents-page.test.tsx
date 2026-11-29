@@ -264,7 +264,8 @@ describe("Documents page", () => {
         route.search = {};
     });
 
-    it.each(["legacy", "current"] as const)("keeps public document navigation when acquisition metadata is absent (%s)", (shape) => {
+    it.each(["official", "legacy"] as const)("keeps public document navigation when acquisition metadata is absent (%s)", (shape) => {
+        // Explicit legacy extra-key response; current document navigation uses public product fields.
         const legacy = { ...base, origin: "html_page", trust_tier: "confirmed_domain" };
 
         mockLists(infinite([documentsPage([shape === "legacy" ? legacy : base])]), infinite([eventsPage([])]));

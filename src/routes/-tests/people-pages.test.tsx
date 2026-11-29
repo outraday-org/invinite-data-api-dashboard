@@ -158,12 +158,13 @@ describe("/people/$personId", () => {
 describe("Participants tab", () => {
     const event: V2Event = { ...CALENDAR_EVENT, event_id: EVENT_IDS.aapl, symbol: "AAPL" };
 
-    it.each(["legacy", "current"] as const)("keeps naming confidence and evidence without resolver diagnostics (%s)", (shape) => {
-        const current = PERSON_PARTICIPATIONS.data[0];
+    it.each(["official", "legacy"] as const)("keeps naming confidence and evidence without resolver diagnostics (%s)", (shape) => {
+        const official = PERSON_PARTICIPATIONS.data[0];
 
-        const legacy = { ...current, resolved_by: "llm" };
+        // Explicit legacy extra-key response; the official participant type has no resolver diagnostics.
+        const legacy = { ...official, resolved_by: "llm" };
 
-        participants.data = { ...PERSON_PARTICIPATIONS, data: [shape === "legacy" ? legacy : current] };
+        participants.data = { ...PERSON_PARTICIPATIONS, data: [shape === "legacy" ? legacy : official] };
 
         const props = { event, eventId: event.event_id } as React.ComponentProps<typeof ParticipantsTab>;
 
@@ -181,7 +182,7 @@ describe("Participants tab", () => {
 
         expect(screen.queryByText("llm")).toBeNull();
 
-        expect(current).not.toHaveProperty("resolved_by");
+        expect(official).not.toHaveProperty("resolved_by");
     });
 
     it("a resolved speaker links the person page; the people search opens scoped to the call and the company", () => {

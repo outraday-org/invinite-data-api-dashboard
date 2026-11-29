@@ -133,3 +133,6 @@ export const KPI_CATALOG_ROWS: Array<V2KpiCatalogEntry> = [
     { kpi_key: "load_factor", label: "Load factor", period_kinds: ["quarter", "year"], sector: "airlines", unit: "pct" },
     { kpi_key: "net_interest_margin", label: "Net interest margin", period_kinds: ["quarter"], sector: "banks", unit: "pct" },
 ];
+
+/** Explicit legacy extra-key fixture: current public Guidance omits review_status. */
+export const LEGACY_GUIDANCE = { ...QUALITATIVE_GUIDANCE, review_status: "auto" };

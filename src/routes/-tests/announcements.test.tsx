@@ -82,9 +82,13 @@ describe("AnnouncementFilters", () => {
 
         fireEvent.change(screen.getByLabelText("Effective from"), { target: { value: "2027-01-01" } });
 
+        fireEvent.blur(screen.getByLabelText("Effective from"));
+
         expect(onChange).toHaveBeenLastCalledWith({ effFrom: "2027-01-01" });
 
         fireEvent.change(screen.getByLabelText("Announced from"), { target: { value: "2026-10-01" } });
+
+        fireEvent.blur(screen.getByLabelText("Announced from"));
 
         expect(onChange).toHaveBeenLastCalledWith({ aFrom: "2026-10-01" });
 

@@ -92,7 +92,8 @@ const mockDocuments = (documents: Array<V2InvestorDocument>) =>
     } as never);
 
 describe("DocumentsTab", () => {
-    it.each(["legacy", "current"] as const)("keeps document products and semantic sources without acquisition/trust (%s)", (shape) => {
+    it.each(["official", "legacy"] as const)("keeps document products and semantic sources without acquisition/trust (%s)", (shape) => {
+        // Explicit legacy extra-key response; acquisition and raw trust are not public fields.
         const legacy = { ...base, origin: "q4_reports", trust_tier: "confirmed_domain" };
 
         mockDocuments([shape === "legacy" ? legacy : base]);

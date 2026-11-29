@@ -7,7 +7,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { ApiRequestError } from "@/lib/api/errors";
 import { useV2GuidanceInfinite } from "@/lib/api/queries";
-import { KPI_SERIES_POINTS, NON_GAAP_GAP, NON_GAAP_RECONCILED, NON_GAAP_UNCHECKED, QUALITATIVE_GUIDANCE } from "@/lib/earnings/extraction-fixtures";
+import { KPI_SERIES_POINTS, LEGACY_GUIDANCE, NON_GAAP_GAP, NON_GAAP_RECONCILED, NON_GAAP_UNCHECKED, QUALITATIVE_GUIDANCE } from "@/lib/earnings/extraction-fixtures";
 import { GuidanceTable, GuidanceValue } from "@/routes/$ticker/earnings-calls/-components/tabs/guidance-table";
 import { KPI_SERIES_EMPTY_TITLE, KpiSeriesView } from "@/routes/$ticker/earnings-calls/-components/tabs/kpi-series-tab";
 import { NON_GAAP_EMPTY_TITLE, NonGaapView } from "@/routes/$ticker/earnings-calls/-components/tabs/non-gaap-tab";
@@ -175,7 +175,7 @@ describe("GuidanceValue numeric boundaries", () => {
 });
 
 describe("GuidanceTable financial presentation", () => {
-    it.each([{ ...QUALITATIVE_GUIDANCE, review_status: "auto" }, QUALITATIVE_GUIDANCE])("keeps financial content and history with old and omitted-review responses", (item) => {
+    it.each([QUALITATIVE_GUIDANCE, LEGACY_GUIDANCE])("keeps financial content and history with old and omitted-review responses", (item) => {
         vi.mocked(useV2GuidanceInfinite).mockReturnValue({
             data: { pages: [{ data: [item] }] },
             error: null,

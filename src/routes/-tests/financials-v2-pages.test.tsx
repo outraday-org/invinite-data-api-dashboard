@@ -1,14 +1,14 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { V2AsReportedDetailedResponse } from "@/lib/api/types";
 
-import { cagrRows, CagrView } from "@/components/financials-pages/cagr";
+import { cagrRows, CagrView, completeCagrPeriods } from "@/components/financials-pages/cagr";
 import { financialsSearchSchema, tabSearch } from "@/components/financials-pages/financials-search";
-import { parseFiscalYear } from "@/components/financials-pages/fiscal-year-range";
+import { FiscalYearRange, parseFiscalYear } from "@/components/financials-pages/fiscal-year-range";
 import { GrowthView } from "@/components/financials-pages/growth";
-import { filingChoices, PointInTimeBanner, PointInTimeControls } from "@/components/financials-pages/point-in-time";
+import { CompanyPointInTimeControls, filingChoices, PointInTimeBanner, PointInTimeControls } from "@/components/financials-pages/point-in-time";
 import { ratioRows, RatiosView } from "@/components/financials-pages/ratios";
 import { SegmentsView } from "@/components/financials-pages/segments";
 import { segmentFilterOptions, SegmentsDetailedView } from "@/components/financials-pages/segments-detailed";
@@ -17,7 +17,7 @@ import { FinancialsStatementsView } from "@/components/financials-presentation/f
 import { addFactTypes, buildTreeRows } from "@/components/financials-presentation/utils";
 import { highlightStyle } from "@/hooks/use-html-document-processing";
 import { ApiRequestError } from "@/lib/api/errors";
-import { useAsReportedDetailedPeriod, useFinancialVintages, useReportedValueLookup } from "@/lib/api/queries";
+import { useAsReportedDetailedPeriod, useFinancialStatementFilings, useFinancialVintages, useReportedValueLookup } from "@/lib/api/queries";
 import { factExplanationModel, factIdText, factPlaceTargets, readableFormula } from "@/lib/financials/fact-explanation";
 import {
     AAPL_MEMBER_DETAILED,
@@ -29,12 +29,14 @@ import {
 } from "@/lib/financials/member-fixtures";
 import { completePeriodsOnly, periodLabel, segmentLines, statementLines } from "@/lib/financials/statements";
 import {
+    FINANCIAL_FILINGS,
     V2_AS_REPORTED_BALANCE_SHEET,
     V2_AS_REPORTED_DETAILED,
     V2_AS_REPORTED_PRESENTATION,
     V2_AS_REPORTED_Q4,
     V2_AS_REPORTED_SUMMARY,
     V2_CAGR,
+    V2_CAGR_CALCULATIONS,
     V2_FACT,
     V2_FACT_PLACES,
     V2_GROWTH,
@@ -67,6 +69,7 @@ vi.mock("@/lib/api/queries", async () => {
             error: target ? requestStates.detailError : null,
             isLoading: Boolean(target && requestStates.detailLoading),
         })),
+        useFinancialStatementFilings: vi.fn(),
         useFinancialVintages: vi.fn((target: unknown) => ({ data: target && !requestStates.vintagesError ? V2_FINANCIAL_VINTAGES : null, error: target ? requestStates.vintagesError : null, isLoading: false })),
         // A formula member's filing outside the loaded rows: one as-reported detailed request (answered at once here).
         useReportedValueLookup: vi.fn((company: null | string, lookup: unknown) => ({
@@ -653,6 +656,74 @@ describe("Metrics (`/v1/metrics/*`, `/v1/segments`)", () => {
         expect(screen.getByText("2025")).toBeInTheDocument();
     });
 
+    it("CAGR: outcomes keep unavailable metrics and legacy numbers on separate rails", () => {
+        const rows = cagrRows(V2_CAGR_CALCULATIONS.data);
+
+        expect(rows).toHaveLength(12);
+
+        expect(rows.find(row => row.metricId === "computed_negative")?.values["2025"]).toBe(-0.1);
+
+        expect(rows.find(row => row.metricId === "computed_zero")?.values["2025"]).toBe(0);
+
+        expect(rows.find(row => row.metricId === "legacy")?.values["2025"]).toBe(-0.05);
+
+        expect(rows.find(row => row.metricId === "zero")?.values["2025"]).toBeUndefined();
+
+        render(<CagrView {...list} pages={[V2_CAGR_CALCULATIONS]} />);
+
+        expect(screen.getByText("Data missing")).toBeInTheDocument();
+
+        expect(screen.getByText("− → +")).toBeInTheDocument();
+
+        expect(screen.getByText("+ → −")).toBeInTheDocument();
+
+        expect(screen.queryByText("No financial data available.")).toBeNull();
+    });
+
+    it("CAGR: status-only years and distinct fiscal anchors survive complete-period paging", () => {
+        const period = V2_CAGR_CALCULATIONS.data[0];
+
+        const rows = [
+            { ...period, calculations: { zero: period.calculations!.zero }, facts: {}, fiscal_quarter: 4, fiscal_year: 2025 },
+            { ...period, calculations: { zero: period.calculations!.zero }, facts: {}, fiscal_quarter: 3, fiscal_year: 2025 },
+            { ...period, facts: {}, fiscal_year: 2024 },
+        ];
+
+        const zeroRow = cagrRows(rows).find(row => row.metricId === "zero");
+
+        expect(Object.keys(zeroRow?.values ?? {}).sort()).toEqual(["2024", "FY2025 Q3", "FY2025 Q4"]);
+
+        expect(completeCagrPeriods(rows, true).map(row => [row.fiscal_year, row.fiscal_quarter])).toEqual([[2025, 4], [2025, 3]]);
+
+        render(<CagrView {...list} pages={[{ ...V2_CAGR_CALCULATIONS, data: rows.slice(0, 2) }]} />);
+
+        expect(screen.getByText("FY2025 Q3")).toBeInTheDocument();
+
+        expect(screen.getAllByRole("columnheader").map(header => header.textContent)).toEqual(["Metric", "FY2025 Q4", "FY2025 Q3"]);
+
+        expect(screen.queryByText("No financial data available.")).toBeNull();
+    });
+
+    it("CAGR: explanation activation leaves the row chart closed and the chart button still works", async () => {
+        render(<CagrView {...list} pages={[V2_CAGR_CALCULATIONS]} />);
+
+        const explain = screen.getByRole("button", { name: /Missing.*Show calculation explanation/ });
+
+        fireEvent.pointerDown(explain, { pointerType: "touch" });
+
+        fireEvent.click(explain);
+
+        expect(await screen.findByText(/endpoint data is missing/)).toBeInTheDocument();
+
+        expect(screen.queryByRole("dialog", { name: "Missing (5Y CAGR)" })).toBeNull();
+
+        fireEvent.click(screen.getByRole("button", { name: "Close" }));
+
+        fireEvent.click(screen.getByRole("button", { name: "Chart Missing (5Y CAGR)" }));
+
+        expect(await screen.findByRole("dialog", { name: "Missing (5Y CAGR)" })).toBeInTheDocument();
+    });
+
     it("segments: dimensions in words, the segment picker filters the loaded rows", () => {
         expect(segmentLines(V2_SEGMENTS.data).map(line => [line.segmentId, line.details, Object.keys(line.values)])).toEqual([
             ["seg_revenue_business_segment", "Americas", ["Q3 2026"]],
@@ -689,22 +760,144 @@ describe("Point in time (`as_of`, `filing`, `meta.point_in_time`)", () => {
 
         expect(screen.getByTestId("point-in-time-banner")).toHaveTextContent("as rendered by filing 0000320193-26-000052");
 
+        rerender(<PointInTimeBanner onClear={onClear} pointInTime={{ as_of: null, filing: null }} />);
+
+        expect(screen.queryByTestId("point-in-time-banner")).toBeNull();
+
         rerender(<PointInTimeBanner onClear={onClear} pointInTime={null} />);
 
         expect(screen.queryByTestId("point-in-time-banner")).toBeNull();
     });
 
-    it("the filing choices: the loaded periods' filings, newest first, one per accession; a pinned one the pages lack is kept", () => {
-        const second = { ...V2_STANDARDIZED.data[1], source: { ...V2_STANDARDIZED.data[1].source, filed_at: "2026-05-02T20:30:00Z" } };
+    it("uses only verified rendering identity, preserves order and never synthesizes missing selections", () => {
+        const duplicatePage = { ...FINANCIAL_FILINGS, data: [FINANCIAL_FILINGS.data[0]] };
 
-        const page = { ...V2_STANDARDIZED, data: [V2_STANDARDIZED.data[0], second, V2_STANDARDIZED.data[0]] };
+        const choices = filingChoices([FINANCIAL_FILINGS, duplicatePage]);
 
-        expect(filingChoices([page], null)).toEqual([
-            { accession: "0000320193-26-000073", label: "10-Q · Aug 1, 2026" },
-            { accession: "0000320193-26-000052", label: "10-Q · May 2, 2026" },
-        ]);
+        expect(choices.map(choice => choice.accession)).toEqual(["rendering-B", "rendering-A"]);
 
-        expect(filingChoices([page], "0000320193-25-000079").at(0)).toEqual({ accession: "0000320193-25-000079", label: "0000320193-25-000079" });
+        expect(choices[0]?.label).toContain("10-K/A");
+
+        expect(choices[1]?.label).not.toContain("null");
+
+        expect(filingChoices([])).toEqual([]);
+    });
+
+    it("loads scoped inventory independently on a direct entry or date/selection change", () => {
+        vi.mocked(useFinancialStatementFilings).mockReturnValue({ complete: true, data: { pageParams: [null], pages: [FINANCIAL_FILINGS] }, error: null, isLoading: false, refetch: vi.fn() } as unknown as ReturnType<typeof useFinancialStatementFilings>);
+
+        const scope = { basis: "as_reported" as const, company: "AAPL", period: "quarterly" as const, statement: "income-statement" as const };
+
+        const { rerender } = render(<CompanyPointInTimeControls {...scope} asOf={undefined} filing="rendering-A" onChange={vi.fn()} />);
+
+        expect(useFinancialStatementFilings).toHaveBeenLastCalledWith({ ...scope, enabled: true, statement: [scope.statement] });
+
+        expect(screen.getByRole("button", { name: "From filing" })).toHaveTextContent("rendering-A");
+
+        rerender(<CompanyPointInTimeControls {...scope} asOf="2020-01-01" filing={undefined} onChange={vi.fn()} />);
+
+        expect(useFinancialStatementFilings).toHaveBeenLastCalledWith({ ...scope, enabled: true, statement: [scope.statement] });
+    });
+
+    it("keeps over200 choices reachable with bounded searchable picker pages and selects accession unchanged", async () => {
+        const onChange = vi.fn();
+
+        const choices = Array.from({ length: 220 }, (_, i) => ({ accession: `rendering-${i}`, label: `10-K · rendering-${i}` }));
+
+        render(<PointInTimeControls asOf={undefined} choices={choices} filing={undefined} onChange={onChange} />);
+
+        fireEvent.click(screen.getByRole("button", { name: "From filing" }));
+
+        await waitFor(() => expect(screen.getByLabelText("Search rendering choices")).toBeInTheDocument());
+
+        expect(screen.getAllByRole("button").length).toBeLessThan(50);
+
+        fireEvent.click(screen.getByRole("button", { name: "Next choices" }));
+
+        expect(screen.getByRole("button", { name: "10-K · rendering-40" })).toBeInTheDocument();
+
+        fireEvent.change(screen.getByLabelText("Search rendering choices"), { target: { value: "rendering-219" } });
+
+        const finalChoice = screen.getByRole("button", { name: "10-K · rendering-219" });
+
+        const latest = screen.getByRole("button", { name: "Latest filings" });
+
+        latest.focus();
+
+        fireEvent.keyDown(latest, { key: "End" });
+
+        expect(finalChoice).toHaveFocus();
+
+        fireEvent.click(finalChoice);
+
+        expect(onChange).toHaveBeenCalledExactlyOnceWith({ asOf: undefined, filing: "rendering-219" });
+    });
+
+    it("shows unverified selection separately and leaves reset explicit", async () => {
+        const onChange = vi.fn();
+
+        render(<PointInTimeControls asOf={undefined} choices={[]} filing="removed-A" onChange={onChange} />);
+
+        expect(screen.getByRole("button", { name: "From filing" })).toHaveTextContent("unverified");
+
+        fireEvent.click(screen.getByRole("button", { name: "From filing" }));
+
+        await waitFor(() => expect(screen.getByRole("button", { name: "Latest filings" })).toBeInTheDocument());
+
+        expect(screen.queryByRole("button", { name: "removed-A" })).toBeNull();
+
+        fireEvent.click(screen.getByRole("button", { name: "Latest filings" }));
+
+        expect(onChange).toHaveBeenCalledWith({ asOf: undefined, filing: undefined });
+    });
+
+    it.each([
+        ["pending", "first page"],
+        ["partial", "first page"],
+        ["pending", "later page"],
+        ["partial", "later page"],
+    ] as const)("shows %s coverage on the %s honestly and offers explicit refresh", (state, position) => {
+        const refetch = vi.fn();
+
+        const page = { ...FINANCIAL_FILINGS, data: [], meta: { coverage: { state } } };
+
+        const pages = position === "later page"
+            ? [{ ...FINANCIAL_FILINGS, data: [], has_more: true, meta: {}, next_cursor: "coverage" }, page]
+            : [page];
+
+        vi.mocked(useFinancialStatementFilings).mockReturnValue({ complete: false, data: { pageParams: pages.map((_, index) => index === 0 ? null : "coverage"), pages }, error: null, isFetching: false, isLoading: false, refetch } as unknown as ReturnType<typeof useFinancialStatementFilings>);
+
+        render(<CompanyPointInTimeControls asOf={undefined} basis="standardized" company="AAPL" filing={undefined} onChange={vi.fn()} period="quarterly" statement="income-statement" />);
+
+        expect(screen.getByText(`Rendering coverage is ${state}; choices may be incomplete`)).toBeInTheDocument();
+
+        expect(screen.queryByText("No stored renderings for this Financials scope.")).toBeNull();
+
+        fireEvent.click(screen.getByRole("button", { name: "Refresh rendering list" }));
+
+        expect(refetch).toHaveBeenCalledOnce();
+    });
+
+    it("distinguishes complete empty inventory from errors and exposes protocol restart", () => {
+        const restart = vi.fn();
+
+        const scope = { asOf: undefined, basis: "standardized" as const, company: "AAPL", filing: undefined, onChange: vi.fn(), period: "quarterly" as const, statement: "income-statement" as const };
+
+        vi.mocked(useFinancialStatementFilings).mockReturnValue({ complete: true, data: { pageParams: [null], pages: [{ ...FINANCIAL_FILINGS, data: [] }] }, error: null, isLoading: false } as unknown as ReturnType<typeof useFinancialStatementFilings>);
+
+        const { rerender } = render(<CompanyPointInTimeControls {...scope} />);
+
+        expect(screen.getByText("No stored renderings for this Financials scope.")).toBeInTheDocument();
+
+        vi.mocked(useFinancialStatementFilings).mockReturnValue({ complete: false, data: { pageParams: [null], pages: [FINANCIAL_FILINGS] }, error: null, isLoading: false, protocolError: "Broken chain", restart } as unknown as ReturnType<typeof useFinancialStatementFilings>);
+
+        rerender(<CompanyPointInTimeControls {...scope} />);
+
+        expect(screen.queryByText("No stored renderings for this Financials scope.")).toBeNull();
+
+        fireEvent.click(screen.getByRole("button", { name: "Restart rendering list" }));
+
+        expect(restart).toHaveBeenCalledOnce();
     });
 
     it("an as-of day clears a pinned filing (the two exclude each other)", () => {
@@ -714,6 +907,10 @@ describe("Point in time (`as_of`, `filing`, `meta.point_in_time`)", () => {
 
         fireEvent.change(screen.getByLabelText("As of"), { target: { value: "2026-05-01" } });
 
+        expect(onChange).not.toHaveBeenCalled();
+
+        fireEvent.blur(screen.getByLabelText("As of"));
+
         expect(onChange).toHaveBeenCalledWith({ asOf: "2026-05-01", filing: undefined });
     });
 
@@ -721,6 +918,28 @@ describe("Point in time (`as_of`, `filing`, `meta.point_in_time`)", () => {
         expect(financialsSearchSchema.parse({ fyFrom: "2021", horizon: 5 })).toMatchObject({ fyFrom: 2021, horizon: "5" });
 
         expect(financialsSearchSchema.parse({ asOf: "2026-13", filing: "nope", horizon: "7" })).toMatchObject({ asOf: undefined, filing: undefined, horizon: undefined });
+    });
+
+    it("fiscal years stay local until blur and reject incomplete years", () => {
+        const onChange = vi.fn();
+
+        render(<FiscalYearRange from={undefined} onChange={onChange} to={2026} />);
+
+        const input = screen.getByLabelText("Fiscal year from");
+
+        fireEvent.change(input, { target: { value: "20" } });
+
+        fireEvent.blur(input);
+
+        expect(onChange).not.toHaveBeenCalled();
+
+        fireEvent.change(input, { target: { value: "2024" } });
+
+        expect(onChange).not.toHaveBeenCalled();
+
+        fireEvent.blur(input);
+
+        expect(onChange).toHaveBeenCalledExactlyOnceWith({ fyFrom: 2024, fyTo: 2026 });
     });
 
     it("fiscal years: only a four-digit year in the API's window", () => {

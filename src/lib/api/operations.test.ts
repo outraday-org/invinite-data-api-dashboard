@@ -38,6 +38,16 @@ describe("operations.gen.ts (pnpm generate:api)", () => {
         }
     });
 
+    it("derives inventory inspector, cost and SDK metadata from the adopted operation", () => {
+        expect(OPERATIONS.listFinancialFilings).toMatchObject({
+            credits: 1, method: "GET", path: "/v1/financials/filings", tier: "lite",
+        });
+
+        expect(OPERATION_IDS_BY_ROUTE["GET /v1/financials/filings"]).toBe("listFinancialFilings");
+
+        expect(OPERATIONS.listFinancialFilings.sdk).toMatchObject({ className: "FinancialsApi" });
+    });
+
     it("links each operation's docs page and orders the route tiers as /v1/me orders its plans", () => {
         expect(OPERATIONS.getFund.docsUrl).toBe("https://data.invinite.com/docs/get--_v1_funds_{fund}");
 
