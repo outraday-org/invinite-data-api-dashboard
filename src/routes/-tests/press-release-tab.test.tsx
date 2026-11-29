@@ -29,7 +29,6 @@ const RELEASE = {
     participants: null,
     published_at: "2026-11-19T21:20:00.000Z",
     title: "NVIDIA Announces Financial Results",
-    trust_tier: "confirmed_domain",
     url: "https://nvidianews.nvidia.com/news/q3",
 };
 
@@ -58,10 +57,11 @@ describe("PressReleaseTab", () => {
         expect(screen.getByRole("link", { name: "News item" })).toHaveAttribute("href", `/NVDA/news?item=${RELEASE.news_id}`);
     });
 
-    it.each(["current", "candidate"] as const)("keeps semantic origin and actual source without a trust badge (%s)", (shape) => {
-        const { trust_tier: _trust, ...candidate } = RELEASE;
+    it.each(["official", "legacy"] as const)("keeps semantic origin and actual source without a trust badge (%s)", (shape) => {
+        // Explicit legacy extra-key response: the public release retains origin, not raw trust.
+        const legacy = { ...RELEASE, trust_tier: "confirmed_domain" };
 
-        vi.mocked(useV2PressRelease).mockReturnValue({ data: shape === "candidate" ? candidate : RELEASE, error: null } as never);
+        vi.mocked(useV2PressRelease).mockReturnValue({ data: shape === "legacy" ? legacy : RELEASE, error: null } as never);
 
         render(<PressReleaseTab {...props} />);
 
@@ -75,7 +75,7 @@ describe("PressReleaseTab", () => {
 
         expect(screen.getByText(RELEASE.body_text)).toBeInTheDocument();
 
-        expect(candidate).not.toHaveProperty("trust_tier");
+        expect(RELEASE).not.toHaveProperty("trust_tier");
     });
 
     it("shows no news link without a news item", () => {

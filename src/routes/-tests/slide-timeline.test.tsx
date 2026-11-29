@@ -39,7 +39,7 @@ vi.mock("@/lib/api/queries", () => ({
 
         return {
             data: {
-                deck: { origin: "player", pages: 1, trust_tier: null, url: "https://storage-prod.invinite.com/slides/t/deck.pdf" },
+                deck: { origin: "player", pages: 1, url: "https://storage-prod.invinite.com/slides/t/deck.pdf" },
                 event: {},
                 slides: [{ image_url: "https://storage-prod.invinite.com/slides/t/page-1.webp", markdown: null, page: 1, title: "Cover" }],
                 timeline: slides.timeline,

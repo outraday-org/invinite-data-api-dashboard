@@ -223,7 +223,6 @@ export function DocumentsTab({ event, eventId, onSearchChange, onTabChange, sear
                         aria-pressed={kinds.includes(kind)}
                         key={kind}
                         onClick={() => toggleKind(kind)}
-                        size="xs"
                         type="button"
                         variant={kinds.includes(kind) ? "default" : "outline"}
                     >
@@ -231,7 +230,7 @@ export function DocumentsTab({ event, eventId, onSearchChange, onTabChange, sear
                     </Button>
                 ))}
                 {kinds.length > 0 && (
-                    <Button onClick={() => setKinds([])} size="xs" type="button" variant="ghost">
+                    <Button onClick={() => setKinds([])} type="button" variant="ghost">
                         Clear
                     </Button>
                 )}
@@ -240,7 +239,6 @@ export function DocumentsTab({ event, eventId, onSearchChange, onTabChange, sear
                     className="ml-auto"
                     onValueChange={value => onSearchChange({ docSort: value === DOCUMENT_SORT_VALUES[0] ? undefined : value })}
                     options={DOCUMENT_SORT_VALUES.map(value => ({ label: SORT_LABELS[value], value }))}
-                    size="sm"
                     value={sort}
                 />
             </div>

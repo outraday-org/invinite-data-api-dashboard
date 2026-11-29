@@ -20,7 +20,7 @@ import { SeekButton } from "@/routes/$ticker/earnings-calls/-components/seek-but
 // The provider's two requests, recorded: `/audio` must stay idle (empty id) until the first play / timestamp.
 const queries = vi.hoisted(() => ({
     audioIds: [] as Array<string>,
-    recording: null as null | { bytes: number; capture_path: string; codec: string; duration_seconds: number; url: string },
+    recording: null as null | { bytes: number; codec: string; duration_seconds: number; url: string },
 }));
 
 vi.mock("@/lib/api/queries", () => ({
@@ -318,14 +318,18 @@ describe("CallPlayer: controls by state", () => {
 describe("RecordingPlayer on the file engine", () => {
     const event = { event_id: EVENT_ID, fiscal_quarter: 3, fiscal_year: 2026, symbol: "AAPL" } as V2Event;
 
-    it("requests /audio only on the first play, never on page load", () => {
-        queries.recording = {
+    it.each(["official", "legacy"] as const)("requests /audio only on the first play, never on page load (%s)", (shape) => {
+        const recording = {
             bytes: 1_000,
-            capture_path: "direct_download",
             codec: "mp3",
             duration_seconds: 2_745,
             url: "https://storage.example.com/calls/t/AAPL.mp3",
         };
+
+        // Explicit legacy extra-key audio response; playback never depends on capture workflow.
+        const legacyRecording = { ...recording, capture_path: "direct_download" };
+
+        queries.recording = shape === "legacy" ? legacyRecording : recording;
 
         render(
             <CallAudioProvider eventId={EVENT_ID} hasAudio>
@@ -361,7 +365,7 @@ describe("RecordingPlayer on the file engine", () => {
     });
 
     it("a link's ?t= labels the first Play, which asks for /audio then and starts there (never on page load)", () => {
-        queries.recording = { bytes: 1_000, capture_path: "direct_download", codec: "mp3", duration_seconds: 2_745, url: "https://storage.example.com/calls/t/AAPL.mp3" };
+        queries.recording = { bytes: 1_000, codec: "mp3", duration_seconds: 2_745, url: "https://storage.example.com/calls/t/AAPL.mp3" };
 
         render(
             <CallAudioProvider eventId={EVENT_ID} hasAudio startAtMs={95_000}>
@@ -399,7 +403,7 @@ describe("RecordingPlayer on the file engine", () => {
     });
 
     it("⋯ → Copy link at current time hands the page the position in whole seconds", async () => {
-        queries.recording = { bytes: 1_000, capture_path: "direct_download", codec: "mp3", duration_seconds: 2_745, url: "https://storage.example.com/calls/t/AAPL.mp3" };
+        queries.recording = { bytes: 1_000, codec: "mp3", duration_seconds: 2_745, url: "https://storage.example.com/calls/t/AAPL.mp3" };
 
         const onCopyLinkAt = vi.fn();
 

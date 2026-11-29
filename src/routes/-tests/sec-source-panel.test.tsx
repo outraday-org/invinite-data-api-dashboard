@@ -39,10 +39,27 @@ const documentWith = (patch: DocumentPatch): V2DocumentVersionResponse => ({ ...
 const noop = () => undefined;
 
 describe("SecBlocksView", () => {
-    it.each([false, null, undefined] as const)("keeps printed labels untrusted for candidate false/null/missing (%s)", (value) => {
-        const quality: V2DocumentVersionResponse["quality"] = value === undefined ? {} : { printed_labels_trusted: value };
+    it.each([false, null] as const)("keeps printed labels untrusted for official false/null (%s)", (value) => {
+        const quality: V2DocumentVersionResponse["quality"] = { printed_labels_trusted: value };
 
         render(<SecBlocksView data={documentWith({ blocks: [block("b00010")], quality })} error={null} isLoading={false} onSelect={noop} renderFigure={() => null} />);
+
+        expect(screen.getByText("p. 9 (ordinal)")).toBeInTheDocument();
+
+        expect(screen.queryByText("p. F-7")).toBeNull();
+
+        expect(screen.getByText("Text of b00010")).toBeInTheDocument();
+    });
+
+    it("keeps printed labels untrusted for a legacy raw response missing the trust key", () => {
+        const legacyDocument = documentWith({ blocks: [block("b00010")], quality: { printed_labels_trusted: null } });
+
+        // Deliberately emulate a pre-14 wire payload, not a valid current public quality object.
+        Reflect.deleteProperty(legacyDocument.quality, "printed_labels_trusted");
+
+        expect(legacyDocument.quality).not.toHaveProperty("printed_labels_trusted");
+
+        render(<SecBlocksView data={legacyDocument} error={null} isLoading={false} onSelect={noop} renderFigure={() => null} />);
 
         expect(screen.getByText("p. 9 (ordinal)")).toBeInTheDocument();
 

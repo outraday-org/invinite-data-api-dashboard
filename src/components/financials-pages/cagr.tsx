@@ -2,18 +2,20 @@ import * as React from "react";
 
 import type { MetricsTableRow } from "@/components/financial-metrics/financial-metrics-table";
 import type { MetricsListState } from "@/components/financial-metrics/metrics-list-body";
-import type { V2CagrHorizon, V2CagrPeriod, V2CagrResponse } from "@/lib/api/types";
+import type { V2CagrCalculation, V2CagrHorizon, V2CagrPeriod, V2CagrResponse } from "@/lib/api/types";
 
 import { FinancialMetricsTable } from "@/components/financial-metrics/financial-metrics-table";
 import { MetricsListBody } from "@/components/financial-metrics/metrics-list-body";
 import { FilterField } from "@/components/ui/filter-bar";
 import { FilterSelect } from "@/components/ui/filter-select";
+import { cagrCalculationsSupported } from "@/lib/api/cagr-capability";
 import { useV2CagrInfinite } from "@/lib/api/queries";
-import { completePeriodsOnly, periodLabel, periodLabels } from "@/lib/financials/statements";
+import { periodLabel } from "@/lib/financials/statements";
 import { formatFractionPercentCompact, formatMetricId } from "@/lib/utils";
 
 import type { FinancialsTabProps } from "./financials-frame";
 
+import { CagrCell } from "./cagr-cell";
 import { financialsFilterCount, FinancialsFrame, FISCAL_YEAR_FILTER } from "./financials-frame";
 import { useFinancialsSearch } from "./financials-search";
 import { FiscalYearRange } from "./fiscal-year-range";
@@ -34,40 +36,67 @@ const cagrPeriodOptions: Array<{ label: string; value: HorizonFilter }> = [
 ];
 
 /** The CAGR table: one line per metric × horizon (longest horizon first within a metric), one value per period. */
-export function cagrRows(periods: ReadonlyArray<V2CagrPeriod>): Array<MetricsTableRow> {
-    const rowMap = new Map<string, MetricsTableRow & { horizon: number; metricId: string }>();
+type CagrTableRow = MetricsTableRow & {
+    calculations: Record<string, undefined | V2CagrCalculation>;
+    horizon: number;
+};
+
+const fiscalKey = (period: V2CagrPeriod) => `${period.fiscal_year}:${period.fiscal_quarter}`;
+
+/** Annual fiscal anchors sharing a year must not overwrite one another in the pivot. */
+function cagrPeriodLabel(period: V2CagrPeriod, periods: ReadonlyArray<V2CagrPeriod>): string {
+    const ambiguous = periods.some(other => other.fiscal_year === period.fiscal_year && other.fiscal_quarter !== period.fiscal_quarter);
+
+    return ambiguous ? `FY${period.fiscal_year} Q${period.fiscal_quarter}` : periodLabel(period);
+}
+
+export function completeCagrPeriods(periods: ReadonlyArray<V2CagrPeriod>, hasMore: boolean): Array<V2CagrPeriod> {
+    const identities = [...new Set(periods.map(fiscalKey))];
+
+    if (!hasMore || identities.length < 2) return [...periods];
+
+    return periods.filter(period => fiscalKey(period) !== identities.at(-1));
+}
+
+export function cagrRows(periods: ReadonlyArray<V2CagrPeriod>): Array<CagrTableRow> {
+    const rowMap = new Map<string, CagrTableRow & { metricId: string }>();
 
     for (const period of periods) {
-        const label = periodLabel(period);
+        const label = cagrPeriodLabel(period, periods);
 
-        for (const [metricId, value] of Object.entries(period.facts)) {
+        for (const metricId of new Set([...Object.keys(period.calculations ?? {}), ...Object.keys(period.facts)])) {
             const key = `${metricId}:${period.horizon}`;
 
             let row = rowMap.get(key);
 
             if (!row) {
-                row = { horizon: period.horizon, key, label: `${formatMetricId(metricId)} (${period.horizon}Y CAGR)`, metricId, values: {} };
+                row = { calculations: {}, horizon: period.horizon, key, label: `${formatMetricId(metricId)} (${period.horizon}Y CAGR)`, metricId, values: {} };
 
                 rowMap.set(key, row);
             }
 
-            row.values[label] = value;
+            const calculation = period.calculations?.[metricId];
+
+            row.calculations[label] = calculation;
+
+            row.values[label] = calculation && calculation.status !== "computed" && calculation.status !== "not_evaluated"
+                ? undefined
+                : period.facts[metricId] ?? (calculation?.status === "computed" ? calculation.value : undefined);
         }
     }
 
     return [...rowMap.values()]
-        .sort((a, b) => a.metricId.localeCompare(b.metricId) || b.horizon - a.horizon)
-        .map(({ horizon: _horizon, ...row }) => row);
+        .sort((a, b) => a.metricId.localeCompare(b.metricId) || b.horizon - a.horizon);
 }
 
 /** The CAGR list (pure): a column only once every horizon of its period is loaded (`completePeriodsOnly`). */
 export function CagrView({ pages, ...state }: MetricsListState & { pages: ReadonlyArray<V2CagrResponse> }) {
     const periods = React.useMemo(
-        () => completePeriodsOnly(pages.flatMap(page => page.data), state.hasNextPage),
+        () => completeCagrPeriods(pages.flatMap(page => page.data), state.hasNextPage),
         [pages, state.hasNextPage],
     );
 
-    const labels = React.useMemo(() => periodLabels(periods), [periods]);
+    const labels = React.useMemo(() => [...new Set(periods.map(period => cagrPeriodLabel(period, periods)))], [periods]);
 
     const rows = React.useMemo(() => cagrRows(periods), [periods]);
 
@@ -80,7 +109,13 @@ export function CagrView({ pages, ...state }: MetricsListState & { pages: Readon
             state={state}
             title="Failed to load CAGR financials"
         >
-            <FinancialMetricsTable formatValue={formatFractionPercentCompact} periodLabels={labels} rows={rows} />
+            <FinancialMetricsTable
+                connectNulls={false}
+                formatValue={formatFractionPercentCompact}
+                periodLabels={labels}
+                renderCell={(row, period, value) => <CagrCell calculation={row.calculations[period]} horizon={row.horizon} metric={row.label} period={period} value={value} />}
+                rows={rows}
+            />
         </MetricsListBody>
     );
 }
@@ -94,6 +129,7 @@ export function CagrFinancials({ tabs, ticker }: FinancialsTabProps) {
     // The API computes CAGR from annual periods only, regardless of the other tabs' period filter.
     const { data, error, fetchNextPage, hasNextPage, isFetchingNextPage, isLoading } = useV2CagrInfinite({
         company: ticker,
+        expand: cagrCalculationsSupported() ? "calculations" : undefined,
         fiscalYearGte: search.fyFrom,
         fiscalYearLte: search.fyTo,
         horizon: HORIZONS[horizon],

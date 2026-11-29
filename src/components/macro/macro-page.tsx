@@ -15,11 +15,11 @@ import type {
 
 import { usePlanAllows } from "@/components/ui/credit-hint";
 import { DataTable } from "@/components/ui/data-table";
+import { DateInput } from "@/components/ui/date-input";
 import { DayRange } from "@/components/ui/day-range";
 import { DropdownSelect } from "@/components/ui/dropdown-select";
 import { ErrorState } from "@/components/ui/error-state";
 import { FilterBar, FilterField } from "@/components/ui/filter-bar";
-import { Input } from "@/components/ui/input";
 import { Notice } from "@/components/ui/notice";
 import { PageContainer } from "@/components/ui/page-container";
 import { PageHeader } from "@/components/ui/page-header";
@@ -469,12 +469,11 @@ function TreasuryMacroContent({ onChange, search }: Omit<Props, "family">) {
                                 <FilterBar activeCount={search.date ? 1 : 0} onReset={() => onChange({ date: undefined })}>
                                     <FilterField label="Quotation date">
                                         {id => (
-                                            <Input
+                                            <DateInput
                                                 aria-label="Quotation date"
                                                 className="w-full"
                                                 id={id}
-                                                onChange={e => onChange({ date: e.target.value || undefined })}
-                                                type="date"
+                                                onValueCommit={value => onChange({ date: value || undefined })}
                                                 value={search.date ?? ""}
                                             />
                                         )}

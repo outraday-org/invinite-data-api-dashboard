@@ -2,11 +2,12 @@
 import type * as React from "react";
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, renderHook, waitFor } from "@testing-library/react";
+import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
 import { toast } from "sonner";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
+    FINANCIAL_FILINGS,
     V2_AS_REPORTED_DETAILED,
     V2_CAGR,
     V2_FACT_PLACES,
@@ -22,7 +23,9 @@ import { useApiKeyStore } from "@/lib/stores/api-key-store";
 
 import { ApiRequestError } from "./errors";
 import {
+    financialInventoryProgress,
     refetchWhileCoveragePending,
+    useFinancialStatementFilings,
     useV2CagrInfinite,
     useV2FactPlaces,
     useV2FinancialsInfinite,
@@ -32,6 +35,7 @@ import {
     useV2SegmentsInfinite,
 } from "./queries";
 import {
+    getFinancialFilings,
     getV2AsReported,
     getV2AsReportedDetailed,
     getV2AsReportedPresentation,
@@ -47,6 +51,7 @@ import {
 } from "./server-functions";
 
 vi.mock("./server-functions", () => ({
+    getFinancialFilings: vi.fn(),
     getV2AsReported: vi.fn(),
     getV2AsReportedDetailed: vi.fn(),
     getV2AsReportedPresentation: vi.fn(),
@@ -73,10 +78,12 @@ function wrapper({ children }: { children: React.ReactNode }) {
 const revivedProblem = (status: number, code: string, detail: string) =>
     Object.assign(new Error(detail), { body: { error: code, message: detail, requestId: "req_9" }, code, status });
 
+afterEach(cleanup);
+
 beforeEach(() => {
     vi.clearAllMocks();
 
-    useApiKeyStore.setState({ apiKey: "test-key", hasHydrated: true });
+    useApiKeyStore.setState({ apiKey: "test-key", apiKeyUpdatedAt: 0, hasHydrated: true });
 });
 
 describe("useV2FinancialsInfinite", () => {
@@ -243,6 +250,36 @@ describe("metrics hooks", () => {
 });
 
 describe("O7 group 4: point in time, fiscal years, detailed segments, fact places", () => {
+    it("CAGR expansion separates cache entries and survives cursor requests", async () => {
+        vi.mocked(getV2Cagr).mockResolvedValue({ ...V2_CAGR, has_more: true, next_cursor: "expanded-cursor" });
+
+        const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+
+        const stableWrapper = ({ children }: { children: React.ReactNode }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>;
+
+        const { rerender, result } = renderHook(({ expanded }: { expanded: boolean }) => useV2CagrInfinite({
+            company: "AAPL", expand: expanded ? "calculations" : undefined, period: "annual",
+        }), { initialProps: { expanded: false }, wrapper: stableWrapper });
+
+        await waitFor(() => expect(getV2Cagr).toHaveBeenCalledTimes(1));
+
+        rerender({ expanded: true });
+
+        await waitFor(() => expect(getV2Cagr).toHaveBeenCalledTimes(2));
+
+        await waitFor(() => expect(result.current.data?.pages).toHaveLength(1));
+
+        await act(async () => {
+            await result.current.fetchNextPage();
+        });
+
+        expect(vi.mocked(getV2Cagr).mock.lastCall?.[0]?.data).toMatchObject({ cursor: "expanded-cursor", expand: "calculations" });
+
+        expect(client.getQueryCache().findAll({ queryKey: ["v2", "metrics", "cagr"] })).toHaveLength(2);
+
+        client.clear();
+    });
+
     it("as_of / filing and the fiscal-year window reach the statement operation; each selector is its own cache entry", async () => {
         vi.mocked(getV2Standardized).mockResolvedValue(V2_STANDARDIZED_AS_OF);
 
@@ -313,5 +350,223 @@ describe("O7 group 4: point in time, fiscal years, detailed segments, fact place
         expect(getV2FactPlaces).toHaveBeenCalledTimes(1);
 
         expect(vi.mocked(getV2FactPlaces).mock.lastCall?.[0]?.data).toMatchObject({ apiKey: "test-key", fact: "320193|is_total_revenue|quarterly|2026|3" });
+    });
+});
+
+describe("useFinancialStatementFilings", () => {
+    const scope = { basis: "as_reported" as const, company: "AAPL", period: "quarterly" as const, statement: ["income-statement" as const] };
+
+    it("loads all pages with exact inventory scope and retains no value/table filters", async () => {
+        vi.mocked(getFinancialFilings).mockResolvedValueOnce({ ...FINANCIAL_FILINGS, has_more: true, next_cursor: "next" }).mockResolvedValueOnce(FINANCIAL_FILINGS);
+
+        const { rerender, result } = renderHook(({ company }) => useFinancialStatementFilings({ ...scope, company }), { initialProps: { company: "AAPL" }, wrapper });
+
+        await waitFor(() => expect(result.current.complete).toBe(true));
+
+        expect(result.current.data?.pages).toHaveLength(2);
+
+        expect(getFinancialFilings).toHaveBeenNthCalledWith(2, { data: { ...scope, apiKey: "test-key", cursor: "next", limit: 200 }, signal: expect.any(AbortSignal) });
+
+        rerender({ company: "AAPL" });
+
+        expect(getFinancialFilings).toHaveBeenCalledTimes(2);
+
+        vi.mocked(getFinancialFilings).mockResolvedValueOnce(FINANCIAL_FILINGS);
+
+        rerender({ company: "MSFT" });
+
+        await waitFor(() => expect(getFinancialFilings).toHaveBeenCalledTimes(3));
+
+        expect(getFinancialFilings).toHaveBeenLastCalledWith({ data: { ...scope, apiKey: "test-key", company: "MSFT", cursor: undefined, limit: 200 }, signal: expect.any(AbortSignal) });
+    });
+
+    it("stops cursor cycles before another billed call while preserving loaded pages", async () => {
+        vi.mocked(getFinancialFilings).mockResolvedValue({ ...FINANCIAL_FILINGS, has_more: true, next_cursor: "cycle" });
+
+        const { result } = renderHook(() => useFinancialStatementFilings(scope), { wrapper });
+
+        await waitFor(() => expect(result.current.protocolError).toContain("incomplete"));
+
+        expect(result.current.data?.pages).toHaveLength(2);
+
+        expect(result.current.complete).toBe(false);
+
+        expect(getFinancialFilings).toHaveBeenCalledTimes(2);
+    });
+
+    it("retries only a failed later cursor and never silently completes after a refusal", async () => {
+        vi.mocked(getFinancialFilings).mockResolvedValueOnce({ ...FINANCIAL_FILINGS, has_more: true, next_cursor: "retry" }).mockRejectedValueOnce(revivedProblem(503, "unavailable", "Try later"));
+
+        const { result } = renderHook(() => useFinancialStatementFilings(scope), { wrapper });
+
+        await waitFor(() => expect(result.current.isFetchNextPageError).toBe(true));
+
+        expect(result.current.data?.pages).toHaveLength(1);
+
+        expect(result.current.complete).toBe(false);
+
+        vi.mocked(getFinancialFilings).mockResolvedValueOnce(FINANCIAL_FILINGS);
+
+        await act(async () => {
+            await result.current.fetchNextPage();
+        });
+
+        await waitFor(() => expect(result.current.complete).toBe(true));
+
+        expect(getFinancialFilings).toHaveBeenCalledTimes(3);
+
+        expect(vi.mocked(getFinancialFilings).mock.calls[2]?.[0].data.cursor).toBe("retry");
+    });
+
+    it("restarts a refused cursor from page one rather than replaying the old chain", async () => {
+        vi.mocked(getFinancialFilings).mockResolvedValueOnce({ ...FINANCIAL_FILINGS, has_more: true, next_cursor: "old" }).mockRejectedValueOnce(revivedProblem(400, "cursor_mismatch", "Restart"));
+
+        const { result } = renderHook(() => useFinancialStatementFilings(scope), { wrapper });
+
+        await waitFor(() => expect(result.current.isFetchNextPageError).toBe(true));
+
+        vi.mocked(getFinancialFilings).mockResolvedValueOnce(FINANCIAL_FILINGS);
+
+        await act(async () => {
+            await result.current.restart();
+        });
+
+        await waitFor(() => expect(result.current.complete).toBe(true));
+
+        expect(result.current.data?.pages).toHaveLength(1);
+
+        expect(vi.mocked(getFinancialFilings).mock.calls[2]?.[0].data.cursor).toBeUndefined();
+    });
+
+    it("loads more than200 rows across pages and preserves pending coverage", async () => {
+        const row = FINANCIAL_FILINGS.data[0];
+
+        const rows = Array.from({ length: 220 }, (_, index) => ({ ...row, accession: `rendering-${index}` }));
+
+        vi.mocked(getFinancialFilings)
+            .mockResolvedValueOnce({ ...FINANCIAL_FILINGS, data: rows.slice(0, 200), has_more: true, next_cursor: "last" })
+            .mockResolvedValueOnce({ ...FINANCIAL_FILINGS, data: rows.slice(200), meta: { coverage: { state: "partial" } } });
+
+        const { result } = renderHook(() => useFinancialStatementFilings(scope), { wrapper });
+
+        await waitFor(() => expect(result.current.data?.pages).toHaveLength(2));
+
+        expect(result.current.data?.pages.flatMap(page => page.data)).toHaveLength(220);
+
+        expect(result.current.complete).toBe(false);
+
+        expect(result.current.hasNextPage).toBe(false);
+    });
+
+    it("isolates wire basis/period scope and waits for hydration or explicit plan availability", async () => {
+        useApiKeyStore.setState({ hasHydrated: false });
+
+        vi.mocked(getFinancialFilings).mockResolvedValue(FINANCIAL_FILINGS);
+
+        const { rerender, result } = renderHook(({ basis, enabled, period }) => useFinancialStatementFilings({ ...scope, basis, enabled, period }), { initialProps: { basis: "as_reported" as "as_reported" | "standardized", enabled: false, period: "quarterly" as "annual" | "quarterly" }, wrapper });
+
+        expect(getFinancialFilings).not.toHaveBeenCalled();
+
+        act(() => useApiKeyStore.setState({ hasHydrated: true }));
+
+        expect(getFinancialFilings).not.toHaveBeenCalled();
+
+        rerender({ basis: "as_reported", enabled: true, period: "quarterly" });
+
+        await waitFor(() => expect(result.current.complete).toBe(true));
+
+        rerender({ basis: "standardized", enabled: true, period: "annual" });
+
+        await waitFor(() => expect(getFinancialFilings).toHaveBeenCalledTimes(2));
+
+        expect(vi.mocked(getFinancialFilings).mock.calls[1]?.[0].data).toMatchObject({ basis: "standardized", period: "annual" });
+    });
+
+    it("does not automatically page cached unfinished inventory while disabled", async () => {
+        const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+
+        const stamp = String(useApiKeyStore.getState().apiKeyUpdatedAt);
+
+        client.setQueryData(["v2", "financial-filings", "AAPL", "as_reported", "income-statement", "quarterly", stamp], {
+            pageParams: [null], pages: [{ ...FINANCIAL_FILINGS, has_more: true, next_cursor: "cached-next" }],
+        });
+
+        function cachedWrapper({ children }: { children: React.ReactNode }) {
+            return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
+        }
+
+        const { result } = renderHook(() => useFinancialStatementFilings({ ...scope, enabled: false }), { wrapper: cachedWrapper });
+
+        await act(async () => {
+            await Promise.resolve();
+        });
+
+        expect(result.current.data?.pages).toHaveLength(1);
+
+        expect(getFinancialFilings).not.toHaveBeenCalled();
+    });
+
+    it("isolates explicit key contexts without flashing prior choices", async () => {
+        vi.mocked(getFinancialFilings).mockResolvedValueOnce(FINANCIAL_FILINGS);
+
+        const { result } = renderHook(() => useFinancialStatementFilings(scope), { wrapper });
+
+        await waitFor(() => expect(result.current.complete).toBe(true));
+
+        let signal: AbortSignal | undefined;
+
+        vi.mocked(getFinancialFilings).mockImplementation((options) => {
+            signal = options.signal;
+
+            return new Promise(() => {});
+        });
+
+        act(() => useApiKeyStore.setState({ apiKey: "new-key", apiKeyUpdatedAt: 555 }));
+
+        await waitFor(() => expect(getFinancialFilings).toHaveBeenCalledTimes(2));
+
+        expect(result.current.data).toBeNull();
+
+        expect(vi.mocked(getFinancialFilings).mock.calls[1]?.[0].data.apiKey).toBe("new-key");
+
+        act(() => useApiKeyStore.setState({ apiKey: "third-key", apiKeyUpdatedAt: 556 }));
+
+        await waitFor(() => expect(getFinancialFilings).toHaveBeenCalledTimes(3));
+
+        expect(signal).toBeDefined();
+
+        expect(vi.mocked(getFinancialFilings).mock.calls[1]?.[0].signal?.aborted).toBe(true);
+    });
+
+    it("cancels obsolete scope and unmount requests", async () => {
+        const signals: Array<AbortSignal | undefined> = [];
+
+        vi.mocked(getFinancialFilings).mockImplementation((options) => {
+            signals.push(options.signal);
+
+            return new Promise(() => {});
+        });
+
+        const { rerender, unmount } = renderHook(({ company }) => useFinancialStatementFilings({ ...scope, company }), { initialProps: { company: "AAPL" }, wrapper });
+
+        await waitFor(() => expect(signals).toHaveLength(1));
+
+        rerender({ company: "MSFT" });
+
+        await waitFor(() => expect(signals).toHaveLength(2));
+
+        expect(signals[0]?.aborted).toBe(true);
+
+        unmount();
+
+        expect(signals[1]?.aborted).toBe(true);
+    });
+
+    it("rejects inconsistent terminal flags and multi-page cycles", () => {
+        expect(financialInventoryProgress([{ ...FINANCIAL_FILINGS, has_more: true }]).error).toBeTruthy();
+
+        expect(financialInventoryProgress([{ ...FINANCIAL_FILINGS, next_cursor: "bad" }]).error).toBeTruthy();
+
+        expect(financialInventoryProgress(["a", "b", "a"].map(next_cursor => ({ ...FINANCIAL_FILINGS, has_more: true, next_cursor }))).error).toBeTruthy();
     });
 });

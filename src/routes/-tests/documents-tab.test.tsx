@@ -44,7 +44,6 @@ const base: V2InvestorDocument = {
     group_label: "Q4 FY2026",
     kind: "cfo_commentary",
     link_status: "live",
-    origin: "q4_reports",
     page_url: null,
     pages: null,
     pages_url: null,
@@ -55,7 +54,6 @@ const base: V2InvestorDocument = {
     source_label: "CFO Commentary",
     source_url: "https://investor.example.com/cfo.pdf",
     title: "CFO Commentary Q4 FY2026",
-    trust_tier: "confirmed_domain",
     updated_at: "2026-10-30T21:00:00.000Z",
     url: "https://storage-prod.invinite.com/earnings/cfo.pdf",
     year: 2026,
@@ -69,11 +67,9 @@ const tenK: V2InvestorDocument = {
     document_id: "00000000-0000-4000-8000-000000000002",
     filing_date: "2026-11-03",
     kind: "sec_filing",
-    origin: "edgar_filing",
     source_label: "EDGAR 10-K",
     source_url: "https://www.sec.gov/Archives/edgar/data/320193/000032019326000026/aapl-20260926.htm",
     title: "FY2026 Form 10-K",
-    trust_tier: "sec",
     url: null,
 };
 
@@ -87,7 +83,7 @@ const props = {
     transcriptJump: null,
 } as unknown as CallTabProps;
 
-const mockDocuments = (documents: Array<Omit<V2InvestorDocument, "origin" | "trust_tier">>) =>
+const mockDocuments = (documents: Array<V2InvestorDocument>) =>
     vi.mocked(useV2InvestorDocumentsInfinite).mockReturnValue({
         data: { pageParams: [null], pages: [{ data: documents, has_more: false, meta: {}, next_cursor: null }] },
         error: null,
@@ -96,10 +92,11 @@ const mockDocuments = (documents: Array<Omit<V2InvestorDocument, "origin" | "tru
     } as never);
 
 describe("DocumentsTab", () => {
-    it.each(["current", "candidate"] as const)("keeps document products and semantic sources without acquisition/trust (%s)", (shape) => {
-        const { origin: _origin, trust_tier: _trust, ...candidate } = base;
+    it.each(["official", "legacy"] as const)("keeps document products and semantic sources without acquisition/trust (%s)", (shape) => {
+        // Explicit legacy extra-key response; acquisition and raw trust are not public fields.
+        const legacy = { ...base, origin: "q4_reports", trust_tier: "confirmed_domain" };
 
-        mockDocuments([shape === "candidate" ? candidate : base]);
+        mockDocuments([shape === "legacy" ? legacy : base]);
 
         render(<DocumentsTab {...props} />);
 
@@ -117,15 +114,13 @@ describe("DocumentsTab", () => {
 
         expect(screen.queryByText("Q4 reports")).toBeNull();
 
-        expect(candidate).not.toHaveProperty("origin");
+        expect(base).not.toHaveProperty("origin");
 
-        expect(candidate).not.toHaveProperty("trust_tier");
+        expect(base).not.toHaveProperty("trust_tier");
     });
 
     it("uses semantic call source when an unlabelled link-only document has no producer", () => {
-        const { origin: _origin, trust_tier: _trust, ...candidate } = base;
-
-        mockDocuments([{ ...candidate, source_label: null, url: null }]);
+        mockDocuments([{ ...base, source_label: null, url: null }]);
 
         render(<DocumentsTab {...props} />);
 
