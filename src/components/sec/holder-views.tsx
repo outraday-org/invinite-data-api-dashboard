@@ -4,7 +4,6 @@ import type * as React from "react";
 import { Link } from "@tanstack/react-router";
 
 import type { ListState } from "@/lib/api/list-state";
-import type { ResearchHolderSection } from "@/lib/api/research-candidate/types";
 import type {
     V2FilerHoldingChangesResponse,
     V2Holder,
@@ -385,7 +384,7 @@ export function sectionCountText(section: V2HolderSection): string {
  * One source of the overview (a `Section`): the source as its title, the state badge, as-of and count as its meta line,
  * the source note and reason, "Show all" as its action, then the top rows.
  */
-function HolderSectionView({ onShowAll, rows, section }: { onShowAll: (source: V2HolderSource) => void; rows: Array<V2Holder>; section: ResearchHolderSection }) {
+function HolderSectionView({ onShowAll, rows, section }: { onShowAll: (source: V2HolderSource) => void; rows: Array<V2Holder>; section: V2HolderSection }) {
     const reason = holderReasonText(section.reason, section.source);
 
     const answered13f = section.source === "13f" && (section.state === "complete" || section.state === "partial" || section.state === "pending");

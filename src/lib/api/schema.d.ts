@@ -3681,7 +3681,7 @@ export interface components {
          */
         MetaCoverage: {
             /**
-             * @description pending = the store is still filling this scope (`data` is empty); partial = some rows are served, more are coming; complete = everything the source has is served
+             * @description pending = the store is still filling this scope (`data` is empty); partial = results may be incomplete, including an empty page, and future arrivals are uncertain; complete = everything the source has in the stated scope is served. Research 13F coverage can describe the reporting quarter rather than one security
              * @example complete
              * @enum {string}
              */
@@ -3698,6 +3698,11 @@ export interface components {
              * @example period_not_computed
              */
             reason?: string;
+            /**
+             * Format: date
+             * @description Latest filing date among the processed filings in the reported research coverage scope. This is not the reporting-period end or a guarantee of complete processing through that date. Research 13F coverage can be quarter-wide rather than security-specific.
+             */
+            latest_processed_filing_date?: null | string;
         };
         /**
          * MetaSource
@@ -31948,12 +31953,11 @@ export interface operations {
                      *         }
                      *       ],
                      *       "has_more": true,
-                     *       "next_cursor": "eyJ2IjoyLCJhZnRlciI6WzAsImV5SjJJam94TENKeElqb2lOREE1WlRZMU5tRmpOV0V3TVRFNU4yWTNaV1ZpTXpGaUlpd2ljQ0k2SWpJd01qWXRNVEV0TWpCVU1EYzZNRGc2TlRrdU5UWTNPVE0zS3pBd09qQXdJaXdpYXlJNld5SXlNREV5TXpneklpd2lNRFF5TnpNMU1UQXdmSEJ2YzJsMGFXOXVmRk5JSWwxOSIsMjUs…",
+                     *       "next_cursor": "eyJ2IjoyLCJhZnRlciI6WzAsIiIsMjUsMjUsMjAwXSwiZiI6IjRhYjUzNmJmZDVlNzBkMGYifQ",
                      *       "meta": {
                      *         "coverage": {
                      *           "state": "partial",
-                     *           "through": "2026-11-18",
-                     *           "retry_after_s": null
+                     *           "latest_processed_filing_date": "2026-11-25"
                      *         }
                      *       }
                      *     }
@@ -32083,7 +32087,7 @@ export interface operations {
                      *           "weight_pct": null,
                      *           "asset_cat": null,
                      *           "put_call": null,
-                     *           "investment_discretion": null,
+                     *           "investment_discretion": "SOLE",
                      *           "voting_authority": {
                      *             "sole": 1754986398,
                      *             "shared": 0,
@@ -32092,14 +32096,13 @@ export interface operations {
                      *         }
                      *       ],
                      *       "has_more": true,
-                     *       "next_cursor": "eyJ2IjoyLCJhZnRlciI6WzAsImV5SjJJam94TENKeElqb2laamt3TVdNek0yTmlPRFZoTVRrNE1qSTFPVFUyTURVMklpd2ljQ0k2SWpJd01qWXRNVEV0TWpCVU1EYzZNRGc2TlRrdU1qSXpNRFV5S3pBd09qQXdJaXdpYXlJNld5SXpOak16T0RJNE1EQTFNeUlzSWpJd01USXpPRE1pTENJMU56WXpObEV4TURSOGNHOXph…",
+                     *       "next_cursor": "eyJ2IjoyLCJhZnRlciI6WzAsImV5SjJJam94TENKeElqb2laamt3TVdNek0yTmlPRFZoTVRrNE1qSTFPVFUyTURVMklpd2ljQ0k2SWpJd01qWXRNVEV0TWpsVU1UVTZNRGM2TURVdU9EQXpNRFU0S3pBd09qQXdJaXdpYXlJNld5SXpOak16T0RJNE1EQTFNeUlzSWpJd01USXpPRE1pTENJMU56WXpObEV4TURSOGNHOXph…",
                      *       "meta": {
                      *         "coverage": {
                      *           "state": "partial",
-                     *           "through": "2026-11-18",
-                     *           "retry_after_s": null
+                     *           "latest_processed_filing_date": "2026-11-25"
                      *         },
-                     *         "pinned_at": "2026-11-20T07:08:59.223Z",
+                     *         "pinned_at": "2026-11-29T15:07:05.803Z",
                      *         "counting": "One row per manager and position as that manager reported it in its effective 13F snapshot (amendments applied); rows are never summed across managers"
                      *       }
                      *     }
@@ -34218,18 +34221,17 @@ export interface operations {
                      *           "shares_change": 169140,
                      *           "shares_change_pct": 1,
                      *           "shares_type": "SH",
-                     *           "value_usd": 38628,
-                     *           "value_change_usd": 38628,
+                     *           "value_usd": 38628000,
+                     *           "value_change_usd": 38628000,
                      *           "put_call": null
                      *         }
                      *       ],
-                     *       "has_more": true,
-                     *       "next_cursor": "eyJ2IjoyLCJhZnRlciI6WzAsImV5SjJJam94TENKeElqb2lPRGRtTVRBMk9XSTRObUkwTkdNMU1tTmtOV05qTkdVeklpd2ljQ0k2SWpJd01qWXRNVEV0TWpCVU1EYzZNRGM2TWpjdU5qYzJORGMyS3pBd09qQXdJaXdpYXlJNld5SXhNVE14TVRneElpd2lOamN3TmpaSE1UQTBmSEJ2YzJsMGFXOXVmRk5JSWwxOSIsMSww…",
+                     *       "has_more": false,
+                     *       "next_cursor": null,
                      *       "meta": {
                      *         "coverage": {
                      *           "state": "partial",
-                     *           "through": "2026-11-18",
-                     *           "retry_after_s": null
+                     *           "latest_processed_filing_date": "2026-11-25"
                      *         }
                      *       }
                      *     }
@@ -34363,7 +34365,7 @@ export interface operations {
                      *           "weight_pct": null,
                      *           "asset_cat": null,
                      *           "put_call": null,
-                     *           "investment_discretion": null,
+                     *           "investment_discretion": "SOLE",
                      *           "voting_authority": {
                      *             "sole": 1754986398,
                      *             "shared": 0,
@@ -34372,15 +34374,14 @@ export interface operations {
                      *         }
                      *       ],
                      *       "has_more": true,
-                     *       "next_cursor": "eyJ2IjoyLCJhZnRlciI6WzAsImV5SjJJam94TENKeElqb2lPRFV3T1RZM1pXWXhNVEpoTkdZNFlUWXhNVFEzTW1aaElpd2ljQ0k2SWpJd01qWXRNVEV0TWpCVU1EYzZNRGM2TWpjdU5ESTNPRGcyS3pBd09qQXdJaXdpYXlJNld5SXpOamt3TmpnNU9ESXpJaXdpTnpJd05qY3lJaXdpTmpjd05qWkhNVEEwZkhCdmMybDBh…",
+                     *       "next_cursor": "eyJ2IjoyLCJhZnRlciI6WzAsImV5SjJJam94TENKeElqb2lPRFV3T1RZM1pXWXhNVEpoTkdZNFlUWXhNVFEzTW1aaElpd2ljQ0k2SWpJd01qWXRNVEV0TWpsVU1UVTZNRGM2TURFdU9UUTNOelF6S3pBd09qQXdJaXdpYXlJNld5SXpOamt3TmpnNU9ESXpJaXdpTnpJd05qY3lJaXdpTmpjd05qWkhNVEEwZkhCdmMybDBh…",
                      *       "meta": {
                      *         "coverage": {
                      *           "state": "partial",
-                     *           "through": "2026-11-18",
-                     *           "retry_after_s": null
+                     *           "latest_processed_filing_date": "2026-11-25"
                      *         },
                      *         "source": "13f",
-                     *         "pinned_at": "2026-11-20T07:07:27.427Z",
+                     *         "pinned_at": "2026-11-29T15:07:01.947Z",
                      *         "counting": "One row per manager and position as that manager reported it in its effective 13F snapshot (amendments applied); rows are never summed across managers",
                      *         "funds_with_issuer_file": null,
                      *         "reason": "coverage_partial",
@@ -34442,6 +34443,11 @@ export interface operations {
                                 rows: number;
                                 /** @description true when this source has more rows: read them with source= */
                                 has_more: boolean;
+                                /**
+                                 * Format: date
+                                 * @description The answered 13F section only: latest processed filing date in its reporting-quarter coverage scope, not its as_of quarter or a completeness boundary. Absent on refused sections and other sources.
+                                 */
+                                latest_processed_filing_date?: null | string;
                             }> | null;
                         };
                     };

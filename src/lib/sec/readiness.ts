@@ -1,4 +1,3 @@
-import type { ResearchCoverage } from "@/lib/api/research-candidate/types";
 /**
  * The readiness / error states of the SEC views, classified once (`/v1/filings*`, `/v1/filers*`, holdings, insider
  * trades, IPOs, document versions, filing search). A 200 carries `meta.coverage.state` (`pending` with `data: []`,
@@ -98,10 +97,10 @@ export function latestProcessedFilingText(value: null | string | undefined): nul
  * Combine pages of ONE query/scope. Pagination completion cannot undo an earlier incomplete page. Preserve the
  * selected incomplete page's reason and boundary; the optional maximum filing date is independent of state.
  */
-export function combinedCoverage(pages: ReadonlyArray<{ meta: { coverage?: null | ResearchCoverage } }>): ResearchCoverage | undefined {
+export function combinedCoverage(pages: ReadonlyArray<{ meta: { coverage?: null | V2MetaCoverage } }>): undefined | V2MetaCoverage {
     const rank = { complete: 0, partial: 1, pending: 2 };
 
-    let selected: ResearchCoverage | undefined;
+    let selected: undefined | V2MetaCoverage;
 
     let latest: null | string = null;
 
@@ -121,7 +120,7 @@ export function combinedCoverage(pages: ReadonlyArray<{ meta: { coverage?: null 
 }
 
 /** Research responses historically mislabelled maximum success as through; never reinterpret that old field. */
-export function researchCoverage(coverage: null | ResearchCoverage | undefined): ResearchCoverage | undefined {
+export function researchCoverage(coverage: null | undefined | V2MetaCoverage): undefined | V2MetaCoverage {
     if (!coverage) return undefined;
 
     return { ...coverage, through: undefined };

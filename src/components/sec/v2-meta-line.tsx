@@ -1,12 +1,11 @@
-import type { ResearchCoverage } from "@/lib/api/research-candidate/types";
-import type { V2MetaSource } from "@/lib/api/types";
+import type { V2MetaCoverage, V2MetaSource } from "@/lib/api/types";
 
 import { Badge } from "@/components/ui/badge";
 import { formatDay, formatInstant } from "@/lib/format";
 import { latestProcessedFilingText } from "@/lib/sec/readiness";
 import { metaSourceParts, toMetaSource } from "@/lib/sec/source";
 
-const COVERAGE_LABELS: Record<ResearchCoverage["state"], string> = {
+const COVERAGE_LABELS: Record<V2MetaCoverage["state"], string> = {
     complete: "Complete",
     partial: "Partial",
     pending: "Pending",
@@ -15,7 +14,7 @@ const COVERAGE_LABELS: Record<ResearchCoverage["state"], string> = {
 /** The page metadata of a v2 SEC list worth showing (holdings add `pinned_at` / `counting`). */
 export type V2SecMeta = {
     counting?: null | string;
-    coverage?: ResearchCoverage;
+    coverage?: V2MetaCoverage;
     pinned_at?: null | string;
     source?: V2MetaSource;
 };

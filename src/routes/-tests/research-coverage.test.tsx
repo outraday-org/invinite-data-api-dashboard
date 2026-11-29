@@ -4,7 +4,6 @@ import type * as React from "react";
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import type { ResearchCoverage } from "@/lib/api/research-candidate/types";
 import type { V2MetaCoverage } from "@/lib/api/types";
 
 import { HolderChangesList, HoldersList, HoldersOverview } from "@/components/sec/holder-views";
@@ -29,7 +28,7 @@ const partial = "13F coverage is incomplete for this quarter. Some reported hold
 
 const comparison = "Comparisons may be omitted when current or prior snapshots, or required amounts, are unavailable.";
 
-const holders = (coverage: ResearchCoverage) => ({ ...V2_HOLDERS_13F, meta: { ...V2_HOLDERS_13F.meta, coverage, reason: "coverage_partial" } });
+const holders = (coverage: V2MetaCoverage) => ({ ...V2_HOLDERS_13F, meta: { ...V2_HOLDERS_13F.meta, coverage, reason: "coverage_partial" } });
 
 describe("13F coverage in the actual list components", () => {
     it.each(["complete", "partial"] as const)("labels the latest filing once on %s data and hides legacy through", (state) => {
@@ -82,12 +81,10 @@ describe("13F coverage in the actual list components", () => {
         expect(screen.queryByText(/asked again|more rows are coming/i)).toBeNull();
     });
 
-    it("a complete empty answer remains genuine, and old response coverage remains assignable", () => {
-        const legacy: V2MetaCoverage = { state: "complete", through: "2026-11-25" };
+    it("a complete empty answer remains genuine when the filing date is absent", () => {
+        const coverage: V2MetaCoverage = { state: "complete", through: "2026-11-25" };
 
-        const compatible: ResearchCoverage = legacy;
-
-        render(<HoldersList source="13f" state={{ ...list, pages: [{ ...holders(compatible), data: [] }] }} />);
+        render(<HoldersList source="13f" state={{ ...list, pages: [{ ...holders(coverage), data: [] }] }} />);
 
         expect(screen.getByText("No institutional holders reported for this quarter.")).toBeInTheDocument();
 
@@ -161,7 +158,7 @@ describe("source-scoped overview and manager research views", () => {
     it.each(["holder", "security"] as const)("explains possible unproven comparisons on the %s Changes view", (subject) => {
         const page = subject === "holder" ? V2_HOLDER_CHANGES : V2_FILER_HOLDING_CHANGES;
 
-        const coverage: ResearchCoverage = { latest_processed_filing_date: "2026-11-25", state: "partial" };
+        const coverage: V2MetaCoverage = { latest_processed_filing_date: "2026-11-25", state: "partial" };
 
         render(<HolderChangesList state={{ ...list, pages: [{ ...page, meta: { ...page.meta, coverage } }] }} subject={subject} />);
 
@@ -185,7 +182,7 @@ describe("source-scoped overview and manager research views", () => {
     it.each(["holder", "security"] as const)("a complete empty %s Changes answer keeps its latest date and genuine empty", (subject) => {
         const page = subject === "holder" ? V2_HOLDER_CHANGES : V2_FILER_HOLDING_CHANGES;
 
-        const coverage: ResearchCoverage = { latest_processed_filing_date: "2026-11-25", state: "complete" };
+        const coverage: V2MetaCoverage = { latest_processed_filing_date: "2026-11-25", state: "complete" };
 
         render(<HolderChangesList state={{ ...list, pages: [{ ...page, data: [], meta: { coverage } }] }} subject={subject} />);
 
@@ -213,7 +210,7 @@ describe("source-scoped overview and manager research views", () => {
     });
 
     it("a complete empty portfolio keeps its date without a missing-data warning", () => {
-        const coverage: ResearchCoverage = { latest_processed_filing_date: "2026-11-25", state: "complete" };
+        const coverage: V2MetaCoverage = { latest_processed_filing_date: "2026-11-25", state: "complete" };
 
         render(<SecPortfolioView error={null} hasNextPage={false} isFetchingNextPage={false} isLoading={false} onMore={() => undefined} pages={[{ ...V2_FILER_HOLDINGS, data: [], meta: { coverage } }]} />);
 
