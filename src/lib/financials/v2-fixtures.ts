@@ -3,6 +3,7 @@
  * (`invinite-data-api` spec/openapi.v2.json, backend tasks/data-api-v2 task 5).
  */
 import type {
+    FinancialFilingsResponse,
     V2AsReportedDetailedResponse,
     V2AsReportedPresentationResponse,
     V2AsReportedResponse,
@@ -260,6 +261,36 @@ export const V2_CAGR: V2CagrResponse = {
     next_cursor: null,
 };
 
+const CAGR_START = { fact_id: "selected-start-fact", fiscal_quarter: 4, fiscal_year: 2020, unit: "USD", value: 100 };
+
+const CAGR_END = { fact_id: "selected-end-fact", fiscal_quarter: 4, fiscal_year: 2025, unit: "USD", value: 50 };
+
+/** Every candidate outcome, raw amounts/units, diagnostic-only metrics and legacy numeric unknowns. */
+export const V2_CAGR_CALCULATIONS: V2CagrResponse = {
+    data: [{
+        ...coordinates(2025, 4, "2025-09-27"),
+        calculations: {
+            computed_negative: { end: CAGR_END, start: CAGR_START, status: "computed", value: -0.1 },
+            computed_zero: { end: CAGR_START, start: CAGR_START, status: "computed", value: 0 },
+            history: { end: CAGR_END, start: CAGR_START, status: "history_break" },
+            invalid: { end: { ...CAGR_END, unit: "shares" }, invalid: ["start", "end"], start: CAGR_START, status: "invalid_input" },
+            legacy: { status: "not_evaluated" },
+            missing: { end: CAGR_END, missing: ["start"], start: { ...CAGR_START, fact_id: null, unit: null, value: null }, status: "missing_input" },
+            negative: { end: { ...CAGR_END, value: -50 }, start: { ...CAGR_START, value: -100 }, status: "negative_endpoints" },
+            numeric: { end: CAGR_END, start: CAGR_START, status: "numeric_error" },
+            sign_down: { direction: "positive_to_negative", end: { ...CAGR_END, value: -50 }, start: CAGR_START, status: "sign_change" },
+            sign_up: { direction: "negative_to_positive", end: CAGR_END, start: { ...CAGR_START, value: -100 }, status: "sign_change" },
+            zero: { end: CAGR_END, start: { ...CAGR_START, value: 0 }, status: "zero_endpoint" },
+        },
+        facts: { computed_negative: -0.1, computed_zero: 0, legacy: -0.05, legacy_without_metadata: 0.02 },
+        horizon: 5,
+        period: "annual",
+    }],
+    has_more: false,
+    meta: {},
+    next_cursor: null,
+};
+
 export const V2_SEGMENTS: V2SegmentsResponse = {
     data: [
         {
@@ -472,5 +503,16 @@ export const V2_AS_REPORTED_BALANCE_SHEET: V2AsReportedResponse = {
     ],
     has_more: false,
     meta: { basis: "as_reported", currency: "USD", point_in_time: null },
+    next_cursor: null,
+};
+
+/** Controlled rendering inventory, not general SEC filings or value-source accessions. */
+export const FINANCIAL_FILINGS: FinancialFilingsResponse = {
+    data: [
+        { accession: "rendering-B", company, filed_at: "2026-11-06T12:00:00Z", filing_date: "2026-11-06", form: "10-K/A" },
+        { accession: "rendering-A", company, filed_at: "2025-11-03T12:00:00Z", filing_date: "2025-11-03", form: null },
+    ],
+    has_more: false,
+    meta: { coverage: { state: "complete" } },
     next_cursor: null,
 };

@@ -154,7 +154,7 @@ export const V2_DOCUMENT_VERSION: V2DocumentVersionResponse = {
     ],
     footnotes: [],
     pages: [],
-    quality: { pages: 65, printed_labels_trusted: true },
+    quality: { printed_labels_trusted: true },
     selection: { blocks: null, first_ordinal: 1, footnotes: true, last_ordinal: 2, next_block: "b00003", status: "ok", truncated: true },
     source: {
         content_type: "html",

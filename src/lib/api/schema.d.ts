@@ -1229,7 +1229,7 @@ export interface paths {
          *
          *     The default is earnings calls. Pass `type` from `GET /v1/catalog/event-types` to include other events. With `company`, you can request the company's full history. Without it, the calendar defaults to today through 14 days ahead and allows a window of up to 92 days. A `status=live` query alone needs no date window.
          *
-         *     Events appear in scheduled order by default. A reported quarter can appear with an estimated call date. Expired events are omitted unless `expired_reason` is `results_without_call`, meaning the company reported results and the expected call never took place.
+         *     Events appear in scheduled order by default. A reported quarter can appear with an estimated call date. Expired estimates are omitted. A quarter where the company reported results and the expected call never took place remains available.
          */
         get: operations["listEvents"];
         put?: never;
@@ -1928,6 +1928,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/financials/filings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Financials filings
+         * @description List stored Financials filings for the requested basis, statements and period type, including superseded history.
+         *
+         *     Send an accession unchanged as `filing` to the corresponding statement operation. Rendering metadata belongs to that accession, which may differ from a value source.
+         *
+         *     Dates, selected filing, layout, sign and reported-only choices do not narrow membership. Optional value filters can still produce an empty display.
+         */
+        get: operations["listFinancialFilings"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/financials/standardized": {
         parameters: {
             query?: never;
@@ -2155,7 +2179,7 @@ export interface paths {
          *
          *     Select a `company` or `event`. Guidance comes from call transcripts and results releases. Where available, citations point to the source and `change_vs_prior` compares the figures with the earlier forecast.
          *
-         *     The newest calls appear first. Guidance without a number keeps its statement (`statement_text`, `qualifier`); `qualitative` selects it. Use `review=approved` to limit the result to reviewed and approved guidance.
+         *     The newest calls appear first. Guidance without a number keeps its statement (`statement_text`, `qualifier`); `qualitative` selects it.
          */
         get: operations["listGuidance"];
         put?: never;
@@ -2801,7 +2825,9 @@ export interface paths {
          * List CAGRs
          * @description List compound annual growth rates for company metrics.
          *
-         *     Use `period=annual` and choose a `horizon` of three, five or ten years. Without a horizon, each available period and horizon has its own row. Values are fractions.
+         *     Use `period=annual` and choose a `horizon` of three, five or ten years. Without a horizon, each available period and horizon has its own row. Numeric CAGR values are fractions.
+         *
+         *     Use `expand=calculations` for typed outcomes, selected financial endpoints and evaluated periods that have no numeric CAGR. Classical CAGR requires positive endpoints. An unevaluated or stale explanation is `not_evaluated`; absence does not establish a calculation failure. Endpoint amounts retain their financial units and are not percentages.
          *
          *     For a covered company a nonannual period returns an empty page with the coverage reason `period_not_computed`.
          */
@@ -4534,8 +4560,6 @@ export interface components {
             role: null | string;
             /** @description Naming confidence 0..1 */
             confidence: null | number;
-            /** @description How the name was resolved */
-            resolved_by: null | string;
             /** @description Quotes the name was resolved from */
             evidence: Array<{
                 /** @description Verbatim quote */
@@ -5582,7 +5606,7 @@ export interface components {
              */
             fiscal_year: number;
             /**
-             * @description Fiscal quarter (4 on annual rows)
+             * @description Fiscal quarter of the annual coordinate, preserving the company fiscal calendar
              * @example 4
              */
             fiscal_quarter: number;
@@ -5615,6 +5639,180 @@ export interface components {
             facts: {
                 [key: string]: number;
             };
+            /** @description Typed outcomes keyed by metric ID, present with expand=calculations unless fields projects it away. A missing entry is unknown. Computed values equal facts at the same key; only those values are fractions. */
+            calculations?: {
+                [key: string]: components["schemas"]["CagrCalculation"];
+            };
+        };
+        /**
+         * CagrCalculation
+         * @description A typed classical CAGR result. Only computed has a numeric value; every selected endpoint keeps its original financial amount and unit.
+         */
+        CagrCalculation: components["schemas"]["CagrCalculationComputed"] | components["schemas"]["CagrCalculationHistoryBreak"] | components["schemas"]["CagrCalculationInvalidInput"] | components["schemas"]["CagrCalculationMissingInput"] | components["schemas"]["CagrCalculationNegativeEndpoints"] | components["schemas"]["CagrCalculationNotEvaluated"] | components["schemas"]["CagrCalculationNumericError"] | components["schemas"]["CagrCalculationSignChange"] | components["schemas"]["CagrCalculationZeroEndpoint"];
+        /**
+         * CagrCalculationComputed
+         * @description A classical CAGR from strictly positive financial endpoints.
+         */
+        CagrCalculationComputed: {
+            /**
+             * @description Machine-readable calculation outcome. (enum property replaced by openapi-typescript)
+             * @enum {string}
+             */
+            status: "computed";
+            start: components["schemas"]["CagrEndpoint"];
+            end: components["schemas"]["CagrEndpoint"];
+            /** @description Computed CAGR as a fraction, exactly equal to facts at this metric key. For example, -0.05 means a five percent annual decrease. */
+            value: number;
+        };
+        /**
+         * CagrEndpoint
+         * @description The actual selected financial operand at an exact fiscal coordinate. Its amount is not a CAGR fraction or an absolute-value transform.
+         */
+        CagrEndpoint: {
+            /** @description Exact fiscal year of the operand. */
+            fiscal_year: number;
+            /** @description Exact fiscal quarter of the operand. */
+            fiscal_quarter: number;
+            /** @description Original finite financial amount in its own unit, or null when missing or not representable as a finite number. Never a percentage. */
+            value: null | number;
+            /** @description Actual selected standardized fact ID, including its original registrant identity, or null when no fact was selected. */
+            fact_id: null | string;
+            unit: components["schemas"]["CagrEndpointUnit"];
+        };
+        /**
+         * CagrEndpointUnit
+         * @description Unit recorded on this selected financial fact, or null when unknown. A currency is stated only when evidenced by that unit.
+         */
+        CagrEndpointUnit: null | string;
+        /**
+         * CagrCalculationMissingInput
+         * @description One or both required financial inputs are missing.
+         */
+        CagrCalculationMissingInput: {
+            /**
+             * @description Machine-readable calculation outcome. (enum property replaced by openapi-typescript)
+             * @enum {string}
+             */
+            status: "missing_input";
+            start: components["schemas"]["CagrEndpoint"];
+            end: components["schemas"]["CagrEndpoint"];
+            missing: components["schemas"]["CagrEndpointSides"];
+        };
+        /**
+         * CagrEndpointSides
+         * @description Affected endpoints in stable start, end order, without duplicates.
+         * @enum {array}
+         */
+        CagrEndpointSides: [
+            "end",
+        ] | [
+            "start",
+            "end",
+        ] | [
+            "start",
+        ];
+        /**
+         * CagrEndpointSide
+         * @description The affected financial endpoint.
+         * @enum {string}
+         */
+        CagrEndpointSide: "end" | "start";
+        /**
+         * CagrCalculationInvalidInput
+         * @description Selected inputs are invalid or have proven incompatible units.
+         */
+        CagrCalculationInvalidInput: {
+            /**
+             * @description Machine-readable calculation outcome. (enum property replaced by openapi-typescript)
+             * @enum {string}
+             */
+            status: "invalid_input";
+            start: components["schemas"]["CagrEndpoint"];
+            end: components["schemas"]["CagrEndpoint"];
+            invalid: components["schemas"]["CagrEndpointSides"];
+        };
+        /**
+         * CagrCalculationZeroEndpoint
+         * @description A zero endpoint does not define classical CAGR.
+         */
+        CagrCalculationZeroEndpoint: {
+            /**
+             * @description Machine-readable calculation outcome. (enum property replaced by openapi-typescript)
+             * @enum {string}
+             */
+            status: "zero_endpoint";
+            start: components["schemas"]["CagrEndpoint"];
+            end: components["schemas"]["CagrEndpoint"];
+        };
+        /**
+         * CagrCalculationNegativeEndpoints
+         * @description Two negative endpoints do not define classical CAGR.
+         */
+        CagrCalculationNegativeEndpoints: {
+            /**
+             * @description Machine-readable calculation outcome. (enum property replaced by openapi-typescript)
+             * @enum {string}
+             */
+            status: "negative_endpoints";
+            start: components["schemas"]["CagrEndpoint"];
+            end: components["schemas"]["CagrEndpoint"];
+        };
+        /**
+         * CagrCalculationSignChange
+         * @description The financial endpoints have opposite signs.
+         */
+        CagrCalculationSignChange: {
+            /**
+             * @description Machine-readable calculation outcome. (enum property replaced by openapi-typescript)
+             * @enum {string}
+             */
+            status: "sign_change";
+            start: components["schemas"]["CagrEndpoint"];
+            end: components["schemas"]["CagrEndpoint"];
+            direction: components["schemas"]["CagrSignChangeDirection"];
+        };
+        /**
+         * CagrSignChangeDirection
+         * @description Direction of the financial endpoint sign transition.
+         * @enum {string}
+         */
+        CagrSignChangeDirection: "negative_to_positive" | "positive_to_negative";
+        /**
+         * CagrCalculationHistoryBreak
+         * @description The legal history boundary rejects the selected operand pair.
+         */
+        CagrCalculationHistoryBreak: {
+            /**
+             * @description Machine-readable calculation outcome. (enum property replaced by openapi-typescript)
+             * @enum {string}
+             */
+            status: "history_break";
+            start: components["schemas"]["CagrEndpoint"];
+            end: components["schemas"]["CagrEndpoint"];
+        };
+        /**
+         * CagrCalculationNumericError
+         * @description The selected operands could not produce a finite classical CAGR.
+         */
+        CagrCalculationNumericError: {
+            /**
+             * @description Machine-readable calculation outcome. (enum property replaced by openapi-typescript)
+             * @enum {string}
+             */
+            status: "numeric_error";
+            start: components["schemas"]["CagrEndpoint"];
+            end: components["schemas"]["CagrEndpoint"];
+        };
+        /**
+         * CagrCalculationNotEvaluated
+         * @description No current complete evaluation is authoritative for this explanation. No operands or failure reason are inferred.
+         */
+        CagrCalculationNotEvaluated: {
+            /**
+             * @description Machine-readable calculation outcome. (enum property replaced by openapi-typescript)
+             * @enum {string}
+             */
+            status: "not_evaluated";
         };
         /**
          * Segment
@@ -6613,9 +6811,10 @@ export interface components {
             source: {
                 [key: string]: unknown;
             };
-            /** @description Extraction quality */
+            /** @description Whether printed page labels can be used for navigation */
             quality: {
-                [key: string]: unknown;
+                /** @description True only when printed page labels are trusted; null means unknown */
+                printed_labels_trusted: boolean | null;
             };
             /** @description What `blocks` / `pages` / `printed` / `neighbors` selected */
             selection: {
@@ -7957,20 +8156,6 @@ export interface components {
              * @description When the results press release was filed
              */
             results_released_at: null | string;
-            /** @description Capture state of the call */
-            capture_status: string;
-            /**
-             * @description Why the calendar row expired, set only while `capture_status` is `expired` (a final status: an estimate that never became a call, a duplicate, a non-call issuer, …); null otherwise. Appended 2026-11
-             * @enum {string|null}
-             */
-            expired_reason?: "agent_different_date" | "agent_no_call" | "agent_no_webcast" | "agent_notice_pending" | "date_passed" | "duplicate" | "early_results_filing" | "inactive_company" | "never_planned" | "non_call_issuer" | "release_names_no_call" | "results_without_call" | "superseded_by_reschedule" | "superseded_estimate" | null;
-            /**
-             * @description The kind of the capture run that is planned or running for the call: `live` = captured while the call runs, `replay` = a recording captured after the call (a missed call being recovered; capture_status then moves through pending / armed / capturing / captured like a live capture). Null when no capture run is planned or running (for example after publication or a final miss)
-             * @enum {string|null}
-             */
-            capture_mode?: "live" | "replay" | null;
-            /** @description True while capture_status is `missed` only because the live capture handed the call over to a later replay capture (live capture probe mode) that is still being attempted and has not produced a transcript yet; false otherwise, including every published call and a call whose replay attempts are exhausted. It turns false as soon as the replay capture is queued; capture_mode then reads `replay` */
-            awaiting_replay?: boolean;
             /** @description How often the call was rescheduled */
             reschedule_count: number;
             /** @description A transcript is available */
@@ -8328,8 +8513,6 @@ export interface components {
                 /** @description executive or ir_contact */
                 role: null | string;
             }> | null;
-            /** @description sec, wire, confirmed_domain, unconfirmed (AI-approved) or internal; null = not assessed */
-            trust_tier: null | string;
             /** @description Release text */
             body_text: string;
         };
@@ -8429,11 +8612,6 @@ export interface components {
                 origin: string;
                 /** @description The company's original URL */
                 source_url: null | string;
-                /**
-                 * @description sec, wire, confirmed_domain, unconfirmed (AI-approved) or internal; null = not assessed
-                 * @enum {string|null}
-                 */
-                trust_tier: "confirmed_domain" | "internal" | "sec" | "unconfirmed" | "wire" | null;
             };
             /** @description Pages in order; [] until the pages are rendered */
             slides: Array<{
@@ -8480,11 +8658,6 @@ export interface components {
             bytes: null | number;
             /** @description Audio codec (e.g. mp3) */
             codec: null | string;
-            /**
-             * @description How the audio was captured
-             * @enum {string|null}
-             */
-            capture_path: "browser_audio" | "dial_in" | "direct_download" | "hls_sniff" | "manual_upload" | null;
         };
         /** LiveAudio */
         LiveAudio: {
@@ -8836,15 +9009,8 @@ export interface components {
             published_at: string;
             /** @description Words in the version */
             word_count: number;
-            /** @description Why the version exists, as a sentence for readers (e.g. "Speaker names assigned", "Company transcript text applied", "Transcript updated"); one sentence per change_kind */
+            /** @description Why the version exists, as a sentence for readers (e.g. "Speaker names assigned", "Company transcript text applied", "Transcript updated") */
             change_note: null | string;
-            /**
-             * @description Stable code of the change: live = live transcript, final_pass = final transcription pass, naming = speaker names assigned, company_text = company transcript text applied, company_transcript = built from the company's published transcript, rebase = earlier corrections re-applied, qa_split = question-and-answer split corrected, same_call = copied from the same call's other listing, upgrade_rollback = previous version restored, reshape = transcript structure rebuilt, manual_replay / replay_upgrade = re-processed from the recording, correction = transcript corrected, other = any other update. New kinds may be added
-             * @enum {string}
-             */
-            change_kind: "company_text" | "company_transcript" | "correction" | "final_pass" | "live" | "manual_replay" | "naming" | "other" | "qa_split" | "rebase" | "replay_upgrade" | "reshape" | "same_call" | "upgrade_rollback";
-            /** @description `human` or `system:<stage>` for a corrected version, else null */
-            corrected_by: null | string;
             /**
              * PdfDocument
              * @description Permanent URL of the branded PDF of this version; shared, immutable, deleted on takedown. Carries the notice page; see /status/licensing → PDF documents. Null = no PDF (not rendered yet, or none for this version)
@@ -9105,11 +9271,6 @@ export interface components {
             confidence: number;
             /** @description Call and press release agree */
             cross_validated: boolean | null;
-            /**
-             * @description Review state
-             * @enum {string|null}
-             */
-            review_status: "approved" | "auto" | "needs_review" | null;
             /** @description Citations */
             sources: Array<{
                 /**
@@ -9500,11 +9661,6 @@ export interface components {
             source_url: string;
             /** @description The IR page that listed the document; null on a call document */
             page_url: null | string;
-            /**
-             * @description How the IR section was read (a call document: where it was found)
-             * @enum {string}
-             */
-            origin: "agent" | "agent_archive" | "edgar_exhibit" | "edgar_filing" | "html_page" | "ir_listing" | "ir_site" | "json_feed" | "notified_listing" | "playbook_pattern" | "q4_event" | "q4_events_feed" | "q4_reports" | "q4_reports_feed";
             /** @description company = a transcript the issuer published itself; null = not assessed */
             producer: null | string;
             /**
@@ -9512,11 +9668,6 @@ export interface components {
              * @enum {string}
              */
             confidence: "high" | "low" | "medium";
-            /**
-             * @description sec, wire, confirmed_domain, unconfirmed (AI-approved) or internal
-             * @enum {string|null}
-             */
-            trust_tier: "confirmed_domain" | "internal" | "sec" | "unconfirmed" | "wire" | null;
             /** @description MIME type of the stored file */
             content_type: null | string;
             /** @description File size */
@@ -20568,6 +20719,35 @@ export interface components {
             /** @description Meaning of the dividend type. */
             description: string;
         };
+        /**
+         * FinancialFiling
+         * @description A stored rendering's own filing metadata; accession is the statement filing selector.
+         */
+        FinancialFiling: {
+            company: components["schemas"]["CompanyRef"];
+            /** @description Rendering accession, accepted unchanged as filing on statement reads */
+            accession: string;
+            /** @description Rendering's own filing form, when stored */
+            form: null | string;
+            /**
+             * Format: date-time
+             * @description Rendering's own filing instant in UTC
+             */
+            filed_at: string;
+            /**
+             * Format: date
+             * @description Rendering's own filing day in America/New_York
+             */
+            filing_date: string;
+        };
+        /**
+         * ListMeta
+         * @description Metadata of a list page; families add documented fields (R3)
+         */
+        ListMeta: {
+            coverage?: components["schemas"]["MetaCoverage"];
+            source?: components["schemas"]["MetaSource"];
+        };
         WebSocketSubscribeMacro: {
             /** @enum {string} */
             type: "subscribe";
@@ -23998,8 +24178,7 @@ export interface operations {
                      *       "url": "https://storage.invinite.com/earnings_events/us/789019/earnings/fy2026/q4/audio/q4-fy2026-earnings-call-510kqr.mp3",
                      *       "duration_seconds": 3919,
                      *       "bytes": 31350117,
-                     *       "codec": "mp3",
-                     *       "capture_path": "browser_audio"
+                     *       "codec": "mp3"
                      *     }
                      */
                     "application/json": components["schemas"]["Audio"];
@@ -24526,36 +24705,7 @@ export interface operations {
                      *         "filed_at": "2026-11-03T13:05:15Z"
                      *       },
                      *       "quality": {
-                     *         "decoding": "ascii",
-                     *         "footnote_marks": {
-                     *           "ambiguous": 0,
-                     *           "resolved": 7,
-                     *           "unresolved": 0
-                     *         },
-                     *         "headerless_tables": 10,
-                     *         "multi_page_tables": 0,
-                     *         "page_break_rule": "css",
-                     *         "page_breaks": {
-                     *           "collapsed": 0,
-                     *           "hr": 0,
-                     *           "page_tag": 0,
-                     *           "style": 64
-                     *         },
-                     *         "pages": 65,
-                     *         "pages_vs_contents": 0,
-                     *         "printed_labels": {
-                     *           "absent": 2,
-                     *           "accepted": 63
-                     *         },
-                     *         "printed_labels_trusted": true,
-                     *         "table_continuations": 4,
-                     *         "toc": {
-                     *           "agree": 37,
-                     *           "disagree": 0,
-                     *           "no_page_in_toc": 4,
-                     *           "no_printed_label": 0,
-                     *           "unresolved_target": 0
-                     *         }
+                     *         "printed_labels_trusted": true
                      *       },
                      *       "selection": {
                      *         "status": "ok",
@@ -24712,9 +24862,9 @@ export interface operations {
                      *       "session": null,
                      *       "started_at": null,
                      *       "ended_at": null,
+                     *       "started_at_source": null,
+                     *       "ended_at_source": null,
                      *       "results_released_at": "2026-07-29T20:04:53.000Z",
-                     *       "capture_status": "published",
-                     *       "expired_reason": null,
                      *       "reschedule_count": 0,
                      *       "has_transcript": true,
                      *       "has_audio": true,
@@ -25614,10 +25764,8 @@ export interface operations {
                      *       "source_label": "Press Release & Webcast",
                      *       "source_url": "https://microsoft.com/en-us/investor/earnings/fy-2026-q1/press-release-webcast",
                      *       "page_url": "https://www.microsoft.com/en-us/Investor/earnings/FY-2026-Q1/press-release-webcast",
-                     *       "origin": "html_page",
                      *       "producer": null,
                      *       "confidence": "high",
-                     *       "trust_tier": "confirmed_domain",
                      *       "content_type": null,
                      *       "bytes": null,
                      *       "pages": null,
@@ -26824,7 +26972,6 @@ export interface operations {
                      *           "role": "executive"
                      *         }
                      *       ],
-                     *       "trust_tier": "sec",
                      *       "body_text": "Exhibit 99.1\n\nMicrosoft Cloud and AI Strength Fuels Fourth Quarter Results\n\nREDMOND, Wash. — July 29, 2026 — Microsoft Corp. today announced the following results for the quarter ended June 30, 2026, as compared to the corresponding period …"
                      *     }
                      */
@@ -27209,8 +27356,7 @@ export interface operations {
                      *         "url": "https://storage.invinite.com/earnings_events/us/789019/earnings/fy2026/q4/q4-fy2026-earnings-presentation.pdf",
                      *         "pages": 23,
                      *         "origin": "ir_page",
-                     *         "source_url": "https://cdn-dynmedia-1.microsoft.com/is/content/microsoftcorp/SlidesFY26Q4.pptx",
-                     *         "trust_tier": "confirmed_domain"
+                     *         "source_url": "https://cdn-dynmedia-1.microsoft.com/is/content/microsoftcorp/SlidesFY26Q4.pptx"
                      *       },
                      *       "slides": [
                      *         {
@@ -30294,6 +30440,11 @@ export interface operations {
                  * @example eyJ2IjoyfQ
                  */
                 "cursor"?: string;
+                /**
+                 * @description Include typed calculation outcomes and evaluated annual periods, including periods with no numeric CAGR. Omission keeps the numeric-only period universe.
+                 * @example calculations
+                 */
+                "expand"?: "calculations";
             };
             header?: never;
             path?: never;
@@ -31279,9 +31430,9 @@ export interface operations {
                      *           "session": "amc",
                      *           "started_at": "2026-11-02T22:06:00.034Z",
                      *           "ended_at": "2026-11-02T22:59:26.325Z",
+                     *           "started_at_source": "measured",
+                     *           "ended_at_source": "measured",
                      *           "results_released_at": "2026-11-02T21:30:23.000Z",
-                     *           "capture_status": "published",
-                     *           "expired_reason": null,
                      *           "reschedule_count": 0,
                      *           "has_transcript": true,
                      *           "has_audio": true,
@@ -31344,12 +31495,13 @@ export interface operations {
                      *         "coverage": {
                      *           "state": "complete",
                      *           "through": null,
-                     *           "retry_after_s": null
+                     *           "retry_after_s": null,
+                     *           "reason": "period_not_computed"
                      *         },
                      *         "source": {
-                     *           "dataset_release": "2026q3",
+                     *           "dataset_release": null,
                      *           "version_id": null,
-                     *           "accession": "0000320193-26-000026",
+                     *           "accession": null,
                      *           "fetched_at": null
                      *         }
                      *       }
@@ -32600,6 +32752,129 @@ export interface operations {
             503: components["responses"]["ServiceUnavailable"];
         };
     };
+    listFinancialFilings: {
+        parameters: {
+            query: {
+                /**
+                 * @description Ticker (`AAPL`) or CIK of a company (all digits, any padding); a comma list of 1–50 reads several companies in one request (R2). A fund is not a company (GET /v1/funds): an ETF, closed-end fund or ETN answers one 404 `not_covered` naming what is served for it (`datasets` of GET /v1/instruments/{symbol}); a listed closed-end fund is served where its type has the family (earnings events, IPOs, Form D offerings, beneficial ownership filings). In a mixed list the served subjects answer. Required. A delisted company’s eligible history is named in its instrument’s `datasets`; use its CIK, or its unambiguous ticker when no listed instrument holds it today. A ticker held by several historical registrants answers 404 `not_covered` naming the identities to use; a former ticker of a listed registrant names its current ticker.
+                 * @example AAPL
+                 */
+                company: string;
+                /**
+                 * @description Financials basis
+                 * @example standardized
+                 */
+                basis: "as_reported" | "standardized";
+                /**
+                 * @description Statements (default all three) — any of `income-statement`, `balance-sheet`, `cash-flow`, comma-separated
+                 * @example income-statement
+                 */
+                statement?: string;
+                /**
+                 * @description Period type
+                 * @example annual
+                 */
+                period: "annual" | "quarterly" | "ttm" | "ytd";
+                /**
+                 * @description Sort by filing instant with stable company and accession tiebreakers
+                 * @example -filed_at
+                 */
+                sort?: "-filed_at" | "filed_at";
+                /**
+                 * @description Comma list of root-level fields to keep (R7)
+                 * @example fiscal_year,period_end
+                 */
+                fields?: string;
+                /**
+                 * @description Rows per page (default 25, max 200)
+                 * @example 25
+                 */
+                limit?: number;
+                /**
+                 * @description Opaque `next_cursor` of the previous page; reuse it with the SAME filters (changed filters → 400 cursor_mismatch)
+                 * @example eyJ2IjoyfQ
+                 */
+                cursor?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A page of rows */
+            200: {
+                headers: {
+                    "X-Request-Id": components["headers"]["X-Request-Id"];
+                    "ETag": components["headers"]["ETag"];
+                    "Cache-Control": components["headers"]["Cache-Control"];
+                    "X-Credits-Charged": components["headers"]["X-Credits-Charged"];
+                    "X-Credits-Remaining": components["headers"]["X-Credits-Remaining"];
+                    "X-RateLimit-Limit-Second": components["headers"]["X-RateLimit-Limit-Second"];
+                    "X-RateLimit-Remaining-Second": components["headers"]["X-RateLimit-Remaining-Second"];
+                    "X-RateLimit-Limit-Minute": components["headers"]["X-RateLimit-Limit-Minute"];
+                    "X-RateLimit-Remaining-Minute": components["headers"]["X-RateLimit-Remaining-Minute"];
+                    "X-RateLimit-Reset": components["headers"]["X-RateLimit-Reset"];
+                    "RateLimit": components["headers"]["RateLimit"];
+                    "RateLimit-Policy": components["headers"]["RateLimit-Policy"];
+                    "Link": components["headers"]["Link"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": [
+                     *         {
+                     *           "company": {
+                     *             "cik": "0000320193",
+                     *             "ticker": "AAPL"
+                     *           },
+                     *           "accession": "0000320193-26-000026",
+                     *           "form": "10-K",
+                     *           "filed_at": "2026-11-03T13:05:15.000000Z",
+                     *           "filing_date": "2026-11-03"
+                     *         }
+                     *       ],
+                     *       "has_more": true,
+                     *       "next_cursor": "eyJ2IjoyLCJhZnRlciI6WyIyMDIwLTEwLTI5VDIyOjA2OjI1LjAwMDAwMFoiLCIzMjAxOTMiLCIwMDAwMzIwMTkzLTIwLTAwMDA5NiJdLCJmIjoiYmE1ZTA2YWMzYTE1MWQwMyJ9",
+                     *       "meta": {
+                     *         "coverage": {
+                     *           "state": "complete",
+                     *           "through": null,
+                     *           "retry_after_s": null,
+                     *           "reason": "period_not_computed"
+                     *         },
+                     *         "source": {
+                     *           "dataset_release": null,
+                     *           "version_id": null,
+                     *           "accession": null,
+                     *           "fetched_at": null
+                     *         }
+                     *       }
+                     *     }
+                     */
+                    "application/json": {
+                        /** @description The rows of this page */
+                        data: Array<components["schemas"]["FinancialFiling"]>;
+                        /** @description true when a next page exists */
+                        has_more: boolean;
+                        /** @description Opaque cursor of the next page; null on the last page */
+                        next_cursor: null | string;
+                        meta: components["schemas"]["ListMeta"];
+                    };
+                };
+            };
+            304: components["responses"]["NotModified"];
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            402: components["responses"]["PaymentRequired"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
     listFinancialVintages: {
         parameters: {
             query: {
@@ -33601,11 +33876,6 @@ export interface operations {
                  */
                 basis?: string;
                 /**
-                 * @description Review status: `any` (default) = every served item, whatever its state (`auto`, `needs_review`, `approved`); `approved` = reviewed and approved items only
-                 * @example any
-                 */
-                review?: "any" | "approved";
-                /**
                  * @description `true` = only guidance without a number (a statement), `false` = only numeric guidance; default both
                  * @example false
                  */
@@ -33679,7 +33949,6 @@ export interface operations {
                      *           "prior_item_id": null,
                      *           "confidence": 0.5,
                      *           "cross_validated": false,
-                     *           "review_status": "needs_review",
                      *           "sources": [
                      *             {
                      *               "origin": "transcript",
@@ -33692,6 +33961,10 @@ export interface operations {
                      *               }
                      *             }
                      *           ],
+                     *           "statement_text": null,
+                     *           "qualifier": null,
+                     *           "source_url": null,
+                     *           "source_accession": null,
                      *           "event_id": "2463cda2-9968-411d-886c-e638d71f34b3",
                      *           "conference_date": "2026-11-02T22:00:00.000Z",
                      *           "fiscal_year": 2026,
@@ -33705,12 +33978,13 @@ export interface operations {
                      *         "coverage": {
                      *           "state": "complete",
                      *           "through": null,
-                     *           "retry_after_s": null
+                     *           "retry_after_s": null,
+                     *           "reason": "period_not_computed"
                      *         },
                      *         "source": {
-                     *           "dataset_release": "2026q3",
+                     *           "dataset_release": null,
                      *           "version_id": null,
-                     *           "accession": "0000320193-26-000026",
+                     *           "accession": null,
                      *           "fetched_at": null
                      *         }
                      *       }
@@ -34957,10 +35231,8 @@ export interface operations {
                      *           "source_label": "pdf (FWP filing, , Nov 06, 2026,",
                      *           "source_url": "https://d18rn0p25nwr6d.cloudfront.net/CIK-0000320193/ab147e3a-3afc-421f-af4c-04fbe210e795.pdf",
                      *           "page_url": "https://investor.apple.com/sec-filings/default.aspx",
-                     *           "origin": "html_page",
                      *           "producer": null,
                      *           "confidence": "medium",
-                     *           "trust_tier": "confirmed_domain",
                      *           "content_type": "application/pdf",
                      *           "bytes": 154706,
                      *           "pages": null,
@@ -34979,12 +35251,13 @@ export interface operations {
                      *         "coverage": {
                      *           "state": "complete",
                      *           "through": null,
-                     *           "retry_after_s": null
+                     *           "retry_after_s": null,
+                     *           "reason": "period_not_computed"
                      *         },
                      *         "source": {
-                     *           "dataset_release": "2026q3",
+                     *           "dataset_release": null,
                      *           "version_id": null,
-                     *           "accession": "0000320193-26-000026",
+                     *           "accession": null,
                      *           "fetched_at": null
                      *         }
                      *       }
@@ -37133,7 +37406,6 @@ export interface operations {
                      *           "firm": null,
                      *           "role": "operator",
                      *           "confidence": 1,
-                     *           "resolved_by": "llm",
                      *           "evidence": [
                      *             {
                      *               "quote": "At this time, all participants are in a listen-only mode.",
@@ -37150,12 +37422,13 @@ export interface operations {
                      *         "coverage": {
                      *           "state": "complete",
                      *           "through": null,
-                     *           "retry_after_s": null
+                     *           "retry_after_s": null,
+                     *           "reason": "period_not_computed"
                      *         },
                      *         "source": {
-                     *           "dataset_release": "2026q3",
+                     *           "dataset_release": null,
                      *           "version_id": null,
-                     *           "accession": "0000320193-26-000026",
+                     *           "accession": null,
                      *           "fetched_at": null
                      *         }
                      *       }
@@ -38497,8 +38770,6 @@ export interface operations {
                      *           "published_at": "2026-10-08T17:34:32.507Z",
                      *           "word_count": 9372,
                      *           "change_note": "Speaker names assigned",
-                     *           "change_kind": "naming",
-                     *           "corrected_by": null,
                      *           "pdf": {
                      *             "url": "https://storage.invinite.com/earnings_events/us/789019/earnings/fy2026/q4/transcript-v3.pdf",
                      *             "version": 3,
@@ -38515,12 +38786,13 @@ export interface operations {
                      *         "coverage": {
                      *           "state": "complete",
                      *           "through": null,
-                     *           "retry_after_s": null
+                     *           "retry_after_s": null,
+                     *           "reason": "period_not_computed"
                      *         },
                      *         "source": {
-                     *           "dataset_release": "2026q3",
+                     *           "dataset_release": null,
                      *           "version_id": null,
-                     *           "accession": "0000320193-26-000026",
+                     *           "accession": null,
                      *           "fetched_at": null
                      *         }
                      *       }
@@ -39701,8 +39973,7 @@ export interface operations {
                     /**
                      * @example {
                      *       "policy_version": "2026-11-draft-2",
-                     *       "counsel_signed_off": false,
-                     *       "resale": "Invinite data may be used inside the licensee's own organisation from LITE and, from STANDARD, shown and redistributed inside the licensee's own product (on screen, in exports and in embedded widgets) with attribution (\"Source: Invinite\"). Passing the data on through the licensee's own API is an ENTERPRISE right, granted in the contract. It may never be resold, relicensed, white-labelled or offered as a data feed as the licensee's own data, at any tier, under any contract.",
+                     *       "resale": "Invinite data may be used inside the licensee's own organisation from LITE and, from STANDARD, shown and redistributed inside the licensee's own product (on screen, in exports and in embedded widgets) with attribution (\"Source: Invinite\"). …",
                      *       "notes": {
                      *         "internal_use": "Every paid plan may use the data inside the licensee's own organisation: analysis, internal tools and dashboards for the licensee's own staff. Nothing is shown or passed to third parties below STANDARD.",
                      *         "display": "Show the data to the licensee's own users, with attribution; from STANDARD. The FREE plan and pay-as-you-go credits are for evaluation: their data may be read and tested, not shown to the licensee's users. LITE is internal use.",
@@ -39713,16 +39984,10 @@ export interface operations {
                      *         "audio": "Audio files carry a forensic watermark that identifies the recording. Audio is subject to per-company takedown and may not be re-hosted.",
                      *         "sec_data": "Figures and filings originate from SEC EDGAR; the standardisation, mapping and derived metrics are Invinite's.",
                      *         "news": "News text is Invinite's own summary of the issuer's or the SEC's publication (the publisher's text and media are never served); the licensee shows the attribution (publisher, source URL and date) next to it; the resale rule applies.",
-                     *         "pdf_documents": "Branded PDFs of transcripts and news items are permanent URLs to one shared file per version. They may be shown, downloaded and forwarded unmodified with the notice page intact; the resale rule applies unchanged. News PDFs carry Invinite's summary of the issuer's or the SEC's publication under the attribution stated on their notice page; a PDF disappears when the item is taken down or its source's reuse is denied."
+                     *         "pdf_documents": "Branded PDFs of transcripts and news items are permanent URLs to one shared file per version. They may be shown, downloaded and forwarded unmodified with the notice page intact; the resale rule applies unchanged. News PDFs carry Invinite's …"
                      *       },
                      *       "rights": [
-                     *         "display",
-                     *         "redistribute",
-                     *         "rag",
-                     *         "train",
-                     *         "audio",
-                     *         "redistribute_api",
-                     *         "resell"
+                     *         "display"
                      *       ],
                      *       "tiers": {
                      *         "free": {
@@ -39772,8 +40037,7 @@ export interface operations {
                      *         }
                      *       },
                      *       "by_contract": [
-                     *         "train",
-                     *         "redistribute_api"
+                     *         "train"
                      *       ],
                      *       "families": [
                      *         {
@@ -39788,17 +40052,16 @@ export interface operations {
                      *         }
                      *       ],
                      *       "universe": {
-                     *         "companies": 6225,
+                     *         "companies": 5567,
                      *         "earnings_calls": {
                      *           "scope": "all",
-                     *           "companies": 5532
+                     *           "companies": 5241
                      *         }
                      *       }
                      *     }
                      */
                     "application/json": {
                         policy_version: string;
-                        counsel_signed_off: boolean;
                         resale: string;
                         notes: {
                             internal_use: string;

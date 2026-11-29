@@ -63,10 +63,11 @@ const props = {
 } as CallTabProps;
 
 describe("SlidesTab historical comparison", () => {
-    it.each(["current", "candidate"] as const)("keeps the real deck/source and viewer without trust workflow (%s)", (shape) => {
+    it.each(["official", "legacy"] as const)("keeps the real deck/source and viewer without trust workflow (%s)", (shape) => {
         const candidate = { origin: "edgar", pages: 2, url: "https://storage.example/deck.pdf" };
 
-        metadata.deck = shape === "current" ? { ...candidate, trust_tier: "sec" } : candidate;
+        // Explicit legacy extra-key deck; current metadata omits raw trust.
+        metadata.deck = shape === "legacy" ? { ...candidate, trust_tier: "sec" } : candidate;
 
         render(<TestSlides />);
 

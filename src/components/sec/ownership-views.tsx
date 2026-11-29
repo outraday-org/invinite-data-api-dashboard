@@ -56,7 +56,6 @@ export function ChangeTypeChips({ onChange, value }: { onChange: (types: Array<V
                     aria-pressed={value.includes(type)}
                     key={type}
                     onClick={() => toggle(type)}
-                    size="xs"
                     type="button"
                     variant={value.includes(type) ? "default" : "outline"}
                 >

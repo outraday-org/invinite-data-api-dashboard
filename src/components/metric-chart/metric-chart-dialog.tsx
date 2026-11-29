@@ -22,6 +22,7 @@ export type MetricChartDataPoint = {
 };
 
 type MetricChartDialogProps = {
+    connectNulls?: boolean;
     /** The points in the table's column order (newest period first); the chart reads oldest → newest. */
     data: Array<MetricChartDataPoint>;
     formatValue?: (value: number) => string;
@@ -63,6 +64,7 @@ export function ChartRowButton({ label, onOpen }: { label: string; onOpen: () =>
 }
 
 export function MetricChartDialog({
+    connectNulls = true,
     data,
     formatValue,
     metricLabel,
@@ -160,7 +162,7 @@ export function MetricChartDialog({
                                                                 : value}
                                                     />
                                                     <Line
-                                                        connectNulls
+                                                        connectNulls={connectNulls}
                                                         dataKey="value"
                                                         dot={false}
                                                         name={metricLabel}

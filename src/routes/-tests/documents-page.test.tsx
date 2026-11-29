@@ -71,7 +71,6 @@ const base: V2InvestorDocument = {
     group_label: "Reports 2025",
     kind: "annual_report",
     link_status: null,
-    origin: "html_page",
     page_url: null,
     pages: null,
     pages_url: `${PUBLIC_URL}.pages.json`,
@@ -82,7 +81,6 @@ const base: V2InvestorDocument = {
     source_label: null,
     source_url: "https://ir.example.com/annual-report.pdf",
     title: "Annual Report 2025",
-    trust_tier: "confirmed_domain",
     updated_at: "2026-10-01T00:00:00.000Z",
     url: PUBLIC_URL,
     year: 2025,
@@ -200,7 +198,6 @@ const CALL_DOCUMENT: V2InvestorDocument = {
     group: "earnings/fy2027/q2",
     group_label: "Q2 FY2027",
     kind: "cfo_commentary",
-    origin: "q4_reports",
     pages_url: null,
     period: "Q2",
     section: null,
@@ -239,7 +236,7 @@ function infinite<TPage>(pages: Array<TPage>, overrides: Record<string, unknown>
     };
 }
 
-const documentsPage = (documents: Array<Omit<V2InvestorDocument, "origin" | "trust_tier">>) => ({ data: documents, has_more: false, meta: {}, next_cursor: null });
+const documentsPage = (documents: Array<V2InvestorDocument>) => ({ data: documents, has_more: false, meta: {}, next_cursor: null });
 
 const eventsPage = (events: Array<V2Event>) => ({ data: events, has_more: false, meta: {}, next_cursor: null });
 
@@ -267,10 +264,11 @@ describe("Documents page", () => {
         route.search = {};
     });
 
-    it.each(["current", "candidate"] as const)("keeps public document navigation when acquisition metadata is absent (%s)", (shape) => {
-        const { origin: _origin, trust_tier: _trust, ...candidate } = base;
+    it.each(["official", "legacy"] as const)("keeps public document navigation when acquisition metadata is absent (%s)", (shape) => {
+        // Explicit legacy extra-key response; current document navigation uses public product fields.
+        const legacy = { ...base, origin: "html_page", trust_tier: "confirmed_domain" };
 
-        mockLists(infinite([documentsPage([shape === "candidate" ? candidate : base])]), infinite([eventsPage([])]));
+        mockLists(infinite([documentsPage([shape === "legacy" ? legacy : base])]), infinite([eventsPage([])]));
 
         render(<DocumentsPage />);
 
@@ -280,9 +278,9 @@ describe("Documents page", () => {
 
         expect(within(row).getByRole("button", { name: "Show text" })).toBeInTheDocument();
 
-        expect(candidate).not.toHaveProperty("origin");
+        expect(base).not.toHaveProperty("origin");
 
-        expect(candidate).not.toHaveProperty("trust_tier");
+        expect(base).not.toHaveProperty("trust_tier");
     });
 
     it("uses the historical CIK for documents/events and skips the delisted company profile", () => {
@@ -380,7 +378,6 @@ describe("Documents page", () => {
             document_id: "00000000-0000-4000-8000-000000000005",
             filing_date: "2026-09-03",
             kind: "sec_filing",
-            origin: "edgar_filing",
             pages: null,
             source_url: "https://www.sec.gov/Archives/edgar/data/1/000000000126000001/acme-20260731.htm",
             title: "Q2 FY2027 Form 10-Q",

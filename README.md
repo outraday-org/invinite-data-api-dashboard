@@ -38,9 +38,10 @@ browser's `localStorage`). Without a key entered in the UI the live player asks 
 
 ## API types
 
-`openapi.json` and `sdk-contract.json` come from the published Data API 13.4.0 reference bundle at
-`data-sdk-v13.4.0` (`e5c69dcfb50c9a1958225faf3f4ad4b0983877a3`), with 23 typed alert variants.
+`openapi.json` and `sdk-contract.json` come from the published Data API 14.1.0 reference bundle at
+`data-sdk-v14.1.0` (`de71897beca655a42796c5b218917372a0e21aa5`), with 23 typed alert variants.
 The dashboard adopts the matched published spec and SDK contract; generated metadata supplies the typed fields.
+The previous pin was 13.4.0 (`data-sdk-v13.4.0`, `e5c69dcfb50c9a1958225faf3f4ad4b0983877a3`). CAGR explanations and Financials rendering inventory use the official generated contract.
 When updating the pin, copy both files from the same release and run `pnpm generate:api` to regenerate the API types
 and operation metadata.
 `pnpm-workspace.yaml` records pnpm 11's `allowBuilds` decisions (esbuild's postinstall

@@ -254,6 +254,8 @@ describe("market-wide search and filters (O7 group 3)", () => {
 
         fireEvent.change(screen.getByLabelText("Search filed from"), { target: { value: "2026-11-01" } });
 
+        fireEvent.blur(screen.getByLabelText("Search filed from"));
+
         // Typing a filter sends nothing (each search page is billed).
         expect(vi.mocked(useV2FilingSearchInfinite)).toHaveBeenLastCalledWith(expect.objectContaining({ form: undefined, marketWide: true, q: "" }));
 

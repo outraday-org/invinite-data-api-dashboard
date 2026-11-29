@@ -186,6 +186,8 @@ describe("/sec/datasets · Files", () => {
 
         fireEvent.change(screen.getByLabelText("Released from"), { target: { value: "2026-01-01" } });
 
+        fireEvent.blur(screen.getByLabelText("Released from"));
+
         expect(writtenSearch(2)).toMatchObject({ from: "2026-01-01" });
 
         fireEvent.click(screen.getByRole("button", { name: "Show superseded" }));
@@ -343,7 +345,11 @@ describe("/sec/datasets · Company exports", () => {
 
         fireEvent.change(screen.getByLabelText("From"), { target: { value: "2026-01-01" } });
 
+        fireEvent.blur(screen.getByLabelText("From"));
+
         fireEvent.change(screen.getByLabelText("To"), { target: { value: "2026-06-30" } });
+
+        fireEvent.blur(screen.getByLabelText("To"));
 
         fireEvent.click(screen.getByRole("button", { name: "Create export" }));
 

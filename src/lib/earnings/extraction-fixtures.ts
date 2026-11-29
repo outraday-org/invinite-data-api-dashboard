@@ -122,7 +122,6 @@ export const QUALITATIVE_GUIDANCE: V2GuidanceItem = {
     period_label: "Q1 FY2027",
     prior_item_id: null,
     qualifier: "directional",
-    review_status: "auto",
     source_accession: "0000320193-26-000070",
     source_url: RELEASE_URL,
     sources: [{ origin: "transcript", sentence: "Hidden source evidence remains accessible.", speaker: { label: "A", name: "Example speaker", title: "CEO" }, start_ms: 120000 }],
@@ -135,7 +134,5 @@ export const KPI_CATALOG_ROWS: Array<V2KpiCatalogEntry> = [
     { kpi_key: "net_interest_margin", label: "Net interest margin", period_kinds: ["quarter"], sector: "banks", unit: "pct" },
 ];
 
-/** Candidate API runtime fixture: review_status is genuinely absent; evidence is retained. */
-const { review_status: _legacyReviewStatus, ...candidateGuidance } = QUALITATIVE_GUIDANCE;
-
-export const CANDIDATE_GUIDANCE = candidateGuidance;
+/** Explicit legacy extra-key fixture: current public Guidance omits review_status. */
+export const LEGACY_GUIDANCE = { ...QUALITATIVE_GUIDANCE, review_status: "auto" };

@@ -71,7 +71,7 @@ export function useFinancialsSearch() {
 
     const navigate = useNavigate({ from: "/$ticker/financials" });
 
-    // Stable: the debounced fields (fiscal years) keep their timer across the page's re-renders.
+    // Stable across the page's re-renders.
     const update = React.useCallback((patch: FinancialsSearch) => void navigate({ ...IN_PLACE, search: prev => ({ ...prev, ...patch }) }), [navigate]);
 
     return [search, update] as const;
