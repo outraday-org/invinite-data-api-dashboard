@@ -129,6 +129,34 @@ export const QUALITATIVE_GUIDANCE: V2GuidanceItem = {
     unit: null,
 };
 
+const GUIDANCE_WITHOUT_VALUE: V2GuidanceItem = {
+    ...QUALITATIVE_GUIDANCE,
+    direction: "new",
+    qualifier: null,
+    source_accession: null,
+    source_url: null,
+    sources: null,
+    statement_text: null,
+};
+
+/** Current-contract points, including the Apple values reported as midpoint alone. */
+const GUIDANCE_POINT_FIELDS = [
+    { currency: null, id: "tax-rate", metric: "tax rate", metric_normalized: "tax_rate", midpoint: 17, unit: "pct" },
+    { currency: "USD", id: "dividend", metric: "cash dividend per share", metric_normalized: "other", midpoint: 0.27, period_kind: "fiscal_year", period_label: "FY2026", unit: "usd" },
+    { currency: "USD", id: "oine", metric: "OINE", metric_normalized: "other", midpoint: 300_000_000, unit: "usd" },
+    { currency: "USD", id: "negative", metric: "Inventory adjustment", metric_normalized: null, midpoint: -300_000_000, unit: "usd" },
+    { currency: "USD", id: "zero", metric: "Working capital change", metric_normalized: null, midpoint: 0, unit: "usd" },
+] satisfies Array<Partial<V2GuidanceItem>>;
+
+export const GUIDANCE_POINT_VALUES: Array<V2GuidanceItem> = GUIDANCE_POINT_FIELDS.map(fields => ({ ...GUIDANCE_WITHOUT_VALUE, ...fields }));
+
+export const SYNTHETIC_WITHDRAWAL: V2GuidanceItem = {
+    ...GUIDANCE_WITHOUT_VALUE,
+    direction: "withdrawn",
+    id: "synthetic-withdrawal",
+    prior_item_id: "prior-guidance",
+};
+
 export const KPI_CATALOG_ROWS: Array<V2KpiCatalogEntry> = [
     { kpi_key: "load_factor", label: "Load factor", period_kinds: ["quarter", "year"], sector: "airlines", unit: "pct" },
     { kpi_key: "net_interest_margin", label: "Net interest margin", period_kinds: ["quarter"], sector: "banks", unit: "pct" },

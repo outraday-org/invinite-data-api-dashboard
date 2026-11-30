@@ -30,25 +30,34 @@ export function DirectionChip({ direction }: { direction: V2GuidanceItem["direct
     return <Badge className={style.className} variant="outline">{style.label}</Badge>;
 }
 
-/** A guidance item without a number (Data API 12.1): a statement, with its `qualifier`, and no low / high. */
-export const isQualitativeGuidance = (item: Pick<V2GuidanceItem, "high" | "low" | "midpoint" | "statement_text">) =>
-    Boolean(item.statement_text) && item.low === null && item.high === null && item.midpoint === null;
+type GuidanceNumbers = Pick<V2GuidanceItem, "high" | "low" | "midpoint">;
 
-/** The item's figure: the range (+ midpoint), or for a statement without a number its text and qualifier. */
+const hasGuidanceNumbers = ({ high, low, midpoint }: GuidanceNumbers) =>
+    low !== null || high !== null || midpoint !== null;
+
+export const isQualitativeGuidance = (item: GuidanceNumbers & Pick<V2GuidanceItem, "statement_text">) =>
+    !hasGuidanceNumbers(item) && Boolean(item.statement_text?.trim());
+
 export function GuidanceValue({ item }: { item: V2GuidanceItem }) {
     if (isQualitativeGuidance(item)) {
         return (
             <div className="flex max-w-[24rem] flex-col items-start gap-1">
                 {item.qualifier && <Badge variant="outline">{QUALIFIER_LABELS[item.qualifier]}</Badge>}
-                <span className="leading-snug">{item.statement_text}</span>
+                <span className="leading-snug">{item.statement_text?.trim()}</span>
             </div>
         );
+    }
+
+    if (!hasGuidanceNumbers(item)) {
+        return item.direction === "withdrawn" && item.prior_item_id
+            ? <span>Guidance withdrawn</span>
+            : <span className="text-muted-foreground">Not available</span>;
     }
 
     return (
         <div className="flex flex-col whitespace-nowrap tabular-nums">
             <span>{formatGuidanceRange(item)}</span>
-            {item.midpoint !== null && item.low !== item.high && (
+            {item.midpoint !== null && item.low !== null && item.high !== null && item.low !== item.high && (
                 <span className="text-muted-foreground">
                     mid
                     {" "}
@@ -60,25 +69,24 @@ export function GuidanceValue({ item }: { item: V2GuidanceItem }) {
 }
 
 function GuidanceRow({ item, onMetricClick }: { item: V2GuidanceItem; onMetricClick: (item: V2GuidanceItem) => void }) {
+    const label = item.metric?.trim() || metricLabel(item.metric_normalized);
+
     return (
         <TableRow>
             <TableCell>
-                <div className="flex flex-col items-start gap-1">
-                    {item.metric_normalized
-                        ? (
-                                <button
-                                    className="inline-flex items-center gap-1 hover:underline"
-                                    onClick={() => onMetricClick(item)}
-                                    title="Guidance history for this metric"
-                                    type="button"
-                                >
-                                    <Badge variant="secondary">{metricLabel(item.metric_normalized)}</Badge>
-                                    <ChartLine className="text-muted-foreground size-3" />
-                                </button>
-                            )
-                        : <Badge variant="secondary">—</Badge>}
-                    <span className="text-muted-foreground">{item.metric}</span>
-                </div>
+                {item.metric_normalized
+                    ? (
+                            <button
+                                className="inline-flex items-center gap-1 text-left hover:underline"
+                                onClick={() => onMetricClick(item)}
+                                title="Guidance history for this metric"
+                                type="button"
+                            >
+                                <span>{label}</span>
+                                <ChartLine aria-hidden className="text-muted-foreground size-3 shrink-0" />
+                            </button>
+                        )
+                    : label}
             </TableCell>
             <TableCell>
                 <div className="flex flex-col">
@@ -125,7 +133,7 @@ export function GuidanceTable({
                                     <TableRow>
                                         <TableHead>Metric</TableHead>
                                         <TableHead>Period</TableHead>
-                                        <TableHead>Range</TableHead>
+                                        <TableHead>Outlook</TableHead>
                                         <TableHead>Basis</TableHead>
                                         <TableHead>Direction</TableHead>
                                     </TableRow>
