@@ -166,7 +166,7 @@ export function DestinationFormView({
             {errors.form && <p className="text-destructive" role="alert">{errors.form}</p>}
             {notice}
             <div className="flex flex-wrap gap-2">
-                <Button disabled={pending} type="submit">{pending ? "Saving…" : mode === "create" ? "Create destination" : "Save changes"}</Button>
+                <Button disabled={pending} type="submit">{pending ? "Saving…" : mode === "create" ? "Create webhook" : "Save changes"}</Button>
                 {onCancel && <Button disabled={pending} onClick={onCancel} type="button" variant="ghost">Cancel</Button>}
             </div>
         </form>

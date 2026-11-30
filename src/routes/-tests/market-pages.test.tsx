@@ -12,7 +12,7 @@ import { AAPL_INSTRUMENT, SPY_INSTRUMENT } from "@/lib/instruments-fixtures";
 import { V2_IPOS } from "@/lib/sec/v2-fixtures";
 import { CalendarFilters } from "@/routes/$ticker/earnings-calls/-components/calendar-filters";
 import { CalendarWeekStrip } from "@/routes/$ticker/earnings-calls/-components/calendar-week-strip";
-import { CalendarView } from "@/routes/calendar";
+import { CalendarView } from "@/routes/earnings-calendar";
 import { IpoDetail, ipoListedTicker, ipoRequest, ipoRowTarget, IposView, undatedPages, upcomingUndatedRequests } from "@/routes/ipo-calendar";
 import { LiveCallsView, nextCallsOf } from "@/routes/live-calls";
 import { holidayStatus, MarketHolidaysView } from "@/routes/market-holidays";
@@ -33,7 +33,7 @@ afterEach(cleanup);
 
 const view = { capped: false, error: null, filtering: false, hasNextPage: false, isFetchingNextPage: false, isLoading: false, now: new Date("2026-11-04T15:00:00Z"), onLoadMore: () => undefined, timeZone: "America/New_York" };
 
-describe("/calendar (`/v1/events`, grouped by New York day)", () => {
+describe("/earnings-calendar (`/v1/events`, grouped by New York day)", () => {
     it("one heading per New York day with its count; rows under their day", () => {
         const second: V2Event = { ...CALENDAR_EVENT, event_id: "second", scheduled_at: "2026-11-04T21:00:00.000Z", symbol: "SECOND" };
 
@@ -86,7 +86,17 @@ describe("/calendar (`/v1/events`, grouped by New York day)", () => {
 
         render(<CalendarView {...view} events={[CALENDAR_EVENT]} onOpenEvent={onOpenEvent} />);
 
-        fireEvent.click(screen.getByText(CALENDAR_EVENT.company_name));
+        const company = screen.getByRole("link", { name: CALENDAR_EVENT.company_name });
+
+        expect(company).toHaveAttribute("href", `/${CALENDAR_EVENT.symbol}`);
+
+        expect(screen.getByRole("link", { name: CALENDAR_EVENT.symbol })).toHaveAttribute("href", `/${CALENDAR_EVENT.symbol}`);
+
+        fireEvent.click(company);
+
+        expect(onOpenEvent).not.toHaveBeenCalled();
+
+        fireEvent.click(company.closest("tr")!);
 
         expect(onOpenEvent).toHaveBeenCalledWith(CALENDAR_EVENT, false);
 
@@ -108,7 +118,7 @@ describe("/calendar (`/v1/events`, grouped by New York day)", () => {
     });
 });
 
-describe("/calendar week strip and filters", () => {
+describe("/earnings-calendar week strip and filters", () => {
     it("one card per weekday with its count; a card picks its day, previous / next only move the strip", () => {
         const onSelectDay = vi.fn();
 

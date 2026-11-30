@@ -28,7 +28,7 @@ type DestinationSearch = z.infer<typeof destinationSearchSchema>;
 
 export const Route = createFileRoute("/alerts/destinations/$id")({
     component: DestinationPage,
-    head: () => titleHead("Destination"),
+    head: () => titleHead("Webhook"),
     validateSearch: destinationSearchSchema,
 });
 
@@ -119,8 +119,8 @@ function DestinationPage() {
     if (!destination.data) {
         return (
             <div className="flex flex-col gap-4">
-                <PageHeader title="Destination" />
-                {destination.error ? <AlertsState error={destination.error} notFound={`No destination ${id} on this account.`} title="Failed to load the destination" /> : <Skeleton className="h-64 w-full" />}
+                <PageHeader title="Webhook" />
+                {destination.error ? <AlertsState error={destination.error} notFound={`No webhook ${id} on this account.`} title="Failed to load the webhook" /> : <Skeleton className="h-64 w-full" />}
             </div>
         );
     }

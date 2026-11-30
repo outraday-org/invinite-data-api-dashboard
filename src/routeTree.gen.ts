@@ -20,6 +20,7 @@ import { Route as IpoCalendarRouteImport } from './routes/ipo-calendar'
 import { Route as InstrumentsRouteImport } from './routes/instruments'
 import { Route as InstitutionsRouteImport } from './routes/institutions'
 import { Route as FundsRouteImport } from './routes/funds'
+import { Route as EarningsCalendarRouteImport } from './routes/earnings-calendar'
 import { Route as CatalogRouteImport } from './routes/catalog'
 import { Route as CalendarRouteImport } from './routes/calendar'
 import { Route as AccountRouteImport } from './routes/account'
@@ -124,6 +125,11 @@ const InstitutionsRoute = InstitutionsRouteImport.update({
 const FundsRoute = FundsRouteImport.update({
   id: '/funds',
   path: '/funds',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const EarningsCalendarRoute = EarningsCalendarRouteImport.update({
+  id: '/earnings-calendar',
+  path: '/earnings-calendar',
   getParentRoute: () => rootRouteImport,
 } as any)
 const CatalogRoute = CatalogRouteImport.update({
@@ -396,6 +402,7 @@ export interface FileRoutesByFullPath {
   '/account': typeof AccountRoute
   '/calendar': typeof CalendarRoute
   '/catalog': typeof CatalogRoute
+  '/earnings-calendar': typeof EarningsCalendarRoute
   '/funds': typeof FundsRoute
   '/institutions': typeof InstitutionsRoute
   '/instruments': typeof InstrumentsRoute
@@ -457,6 +464,7 @@ export interface FileRoutesByTo {
   '/account': typeof AccountRoute
   '/calendar': typeof CalendarRoute
   '/catalog': typeof CatalogRoute
+  '/earnings-calendar': typeof EarningsCalendarRoute
   '/funds': typeof FundsRoute
   '/institutions': typeof InstitutionsRoute
   '/instruments': typeof InstrumentsRoute
@@ -521,6 +529,7 @@ export interface FileRoutesById {
   '/account': typeof AccountRoute
   '/calendar': typeof CalendarRoute
   '/catalog': typeof CatalogRoute
+  '/earnings-calendar': typeof EarningsCalendarRoute
   '/funds': typeof FundsRoute
   '/institutions': typeof InstitutionsRoute
   '/instruments': typeof InstrumentsRoute
@@ -586,6 +595,7 @@ export interface FileRouteTypes {
     | '/account'
     | '/calendar'
     | '/catalog'
+    | '/earnings-calendar'
     | '/funds'
     | '/institutions'
     | '/instruments'
@@ -647,6 +657,7 @@ export interface FileRouteTypes {
     | '/account'
     | '/calendar'
     | '/catalog'
+    | '/earnings-calendar'
     | '/funds'
     | '/institutions'
     | '/instruments'
@@ -710,6 +721,7 @@ export interface FileRouteTypes {
     | '/account'
     | '/calendar'
     | '/catalog'
+    | '/earnings-calendar'
     | '/funds'
     | '/institutions'
     | '/instruments'
@@ -774,6 +786,7 @@ export interface RootRouteChildren {
   AccountRoute: typeof AccountRoute
   CalendarRoute: typeof CalendarRoute
   CatalogRoute: typeof CatalogRoute
+  EarningsCalendarRoute: typeof EarningsCalendarRoute
   FundsRoute: typeof FundsRoute
   InstitutionsRoute: typeof InstitutionsRoute
   InstrumentsRoute: typeof InstrumentsRoute
@@ -876,6 +889,13 @@ declare module '@tanstack/react-router' {
       path: '/funds'
       fullPath: '/funds'
       preLoaderRoute: typeof FundsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/earnings-calendar': {
+      id: '/earnings-calendar'
+      path: '/earnings-calendar'
+      fullPath: '/earnings-calendar'
+      preLoaderRoute: typeof EarningsCalendarRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/catalog': {
@@ -1323,6 +1343,7 @@ const rootRouteChildren: RootRouteChildren = {
   AccountRoute: AccountRoute,
   CalendarRoute: CalendarRoute,
   CatalogRoute: CatalogRoute,
+  EarningsCalendarRoute: EarningsCalendarRoute,
   FundsRoute: FundsRoute,
   InstitutionsRoute: InstitutionsRoute,
   InstrumentsRoute: InstrumentsRoute,

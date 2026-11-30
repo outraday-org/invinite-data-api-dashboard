@@ -45,7 +45,7 @@ export type LandingData = {
 /** One block's answer; `failed` = its request failed (never shown as "nothing ahead"). */
 type LandingBlock<T> = { data: T; failed?: boolean; isLoading: boolean };
 
-type MorePage = "/calendar" | "/ipo-calendar" | "/live-calls" | "/market-holidays";
+type MorePage = "/earnings-calendar" | "/ipo-calendar" | "/live-calls" | "/market-holidays";
 
 /** A failed list's one line (its page has the details); the other lists still render. */
 function Failed() {
@@ -295,10 +295,10 @@ export function LandingView({ holiday, ipos, live, timeZone, today, week }: Land
                     <TodayColumn action={<MoreLink to="/live-calls">All live calls</MoreLink>} count={live.failed || live.isLoading ? undefined : live.data.length} testId="landing-live-column" title="Live now">
                         <LiveColumnBody live={live} />
                     </TodayColumn>
-                    <TodayColumn action={<MoreLink to="/calendar">Calendar</MoreLink>} testId="landing-today-column" title="Earnings today">
+                    <TodayColumn action={<MoreLink to="/earnings-calendar">Calendar</MoreLink>} testId="landing-today-column" title="Earnings today">
                         <EventColumnBody block={week} empty="No earnings call today." events={todays.slice(0, LANDING_ROWS)} time={callTimeShort} />
                     </TodayColumn>
-                    <TodayColumn action={<MoreLink to="/calendar">Calendar</MoreLink>} testId="landing-week-column" title="This week">
+                    <TodayColumn action={<MoreLink to="/earnings-calendar">Calendar</MoreLink>} testId="landing-week-column" title="This week">
                         <EventColumnBody block={week} empty="No more calls this week." events={later.slice(0, LANDING_ROWS)} time={callDayTimeShort} />
                     </TodayColumn>
                 </div>

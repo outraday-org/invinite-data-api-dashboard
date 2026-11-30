@@ -20,24 +20,24 @@ type Target = Pick<Destination, "id" | "url">;
 export function destinationConfirmWords(action: DestinationAction, target: Target): { confirmLabel: string; destructive: boolean; effect: string; title: string } {
     switch (action) {
         case "delete": return {
-            confirmLabel: "Delete destination",
+            confirmLabel: "Delete webhook",
             destructive: true,
-            effect: "The destination is deleted; alerts that named it stop sending to it. This cannot be undone.",
-            title: "Delete this destination?",
+            effect: "Deleting this webhook stops alerts from delivering to it. This cannot be undone.",
+            title: "Delete this webhook?",
         };
 
         case "disable": return {
             confirmLabel: "Disable",
             destructive: false,
-            effect: `Deliveries to ${target.url} pause until you re-enable the destination.`,
-            title: "Disable this destination?",
+            effect: `Deliveries to ${target.url} pause until you re-enable the webhook.`,
+            title: "Disable this webhook?",
         };
 
         case "enable": return {
             confirmLabel: "Re-enable",
             destructive: false,
             effect: `Deliveries to ${target.url} start again, and its failure counter resets to 0.`,
-            title: "Re-enable this destination?",
+            title: "Re-enable this webhook?",
         };
 
         case "rotate": return {
@@ -50,7 +50,7 @@ export function destinationConfirmWords(action: DestinationAction, target: Targe
         case "test": return {
             confirmLabel: "Send test delivery",
             destructive: false,
-            effect: `Sends one signed destination.test event to ${target.url} — a real request to your endpoint. Its delivery shows in the destination's delivery log.`,
+            effect: `Sends one signed destination.test event to ${target.url} — a real request to your endpoint. Its delivery shows in the webhook’s delivery log.`,
             title: "Send a test delivery?",
         };
     }
@@ -182,7 +182,7 @@ export function useDestinationActions({ onDeleted, onTested }: { onDeleted?: (id
                     details={pending.action === "delete" ? <DestinationAlertsInDialog id={pending.target.id} /> : null}
                     effect={words.effect}
                     ids={[pending.target.id]}
-                    noun="destination"
+                    noun="webhook"
                     onConfirm={() => void confirm()}
                     onOpenChange={open => !open && setPending(null)}
                     open

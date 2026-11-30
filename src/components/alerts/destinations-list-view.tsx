@@ -61,7 +61,7 @@ function columnsOf({ busy, onAction }: Actions): Array<ColumnDef<Destination>> {
                     <span className="truncate text-muted-foreground">{row.original.description ?? row.original.id}</span>
                 </div>
             ),
-            header: "Destination",
+            header: "Webhook",
             id: "url",
         },
         { cell: ({ row }) => `${kindLabel(row.original.kind)} · ${presetLabel(row.original.preset)}`, header: "Kind · preset", id: "kind" },
@@ -100,7 +100,7 @@ function columnsOf({ busy, onAction }: Actions): Array<ColumnDef<Destination>> {
 export function DestinationsListView({ actions, state }: { actions: Actions; state: DestinationsListState }) {
     const { error, hasNextPage, isFetchingNextPage, isLoading, onLoadMore, pages } = state;
 
-    if (error && pages.length === 0) return <AlertsState error={error} title="Failed to load the destinations" />;
+    if (error && pages.length === 0) return <AlertsState error={error} title="Failed to load the webhooks" />;
 
     const rows = pages.flatMap(page => page.data);
 
@@ -110,7 +110,7 @@ export function DestinationsListView({ actions, state }: { actions: Actions; sta
                 columnClassName={id => (id === "actions" ? "w-10" : id === "url" ? "max-w-[320px]" : undefined)}
                 columns={columnsOf(actions)}
                 emptyIsGenuine={isV2GenuineEmpty(pages.at(0)?.meta.coverage)}
-                emptyText="No destination yet: alerts without one reach the event feed and the live stream only."
+                emptyText="No webhooks yet. Alerts without a webhook reach only the event feed and live stream."
                 exportConfig={{ dataset: "destinations", scope: "account" }}
                 hasNextPage={hasNextPage}
                 isFetchingNextPage={isFetchingNextPage}
@@ -119,7 +119,7 @@ export function DestinationsListView({ actions, state }: { actions: Actions; sta
                 operationId="listDestinations"
                 rows={rows}
             />
-            {error ? <AlertsState error={error} title="Failed to load more destinations" /> : null}
+            {error ? <AlertsState error={error} title="Failed to load more webhooks" /> : null}
         </div>
     );
 }

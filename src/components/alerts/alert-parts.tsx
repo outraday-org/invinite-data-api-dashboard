@@ -31,18 +31,18 @@ export function DestinationChips({ ids }: { ids: ReadonlyArray<string> }) {
 
     return (
         <div className="flex flex-wrap gap-1">
-            {ids.map(id => <Badge className="font-mono" key={id} render={<Link params={{ id }} to="/alerts/destinations/$id" />} variant="outline">{id}</Badge>)}
+            {ids.map((id) => (
+                <Badge className="font-sans" key={id} render={<Link params={{ id }} to="/alerts/destinations/$id" />} variant="outline">
+                    {id}
+                </Badge>
+            ))}
         </div>
     );
 }
 
 /** The account's alert quota in one line (every `listAlerts` page carries it). */
 export function quotaText(quota: AlertQuotaUsage) {
-    const parts = [
-        `${formatNumber(quota.active_alerts)} of ${formatNumber(quota.active_alerts_limit)} alerts in use`,
-        `${formatNumber(quota.script_alerts)} of ${formatNumber(quota.script_alerts_limit)} script / indicator alerts`,
-        quota.fires_per_day_limit === null ? "no daily fire cap" : `fire cap ${formatNumber(quota.fires_per_day_limit)} a day (UTC)`,
-    ];
+    const parts = [`${formatNumber(quota.active_alerts)} of ${formatNumber(quota.active_alerts_limit)} alerts in use`, `${formatNumber(quota.script_alerts)} of ${formatNumber(quota.script_alerts_limit)} script / indicator alerts`, quota.fires_per_day_limit === null ? "no daily fire cap" : `fire cap ${formatNumber(quota.fires_per_day_limit)} a day (UTC)`];
 
     return parts.join(" · ");
 }
@@ -53,7 +53,11 @@ export function quotaText(quota: AlertQuotaUsage) {
  */
 export function AlertsState({ error, notFound = "Not found.", title }: { error: unknown; notFound?: string; title: string }) {
     if (isTierError(error)) {
-        return <Notice badge="Plan" title="Your plan does not include this">{error instanceof Error ? error.message : null}</Notice>;
+        return (
+            <Notice badge="Plan" title="Your plan does not include this">
+                {error instanceof Error ? error.message : null}
+            </Notice>
+        );
     }
 
     if (error instanceof ApiRequestError) {
@@ -75,25 +79,41 @@ export function AlertsState({ error, notFound = "Not found.", title }: { error: 
 export function LimitNotice({ error, onLoadQuota, quota }: { error: unknown; onLoadQuota?: () => void; quota: AlertQuotaUsage | null }) {
     if (!(error instanceof ApiRequestError)) return null;
 
-    if (error.code === "alert_user_limit_reached") return <Notice badge="Limit" title="This end user's alert limit is reached">{error.message}</Notice>;
+    if (error.code === "alert_user_limit_reached")
+        return (
+            <Notice badge="Limit" title="This end user's alert limit is reached">
+                {error.message}
+            </Notice>
+        );
 
-    if (error.code === "alert_user_paused") return <Notice badge="Paused" title="This end user is paused">{error.message}</Notice>;
+    if (error.code === "alert_user_paused")
+        return (
+            <Notice badge="Paused" title="This end user is paused">
+                {error.message}
+            </Notice>
+        );
 
     if (!isTierError(error)) return null;
 
     return (
         <Notice badge="Quota" title="The plan's alert quota or access refused this alert">
             <p>{error.message}</p>
-            {quota
-                ? <p className="mt-1 text-foreground">{quotaText(quota)}</p>
-                : onLoadQuota && <Button className="mt-2" onClick={onLoadQuota} size="sm" type="button" variant="outline">Show the quota (1 credit)</Button>}
+            {quota ? (
+                <p className="mt-1 text-foreground">{quotaText(quota)}</p>
+            ) : (
+                onLoadQuota && (
+                    <Button className="mt-2" onClick={onLoadQuota} size="sm" type="button" variant="outline">
+                        Show the quota (1 credit)
+                    </Button>
+                )
+            )}
         </Notice>
     );
 }
 
 /** Per-item results of a bulk change (`AlertBatchResult`, A4: `AlertUserBatchResult`): counts first, every refusal listed with its reason. */
 export function BatchResultsView({ ids, onDismiss, results }: { ids: ReadonlyArray<string>; onDismiss: () => void; results: ReadonlyArray<BatchItemResult> }) {
-    const refused = results.filter(result => !result.ok);
+    const refused = results.filter((result) => !result.ok);
 
     const done = results.length - refused.length;
 
@@ -104,12 +124,14 @@ export function BatchResultsView({ ids, onDismiss, results }: { ids: ReadonlyArr
                     {`${done} of ${results.length} done`}
                     {refused.length > 0 && <span className="text-destructive">{` · ${refused.length} refused`}</span>}
                 </p>
-                <Button onClick={onDismiss} size="sm" type="button" variant="ghost">Dismiss</Button>
+                <Button onClick={onDismiss} size="sm" type="button" variant="ghost">
+                    Dismiss
+                </Button>
             </div>
             <ul className="mt-2 flex flex-col gap-1">
-                {results.map(result => (
+                {results.map((result) => (
                     <li className={result.ok ? "text-muted-foreground" : "text-destructive"} key={result.index}>
-                        <span className="font-mono">{ids[result.index] ?? `#${result.index + 1}`}</span>
+                        <span className="font-sans">{ids[result.index] ?? `#${result.index + 1}`}</span>
                         {": "}
                         {batchResultText(result)}
                     </li>
@@ -129,7 +151,12 @@ export function DetailRow({ children, label }: { children: React.ReactNode; labe
     );
 }
 
-export type MoreAction = { destructive?: boolean; disabled?: boolean; label: string; onSelect: () => void };
+export type MoreAction = {
+    destructive?: boolean;
+    disabled?: boolean;
+    label: string;
+    onSelect: () => void;
+};
 
 /**
  * The `⋯` menu of a detail page's title row (ui-redesign task 13): the outward and destructive actions (send a test,
@@ -137,9 +164,9 @@ export type MoreAction = { destructive?: boolean; disabled?: boolean; label: str
  * `ConfirmAction` first. Destructive items come last, after a separator.
  */
 export function MoreActionsMenu({ actions, disabled, label }: { actions: ReadonlyArray<MoreAction>; disabled?: boolean; label: string }) {
-    const plain = actions.filter(action => !action.destructive);
+    const plain = actions.filter((action) => !action.destructive);
 
-    const destructive = actions.filter(action => action.destructive);
+    const destructive = actions.filter((action) => action.destructive);
 
     return (
         <DropdownMenu>
@@ -148,9 +175,17 @@ export function MoreActionsMenu({ actions, disabled, label }: { actions: Readonl
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
                 <DropdownMenuGroup>
-                    {plain.map(action => <DropdownMenuItem disabled={action.disabled} key={action.label} onClick={action.onSelect}>{action.label}</DropdownMenuItem>)}
+                    {plain.map((action) => (
+                        <DropdownMenuItem disabled={action.disabled} key={action.label} onClick={action.onSelect}>
+                            {action.label}
+                        </DropdownMenuItem>
+                    ))}
                     {plain.length > 0 && destructive.length > 0 && <DropdownMenuSeparator />}
-                    {destructive.map(action => <DropdownMenuItem disabled={action.disabled} key={action.label} onClick={action.onSelect} variant="destructive">{action.label}</DropdownMenuItem>)}
+                    {destructive.map((action) => (
+                        <DropdownMenuItem disabled={action.disabled} key={action.label} onClick={action.onSelect} variant="destructive">
+                            {action.label}
+                        </DropdownMenuItem>
+                    ))}
                 </DropdownMenuGroup>
             </DropdownMenuContent>
         </DropdownMenu>

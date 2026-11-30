@@ -70,7 +70,7 @@ Discovery requests an earlier-call list and at most four slide decks, only after
 - `/$ticker/insider-trades` — insider trades.
 - `/$ticker/holdings` — a fund's composition and weights (issuer file or N-PORT, with its as-of date); not for stocks, ETNs or exchange-traded trusts such as GLD.
 - `/$ticker/holders` — who holds a stock or fund: an overview per source (13F, N-PORT, ETF issuer files), each source's full list, 13F changes.
-- `/calendar`, `/live-calls`, `/ipo-calendar`, `/market-holidays` — the market pages (the old
+- `/earnings-calendar`, `/live-calls`, `/ipo-calendar`, `/market-holidays` — the market pages (the old
   `/$ticker/earnings-calendar`, `/$ticker/ipos` and `/$ticker/market-holidays` redirect to them).
 
 The Market section includes US inflation, GDP and income, labor, and Treasury yields. Browse the Free series catalog at `/catalog?tab=macro`. Family pages link current observations to historical ranges with normal per-request credit billing.

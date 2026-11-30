@@ -129,7 +129,9 @@ describe("/people/$personId", () => {
 
         const rows = screen.getAllByRole("row").slice(1);
 
-        expect(within(rows[0]).getByRole("link", { name: "CRTO" })).toHaveAttribute("href", "/CRTO");
+        expect(within(rows[0]).getByRole("link", { name: /CRTO.*Criteo/ })).toHaveAttribute("href", "/CRTO");
+
+        expect(within(rows[0]).getByRole("link", { name: "Nov 4, 2026" })).toHaveAttribute("href", `/CRTO/earnings-calls/${EVENT_IDS.crto}`);
 
         expect(within(rows[0]).getByRole("link", { name: "Q3 FY2026" })).toHaveAttribute("href", `/CRTO/earnings-calls/${EVENT_IDS.crto}`);
 
@@ -149,9 +151,23 @@ describe("/people/$personId", () => {
 
         expect(screen.getByText(historyNote(false, 1))).toBeInTheDocument();
 
-        expect(historyNote(true, 0)).toBe("The title and firm named on each call, from the loaded calls — load more calls for the older history.");
+        expect(historyNote(true, 0)).toContain("load more calls for the older history");
+
+        expect(historyNote(false, 0)).toContain("Missing titles do not start a new stretch within the same firm");
 
         expect(historyNote(false, 2)).toContain("2 without a known date are left out");
+    });
+
+    it("explains omitted incomplete observations, including when none have a title or firm", () => {
+        const { rerender } = render(<RoleHistoryView hasMore={false} incomplete={2} stretches={[]} undated={0} />);
+
+        expect(screen.getByText("No role or firm stated on the loaded calls")).toBeInTheDocument();
+
+        expect(screen.getByText(/2 calls have neither a title nor a firm and are left out/)).toBeInTheDocument();
+
+        rerender(<RoleHistoryView hasMore={false} incomplete={1} stretches={roleHistory(personCalls(PERSON_PARTICIPATIONS.data, PERSON_EVENTS))} undated={0} />);
+
+        expect(screen.getByText(/1 call has neither a title nor a firm and is left out/)).toBeInTheDocument();
     });
 });
 

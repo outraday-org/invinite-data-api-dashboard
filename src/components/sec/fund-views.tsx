@@ -77,7 +77,7 @@ const COMPOSITION_COLUMNS: Array<ColumnDef<V2FundPosition>> = [
         header: "Holding",
         id: "name",
     },
-    { cell: ({ row }) => row.original.security.symbol ?? "—", header: "Ticker", id: "symbol" },
+    { cell: ({ row }) => (row.original.security.symbol ? <SecurityLink security={row.original.security}>{row.original.security.symbol}</SecurityLink> : "—"), header: "Ticker", id: "symbol" },
     {
         cell: ({ row }) => (row.original.security.cusip
             ? <Copyable className="tabular-nums" label="Copy CUSIP" value={row.original.security.cusip} />

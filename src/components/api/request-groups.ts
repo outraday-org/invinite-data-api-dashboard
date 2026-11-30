@@ -23,7 +23,7 @@ const isPath = (pathname: string, ...paths: ReadonlyArray<string>) => paths.incl
 export const SHELL_QUERIES: ReadonlyArray<ShellQuery> = [
     {
         // `useV2LiveEvents` of the sidebar's live count; these pages list the live calls themselves.
-        pageOn: pathname => isPath(pathname, "/", "/live-calls", "/calendar") || /^\/[^/]+\/earnings-calls(\/|$)/.test(pathname),
+        pageOn: pathname => isPath(pathname, "/", "/live-calls", "/earnings-calendar") || /^\/[^/]+\/earnings-calls(\/|$)/.test(pathname),
         prefix: ["v2", "events", "live"],
         source: "sidebar live count",
     },

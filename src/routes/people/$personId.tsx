@@ -22,7 +22,7 @@ import { eventLabel } from "@/lib/earnings/format";
 import { percent } from "@/lib/earnings/labels";
 import { formatDay, formatNumber } from "@/lib/format";
 import { titleHead } from "@/lib/layout";
-import { PERSON_ANCHORS, PERSON_ID_PATTERN, personCalls, personDetail, personRoleLabel, roleHistory } from "@/lib/people";
+import { hasRoleObservation, PERSON_ANCHORS, PERSON_ID_PATTERN, personCalls, personDetail, personRoleLabel, roleHistory } from "@/lib/people";
 import { EventLink } from "@/routes/$ticker/earnings-calls/-components/event-link";
 
 export const Route = createFileRoute("/people/$personId")({
@@ -72,7 +72,7 @@ function callColumns(failed: ReadonlySet<string>): Array<ColumnDef<PersonCall>> 
     return [
         {
             cell: ({ row }) => (row.original.event
-                ? <span className="tabular-nums">{formatDay(row.original.event.scheduled_at)}</span>
+                ? <EventLink className="tabular-nums underline-offset-4 hover:underline" event={row.original.event}>{formatDay(row.original.event.scheduled_at)}</EventLink>
                 : pending(row.original)),
             header: "Date",
             id: "date",
@@ -84,12 +84,10 @@ function callColumns(failed: ReadonlySet<string>): Array<ColumnDef<PersonCall>> 
                 if (!event) return pending(row.original);
 
                 return (
-                    <span className="flex min-w-0 items-center gap-2">
-                        <Link className="underline-offset-4 hover:underline" params={{ ticker: event.symbol }} to="/$ticker">
-                            <Badge variant="secondary">{event.symbol}</Badge>
-                        </Link>
+                    <Link className="flex min-w-0 items-center gap-2 underline-offset-4 hover:underline" params={{ ticker: event.symbol }} to="/$ticker">
+                        <Badge variant="secondary">{event.symbol}</Badge>
                         <span className="text-muted-foreground max-w-[220px] truncate">{event.company_name}</span>
-                    </span>
+                    </Link>
                 );
             },
             header: "Company",
@@ -148,18 +146,25 @@ export function PersonCallsView({ calls, error, failedEventIds, hasNextPage, isF
 }
 
 /** The line under the history: where the titles come from and what is not in it yet. */
-export function historyNote(hasMore: boolean, undated: number) {
+export function historyNote(hasMore: boolean, undated: number, incomplete = 0) {
     const more = hasMore ? " — load more calls for the older history" : "";
 
     const left = undated > 0 ? `; ${formatNumber(undated)} without a known date ${undated === 1 ? "is" : "are"} left out` : "";
 
-    return `The title and firm named on each call, from the loaded calls${more}${left}.`;
+    const missing = incomplete > 0 ? ` ${formatNumber(incomplete)} ${incomplete === 1 ? "call has" : "calls have"} neither a title nor a firm and ${incomplete === 1 ? "is" : "are"} left out.` : "";
+
+    return `The title and firm recorded on the loaded calls${more}${left}. Missing titles do not start a new stretch within the same firm.${missing} These observations do not establish employment dates.`;
 }
 
 /** The role / firm history: stretches of the same title and firm, newest first (pure). */
-export function RoleHistoryView({ hasMore, stretches, undated }: { hasMore: boolean; stretches: ReadonlyArray<RoleStretch>; undated: number }) {
+export function RoleHistoryView({ hasMore, incomplete = 0, stretches, undated }: { hasMore: boolean; incomplete?: number; stretches: ReadonlyArray<RoleStretch>; undated: number }) {
     if (stretches.length === 0) {
-        return <Notice title={undated > 0 ? "Waiting for the calls' dates" : "No role or firm stated on the loaded calls"} />;
+        return (
+            <div className="flex flex-col gap-2">
+                <Notice title={undated > 0 ? "Waiting for the calls' dates" : "No role or firm stated on the loaded calls"} />
+                {incomplete > 0 && <p className="text-muted-foreground text-xs">{historyNote(hasMore, undated, incomplete)}</p>}
+            </div>
+        );
     }
 
     return (
@@ -179,7 +184,7 @@ export function RoleHistoryView({ hasMore, stretches, undated }: { hasMore: bool
                 ))}
             </ol>
             <p className="text-muted-foreground text-xs">
-                {historyNote(hasMore, undated)}
+                {historyNote(hasMore, undated, incomplete)}
             </p>
         </div>
     );
@@ -191,7 +196,14 @@ function PersonHistoryBlock({ calls, failed, hasMore, isLoading }: { calls: Read
 
     if (failed && calls.length === 0) return <Notice title="No history without the calls" />;
 
-    return <RoleHistoryView hasMore={hasMore} stretches={roleHistory(calls)} undated={calls.filter(call => call.event === null).length} />;
+    return (
+        <RoleHistoryView
+            hasMore={hasMore}
+            incomplete={calls.filter(call => call.event !== null && !hasRoleObservation(call.participation)).length}
+            stretches={roleHistory(calls)}
+            undated={calls.filter(call => call.event === null).length}
+        />
+    );
 }
 
 /** The loaded participations' events by id, and the ids whose event could not be read. */
@@ -270,7 +282,7 @@ function PersonPage() {
                         />
                     </Section>
 
-                    <Section className="scroll-mt-20" id={PERSON_ANCHORS.history} title="Role & firm history">
+                    <Section className="scroll-mt-20" id={PERSON_ANCHORS.history} title="Titles & firms on calls">
                         <PersonHistoryBlock calls={calls} failed={Boolean(participations.error)} hasMore={participations.hasNextPage} isLoading={participations.isLoading} />
                     </Section>
                 </>

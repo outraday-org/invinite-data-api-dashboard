@@ -27,10 +27,18 @@ export const DESTINATIONS_MAX = 10;
 
 /** The ids of the form's destination text (one per line, comma or space; pure). */
 export function destinationIdsOf(text: string): Array<string> {
-    return text.split(/[\s,]+/).map(id => id.trim()).filter(Boolean);
+    return text
+        .split(/[\s,]+/)
+        .map((id) => id.trim())
+        .filter(Boolean);
 }
 
-export type DestinationOptions = { data: ReadonlyArray<Destination>; error: unknown; isLoading: boolean; onNew?: () => void };
+export type DestinationOptions = {
+    data: ReadonlyArray<Destination>;
+    error: unknown;
+    isLoading: boolean;
+    onNew?: () => void;
+};
 
 /** The account's destinations for the picker (every page: at most a few hundred, 200 a page). */
 export function useDestinationOptions(): Omit<DestinationOptions, "onNew"> {
@@ -42,7 +50,11 @@ export function useDestinationOptions(): Omit<DestinationOptions, "onNew"> {
         if (hasNextPage && !isFetchingNextPage) void fetchNextPage();
     }, [fetchNextPage, hasNextPage, isFetchingNextPage]);
 
-    return { data: query.data?.pages.flatMap(page => page.data) ?? [], error: query.error, isLoading: query.isLoading };
+    return {
+        data: query.data?.pages.flatMap((page) => page.data) ?? [],
+        error: query.error,
+        isLoading: query.isLoading,
+    };
 }
 
 /**
@@ -53,13 +65,13 @@ export function useDestinationOptions(): Omit<DestinationOptions, "onNew"> {
 export function DestinationPicker({ onChange, options, value }: { onChange: (text: string) => void; options: DestinationOptions; value: string }) {
     const picked = destinationIdsOf(value);
 
-    const known = new Set(options.data.map(destination => destination.id));
+    const known = new Set(options.data.map((destination) => destination.id));
 
-    const unknown = picked.filter(id => !known.has(id));
+    const unknown = picked.filter((id) => !known.has(id));
 
     const full = picked.length >= DESTINATIONS_MAX;
 
-    const toggle = (id: string, on: boolean) => onChange((on ? [...picked, id] : picked.filter(item => item !== id)).join("\n"));
+    const toggle = (id: string, on: boolean) => onChange((on ? [...picked, id] : picked.filter((item) => item !== id)).join("\n"));
 
     return (
         <div className="flex flex-col gap-2" data-testid="destination-picker">
@@ -74,18 +86,13 @@ export function DestinationPicker({ onChange, options, value }: { onChange: (tex
                         return (
                             <li key={destination.id}>
                                 <div className="flex min-w-0 items-start gap-2 px-3 py-2">
-                                    <input
-                                        checked={checked}
-                                        className="mt-0.5 size-3.5 shrink-0 accent-primary"
-                                        disabled={!checked && full}
-                                        id={`destination-pick-${destination.id}`}
-                                        onChange={event => toggle(destination.id, event.target.checked)}
-                                        type="checkbox"
-                                    />
+                                    <input checked={checked} className="mt-0.5 size-3.5 shrink-0 accent-primary" disabled={!checked && full} id={`destination-pick-${destination.id}`} onChange={(event) => toggle(destination.id, event.target.checked)} type="checkbox" />
                                     <span className="flex min-w-0 flex-col">
-                                        <label className="truncate font-medium" htmlFor={`destination-pick-${destination.id}`}>{destination.description ?? destination.url}</label>
+                                        <label className="truncate font-medium" htmlFor={`destination-pick-${destination.id}`}>
+                                            {destination.description ?? destination.url}
+                                        </label>
                                         <span className="flex flex-wrap items-center gap-1 text-xs text-muted-foreground">
-                                            <span className="truncate font-mono">{destination.id}</span>
+                                            <span className="truncate">{destination.id}</span>
                                             <span>{`· ${kindLabel(destination.kind)} · ${presetLabel(destination.preset)}`}</span>
                                             {destination.description && <span className="truncate">{`· ${destination.url}`}</span>}
                                             {destination.status === "disabled" && <Badge variant="destructive">Disabled: deliveries stop until re-enabled</Badge>}
@@ -100,16 +107,22 @@ export function DestinationPicker({ onChange, options, value }: { onChange: (tex
             {unknown.length > 0 && (
                 <div className="flex flex-wrap items-center gap-1">
                     <span className="text-muted-foreground">Not listed on this account:</span>
-                    {unknown.map(id => (
-                        <Badge className="gap-1 font-mono" key={id} variant="outline">
+                    {unknown.map((id) => (
+                        <Badge className="gap-1" key={id} variant="outline">
                             {id}
-                            <button aria-label={`Remove ${id}`} className="ml-1" onClick={() => toggle(id, false)} type="button">×</button>
+                            <button aria-label={`Remove ${id}`} className="ml-1" onClick={() => toggle(id, false)} type="button">
+                                ×
+                            </button>
                         </Badge>
                     ))}
                 </div>
             )}
             <div className="flex flex-wrap items-center gap-2">
-                {options.onNew && <Button disabled={full} onClick={options.onNew} size="sm" type="button" variant="outline">New destination…</Button>}
+                {options.onNew && (
+                    <Button disabled={full} onClick={options.onNew} size="sm" type="button" variant="outline">
+                        New destination…
+                    </Button>
+                )}
                 <span className="text-xs text-muted-foreground">{`${picked.length} of ${DESTINATIONS_MAX} picked.`}</span>
             </div>
         </div>
@@ -135,9 +148,9 @@ export function useScriptOptions(enabled: boolean, versionId: string, initialScr
 
     const [chosen, setChosen] = React.useState(initialScriptId);
 
-    const all = scripts.data?.pages.flatMap(page => page.data) ?? [];
+    const all = scripts.data?.pages.flatMap((page) => page.data) ?? [];
 
-    const scriptId = chosen || (all.find(script => script.latest_version?.id === versionId)?.id ?? "");
+    const scriptId = chosen || (all.find((script) => script.latest_version?.id === versionId)?.id ?? "");
 
     const versions = useScriptVersions(enabled ? scriptId : "");
 
@@ -159,11 +172,11 @@ const UNSET = "__unset";
  * kept and named.
  */
 export function ScriptVersionPicker({ id, onChange, options, required, value }: { required?: boolean; id: string; onChange: (versionId: string) => void; options: ScriptOptions; value: string }) {
-    const usable = options.versions.filter(version => version.status === "ok");
+    const usable = options.versions.filter((version) => version.status === "ok");
 
-    const listed = options.versions.some(version => version.id === value);
+    const listed = options.versions.some((version) => version.id === value);
 
-    const script = options.scripts.find(item => item.id === options.scriptId);
+    const script = options.scripts.find((item) => item.id === options.scriptId);
 
     return (
         <div className="flex flex-col gap-2" data-testid="script-version-picker">
@@ -178,7 +191,13 @@ export function ScriptVersionPicker({ id, onChange, options, required, value }: 
 
                     onChange("");
                 }}
-                options={[{ label: "Pick a script", value: UNSET }, ...options.scripts.map(item => ({ label: item.name, value: item.id }))]}
+                options={[
+                    { label: "Pick a script", value: UNSET },
+                    ...options.scripts.map((item) => ({
+                        label: item.name,
+                        value: item.id,
+                    })),
+                ]}
                 value={options.scriptId || UNSET}
             />
             {options.scriptId && (
@@ -187,9 +206,15 @@ export function ScriptVersionPicker({ id, onChange, options, required, value }: 
                     aria-required={required}
                     className="w-full"
                     id={id}
-                    label={listed ? `Version ${options.versions.find(version => version.id === value)?.version}` : value ? value : usable.length === 0 && !options.isLoading ? "No compiled version" : "Pick a version"}
-                    onValueChange={next => onChange(next === UNSET ? "" : next)}
-                    options={[{ label: "Pick a version", value: UNSET }, ...usable.map(version => ({ label: `Version ${version.version} · ${version.id}`, value: version.id }))]}
+                    label={listed ? `Version ${options.versions.find((version) => version.id === value)?.version}` : value ? value : usable.length === 0 && !options.isLoading ? "No compiled version" : "Pick a version"}
+                    onValueChange={(next) => onChange(next === UNSET ? "" : next)}
+                    options={[
+                        { label: "Pick a version", value: UNSET },
+                        ...usable.map((version) => ({
+                            label: `Version ${version.version} · ${version.id}`,
+                            value: version.id,
+                        })),
+                    ]}
                     value={value || UNSET}
                 />
             )}
@@ -201,7 +226,7 @@ export function ScriptVersionPicker({ id, onChange, options, required, value }: 
 
 /** The declared inputs of the picked version (none = no picker data or no manifest). */
 export function declaredInputsOf(options: ScriptOptions | undefined, versionId: string): Array<DeclaredInput> {
-    const version = options?.versions.find(item => item.id === versionId);
+    const version = options?.versions.find((item) => item.id === versionId);
 
     return version ? manifestInputs(version.manifest) : [];
 }
@@ -212,8 +237,7 @@ export function inputsObjectOf(text: string): Record<string, JsonValue> {
         const parsed: unknown = JSON.parse(text);
 
         return isRecord<JsonValue>(parsed) ? parsed : {};
-    }
-    catch {
+    } catch {
         return {};
     }
 }
@@ -250,13 +274,32 @@ export function ScriptInputsFields({ inputs, onChange, text }: { inputs: Readonl
 
                 return (
                     <div className="flex min-w-0 flex-col gap-1" key={input.name}>
-                        <label className="text-sm font-medium" htmlFor={fieldId}>{input.title}</label>
-                        <Input
-                            id={fieldId}
-                            onChange={event => onChange(withInput(text, input, event.target.value))}
-                            placeholder={defaultText(input.default)}
-                            value={!Object.hasOwn(values, input.name) ? "" : typeof value === "string" ? value : JSON.stringify(value)}
-                        />
+                        <label className="text-sm font-medium" htmlFor={fieldId}>
+                            {input.title}
+                        </label>
+                        {input.kind === "bool" || input.options?.length ? (
+                            <DropdownSelect
+                                aria-label={input.title}
+                                className="w-full"
+                                id={fieldId}
+                                onValueChange={(next) => onChange(withInput(text, input, next === "__default" ? "" : next))}
+                                options={[
+                                    { label: "Use default", value: "__default" },
+                                    ...(input.kind === "bool"
+                                        ? [
+                                              { label: "Yes", value: "true" },
+                                              { label: "No", value: "false" },
+                                          ]
+                                        : (input.options ?? []).map((entry) => ({
+                                              label: entry,
+                                              value: entry,
+                                          }))),
+                                ]}
+                                value={!Object.hasOwn(values, input.name) ? "__default" : String(value)}
+                            />
+                        ) : (
+                            <Input id={fieldId} max={input.max} min={input.min} onChange={(event) => onChange(withInput(text, input, event.target.value))} placeholder={defaultText(input.default)} step={input.step ?? "any"} type={["int", "float", "price", "time"].includes(input.kind) ? "number" : "text"} value={!Object.hasOwn(values, input.name) ? "" : typeof value === "string" || typeof value === "number" ? value : ""} />
+                        )}
                         <p className="text-xs text-muted-foreground">{`${input.kind}${range ? ` · ${range}` : ""} · default ${defaultText(input.default)} (empty = the default)`}</p>
                     </div>
                 );
@@ -281,15 +324,24 @@ export function useAlertFormPickers(state: AlertFormState, setState: React.Dispa
 
     const scripts = useScriptOptions(isScript, versionId, initialScriptId);
 
-    const dialog = creating
-        ? (
-                <DestinationEditorDialog
-                    destination={null}
-                    onClose={() => setCreating(false)}
-                    onCreated={destination => setState(current => ({ ...current, destinationIds: [...destinationIdsOf(current.destinationIds), destination.id].join("\n") }))}
-                />
-            )
-        : null;
+    const dialog = creating ? (
+        <DestinationEditorDialog
+            destination={null}
+            onClose={() => setCreating(false)}
+            onCreated={(destination) =>
+                setState((current) => {
+                    const picked = destinationIdsOf(current.destinationIds);
+
+                    return picked.length >= DESTINATIONS_MAX
+                        ? current
+                        : {
+                              ...current,
+                              destinationIds: [...new Set([...picked, destination.id])].join("\n"),
+                          };
+                })
+            }
+        />
+    ) : null;
 
     return {
         destinationOptions: { ...destinations, onNew: () => setCreating(true) },
@@ -300,10 +352,28 @@ export function useAlertFormPickers(state: AlertFormState, setState: React.Dispa
 
 /** Code values stay on the wire; catalog names are an optional presentation of those exact schema options. */
 export function ReferenceCodePicker({ codes, label, labelOf, onChange, required, value }: { codes: ReadonlyArray<string>; label: string; labelOf: (code: string) => string; onChange: (value: Array<string>) => void; required?: boolean; value: ReadonlyArray<string> }) {
-    return <DropdownMultiSelect aria-label={label} aria-required={required} className="w-full" onValueChange={onChange} options={codes.map(code => ({ label: labelOf(code) === code ? code : `${code} · ${labelOf(code)}`, value: code }))} placeholder="Any code" value={value} />;
+    return (
+        <DropdownMultiSelect
+            aria-label={label}
+            aria-required={required}
+            className="w-full"
+            onValueChange={onChange}
+            options={codes.map((code) => ({
+                label: labelOf(code) === code ? code : `${code} · ${labelOf(code)}`,
+                value: code,
+            }))}
+            placeholder="Any code"
+            value={value}
+        />
+    );
 }
 
-export function CatalogConditionPicker({ field, ...props }: Omit<Parameters<typeof ReferenceCodePicker>[0], "labelOf"> & { field: "dividend_types" | "reason_codes" }) {
+export function CatalogConditionPicker({
+    field,
+    ...props
+}: Omit<Parameters<typeof ReferenceCodePicker>[0], "labelOf"> & {
+    field: "dividend_types" | "reason_codes";
+}) {
     const dividendName = useDividendTypeNames(field === "dividend_types");
 
     const haltName = useHaltReasonNames(field === "reason_codes");

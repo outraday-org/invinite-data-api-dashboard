@@ -87,7 +87,7 @@ describe("Holders, one source (`/v1/holders?source=`)", () => {
 
         expect(screen.getByText("Issuer file Oct 31, 2026")).toBeInTheDocument();
 
-        expect(within(screen.getByRole("table")).getByText("Fidelity Contrafund").closest("a")).toBeNull();
+        expect(screen.getByRole("link", { name: "Fidelity Contrafund" })).toHaveAttribute("href", "/sec/35315");
 
         const unlisted = within(screen.getByRole("table")).getByText("Fidelity Contrafund").closest("tr")!;
 
@@ -95,9 +95,9 @@ describe("Holders, one source (`/v1/holders?source=`)", () => {
 
         expect(within(unlisted).getByRole("link", { name: "trust" })).toHaveAttribute("href", "/sec/35315");
 
-        expect(screen.getByText("VOO")).toBeInTheDocument();
+        expect(screen.getByRole("link", { name: "VOO" })).toHaveAttribute("href", "/VOO");
 
-        expect(screen.getByText("FCNTX")).toBeInTheDocument();
+        expect(screen.getByText("FCNTX").closest("a")).toBeNull();
 
         expect(screen.getByText("7.12%")).toBeInTheDocument();
     });

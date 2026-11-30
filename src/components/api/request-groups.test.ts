@@ -80,7 +80,7 @@ describe("splitRequests", () => {
     });
 
     it("/live-calls, the calls list and the call page list the live calls themselves", () => {
-        for (const pathname of ["/live-calls", "/", "/calendar", "/AAPL/earnings-calls", "/AAPL/earnings-calls/evt_1"]) {
+        for (const pathname of ["/live-calls", "/", "/earnings-calendar", "/AAPL/earnings-calls", "/AAPL/earnings-calls/evt_1"]) {
             expect({ page: paths(splitRequests([LIVE], pathname).page), pathname }).toEqual({ page: ["/v1/events"], pathname });
         }
     });

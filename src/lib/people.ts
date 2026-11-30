@@ -99,10 +99,15 @@ export type RoleStretch = {
 
 const sameText = (a: null | string, b: null | string) => (a?.trim().toLowerCase() ?? "") === (b?.trim().toLowerCase() ?? "");
 
+/** Missing observations cannot establish a role or firm change. */
+export function hasRoleObservation(participation: Pick<V2Participation, "firm" | "title">): boolean {
+    return Boolean(participation.title?.trim() || participation.firm?.trim());
+}
+
 /**
- * The role / firm history from the calls whose date is known: consecutive calls with the same title and firm (as said
- * on each call) form one stretch; newest stretch first. Calls without a known event are left out (no date to place
- * them).
+ * Known observations, newest stretch first. Within the same firm, an absent title is compatible with a known one;
+ * explicit conflicting titles still split the history. Calls with neither title nor firm cannot establish a change
+ * and are left out, as are calls without a known date. The calls table retains their original values.
  */
 export function roleHistory(calls: ReadonlyArray<PersonCall>): Array<RoleStretch> {
     const dated = calls
@@ -112,17 +117,25 @@ export function roleHistory(calls: ReadonlyArray<PersonCall>): Array<RoleStretch
     const stretches: Array<RoleStretch> = [];
 
     for (const { event, participation } of dated) {
+        if (!hasRoleObservation(participation)) continue;
+
+        const title = participation.title?.trim() || null;
+
+        const firm = participation.firm?.trim() || null;
+
         const last = stretches.at(-1);
 
-        if (last && sameText(last.title, participation.title) && sameText(last.firm, participation.firm)) {
+        if (last && sameText(last.firm, firm) && (last.title === null || title === null || sameText(last.title, title))) {
             last.calls += 1;
 
             last.to = event.scheduled_at;
 
+            last.title ??= title;
+
             continue;
         }
 
-        stretches.push({ calls: 1, firm: participation.firm, from: event.scheduled_at, title: participation.title, to: event.scheduled_at });
+        stretches.push({ calls: 1, firm, from: event.scheduled_at, title, to: event.scheduled_at });
     }
 
     return stretches.reverse();

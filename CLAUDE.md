@@ -198,7 +198,7 @@ Public metadata cleanup: ordinary Guidance/KPI/Non-GAAP tables show financial va
 ### Earnings pages (`src/routes/$ticker/earnings-calls/`, `earnings-calendar/`)
 
 - `-components/`: shared pieces — `availability-icons` (the five `has_*` flags; "not available" never says why), `call-status-badge` (public calendar/date outcomes and transcript availability; Live requires explicit authoritative membership or valid active session. No capture/run/expiry workflow. Calendar rows show one public status and detail/calls show date plus availability; tests `calendar-semantics.test.tsx`), `call-time` (one line: `formatDayTimeShort` — "Nov 2, 2026 · 11:00 PM CET", F13 —; a date-only call its UTC day + a "date only" caption), `event-link` (→ `/$ticker/earnings-calls/$eventId` under the call's own symbol), `webcast-link`, `event-video` (`EventVideoLink`: the calendar's video icon → the call page, beside `WebcastLink`), `live-now-strip` (`/live`, "Live audio" badge from `live_audio`; the calendar shows every live event, the calls list `LiveNowStrip ticker=` only that company's — nothing, not even an error note, while it has none), `live-dot` (the pulsing live dot), `calendar-filters` (`CalendarFilters` = one labelled `FilterBar` — Symbol, Session, Event type, Date certainty, Call status, Event status, Fiscal year, Fiscal quarter; "Reset filters" keeps the window —; `validateCalendarSearch`: every search field optional, invalid values fall back, `from > to` swapped; event type omitted = the API's default `earnings_call`, "All events" = `type=all`; `dateKind` = v2 date certainty (`confirmed` | `estimated` → `date_kind`, omitted = any); `session` and `calendarStatus` have no `/v1/events` parameter: `matchesCalendarSearch` filters the loaded rows; live filtering is authoritative in the API, which already excludes replay captures), `calendar-semantics` (the per-event `calendar`: `CalendarCallCell` = call time + time quality / source / zone, or "No call" for a report-only event; `CalendarReportCell` = report day + BMO / AMC / exact / unknown + the results filing; `CalendarStatusBadge`; tested in `src/routes/-tests/calendar-semantics.test.tsx`), `event-type-badge` (the type of a non-earnings event; calendar, company calls — asked with `type=all` — and the call header)
-- The calendar is the market calendar: `/v1/events` without `company`, `expand=calendar`, the New York day window as `scheduled_at.gte|lte` (≤ 92 days without a company, else a 400); every status (no `status` = cancelled too); `now` is taken once per mount with a lazy `useState` initializer. The calls list asks `company=<ticker>&type=all&sort=-scheduled_at`. Calls list layout (ui-redesign task 11): `PageHeader` (alert entry point) → `LiveNowStrip` → `Section` "Search" (Transcripts | Documents = `SegmentedButtons` in its actions) → Upcoming / Past line tabs with counts → `FilterBar` (Fiscal year) → `DataTable`; Started / Ended are ONE "Recording" column (`recordingText`: "11:06 PM – 11:59 PM EST", "from …" while capturing, "—"; absent on Upcoming, `columnsForTab`). `/calendar` (owner, 2026-11-25): a week strip (`calendar-week-strip.tsx` `CalendarWeekStrip`: one card per weekday — weekday, day, call count of the loaded pages, "+" while more exist —, the picked day filled, "Today" on today's card, weekend cards only with a call; Previous / Next week set `?week=` only — the strip asks that week for its counts, the table keeps the picked day until a card is clicked —, "Today") above the `FilterBar`; days, today and times are the VIEWER's timezone (`viewerTimeZone`, `callDayIn`, `groupEventsByDay` of `calendar-groups.ts`; a date-only call keeps its stated day); `?day=` (default today) picks the day, the table's request window is its Monday … Sunday padded a day each side (every page loads by itself, ≤ 10 × 200; the shown week is the same query when equal), the table shows that day; Event type / Session in view; Companies (`CompanyFilter`), the rest and a custom `from` / `to` range behind "More filters" (`FilterBar` `more` / `moreActiveCount`; a custom range replaces the strip, "Back to the week"); columns Day · Time (`CallDay` / `CallClock` of `call-time.tsx`, also on the calls list; the time's quality · source under it, no company zone; no Report column since 2026-11-25); a click anywhere on a row opens the call (`DataTable` `onRowClick`, ⌘ / Ctrl = new tab; also the calls list); status badges one colour each (`CallStatusTag` in `call-status-badge.tsx`: Published green, Live red, Confirmed blue, Unconfirmed violet, Estimated amber, Postponed orange, Cancelled grey); day headings 14 px semibold with the count
+- The calendar is the market calendar: `/v1/events` without `company`, `expand=calendar`, the New York day window as `scheduled_at.gte|lte` (≤ 92 days without a company, else a 400); every status (no `status` = cancelled too); `now` is taken once per mount with a lazy `useState` initializer. The calls list asks `company=<ticker>&type=all&sort=-scheduled_at`. Calls list layout (ui-redesign task 11): `PageHeader` (alert entry point) → `LiveNowStrip` → `Section` "Search" (Transcripts | Documents = `SegmentedButtons` in its actions) → Upcoming / Past line tabs with counts → `FilterBar` (Fiscal year) → `DataTable`; Started / Ended are ONE "Recording" column (`recordingText`: "11:06 PM – 11:59 PM EST", "from …" while capturing, "—"; absent on Upcoming, `columnsForTab`). `/earnings-calendar` (owner, 2026-11-25): a week strip (`calendar-week-strip.tsx` `CalendarWeekStrip`: one card per weekday — weekday, day, call count of the loaded pages, "+" while more exist —, the picked day filled, "Today" on today's card, weekend cards only with a call; Previous / Next week set `?week=` only — the strip asks that week for its counts, the table keeps the picked day until a card is clicked —, "Today") above the `FilterBar`; days, today and times are the VIEWER's timezone (`viewerTimeZone`, `callDayIn`, `groupEventsByDay` of `calendar-groups.ts`; a date-only call keeps its stated day); `?day=` (default today) picks the day, the table's request window is its Monday … Sunday padded a day each side (every page loads by itself, ≤ 10 × 200; the shown week is the same query when equal), the table shows that day; Event type / Session in view; Companies (`CompanyFilter`), the rest and a custom `from` / `to` range behind "More filters" (`FilterBar` `more` / `moreActiveCount`; a custom range replaces the strip, "Back to the week"); columns Day · Time (`CallDay` / `CallClock` of `call-time.tsx`, also on the calls list; the time's quality · source under it, no company zone; no Report column since 2026-11-25); a click anywhere on a row opens the call (`DataTable` `onRowClick`, ⌘ / Ctrl = new tab; also the calls list); status badges one colour each (`CallStatusTag` in `call-status-badge.tsx`: Published green, Live red, Confirmed blue, Unconfirmed violet, Estimated amber, Postponed orange, Cancelled grey); day headings 14 px semibold with the count
 
 ### Documents page (`src/routes/$ticker/documents/`)
 
@@ -365,7 +365,7 @@ File-based routing with TanStack Router. The route tree is auto-generated in `ro
     discrete objects and forms; never a `Card` inside a `Card`.
   - `src/components/ui/stat.tsx`: `StatGrid` / `Stat` (a `dl`, 2 / `sm` 3 / `xl` 4 columns, hairlines between cells —
     no card per value; label 12 px, value `text-section`, optional `sub`). Leave a null value out (`{value && <Stat/>}`);
-    the last cell fills its row where it would stand alone (`statFillClass`, task 8): no orphan cell.
+    cells keep their column width in incomplete rows; right and bottom hairlines are clipped only at the grid's outer edges.
   - States: `Notice` (`tone` neutral / warn, `action`) and `ErrorState` (`action`) share `StateBlock`
     (`src/components/ui/notice.tsx`): icon, badge + 14 px title, 13 px text, `max-w-[60ch]`, a left accent bar (neutral,
     `--warn`, `--destructive`); roles `status` / `alert`. `SecReadinessNotice` gives pending / partial coverage `warn`.
@@ -497,7 +497,7 @@ File-based routing with TanStack Router. The route tree is auto-generated in `ro
   section group of more than one item). Fixed-width
   skeleton rows (the primitive's random width mismatched on hydration). `src/hooks/use-mobile.tsx` is false on the first
   client render (hydration).
-- **Global pages** (each a pure `*View` + test): `/calendar` (`/v1/events`, grouped by New York day —
+- **Global pages** (each a pure `*View` + test): `/earnings-calendar` (`/v1/events`, grouped by New York day —
   `groupEventsByNewYorkDay`, `DataTable`'s `groupOf` / `groupHeading`: sticky day headings with counts —, the week strip, `company` / `type` / `status` / `date_kind` / `fiscal_year` / `fiscal_quarter` to the API, session
   + event status client-side: `useAutoLoadPages` with `enabled` / `max: FILL_PAGES_MAX` / `resetKey` loads ≤ 10 pages per filter change by itself, then "Load more"), `/live-calls`
   (cards in `grid-cols-1 sm:grid-cols-2 xl:grid-cols-3`; none live = the next scheduled calls, one-line times; the live list has no live-audio flag, so the cards do not claim one),
@@ -613,7 +613,7 @@ File-based routing with TanStack Router. The route tree is auto-generated in `ro
 - **Page vs app requests** (`src/components/api/request-groups.ts`, tested): `ViewRequest.queryKey` (a query's key;
   writes `["write"]`); `splitRequests(requests, pathname)` → `{ page, app, writes }` over `SHELL_QUERIES` = the shell's
   queries with the pages that show the same answer themselves: the live list `["v2","events","live"]` (sidebar; page
-  on `/`, `/live-calls`, `/calendar`, `/$ticker/earnings-calls*`), the instrument `["v2","instrument",SYMBOL]` (layout +
+  on `/`, `/live-calls`, `/earnings-calendar`, `/$ticker/earnings-calls*`), the instrument `["v2","instrument",SYMBOL]` (layout +
   sidebar; page on `/<SYMBOL>`), the top-bar search's `["v2","instruments","search"]`, `["v2","people","search"]`
   and `["v2","filers"]` (page on `/` and `/institutions`). Rule: a request
   is "app" when the same request would be sent on a sibling page of the same shell context; in doubt it is the page's.
@@ -671,14 +671,16 @@ File-based routing with TanStack Router. The route tree is auto-generated in `ro
   `?company=` ticker or CIK, `?event=` one call, `?role=`, `?sort=` — absent = the API's `-last_seen` — all URL state
   with `IN_PLACE`; with a company or a call the per-scope `appearances` / `questions` show as "Calls here" /
   "Questions here", `appearance_count` is every call; Export + `listPeople`) and `/people/$personId`
-  (`PersonProfileView` = a `StatGrid`, `PersonCallsView`, `RoleHistoryView` — Calls and Role & firm history are `Section`s; in-page blocks `PERSON_ANCHORS`). `/people` filters = one `FilterBar` (Name, Company, Role, Sort; "Reset filters" also clears `?event=`). `/people` is in
+  (`PersonProfileView` = a `StatGrid`, `PersonCallsView`, `RoleHistoryView` — Calls and Titles & firms on calls are `Section`s; in-page blocks `PERSON_ANCHORS`). `/people` filters = one `FilterBar` (Name, Company, Role, Sort; "Reset filters" also clears `?event=`). `/people` is in
   `BROWSE_NAV`; the sidebar's person context lists the three blocks.
 - **A participation names its call only by id** (`/v1/participants?person=`: event id, title, firm, confidence — no
   date, no company), so the person page asks `GET /v1/events/{id}` per loaded call (`useV2EventsById`, `useQueries`
   under `useV2Event`'s key and expansions: the call page opened from the list is cached). 25 calls a page bounds it
   (≤ 26 requests per page of calls). Calls sort newest first once their event is in; a call whose event failed says
-  "Not available". Role & firm history (`roleHistory`, `src/lib/people.ts`, tested) = consecutive calls with the same
-  title and firm as said on each call; undated calls are left out (the note says so).
+  "Not available". Titles & firms on calls (`roleHistory`, `src/lib/people.ts`, tested) joins compatible titles within
+  the same firm: a missing title does not start a new stretch, while explicit conflicting titles or firms do.
+  Undated calls and calls with neither title nor firm are left out and counted in the note; the calls table retains
+  the original per-call values.
 - **Links**: `PersonLink` (`src/components/people/person-link.tsx`) — `TurnBlock`'s speaker name (`speaker.personId`:
   transcript turns carry `person_id` through `toTranscriptView` / `toWordTurns`, the Q&A tab's analyst and answers),
   the Participants tab's names (plus "Search people: on this call / on every <SYMBOL> call" → `/people?event=` /
@@ -758,7 +760,7 @@ File-based routing with TanStack Router. The route tree is auto-generated in `ro
   "matches these filters" only with a filter set (`filtered`); row actions; selection → bulk pause / resume / delete
   via `batchAlerts`, ≤ 500 items a request, per-item results `BatchResultsView`),
   `/alerts/new` (`?type=&symbol=` pre-fill, `?from=<id>` duplicate; "Check" = `validate_only`), `/alerts/$id`
-  (summary, actions, the alert's events; `?edit=true` = the form; 409 `conflict` → "changed elsewhere" + Reload),
+  (summary, actions and a link to the dedicated filtered event log; `?edit=true` = the form; 409 `conflict` → "changed elsewhere" + Reload),
   `/alerts/events` (`?alert_id=&type=&external_user_id=&event=&live=true`). Views in `src/components/alerts/` (pure:
   `AlertsListView`, `AlertFormView`, `AlertDetailView`, `AlertEventsView`, `SingleEventView`; wiring
   `alert-editor.tsx`, `use-alert-actions.tsx`, `use-event-list.ts`). States: `AlertsState` (plan gate, 404 in the page's
@@ -788,9 +790,14 @@ File-based routing with TanStack Router. The route tree is auto-generated in `ro
   view. `FieldShell`: 14 px label, 12 px help, `helpMode` `always` (default, the dialogs) | `focus` (the help shows on
   focus, on its (i) button or with an error; else `sr-only`, `aria-describedby` `${htmlFor}-help`); `helpIsPinned` keeps a
   help with a bound / format visible; `wide` = `col-span-full`. The summary (`AlertFormSummaryPanel`): the form in words
-  (`alertFormSummary`, `src/lib/alerts/alert-form-summary.ts`) + the request body the editor passes as `preview`
-  (`toCreateBody` / `toUpdateBody`, `redactSecrets`, `JsonTree`) — a sticky column from `xl`, a disclosure above the
-  actions below it; the actions bar is sticky at the bottom of the window.
+  (`alertFormSummary`, `src/lib/alerts/alert-form-summary.ts`) — a sticky column from `xl`, a disclosure above the
+  actions below it; the actions bar is sticky at the bottom of the window. Alert editors and details use ordinary
+  typography and labelled structured controls/rows (`alert-structured-value.tsx`), never request previews or raw
+  configuration JSON. Their nested schema vocabulary comes from generated `requestSchema`; metadata offers scalar
+  string/number/boolean/null values only (50 keys, key length 1–40, 8192 UTF-8 bytes). Active-key generations remount
+  create/edit/detail/list state, discard pending confirmations/selection and suppress stale completion toasts/navigation.
+  Check success is tied to the submitted draft. Detail reads only the alert, linking `/alerts/events?alert_id=…`;
+  test success still links the specific `?event=…`. The request inspector remains available separately.
 - **Event lists are oldest first** in the API (no sort parameter): `useEventList` loads the next (newer) pages by itself up
   to `EVENT_PAGES_AUTO` (`useAutoLoadPages` with `max`, counted over every loaded page) (10 pages × 200, 1 credit each), shows the loaded events newest first and says how far they reach.
 - **Live** (`src/lib/live/use-live-alerts.ts`, frames `parseAlertsFrame` / `alertsSubscribeFrame` in `ws-frames.ts`):
@@ -1243,7 +1250,7 @@ missing, duplicate or unknown id: a new operation of the spec needs its row (pag
 | `listAnnouncements` | `GET /v1/announcements` | `/$ticker/news` (item panel, by news item); `/$ticker/news?view=announcements` (Announcements tab, `?company=`) |
 | `listCagr` | `GET /v1/metrics/cagr` | `/$ticker/financials?view=cagr` |
 | `listDividends` | `GET /v1/dividends` | `/$ticker/dividends` (O7 group 7: `?from=&to=` → `ex_date.gte` / `.lte`, `?sort=` ex-date / pay date) |
-| `listEvents` | `GET /v1/events` | `/`; `/calendar`; `/live-calls`; `/$ticker` (overview); `/$ticker/earnings-calls`; `/$ticker/documents`; sidebar (live count); call page (live session); `/$ticker/news` "Filter by call" (on click); call page · Metrics & diff (`prior` picker, on open; O7 group 5) |
+| `listEvents` | `GET /v1/events` | `/`; `/earnings-calendar`; `/live-calls`; `/$ticker` (overview); `/$ticker/earnings-calls`; `/$ticker/documents`; sidebar (live count); call page (live session); `/$ticker/news` "Filter by call" (on click); call page · Metrics & diff (`prior` picker, on open; O7 group 5) |
 | `listFactPlaces` | `GET /v1/fact-places` | "Explain this number" → Show in filing (`fact=`; O7 group 4); `/filings/$accession` Documents → Fact places (`document_version=`; O7 group 3) |
 | `listFilerHoldingChanges` | `GET /v1/filers/{cik}/holding-changes` | `/sec/$cik` (13F portfolio · Position changes, on a click; O7 group 6) |
 | `listFilerHoldings` | `GET /v1/filers/{cik}/holdings` | `/sec/$cik` (13F portfolio; `instruments=`) |
@@ -1323,7 +1330,7 @@ missing, duplicate or unknown id: a new operation of the spec needs its row (pag
 | `batchAlerts` | `POST /v1/alerts:batch` | `/alerts` bulk pause / resume / delete (confirmed; per-item results) (alerts task 2) |
 | `listAlertEvents` | `GET /v1/alert-events` | `/alerts/events` (alerts task 2); `/alerts/users/$externalUserId` (`external_user_id`) (alerts task 4) |
 | `getAlertEvent` | `GET /v1/alert-events/{id}` | `/alerts/events?event=` (e.g. from "Send test event") (alerts task 2) |
-| `listAlertEventsForAlert` | `GET /v1/alerts/{id}/events` | `/alerts/$id` (events) (alerts task 2) |
+| `listAlertEventsForAlert` | `GET /v1/alerts/{id}/events` | No page mounts this operation. Detail links `/alerts/events?alert_id=` using `listAlertEvents`. |
 | `listAlertTemplates` | `GET /v1/alert-templates` | `/alerts/new`, `/alerts/$id?edit=true` (indicator template picker) (alerts task 2); `/alerts/scripts?tab=templates` (alerts task 4) |
 | `listDestinations` | `GET /v1/destinations` | `/alerts/destinations` (alerts task 3) |
 | `createDestination` | `POST /v1/destinations` | `/alerts/destinations?new=true` (`Idempotency-Key`; secret shown once) (alerts task 3) |

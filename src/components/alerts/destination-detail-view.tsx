@@ -49,14 +49,14 @@ export function DestinationDetailView({ busy, children, destination, onAction, o
                             <DestinationStatusBadge disabledReason={destination.disabled_reason} status={destination.status} />
                             <span className="inline-flex items-center gap-1 font-mono">
                                 {destination.id}
-                                <CopyButton label="Copy the destination id" value={destination.id} />
+                                <CopyButton label="Copy the webhook ID" value={destination.id} />
                             </span>
                         </span>
                     )}
                     title={<span className="break-all">{destination.url}</span>}
                 />
                 {disabled && (
-                    <Notice action={<Button disabled={busy} onClick={() => onAction("enable")} size="sm" type="button">Re-enable…</Button>} badge="Disabled" title="No deliveries go out to this destination" tone="warn">
+                    <Notice action={<Button disabled={busy} onClick={() => onAction("enable")} size="sm" type="button">Re-enable…</Button>} badge="Disabled" title="No deliveries go out to this webhook" tone="warn">
                         <p data-testid="disabled-reason">{destinationDisabledText(destination.disabled_reason) ?? "Disabled."}</p>
                     </Notice>
                 )}

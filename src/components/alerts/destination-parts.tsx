@@ -42,7 +42,7 @@ export function DestinationAlertsView({ state }: { state: DestinationAlertsState
 
     if (isLoading) return <Skeleton className="h-10 w-full" />;
 
-    if (error) return <AlertsState error={error} title="Failed to load the alerts using this destination" />;
+    if (error) return <AlertsState error={error} title="Failed to load the alerts using this webhook" />;
 
     if (alerts.length === 0) return <p className="text-muted-foreground" data-testid="destination-alerts">No alert delivers here.</p>;
 

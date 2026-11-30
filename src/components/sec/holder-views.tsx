@@ -1,7 +1,7 @@
 import type { ColumnDef } from "@tanstack/react-table";
-import type * as React from "react";
 
 import { Link } from "@tanstack/react-router";
+import * as React from "react";
 
 import type { ListState } from "@/lib/api/list-state";
 import type {
@@ -77,7 +77,7 @@ export function HolderCell({ holder }: { holder: V2Holder["holder"] }) {
 
         cell = (
             <>
-                <span className="truncate" title={title}>{name}</span>
+                <SecurityLink className="truncate font-medium" security={{ cik: holder.cik }}>{name}</SecurityLink>
                 {holder.type === "fund" && <Badge title="A fund without a listed ticker (e.g. a mutual fund)" variant="outline">Unlisted</Badge>}
                 {holder.type === "fund" && cik && (
                     <Link className="text-muted-foreground shrink-0 underline-offset-4 hover:underline" params={{ cik }} title={trustTitle} to="/sec/$cik">
@@ -101,11 +101,20 @@ export function HolderCell({ holder }: { holder: V2Holder["holder"] }) {
     );
 }
 
-const tickersText = (holder: V2Holder["holder"]) => {
-    const tickers = holder.symbols.length > 0 ? holder.symbols : (holder.class_tickers ?? []);
+function HolderTickers({ holder }: { holder: V2Holder["holder"] }) {
+    if (holder.symbols.length === 0) return <>{holder.class_tickers?.join(", ") || "—"}</>;
 
-    return tickers.join(", ") || "—";
-};
+    return (
+        <>
+            {holder.symbols.map((symbol, index) => (
+                <React.Fragment key={symbol}>
+                    {index > 0 && ", "}
+                    <SecurityLink security={{ symbol }}>{symbol}</SecurityLink>
+                </React.Fragment>
+            ))}
+        </>
+    );
+}
 
 /** "SH · Put": the unit and an option's side. */
 export const sharesTypeText = (row: Pick<V2Holder, "put_call" | "shares_type">) => [row.shares_type, row.put_call].filter(Boolean).join(" · ") || "—";
@@ -116,7 +125,7 @@ const FILED: ColumnDef<V2Holder> = { cell: ({ row }) => day(row.original.filing_
 
 const HOLDER: ColumnDef<V2Holder> = { cell: ({ row }) => <HolderCell holder={row.original.holder} />, header: "Holder", id: "holder" };
 
-const TICKERS: ColumnDef<V2Holder> = { cell: ({ row }) => tickersText(row.original.holder), header: "Tickers", id: "tickers" };
+const TICKERS: ColumnDef<V2Holder> = { cell: ({ row }) => <HolderTickers holder={row.original.holder} />, header: "Tickers", id: "tickers" };
 
 const SHARES: ColumnDef<V2Holder> = {
     cell: ({ row }) => right(count(row.original.shares)),
@@ -288,7 +297,7 @@ export function HeldSecurityCell({ className = "truncate", security }: { classNa
     return (
         <div className={className}>
             <SecurityLink className="font-medium" security={security}>{security.symbol ?? security.name ?? "—"}</SecurityLink>
-            {security.symbol && security.name && <span className="text-muted-foreground">{` · ${security.name}`}</span>}
+            {security.symbol && security.name && <SecurityLink className="text-muted-foreground" security={security}>{` · ${security.name}`}</SecurityLink>}
         </div>
     );
 }

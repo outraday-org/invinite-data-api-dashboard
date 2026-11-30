@@ -110,7 +110,7 @@ export function activeFilterValue(active: ListedFilter | undefined): undefined |
 /**
  * The `$ticker` section (the first path segment after the ticker; "" = the overview) → the dataset it shows; a list =
  * any of them (Financials: statements, metrics or segments, one tab each). The market-wide pages are top-level routes
- * (`/calendar`, `/ipo-calendar`, `/market-holidays`); their former `/$ticker/...` paths redirect there.
+ * (`/earnings-calendar`, `/ipo-calendar`, `/market-holidays`); their former `/$ticker/...` paths redirect there.
  */
 export const SECTION_DATASETS: Record<string, ReadonlyArray<V2Dataset> | V2Dataset> = {
     "": "profile",

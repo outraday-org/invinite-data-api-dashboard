@@ -15,12 +15,12 @@ const destinationsSearchSchema = z.object({ new: optionalFlag() });
 
 export const Route = createFileRoute("/alerts/destinations/")({
     component: DestinationsPage,
-    head: () => titleHead("Destinations"),
+    head: () => titleHead("Webhooks"),
     validateSearch: destinationsSearchSchema,
 });
 
 /**
- * The account's destinations (`GET /v1/destinations`): where alerts are delivered. "New destination" (`?new=true`)
+ * The account's destinations (`GET /v1/destinations`): where alerts are delivered. "New webhook" (`?new=true`)
  * opens the create dialog (the secret is shown once after it); row actions test / rotate / disable / re-enable /
  * delete (confirmed). A created destination opens its page; a test opens it with the delivery watched (`?test=`).
  */
@@ -40,9 +40,9 @@ function DestinationsPage() {
     return (
         <div className="flex flex-col gap-4">
             <PageHeader
-                actions={<Button onClick={() => setNew(true)} type="button">New destination</Button>}
-                description="Webhook endpoints your alerts deliver to, oldest first as the API lists them. Each request is signed with the destination's secret (see Webhooks). Each list page costs 1 credit."
-                title="Destinations"
+                actions={<Button onClick={() => setNew(true)} type="button">New webhook</Button>}
+                description="Alerts are delivered to these webhooks, listed oldest first. Each delivery is signed with the webhook’s secret. Each list page costs 1 credit."
+                title="Webhooks"
             />
             <DestinationsListView
                 actions={{ busy: actions.busy, onAction: (action, destination) => actions.request(action, destination) }}

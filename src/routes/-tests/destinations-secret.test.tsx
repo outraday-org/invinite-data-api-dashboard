@@ -108,7 +108,7 @@ describe("the signing secret is shown exactly once (create)", () => {
 
         fireEvent.change(screen.getByLabelText("Header value 1"), { target: { value: "tok_header_value" } });
 
-        fireEvent.click(screen.getByRole("button", { name: "Create destination" }));
+        fireEvent.click(screen.getByRole("button", { name: "Create webhook" }));
 
         expect(await screen.findByTestId("secret-value")).toHaveTextContent(FIXTURE_SECRET);
 
@@ -163,11 +163,11 @@ describe("the signing secret is shown exactly once (create)", () => {
 
         fireEvent.change(screen.getByLabelText("Endpoint URL"), { target: { value: "https://hooks.example.com/a" } });
 
-        fireEvent.click(screen.getByRole("button", { name: "Create destination" }));
+        fireEvent.click(screen.getByRole("button", { name: "Create webhook" }));
 
-        await screen.findByText("The API refused the destination");
+        await screen.findByText("The API refused the webhook");
 
-        fireEvent.click(screen.getByRole("button", { name: "Create destination" }));
+        fireEvent.click(screen.getByRole("button", { name: "Create webhook" }));
 
         await screen.findByTestId("secret-value");
 
@@ -185,7 +185,7 @@ describe("the signing secret is shown exactly once (create)", () => {
 
         fireEvent.change(screen.getByLabelText("Endpoint URL"), { target: { value: "http://hooks.example.com" } });
 
-        fireEvent.click(screen.getByRole("button", { name: "Create destination" }));
+        fireEvent.click(screen.getByRole("button", { name: "Create webhook" }));
 
         expect(await screen.findByText(/must start with https/)).toBeInTheDocument();
 
@@ -193,7 +193,7 @@ describe("the signing secret is shown exactly once (create)", () => {
 
         fireEvent.change(screen.getByLabelText("Endpoint URL"), { target: { value: "https://10.0.0.1/hook" } });
 
-        fireEvent.click(screen.getByRole("button", { name: "Create destination" }));
+        fireEvent.click(screen.getByRole("button", { name: "Create webhook" }));
 
         expect(await screen.findByText("url: private addresses are not allowed")).toBeInTheDocument();
     });

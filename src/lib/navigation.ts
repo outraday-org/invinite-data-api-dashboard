@@ -80,7 +80,7 @@ export const MACRO_NAV = [
 // Every page once, as a constant: `MARKET_NAV`, `BROWSE_NAV` and `NAV_GROUPS` reference the same objects.
 const HOME_NAV: NavPage = { description: "Live calls, today's earnings, next IPOs and holidays.", icon: HouseIcon, keywords: ["home", "start", "landing"], label: "Home", to: "/" };
 
-const CALENDAR_NAV: NavPage = { description: "Earnings calls of every covered US company by day.", icon: CalendarDaysIcon, keywords: ["calendar", "earnings", "calls", "events"], label: "Earnings calendar", to: "/calendar" };
+const CALENDAR_NAV: NavPage = { description: "Earnings calls of every covered US company by day.", icon: CalendarDaysIcon, keywords: ["calendar", "earnings", "calls", "events"], label: "Earnings calendar", to: "/earnings-calendar" };
 
 const LIVE_CALLS_NAV: NavPage = { description: "Every earnings call live right now.", icon: RadioIcon, keywords: ["live", "now", "calls", "audio"], label: "Live calls", to: "/live-calls" };
 
@@ -176,6 +176,7 @@ export const NAV_PAGES: ReadonlyArray<NavPage> = [...MARKET_NAV, ...BROWSE_NAV, 
  * to another host (reached through `HELP_NAV`), and `/sec/$cik` (a filer page, reached by search and links).
  */
 export const NAV_EXCEPTIONS: Readonly<Record<string, string>> = {
+    "/calendar": "301 redirect to /earnings-calendar for saved links",
     "/licensing": "301 server route to the licensing matrix (HELP_NAV)",
     "/sec": "parameterised filer pages (/sec/$cik), reached by search and links",
     "/status": "301 server route to the status page (HELP_NAV)",
@@ -318,7 +319,7 @@ export const OPEN_LISTING_ICON = ArrowRightIcon;
 export const PERSON_CONTEXT_ANCHORS: ReadonlyArray<FilerAnchor> = [
     { icon: IdCardIcon, id: PERSON_ANCHORS.profile, label: "Profile" },
     { icon: MicIcon, id: PERSON_ANCHORS.calls, label: "Calls" },
-    { icon: HistoryIcon, id: PERSON_ANCHORS.history, label: "Role & firm history" },
+    { icon: HistoryIcon, id: PERSON_ANCHORS.history, label: "Titles & firms on calls" },
 ];
 
 // The API's data families: the landing page's "What the API covers" list.

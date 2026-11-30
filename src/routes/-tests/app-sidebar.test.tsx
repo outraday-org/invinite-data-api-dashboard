@@ -371,7 +371,7 @@ describe("the sidebar on every page (context, groups, footer)", () => {
 
         expect(screen.getByText("Richard Kramer · Analyst")).toBeInTheDocument();
 
-        expect(contextLinks()).toEqual(["Profile", "Calls", "Role & firm history"]);
+        expect(contextLinks()).toEqual(["Profile", "Calls", "Titles & firms on calls"]);
 
         expect(screen.getByRole("link", { name: "Calls" })).toHaveAttribute("href", "#calls");
     });

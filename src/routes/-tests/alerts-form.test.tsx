@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 // @vitest-environment jsdom
@@ -9,6 +9,8 @@ import { AlertFormView, rangeText } from "@/components/alerts/alert-form-view";
 import { emptyAlertForm, fromAlert, prefilledForm, toUpdateBody } from "@/lib/alerts/alert-form";
 import { ALERT_FILING, ALERT_PRICE, fixtureAlert, TEMPLATES_FIXTURE } from "@/lib/alerts/alerts-fixtures";
 import { CONDITION_FIELDS } from "@/lib/alerts/condition-fields";
+import { useApiKeyStore } from "@/lib/stores/api-key-store";
+import { toast } from "sonner";
 import { ApiRequestError } from "@/lib/api/errors";
 import { ALERT_TYPE_FIELDS } from "@/lib/api/operations.gen";
 
@@ -47,6 +49,8 @@ vi.mock("@tanstack/react-router", () => ({ useNavigate: () => navigate }));
 vi.mock("sonner", () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
 
 beforeEach(() => {
+    useApiKeyStore.setState({ apiKeyUpdatedAt: 0 });
+    vi.mocked(toast.success).mockClear();
     mutations.calls = [];
 
     mutations.next = [];
@@ -197,10 +201,10 @@ describe("AlertFormView (one form from the field map)", () => {
         expect(screen.getByRole("button", { name: /^More conditions/ })).toHaveAttribute("aria-expanded", "true");
     });
 
-    it("the summary says the alert in words and shows the request body it sends", () => {
+    it("the summary uses plain words in both responsive layouts without a request preview", () => {
         const state = { ...emptyAlertForm("filing"), condition: { form_types: "8-K", symbols: "AAPL" } };
 
-        render(view({ preview: { body: { condition: { form_types: ["8-K"], symbols: ["AAPL"] }, type: "filing" }, method: "POST", path: "/v1/alerts" }, state }));
+        render(view({ state }));
 
         const summary = screen.getByTestId("alert-form-summary");
 
@@ -208,9 +212,13 @@ describe("AlertFormView (one form from the field map)", () => {
 
         expect(summary).toHaveTextContent("form types 8-K");
 
-        expect(summary).toHaveTextContent("POST /v1/alerts");
+        expect(summary).not.toHaveTextContent("POST /v1/alerts");
 
-        expect(summary).toHaveTextContent("\"filing\"");
+        fireEvent.click(screen.getByRole("button", { name: "Summary" }));
+
+        expect(screen.getAllByTestId("alert-form-summary")).toHaveLength(2);
+
+        expect(screen.queryByText(/Request body/)).toBeNull();
     });
 
     it("help without a bound waits behind its (i); help with a bound stays visible", () => {
@@ -389,5 +397,43 @@ describe("EditAlertForm", () => {
         fireEvent.click(screen.getByRole("button", { name: "Reload the alert" }));
 
         expect(onReload).toHaveBeenCalledTimes(1);
+    });
+});
+
+
+describe("alert draft generations", () => {
+    it("discards an old-key draft and ignores a create completing after the key changes", async () => {
+        let finish: (value: unknown) => void = () => undefined;
+        mutations.next.push(() => new Promise(resolve => { finish = resolve; }));
+        render(<CreateAlertForm initial={emptyAlertForm("filing")} />);
+        fireEvent.change(screen.getByLabelText("Client reference id"), { target: { value: "old-account-draft" } });
+        fireEvent.click(screen.getByRole("button", { name: "Create alert" }));
+        act(() => useApiKeyStore.setState({ apiKeyUpdatedAt: 2 }));
+        expect(screen.getByLabelText("Client reference id")).toHaveValue("");
+        await act(async () => finish({ id: "alt_old_account", type: "filing" }));
+        expect(navigate).not.toHaveBeenCalled();
+        expect(toast.success).not.toHaveBeenCalled();
+    });
+
+    it("does not mark a revised draft valid after a delayed Check", async () => {
+        let finish: (value: unknown) => void = () => undefined;
+        mutations.next.push(() => new Promise(resolve => { finish = resolve; }));
+        render(<CreateAlertForm initial={emptyAlertForm("filing")} />);
+        fireEvent.click(screen.getByRole("button", { name: "Check" }));
+        fireEvent.change(screen.getByLabelText("Client reference id"), { target: { value: "revised" } });
+        await act(async () => finish({}));
+        expect(screen.queryByText("The API accepted this alert")).toBeNull();
+    });
+
+    it("edits a nested fundamental rule through labelled controls", () => {
+        const state = fromAlert(fixtureAlert("fundamental_metric", {
+            condition: { symbol: "AAPL", rules: [{ metric_id: "is_total_revenue", period_type: "quarterly", operator: "gt", value: "1000" }] },
+        }));
+        const changed = vi.fn();
+        const { container } = render(view({ onChange: changed, state }));
+        fireEvent.change(screen.getByLabelText("Metric id"), { target: { value: "is_net_income" } });
+        expect(changed).toHaveBeenLastCalledWith(expect.objectContaining({ condition: expect.objectContaining({ rules: expect.stringContaining("is_net_income") }) }));
+        expect(container.querySelector('[data-field="alert-field-condition-rules"] textarea')).toBeNull();
+        expect(container.querySelector(".font-mono")).toBeNull();
     });
 });

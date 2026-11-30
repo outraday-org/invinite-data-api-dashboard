@@ -41,7 +41,11 @@ const COLUMNS: Array<ColumnDef<V2CompanyListItem>> = [
         header: "Ticker",
         id: "ticker",
     },
-    { cell: ({ row }) => <div className="max-w-[320px] truncate">{row.original.name}</div>, header: "Name", id: "name" },
+    {
+        cell: ({ row }) => <Link className="block max-w-[320px] truncate underline-offset-4 hover:underline" params={{ ticker: row.original.ticker }} to="/$ticker">{row.original.name}</Link>,
+        header: "Name",
+        id: "name",
+    },
     {
         cell: ({ row }) => {
             const mic = row.original.exchange;

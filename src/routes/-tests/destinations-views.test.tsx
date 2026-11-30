@@ -240,7 +240,7 @@ describe("DestinationFormView", () => {
 
         expect(value).toHaveAttribute("autocomplete", "new-password");
 
-        expect(screen.getByRole("button", { name: "Create destination" })).toBeInTheDocument();
+        expect(screen.getByRole("button", { name: "Create webhook" })).toBeInTheDocument();
     });
 
     it("edit shows the stored header names, keeps them by default, and offers replace / remove", () => {
@@ -264,11 +264,11 @@ describe("DestinationFormView", () => {
 
 describe("confirmations state the effect", () => {
     it("test, rotate, disable, re-enable and delete each ask first with what happens", () => {
-        expect(destinationConfirmWords("test", DESTINATION_ACTIVE).effect).toBe(`Sends one signed destination.test event to ${DESTINATION_ACTIVE.url} — a real request to your endpoint. Its delivery shows in the destination's delivery log.`);
+        expect(destinationConfirmWords("test", DESTINATION_ACTIVE).effect).toBe(`Sends one signed destination.test event to ${DESTINATION_ACTIVE.url} — a real request to your endpoint. Its delivery shows in the webhook’s delivery log.`);
 
         expect(destinationConfirmWords("rotate", DESTINATION_ACTIVE).effect).toMatch(/For 24 hours every delivery carries a signature with the current secret AND the new one/);
 
-        expect(destinationConfirmWords("delete", DESTINATION_ACTIVE)).toMatchObject({ destructive: true, effect: expect.stringMatching(/alerts that named it stop sending to it/) });
+        expect(destinationConfirmWords("delete", DESTINATION_ACTIVE)).toMatchObject({ destructive: true, effect: expect.stringMatching(/stops alerts from delivering to it/) });
 
         expect(destinationConfirmWords("enable", DESTINATION_DISABLED).effect).toMatch(/failure counter resets to 0/);
 

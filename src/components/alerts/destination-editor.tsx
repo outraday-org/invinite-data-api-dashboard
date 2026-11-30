@@ -135,7 +135,7 @@ export function DestinationEditorDialog({ destination, onClose, onCreated }: { d
                     onCreated?.(done);
                 }}
                 secret={created.secret}
-                title="Destination created: its signing secret"
+                title="Signing secret for the new webhook"
             />
         );
     }
@@ -146,7 +146,7 @@ export function DestinationEditorDialog({ destination, onClose, onCreated }: { d
         <Dialog onOpenChange={open => !open && !pending && onClose()} open>
             <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-2xl">
                 <DialogHeader>
-                    <DialogTitle>{destination ? `Edit ${destination.id}` : "New destination"}</DialogTitle>
+                    <DialogTitle>{destination ? `Edit ${destination.id}` : "New webhook"}</DialogTitle>
                     <DialogDescription>
                         {destination
                             ? "Only what you change is sent. Header values are write-only: keep the stored headers, replace them all, or remove them."
@@ -156,7 +156,7 @@ export function DestinationEditorDialog({ destination, onClose, onCreated }: { d
                 <DestinationFormView
                     errors={errors}
                     mode={mode}
-                    notice={other ? <ErrorState message={errorDescription(other as Error)} title={destination ? "The API refused the change" : "The API refused the destination"} /> : null}
+                    notice={other ? <ErrorState message={errorDescription(other as Error)} title={destination ? "The API refused the change" : "The API refused the webhook"} /> : null}
                     onCancel={onClose}
                     onChange={(next) => {
                         setState(next);

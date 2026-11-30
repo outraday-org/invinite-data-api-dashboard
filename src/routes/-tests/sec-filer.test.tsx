@@ -247,7 +247,11 @@ describe("SecFundView (`expand=fund`)", () => {
 
         expect(screen.getByText("XNAS")).toBeInTheDocument();
 
-        expect(screen.getByText("VFIAX, VOO")).toBeInTheDocument();
+        expect(screen.getByText("VFIAX")).toBeInTheDocument();
+
+        expect(screen.getByText(/VOO/)).toBeInTheDocument();
+
+        expect(screen.queryByRole("link", { name: "VFIAX" })).toBeNull();
 
         expect(screen.getByText("0.03%")).toBeInTheDocument();
 
@@ -267,6 +271,56 @@ describe("SecFundView (`expand=fund`)", () => {
         expect(screen.getByText("$712.35B · this fund")).toBeInTheDocument();
 
         expect(screen.getByText("N-1A")).toBeInTheDocument();
+    });
+
+    it("opens a unit trust's verified listing even without share classes, and never borrows it for another series", () => {
+        const data: V2FilerResponse = {
+            ...TICKERLESS_FILER,
+            cik: "0000884394",
+            fund: {
+                investment_company_type: "S-6",
+                series: [
+                    { ...FUND_SERIES, fund_key: "cik:884394" },
+                    { ...FUND_SERIES, fund_key: "S000002277", series_name: "Unlisted series" },
+                ],
+                series_count: 2,
+            },
+            listing: { exchange: "ARCX", ticker: "SPY" },
+            name: "SPDR S&P 500 ETF TRUST",
+        };
+
+        render(<SecFundView data={data} />);
+
+        expect(screen.getByRole("link", { name: "SPDR S&P 500 ETF TRUST" })).toHaveAttribute("href", "/SPY");
+
+        expect(screen.queryByRole("link", { name: "Unlisted series" })).toBeNull();
+    });
+
+    it("links only the verified class ticker within a series that also names mutual fund classes", () => {
+        const data: V2FilerResponse = {
+            ...TICKERLESS_FILER,
+            fund: {
+                investment_company_type: "N-1A",
+                series: [{
+                    ...FUND_SERIES,
+                    series_name: "Vanguard 500 Index Fund",
+                    share_classes: [
+                        { class_id: "C1", class_name: "Admiral", expense_ratio_as_of: null, expense_ratio_gross: null, expense_ratio_net: null, ticker: "VFIAX" },
+                        { class_id: "C2", class_name: "ETF", expense_ratio_as_of: null, expense_ratio_gross: null, expense_ratio_net: null, ticker: "VOO" },
+                    ],
+                }],
+                series_count: 1,
+            },
+            listing: { exchange: "ARCX", ticker: "VOO" },
+        };
+
+        render(<SecFundView data={data} />);
+
+        expect(screen.getByRole("link", { name: "Vanguard 500 Index Fund" })).toHaveAttribute("href", "/VOO");
+
+        expect(screen.getByRole("link", { name: "VOO" })).toHaveAttribute("href", "/VOO");
+
+        expect(screen.queryByRole("link", { name: "VFIAX" })).toBeNull();
     });
 
     it("renders nothing for a filer without fund series (fund: null) or without the expansion", () => {

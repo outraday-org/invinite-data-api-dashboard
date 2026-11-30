@@ -70,6 +70,8 @@ describe("Fund holdings (`/v1/funds/{fund}/holdings`)", () => {
 
         const row = screen.getByRole("link", { name: "APPLE INC" }).closest("tr")!;
 
+        expect(within(row).getByRole("link", { name: "AAPL" })).toHaveAttribute("href", "/AAPL");
+
         expect(within(row).getByText("US0378331005")).toBeInTheDocument();
 
         expect(within(row).getByText("Information Technology").closest("span")).toHaveAttribute("title", "derived from SEC industry codes");

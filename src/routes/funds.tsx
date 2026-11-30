@@ -93,7 +93,11 @@ function fundColumns(delisted: boolean): Array<ColumnDef<V2FundListItem>> {
             header: "Symbol",
             id: "symbol",
         },
-        { cell: ({ row }) => <div className="truncate">{row.original.name ?? "—"}</div>, header: "Name", id: "name" },
+        {
+            cell: ({ row }) => <Link className="block truncate underline-offset-4 hover:underline" params={{ ticker: row.original.symbol }} to="/$ticker">{row.original.name ?? row.original.symbol}</Link>,
+            header: "Name",
+            id: "name",
+        },
         {
             cell: ({ row }) => (
                 <div className="flex gap-1">

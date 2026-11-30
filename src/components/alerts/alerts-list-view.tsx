@@ -47,7 +47,9 @@ function RowActions({ alert, busy, onAction }: { alert: Alert; busy: boolean; on
                     <DropdownMenuItem onClick={() => onAction("test", [alert])}>Send test event…</DropdownMenuItem>
                     <DropdownMenuItem render={<Link params={{ id: alert.id }} search={{ edit: true }} to="/alerts/$id" />}>Edit</DropdownMenuItem>
                     <DropdownMenuSeparator />
-                    <DropdownMenuItem onClick={() => onAction("delete", [alert])} variant="destructive">Delete…</DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => onAction("delete", [alert])} variant="destructive">
+                        Delete…
+                    </DropdownMenuItem>
                 </DropdownMenuGroup>
             </DropdownMenuContent>
         </DropdownMenu>
@@ -55,25 +57,22 @@ function RowActions({ alert, busy, onAction }: { alert: Alert; busy: boolean; on
 }
 
 function columnsOf({ busy, onAction, onSelect, selected }: Selection, rows: ReadonlyArray<Alert>): Array<ColumnDef<Alert>> {
-    const allSelected = rows.length > 0 && rows.every(alert => selected.has(alert.id));
+    const allSelected = rows.length > 0 && rows.every((alert) => selected.has(alert.id));
 
     return [
         {
-            cell: ({ row }) => (
-                <input
-                    aria-label={`Select ${row.original.id}`}
-                    checked={selected.has(row.original.id)}
-                    className="size-3.5 accent-primary"
-                    onChange={event => onSelect([row.original.id], event.target.checked)}
-                    type="checkbox"
-                />
-            ),
+            cell: ({ row }) => <input aria-label={`Select ${row.original.id}`} checked={selected.has(row.original.id)} className="size-3.5 accent-primary" onChange={(event) => onSelect([row.original.id], event.target.checked)} type="checkbox" />,
             header: () => (
                 <input
                     aria-label="Select every loaded alert"
                     checked={allSelected}
                     className="size-3.5 accent-primary"
-                    onChange={event => onSelect(rows.map(alert => alert.id), event.target.checked)}
+                    onChange={(event) =>
+                        onSelect(
+                            rows.map((alert) => alert.id),
+                            event.target.checked,
+                        )
+                    }
                     type="checkbox"
                 />
             ),
@@ -85,19 +84,47 @@ function columnsOf({ busy, onAction, onSelect, selected }: Selection, rows: Read
                     <Link className="font-medium underline-offset-4 hover:underline" params={{ id: row.original.id }} to="/alerts/$id">
                         {alertTypeLabel(row.original.type)}
                     </Link>
-                    <span className="truncate font-mono text-muted-foreground">{row.original.client_reference_id ?? row.original.id}</span>
+                    <span className="truncate text-muted-foreground">{row.original.client_reference_id ?? row.original.id}</span>
                 </div>
             ),
             header: "Alert",
             id: "alert",
         },
-        { cell: ({ row }) => <span className="font-medium">{alertTarget(row.original)}</span>, header: "Watches", id: "target" },
-        { cell: ({ row }) => <AlertStatusBadge disabledReason={row.original.disabled_reason} status={row.original.status} />, header: "Status", id: "status" },
-        { cell: ({ row }) => <DestinationChips ids={row.original.destination_ids} />, header: "Destinations", id: "destinations" },
-        { cell: ({ row }) => row.original.external_user_id ?? <span className="text-muted-foreground">—</span>, header: "End user", id: "external_user_id" },
-        { cell: ({ row }) => <div className="text-right tabular-nums">{formatNumber(row.original.fire_count)}</div>, header: () => <div className="text-right">Fires</div>, id: "fire_count" },
-        { cell: ({ row }) => (row.original.last_fired_at ? formatInstant(row.original.last_fired_at) : <span className="text-muted-foreground">Never</span>), header: "Last fired", id: "last_fired_at" },
-        { cell: ({ row }) => <RowActions alert={row.original} busy={busy.has(row.original.id)} onAction={onAction} />, header: () => <span className="sr-only">Actions</span>, id: "actions" },
+        {
+            cell: ({ row }) => <span className="font-medium">{alertTarget(row.original)}</span>,
+            header: "Watches",
+            id: "target",
+        },
+        {
+            cell: ({ row }) => <AlertStatusBadge disabledReason={row.original.disabled_reason} status={row.original.status} />,
+            header: "Status",
+            id: "status",
+        },
+        {
+            cell: ({ row }) => <DestinationChips ids={row.original.destination_ids} />,
+            header: "Destinations",
+            id: "destinations",
+        },
+        {
+            cell: ({ row }) => row.original.external_user_id ?? <span className="text-muted-foreground">—</span>,
+            header: "End user",
+            id: "external_user_id",
+        },
+        {
+            cell: ({ row }) => <div className="text-right tabular-nums">{formatNumber(row.original.fire_count)}</div>,
+            header: () => <div className="text-right">Fires</div>,
+            id: "fire_count",
+        },
+        {
+            cell: ({ row }) => (row.original.last_fired_at ? formatInstant(row.original.last_fired_at) : <span className="text-muted-foreground">Never</span>),
+            header: "Last fired",
+            id: "last_fired_at",
+        },
+        {
+            cell: ({ row }) => <RowActions alert={row.original} busy={busy.has(row.original.id)} onAction={onAction} />,
+            header: () => <span className="sr-only">Actions</span>,
+            id: "actions",
+        },
     ];
 }
 
@@ -106,24 +133,47 @@ function columnsOf({ busy, onAction, onSelect, selected }: Selection, rows: Read
  * Resume · Delete"), pinned under the top bar while the list scrolls so it stays reachable; each change goes through
  * `batchAlerts` and is confirmed first.
  */
-function BulkBar({ onAction, onSelect, rows, selected }: Pick<Selection, "onAction" | "onSelect" | "selected"> & { rows: ReadonlyArray<Alert> }) {
-    const picked = rows.filter(alert => selected.has(alert.id));
+function BulkBar({
+    onAction,
+    onSelect,
+    rows,
+    selected,
+}: Pick<Selection, "onAction" | "onSelect" | "selected"> & {
+    rows: ReadonlyArray<Alert>;
+}) {
+    const picked = rows.filter((alert) => selected.has(alert.id));
 
     if (picked.length === 0) return null;
 
     return (
-        <div
-            aria-label="Bulk actions"
-            className={cn("bg-background/95 supports-backdrop-filter:bg-background/80 sticky z-20 flex flex-wrap items-center gap-2 rounded-lg border px-3 py-2 shadow-sm backdrop-blur", STICKY_TOP_CLASS)}
-            data-testid="bulk-bar"
-            role="group"
-        >
+        <div aria-label="Bulk actions" className={cn("bg-background/95 supports-backdrop-filter:bg-background/80 sticky z-20 flex flex-wrap items-center gap-2 rounded-lg border px-3 py-2 shadow-sm backdrop-blur", STICKY_TOP_CLASS)} data-testid="bulk-bar" role="group">
             <span className="font-medium">{`${picked.length} selected`}</span>
-            <span aria-hidden className="text-muted-foreground">·</span>
-            <Button onClick={() => onAction("pause", picked)} size="sm" type="button" variant="outline">Pause…</Button>
-            <Button onClick={() => onAction("resume", picked)} size="sm" type="button" variant="outline">Resume…</Button>
-            <Button onClick={() => onAction("delete", picked)} size="sm" type="button" variant="destructive">Delete…</Button>
-            <Button className="ml-auto" onClick={() => onSelect(picked.map(alert => alert.id), false)} size="sm" type="button" variant="ghost">Clear selection</Button>
+            <span aria-hidden className="text-muted-foreground">
+                ·
+            </span>
+            <Button onClick={() => onAction("pause", picked)} size="sm" type="button" variant="outline">
+                Pause…
+            </Button>
+            <Button onClick={() => onAction("resume", picked)} size="sm" type="button" variant="outline">
+                Resume…
+            </Button>
+            <Button onClick={() => onAction("delete", picked)} size="sm" type="button" variant="destructive">
+                Delete…
+            </Button>
+            <Button
+                className="ml-auto"
+                onClick={() =>
+                    onSelect(
+                        picked.map((alert) => alert.id),
+                        false,
+                    )
+                }
+                size="sm"
+                type="button"
+                variant="ghost"
+            >
+                Clear selection
+            </Button>
         </div>
     );
 }
@@ -135,13 +185,15 @@ export function AlertsEmptyState() {
             <BellPlusIcon aria-hidden className="text-brand size-6" />
             <div className="flex max-w-[52ch] flex-col gap-1">
                 <h3 className="text-section">No alert yet</h3>
-                <p className="text-muted-foreground text-sm">
-                    An alert watches a company, an instrument or a release for you and fires an event — to the event feed, the live stream and the webhooks you pick — the moment its condition is met.
-                </p>
+                <p className="text-muted-foreground text-sm">An alert watches a company, an instrument or a release for you and fires an event — to the event feed, the live stream and the webhooks you pick — the moment its condition is met.</p>
             </div>
             <div className="flex flex-wrap items-center gap-3">
-                <Link className={buttonVariants()} to="/alerts/new">New alert</Link>
-                <Link className="text-primary text-sm underline-offset-4 hover:underline" to="/alerts/webhooks">Read the webhook reference</Link>
+                <Link className={buttonVariants()} to="/alerts/new">
+                    New alert
+                </Link>
+                <Link className="text-primary text-sm underline-offset-4 hover:underline" to="/alerts/webhooks">
+                    Read the webhook reference
+                </Link>
             </div>
         </div>
     );
@@ -155,7 +207,11 @@ function emptyTextOf(scope: "account" | "end-user", filtered: boolean, onResetFi
     return (
         <span className="inline-flex flex-col items-center gap-2">
             <span>No alert matches these filters.</span>
-            {onResetFilters && <Button onClick={onResetFilters} size="sm" type="button" variant="outline">Reset filters</Button>}
+            {onResetFilters && (
+                <Button onClick={onResetFilters} size="sm" type="button" variant="outline">
+                    Reset filters
+                </Button>
+            )}
         </span>
     );
 }
@@ -173,7 +229,7 @@ export function AlertsListView({ filtered = false, onResetFilters, scope = "acco
 
     if (error && pages.length === 0) return <AlertsState error={error} title="Failed to load the alerts" />;
 
-    const rows = pages.flatMap(page => page.data);
+    const rows = pages.flatMap((page) => page.data);
 
     const genuine = isV2GenuineEmpty(pages.at(0)?.meta.coverage);
 
@@ -182,20 +238,7 @@ export function AlertsListView({ filtered = false, onResetFilters, scope = "acco
     return (
         <div className="flex flex-col gap-2">
             <BulkBar onAction={selection.onAction} onSelect={selection.onSelect} rows={rows} selected={selection.selected} />
-            <DataTable
-                columnClassName={id => (id === "select" ? "w-8" : id === "actions" ? "w-10" : undefined)}
-                columns={columnsOf(selection, rows)}
-                emptyIsGenuine={genuine}
-                emptyText={emptyTextOf(scope, filtered, onResetFilters)}
-                exportConfig={{ dataset: "alerts", scope: "account" }}
-                hasNextPage={hasNextPage}
-                isFetchingNextPage={isFetchingNextPage}
-                isLoading={isLoading}
-                onLoadMore={onLoadMore}
-                operationId="listAlerts"
-                rowClassName={alert => (selection.selected.has(alert.id) ? "bg-muted/50" : undefined)}
-                rows={rows}
-            />
+            <DataTable columnClassName={(id) => (id === "select" ? "w-8" : id === "actions" ? "w-10" : undefined)} columns={columnsOf(selection, rows)} emptyIsGenuine={genuine} emptyText={emptyTextOf(scope, filtered, onResetFilters)} exportConfig={{ dataset: "alerts", scope: "account" }} hasNextPage={hasNextPage} isFetchingNextPage={isFetchingNextPage} isLoading={isLoading} onLoadMore={onLoadMore} operationId="listAlerts" rowClassName={(alert) => (selection.selected.has(alert.id) ? "bg-muted/50" : undefined)} rows={rows} />
             {error ? <AlertsState error={error} title="Failed to load more alerts" /> : null}
         </div>
     );

@@ -16,9 +16,9 @@ import { NewsLayout } from "@/routes/$ticker/news/-components/news-layout";
 // The page module's route needs a router; the pure views do not.
 vi.mock("@tanstack/react-router", () => ({
     createFileRoute: () => (options: Record<string, unknown>) => ({ options }),
-    // The headline is a `?item=` link: the mock shows the search it would navigate to.
-    Link: ({ children, className, search }: { children: React.ReactNode; className?: string; search: (prev: Record<string, unknown>) => Record<string, unknown> }) => (
-        <a className={className} href={`?item=${String(search({}).item)}`}>{children}</a>
+    // Headlines open an item; company symbols open their instrument page.
+    Link: ({ children, className, params = {}, search, to }: { children: React.ReactNode; className?: string; params?: Record<string, string>; search?: (prev: Record<string, unknown>) => Record<string, unknown>; to: string }) => (
+        <a className={className} href={search ? `?item=${String(search({}).item)}` : Object.entries(params).reduce((path, [key, value]) => path.replace(`$${key}`, value), to)}>{children}</a>
     ),
 }));
 
@@ -79,6 +79,8 @@ describe("NewsLayout", () => {
         expect(within(rows[1]).getByText("SEC EDGAR")).toBeTruthy();
 
         expect(within(rows[1]).getByText("Earnings")).toBeTruthy();
+
+        expect(within(rows[0]).getByRole("link", { name: "NVDA" })).toHaveAttribute("href", "/NVDA");
 
         // The headline is a link to the item (`?item=`), so it opens in a new tab too.
         expect(within(rows[1]).getByRole("link", { name: "NVIDIA Announces Financial Results for Third Quarter Fiscal 2027" }))

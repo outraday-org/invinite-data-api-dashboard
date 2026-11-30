@@ -85,7 +85,11 @@ const COLUMNS: Array<ColumnDef<V2Instrument>> = [
         header: "Symbol",
         id: "symbol",
     },
-    { cell: ({ row }) => <div className="max-w-[320px] truncate">{row.original.name}</div>, header: "Name", id: "name" },
+    {
+        cell: ({ row }) => <Link className="block max-w-[320px] truncate underline-offset-4 hover:underline" params={{ ticker: row.original.symbol }} to="/$ticker">{row.original.name}</Link>,
+        header: "Name",
+        id: "name",
+    },
     {
         cell: ({ row }) => (
             <div className="flex gap-1">

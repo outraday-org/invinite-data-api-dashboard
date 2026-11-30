@@ -99,7 +99,7 @@ describe("script version picker", () => {
 
         render(<ScriptInputsFields inputs={inputs} onChange={onChange} text={JSON.stringify({ slow: 30 })} />);
 
-        expect(screen.getByLabelText("Slow length")).toHaveValue("30");
+        expect(screen.getByLabelText("Slow length")).toHaveValue(30);
 
         fireEvent.change(screen.getByLabelText("fast"), { target: { value: "5" } });
 

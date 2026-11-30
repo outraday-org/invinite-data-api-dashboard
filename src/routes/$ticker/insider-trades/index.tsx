@@ -14,6 +14,7 @@ import { OwnershipPie } from "@/components/charts/ownership-pie";
 import { DebouncedInput } from "@/components/navigation/debounced-input";
 import { FactGrid, statedFacts } from "@/components/sec/ownership-views";
 import { SecReadinessNotice } from "@/components/sec/sec-readiness-notice";
+import { SecurityLink } from "@/components/sec/security-link";
 import { V2MetaLine } from "@/components/sec/v2-meta-line";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -164,7 +165,7 @@ export function insiderColumns(onOpen?: (trade: V2InsiderTrade) => void): Array<
         },
         {
             accessorKey: "reporting_person_name",
-            cell: ({ row }) => <div className="truncate">{row.original.reporting_person_name}</div>,
+            cell: ({ row }) => <div className="truncate"><SecurityLink security={{ cik: row.original.owner_cik }}>{row.original.reporting_person_name}</SecurityLink></div>,
             header: "Insider",
         },
         {
@@ -367,7 +368,7 @@ export const INSIDER_HOLDING_COLUMNS: Array<ColumnDef<V2InsiderHolding>> = [
     },
     {
         accessorKey: "reporting_person_name",
-        cell: ({ row }) => <div className="truncate" title={row.original.owner_cik ? `Owner CIK ${row.original.owner_cik}` : undefined}>{row.original.reporting_person_name}</div>,
+        cell: ({ row }) => <div className="truncate" title={row.original.owner_cik ? `Owner CIK ${row.original.owner_cik}` : undefined}><SecurityLink security={{ cik: row.original.owner_cik }}>{row.original.reporting_person_name}</SecurityLink></div>,
         header: "Insider",
     },
     {

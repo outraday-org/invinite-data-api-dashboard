@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import * as React from "react";
 
 import type { V2Event } from "@/lib/api/types";
@@ -117,7 +117,7 @@ export function LiveCallsView({ asOf, error, isLoading, live, next, nextError = 
                                                     {callTimeShort(event)}
                                                 </span>
                                                 <EventLink className="font-medium hover:underline" event={event}>{event.symbol}</EventLink>
-                                                <span className="min-w-0 truncate sm:flex-1" title={event.company_name}>{event.company_name}</span>
+                                                <Link className="min-w-0 truncate underline-offset-4 hover:underline sm:flex-1" params={{ ticker: event.symbol }} title={event.company_name} to="/$ticker">{event.company_name}</Link>
                                                 <span className="text-muted-foreground shrink-0">{eventLabel(event)}</span>
                                             </li>
                                         ))}
