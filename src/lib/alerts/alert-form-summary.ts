@@ -81,9 +81,9 @@ export function alertFormSummary(state: AlertFormState): AlertFormSummary {
 
     if (state.trigger.mode === "once") details.push("fires once");
 
-    const destinations = state.destinationIds.split(/[\s,]+/).filter(Boolean).length;
+    const webhooks = state.webhookIds.split(/[\s,]+/).filter(Boolean).length;
 
-    details.push(destinations === 0 ? "event feed and live stream only" : `delivered to ${destinations} destination${destinations === 1 ? "" : "s"}`);
+    details.push(webhooks === 0 ? "event feed and live stream only" : `delivered to ${webhooks} webhook${webhooks === 1 ? "" : "s"}`);
 
     if (state.externalUserId.trim()) details.push(`for end user ${state.externalUserId.trim()}`);
 

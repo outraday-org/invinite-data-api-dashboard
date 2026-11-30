@@ -168,9 +168,9 @@
       "name": "AlertEventsApi",
       "pythonModule": "alert_events_api"
     },
-    "Destinations": {
-      "name": "DestinationsApi",
-      "pythonModule": "destinations_api"
+    "Webhooks": {
+      "name": "WebhooksApi",
+      "pythonModule": "webhooks_api"
     },
     "Scripts": {
       "name": "ScriptsApi",
@@ -317,10 +317,6 @@
     "days": {
       "tsName": "days",
       "pyName": "days"
-    },
-    "destination_id": {
-      "tsName": "destinationId",
-      "pyName": "destination_id"
     },
     "dimension": {
       "tsName": "dimension",
@@ -865,6 +861,10 @@
     "version_id": {
       "tsName": "versionId",
       "pyName": "version_id"
+    },
+    "webhook_id": {
+      "tsName": "webhookId",
+      "pyName": "webhook_id"
     }
   },
   "operations": {
@@ -2885,7 +2885,7 @@
         "external_user_id",
         "client_reference_id",
         "symbol",
-        "destination_id"
+        "webhook_id"
       ],
       "hasBody": false,
       "className": "AlertsApi",
@@ -3045,112 +3045,112 @@
       "tsMethod": "testAlert",
       "pyMethod": "test_alert"
     },
-    "listDestinations": {
-      "label": "GET /v1/destinations",
-      "operationId": "listDestinations",
-      "tag": "Destinations",
+    "listWebhooks": {
+      "label": "GET /v1/webhooks",
+      "operationId": "listWebhooks",
+      "tag": "Webhooks",
       "params": [
         "limit",
         "cursor"
       ],
       "hasBody": false,
-      "className": "DestinationsApi",
-      "tsMethod": "listDestinations",
-      "pyMethod": "list_destinations"
+      "className": "WebhooksApi",
+      "tsMethod": "listWebhooks",
+      "pyMethod": "list_webhooks"
     },
-    "createDestination": {
-      "label": "POST /v1/destinations",
-      "operationId": "createDestination",
-      "tag": "Destinations",
+    "createWebhook": {
+      "label": "POST /v1/webhooks",
+      "operationId": "createWebhook",
+      "tag": "Webhooks",
       "params": [],
       "hasBody": true,
-      "className": "DestinationsApi",
-      "tsMethod": "createDestination",
-      "pyMethod": "create_destination",
+      "className": "WebhooksApi",
+      "tsMethod": "createWebhook",
+      "pyMethod": "create_webhook",
       "body": {
-        "tsName": "createDestinationRequest",
-        "pyName": "create_destination_request",
-        "model": "CreateDestinationRequest"
+        "tsName": "createWebhookRequest",
+        "pyName": "create_webhook_request",
+        "model": "CreateWebhookRequest"
       }
     },
-    "getDestination": {
-      "label": "GET /v1/destinations/{id}",
-      "operationId": "getDestination",
-      "tag": "Destinations",
+    "getWebhook": {
+      "label": "GET /v1/webhooks/{id}",
+      "operationId": "getWebhook",
+      "tag": "Webhooks",
       "params": [
         "id"
       ],
       "hasBody": false,
-      "className": "DestinationsApi",
-      "tsMethod": "getDestination",
-      "pyMethod": "get_destination"
+      "className": "WebhooksApi",
+      "tsMethod": "getWebhook",
+      "pyMethod": "get_webhook"
     },
-    "updateDestination": {
-      "label": "PATCH /v1/destinations/{id}",
-      "operationId": "updateDestination",
-      "tag": "Destinations",
+    "updateWebhook": {
+      "label": "PATCH /v1/webhooks/{id}",
+      "operationId": "updateWebhook",
+      "tag": "Webhooks",
       "params": [
         "id"
       ],
       "hasBody": true,
-      "className": "DestinationsApi",
-      "tsMethod": "updateDestination",
-      "pyMethod": "update_destination",
+      "className": "WebhooksApi",
+      "tsMethod": "updateWebhook",
+      "pyMethod": "update_webhook",
       "body": {
-        "tsName": "updateDestinationRequest",
-        "pyName": "update_destination_request",
-        "model": "UpdateDestinationRequest"
+        "tsName": "updateWebhookRequest",
+        "pyName": "update_webhook_request",
+        "model": "UpdateWebhookRequest"
       }
     },
-    "deleteDestination": {
-      "label": "DELETE /v1/destinations/{id}",
-      "operationId": "deleteDestination",
-      "tag": "Destinations",
+    "deleteWebhook": {
+      "label": "DELETE /v1/webhooks/{id}",
+      "operationId": "deleteWebhook",
+      "tag": "Webhooks",
       "params": [
         "id"
       ],
       "hasBody": false,
-      "className": "DestinationsApi",
-      "tsMethod": "deleteDestination",
-      "pyMethod": "delete_destination"
+      "className": "WebhooksApi",
+      "tsMethod": "deleteWebhook",
+      "pyMethod": "delete_webhook"
     },
-    "rotateDestinationSecret": {
-      "label": "POST /v1/destinations/{id}:rotate-secret",
-      "operationId": "rotateDestinationSecret",
-      "tag": "Destinations",
+    "rotateWebhookSecret": {
+      "label": "POST /v1/webhooks/{id}:rotate-secret",
+      "operationId": "rotateWebhookSecret",
+      "tag": "Webhooks",
       "params": [
         "id"
       ],
       "hasBody": false,
-      "className": "DestinationsApi",
-      "tsMethod": "rotateDestinationSecret",
-      "pyMethod": "rotate_destination_secret"
+      "className": "WebhooksApi",
+      "tsMethod": "rotateWebhookSecret",
+      "pyMethod": "rotate_webhook_secret"
     },
-    "testDestination": {
-      "label": "POST /v1/destinations/{id}:test",
-      "operationId": "testDestination",
-      "tag": "Destinations",
+    "testWebhook": {
+      "label": "POST /v1/webhooks/{id}:test",
+      "operationId": "testWebhook",
+      "tag": "Webhooks",
       "params": [
         "id"
       ],
       "hasBody": false,
-      "className": "DestinationsApi",
-      "tsMethod": "testDestination",
-      "pyMethod": "test_destination"
+      "className": "WebhooksApi",
+      "tsMethod": "testWebhook",
+      "pyMethod": "test_webhook"
     },
-    "listDestinationDeliveries": {
-      "label": "GET /v1/destinations/{id}/deliveries",
-      "operationId": "listDestinationDeliveries",
-      "tag": "Destinations",
+    "listWebhookDeliveries": {
+      "label": "GET /v1/webhooks/{id}/deliveries",
+      "operationId": "listWebhookDeliveries",
+      "tag": "Webhooks",
       "params": [
         "limit",
         "cursor",
         "id"
       ],
       "hasBody": false,
-      "className": "DestinationsApi",
-      "tsMethod": "listDestinationDeliveries",
-      "pyMethod": "list_destination_deliveries"
+      "className": "WebhooksApi",
+      "tsMethod": "listWebhookDeliveries",
+      "pyMethod": "list_webhook_deliveries"
     },
     "listAlertUsers": {
       "label": "GET /v1/alert-users",
@@ -3441,7 +3441,6 @@
       "CreateAlertRequest",
       "CreateBeneficialOwnershipAlertRequest",
       "CreateBulkExportRequest",
-      "CreateDestinationRequest",
       "CreateDividendAlertRequest",
       "CreateEarningsCallAlertRequest",
       "CreateEarningsCallKeywordAlertRequest",
@@ -3466,17 +3465,8 @@
       "CreateScriptRequest",
       "CreateScriptVersionRequest",
       "CreateVolumeSpikeAlertRequest",
+      "CreateWebhookRequest",
       "Dataset",
-      "Destination",
-      "DestinationCreated",
-      "DestinationDelivery",
-      "DestinationDisabledData",
-      "DestinationDisabledDataDestination",
-      "DestinationDisabledEvent",
-      "DestinationSecret",
-      "DestinationTestAccepted",
-      "DestinationTestData",
-      "DestinationTestEvent",
       "Dimension",
       "Dividend",
       "DividendAlert",
@@ -3766,8 +3756,6 @@
       "ListCagr200Response",
       "ListCompanies200Response",
       "ListDatasets200Response",
-      "ListDestinationDeliveries200Response",
-      "ListDestinations200Response",
       "ListDividendTypeCatalog200Response",
       "ListDividends200Response",
       "ListDocumentKindCatalog200Response",
@@ -3840,6 +3828,8 @@
       "ListSplits200Response",
       "ListTranscriptVersions200Response",
       "ListTreasuryYieldCurves200Response",
+      "ListWebhookDeliveries200Response",
+      "ListWebhooks200Response",
       "LiveAudio",
       "MacroAlert",
       "MacroAlertBatchWriteItem",
@@ -4025,7 +4015,6 @@
       "UpdateAlertUserDefaultsRequest",
       "UpdateAlertUserRequest",
       "UpdateBeneficialOwnershipAlertRequest",
-      "UpdateDestinationRequest",
       "UpdateDividendAlertRequest",
       "UpdateEarningsCallAlertRequest",
       "UpdateEarningsCallKeywordAlertRequest",
@@ -4048,6 +4037,7 @@
       "UpdatePriceReminderAlertRequest",
       "UpdateScriptAlertRequest",
       "UpdateVolumeSpikeAlertRequest",
+      "UpdateWebhookRequest",
       "Usage",
       "UsageByFamilyInner",
       "UsageByKeyInner",
@@ -4062,7 +4052,17 @@
       "VolumeSpikeAlertFiredDataReason",
       "VolumeSpikeAlertTrigger",
       "VolumeSpikeAlertTriggerInput",
-      "VolumeSpikeFireDetails"
+      "VolumeSpikeFireDetails",
+      "Webhook",
+      "WebhookCreated",
+      "WebhookDelivery",
+      "WebhookDisabledData",
+      "WebhookDisabledDataWebhook",
+      "WebhookDisabledEvent",
+      "WebhookSecret",
+      "WebhookTestAccepted",
+      "WebhookTestData",
+      "WebhookTestEvent"
     ],
     "python": [
       "AccountFireCapReachedData",
@@ -4160,7 +4160,6 @@
       "CreateAlertRequest",
       "CreateBeneficialOwnershipAlertRequest",
       "CreateBulkExportRequest",
-      "CreateDestinationRequest",
       "CreateDividendAlertRequest",
       "CreateEarningsCallAlertRequest",
       "CreateEarningsCallKeywordAlertRequest",
@@ -4185,17 +4184,8 @@
       "CreateScriptRequest",
       "CreateScriptVersionRequest",
       "CreateVolumeSpikeAlertRequest",
+      "CreateWebhookRequest",
       "Dataset",
-      "Destination",
-      "DestinationCreated",
-      "DestinationDelivery",
-      "DestinationDisabledData",
-      "DestinationDisabledDataDestination",
-      "DestinationDisabledEvent",
-      "DestinationSecret",
-      "DestinationTestAccepted",
-      "DestinationTestData",
-      "DestinationTestEvent",
       "Dimension",
       "Dividend",
       "DividendAlert",
@@ -4485,8 +4475,6 @@
       "ListCagr200Response",
       "ListCompanies200Response",
       "ListDatasets200Response",
-      "ListDestinationDeliveries200Response",
-      "ListDestinations200Response",
       "ListDividendTypeCatalog200Response",
       "ListDividends200Response",
       "ListDocumentKindCatalog200Response",
@@ -4559,6 +4547,8 @@
       "ListSplits200Response",
       "ListTranscriptVersions200Response",
       "ListTreasuryYieldCurves200Response",
+      "ListWebhookDeliveries200Response",
+      "ListWebhooks200Response",
       "LiveAudio",
       "MacroAlert",
       "MacroAlertBatchWriteItem",
@@ -4744,7 +4734,6 @@
       "UpdateAlertUserDefaultsRequest",
       "UpdateAlertUserRequest",
       "UpdateBeneficialOwnershipAlertRequest",
-      "UpdateDestinationRequest",
       "UpdateDividendAlertRequest",
       "UpdateEarningsCallAlertRequest",
       "UpdateEarningsCallKeywordAlertRequest",
@@ -4767,6 +4756,7 @@
       "UpdatePriceReminderAlertRequest",
       "UpdateScriptAlertRequest",
       "UpdateVolumeSpikeAlertRequest",
+      "UpdateWebhookRequest",
       "Usage",
       "UsageByFamilyInner",
       "UsageByKeyInner",
@@ -4781,31 +4771,41 @@
       "VolumeSpikeAlertFiredDataReason",
       "VolumeSpikeAlertTrigger",
       "VolumeSpikeAlertTriggerInput",
-      "VolumeSpikeFireDetails"
+      "VolumeSpikeFireDetails",
+      "Webhook",
+      "WebhookCreated",
+      "WebhookDelivery",
+      "WebhookDisabledData",
+      "WebhookDisabledDataWebhook",
+      "WebhookDisabledEvent",
+      "WebhookSecret",
+      "WebhookTestAccepted",
+      "WebhookTestData",
+      "WebhookTestEvent"
     ]
   },
   "provenance": {
     "repository": "https://github.com/outraday-org/invinite-data-api",
     "version": "1.0.0",
-    "specSha256": "766d70fcd461a914a4d511972fa78005460d5c9a0cd8a9efd86cf520fa7c64a6",
+    "specSha256": "dc2af9dfdb501fc3259d99ae95fb54cee8deef84a24323f8dd3ebed0f627c04e",
     "sourceHashes": {
-      "openapi.json": "766d70fcd461a914a4d511972fa78005460d5c9a0cd8a9efd86cf520fa7c64a6",
+      "openapi.json": "dc2af9dfdb501fc3259d99ae95fb54cee8deef84a24323f8dd3ebed0f627c04e",
       "openapitools.json": "0350a3db0a0a0adf49a7c7cdefe7eff466964480780e911b197763d202db1390",
       "package.json": "62dc9c98a97e546c4f2b86c7b579e545567de5ce5bab81cba28b3847e4574fc5",
       "scripts/check-data-sdk-names.ts": "0c0b3da0a1f4350532162dac83069a5c1f6f7e7859e6bae7f9b0d7cc4dbe140d",
       "scripts/prepare-data-sdk-spec.mjs": "d4dfe0890d8d93cb0593e09971b5b78b8ffdd8c9b45268a27a660cc77a265850",
       "scripts/reference-artifacts.ts": "0ef8e67cb5454a3f50f43de77b0be1aebb7897164ddf3f5288b58dc7d0f47255",
-      "sdks/data/config/python.json": "8f90ab7c0fd25e125c0c6618ae6e09119ef0b5045818c098fd8b259d1888dd5f",
-      "sdks/data/config/typescript.json": "69139143672ed147b18c217784cbed3bf609ebeb6b5fbd00617e09344b99c4f2",
-      "sdks/data/readme/python.md": "68926b216b2362beb8c8a8fb9bb6dd917712ead3d9bf50b3b1380f083df768a5",
-      "sdks/data/readme/typescript.md": "b59f338a67f6c924ec38e79181fe29284f5b7c677b5bf0cbe94c5a7af27177ee",
-      "sdks/data/sdk-naming.ts": "2738bc0f84f4c91aea3122b2ce4ea64d9bbe69f12790b6781b691f28e1c6df78",
+      "sdks/data/config/python.json": "5f159580d73ec98fd6e622b8763dd96705956c15635f784407795166ee63e44d",
+      "sdks/data/config/typescript.json": "54a4f8e0fd1d561da6c763b1d96e666aa5f21fdbad0afc7a37a1be89acf15347",
+      "sdks/data/readme/python.md": "7b6150812ab76fe4b1b7d708cd9ba1db3a0ae66341db0c8a8a43b891c604f2c2",
+      "sdks/data/readme/typescript.md": "2336ef9f6664e15cae488a46a6927ab1c04942119a3d2a76807951dd110adcda",
+      "sdks/data/sdk-naming.ts": "76bcc0b4c1e5a35d5bf6098f7ab0fa0aea4e56a2bcca5f2be68a911d8d90b6eb",
       "sdks/data/templates/python/errors.mustache": "d5ec344532b707b5d4d7984af7cf80c0c16f04506b4e5771a1c31ab28d2ed576",
       "sdks/data/templates/python/model_enum.mustache": "47451800505362f2e36b2c12710dc0d8b6071a01fbbe7147b60da39b09fe4b59",
       "sdks/data/templates/python/model_generic.mustache": "3bb3e8804035c45450cf3734b111bd695933765d3f5a38417e0adb69882d6241",
       "sdks/data/templates/python/pagination.mustache": "e21118ace1b19e5a8d6252e1024cf7c75829a93260c1f8fd1ff36e8688263c01",
       "sdks/data/templates/python/partial_api.mustache": "ba3051a8d8784b8c91eaed8284924781d0e9cb635de12a8265b67161f584cbec",
-      "sdks/data/templates/python/webhooks.mustache": "a44b07b97d81c8f0e29fce8bbe89cde809acf1530a4923f3753df4b60abe08e5",
+      "sdks/data/templates/python/webhooks.mustache": "83b60ad17d10219112c30b010e316b56d5ffffcde812fdc28ef1606764acf2f4",
       "sdks/data/templates/typescript/apis.mustache": "d88f2e0353ce0e042013eb65568f16d33edc10a9a9b699de2ec190f472dd3a31",
       "sdks/data/templates/typescript/errors.mustache": "41ef46604a7df71d1935f4849e24a3ee1246404c744e4363090fb0cfb6113764",
       "sdks/data/templates/typescript/index.mustache": "c4055118478eac00c8631c4cfb50d32be5e8270b850f119b29371c4c2806e3e0",
@@ -4815,9 +4815,9 @@
       "sdks/data/templates/typescript/modelGenericInterfaces.mustache": "436a052bd9e1571a3677852df24b2938b68020bebd6be0f76eea9f3bab42591a",
       "sdks/data/templates/typescript/modelOneOf.mustache": "a02cc44aedbc514dc2e63f28632eecf1e6c13ca538546a27c2be6fb7f5c40ca1",
       "sdks/data/templates/typescript/pagination.mustache": "190dc450794bc089117af5b5c2f7b2ff707dc2bf6175e49465c393cdba89b395",
-      "sdks/data/templates/typescript/webhooks.mustache": "757001711eafe57e914c05cd6b2d86b5555c4d32d80bf3b1a94e4f570df0c20a"
+      "sdks/data/templates/typescript/webhooks.mustache": "ccac959040569b6b0077e4f0d2ea12faeba39059576588ddd6f0bffda21274da"
     },
-    "revision": "bbbb81341cff02b2ec18c011a3a8975b0684fb00",
-    "fingerprint": "36b80653ef98fee0618dbfea0675c904219bed3336593f5f51ea3fcf586fe286"
+    "revision": "95f0e9c496a4ed145da521247ecd27e454aa969a",
+    "fingerprint": "194ba58d0d811c5605e7f6451625d141d6ab21c31af795bca22bb096ffbc792b"
   }
 }

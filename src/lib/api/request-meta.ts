@@ -41,7 +41,7 @@ export function operationOf(operationId: string): null | Operation {
 /** What a redacted value reads as. */
 export const REDACTED = "[redacted]";
 
-// Keys whose value is a secret wherever they appear (a destination's signing secret, an auth header, a token).
+// Keys whose value is a secret wherever they appear (a webhook's signing secret, an auth header, a token).
 const SECRET_KEY = /secret|authorization|password|passphrase|token|api[_-]?key|signing[_-]?key|private[_-]?key/i;
 
 // A key naming WHEN something about a secret happens (`previous_secret_expires_at`): a timestamp, never the secret.
@@ -50,7 +50,7 @@ const TIMESTAMP_KEY = /_at$/i;
 /**
  * A request body or answer with every secret replaced by `REDACTED` (pure; the inspector's rule): a value under a key
  * that names a secret (`secret`, `authorization`, `password`, `token`, `api_key`, `signing_key`, …) and every value of
- * a `headers` object (a destination's custom header values) — at any depth. A `null` stays `null` (there is nothing to
+ * a `headers` object (a webhook's custom header values) — at any depth. A `null` stays `null` (there is nothing to
  * hide) and a timestamp key (`…_at`, e.g. `previous_secret_expires_at`) is shown as answered. Nothing else changes.
  */
 export function redactSecrets(value: JsonValue): JsonValue {
@@ -71,7 +71,7 @@ export function redactSecrets(value: JsonValue): JsonValue {
 
 /**
  * Answer fields that are secret for ONE operation only (redacted by operation id, not by key name): a bulk download's
- * `url` is a signed link that grants the file for 15 minutes, while `url` elsewhere (a destination, a filing's public
+ * `url` is a signed link that grants the file for 15 minutes, while `url` elsewhere (a webhook, a filing's public
  * document) is a harmless public value.
  */
 export const SECRET_ANSWER_FIELDS: Readonly<Partial<Record<string, ReadonlyArray<string>>>> = {
@@ -239,7 +239,7 @@ export function curlOf(baseUrl: string, meta: RequestMeta): string {
 
 /**
  * The path parameters of a concrete path under its template (`/v1/funds/{fund}` + `/v1/funds/SPY` → `{ fund: "SPY" }`).
- * A colon verb after a parameter (`/v1/destinations/{id}:rotate-secret`) is cut off its value.
+ * A colon verb after a parameter (`/v1/webhooks/{id}:rotate-secret`) is cut off its value.
  */
 export function pathParamsOf(template: string, path: string): Record<string, string> {
     const names = template.split("/");

@@ -1,4 +1,5 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { toast } from "sonner";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 // @vitest-environment jsdom
@@ -9,10 +10,9 @@ import { AlertFormView, rangeText } from "@/components/alerts/alert-form-view";
 import { emptyAlertForm, fromAlert, prefilledForm, toUpdateBody } from "@/lib/alerts/alert-form";
 import { ALERT_FILING, ALERT_PRICE, fixtureAlert, TEMPLATES_FIXTURE } from "@/lib/alerts/alerts-fixtures";
 import { CONDITION_FIELDS } from "@/lib/alerts/condition-fields";
-import { useApiKeyStore } from "@/lib/stores/api-key-store";
-import { toast } from "sonner";
 import { ApiRequestError } from "@/lib/api/errors";
 import { ALERT_TYPE_FIELDS } from "@/lib/api/operations.gen";
+import { useApiKeyStore } from "@/lib/stores/api-key-store";
 
 const mutations = vi.hoisted(() => ({ calls: [] as Array<{ input: Record<string, unknown>; operation: string }>, next: [] as Array<() => Promise<unknown>> }));
 
@@ -29,17 +29,17 @@ vi.mock("@/lib/api/mutations", async importOriginal => ({
 }));
 
 vi.mock("@/lib/api/queries", () => ({ ALERT_QUERY_KEYS: { alert: ["a"], event: ["e"], events: ["es"], list: ["l"], templates: ["t"] },
-    ALERT_USER_QUERY_KEYS: { defaults: ["d"], users: ["u"] }, // A4's pickers: no destination / script on the mocked account.
-    DESTINATION_QUERY_KEYS: { deliveries: ["dd"], destination: ["d1"], list: ["dl"] },
+    ALERT_USER_QUERY_KEYS: { defaults: ["d"], users: ["u"] }, // A4's pickers: no webhook / script on the mocked account.
     useAlertsQuota: () => ({ data: null }),
     useAlertTemplates: () => ({ data: TEMPLATES_FIXTURE, error: null, isLoading: false }),
     useAlertUserSuggestions: () => ({ data: null }),
-    useDestinationsInfinite: () => ({ data: null, error: null, fetchNextPage: vi.fn(), hasNextPage: false, isFetchingNextPage: false, isLoading: false }),
     useDividendTypeCatalogInfinite: () => ({ data: null, error: null, fetchNextPage: vi.fn(), hasNextPage: false, isFetching: false, isFetchNextPageError: false }),
     useHaltReasonCatalogInfinite: () => ({ data: null, error: null, fetchNextPage: vi.fn(), hasNextPage: false, isFetching: false, isFetchNextPageError: false }),
     useKeyState: () => ({ me: { allowed_families: ["Macro", "Alerts"] }, state: "ready" }),
     useScriptsInfinite: () => ({ data: null, error: null, isLoading: false }),
     useScriptVersions: () => ({ data: null, error: null, isLoading: false }),
+    useWebhooksInfinite: () => ({ data: null, error: null, fetchNextPage: vi.fn(), hasNextPage: false, isFetchingNextPage: false, isLoading: false }),
+    WEBHOOK_QUERY_KEYS: { deliveries: ["dd"], list: ["dl"], webhook: ["d1"] },
 }));
 
 const navigate = vi.hoisted(() => vi.fn());
@@ -50,7 +50,9 @@ vi.mock("sonner", () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
 
 beforeEach(() => {
     useApiKeyStore.setState({ apiKeyUpdatedAt: 0 });
+
     vi.mocked(toast.success).mockClear();
+
     mutations.calls = [];
 
     mutations.next = [];
@@ -81,7 +83,11 @@ describe("AlertFormView (one form from the field map)", () => {
 
         expect(container.querySelectorAll("[aria-label=\"Required\"]")).toHaveLength(required.length);
 
-        expect(container.querySelectorAll("[aria-required=\"true\"]").length).toBeGreaterThanOrEqual(required.length);
+        const structuredFields = required.filter(field => field.kind === "json");
+
+        expect(container.querySelectorAll("[aria-required=\"true\"]").length).toBeGreaterThanOrEqual(required.length - structuredFields.length);
+
+        for (const field of structuredFields) expect(screen.getByRole("group", { description: "Required", name: field.label })).toBeInTheDocument();
     });
 
     it("a type switch drops an incompatible scope and clears stale template inputs", async () => {
@@ -101,7 +107,7 @@ describe("AlertFormView (one form from the field map)", () => {
     it("a price alert shows the price fields and the price trigger fields, nothing of other types", () => {
         render(view());
 
-        for (const label of ["Symbol", "Asset class", "Operator", "Level", "Mode", "Cooldown (seconds)", "Re-arm", "Re-arm distance (%)", "Max fires", "Destinations", "End user id", "Client reference id"]) {
+        for (const label of ["Symbol", "Asset class", "Operator", "Level", "Mode", "Cooldown (seconds)", "Re-arm", "Re-arm distance (%)", "Max fires", "Webhooks", "End user id", "Client reference id"]) {
             expect(screen.getAllByText(label).length, label).toBeGreaterThan(0);
         }
 
@@ -267,7 +273,7 @@ describe("CreateAlertForm", () => {
 
         state.trigger = { cooldown_seconds: "120", mode: "every_time" };
 
-        state.destinationIds = "dst_saved";
+        state.webhookIds = "whk_saved";
 
         mutations.next.push(() => Promise.resolve({ done: "validated", id: null }));
 
@@ -287,11 +293,11 @@ describe("CreateAlertForm", () => {
             field: "value", operator: "gt", series_id: "treasury_par_y10", value: 4,
         } } as const;
 
-        expect(mutations.calls[0].input).toMatchObject({ body: { condition: expected, destination_ids: ["dst_saved"], trigger: { cooldown_seconds: 120 }, type: "macro" }, validateOnly: true });
+        expect(mutations.calls[0].input).toMatchObject({ body: { condition: expected, trigger: { cooldown_seconds: 120 }, type: "macro", webhook_ids: ["whk_saved"] }, validateOnly: true });
 
-        const saved = fixtureAlert("macro", { condition: JSON.parse(JSON.stringify(expected)), destination_ids: ["dst_saved"], trigger: { cooldown_seconds: 120, mode: "every_time" }, version: 3 });
+        const saved = fixtureAlert("macro", { condition: JSON.parse(JSON.stringify(expected)), trigger: { cooldown_seconds: 120, mode: "every_time" }, version: 3, webhook_ids: ["whk_saved"] });
 
-        expect(toUpdateBody(fromAlert(saved), saved.version)).toMatchObject({ body: { condition: expected, destination_ids: ["dst_saved"], trigger: { cooldown_seconds: 120 }, version: 3 }, errors: {} });
+        expect(toUpdateBody(fromAlert(saved), saved.version)).toMatchObject({ body: { condition: expected, trigger: { cooldown_seconds: 120 }, version: 3, webhook_ids: ["whk_saved"] }, errors: {} });
     });
 
     it("Check sends validate_only and says nothing was created", async () => {
@@ -400,40 +406,64 @@ describe("EditAlertForm", () => {
     });
 });
 
-
 describe("alert draft generations", () => {
     it("discards an old-key draft and ignores a create completing after the key changes", async () => {
         let finish: (value: unknown) => void = () => undefined;
-        mutations.next.push(() => new Promise(resolve => { finish = resolve; }));
+
+        mutations.next.push(() => new Promise((resolve) => {
+            finish = resolve;
+        }));
+
         render(<CreateAlertForm initial={emptyAlertForm("filing")} />);
+
         fireEvent.change(screen.getByLabelText("Client reference id"), { target: { value: "old-account-draft" } });
+
         fireEvent.click(screen.getByRole("button", { name: "Create alert" }));
+
         act(() => useApiKeyStore.setState({ apiKeyUpdatedAt: 2 }));
+
         expect(screen.getByLabelText("Client reference id")).toHaveValue("");
-        await act(async () => finish({ id: "alt_old_account", type: "filing" }));
+
+        await act(() => Promise.resolve(finish({ id: "alt_old_account", type: "filing" })));
+
         expect(navigate).not.toHaveBeenCalled();
+
         expect(toast.success).not.toHaveBeenCalled();
     });
 
     it("does not mark a revised draft valid after a delayed Check", async () => {
         let finish: (value: unknown) => void = () => undefined;
-        mutations.next.push(() => new Promise(resolve => { finish = resolve; }));
+
+        mutations.next.push(() => new Promise((resolve) => {
+            finish = resolve;
+        }));
+
         render(<CreateAlertForm initial={emptyAlertForm("filing")} />);
+
         fireEvent.click(screen.getByRole("button", { name: "Check" }));
+
         fireEvent.change(screen.getByLabelText("Client reference id"), { target: { value: "revised" } });
-        await act(async () => finish({}));
+
+        await act(() => Promise.resolve(finish({})));
+
         expect(screen.queryByText("The API accepted this alert")).toBeNull();
     });
 
     it("edits a nested fundamental rule through labelled controls", () => {
         const state = fromAlert(fixtureAlert("fundamental_metric", {
-            condition: { symbol: "AAPL", rules: [{ metric_id: "is_total_revenue", period_type: "quarterly", operator: "gt", value: "1000" }] },
+            condition: { rules: [{ metric_id: "is_total_revenue", operator: "gt", period_type: "quarterly", value: "1000" }], symbol: "AAPL" },
         }));
+
         const changed = vi.fn();
+
         const { container } = render(view({ onChange: changed, state }));
+
         fireEvent.change(screen.getByLabelText("Metric id"), { target: { value: "is_net_income" } });
+
         expect(changed).toHaveBeenLastCalledWith(expect.objectContaining({ condition: expect.objectContaining({ rules: expect.stringContaining("is_net_income") }) }));
-        expect(container.querySelector('[data-field="alert-field-condition-rules"] textarea')).toBeNull();
+
+        expect(container.querySelector("[data-field=\"alert-field-condition-rules\"] textarea")).toBeNull();
+
         expect(container.querySelector(".font-mono")).toBeNull();
     });
 });

@@ -3,7 +3,7 @@
 // One entry per operation: method, path template, summary, the base credit cost (`x-credits`, null where the spec has
 // none), the plan tier (`x-tier`), the CLI command (`x-cli`) and the docs page. Plus the route index (method + path
 // template → operationId) the server's request recorder uses, and the plan order of `/v1/me` (its `plan` enum, the
-// Data API's access rank), and the webhook payloads of `x-webhooks` (`webhooks.mjs`: the reference page `/alerts/webhooks`
+// Data API's access rank), and the webhook payloads of `x-webhooks` (`webhooks.mjs`: the reference page `/alerts/webhooks/reference`
 // follows the pinned spec). Never edit the output by hand; `pnpm run check` (eslint --fix) formats it before a commit.
 
 import { createHash } from "node:crypto";

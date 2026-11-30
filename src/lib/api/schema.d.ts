@@ -275,7 +275,7 @@ export interface paths {
          * List alerts
          * @description List your account’s alert rules, oldest first.
          *
-         *     Use `symbol` to find rules for an instrument or `destination_id` to find rules that send to a particular webhook. Each page includes the account’s alert quota usage in `meta.quota`. Returns `503` when the alerts platform is switched off.
+         *     Use `symbol` to find rules for an instrument or `webhook_id` to find rules that send to a particular webhook. Each page includes the account’s alert quota usage in `meta.quota`. Returns `503` when the alerts platform is switched off.
          *
          *     Set type=macro to list rules on economic releases.
          */
@@ -327,7 +327,7 @@ export interface paths {
          * Update an alert
          * @description Update the rule or delivery settings of one alert.
          *
-         *     A supplied `condition`, `trigger` or `destination_ids` replaces that part of the rule. The alert keeps its type. Send the `version` from your last read to reject a concurrent edit with `409`. Returns `503` when the alerts platform is switched off.
+         *     A supplied `condition`, `trigger` or `webhook_ids` replaces that part of the rule. The alert keeps its type. Send the `version` from your last read to reject a concurrent edit with `409`. Returns `503` when the alerts platform is switched off.
          *
          *     Send type with condition. An alert's type cannot change; create a new alert of another type. Settings-only changes may omit type; trigger-only edits are validated against the stored type.
          */
@@ -411,9 +411,9 @@ export interface paths {
         put?: never;
         /**
          * Send a test event
-         * @description Send a test event through an alert’s destinations.
+         * @description Send a test event through an alert’s webhooks.
          *
-         *     The test appears in the feed as `alert.fired` with `data.test` set to `true`. It queues delivery to active destinations and leaves the alert’s fire count unchanged. The `202` response identifies the event. Returns `503` when the alerts platform is switched off.
+         *     The test appears in the feed as `alert.fired` with `data.test` set to `true`. It queues delivery to active webhooks and leaves the alert’s fire count unchanged. The `202` response identifies the event. Returns `503` when the alerts platform is switched off.
          */
         post: operations["testAlert"];
         delete?: never;
@@ -986,134 +986,6 @@ export interface paths {
         get: operations["listDatasets"];
         put?: never;
         post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/destinations": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * List destinations
-         * @description List your account’s webhook endpoints, oldest first.
-         *
-         *     Use the destination IDs to filter alerts by `destination_id`. The list includes each endpoint’s status and a hint for its signing secret. Returns `503` when the alerts platform is switched off.
-         */
-        get: operations["listDestinations"];
-        put?: never;
-        /**
-         * Create a destination
-         * @description Create a webhook endpoint for alert deliveries.
-         *
-         *     Supply a public HTTPS endpoint on port 443. Save the Standard Webhooks signing secret from the creation response. A later read returns only its hint. Use `Idempotency-Key` when retrying the same request. Returns `503` when the alerts platform is switched off.
-         */
-        post: operations["createDestination"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/destinations/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get a destination
-         * @description Get the delivery settings for one webhook endpoint.
-         *
-         *     Use the destination ID to check its status and consecutive failures. Custom headers appear by name, and the signing secret is represented by a hint. Returns `503` when the alerts platform is switched off.
-         */
-        get: operations["getDestination"];
-        put?: never;
-        post?: never;
-        /**
-         * Delete a destination
-         * @description Delete a webhook endpoint from your account.
-         *
-         *     The destination is removed from each alert that used it. Those alerts keep their other destinations. Returns `503` when the alerts platform is switched off.
-         */
-        delete: operations["deleteDestination"];
-        options?: never;
-        head?: never;
-        /**
-         * Update a destination
-         * @description Update how a webhook endpoint receives alerts.
-         *
-         *     Set `status` to `active` to re-enable a disabled destination and reset its consecutive failure count. Returns `503` when the alerts platform is switched off.
-         */
-        patch: operations["updateDestination"];
-        trace?: never;
-    };
-    "/v1/destinations/{id}/deliveries": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * List a destination's deliveries
-         * @description List webhook deliveries for one destination, newest first.
-         *
-         *     Use the event ID to find the related payload. Failed attempts include their outcome and a next attempt time when a retry is scheduled. Returns `503` when the alerts platform is switched off.
-         */
-        get: operations["listDestinationDeliveries"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/destinations/{id}:rotate-secret": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Rotate a destination's secret
-         * @description Rotate the signing secret for a webhook endpoint.
-         *
-         *     Save the new secret from this response. Deliveries carry signatures from both secrets for 24 hours. Use `previous_secret_expires_at` to see when the overlap ends. Returns `503` when the alerts platform is switched off.
-         */
-        post: operations["rotateDestinationSecret"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/destinations/{id}:test": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Send a test delivery
-         * @description Send a signed test event to one webhook endpoint.
-         *
-         *     The `202` response identifies the queued event and delivery. Check the delivery log for its outcome. A disabled destination returns `409`. If a test is rate limited, follow `Retry-After`. Returns `503` when the alerts platform is switched off.
-         */
-        post: operations["testDestination"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3364,6 +3236,134 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/webhooks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List webhooks
+         * @description List your account’s webhook endpoints, oldest first.
+         *
+         *     Use the webhook IDs to filter alerts by `webhook_id`. The list includes each endpoint’s status and a hint for its signing secret. Returns `503` when the alerts platform is switched off.
+         */
+        get: operations["listWebhooks"];
+        put?: never;
+        /**
+         * Create a webhook
+         * @description Create a webhook endpoint for alert deliveries.
+         *
+         *     Supply a public HTTPS endpoint on port 443. Save the Standard Webhooks signing secret from the creation response. A later read returns only its hint. Use `Idempotency-Key` when retrying the same request. Returns `503` when the alerts platform is switched off.
+         */
+        post: operations["createWebhook"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/webhooks/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get a webhook
+         * @description Get the delivery settings for one webhook endpoint.
+         *
+         *     Use the webhook ID to check its status and consecutive failures. Custom headers appear by name, and the signing secret is represented by a hint. Returns `503` when the alerts platform is switched off.
+         */
+        get: operations["getWebhook"];
+        put?: never;
+        post?: never;
+        /**
+         * Delete a webhook
+         * @description Delete a webhook endpoint from your account.
+         *
+         *     The webhook is removed from each alert that used it. Those alerts keep their other webhooks. Returns `503` when the alerts platform is switched off.
+         */
+        delete: operations["deleteWebhook"];
+        options?: never;
+        head?: never;
+        /**
+         * Update a webhook
+         * @description Update how a webhook endpoint receives alerts.
+         *
+         *     Set `status` to `active` to re-enable a disabled webhook and reset its consecutive failure count. Returns `503` when the alerts platform is switched off.
+         */
+        patch: operations["updateWebhook"];
+        trace?: never;
+    };
+    "/v1/webhooks/{id}/deliveries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List a webhook's deliveries
+         * @description List webhook deliveries for one webhook, newest first.
+         *
+         *     Use the event ID to find the related payload. Failed attempts include their outcome and a next attempt time when a retry is scheduled. Returns `503` when the alerts platform is switched off.
+         */
+        get: operations["listWebhookDeliveries"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/webhooks/{id}:rotate-secret": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Rotate a webhook's secret
+         * @description Rotate the signing secret for a webhook endpoint.
+         *
+         *     Save the new secret from this response. Deliveries carry signatures from both secrets for 24 hours. Use `previous_secret_expires_at` to see when the overlap ends. Returns `503` when the alerts platform is switched off.
+         */
+        post: operations["rotateWebhookSecret"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/webhooks/{id}:test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send a test delivery
+         * @description Send a signed test event to one webhook endpoint.
+         *
+         *     The `202` response identifies the queued event and delivery. Check the delivery log for its outcome. A disabled webhook returns `409`. If a test is rate limited, follow `Retry-After`. Returns `503` when the alerts platform is switched off.
+         */
+        post: operations["testWebhook"];
         delete?: never;
         options?: never;
         head?: never;
@@ -10317,8 +10317,8 @@ export interface components {
             disabled_reason: null | string;
             condition: components["schemas"]["FilingAlertCondition"];
             trigger: components["schemas"]["FilingAlertTrigger"];
-            /** @description Destinations the fires are delivered to (empty = pull feed and WebSocket only) */
-            destination_ids: Array<string>;
+            /** @description Webhooks the fires are delivered to (empty = pull feed and WebSocket only) */
+            webhook_ids: Array<string>;
             /** @description Your id of the alert (unique per account) */
             client_reference_id: null | string;
             /** @description Your end user's id */
@@ -10441,8 +10441,8 @@ export interface components {
             disabled_reason: null | string;
             condition: components["schemas"]["FilingKeywordAlertCondition"];
             trigger: components["schemas"]["FilingKeywordAlertTrigger"];
-            /** @description Destinations the fires are delivered to (empty = pull feed and WebSocket only) */
-            destination_ids: Array<string>;
+            /** @description Webhooks the fires are delivered to (empty = pull feed and WebSocket only) */
+            webhook_ids: Array<string>;
             /** @description Your id of the alert (unique per account) */
             client_reference_id: null | string;
             /** @description Your end user's id */
@@ -10570,8 +10570,8 @@ export interface components {
             disabled_reason: null | string;
             condition: components["schemas"]["NewsAlertCondition"];
             trigger: components["schemas"]["NewsAlertTrigger"];
-            /** @description Destinations the fires are delivered to (empty = pull feed and WebSocket only) */
-            destination_ids: Array<string>;
+            /** @description Webhooks the fires are delivered to (empty = pull feed and WebSocket only) */
+            webhook_ids: Array<string>;
             /** @description Your id of the alert (unique per account) */
             client_reference_id: null | string;
             /** @description Your end user's id */
@@ -10689,8 +10689,8 @@ export interface components {
             disabled_reason: null | string;
             condition: components["schemas"]["NewsKeywordAlertCondition"];
             trigger: components["schemas"]["NewsKeywordAlertTrigger"];
-            /** @description Destinations the fires are delivered to (empty = pull feed and WebSocket only) */
-            destination_ids: Array<string>;
+            /** @description Webhooks the fires are delivered to (empty = pull feed and WebSocket only) */
+            webhook_ids: Array<string>;
             /** @description Your id of the alert (unique per account) */
             client_reference_id: null | string;
             /** @description Your end user's id */
@@ -10823,8 +10823,8 @@ export interface components {
             disabled_reason: null | string;
             condition: components["schemas"]["EarningsCallAlertCondition"];
             trigger: components["schemas"]["EarningsCallAlertTrigger"];
-            /** @description Destinations the fires are delivered to (empty = pull feed and WebSocket only) */
-            destination_ids: Array<string>;
+            /** @description Webhooks the fires are delivered to (empty = pull feed and WebSocket only) */
+            webhook_ids: Array<string>;
             /** @description Your id of the alert (unique per account) */
             client_reference_id: null | string;
             /** @description Your end user's id */
@@ -10940,8 +10940,8 @@ export interface components {
             disabled_reason: null | string;
             condition: components["schemas"]["EarningsCallKeywordAlertCondition"];
             trigger: components["schemas"]["EarningsCallKeywordAlertTrigger"];
-            /** @description Destinations the fires are delivered to (empty = pull feed and WebSocket only) */
-            destination_ids: Array<string>;
+            /** @description Webhooks the fires are delivered to (empty = pull feed and WebSocket only) */
+            webhook_ids: Array<string>;
             /** @description Your id of the alert (unique per account) */
             client_reference_id: null | string;
             /** @description Your end user's id */
@@ -11081,8 +11081,8 @@ export interface components {
             disabled_reason: null | string;
             condition: components["schemas"]["DividendAlertCondition"];
             trigger: components["schemas"]["DividendAlertTrigger"];
-            /** @description Destinations the fires are delivered to (empty = pull feed and WebSocket only) */
-            destination_ids: Array<string>;
+            /** @description Webhooks the fires are delivered to (empty = pull feed and WebSocket only) */
+            webhook_ids: Array<string>;
             /** @description Your id of the alert (unique per account) */
             client_reference_id: null | string;
             /** @description Your end user's id */
@@ -11218,8 +11218,8 @@ export interface components {
             disabled_reason: null | string;
             condition: components["schemas"]["HaltAlertCondition"];
             trigger: components["schemas"]["HaltAlertTrigger"];
-            /** @description Destinations the fires are delivered to (empty = pull feed and WebSocket only) */
-            destination_ids: Array<string>;
+            /** @description Webhooks the fires are delivered to (empty = pull feed and WebSocket only) */
+            webhook_ids: Array<string>;
             /** @description Your id of the alert (unique per account) */
             client_reference_id: null | string;
             /** @description Your end user's id */
@@ -11335,8 +11335,8 @@ export interface components {
             disabled_reason: null | string;
             condition: components["schemas"]["FundamentalMetricAlertCondition"];
             trigger: components["schemas"]["FundamentalMetricAlertTrigger"];
-            /** @description Destinations the fires are delivered to (empty = pull feed and WebSocket only) */
-            destination_ids: Array<string>;
+            /** @description Webhooks the fires are delivered to (empty = pull feed and WebSocket only) */
+            webhook_ids: Array<string>;
             /** @description Your id of the alert (unique per account) */
             client_reference_id: null | string;
             /** @description Your end user's id */
@@ -11465,8 +11465,8 @@ export interface components {
             disabled_reason: null | string;
             condition: components["schemas"]["EarningsResultsAlertCondition"];
             trigger: components["schemas"]["EarningsResultsAlertTrigger"];
-            /** @description Destinations the fires are delivered to (empty = pull feed and WebSocket only) */
-            destination_ids: Array<string>;
+            /** @description Webhooks the fires are delivered to (empty = pull feed and WebSocket only) */
+            webhook_ids: Array<string>;
             /** @description Your id of the alert (unique per account) */
             client_reference_id: null | string;
             /** @description Your end user's id */
@@ -11595,8 +11595,8 @@ export interface components {
             disabled_reason: null | string;
             condition: components["schemas"]["EventCountdownAlertCondition"];
             trigger: components["schemas"]["EventCountdownAlertTrigger"];
-            /** @description Destinations the fires are delivered to (empty = pull feed and WebSocket only) */
-            destination_ids: Array<string>;
+            /** @description Webhooks the fires are delivered to (empty = pull feed and WebSocket only) */
+            webhook_ids: Array<string>;
             /** @description Your id of the alert (unique per account) */
             client_reference_id: null | string;
             /** @description Your end user's id */
@@ -11731,8 +11731,8 @@ export interface components {
             disabled_reason: null | string;
             condition: components["schemas"]["PriceAlertCondition"];
             trigger: components["schemas"]["PriceAlertTrigger"];
-            /** @description Destinations the fires are delivered to (empty = pull feed and WebSocket only) */
-            destination_ids: Array<string>;
+            /** @description Webhooks the fires are delivered to (empty = pull feed and WebSocket only) */
+            webhook_ids: Array<string>;
             /** @description Your id of the alert (unique per account) */
             client_reference_id: null | string;
             /** @description Your end user's id */
@@ -11861,8 +11861,8 @@ export interface components {
             disabled_reason: null | string;
             condition: components["schemas"]["PriceMoveAlertCondition"];
             trigger: components["schemas"]["PriceMoveAlertTrigger"];
-            /** @description Destinations the fires are delivered to (empty = pull feed and WebSocket only) */
-            destination_ids: Array<string>;
+            /** @description Webhooks the fires are delivered to (empty = pull feed and WebSocket only) */
+            webhook_ids: Array<string>;
             /** @description Your id of the alert (unique per account) */
             client_reference_id: null | string;
             /** @description Your end user's id */
@@ -11998,8 +11998,8 @@ export interface components {
             disabled_reason: null | string;
             condition: components["schemas"]["VolumeSpikeAlertCondition"];
             trigger: components["schemas"]["VolumeSpikeAlertTrigger"];
-            /** @description Destinations the fires are delivered to (empty = pull feed and WebSocket only) */
-            destination_ids: Array<string>;
+            /** @description Webhooks the fires are delivered to (empty = pull feed and WebSocket only) */
+            webhook_ids: Array<string>;
             /** @description Your id of the alert (unique per account) */
             client_reference_id: null | string;
             /** @description Your end user's id */
@@ -12147,8 +12147,8 @@ export interface components {
             disabled_reason: null | string;
             condition: components["schemas"]["PriceReminderAlertCondition"];
             trigger: components["schemas"]["PriceReminderAlertTrigger"];
-            /** @description Destinations the fires are delivered to (empty = pull feed and WebSocket only) */
-            destination_ids: Array<string>;
+            /** @description Webhooks the fires are delivered to (empty = pull feed and WebSocket only) */
+            webhook_ids: Array<string>;
             /** @description Your id of the alert (unique per account) */
             client_reference_id: null | string;
             /** @description Your end user's id */
@@ -12284,8 +12284,8 @@ export interface components {
             disabled_reason: null | string;
             condition: components["schemas"]["IndicatorAlertCondition"];
             trigger: components["schemas"]["IndicatorAlertTrigger"];
-            /** @description Destinations the fires are delivered to (empty = pull feed and WebSocket only) */
-            destination_ids: Array<string>;
+            /** @description Webhooks the fires are delivered to (empty = pull feed and WebSocket only) */
+            webhook_ids: Array<string>;
             /** @description Your id of the alert (unique per account) */
             client_reference_id: null | string;
             /** @description Your end user's id */
@@ -12592,8 +12592,8 @@ export interface components {
             disabled_reason: null | string;
             condition: components["schemas"]["ScriptAlertCondition"];
             trigger: components["schemas"]["ScriptAlertTrigger"];
-            /** @description Destinations the fires are delivered to (empty = pull feed and WebSocket only) */
-            destination_ids: Array<string>;
+            /** @description Webhooks the fires are delivered to (empty = pull feed and WebSocket only) */
+            webhook_ids: Array<string>;
             /** @description Your id of the alert (unique per account) */
             client_reference_id: null | string;
             /** @description Your end user's id */
@@ -12785,8 +12785,8 @@ export interface components {
             disabled_reason: null | string;
             condition: components["schemas"]["MacroAlertCondition"];
             trigger: components["schemas"]["MacroAlertTrigger"];
-            /** @description Destinations the fires are delivered to (empty = pull feed and WebSocket only) */
-            destination_ids: Array<string>;
+            /** @description Webhooks the fires are delivered to (empty = pull feed and WebSocket only) */
+            webhook_ids: Array<string>;
             /** @description Your id of the alert (unique per account) */
             client_reference_id: null | string;
             /** @description Your end user's id */
@@ -12925,8 +12925,8 @@ export interface components {
             disabled_reason: null | string;
             condition: components["schemas"]["InsiderTradeAlertCondition"];
             trigger: components["schemas"]["InsiderTradeAlertTrigger"];
-            /** @description Destinations the fires are delivered to (empty = pull feed and WebSocket only) */
-            destination_ids: Array<string>;
+            /** @description Webhooks the fires are delivered to (empty = pull feed and WebSocket only) */
+            webhook_ids: Array<string>;
             /** @description Your id of the alert (unique per account) */
             client_reference_id: null | string;
             /** @description Your end user's id */
@@ -13048,8 +13048,8 @@ export interface components {
             disabled_reason: null | string;
             condition: components["schemas"]["HolderChangeAlertCondition"];
             trigger: components["schemas"]["HolderChangeAlertTrigger"];
-            /** @description Destinations the fires are delivered to (empty = pull feed and WebSocket only) */
-            destination_ids: Array<string>;
+            /** @description Webhooks the fires are delivered to (empty = pull feed and WebSocket only) */
+            webhook_ids: Array<string>;
             /** @description Your id of the alert (unique per account) */
             client_reference_id: null | string;
             /** @description Your end user's id */
@@ -13165,8 +13165,8 @@ export interface components {
             disabled_reason: null | string;
             condition: components["schemas"]["IpoStageAlertCondition"];
             trigger: components["schemas"]["IpoStageAlertTrigger"];
-            /** @description Destinations the fires are delivered to (empty = pull feed and WebSocket only) */
-            destination_ids: Array<string>;
+            /** @description Webhooks the fires are delivered to (empty = pull feed and WebSocket only) */
+            webhook_ids: Array<string>;
             /** @description Your id of the alert (unique per account) */
             client_reference_id: null | string;
             /** @description Your end user's id */
@@ -13280,8 +13280,8 @@ export interface components {
             disabled_reason: null | string;
             condition: components["schemas"]["BeneficialOwnershipAlertCondition"];
             trigger: components["schemas"]["BeneficialOwnershipAlertTrigger"];
-            /** @description Destinations the fires are delivered to (empty = pull feed and WebSocket only) */
-            destination_ids: Array<string>;
+            /** @description Webhooks the fires are delivered to (empty = pull feed and WebSocket only) */
+            webhook_ids: Array<string>;
             /** @description Your id of the alert (unique per account) */
             client_reference_id: null | string;
             /** @description Your end user's id */
@@ -13403,8 +13403,8 @@ export interface components {
             disabled_reason: null | string;
             condition: components["schemas"]["InsiderSaleNoticeAlertCondition"];
             trigger: components["schemas"]["InsiderSaleNoticeAlertTrigger"];
-            /** @description Destinations the fires are delivered to (empty = pull feed and WebSocket only) */
-            destination_ids: Array<string>;
+            /** @description Webhooks the fires are delivered to (empty = pull feed and WebSocket only) */
+            webhook_ids: Array<string>;
             /** @description Your id of the alert (unique per account) */
             client_reference_id: null | string;
             /** @description Your end user's id */
@@ -13542,7 +13542,7 @@ export interface components {
             type: "filing";
             condition: components["schemas"]["FilingAlertConditionInput"];
             trigger?: components["schemas"]["FilingAlertTriggerInput"];
-            destination_ids?: components["schemas"]["AlertDestinationIds"];
+            webhook_ids?: components["schemas"]["AlertWebhookIds"];
             client_reference_id?: components["schemas"]["AlertClientReferenceId"];
             external_user_id?: components["schemas"]["AlertExternalUserId"];
             metadata?: components["schemas"]["AlertMetadata"];
@@ -13631,8 +13631,8 @@ export interface components {
                 active_duration_seconds?: number;
             };
         };
-        /** @description Destination ids (≤ 10) */
-        AlertDestinationIds: Array<string>;
+        /** @description Webhook ids (≤ 10) */
+        AlertWebhookIds: Array<string>;
         /** @description Your id; a second create with it returns the live alert */
         AlertClientReferenceId: string;
         /** @description Your end user's id (filters lists and events; 1–200 characters, not . or .., which no URL path can name) */
@@ -13663,7 +13663,7 @@ export interface components {
             type: "filing_keyword";
             condition: components["schemas"]["FilingKeywordAlertConditionInput"];
             trigger?: components["schemas"]["FilingKeywordAlertTriggerInput"];
-            destination_ids?: components["schemas"]["AlertDestinationIds"];
+            webhook_ids?: components["schemas"]["AlertWebhookIds"];
             client_reference_id?: components["schemas"]["AlertClientReferenceId"];
             external_user_id?: components["schemas"]["AlertExternalUserId"];
             metadata?: components["schemas"]["AlertMetadata"];
@@ -13776,7 +13776,7 @@ export interface components {
             type: "news";
             condition: components["schemas"]["NewsAlertConditionInput"];
             trigger?: components["schemas"]["NewsAlertTriggerInput"];
-            destination_ids?: components["schemas"]["AlertDestinationIds"];
+            webhook_ids?: components["schemas"]["AlertWebhookIds"];
             client_reference_id?: components["schemas"]["AlertClientReferenceId"];
             external_user_id?: components["schemas"]["AlertExternalUserId"];
             metadata?: components["schemas"]["AlertMetadata"];
@@ -13882,7 +13882,7 @@ export interface components {
             type: "news_keyword";
             condition: components["schemas"]["NewsKeywordAlertConditionInput"];
             trigger?: components["schemas"]["NewsKeywordAlertTriggerInput"];
-            destination_ids?: components["schemas"]["AlertDestinationIds"];
+            webhook_ids?: components["schemas"]["AlertWebhookIds"];
             client_reference_id?: components["schemas"]["AlertClientReferenceId"];
             external_user_id?: components["schemas"]["AlertExternalUserId"];
             metadata?: components["schemas"]["AlertMetadata"];
@@ -14003,7 +14003,7 @@ export interface components {
             type: "earnings_call";
             condition: components["schemas"]["EarningsCallAlertConditionInput"];
             trigger?: components["schemas"]["EarningsCallAlertTriggerInput"];
-            destination_ids?: components["schemas"]["AlertDestinationIds"];
+            webhook_ids?: components["schemas"]["AlertWebhookIds"];
             client_reference_id?: components["schemas"]["AlertClientReferenceId"];
             external_user_id?: components["schemas"]["AlertExternalUserId"];
             metadata?: components["schemas"]["AlertMetadata"];
@@ -14107,7 +14107,7 @@ export interface components {
             type: "earnings_call_keyword";
             condition: components["schemas"]["EarningsCallKeywordAlertConditionInput"];
             trigger?: components["schemas"]["EarningsCallKeywordAlertTriggerInput"];
-            destination_ids?: components["schemas"]["AlertDestinationIds"];
+            webhook_ids?: components["schemas"]["AlertWebhookIds"];
             client_reference_id?: components["schemas"]["AlertClientReferenceId"];
             external_user_id?: components["schemas"]["AlertExternalUserId"];
             metadata?: components["schemas"]["AlertMetadata"];
@@ -14235,7 +14235,7 @@ export interface components {
             type: "dividend";
             condition: components["schemas"]["DividendAlertConditionInput"];
             trigger?: components["schemas"]["DividendAlertTriggerInput"];
-            destination_ids?: components["schemas"]["AlertDestinationIds"];
+            webhook_ids?: components["schemas"]["AlertWebhookIds"];
             client_reference_id?: components["schemas"]["AlertClientReferenceId"];
             external_user_id?: components["schemas"]["AlertExternalUserId"];
             metadata?: components["schemas"]["AlertMetadata"];
@@ -14352,7 +14352,7 @@ export interface components {
             type: "halt";
             condition: components["schemas"]["HaltAlertConditionInput"];
             trigger?: components["schemas"]["HaltAlertTriggerInput"];
-            destination_ids?: components["schemas"]["AlertDestinationIds"];
+            webhook_ids?: components["schemas"]["AlertWebhookIds"];
             client_reference_id?: components["schemas"]["AlertClientReferenceId"];
             external_user_id?: components["schemas"]["AlertExternalUserId"];
             metadata?: components["schemas"]["AlertMetadata"];
@@ -14459,7 +14459,7 @@ export interface components {
             type: "fundamental_metric";
             condition: components["schemas"]["FundamentalMetricAlertConditionInput"];
             trigger?: components["schemas"]["FundamentalMetricAlertTriggerInput"];
-            destination_ids?: components["schemas"]["AlertDestinationIds"];
+            webhook_ids?: components["schemas"]["AlertWebhookIds"];
             client_reference_id?: components["schemas"]["AlertClientReferenceId"];
             external_user_id?: components["schemas"]["AlertExternalUserId"];
             metadata?: components["schemas"]["AlertMetadata"];
@@ -14574,7 +14574,7 @@ export interface components {
             type: "earnings_results";
             condition: components["schemas"]["EarningsResultsAlertConditionInput"];
             trigger?: components["schemas"]["EarningsResultsAlertTriggerInput"];
-            destination_ids?: components["schemas"]["AlertDestinationIds"];
+            webhook_ids?: components["schemas"]["AlertWebhookIds"];
             client_reference_id?: components["schemas"]["AlertClientReferenceId"];
             external_user_id?: components["schemas"]["AlertExternalUserId"];
             metadata?: components["schemas"]["AlertMetadata"];
@@ -14688,7 +14688,7 @@ export interface components {
             type: "event_countdown";
             condition: components["schemas"]["EventCountdownAlertConditionInput"];
             trigger?: components["schemas"]["EventCountdownAlertTriggerInput"];
-            destination_ids?: components["schemas"]["AlertDestinationIds"];
+            webhook_ids?: components["schemas"]["AlertWebhookIds"];
             client_reference_id?: components["schemas"]["AlertClientReferenceId"];
             external_user_id?: components["schemas"]["AlertExternalUserId"];
             metadata?: components["schemas"]["AlertMetadata"];
@@ -14808,7 +14808,7 @@ export interface components {
             type: "price";
             condition: components["schemas"]["PriceAlertConditionInput"];
             trigger?: components["schemas"]["PriceAlertTriggerInput"];
-            destination_ids?: components["schemas"]["AlertDestinationIds"];
+            webhook_ids?: components["schemas"]["AlertWebhookIds"];
             client_reference_id?: components["schemas"]["AlertClientReferenceId"];
             external_user_id?: components["schemas"]["AlertExternalUserId"];
             metadata?: components["schemas"]["AlertMetadata"];
@@ -14923,7 +14923,7 @@ export interface components {
             type: "price_move";
             condition: components["schemas"]["PriceMoveAlertConditionInput"];
             trigger?: components["schemas"]["PriceMoveAlertTriggerInput"];
-            destination_ids?: components["schemas"]["AlertDestinationIds"];
+            webhook_ids?: components["schemas"]["AlertWebhookIds"];
             client_reference_id?: components["schemas"]["AlertClientReferenceId"];
             external_user_id?: components["schemas"]["AlertExternalUserId"];
             metadata?: components["schemas"]["AlertMetadata"];
@@ -15046,7 +15046,7 @@ export interface components {
             type: "volume_spike";
             condition: components["schemas"]["VolumeSpikeAlertConditionInput"];
             trigger?: components["schemas"]["VolumeSpikeAlertTriggerInput"];
-            destination_ids?: components["schemas"]["AlertDestinationIds"];
+            webhook_ids?: components["schemas"]["AlertWebhookIds"];
             client_reference_id?: components["schemas"]["AlertClientReferenceId"];
             external_user_id?: components["schemas"]["AlertExternalUserId"];
             metadata?: components["schemas"]["AlertMetadata"];
@@ -15180,7 +15180,7 @@ export interface components {
             type: "price_reminder";
             condition: components["schemas"]["PriceReminderAlertConditionInput"];
             trigger?: components["schemas"]["PriceReminderAlertTriggerInput"];
-            destination_ids?: components["schemas"]["AlertDestinationIds"];
+            webhook_ids?: components["schemas"]["AlertWebhookIds"];
             client_reference_id?: components["schemas"]["AlertClientReferenceId"];
             external_user_id?: components["schemas"]["AlertExternalUserId"];
             metadata?: components["schemas"]["AlertMetadata"];
@@ -15303,7 +15303,7 @@ export interface components {
             type: "indicator";
             condition: components["schemas"]["IndicatorAlertConditionInput"];
             trigger?: components["schemas"]["IndicatorAlertTriggerInput"];
-            destination_ids?: components["schemas"]["AlertDestinationIds"];
+            webhook_ids?: components["schemas"]["AlertWebhookIds"];
             client_reference_id?: components["schemas"]["AlertClientReferenceId"];
             external_user_id?: components["schemas"]["AlertExternalUserId"];
             metadata?: components["schemas"]["AlertMetadata"];
@@ -15551,7 +15551,7 @@ export interface components {
             type: "script";
             condition: components["schemas"]["ScriptAlertConditionInput"];
             trigger?: components["schemas"]["ScriptAlertTriggerInput"];
-            destination_ids?: components["schemas"]["AlertDestinationIds"];
+            webhook_ids?: components["schemas"]["AlertWebhookIds"];
             client_reference_id?: components["schemas"]["AlertClientReferenceId"];
             external_user_id?: components["schemas"]["AlertExternalUserId"];
             metadata?: components["schemas"]["AlertMetadata"];
@@ -15729,7 +15729,7 @@ export interface components {
             type: "macro";
             condition: components["schemas"]["MacroAlertConditionInput"];
             trigger?: components["schemas"]["MacroAlertTriggerInput"];
-            destination_ids?: components["schemas"]["AlertDestinationIds"];
+            webhook_ids?: components["schemas"]["AlertWebhookIds"];
             client_reference_id?: components["schemas"]["AlertClientReferenceId"];
             external_user_id?: components["schemas"]["AlertExternalUserId"];
             metadata?: components["schemas"]["AlertMetadata"];
@@ -15858,7 +15858,7 @@ export interface components {
             type: "insider_trade";
             condition: components["schemas"]["InsiderTradeAlertConditionInput"];
             trigger?: components["schemas"]["InsiderTradeAlertTriggerInput"];
-            destination_ids?: components["schemas"]["AlertDestinationIds"];
+            webhook_ids?: components["schemas"]["AlertWebhookIds"];
             client_reference_id?: components["schemas"]["AlertClientReferenceId"];
             external_user_id?: components["schemas"]["AlertExternalUserId"];
             metadata?: components["schemas"]["AlertMetadata"];
@@ -15969,7 +15969,7 @@ export interface components {
             type: "holder_change";
             condition: components["schemas"]["HolderChangeAlertConditionInput"];
             trigger?: components["schemas"]["HolderChangeAlertTriggerInput"];
-            destination_ids?: components["schemas"]["AlertDestinationIds"];
+            webhook_ids?: components["schemas"]["AlertWebhookIds"];
             client_reference_id?: components["schemas"]["AlertClientReferenceId"];
             external_user_id?: components["schemas"]["AlertExternalUserId"];
             metadata?: components["schemas"]["AlertMetadata"];
@@ -16076,7 +16076,7 @@ export interface components {
             type: "ipo_stage";
             condition: components["schemas"]["IpoStageAlertConditionInput"];
             trigger?: components["schemas"]["IpoStageAlertTriggerInput"];
-            destination_ids?: components["schemas"]["AlertDestinationIds"];
+            webhook_ids?: components["schemas"]["AlertWebhookIds"];
             client_reference_id?: components["schemas"]["AlertClientReferenceId"];
             external_user_id?: components["schemas"]["AlertExternalUserId"];
             metadata?: components["schemas"]["AlertMetadata"];
@@ -16177,7 +16177,7 @@ export interface components {
             type: "beneficial_ownership";
             condition: components["schemas"]["BeneficialOwnershipAlertConditionInput"];
             trigger?: components["schemas"]["BeneficialOwnershipAlertTriggerInput"];
-            destination_ids?: components["schemas"]["AlertDestinationIds"];
+            webhook_ids?: components["schemas"]["AlertWebhookIds"];
             client_reference_id?: components["schemas"]["AlertClientReferenceId"];
             external_user_id?: components["schemas"]["AlertExternalUserId"];
             metadata?: components["schemas"]["AlertMetadata"];
@@ -16289,7 +16289,7 @@ export interface components {
             type: "insider_sale_notice";
             condition: components["schemas"]["InsiderSaleNoticeAlertConditionInput"];
             trigger?: components["schemas"]["InsiderSaleNoticeAlertTriggerInput"];
-            destination_ids?: components["schemas"]["AlertDestinationIds"];
+            webhook_ids?: components["schemas"]["AlertWebhookIds"];
             client_reference_id?: components["schemas"]["AlertClientReferenceId"];
             external_user_id?: components["schemas"]["AlertExternalUserId"];
             metadata?: components["schemas"]["AlertMetadata"];
@@ -16374,7 +16374,7 @@ export interface components {
             type: "filing";
             condition?: components["schemas"]["FilingAlertConditionInput"];
             trigger?: components["schemas"]["FilingAlertTriggerInput"];
-            destination_ids?: components["schemas"]["AlertDestinationIds"];
+            webhook_ids?: components["schemas"]["AlertWebhookIds"];
             client_reference_id?: components["schemas"]["AlertClientReferenceId"] | null;
             external_user_id?: components["schemas"]["AlertExternalUserId"] | null;
             metadata?: components["schemas"]["AlertMetadata"];
@@ -16386,7 +16386,7 @@ export interface components {
             type: "filing_keyword";
             condition?: components["schemas"]["FilingKeywordAlertConditionInput"];
             trigger?: components["schemas"]["FilingKeywordAlertTriggerInput"];
-            destination_ids?: components["schemas"]["AlertDestinationIds"];
+            webhook_ids?: components["schemas"]["AlertWebhookIds"];
             client_reference_id?: components["schemas"]["AlertClientReferenceId"] | null;
             external_user_id?: components["schemas"]["AlertExternalUserId"] | null;
             metadata?: components["schemas"]["AlertMetadata"];
@@ -16398,7 +16398,7 @@ export interface components {
             type: "news";
             condition?: components["schemas"]["NewsAlertConditionInput"];
             trigger?: components["schemas"]["NewsAlertTriggerInput"];
-            destination_ids?: components["schemas"]["AlertDestinationIds"];
+            webhook_ids?: components["schemas"]["AlertWebhookIds"];
             client_reference_id?: components["schemas"]["AlertClientReferenceId"] | null;
             external_user_id?: components["schemas"]["AlertExternalUserId"] | null;
             metadata?: components["schemas"]["AlertMetadata"];
@@ -16410,7 +16410,7 @@ export interface components {
             type: "news_keyword";
             condition?: components["schemas"]["NewsKeywordAlertConditionInput"];
             trigger?: components["schemas"]["NewsKeywordAlertTriggerInput"];
-            destination_ids?: components["schemas"]["AlertDestinationIds"];
+            webhook_ids?: components["schemas"]["AlertWebhookIds"];
             client_reference_id?: components["schemas"]["AlertClientReferenceId"] | null;
             external_user_id?: components["schemas"]["AlertExternalUserId"] | null;
             metadata?: components["schemas"]["AlertMetadata"];
@@ -16422,7 +16422,7 @@ export interface components {
             type: "earnings_call";
             condition?: components["schemas"]["EarningsCallAlertConditionInput"];
             trigger?: components["schemas"]["EarningsCallAlertTriggerInput"];
-            destination_ids?: components["schemas"]["AlertDestinationIds"];
+            webhook_ids?: components["schemas"]["AlertWebhookIds"];
             client_reference_id?: components["schemas"]["AlertClientReferenceId"] | null;
             external_user_id?: components["schemas"]["AlertExternalUserId"] | null;
             metadata?: components["schemas"]["AlertMetadata"];
@@ -16434,7 +16434,7 @@ export interface components {
             type: "earnings_call_keyword";
             condition?: components["schemas"]["EarningsCallKeywordAlertConditionInput"];
             trigger?: components["schemas"]["EarningsCallKeywordAlertTriggerInput"];
-            destination_ids?: components["schemas"]["AlertDestinationIds"];
+            webhook_ids?: components["schemas"]["AlertWebhookIds"];
             client_reference_id?: components["schemas"]["AlertClientReferenceId"] | null;
             external_user_id?: components["schemas"]["AlertExternalUserId"] | null;
             metadata?: components["schemas"]["AlertMetadata"];
@@ -16446,7 +16446,7 @@ export interface components {
             type: "dividend";
             condition?: components["schemas"]["DividendAlertConditionInput"];
             trigger?: components["schemas"]["DividendAlertTriggerInput"];
-            destination_ids?: components["schemas"]["AlertDestinationIds"];
+            webhook_ids?: components["schemas"]["AlertWebhookIds"];
             client_reference_id?: components["schemas"]["AlertClientReferenceId"] | null;
             external_user_id?: components["schemas"]["AlertExternalUserId"] | null;
             metadata?: components["schemas"]["AlertMetadata"];
@@ -16458,7 +16458,7 @@ export interface components {
             type: "halt";
             condition?: components["schemas"]["HaltAlertConditionInput"];
             trigger?: components["schemas"]["HaltAlertTriggerInput"];
-            destination_ids?: components["schemas"]["AlertDestinationIds"];
+            webhook_ids?: components["schemas"]["AlertWebhookIds"];
             client_reference_id?: components["schemas"]["AlertClientReferenceId"] | null;
             external_user_id?: components["schemas"]["AlertExternalUserId"] | null;
             metadata?: components["schemas"]["AlertMetadata"];
@@ -16470,7 +16470,7 @@ export interface components {
             type: "fundamental_metric";
             condition?: components["schemas"]["FundamentalMetricAlertConditionInput"];
             trigger?: components["schemas"]["FundamentalMetricAlertTriggerInput"];
-            destination_ids?: components["schemas"]["AlertDestinationIds"];
+            webhook_ids?: components["schemas"]["AlertWebhookIds"];
             client_reference_id?: components["schemas"]["AlertClientReferenceId"] | null;
             external_user_id?: components["schemas"]["AlertExternalUserId"] | null;
             metadata?: components["schemas"]["AlertMetadata"];
@@ -16482,7 +16482,7 @@ export interface components {
             type: "earnings_results";
             condition?: components["schemas"]["EarningsResultsAlertConditionInput"];
             trigger?: components["schemas"]["EarningsResultsAlertTriggerInput"];
-            destination_ids?: components["schemas"]["AlertDestinationIds"];
+            webhook_ids?: components["schemas"]["AlertWebhookIds"];
             client_reference_id?: components["schemas"]["AlertClientReferenceId"] | null;
             external_user_id?: components["schemas"]["AlertExternalUserId"] | null;
             metadata?: components["schemas"]["AlertMetadata"];
@@ -16494,7 +16494,7 @@ export interface components {
             type: "event_countdown";
             condition?: components["schemas"]["EventCountdownAlertConditionInput"];
             trigger?: components["schemas"]["EventCountdownAlertTriggerInput"];
-            destination_ids?: components["schemas"]["AlertDestinationIds"];
+            webhook_ids?: components["schemas"]["AlertWebhookIds"];
             client_reference_id?: components["schemas"]["AlertClientReferenceId"] | null;
             external_user_id?: components["schemas"]["AlertExternalUserId"] | null;
             metadata?: components["schemas"]["AlertMetadata"];
@@ -16506,7 +16506,7 @@ export interface components {
             type: "price";
             condition?: components["schemas"]["PriceAlertConditionInput"];
             trigger?: components["schemas"]["PriceAlertTriggerInput"];
-            destination_ids?: components["schemas"]["AlertDestinationIds"];
+            webhook_ids?: components["schemas"]["AlertWebhookIds"];
             client_reference_id?: components["schemas"]["AlertClientReferenceId"] | null;
             external_user_id?: components["schemas"]["AlertExternalUserId"] | null;
             metadata?: components["schemas"]["AlertMetadata"];
@@ -16518,7 +16518,7 @@ export interface components {
             type: "price_move";
             condition?: components["schemas"]["PriceMoveAlertConditionInput"];
             trigger?: components["schemas"]["PriceMoveAlertTriggerInput"];
-            destination_ids?: components["schemas"]["AlertDestinationIds"];
+            webhook_ids?: components["schemas"]["AlertWebhookIds"];
             client_reference_id?: components["schemas"]["AlertClientReferenceId"] | null;
             external_user_id?: components["schemas"]["AlertExternalUserId"] | null;
             metadata?: components["schemas"]["AlertMetadata"];
@@ -16530,7 +16530,7 @@ export interface components {
             type: "volume_spike";
             condition?: components["schemas"]["VolumeSpikeAlertConditionInput"];
             trigger?: components["schemas"]["VolumeSpikeAlertTriggerInput"];
-            destination_ids?: components["schemas"]["AlertDestinationIds"];
+            webhook_ids?: components["schemas"]["AlertWebhookIds"];
             client_reference_id?: components["schemas"]["AlertClientReferenceId"] | null;
             external_user_id?: components["schemas"]["AlertExternalUserId"] | null;
             metadata?: components["schemas"]["AlertMetadata"];
@@ -16542,7 +16542,7 @@ export interface components {
             type: "price_reminder";
             condition?: components["schemas"]["PriceReminderAlertConditionInput"];
             trigger?: components["schemas"]["PriceReminderAlertTriggerInput"];
-            destination_ids?: components["schemas"]["AlertDestinationIds"];
+            webhook_ids?: components["schemas"]["AlertWebhookIds"];
             client_reference_id?: components["schemas"]["AlertClientReferenceId"] | null;
             external_user_id?: components["schemas"]["AlertExternalUserId"] | null;
             metadata?: components["schemas"]["AlertMetadata"];
@@ -16554,7 +16554,7 @@ export interface components {
             type: "indicator";
             condition?: components["schemas"]["IndicatorAlertConditionInput"];
             trigger?: components["schemas"]["IndicatorAlertTriggerInput"];
-            destination_ids?: components["schemas"]["AlertDestinationIds"];
+            webhook_ids?: components["schemas"]["AlertWebhookIds"];
             client_reference_id?: components["schemas"]["AlertClientReferenceId"] | null;
             external_user_id?: components["schemas"]["AlertExternalUserId"] | null;
             metadata?: components["schemas"]["AlertMetadata"];
@@ -16566,7 +16566,7 @@ export interface components {
             type: "script";
             condition?: components["schemas"]["ScriptAlertConditionInput"];
             trigger?: components["schemas"]["ScriptAlertTriggerInput"];
-            destination_ids?: components["schemas"]["AlertDestinationIds"];
+            webhook_ids?: components["schemas"]["AlertWebhookIds"];
             client_reference_id?: components["schemas"]["AlertClientReferenceId"] | null;
             external_user_id?: components["schemas"]["AlertExternalUserId"] | null;
             metadata?: components["schemas"]["AlertMetadata"];
@@ -16578,7 +16578,7 @@ export interface components {
             type: "macro";
             condition?: components["schemas"]["MacroAlertConditionInput"];
             trigger?: components["schemas"]["MacroAlertTriggerInput"];
-            destination_ids?: components["schemas"]["AlertDestinationIds"];
+            webhook_ids?: components["schemas"]["AlertWebhookIds"];
             client_reference_id?: components["schemas"]["AlertClientReferenceId"] | null;
             external_user_id?: components["schemas"]["AlertExternalUserId"] | null;
             metadata?: components["schemas"]["AlertMetadata"];
@@ -16590,7 +16590,7 @@ export interface components {
             type: "insider_trade";
             condition?: components["schemas"]["InsiderTradeAlertConditionInput"];
             trigger?: components["schemas"]["InsiderTradeAlertTriggerInput"];
-            destination_ids?: components["schemas"]["AlertDestinationIds"];
+            webhook_ids?: components["schemas"]["AlertWebhookIds"];
             client_reference_id?: components["schemas"]["AlertClientReferenceId"] | null;
             external_user_id?: components["schemas"]["AlertExternalUserId"] | null;
             metadata?: components["schemas"]["AlertMetadata"];
@@ -16602,7 +16602,7 @@ export interface components {
             type: "holder_change";
             condition?: components["schemas"]["HolderChangeAlertConditionInput"];
             trigger?: components["schemas"]["HolderChangeAlertTriggerInput"];
-            destination_ids?: components["schemas"]["AlertDestinationIds"];
+            webhook_ids?: components["schemas"]["AlertWebhookIds"];
             client_reference_id?: components["schemas"]["AlertClientReferenceId"] | null;
             external_user_id?: components["schemas"]["AlertExternalUserId"] | null;
             metadata?: components["schemas"]["AlertMetadata"];
@@ -16614,7 +16614,7 @@ export interface components {
             type: "ipo_stage";
             condition?: components["schemas"]["IpoStageAlertConditionInput"];
             trigger?: components["schemas"]["IpoStageAlertTriggerInput"];
-            destination_ids?: components["schemas"]["AlertDestinationIds"];
+            webhook_ids?: components["schemas"]["AlertWebhookIds"];
             client_reference_id?: components["schemas"]["AlertClientReferenceId"] | null;
             external_user_id?: components["schemas"]["AlertExternalUserId"] | null;
             metadata?: components["schemas"]["AlertMetadata"];
@@ -16626,7 +16626,7 @@ export interface components {
             type: "beneficial_ownership";
             condition?: components["schemas"]["BeneficialOwnershipAlertConditionInput"];
             trigger?: components["schemas"]["BeneficialOwnershipAlertTriggerInput"];
-            destination_ids?: components["schemas"]["AlertDestinationIds"];
+            webhook_ids?: components["schemas"]["AlertWebhookIds"];
             client_reference_id?: components["schemas"]["AlertClientReferenceId"] | null;
             external_user_id?: components["schemas"]["AlertExternalUserId"] | null;
             metadata?: components["schemas"]["AlertMetadata"];
@@ -16638,7 +16638,7 @@ export interface components {
             type: "insider_sale_notice";
             condition?: components["schemas"]["InsiderSaleNoticeAlertConditionInput"];
             trigger?: components["schemas"]["InsiderSaleNoticeAlertTriggerInput"];
-            destination_ids?: components["schemas"]["AlertDestinationIds"];
+            webhook_ids?: components["schemas"]["AlertWebhookIds"];
             client_reference_id?: components["schemas"]["AlertClientReferenceId"] | null;
             external_user_id?: components["schemas"]["AlertExternalUserId"] | null;
             metadata?: components["schemas"]["AlertMetadata"];
@@ -16649,7 +16649,7 @@ export interface components {
             /** @description Apply only to this version (409 conflict otherwise) */
             version?: number;
             trigger?: components["schemas"]["AlertTriggerUpdateInput"];
-            destination_ids?: components["schemas"]["AlertDestinationIds"];
+            webhook_ids?: components["schemas"]["AlertWebhookIds"];
             client_reference_id?: components["schemas"]["AlertClientReferenceId"] | null;
             external_user_id?: components["schemas"]["AlertExternalUserId"] | null;
             metadata?: components["schemas"]["AlertMetadata"];
@@ -16748,7 +16748,7 @@ export interface components {
             type: "filing";
             condition: components["schemas"]["FilingAlertConditionInput"];
             trigger?: components["schemas"]["FilingAlertTriggerInput"];
-            destination_ids?: components["schemas"]["AlertDestinationIds"];
+            webhook_ids?: components["schemas"]["AlertWebhookIds"];
             client_reference_id?: components["schemas"]["AlertClientReferenceId"];
             external_user_id?: components["schemas"]["AlertExternalUserId"];
             metadata?: components["schemas"]["AlertMetadata"];
@@ -16762,7 +16762,7 @@ export interface components {
             type: "filing_keyword";
             condition: components["schemas"]["FilingKeywordAlertConditionInput"];
             trigger?: components["schemas"]["FilingKeywordAlertTriggerInput"];
-            destination_ids?: components["schemas"]["AlertDestinationIds"];
+            webhook_ids?: components["schemas"]["AlertWebhookIds"];
             client_reference_id?: components["schemas"]["AlertClientReferenceId"];
             external_user_id?: components["schemas"]["AlertExternalUserId"];
             metadata?: components["schemas"]["AlertMetadata"];
@@ -16776,7 +16776,7 @@ export interface components {
             type: "news";
             condition: components["schemas"]["NewsAlertConditionInput"];
             trigger?: components["schemas"]["NewsAlertTriggerInput"];
-            destination_ids?: components["schemas"]["AlertDestinationIds"];
+            webhook_ids?: components["schemas"]["AlertWebhookIds"];
             client_reference_id?: components["schemas"]["AlertClientReferenceId"];
             external_user_id?: components["schemas"]["AlertExternalUserId"];
             metadata?: components["schemas"]["AlertMetadata"];
@@ -16790,7 +16790,7 @@ export interface components {
             type: "news_keyword";
             condition: components["schemas"]["NewsKeywordAlertConditionInput"];
             trigger?: components["schemas"]["NewsKeywordAlertTriggerInput"];
-            destination_ids?: components["schemas"]["AlertDestinationIds"];
+            webhook_ids?: components["schemas"]["AlertWebhookIds"];
             client_reference_id?: components["schemas"]["AlertClientReferenceId"];
             external_user_id?: components["schemas"]["AlertExternalUserId"];
             metadata?: components["schemas"]["AlertMetadata"];
@@ -16804,7 +16804,7 @@ export interface components {
             type: "earnings_call";
             condition: components["schemas"]["EarningsCallAlertConditionInput"];
             trigger?: components["schemas"]["EarningsCallAlertTriggerInput"];
-            destination_ids?: components["schemas"]["AlertDestinationIds"];
+            webhook_ids?: components["schemas"]["AlertWebhookIds"];
             client_reference_id?: components["schemas"]["AlertClientReferenceId"];
             external_user_id?: components["schemas"]["AlertExternalUserId"];
             metadata?: components["schemas"]["AlertMetadata"];
@@ -16818,7 +16818,7 @@ export interface components {
             type: "earnings_call_keyword";
             condition: components["schemas"]["EarningsCallKeywordAlertConditionInput"];
             trigger?: components["schemas"]["EarningsCallKeywordAlertTriggerInput"];
-            destination_ids?: components["schemas"]["AlertDestinationIds"];
+            webhook_ids?: components["schemas"]["AlertWebhookIds"];
             client_reference_id?: components["schemas"]["AlertClientReferenceId"];
             external_user_id?: components["schemas"]["AlertExternalUserId"];
             metadata?: components["schemas"]["AlertMetadata"];
@@ -16832,7 +16832,7 @@ export interface components {
             type: "dividend";
             condition: components["schemas"]["DividendAlertConditionInput"];
             trigger?: components["schemas"]["DividendAlertTriggerInput"];
-            destination_ids?: components["schemas"]["AlertDestinationIds"];
+            webhook_ids?: components["schemas"]["AlertWebhookIds"];
             client_reference_id?: components["schemas"]["AlertClientReferenceId"];
             external_user_id?: components["schemas"]["AlertExternalUserId"];
             metadata?: components["schemas"]["AlertMetadata"];
@@ -16846,7 +16846,7 @@ export interface components {
             type: "halt";
             condition: components["schemas"]["HaltAlertConditionInput"];
             trigger?: components["schemas"]["HaltAlertTriggerInput"];
-            destination_ids?: components["schemas"]["AlertDestinationIds"];
+            webhook_ids?: components["schemas"]["AlertWebhookIds"];
             client_reference_id?: components["schemas"]["AlertClientReferenceId"];
             external_user_id?: components["schemas"]["AlertExternalUserId"];
             metadata?: components["schemas"]["AlertMetadata"];
@@ -16860,7 +16860,7 @@ export interface components {
             type: "fundamental_metric";
             condition: components["schemas"]["FundamentalMetricAlertConditionInput"];
             trigger?: components["schemas"]["FundamentalMetricAlertTriggerInput"];
-            destination_ids?: components["schemas"]["AlertDestinationIds"];
+            webhook_ids?: components["schemas"]["AlertWebhookIds"];
             client_reference_id?: components["schemas"]["AlertClientReferenceId"];
             external_user_id?: components["schemas"]["AlertExternalUserId"];
             metadata?: components["schemas"]["AlertMetadata"];
@@ -16874,7 +16874,7 @@ export interface components {
             type: "earnings_results";
             condition: components["schemas"]["EarningsResultsAlertConditionInput"];
             trigger?: components["schemas"]["EarningsResultsAlertTriggerInput"];
-            destination_ids?: components["schemas"]["AlertDestinationIds"];
+            webhook_ids?: components["schemas"]["AlertWebhookIds"];
             client_reference_id?: components["schemas"]["AlertClientReferenceId"];
             external_user_id?: components["schemas"]["AlertExternalUserId"];
             metadata?: components["schemas"]["AlertMetadata"];
@@ -16888,7 +16888,7 @@ export interface components {
             type: "event_countdown";
             condition: components["schemas"]["EventCountdownAlertConditionInput"];
             trigger?: components["schemas"]["EventCountdownAlertTriggerInput"];
-            destination_ids?: components["schemas"]["AlertDestinationIds"];
+            webhook_ids?: components["schemas"]["AlertWebhookIds"];
             client_reference_id?: components["schemas"]["AlertClientReferenceId"];
             external_user_id?: components["schemas"]["AlertExternalUserId"];
             metadata?: components["schemas"]["AlertMetadata"];
@@ -16902,7 +16902,7 @@ export interface components {
             type: "price";
             condition: components["schemas"]["PriceAlertConditionInput"];
             trigger?: components["schemas"]["PriceAlertTriggerInput"];
-            destination_ids?: components["schemas"]["AlertDestinationIds"];
+            webhook_ids?: components["schemas"]["AlertWebhookIds"];
             client_reference_id?: components["schemas"]["AlertClientReferenceId"];
             external_user_id?: components["schemas"]["AlertExternalUserId"];
             metadata?: components["schemas"]["AlertMetadata"];
@@ -16916,7 +16916,7 @@ export interface components {
             type: "price_move";
             condition: components["schemas"]["PriceMoveAlertConditionInput"];
             trigger?: components["schemas"]["PriceMoveAlertTriggerInput"];
-            destination_ids?: components["schemas"]["AlertDestinationIds"];
+            webhook_ids?: components["schemas"]["AlertWebhookIds"];
             client_reference_id?: components["schemas"]["AlertClientReferenceId"];
             external_user_id?: components["schemas"]["AlertExternalUserId"];
             metadata?: components["schemas"]["AlertMetadata"];
@@ -16930,7 +16930,7 @@ export interface components {
             type: "volume_spike";
             condition: components["schemas"]["VolumeSpikeAlertConditionInput"];
             trigger?: components["schemas"]["VolumeSpikeAlertTriggerInput"];
-            destination_ids?: components["schemas"]["AlertDestinationIds"];
+            webhook_ids?: components["schemas"]["AlertWebhookIds"];
             client_reference_id?: components["schemas"]["AlertClientReferenceId"];
             external_user_id?: components["schemas"]["AlertExternalUserId"];
             metadata?: components["schemas"]["AlertMetadata"];
@@ -16944,7 +16944,7 @@ export interface components {
             type: "price_reminder";
             condition: components["schemas"]["PriceReminderAlertConditionInput"];
             trigger?: components["schemas"]["PriceReminderAlertTriggerInput"];
-            destination_ids?: components["schemas"]["AlertDestinationIds"];
+            webhook_ids?: components["schemas"]["AlertWebhookIds"];
             client_reference_id?: components["schemas"]["AlertClientReferenceId"];
             external_user_id?: components["schemas"]["AlertExternalUserId"];
             metadata?: components["schemas"]["AlertMetadata"];
@@ -16958,7 +16958,7 @@ export interface components {
             type: "indicator";
             condition: components["schemas"]["IndicatorAlertConditionInput"];
             trigger?: components["schemas"]["IndicatorAlertTriggerInput"];
-            destination_ids?: components["schemas"]["AlertDestinationIds"];
+            webhook_ids?: components["schemas"]["AlertWebhookIds"];
             client_reference_id?: components["schemas"]["AlertClientReferenceId"];
             external_user_id?: components["schemas"]["AlertExternalUserId"];
             metadata?: components["schemas"]["AlertMetadata"];
@@ -16972,7 +16972,7 @@ export interface components {
             type: "script";
             condition: components["schemas"]["ScriptAlertConditionInput"];
             trigger?: components["schemas"]["ScriptAlertTriggerInput"];
-            destination_ids?: components["schemas"]["AlertDestinationIds"];
+            webhook_ids?: components["schemas"]["AlertWebhookIds"];
             client_reference_id?: components["schemas"]["AlertClientReferenceId"];
             external_user_id?: components["schemas"]["AlertExternalUserId"];
             metadata?: components["schemas"]["AlertMetadata"];
@@ -16986,7 +16986,7 @@ export interface components {
             type: "macro";
             condition: components["schemas"]["MacroAlertConditionInput"];
             trigger?: components["schemas"]["MacroAlertTriggerInput"];
-            destination_ids?: components["schemas"]["AlertDestinationIds"];
+            webhook_ids?: components["schemas"]["AlertWebhookIds"];
             client_reference_id?: components["schemas"]["AlertClientReferenceId"];
             external_user_id?: components["schemas"]["AlertExternalUserId"];
             metadata?: components["schemas"]["AlertMetadata"];
@@ -17000,7 +17000,7 @@ export interface components {
             type: "insider_trade";
             condition: components["schemas"]["InsiderTradeAlertConditionInput"];
             trigger?: components["schemas"]["InsiderTradeAlertTriggerInput"];
-            destination_ids?: components["schemas"]["AlertDestinationIds"];
+            webhook_ids?: components["schemas"]["AlertWebhookIds"];
             client_reference_id?: components["schemas"]["AlertClientReferenceId"];
             external_user_id?: components["schemas"]["AlertExternalUserId"];
             metadata?: components["schemas"]["AlertMetadata"];
@@ -17014,7 +17014,7 @@ export interface components {
             type: "holder_change";
             condition: components["schemas"]["HolderChangeAlertConditionInput"];
             trigger?: components["schemas"]["HolderChangeAlertTriggerInput"];
-            destination_ids?: components["schemas"]["AlertDestinationIds"];
+            webhook_ids?: components["schemas"]["AlertWebhookIds"];
             client_reference_id?: components["schemas"]["AlertClientReferenceId"];
             external_user_id?: components["schemas"]["AlertExternalUserId"];
             metadata?: components["schemas"]["AlertMetadata"];
@@ -17028,7 +17028,7 @@ export interface components {
             type: "ipo_stage";
             condition: components["schemas"]["IpoStageAlertConditionInput"];
             trigger?: components["schemas"]["IpoStageAlertTriggerInput"];
-            destination_ids?: components["schemas"]["AlertDestinationIds"];
+            webhook_ids?: components["schemas"]["AlertWebhookIds"];
             client_reference_id?: components["schemas"]["AlertClientReferenceId"];
             external_user_id?: components["schemas"]["AlertExternalUserId"];
             metadata?: components["schemas"]["AlertMetadata"];
@@ -17042,7 +17042,7 @@ export interface components {
             type: "beneficial_ownership";
             condition: components["schemas"]["BeneficialOwnershipAlertConditionInput"];
             trigger?: components["schemas"]["BeneficialOwnershipAlertTriggerInput"];
-            destination_ids?: components["schemas"]["AlertDestinationIds"];
+            webhook_ids?: components["schemas"]["AlertWebhookIds"];
             client_reference_id?: components["schemas"]["AlertClientReferenceId"];
             external_user_id?: components["schemas"]["AlertExternalUserId"];
             metadata?: components["schemas"]["AlertMetadata"];
@@ -17056,7 +17056,7 @@ export interface components {
             type: "insider_sale_notice";
             condition: components["schemas"]["InsiderSaleNoticeAlertConditionInput"];
             trigger?: components["schemas"]["InsiderSaleNoticeAlertTriggerInput"];
-            destination_ids?: components["schemas"]["AlertDestinationIds"];
+            webhook_ids?: components["schemas"]["AlertWebhookIds"];
             client_reference_id?: components["schemas"]["AlertClientReferenceId"];
             external_user_id?: components["schemas"]["AlertExternalUserId"];
             metadata?: components["schemas"]["AlertMetadata"];
@@ -17070,7 +17070,7 @@ export interface components {
             id?: string;
             client_reference_id?: components["schemas"]["AlertClientReferenceId"];
         };
-        AlertEvent: components["schemas"]["AccountFireCapReachedEvent"] | components["schemas"]["AlertFiredEvent"] | components["schemas"]["AlertStatusChangedEvent"] | components["schemas"]["AlertUserFireCapReachedEvent"] | components["schemas"]["DestinationDisabledEvent"] | components["schemas"]["DestinationTestEvent"];
+        AlertEvent: components["schemas"]["AccountFireCapReachedEvent"] | components["schemas"]["AlertFiredEvent"] | components["schemas"]["AlertStatusChangedEvent"] | components["schemas"]["AlertUserFireCapReachedEvent"] | components["schemas"]["WebhookDisabledEvent"] | components["schemas"]["WebhookTestEvent"];
         /** AlertEvent */
         AlertFiredEvent: {
             /** @description Event id (`evt_…`; the `webhook-id` of its deliveries) */
@@ -19580,29 +19580,29 @@ export interface components {
             changed_at: string;
         };
         /** AlertEvent */
-        DestinationDisabledEvent: {
+        WebhookDisabledEvent: {
             /** @description Event id (`evt_…`; the `webhook-id` of its deliveries) */
             id: string;
             /**
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}
              */
-            type: "destination.disabled";
+            type: "webhook.disabled";
             /** @description Null for account events */
             alert_id: null | string;
             external_user_id: null | string;
             /** Format: date-time */
             occurred_at: string;
-            payload: components["schemas"]["DestinationDisabledData"];
+            payload: components["schemas"]["WebhookDisabledData"];
         };
-        /** @description A destination was disabled: it answered 410 (`gone`) or only failures for 72 h with at least 10 failed attempts in a row (`failing`). Its open deliveries are dead. Recorded on the pull feed (GET /v1/alert-events) and mailed to the account; never sent to a webhook (the destination is the one that failed) */
-        DestinationDisabledData: {
+        /** @description A webhook was disabled: it answered 410 (`gone`) or only failures for 72 h with at least 10 failed attempts in a row (`failing`). Its open deliveries are dead. Recorded on the pull feed (GET /v1/alert-events) and mailed to the account; never sent to a webhook (the webhook is the one that failed) */
+        WebhookDisabledData: {
             /** @description Event id (`evt_…`) = the `webhook-id` of its single deliveries; dedupe on it */
             event_id: string;
-            destination: {
-                /** @description Destination id (`dst_…`) */
+            webhook: {
+                /** @description Webhook id (`whk_…`) */
                 id: string;
-                /** @description The destination's URL */
+                /** @description The webhook's URL */
                 url: string;
             };
             /**
@@ -19617,29 +19617,29 @@ export interface components {
             disabled_at: string;
         };
         /** AlertEvent */
-        DestinationTestEvent: {
+        WebhookTestEvent: {
             /** @description Event id (`evt_…`; the `webhook-id` of its deliveries) */
             id: string;
             /**
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}
              */
-            type: "destination.test";
+            type: "webhook.test";
             /** @description Null for account events */
             alert_id: null | string;
             external_user_id: null | string;
             /** Format: date-time */
             occurred_at: string;
-            payload: components["schemas"]["DestinationTestData"];
+            payload: components["schemas"]["WebhookTestData"];
         };
-        /** @description `POST /v1/destinations/{id}:test`: one event to that destination only */
-        DestinationTestData: {
+        /** @description `POST /v1/webhooks/{id}:test`: one event to that webhook only */
+        WebhookTestData: {
             /** @description Event id (`evt_…`) = the `webhook-id` of its single deliveries; dedupe on it */
             event_id: string;
-            destination: {
-                /** @description Destination id (`dst_…`) */
+            webhook: {
+                /** @description Webhook id (`whk_…`) */
                 id: string;
-                /** @description The destination's URL */
+                /** @description The webhook's URL */
                 url: string;
             };
             /**
@@ -19669,7 +19669,7 @@ export interface components {
             occurred_at: string;
             payload: components["schemas"]["AccountFireCapReachedData"];
         };
-        /** @description The account reached the daily fire cap of its Enterprise deal (`fires_per_day`; no plan has a daily cap), once per UTC day, to every active destination. Further fires of the day stay on the pull feed with `delivery_skipped: fire_cap`; deliveries resume at 00:00 UTC. An end user's own cap has its own event, `alert_user.fire_cap_reached` */
+        /** @description The account reached the daily fire cap of its Enterprise deal (`fires_per_day`; no plan has a daily cap), once per UTC day, to every active webhook. Further fires of the day stay on the pull feed with `delivery_skipped: fire_cap`; deliveries resume at 00:00 UTC. An end user's own cap has its own event, `alert_user.fire_cap_reached` */
         AccountFireCapReachedData: {
             /** @description Event id (`evt_…`) = the `webhook-id` of its single deliveries; dedupe on it */
             event_id: string;
@@ -19702,7 +19702,7 @@ export interface components {
             occurred_at: string;
             payload: components["schemas"]["AlertUserFireCapReachedData"];
         };
-        /** @description An end user reached its daily fire cap (`max_fires_per_day` of the user, else the account default; once per user and UTC day, to every active destination of the account). Its further fires of the day stay on the pull feed with `delivery_skipped: alert_user_fire_cap` and do not count against the account's cap; deliveries resume at 00:00 UTC */
+        /** @description An end user reached its daily fire cap (`max_fires_per_day` of the user, else the account default; once per user and UTC day, to every active webhook of the account). Its further fires of the day stay on the pull feed with `delivery_skipped: alert_user_fire_cap` and do not count against the account's cap; deliveries resume at 00:00 UTC */
         AlertUserFireCapReachedData: {
             /** @description Event id (`evt_…`) = the `webhook-id` of its single deliveries; dedupe on it */
             event_id: string;
@@ -19825,9 +19825,9 @@ export interface components {
             /** @description Fires per UTC day of this end user's alerts before their deliveries pause; null = the account default */
             max_fires_per_day?: null | number;
         };
-        /** Destination */
-        Destination: {
-            /** @description Destination id (`dst_…`) */
+        /** Webhook */
+        Webhook: {
+            /** @description Webhook id (`whk_…`) */
             id: string;
             /**
              * @description One event per request, or batches
@@ -19853,7 +19853,7 @@ export interface components {
             header_names: Array<string>;
             /** @description Custom body template */
             body_template: null | string;
-            /** @description Events per minute this destination receives at most (a token bucket across all delivery machines); events over it stay queued and go out as the bucket refills, never dropped */
+            /** @description Events per minute this webhook receives at most (a token bucket across all delivery machines); events over it stay queued and go out as the bucket refills, never dropped */
             max_events_per_minute: number;
             /** @description Digest window: new events are held until the oldest is this many seconds old, then go out together as ONE alert.fired.batch (≤ 500 events / 1 MB per request); retries are not held. Not with preset claude_routine; null = off */
             digest_seconds: null | number;
@@ -19868,11 +19868,11 @@ export interface components {
             updated_at: string;
         };
         /**
-         * DestinationCreated
-         * @description A new destination with its secret
+         * WebhookCreated
+         * @description A new webhook with its secret
          */
-        DestinationCreated: {
-            /** @description Destination id (`dst_…`) */
+        WebhookCreated: {
+            /** @description Webhook id (`whk_…`) */
             id: string;
             /**
              * @description One event per request, or batches
@@ -19898,7 +19898,7 @@ export interface components {
             header_names: Array<string>;
             /** @description Custom body template */
             body_template: null | string;
-            /** @description Events per minute this destination receives at most (a token bucket across all delivery machines); events over it stay queued and go out as the bucket refills, never dropped */
+            /** @description Events per minute this webhook receives at most (a token bucket across all delivery machines); events over it stay queued and go out as the bucket refills, never dropped */
             max_events_per_minute: number;
             /** @description Digest window: new events are held until the oldest is this many seconds old, then go out together as ONE alert.fired.batch (≤ 500 events / 1 MB per request); retries are not held. Not with preset claude_routine; null = off */
             digest_seconds: null | number;
@@ -19914,8 +19914,8 @@ export interface components {
             /** @description Signing secret (`whsec_…`); shown once */
             secret: string;
         };
-        /** DestinationSecret */
-        DestinationSecret: {
+        /** WebhookSecret */
+        WebhookSecret: {
             /** @description Signing secret (`whsec_…`). Returned ONCE — store it. */
             secret: string;
             /**
@@ -19924,15 +19924,15 @@ export interface components {
              */
             previous_secret_expires_at: string;
         };
-        /** DestinationTestAccepted */
-        DestinationTestAccepted: {
-            /** @description The queued `destination.test` event */
+        /** WebhookTestAccepted */
+        WebhookTestAccepted: {
+            /** @description The queued `webhook.test` event */
             event_id: string;
             /** @description Its delivery (`dlv_…`); it shows in the delivery log */
             delivery_id: string;
         };
-        /** DestinationDelivery */
-        DestinationDelivery: {
+        /** WebhookDelivery */
+        WebhookDelivery: {
             /** @description Delivery id (`dlv_…`) */
             id: string;
             event_id: string;
@@ -19943,10 +19943,10 @@ export interface components {
             /** @description HTTP status your endpoint answered last */
             last_status: null | number;
             /**
-             * @description Why the last attempt failed, or why the delivery ended without being sent; null = no failure. blocked_address = the URL is not https on port 443, or its host did not resolve to public addresses only (a private or reserved address, or a name that does not resolve); http_status = your endpoint answered with a status other than 2xx (see last_status); network = the connection failed or broke before an answer; redirect = your endpoint answered with a redirect, which is never followed; timeout = no answer within 10 seconds, or the host name did not resolve in time; gone = your endpoint answered 410 Gone; the destination was disabled; body_too_large = the request body exceeded the size limit; the delivery is not retried; sealed_unreadable = the destination's stored secret or headers could not be read; the delivery is not retried; destination_disabled = the destination was disabled before the delivery was sent; destination_deleted = the destination was deleted before the delivery was sent; event_missing = the event was no longer stored when the delivery was due; lease_expired = the delivery worker stopped during the attempt; the attempt counts, and the delivery is retried unless it was the last; alert_user_deleted = the alert's end user was deleted before the delivery was sent; account_deleted = the account was deleted before the delivery was sent
+             * @description Why the last attempt failed, or why the delivery ended without being sent; null = no failure. blocked_address = the URL is not https on port 443, or its host did not resolve to public addresses only (a private or reserved address, or a name that does not resolve); http_status = your endpoint answered with a status other than 2xx (see last_status); network = the connection failed or broke before an answer; redirect = your endpoint answered with a redirect, which is never followed; timeout = no answer within 10 seconds, or the host name did not resolve in time; gone = your endpoint answered 410 Gone; the webhook was disabled; body_too_large = the request body exceeded the size limit; the delivery is not retried; sealed_unreadable = the webhook's stored secret or headers could not be read; the delivery is not retried; webhook_disabled = the webhook was disabled before the delivery was sent; webhook_deleted = the webhook was deleted before the delivery was sent; event_missing = the event was no longer stored when the delivery was due; lease_expired = the delivery worker stopped during the attempt; the attempt counts, and the delivery is retried unless it was the last; alert_user_deleted = the alert's end user was deleted before the delivery was sent; account_deleted = the account was deleted before the delivery was sent
              * @enum {string|null}
              */
-            last_error: "account_deleted" | "alert_user_deleted" | "blocked_address" | "body_too_large" | "destination_deleted" | "destination_disabled" | "event_missing" | "gone" | "http_status" | "lease_expired" | "network" | "redirect" | "sealed_unreadable" | "timeout" | null;
+            last_error: "account_deleted" | "alert_user_deleted" | "blocked_address" | "body_too_large" | "event_missing" | "gone" | "http_status" | "lease_expired" | "network" | "redirect" | "sealed_unreadable" | "timeout" | "webhook_deleted" | "webhook_disabled" | null;
             duration_ms: null | number;
             /** Format: date-time */
             next_attempt_at: null | string;
@@ -21227,7 +21227,7 @@ export interface components {
             /** @description Only the events of this end user (B2B2C) */
             external_user_id?: string;
             /** @description Only these event types */
-            types?: Array<"account.fire_cap_reached" | "alert.fired" | "alert.status_changed" | "alert_user.fire_cap_reached" | "destination.disabled" | "destination.test">;
+            types?: Array<"account.fire_cap_reached" | "alert.fired" | "alert.status_changed" | "alert_user.fire_cap_reached" | "webhook.disabled" | "webhook.test">;
             /** @description An event id (evt_) of this account: replay the matching events after it, then go live */
             after?: string;
         };
@@ -21537,7 +21537,7 @@ export interface components {
             /** @enum {string} */
             channel: "news";
         };
-        AlertWebhookEnvelope: components["schemas"]["AccountFireCapReachedWebhookEvent"] | components["schemas"]["AlertFiredBatchWebhookEvent"] | components["schemas"]["AlertFiredWebhookEvent"] | components["schemas"]["AlertStatusChangedWebhookEvent"] | components["schemas"]["AlertUserFireCapReachedWebhookEvent"] | components["schemas"]["DestinationDisabledWebhookEvent"] | components["schemas"]["DestinationTestWebhookEvent"];
+        AlertWebhookEnvelope: components["schemas"]["AccountFireCapReachedWebhookEvent"] | components["schemas"]["AlertFiredBatchWebhookEvent"] | components["schemas"]["AlertFiredWebhookEvent"] | components["schemas"]["AlertStatusChangedWebhookEvent"] | components["schemas"]["AlertUserFireCapReachedWebhookEvent"] | components["schemas"]["WebhookDisabledWebhookEvent"] | components["schemas"]["WebhookTestWebhookEvent"];
         AlertCreateRequest: components["schemas"]["CreateBeneficialOwnershipAlertRequest"] | components["schemas"]["CreateDividendAlertRequest"] | components["schemas"]["CreateEarningsCallAlertRequest"] | components["schemas"]["CreateEarningsCallKeywordAlertRequest"] | components["schemas"]["CreateEarningsResultsAlertRequest"] | components["schemas"]["CreateEventCountdownAlertRequest"] | components["schemas"]["CreateFilingAlertRequest"] | components["schemas"]["CreateFilingKeywordAlertRequest"] | components["schemas"]["CreateFundamentalMetricAlertRequest"] | components["schemas"]["CreateHaltAlertRequest"] | components["schemas"]["CreateHolderChangeAlertRequest"] | components["schemas"]["CreateIndicatorAlertRequest"] | components["schemas"]["CreateInsiderSaleNoticeAlertRequest"] | components["schemas"]["CreateInsiderTradeAlertRequest"] | components["schemas"]["CreateIpoStageAlertRequest"] | components["schemas"]["CreateMacroAlertRequest"] | components["schemas"]["CreateNewsAlertRequest"] | components["schemas"]["CreateNewsKeywordAlertRequest"] | components["schemas"]["CreatePriceAlertRequest"] | components["schemas"]["CreatePriceMoveAlertRequest"] | components["schemas"]["CreatePriceReminderAlertRequest"] | components["schemas"]["CreateScriptAlertRequest"] | components["schemas"]["CreateVolumeSpikeAlertRequest"];
         AlertUpdateRequest: components["schemas"]["AlertSettingsUpdateRequest"] | components["schemas"]["UpdateBeneficialOwnershipAlertRequest"] | components["schemas"]["UpdateDividendAlertRequest"] | components["schemas"]["UpdateEarningsCallAlertRequest"] | components["schemas"]["UpdateEarningsCallKeywordAlertRequest"] | components["schemas"]["UpdateEarningsResultsAlertRequest"] | components["schemas"]["UpdateEventCountdownAlertRequest"] | components["schemas"]["UpdateFilingAlertRequest"] | components["schemas"]["UpdateFilingKeywordAlertRequest"] | components["schemas"]["UpdateFundamentalMetricAlertRequest"] | components["schemas"]["UpdateHaltAlertRequest"] | components["schemas"]["UpdateHolderChangeAlertRequest"] | components["schemas"]["UpdateIndicatorAlertRequest"] | components["schemas"]["UpdateInsiderSaleNoticeAlertRequest"] | components["schemas"]["UpdateInsiderTradeAlertRequest"] | components["schemas"]["UpdateIpoStageAlertRequest"] | components["schemas"]["UpdateMacroAlertRequest"] | components["schemas"]["UpdateNewsAlertRequest"] | components["schemas"]["UpdateNewsKeywordAlertRequest"] | components["schemas"]["UpdatePriceAlertRequest"] | components["schemas"]["UpdatePriceMoveAlertRequest"] | components["schemas"]["UpdatePriceReminderAlertRequest"] | components["schemas"]["UpdateScriptAlertRequest"] | components["schemas"]["UpdateVolumeSpikeAlertRequest"];
         /** AlertBatchRequest */
@@ -21564,25 +21564,25 @@ export interface components {
             timestamp: string;
             data: components["schemas"]["AlertStatusChangedData"];
         };
-        DestinationDisabledWebhookEvent: {
+        WebhookDisabledWebhookEvent: {
             /**
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}
              */
-            type: "destination.disabled";
+            type: "webhook.disabled";
             /** Format: date-time */
             timestamp: string;
-            data: components["schemas"]["DestinationDisabledData"];
+            data: components["schemas"]["WebhookDisabledData"];
         };
-        DestinationTestWebhookEvent: {
+        WebhookTestWebhookEvent: {
             /**
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}
              */
-            type: "destination.test";
+            type: "webhook.test";
             /** Format: date-time */
             timestamp: string;
-            data: components["schemas"]["DestinationTestData"];
+            data: components["schemas"]["WebhookTestData"];
         };
         AccountFireCapReachedWebhookEvent: {
             /**
@@ -21618,7 +21618,7 @@ export interface components {
             batch_id: string;
             events: Array<components["schemas"]["AlertStoredWebhookEvent"]>;
         };
-        AlertStoredWebhookEvent: components["schemas"]["AccountFireCapReachedWebhookEvent"] | components["schemas"]["AlertFiredWebhookEvent"] | components["schemas"]["AlertStatusChangedWebhookEvent"] | components["schemas"]["AlertUserFireCapReachedWebhookEvent"] | components["schemas"]["DestinationDisabledWebhookEvent"] | components["schemas"]["DestinationTestWebhookEvent"];
+        AlertStoredWebhookEvent: components["schemas"]["AccountFireCapReachedWebhookEvent"] | components["schemas"]["AlertFiredWebhookEvent"] | components["schemas"]["AlertStatusChangedWebhookEvent"] | components["schemas"]["AlertUserFireCapReachedWebhookEvent"] | components["schemas"]["WebhookDisabledWebhookEvent"] | components["schemas"]["WebhookTestWebhookEvent"];
     };
 }
 export type $defs = Record<string, never>;
@@ -21751,7 +21751,7 @@ export interface operations {
         parameters: {
             query?: {
                 /**
-                 * @description true = run every check of the create (body, plan, coverage, destinations, quotas, end user) and answer 204 without creating anything; the same problems as a real create. Idempotency-Key is ignored
+                 * @description true = run every check of the create (body, plan, coverage, webhooks, quotas, end user) and answer 204 without creating anything; the same problems as a real create. Idempotency-Key is ignored
                  * @example true
                  */
                 validate_only?: boolean;
@@ -21960,85 +21960,6 @@ export interface operations {
             503: components["responses"]["ServiceUnavailable"];
         };
     };
-    createDestination: {
-        parameters: {
-            query?: never;
-            header?: {
-                /**
-                 * @description Replays the first answer for 24 h; 409 while in flight (R13)
-                 * @example 6f1c0f3e-7b7a-4a8e-9d63-3c1b2f0e9a11
-                 */
-                "Idempotency-Key"?: string;
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                /**
-                 * @example {
-                 *       "url": "https://hooks.example.com/invinite-alerts",
-                 *       "description": "Production alert receiver"
-                 *     }
-                 */
-                "application/json": {
-                    /** @description https endpoint (port 443, public addresses only) */
-                    url: string;
-                    /**
-                     * @description Default webhook
-                     * @enum {string}
-                     */
-                    kind?: "batch_webhook" | "webhook";
-                    description?: string;
-                    /** @description Custom request headers (≤ 20; stored encrypted) */
-                    headers?: {
-                        [key: string]: string;
-                    };
-                    /** @description Custom body template (≤ 16 KB) */
-                    body_template?: string;
-                    /**
-                     * @description Default standard
-                     * @enum {string}
-                     */
-                    preset?: "claude_routine" | "standard";
-                    /** @description Events per minute this destination receives at most (a token bucket across all delivery machines); events over it stay queued and go out as the bucket refills, never dropped; default 600 */
-                    max_events_per_minute?: number;
-                    /** @description Digest window: new events are held until the oldest is this many seconds old, then go out together as ONE alert.fired.batch (≤ 500 events / 1 MB per request); retries are not held. Not with preset claude_routine; default null (off) */
-                    digest_seconds?: null | number;
-                };
-            };
-        };
-        responses: {
-            /** @description The resource */
-            201: {
-                headers: {
-                    "X-Request-Id": components["headers"]["X-Request-Id"];
-                    "X-Credits-Charged": components["headers"]["X-Credits-Charged"];
-                    "X-Credits-Remaining": components["headers"]["X-Credits-Remaining"];
-                    "X-RateLimit-Limit-Second": components["headers"]["X-RateLimit-Limit-Second"];
-                    "X-RateLimit-Remaining-Second": components["headers"]["X-RateLimit-Remaining-Second"];
-                    "X-RateLimit-Limit-Minute": components["headers"]["X-RateLimit-Limit-Minute"];
-                    "X-RateLimit-Remaining-Minute": components["headers"]["X-RateLimit-Remaining-Minute"];
-                    "X-RateLimit-Reset": components["headers"]["X-RateLimit-Reset"];
-                    "RateLimit": components["headers"]["RateLimit"];
-                    "RateLimit-Policy": components["headers"]["RateLimit-Policy"];
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DestinationCreated"];
-                };
-            };
-            400: components["responses"]["BadRequest"];
-            401: components["responses"]["Unauthorized"];
-            402: components["responses"]["PaymentRequired"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
-            429: components["responses"]["TooManyRequests"];
-            500: components["responses"]["InternalError"];
-            503: components["responses"]["ServiceUnavailable"];
-        };
-    };
     createScript: {
         parameters: {
             query?: never;
@@ -22151,6 +22072,85 @@ export interface operations {
             503: components["responses"]["ServiceUnavailable"];
         };
     };
+    createWebhook: {
+        parameters: {
+            query?: never;
+            header?: {
+                /**
+                 * @description Replays the first answer for 24 h; 409 while in flight (R13)
+                 * @example 6f1c0f3e-7b7a-4a8e-9d63-3c1b2f0e9a11
+                 */
+                "Idempotency-Key"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "url": "https://hooks.example.com/invinite-alerts",
+                 *       "description": "Production alert receiver"
+                 *     }
+                 */
+                "application/json": {
+                    /** @description https endpoint (port 443, public addresses only) */
+                    url: string;
+                    /**
+                     * @description Default webhook
+                     * @enum {string}
+                     */
+                    kind?: "batch_webhook" | "webhook";
+                    description?: string;
+                    /** @description Custom request headers (≤ 20; stored encrypted) */
+                    headers?: {
+                        [key: string]: string;
+                    };
+                    /** @description Custom body template (≤ 16 KB) */
+                    body_template?: string;
+                    /**
+                     * @description Default standard
+                     * @enum {string}
+                     */
+                    preset?: "claude_routine" | "standard";
+                    /** @description Events per minute this webhook receives at most (a token bucket across all delivery machines); events over it stay queued and go out as the bucket refills, never dropped; default 600 */
+                    max_events_per_minute?: number;
+                    /** @description Digest window: new events are held until the oldest is this many seconds old, then go out together as ONE alert.fired.batch (≤ 500 events / 1 MB per request); retries are not held. Not with preset claude_routine; default null (off) */
+                    digest_seconds?: null | number;
+                };
+            };
+        };
+        responses: {
+            /** @description The resource */
+            201: {
+                headers: {
+                    "X-Request-Id": components["headers"]["X-Request-Id"];
+                    "X-Credits-Charged": components["headers"]["X-Credits-Charged"];
+                    "X-Credits-Remaining": components["headers"]["X-Credits-Remaining"];
+                    "X-RateLimit-Limit-Second": components["headers"]["X-RateLimit-Limit-Second"];
+                    "X-RateLimit-Remaining-Second": components["headers"]["X-RateLimit-Remaining-Second"];
+                    "X-RateLimit-Limit-Minute": components["headers"]["X-RateLimit-Limit-Minute"];
+                    "X-RateLimit-Remaining-Minute": components["headers"]["X-RateLimit-Remaining-Minute"];
+                    "X-RateLimit-Reset": components["headers"]["X-RateLimit-Reset"];
+                    "RateLimit": components["headers"]["RateLimit"];
+                    "RateLimit-Policy": components["headers"]["RateLimit-Policy"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WebhookCreated"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            402: components["responses"]["PaymentRequired"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            429: components["responses"]["TooManyRequests"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
     deleteAlert: {
         parameters: {
             query?: never;
@@ -22239,50 +22239,6 @@ export interface operations {
             503: components["responses"]["ServiceUnavailable"];
         };
     };
-    deleteDestination: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /**
-                 * @description Destination id
-                 * @example dst_01JD2Q4X7Y8Z9A0B1C2D3E4F5G
-                 */
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Done */
-            204: {
-                headers: {
-                    "X-Request-Id": components["headers"]["X-Request-Id"];
-                    "X-Credits-Charged": components["headers"]["X-Credits-Charged"];
-                    "X-Credits-Remaining": components["headers"]["X-Credits-Remaining"];
-                    "X-RateLimit-Limit-Second": components["headers"]["X-RateLimit-Limit-Second"];
-                    "X-RateLimit-Remaining-Second": components["headers"]["X-RateLimit-Remaining-Second"];
-                    "X-RateLimit-Limit-Minute": components["headers"]["X-RateLimit-Limit-Minute"];
-                    "X-RateLimit-Remaining-Minute": components["headers"]["X-RateLimit-Remaining-Minute"];
-                    "X-RateLimit-Reset": components["headers"]["X-RateLimit-Reset"];
-                    "RateLimit": components["headers"]["RateLimit"];
-                    "RateLimit-Policy": components["headers"]["RateLimit-Policy"];
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": unknown;
-                };
-            };
-            400: components["responses"]["BadRequest"];
-            401: components["responses"]["Unauthorized"];
-            402: components["responses"]["PaymentRequired"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            429: components["responses"]["TooManyRequests"];
-            500: components["responses"]["InternalError"];
-            503: components["responses"]["ServiceUnavailable"];
-        };
-    };
     deleteScript: {
         parameters: {
             query?: never;
@@ -22323,6 +22279,50 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+            429: components["responses"]["TooManyRequests"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    deleteWebhook: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description Webhook id
+                 * @example whk_01JD2Q4X7Y8Z9A0B1C2D3E4F5G
+                 */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Done */
+            204: {
+                headers: {
+                    "X-Request-Id": components["headers"]["X-Request-Id"];
+                    "X-Credits-Charged": components["headers"]["X-Credits-Charged"];
+                    "X-Credits-Remaining": components["headers"]["X-Credits-Remaining"];
+                    "X-RateLimit-Limit-Second": components["headers"]["X-RateLimit-Limit-Second"];
+                    "X-RateLimit-Remaining-Second": components["headers"]["X-RateLimit-Remaining-Second"];
+                    "X-RateLimit-Limit-Minute": components["headers"]["X-RateLimit-Limit-Minute"];
+                    "X-RateLimit-Remaining-Minute": components["headers"]["X-RateLimit-Remaining-Minute"];
+                    "X-RateLimit-Reset": components["headers"]["X-RateLimit-Reset"];
+                    "RateLimit": components["headers"]["RateLimit"];
+                    "RateLimit-Policy": components["headers"]["RateLimit-Policy"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            402: components["responses"]["PaymentRequired"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
             429: components["responses"]["TooManyRequests"];
             500: components["responses"]["InternalError"];
             503: components["responses"]["ServiceUnavailable"];
@@ -24486,53 +24486,6 @@ export interface operations {
                      *     }
                      */
                     "application/json": components["schemas"]["Company"];
-                };
-            };
-            304: components["responses"]["NotModified"];
-            400: components["responses"]["BadRequest"];
-            401: components["responses"]["Unauthorized"];
-            402: components["responses"]["PaymentRequired"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            429: components["responses"]["TooManyRequests"];
-            500: components["responses"]["InternalError"];
-            503: components["responses"]["ServiceUnavailable"];
-        };
-    };
-    getDestination: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /**
-                 * @description Destination id
-                 * @example dst_01JD2Q4X7Y8Z9A0B1C2D3E4F5G
-                 */
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description The resource */
-            200: {
-                headers: {
-                    "X-Request-Id": components["headers"]["X-Request-Id"];
-                    "ETag": components["headers"]["ETag"];
-                    "Cache-Control": components["headers"]["Cache-Control"];
-                    "X-Credits-Charged": components["headers"]["X-Credits-Charged"];
-                    "X-Credits-Remaining": components["headers"]["X-Credits-Remaining"];
-                    "X-RateLimit-Limit-Second": components["headers"]["X-RateLimit-Limit-Second"];
-                    "X-RateLimit-Remaining-Second": components["headers"]["X-RateLimit-Remaining-Second"];
-                    "X-RateLimit-Limit-Minute": components["headers"]["X-RateLimit-Limit-Minute"];
-                    "X-RateLimit-Remaining-Minute": components["headers"]["X-RateLimit-Remaining-Minute"];
-                    "X-RateLimit-Reset": components["headers"]["X-RateLimit-Reset"];
-                    "RateLimit": components["headers"]["RateLimit"];
-                    "RateLimit-Policy": components["headers"]["RateLimit-Policy"];
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Destination"];
                 };
             };
             304: components["responses"]["NotModified"];
@@ -29032,6 +28985,53 @@ export interface operations {
             503: components["responses"]["ServiceUnavailable"];
         };
     };
+    getWebhook: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description Webhook id
+                 * @example whk_01JD2Q4X7Y8Z9A0B1C2D3E4F5G
+                 */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The resource */
+            200: {
+                headers: {
+                    "X-Request-Id": components["headers"]["X-Request-Id"];
+                    "ETag": components["headers"]["ETag"];
+                    "Cache-Control": components["headers"]["Cache-Control"];
+                    "X-Credits-Charged": components["headers"]["X-Credits-Charged"];
+                    "X-Credits-Remaining": components["headers"]["X-Credits-Remaining"];
+                    "X-RateLimit-Limit-Second": components["headers"]["X-RateLimit-Limit-Second"];
+                    "X-RateLimit-Remaining-Second": components["headers"]["X-RateLimit-Remaining-Second"];
+                    "X-RateLimit-Limit-Minute": components["headers"]["X-RateLimit-Limit-Minute"];
+                    "X-RateLimit-Remaining-Minute": components["headers"]["X-RateLimit-Remaining-Minute"];
+                    "X-RateLimit-Reset": components["headers"]["X-RateLimit-Reset"];
+                    "RateLimit": components["headers"]["RateLimit"];
+                    "RateLimit-Policy": components["headers"]["RateLimit-Policy"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Webhook"];
+                };
+            };
+            304: components["responses"]["NotModified"];
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            402: components["responses"]["PaymentRequired"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
     healthGet: {
         parameters: {
             query?: never;
@@ -29091,7 +29091,7 @@ export interface operations {
                  * @description Only events of this type
                  * @example alert.fired
                  */
-                type?: "account.fire_cap_reached" | "alert.fired" | "alert.status_changed" | "alert_user.fire_cap_reached" | "destination.disabled" | "destination.test";
+                type?: "account.fire_cap_reached" | "alert.fired" | "alert.status_changed" | "alert_user.fire_cap_reached" | "webhook.disabled" | "webhook.test";
                 /**
                  * @description Only the events of this end user's alerts
                  * @example user_8812
@@ -29243,7 +29243,7 @@ export interface operations {
                  * @description Only events of this type
                  * @example alert.fired
                  */
-                type?: "account.fire_cap_reached" | "alert.fired" | "alert.status_changed" | "alert_user.fire_cap_reached" | "destination.disabled" | "destination.test";
+                type?: "account.fire_cap_reached" | "alert.fired" | "alert.status_changed" | "alert_user.fire_cap_reached" | "webhook.disabled" | "webhook.test";
             };
             header?: never;
             path: {
@@ -29414,10 +29414,10 @@ export interface operations {
                  */
                 symbol?: string;
                 /**
-                 * @description Only alerts that deliver to this destination (one of their `destination_ids`). An unknown id or one of another account answers an empty page
-                 * @example dst_01JD2Q4X7Y8Z9A0B1C2D3E4F5G
+                 * @description Only alerts that deliver to this webhook (one of their `webhook_ids`). An unknown id or one of another account answers an empty page
+                 * @example whk_01JD2Q4X7Y8Z9A0B1C2D3E4F5G
                  */
-                destination_id?: string;
+                webhook_id?: string;
             };
             header?: never;
             path?: never;
@@ -30749,141 +30749,6 @@ export interface operations {
                     "application/json": {
                         /** @description The rows of this page */
                         data: Array<components["schemas"]["Dataset"]>;
-                        /** @description true when a next page exists */
-                        has_more: boolean;
-                        /** @description Opaque cursor of the next page; null on the last page */
-                        next_cursor: null | string;
-                        /** @description Page metadata */
-                        meta: {
-                            coverage?: components["schemas"]["MetaCoverage"];
-                            source?: components["schemas"]["MetaSource"];
-                        };
-                    };
-                };
-            };
-            304: components["responses"]["NotModified"];
-            400: components["responses"]["BadRequest"];
-            401: components["responses"]["Unauthorized"];
-            402: components["responses"]["PaymentRequired"];
-            403: components["responses"]["Forbidden"];
-            429: components["responses"]["TooManyRequests"];
-            500: components["responses"]["InternalError"];
-            503: components["responses"]["ServiceUnavailable"];
-        };
-    };
-    listDestinationDeliveries: {
-        parameters: {
-            query?: {
-                /**
-                 * @description Rows per page (default 25, max 200)
-                 * @example 25
-                 */
-                limit?: number;
-                /**
-                 * @description Opaque `next_cursor` of the previous page; reuse it with the SAME filters (changed filters → 400 cursor_mismatch)
-                 * @example eyJ2IjoyfQ
-                 */
-                cursor?: string;
-            };
-            header?: never;
-            path: {
-                /**
-                 * @description Destination id
-                 * @example dst_01JD2Q4X7Y8Z9A0B1C2D3E4F5G
-                 */
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description A page of rows */
-            200: {
-                headers: {
-                    "X-Request-Id": components["headers"]["X-Request-Id"];
-                    "ETag": components["headers"]["ETag"];
-                    "Cache-Control": components["headers"]["Cache-Control"];
-                    "X-Credits-Charged": components["headers"]["X-Credits-Charged"];
-                    "X-Credits-Remaining": components["headers"]["X-Credits-Remaining"];
-                    "X-RateLimit-Limit-Second": components["headers"]["X-RateLimit-Limit-Second"];
-                    "X-RateLimit-Remaining-Second": components["headers"]["X-RateLimit-Remaining-Second"];
-                    "X-RateLimit-Limit-Minute": components["headers"]["X-RateLimit-Limit-Minute"];
-                    "X-RateLimit-Remaining-Minute": components["headers"]["X-RateLimit-Remaining-Minute"];
-                    "X-RateLimit-Reset": components["headers"]["X-RateLimit-Reset"];
-                    "RateLimit": components["headers"]["RateLimit"];
-                    "RateLimit-Policy": components["headers"]["RateLimit-Policy"];
-                    "Link": components["headers"]["Link"];
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @description The rows of this page */
-                        data: Array<components["schemas"]["DestinationDelivery"]>;
-                        /** @description true when a next page exists */
-                        has_more: boolean;
-                        /** @description Opaque cursor of the next page; null on the last page */
-                        next_cursor: null | string;
-                        /** @description Page metadata */
-                        meta: {
-                            coverage?: components["schemas"]["MetaCoverage"];
-                            source?: components["schemas"]["MetaSource"];
-                        };
-                    };
-                };
-            };
-            304: components["responses"]["NotModified"];
-            400: components["responses"]["BadRequest"];
-            401: components["responses"]["Unauthorized"];
-            402: components["responses"]["PaymentRequired"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            429: components["responses"]["TooManyRequests"];
-            500: components["responses"]["InternalError"];
-            503: components["responses"]["ServiceUnavailable"];
-        };
-    };
-    listDestinations: {
-        parameters: {
-            query?: {
-                /**
-                 * @description Rows per page (default 25, max 200)
-                 * @example 25
-                 */
-                limit?: number;
-                /**
-                 * @description Opaque `next_cursor` of the previous page; reuse it with the SAME filters (changed filters → 400 cursor_mismatch)
-                 * @example eyJ2IjoyfQ
-                 */
-                cursor?: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description A page of rows */
-            200: {
-                headers: {
-                    "X-Request-Id": components["headers"]["X-Request-Id"];
-                    "ETag": components["headers"]["ETag"];
-                    "Cache-Control": components["headers"]["Cache-Control"];
-                    "X-Credits-Charged": components["headers"]["X-Credits-Charged"];
-                    "X-Credits-Remaining": components["headers"]["X-Credits-Remaining"];
-                    "X-RateLimit-Limit-Second": components["headers"]["X-RateLimit-Limit-Second"];
-                    "X-RateLimit-Remaining-Second": components["headers"]["X-RateLimit-Remaining-Second"];
-                    "X-RateLimit-Limit-Minute": components["headers"]["X-RateLimit-Limit-Minute"];
-                    "X-RateLimit-Remaining-Minute": components["headers"]["X-RateLimit-Remaining-Minute"];
-                    "X-RateLimit-Reset": components["headers"]["X-RateLimit-Reset"];
-                    "RateLimit": components["headers"]["RateLimit"];
-                    "RateLimit-Policy": components["headers"]["RateLimit-Policy"];
-                    "Link": components["headers"]["Link"];
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @description The rows of this page */
-                        data: Array<components["schemas"]["Destination"]>;
                         /** @description true when a next page exists */
                         has_more: boolean;
                         /** @description Opaque cursor of the next page; null on the last page */
@@ -38966,6 +38831,141 @@ export interface operations {
             503: components["responses"]["ServiceUnavailable"];
         };
     };
+    listWebhookDeliveries: {
+        parameters: {
+            query?: {
+                /**
+                 * @description Rows per page (default 25, max 200)
+                 * @example 25
+                 */
+                limit?: number;
+                /**
+                 * @description Opaque `next_cursor` of the previous page; reuse it with the SAME filters (changed filters → 400 cursor_mismatch)
+                 * @example eyJ2IjoyfQ
+                 */
+                cursor?: string;
+            };
+            header?: never;
+            path: {
+                /**
+                 * @description Webhook id
+                 * @example whk_01JD2Q4X7Y8Z9A0B1C2D3E4F5G
+                 */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A page of rows */
+            200: {
+                headers: {
+                    "X-Request-Id": components["headers"]["X-Request-Id"];
+                    "ETag": components["headers"]["ETag"];
+                    "Cache-Control": components["headers"]["Cache-Control"];
+                    "X-Credits-Charged": components["headers"]["X-Credits-Charged"];
+                    "X-Credits-Remaining": components["headers"]["X-Credits-Remaining"];
+                    "X-RateLimit-Limit-Second": components["headers"]["X-RateLimit-Limit-Second"];
+                    "X-RateLimit-Remaining-Second": components["headers"]["X-RateLimit-Remaining-Second"];
+                    "X-RateLimit-Limit-Minute": components["headers"]["X-RateLimit-Limit-Minute"];
+                    "X-RateLimit-Remaining-Minute": components["headers"]["X-RateLimit-Remaining-Minute"];
+                    "X-RateLimit-Reset": components["headers"]["X-RateLimit-Reset"];
+                    "RateLimit": components["headers"]["RateLimit"];
+                    "RateLimit-Policy": components["headers"]["RateLimit-Policy"];
+                    "Link": components["headers"]["Link"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description The rows of this page */
+                        data: Array<components["schemas"]["WebhookDelivery"]>;
+                        /** @description true when a next page exists */
+                        has_more: boolean;
+                        /** @description Opaque cursor of the next page; null on the last page */
+                        next_cursor: null | string;
+                        /** @description Page metadata */
+                        meta: {
+                            coverage?: components["schemas"]["MetaCoverage"];
+                            source?: components["schemas"]["MetaSource"];
+                        };
+                    };
+                };
+            };
+            304: components["responses"]["NotModified"];
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            402: components["responses"]["PaymentRequired"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    listWebhooks: {
+        parameters: {
+            query?: {
+                /**
+                 * @description Rows per page (default 25, max 200)
+                 * @example 25
+                 */
+                limit?: number;
+                /**
+                 * @description Opaque `next_cursor` of the previous page; reuse it with the SAME filters (changed filters → 400 cursor_mismatch)
+                 * @example eyJ2IjoyfQ
+                 */
+                cursor?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A page of rows */
+            200: {
+                headers: {
+                    "X-Request-Id": components["headers"]["X-Request-Id"];
+                    "ETag": components["headers"]["ETag"];
+                    "Cache-Control": components["headers"]["Cache-Control"];
+                    "X-Credits-Charged": components["headers"]["X-Credits-Charged"];
+                    "X-Credits-Remaining": components["headers"]["X-Credits-Remaining"];
+                    "X-RateLimit-Limit-Second": components["headers"]["X-RateLimit-Limit-Second"];
+                    "X-RateLimit-Remaining-Second": components["headers"]["X-RateLimit-Remaining-Second"];
+                    "X-RateLimit-Limit-Minute": components["headers"]["X-RateLimit-Limit-Minute"];
+                    "X-RateLimit-Remaining-Minute": components["headers"]["X-RateLimit-Remaining-Minute"];
+                    "X-RateLimit-Reset": components["headers"]["X-RateLimit-Reset"];
+                    "RateLimit": components["headers"]["RateLimit"];
+                    "RateLimit-Policy": components["headers"]["RateLimit-Policy"];
+                    "Link": components["headers"]["Link"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description The rows of this page */
+                        data: Array<components["schemas"]["Webhook"]>;
+                        /** @description true when a next page exists */
+                        has_more: boolean;
+                        /** @description Opaque cursor of the next page; null on the last page */
+                        next_cursor: null | string;
+                        /** @description Page metadata */
+                        meta: {
+                            coverage?: components["schemas"]["MetaCoverage"];
+                            source?: components["schemas"]["MetaSource"];
+                        };
+                    };
+                };
+            };
+            304: components["responses"]["NotModified"];
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            402: components["responses"]["PaymentRequired"];
+            403: components["responses"]["Forbidden"];
+            429: components["responses"]["TooManyRequests"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
     pauseAlert: {
         parameters: {
             query?: never;
@@ -39144,14 +39144,14 @@ export interface operations {
             503: components["responses"]["ServiceUnavailable"];
         };
     };
-    rotateDestinationSecret: {
+    rotateWebhookSecret: {
         parameters: {
             query?: never;
             header?: never;
             path: {
                 /**
-                 * @description Destination id
-                 * @example dst_01JD2Q4X7Y8Z9A0B1C2D3E4F5G
+                 * @description Webhook id
+                 * @example whk_01JD2Q4X7Y8Z9A0B1C2D3E4F5G
                  */
                 id: string;
             };
@@ -39175,7 +39175,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["DestinationSecret"];
+                    "application/json": components["schemas"]["WebhookSecret"];
                 };
             };
             400: components["responses"]["BadRequest"];
@@ -39924,7 +39924,7 @@ export interface operations {
                              * @description Docs group of the v2 API
                              * @enum {string}
                              */
-                            group: "alert_events" | "alert_users" | "alerts" | "bulk_data" | "calendar" | "call_analytics" | "catalog" | "companies" | "corporate_actions" | "destinations" | "events" | "filings" | "financials" | "funds" | "guidance" | "holdings" | "insider_trades" | "instruments" | "investor_documents" | "macro" | "metrics" | "news" | "offerings" | "ownership" | "scripts" | "transcripts";
+                            group: "alert_events" | "alert_users" | "alerts" | "bulk_data" | "calendar" | "call_analytics" | "catalog" | "companies" | "corporate_actions" | "events" | "filings" | "financials" | "funds" | "guidance" | "holdings" | "insider_trades" | "instruments" | "investor_documents" | "macro" | "metrics" | "news" | "offerings" | "ownership" | "scripts" | "transcripts" | "webhooks";
                             /** @description Docs group title (e.g. Insider trades) */
                             name: string;
                             /**
@@ -40208,14 +40208,14 @@ export interface operations {
             503: components["responses"]["ServiceUnavailable"];
         };
     };
-    testDestination: {
+    testWebhook: {
         parameters: {
             query?: never;
             header?: never;
             path: {
                 /**
-                 * @description Destination id
-                 * @example dst_01JD2Q4X7Y8Z9A0B1C2D3E4F5G
+                 * @description Webhook id
+                 * @example whk_01JD2Q4X7Y8Z9A0B1C2D3E4F5G
                  */
                 id: string;
             };
@@ -40239,7 +40239,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["DestinationTestAccepted"];
+                    "application/json": components["schemas"]["WebhookTestAccepted"];
                 };
             };
             400: components["responses"]["BadRequest"];
@@ -40441,14 +40441,14 @@ export interface operations {
             503: components["responses"]["ServiceUnavailable"];
         };
     };
-    updateDestination: {
+    updateWebhook: {
         parameters: {
             query?: never;
             header?: never;
             path: {
                 /**
-                 * @description Destination id
-                 * @example dst_01JD2Q4X7Y8Z9A0B1C2D3E4F5G
+                 * @description Webhook id
+                 * @example whk_01JD2Q4X7Y8Z9A0B1C2D3E4F5G
                  */
                 id: string;
             };
@@ -40478,7 +40478,7 @@ export interface operations {
                     body_template?: null | string;
                     /** @enum {string} */
                     preset?: "claude_routine" | "standard";
-                    /** @description Events per minute this destination receives at most (a token bucket across all delivery machines); events over it stay queued and go out as the bucket refills, never dropped */
+                    /** @description Events per minute this webhook receives at most (a token bucket across all delivery machines); events over it stay queued and go out as the bucket refills, never dropped */
                     max_events_per_minute?: number;
                     /** @description Digest window: new events are held until the oldest is this many seconds old, then go out together as ONE alert.fired.batch (≤ 500 events / 1 MB per request); retries are not held. Not with preset claude_routine; null turns it off */
                     digest_seconds?: null | number;
@@ -40507,7 +40507,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Destination"];
+                    "application/json": components["schemas"]["Webhook"];
                 };
             };
             400: components["responses"]["BadRequest"];

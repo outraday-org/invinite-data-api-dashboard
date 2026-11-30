@@ -55,22 +55,22 @@ export const listAlerts = createServerFn({ method: "POST" })
         apiKey: apiKeySchema,
         clientReferenceId: z.string().trim().min(1).max(200).optional(),
         cursor: cursorSchema,
-        destinationId: z.string().trim().min(1).max(64).optional(),
         externalUserId: z.string().trim().min(1).max(200).optional(),
         limit: pageLimitSchema,
         status: z.enum(ALERT_STATUSES).optional(),
         symbol: z.string().trim().min(1).max(64).optional(),
         type: alertTypeSchema.optional(),
+        webhookId: z.string().trim().min(1).max(64).optional(),
     }))
     .handler(({ data }): Promise<AlertsListResponse> => listAlertsRequest(createApiClient(data.apiKey), {
         client_reference_id: data.clientReferenceId,
         cursor: data.cursor,
-        destination_id: data.destinationId,
         external_user_id: data.externalUserId,
         limit: data.limit,
         status: data.status,
         symbol: data.symbol,
         type: data.type,
+        webhook_id: data.webhookId,
     }));
 
 export const getAlert = createServerFn({ method: "POST" })

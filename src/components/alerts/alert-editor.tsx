@@ -16,8 +16,8 @@ import { Notice } from "@/components/ui/notice";
 import { fieldErrorsOf, toCreateBody, toUpdateBody } from "@/lib/alerts/alert-form";
 import { ApiRequestError, errorDescription } from "@/lib/api/errors";
 import { useApiMutation, useIdempotencyKey } from "@/lib/api/mutations";
-import { useApiKeyStore } from "@/lib/stores/api-key-store";
 import { ALERT_QUERY_KEYS, ALERT_USER_QUERY_KEYS, useAlertsQuota, useAlertTemplates } from "@/lib/api/queries";
+import { useApiKeyStore } from "@/lib/stores/api-key-store";
 
 const isAlert = (value: Alert | AlertWriteDone): value is Alert => "type" in value;
 
@@ -57,7 +57,7 @@ function WriteOutcomeNotice({ onReload, outcome }: { onReload?: () => void; outc
     if (outcome.kind === "valid")
         return (
             <Notice badge="Valid" title="The API accepted this alert">
-                Nothing was created: Check runs every test of a create (body, plan, coverage, destinations, quotas, end user) without writing.
+                Nothing was created: Check runs every test of a create (body, plan, coverage, webhooks, quotas, end user) without writing.
             </Notice>
         );
 
@@ -84,7 +84,7 @@ function WriteOutcomeNotice({ onReload, outcome }: { onReload?: () => void; outc
  * submission (a double click or a retry after a lost answer creates one alert). A created alert opens its page.
  */
 export function CreateAlertForm(props: { initial: AlertFormState; initialScriptId?: string }) {
-    const scope = useApiKeyStore((store) => store.apiKeyUpdatedAt);
+    const scope = useApiKeyStore(store => store.apiKeyUpdatedAt);
 
     return <CreateAlertFormBody {...props} key={scope} scope={scope} />;
 }
@@ -116,15 +116,23 @@ function CreateAlertFormBody({ initial, initialScriptId, scope }: { initial: Ale
     const idempotency = useIdempotencyKey();
 
     const active = React.useRef(true);
+
     const submitting = React.useRef(false);
+
     const draft = React.useRef(state);
-    React.useEffect(() => { draft.current = state; }, [state]);
+
+    React.useEffect(() => {
+        draft.current = state;
+    }, [state]);
+
     React.useEffect(() => {
         active.current = true;
+
         return () => {
             active.current = false;
         };
     }, []);
+
     const current = () => active.current && useApiKeyStore.getState().apiKeyUpdatedAt === scope;
 
     const bodyOrErrors = () => {
@@ -168,13 +176,15 @@ function CreateAlertFormBody({ initial, initialScriptId, scope }: { initial: Ale
             toast.success(`Alert ${result.id} saved`);
 
             void navigate({ params: { id: result.id }, to: "/alerts/$id" });
-        } catch (error) {
+        }
+        catch (error) {
             if (!current()) return;
 
             idempotency.settle(error);
 
             fail(error);
-        } finally {
+        }
+        finally {
             submitting.current = false;
         }
     };
@@ -196,9 +206,11 @@ function CreateAlertFormBody({ initial, initialScriptId, scope }: { initial: Ale
             await check.mutateAsync({ body, validateOnly: true });
 
             if (unchanged()) setOutcome({ kind: "valid" });
-        } catch (error) {
+        }
+        catch (error) {
             if (unchanged()) fail(error);
-        } finally {
+        }
+        finally {
             submitting.current = false;
         }
     };
@@ -206,7 +218,6 @@ function CreateAlertFormBody({ initial, initialScriptId, scope }: { initial: Ale
     return (
         <>
             <AlertFormView
-                destinationOptions={pickers.destinationOptions}
                 endUserOptions={endUserOptions}
                 errors={errors}
                 macroAccess={macroAccess}
@@ -216,6 +227,7 @@ function CreateAlertFormBody({ initial, initialScriptId, scope }: { initial: Ale
                     if (next.type !== state.type) setErrors({});
 
                     draft.current = next;
+
                     setState(next);
 
                     setOutcome(null);
@@ -230,6 +242,7 @@ function CreateAlertFormBody({ initial, initialScriptId, scope }: { initial: Ale
                     error: templates.error,
                     isLoading: templates.isLoading,
                 }}
+                webhookOptions={pickers.webhookOptions}
             />
             {pickers.dialog}
         </>
@@ -241,7 +254,7 @@ function CreateAlertFormBody({ initial, initialScriptId, scope }: { initial: Ale
  * `version` the form was loaded at — a 409 `conflict` says "changed elsewhere" and offers a reload, never a blind retry.
  */
 export function EditAlertForm(props: { alert: Alert; initial: AlertFormState; onDone: () => void; onReload: () => void }) {
-    const scope = useApiKeyStore((store) => store.apiKeyUpdatedAt);
+    const scope = useApiKeyStore(store => store.apiKeyUpdatedAt);
 
     return <EditAlertFormBody {...props} key={scope} scope={scope} />;
 }
@@ -269,13 +282,17 @@ function EditAlertFormBody({ alert, initial, onDone, onReload, scope }: { alert:
     });
 
     const active = React.useRef(true);
+
     const submitting = React.useRef(false);
+
     React.useEffect(() => {
         active.current = true;
+
         return () => {
             active.current = false;
         };
     }, []);
+
     const current = () => active.current && useApiKeyStore.getState().apiKeyUpdatedAt === scope;
 
     const onSubmit = async () => {
@@ -299,7 +316,8 @@ function EditAlertFormBody({ alert, initial, onDone, onReload, scope }: { alert:
             toast.success(`Alert ${alert.id} saved`);
 
             onDone();
-        } catch (error) {
+        }
+        catch (error) {
             if (!current()) return;
 
             const next = outcomeOf(error);
@@ -307,7 +325,8 @@ function EditAlertFormBody({ alert, initial, onDone, onReload, scope }: { alert:
             setErrors(next.errors);
 
             setOutcome(next.outcome);
-        } finally {
+        }
+        finally {
             submitting.current = false;
         }
     };
@@ -315,7 +334,6 @@ function EditAlertFormBody({ alert, initial, onDone, onReload, scope }: { alert:
     return (
         <>
             <AlertFormView
-                destinationOptions={pickers.destinationOptions}
                 endUserOptions={endUserOptions}
                 errors={errors}
                 macroAccess={macroAccess}
@@ -338,6 +356,7 @@ function EditAlertFormBody({ alert, initial, onDone, onReload, scope }: { alert:
                     error: templates.error,
                     isLoading: templates.isLoading,
                 }}
+                webhookOptions={pickers.webhookOptions}
             />
             {pickers.dialog}
         </>

@@ -8,12 +8,12 @@ import { ConfirmAction } from "@/components/ui/confirm-action";
 import { errorDescription } from "@/lib/api/errors";
 import { useApiMutation } from "@/lib/api/mutations";
 import { ALERT_QUERY_KEYS, ALERT_USER_QUERY_KEYS } from "@/lib/api/queries";
-import { useApiKeyStore } from "@/lib/stores/api-key-store";
 import { ALERT_BATCH_MAX } from "@/lib/api/server-functions-alerts";
+import { useApiKeyStore } from "@/lib/stores/api-key-store";
 
 export type AlertAction = "delete" | "pause" | "resume" | "test";
 
-type Target = Pick<Alert, "destination_ids" | "id">;
+type Target = Pick<Alert, "id" | "webhook_ids">;
 
 type Pending = {
     action: AlertAction;
@@ -58,30 +58,30 @@ export function confirmWords(
         case "pause":
             return many
                 ? {
-                      confirmLabel: `Pause ${count}`,
-                      destructive: false,
-                      effect: `The ${count} stop firing until resumed; paused ones stay as they are.`,
-                      title: `Pause ${count}?`,
-                  }
+                        confirmLabel: `Pause ${count}`,
+                        destructive: false,
+                        effect: `The ${count} stop firing until resumed; paused ones stay as they are.`,
+                        title: `Pause ${count}?`,
+                    }
                 : null;
 
         case "resume":
             return many
                 ? {
-                      confirmLabel: `Resume ${count}`,
-                      destructive: false,
-                      effect: `The ${count} are armed again (scheduled while their activation time lies ahead); triggered ones can fire again.`,
-                      title: `Resume ${count}?`,
-                  }
+                        confirmLabel: `Resume ${count}`,
+                        destructive: false,
+                        effect: `The ${count} are armed again (scheduled while their activation time lies ahead); triggered ones can fire again.`,
+                        title: `Resume ${count}?`,
+                    }
                 : null;
 
         case "test": {
-            const destinations = targets[0]?.destination_ids.length ?? 0;
+            const webhooks = targets[0]?.webhook_ids.length ?? 0;
 
             return {
                 confirmLabel: "Send test event",
                 destructive: false,
-                effect: destinations > 0 ? `Queues one test "alert.fired" event (marked test: true) and DELIVERS it to the alert's ${destinations} destination${destinations === 1 ? "" : "s"} — a real request to each endpoint. It also appears in the event feed.` : 'Queues one test "alert.fired" event (marked test: true). The alert has no destination, so it appears in the event feed and the live stream only.',
+                effect: webhooks > 0 ? `Queues one test "alert.fired" event (marked test: true) and DELIVERS it to the alert's ${webhooks} webhook${webhooks === 1 ? "" : "s"} — a real request to each endpoint. It also appears in the event feed.` : "Queues one test \"alert.fired\" event (marked test: true). The alert has no webhook, so it appears in the event feed and the live stream only.",
                 title: "Send a test event?",
             };
         }
@@ -111,15 +111,20 @@ export function useAlertActions({
 } = {}) {
     const navigate = useNavigate();
 
-    const scope = useApiKeyStore((store) => store.apiKeyUpdatedAt);
+    const scope = useApiKeyStore(store => store.apiKeyUpdatedAt);
+
     const mounted = React.useRef(true);
+
     const running = React.useRef(new Set<string>());
+
     React.useEffect(() => {
         mounted.current = true;
+
         return () => {
             mounted.current = false;
         };
     }, []);
+
     const isCurrentScope = () => mounted.current && useApiKeyStore.getState().apiKeyUpdatedAt === scope;
 
     const [pending, setPending] = React.useState<null | Pending>(null);
@@ -130,8 +135,11 @@ export function useAlertActions({
 
     React.useEffect(() => {
         setPending(null);
+
         setBusy(new Set());
+
         setBatch(null);
+
         running.current = new Set();
     }, [scope]);
 
@@ -161,6 +169,7 @@ export function useAlertActions({
             if (on) running.current.add(id);
             else running.current.delete(id);
         }
+
         setBusy((current) => {
             const next = new Set(current);
 
@@ -185,13 +194,15 @@ export function useAlertActions({
                 if (!isCurrentScope()) return;
 
                 toast.success(`Paused ${target.id}`);
-            } else if (action === "resume") {
+            }
+            else if (action === "resume") {
                 await resume.mutateAsync({ id: target.id });
 
                 if (!isCurrentScope()) return;
 
                 toast.success(`Resumed ${target.id}`);
-            } else if (action === "delete") {
+            }
+            else if (action === "delete") {
                 await remove.mutateAsync({ id: target.id });
 
                 if (!isCurrentScope()) return;
@@ -199,7 +210,8 @@ export function useAlertActions({
                 toast.success(`Deleted ${target.id}`);
 
                 onDeleted?.([target.id]);
-            } else {
+            }
+            else {
                 const accepted = await test.mutateAsync({ id: target.id });
 
                 if (!isCurrentScope()) return;
@@ -218,21 +230,23 @@ export function useAlertActions({
                     description: accepted.event_id,
                 });
             }
-        } catch (error) {
+        }
+        catch (error) {
             if (!isCurrentScope()) return;
 
             toast.error(`Could not ${action} ${target.id}`, {
                 description: errorDescription(error as Error),
             });
-        } finally {
+        }
+        finally {
             if (isCurrentScope()) mark([target.id], false);
         }
     };
 
     const runBulk = async (action: Exclude<AlertAction, "test">, targets: ReadonlyArray<Target>) => {
-        const ids = targets.map((target) => target.id);
+        const ids = targets.map(target => target.id);
 
-        if (!isCurrentScope() || ids.some((id) => running.current.has(id))) return;
+        if (!isCurrentScope() || ids.some(id => running.current.has(id))) return;
 
         mark(ids, true);
 
@@ -243,26 +257,28 @@ export function useAlertActions({
                 if (!isCurrentScope()) return;
 
                 const answer = await bulk.mutateAsync({
-                    items: chunk.map((id) => ({ id, op: BULK_OP[action] })),
+                    items: chunk.map(id => ({ id, op: BULK_OP[action] })),
                 });
 
                 if (!isCurrentScope()) return;
 
                 // One result per item, in order: the index counts across the chunks.
                 results.push(
-                    ...answer.results.map((result) => ({
+                    ...answer.results.map(result => ({
                         ...result,
                         index: result.index + chunkIndex * ALERT_BATCH_MAX,
                     })),
                 );
             }
-        } catch (error) {
+        }
+        catch (error) {
             if (!isCurrentScope()) return;
 
             toast.error(`The bulk ${action} stopped`, {
                 description: `${errorDescription(error as Error)} — ${results.length} of ${ids.length} items had an answer.`,
             });
-        } finally {
+        }
+        finally {
             if (isCurrentScope()) mark(ids, false);
         }
 
@@ -271,16 +287,16 @@ export function useAlertActions({
         if (results.length > 0) setBatch({ ids, results });
 
         // The answered items leave the selection; an item without an answer (the run stopped) stays selected.
-        onBulkDone?.(results.map((result) => ids[result.index]));
+        onBulkDone?.(results.map(result => ids[result.index]));
 
-        if (action === "delete") onDeleted?.(results.filter((result) => result.ok).map((result) => ids[result.index]));
+        if (action === "delete") onDeleted?.(results.filter(result => result.ok).map(result => ids[result.index]));
     };
 
     /** Asks first where the action calls for it, else runs at once. */
     const request = (action: AlertAction, targets: ReadonlyArray<Target>) => {
-        if (!isCurrentScope() || targets.length === 0 || targets.some((target) => running.current.has(target.id))) return;
+        if (!isCurrentScope() || targets.length === 0 || targets.some(target => running.current.has(target.id))) return;
 
-        if (confirmWords(action, targets)) setPending({ action, targets, scope });
+        if (confirmWords(action, targets)) setPending({ action, scope, targets });
         else void runOne(action, targets[0]);
     };
 
@@ -297,7 +313,7 @@ export function useAlertActions({
 
     const words = pending?.scope === scope ? confirmWords(pending.action, pending.targets) : null;
 
-    const dialog = words && pending ? <ConfirmAction confirmLabel={words.confirmLabel} destructive={words.destructive} effect={words.effect} ids={pending.targets.map((target) => target.id)} onConfirm={() => void confirm()} onOpenChange={(open) => !open && setPending(null)} open pending={pending.targets.some((target) => busy.has(target.id))} title={words.title} /> : null;
+    const dialog = words && pending ? <ConfirmAction confirmLabel={words.confirmLabel} destructive={words.destructive} effect={words.effect} ids={pending.targets.map(target => target.id)} onConfirm={() => void confirm()} onOpenChange={open => !open && setPending(null)} open pending={pending.targets.some(target => busy.has(target.id))} title={words.title} /> : null;
 
     return { batch, busy, dialog, dismissBatch: () => setBatch(null), request };
 }

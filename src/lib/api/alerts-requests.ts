@@ -105,7 +105,7 @@ export async function resumeAlertRequest(client: ApiClient, id: string): Promise
     return data as Alert;
 }
 
-/** `POST /v1/alerts/{id}:test`: queues one test `alert.fired` to the alert's destinations (202, the event id). */
+/** `POST /v1/alerts/{id}:test`: queues one test `alert.fired` to the alert's webhooks (202, the event id). */
 export async function testAlertRequest(client: ApiClient, id: string): Promise<AlertTestAccepted> {
     const { data, error, response } = await client.POST("/v1/alerts/{id}:test", { params: { path: { id } } });
 

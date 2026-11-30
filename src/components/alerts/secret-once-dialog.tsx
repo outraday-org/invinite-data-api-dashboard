@@ -5,13 +5,13 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
 /**
- * The ONE place a destination's signing secret is shown (create: `DestinationCreated`, rotate: `DestinationSecret`):
+ * The ONE place a webhook's signing secret is shown (create: `WebhookCreated`, rotate: `WebhookSecret`):
  * the secret, a copy button and the "you will not see this again" line. Closing before the secret was copied asks first.
  * The secret lives only in the caller's component state (taken out of the write's answer by `takeSecret`); the caller
  * drops it on `onClose`, so after closing it is in no store, cache or DOM node. Never toasted, logged or put in the URL.
  */
-export function SecretOnceDialog({ destinationId, note, onClose, secret, title }: {
-    destinationId: string;
+export function SecretOnceDialog({ note, onClose, secret, title, webhookId }: {
+    webhookId: string;
     /** One line about the secret's lifetime (rotate: the previous secret signs until …). */
     note?: React.ReactNode;
     onClose: () => void;
@@ -48,7 +48,7 @@ export function SecretOnceDialog({ destinationId, note, onClose, secret, title }
                 <DialogHeader>
                     <DialogTitle>{title}</DialogTitle>
                     <DialogDescription render={<div />}>
-                        <p>{`The signing secret of ${destinationId}. Your endpoint verifies each delivery's webhook-signature header with it.`}</p>
+                        <p>{`The signing secret of ${webhookId}. Your endpoint verifies each delivery's webhook-signature header with it.`}</p>
                         {note && <p className="mt-1">{note}</p>}
                     </DialogDescription>
                 </DialogHeader>

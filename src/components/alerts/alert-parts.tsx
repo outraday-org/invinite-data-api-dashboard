@@ -25,14 +25,14 @@ export function AlertStatusBadge({ disabledReason, status }: { disabledReason: n
     return <StatusBadge label={info.label} reason={reason} tone={info.tone} tooltip={reason ? `${info.meaning} ${reason}` : info.meaning} />;
 }
 
-/** Destination ids as chips linking each destination's page (empty = "Feed only": the pull feed and the WebSocket). */
-export function DestinationChips({ ids }: { ids: ReadonlyArray<string> }) {
+/** Webhook ids as chips linking each webhook's page (empty = "Feed only": the pull feed and the WebSocket). */
+export function WebhookChips({ ids }: { ids: ReadonlyArray<string> }) {
     if (ids.length === 0) return <span className="text-muted-foreground">Feed only</span>;
 
     return (
         <div className="flex flex-wrap gap-1">
-            {ids.map((id) => (
-                <Badge className="font-sans" key={id} render={<Link params={{ id }} to="/alerts/destinations/$id" />} variant="outline">
+            {ids.map(id => (
+                <Badge className="font-sans" key={id} render={<Link params={{ id }} to="/alerts/webhooks/$id" />} variant="outline">
                     {id}
                 </Badge>
             ))}
@@ -98,22 +98,24 @@ export function LimitNotice({ error, onLoadQuota, quota }: { error: unknown; onL
     return (
         <Notice badge="Quota" title="The plan's alert quota or access refused this alert">
             <p>{error.message}</p>
-            {quota ? (
-                <p className="mt-1 text-foreground">{quotaText(quota)}</p>
-            ) : (
-                onLoadQuota && (
-                    <Button className="mt-2" onClick={onLoadQuota} size="sm" type="button" variant="outline">
-                        Show the quota (1 credit)
-                    </Button>
-                )
-            )}
+            {quota
+                ? (
+                        <p className="mt-1 text-foreground">{quotaText(quota)}</p>
+                    )
+                : (
+                        onLoadQuota && (
+                            <Button className="mt-2" onClick={onLoadQuota} size="sm" type="button" variant="outline">
+                                Show the quota (1 credit)
+                            </Button>
+                        )
+                    )}
         </Notice>
     );
 }
 
 /** Per-item results of a bulk change (`AlertBatchResult`, A4: `AlertUserBatchResult`): counts first, every refusal listed with its reason. */
 export function BatchResultsView({ ids, onDismiss, results }: { ids: ReadonlyArray<string>; onDismiss: () => void; results: ReadonlyArray<BatchItemResult> }) {
-    const refused = results.filter((result) => !result.ok);
+    const refused = results.filter(result => !result.ok);
 
     const done = results.length - refused.length;
 
@@ -129,7 +131,7 @@ export function BatchResultsView({ ids, onDismiss, results }: { ids: ReadonlyArr
                 </Button>
             </div>
             <ul className="mt-2 flex flex-col gap-1">
-                {results.map((result) => (
+                {results.map(result => (
                     <li className={result.ok ? "text-muted-foreground" : "text-destructive"} key={result.index}>
                         <span className="font-sans">{ids[result.index] ?? `#${result.index + 1}`}</span>
                         {": "}
@@ -164,9 +166,9 @@ export type MoreAction = {
  * `ConfirmAction` first. Destructive items come last, after a separator.
  */
 export function MoreActionsMenu({ actions, disabled, label }: { actions: ReadonlyArray<MoreAction>; disabled?: boolean; label: string }) {
-    const plain = actions.filter((action) => !action.destructive);
+    const plain = actions.filter(action => !action.destructive);
 
-    const destructive = actions.filter((action) => action.destructive);
+    const destructive = actions.filter(action => action.destructive);
 
     return (
         <DropdownMenu>
@@ -175,13 +177,13 @@ export function MoreActionsMenu({ actions, disabled, label }: { actions: Readonl
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
                 <DropdownMenuGroup>
-                    {plain.map((action) => (
+                    {plain.map(action => (
                         <DropdownMenuItem disabled={action.disabled} key={action.label} onClick={action.onSelect}>
                             {action.label}
                         </DropdownMenuItem>
                     ))}
                     {plain.length > 0 && destructive.length > 0 && <DropdownMenuSeparator />}
-                    {destructive.map((action) => (
+                    {destructive.map(action => (
                         <DropdownMenuItem disabled={action.disabled} key={action.label} onClick={action.onSelect} variant="destructive">
                             {action.label}
                         </DropdownMenuItem>

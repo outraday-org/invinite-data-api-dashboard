@@ -1,14 +1,12 @@
 import type * as React from "react";
 
-import type { DestinationErrors, DestinationFormState, HeadersMode } from "@/lib/alerts/destinations";
+import type { HeadersMode, WebhookErrors, WebhookFormState } from "@/lib/alerts/webhooks";
 
 import { FieldShell } from "@/components/alerts/alert-form-view";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import {
-    DESTINATION_KINDS,
-    DESTINATION_PRESETS,
     DIGEST_MAX,
     DIGEST_MIN,
     HEADER_VALUE_MAX,
@@ -18,9 +16,11 @@ import {
     RATE_DEFAULT,
     RATE_MAX,
     RATE_MIN,
-} from "@/lib/alerts/destinations";
+    WEBHOOK_KINDS,
+    WEBHOOK_PRESETS,
+} from "@/lib/alerts/webhooks";
 
-const fieldId = (key: string) => `destination-field-${key}`;
+const fieldId = (key: string) => `webhook-field-${key}`;
 
 /** Two or three choices as a radio group of buttons. */
 function Choice<T extends string>({ label, onChange, options, value }: { label: string; onChange: (value: T) => void; options: ReadonlyArray<{ label: string; value: T }>; value: T }) {
@@ -45,7 +45,7 @@ const HEADER_MODES: ReadonlyArray<{ label: string; value: HeadersMode }> = [
  * The custom headers: name + a write-only value (`type="password"`, no autofill; the API never returns a value). On
  * edit the stored names are shown and kept unless the user replaces or removes them — a replacement is the whole set.
  */
-function HeaderFields({ error, mode, onChange, state, storedNames }: { error?: string; mode: "create" | "edit"; onChange: (patch: Partial<DestinationFormState>) => void; state: DestinationFormState; storedNames: ReadonlyArray<string> }) {
+function HeaderFields({ error, mode, onChange, state, storedNames }: { error?: string; mode: "create" | "edit"; onChange: (patch: Partial<WebhookFormState>) => void; state: WebhookFormState; storedNames: ReadonlyArray<string> }) {
     const rows = state.headerRows;
 
     const editingRows = mode === "create" || state.headersMode === "replace";
@@ -100,11 +100,11 @@ function HeaderFields({ error, mode, onChange, state, storedNames }: { error?: s
 }
 
 /**
- * The destination form (pure; create and edit): URL (https, port 443 — the API refuses a private address itself),
+ * The webhook form (pure; create and edit): URL (https, port 443 — the API refuses a private address itself),
  * kind, preset, description, custom headers (write-only values), body template, rate limit and digest window, each with
  * the contract's bounds. Errors sit under their field; `notice` above the buttons.
  */
-export function DestinationFormView({
+export function WebhookFormView({
     errors,
     mode,
     notice,
@@ -115,18 +115,18 @@ export function DestinationFormView({
     state,
     storedHeaderNames = [],
 }: {
-    errors: DestinationErrors;
+    errors: WebhookErrors;
     mode: "create" | "edit";
     notice?: React.ReactNode;
     onCancel?: () => void;
-    onChange: (state: DestinationFormState) => void;
+    onChange: (state: WebhookFormState) => void;
     onSubmit: () => void;
     pending: boolean;
-    state: DestinationFormState;
+    state: WebhookFormState;
     /** Edit: the stored `header_names`. */
     storedHeaderNames?: ReadonlyArray<string>;
 }) {
-    const set = (patch: Partial<DestinationFormState>) => onChange({ ...state, ...patch });
+    const set = (patch: Partial<WebhookFormState>) => onChange({ ...state, ...patch });
 
     return (
         <form
@@ -144,10 +144,10 @@ export function DestinationFormView({
                     <Input id={fieldId("url")} inputMode="url" onChange={event => set({ url: event.target.value })} placeholder="https://hooks.example.com/invinite-alerts" spellCheck={false} value={state.url} />
                 </FieldShell>
                 <FieldShell help={KIND_INFO[state.kind].meaning} label="Kind">
-                    <Choice label="Kind" onChange={kind => set({ kind })} options={DESTINATION_KINDS.map(kind => ({ label: KIND_INFO[kind].label, value: kind }))} value={state.kind} />
+                    <Choice label="Kind" onChange={kind => set({ kind })} options={WEBHOOK_KINDS.map(kind => ({ label: KIND_INFO[kind].label, value: kind }))} value={state.kind} />
                 </FieldShell>
                 <FieldShell help={PRESET_INFO[state.preset].meaning} label="Preset">
-                    <Choice label="Preset" onChange={preset => set({ preset })} options={DESTINATION_PRESETS.map(preset => ({ label: PRESET_INFO[preset].label, value: preset }))} value={state.preset} />
+                    <Choice label="Preset" onChange={preset => set({ preset })} options={WEBHOOK_PRESETS.map(preset => ({ label: PRESET_INFO[preset].label, value: preset }))} value={state.preset} />
                 </FieldShell>
                 <FieldShell error={errors.description} help="Your note, at most 500 characters." htmlFor={fieldId("description")} label="Description" wide>
                     <Input id={fieldId("description")} onChange={event => set({ description: event.target.value })} placeholder="Production alert receiver" value={state.description} />

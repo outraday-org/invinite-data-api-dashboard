@@ -41,13 +41,12 @@ import { Route as SecCikRouteImport } from './routes/sec/$cik'
 import { Route as PeoplePersonIdRouteImport } from './routes/people/$personId'
 import { Route as OfferingsOfferingIdRouteImport } from './routes/offerings/$offeringId'
 import { Route as FilingsAccessionRouteImport } from './routes/filings/$accession'
-import { Route as AlertsWebhooksRouteImport } from './routes/alerts/webhooks'
 import { Route as AlertsNewRouteImport } from './routes/alerts/new'
 import { Route as AlertsEventsRouteImport } from './routes/alerts/events'
 import { Route as AlertsIdRouteImport } from './routes/alerts/$id'
+import { Route as AlertsWebhooksIndexRouteImport } from './routes/alerts/webhooks/index'
 import { Route as AlertsUsersIndexRouteImport } from './routes/alerts/users/index'
 import { Route as AlertsScriptsIndexRouteImport } from './routes/alerts/scripts/index'
-import { Route as AlertsDestinationsIndexRouteImport } from './routes/alerts/destinations/index'
 import { Route as TickerStockSplitsIndexRouteImport } from './routes/$ticker/stock-splits/index'
 import { Route as TickerSegmentedFinancialsIndexRouteImport } from './routes/$ticker/segmented-financials/index'
 import { Route as TickerNewsIndexRouteImport } from './routes/$ticker/news/index'
@@ -67,9 +66,10 @@ import { Route as TickerEarningsCallsIndexRouteImport } from './routes/$ticker/e
 import { Route as TickerEarningsCalendarIndexRouteImport } from './routes/$ticker/earnings-calendar/index'
 import { Route as TickerDocumentsIndexRouteImport } from './routes/$ticker/documents/index'
 import { Route as TickerDividendsIndexRouteImport } from './routes/$ticker/dividends/index'
+import { Route as AlertsWebhooksReferenceRouteImport } from './routes/alerts/webhooks/reference'
+import { Route as AlertsWebhooksIdRouteImport } from './routes/alerts/webhooks/$id'
 import { Route as AlertsUsersExternalUserIdRouteImport } from './routes/alerts/users/$externalUserId'
 import { Route as AlertsScriptsIdRouteImport } from './routes/alerts/scripts/$id'
-import { Route as AlertsDestinationsIdRouteImport } from './routes/alerts/destinations/$id'
 import { Route as TickerEarningsCallsEventIdIndexRouteImport } from './routes/$ticker/earnings-calls/$eventId/index'
 
 const TranscriptSearchRoute = TranscriptSearchRouteImport.update({
@@ -232,11 +232,6 @@ const FilingsAccessionRoute = FilingsAccessionRouteImport.update({
   path: '/filings/$accession',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AlertsWebhooksRoute = AlertsWebhooksRouteImport.update({
-  id: '/webhooks',
-  path: '/webhooks',
-  getParentRoute: () => AlertsRouteRoute,
-} as any)
 const AlertsNewRoute = AlertsNewRouteImport.update({
   id: '/new',
   path: '/new',
@@ -252,6 +247,11 @@ const AlertsIdRoute = AlertsIdRouteImport.update({
   path: '/$id',
   getParentRoute: () => AlertsRouteRoute,
 } as any)
+const AlertsWebhooksIndexRoute = AlertsWebhooksIndexRouteImport.update({
+  id: '/webhooks/',
+  path: '/webhooks/',
+  getParentRoute: () => AlertsRouteRoute,
+} as any)
 const AlertsUsersIndexRoute = AlertsUsersIndexRouteImport.update({
   id: '/users/',
   path: '/users/',
@@ -260,11 +260,6 @@ const AlertsUsersIndexRoute = AlertsUsersIndexRouteImport.update({
 const AlertsScriptsIndexRoute = AlertsScriptsIndexRouteImport.update({
   id: '/scripts/',
   path: '/scripts/',
-  getParentRoute: () => AlertsRouteRoute,
-} as any)
-const AlertsDestinationsIndexRoute = AlertsDestinationsIndexRouteImport.update({
-  id: '/destinations/',
-  path: '/destinations/',
   getParentRoute: () => AlertsRouteRoute,
 } as any)
 const TickerStockSplitsIndexRoute = TickerStockSplitsIndexRouteImport.update({
@@ -372,6 +367,16 @@ const TickerDividendsIndexRoute = TickerDividendsIndexRouteImport.update({
   path: '/dividends/',
   getParentRoute: () => TickerRouteRoute,
 } as any)
+const AlertsWebhooksReferenceRoute = AlertsWebhooksReferenceRouteImport.update({
+  id: '/webhooks/reference',
+  path: '/webhooks/reference',
+  getParentRoute: () => AlertsRouteRoute,
+} as any)
+const AlertsWebhooksIdRoute = AlertsWebhooksIdRouteImport.update({
+  id: '/webhooks/$id',
+  path: '/webhooks/$id',
+  getParentRoute: () => AlertsRouteRoute,
+} as any)
 const AlertsUsersExternalUserIdRoute =
   AlertsUsersExternalUserIdRouteImport.update({
     id: '/users/$externalUserId',
@@ -381,11 +386,6 @@ const AlertsUsersExternalUserIdRoute =
 const AlertsScriptsIdRoute = AlertsScriptsIdRouteImport.update({
   id: '/scripts/$id',
   path: '/scripts/$id',
-  getParentRoute: () => AlertsRouteRoute,
-} as any)
-const AlertsDestinationsIdRoute = AlertsDestinationsIdRouteImport.update({
-  id: '/destinations/$id',
-  path: '/destinations/$id',
   getParentRoute: () => AlertsRouteRoute,
 } as any)
 const TickerEarningsCallsEventIdIndexRoute =
@@ -417,7 +417,6 @@ export interface FileRoutesByFullPath {
   '/alerts/$id': typeof AlertsIdRoute
   '/alerts/events': typeof AlertsEventsRoute
   '/alerts/new': typeof AlertsNewRoute
-  '/alerts/webhooks': typeof AlertsWebhooksRoute
   '/filings/$accession': typeof FilingsAccessionRoute
   '/offerings/$offeringId': typeof OfferingsOfferingIdRoute
   '/people/$personId': typeof PeoplePersonIdRoute
@@ -432,9 +431,10 @@ export interface FileRoutesByFullPath {
   '/filings': typeof FilingsIndexRoute
   '/offerings': typeof OfferingsIndexRoute
   '/people': typeof PeopleIndexRoute
-  '/alerts/destinations/$id': typeof AlertsDestinationsIdRoute
   '/alerts/scripts/$id': typeof AlertsScriptsIdRoute
   '/alerts/users/$externalUserId': typeof AlertsUsersExternalUserIdRoute
+  '/alerts/webhooks/$id': typeof AlertsWebhooksIdRoute
+  '/alerts/webhooks/reference': typeof AlertsWebhooksReferenceRoute
   '/$ticker/dividends': typeof TickerDividendsIndexRoute
   '/$ticker/documents': typeof TickerDocumentsIndexRoute
   '/$ticker/earnings-calendar': typeof TickerEarningsCalendarIndexRoute
@@ -454,9 +454,9 @@ export interface FileRoutesByFullPath {
   '/$ticker/news': typeof TickerNewsIndexRoute
   '/$ticker/segmented-financials': typeof TickerSegmentedFinancialsIndexRoute
   '/$ticker/stock-splits': typeof TickerStockSplitsIndexRoute
-  '/alerts/destinations': typeof AlertsDestinationsIndexRoute
   '/alerts/scripts': typeof AlertsScriptsIndexRoute
   '/alerts/users': typeof AlertsUsersIndexRoute
+  '/alerts/webhooks': typeof AlertsWebhooksIndexRoute
   '/$ticker/earnings-calls/$eventId': typeof TickerEarningsCallsEventIdIndexRoute
 }
 export interface FileRoutesByTo {
@@ -479,7 +479,6 @@ export interface FileRoutesByTo {
   '/alerts/$id': typeof AlertsIdRoute
   '/alerts/events': typeof AlertsEventsRoute
   '/alerts/new': typeof AlertsNewRoute
-  '/alerts/webhooks': typeof AlertsWebhooksRoute
   '/filings/$accession': typeof FilingsAccessionRoute
   '/offerings/$offeringId': typeof OfferingsOfferingIdRoute
   '/people/$personId': typeof PeoplePersonIdRoute
@@ -494,9 +493,10 @@ export interface FileRoutesByTo {
   '/filings': typeof FilingsIndexRoute
   '/offerings': typeof OfferingsIndexRoute
   '/people': typeof PeopleIndexRoute
-  '/alerts/destinations/$id': typeof AlertsDestinationsIdRoute
   '/alerts/scripts/$id': typeof AlertsScriptsIdRoute
   '/alerts/users/$externalUserId': typeof AlertsUsersExternalUserIdRoute
+  '/alerts/webhooks/$id': typeof AlertsWebhooksIdRoute
+  '/alerts/webhooks/reference': typeof AlertsWebhooksReferenceRoute
   '/$ticker/dividends': typeof TickerDividendsIndexRoute
   '/$ticker/documents': typeof TickerDocumentsIndexRoute
   '/$ticker/earnings-calendar': typeof TickerEarningsCalendarIndexRoute
@@ -516,9 +516,9 @@ export interface FileRoutesByTo {
   '/$ticker/news': typeof TickerNewsIndexRoute
   '/$ticker/segmented-financials': typeof TickerSegmentedFinancialsIndexRoute
   '/$ticker/stock-splits': typeof TickerStockSplitsIndexRoute
-  '/alerts/destinations': typeof AlertsDestinationsIndexRoute
   '/alerts/scripts': typeof AlertsScriptsIndexRoute
   '/alerts/users': typeof AlertsUsersIndexRoute
+  '/alerts/webhooks': typeof AlertsWebhooksIndexRoute
   '/$ticker/earnings-calls/$eventId': typeof TickerEarningsCallsEventIdIndexRoute
 }
 export interface FileRoutesById {
@@ -544,7 +544,6 @@ export interface FileRoutesById {
   '/alerts/$id': typeof AlertsIdRoute
   '/alerts/events': typeof AlertsEventsRoute
   '/alerts/new': typeof AlertsNewRoute
-  '/alerts/webhooks': typeof AlertsWebhooksRoute
   '/filings/$accession': typeof FilingsAccessionRoute
   '/offerings/$offeringId': typeof OfferingsOfferingIdRoute
   '/people/$personId': typeof PeoplePersonIdRoute
@@ -559,9 +558,10 @@ export interface FileRoutesById {
   '/filings/': typeof FilingsIndexRoute
   '/offerings/': typeof OfferingsIndexRoute
   '/people/': typeof PeopleIndexRoute
-  '/alerts/destinations/$id': typeof AlertsDestinationsIdRoute
   '/alerts/scripts/$id': typeof AlertsScriptsIdRoute
   '/alerts/users/$externalUserId': typeof AlertsUsersExternalUserIdRoute
+  '/alerts/webhooks/$id': typeof AlertsWebhooksIdRoute
+  '/alerts/webhooks/reference': typeof AlertsWebhooksReferenceRoute
   '/$ticker/dividends/': typeof TickerDividendsIndexRoute
   '/$ticker/documents/': typeof TickerDocumentsIndexRoute
   '/$ticker/earnings-calendar/': typeof TickerEarningsCalendarIndexRoute
@@ -581,9 +581,9 @@ export interface FileRoutesById {
   '/$ticker/news/': typeof TickerNewsIndexRoute
   '/$ticker/segmented-financials/': typeof TickerSegmentedFinancialsIndexRoute
   '/$ticker/stock-splits/': typeof TickerStockSplitsIndexRoute
-  '/alerts/destinations/': typeof AlertsDestinationsIndexRoute
   '/alerts/scripts/': typeof AlertsScriptsIndexRoute
   '/alerts/users/': typeof AlertsUsersIndexRoute
+  '/alerts/webhooks/': typeof AlertsWebhooksIndexRoute
   '/$ticker/earnings-calls/$eventId/': typeof TickerEarningsCallsEventIdIndexRoute
 }
 export interface FileRouteTypes {
@@ -610,7 +610,6 @@ export interface FileRouteTypes {
     | '/alerts/$id'
     | '/alerts/events'
     | '/alerts/new'
-    | '/alerts/webhooks'
     | '/filings/$accession'
     | '/offerings/$offeringId'
     | '/people/$personId'
@@ -625,9 +624,10 @@ export interface FileRouteTypes {
     | '/filings'
     | '/offerings'
     | '/people'
-    | '/alerts/destinations/$id'
     | '/alerts/scripts/$id'
     | '/alerts/users/$externalUserId'
+    | '/alerts/webhooks/$id'
+    | '/alerts/webhooks/reference'
     | '/$ticker/dividends'
     | '/$ticker/documents'
     | '/$ticker/earnings-calendar'
@@ -647,9 +647,9 @@ export interface FileRouteTypes {
     | '/$ticker/news'
     | '/$ticker/segmented-financials'
     | '/$ticker/stock-splits'
-    | '/alerts/destinations'
     | '/alerts/scripts'
     | '/alerts/users'
+    | '/alerts/webhooks'
     | '/$ticker/earnings-calls/$eventId'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -672,7 +672,6 @@ export interface FileRouteTypes {
     | '/alerts/$id'
     | '/alerts/events'
     | '/alerts/new'
-    | '/alerts/webhooks'
     | '/filings/$accession'
     | '/offerings/$offeringId'
     | '/people/$personId'
@@ -687,9 +686,10 @@ export interface FileRouteTypes {
     | '/filings'
     | '/offerings'
     | '/people'
-    | '/alerts/destinations/$id'
     | '/alerts/scripts/$id'
     | '/alerts/users/$externalUserId'
+    | '/alerts/webhooks/$id'
+    | '/alerts/webhooks/reference'
     | '/$ticker/dividends'
     | '/$ticker/documents'
     | '/$ticker/earnings-calendar'
@@ -709,9 +709,9 @@ export interface FileRouteTypes {
     | '/$ticker/news'
     | '/$ticker/segmented-financials'
     | '/$ticker/stock-splits'
-    | '/alerts/destinations'
     | '/alerts/scripts'
     | '/alerts/users'
+    | '/alerts/webhooks'
     | '/$ticker/earnings-calls/$eventId'
   id:
     | '__root__'
@@ -736,7 +736,6 @@ export interface FileRouteTypes {
     | '/alerts/$id'
     | '/alerts/events'
     | '/alerts/new'
-    | '/alerts/webhooks'
     | '/filings/$accession'
     | '/offerings/$offeringId'
     | '/people/$personId'
@@ -751,9 +750,10 @@ export interface FileRouteTypes {
     | '/filings/'
     | '/offerings/'
     | '/people/'
-    | '/alerts/destinations/$id'
     | '/alerts/scripts/$id'
     | '/alerts/users/$externalUserId'
+    | '/alerts/webhooks/$id'
+    | '/alerts/webhooks/reference'
     | '/$ticker/dividends/'
     | '/$ticker/documents/'
     | '/$ticker/earnings-calendar/'
@@ -773,9 +773,9 @@ export interface FileRouteTypes {
     | '/$ticker/news/'
     | '/$ticker/segmented-financials/'
     | '/$ticker/stock-splits/'
-    | '/alerts/destinations/'
     | '/alerts/scripts/'
     | '/alerts/users/'
+    | '/alerts/webhooks/'
     | '/$ticker/earnings-calls/$eventId/'
   fileRoutesById: FileRoutesById
 }
@@ -1038,13 +1038,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof FilingsAccessionRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/alerts/webhooks': {
-      id: '/alerts/webhooks'
-      path: '/webhooks'
-      fullPath: '/alerts/webhooks'
-      preLoaderRoute: typeof AlertsWebhooksRouteImport
-      parentRoute: typeof AlertsRouteRoute
-    }
     '/alerts/new': {
       id: '/alerts/new'
       path: '/new'
@@ -1066,6 +1059,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AlertsIdRouteImport
       parentRoute: typeof AlertsRouteRoute
     }
+    '/alerts/webhooks/': {
+      id: '/alerts/webhooks/'
+      path: '/webhooks'
+      fullPath: '/alerts/webhooks'
+      preLoaderRoute: typeof AlertsWebhooksIndexRouteImport
+      parentRoute: typeof AlertsRouteRoute
+    }
     '/alerts/users/': {
       id: '/alerts/users/'
       path: '/users'
@@ -1078,13 +1078,6 @@ declare module '@tanstack/react-router' {
       path: '/scripts'
       fullPath: '/alerts/scripts'
       preLoaderRoute: typeof AlertsScriptsIndexRouteImport
-      parentRoute: typeof AlertsRouteRoute
-    }
-    '/alerts/destinations/': {
-      id: '/alerts/destinations/'
-      path: '/destinations'
-      fullPath: '/alerts/destinations'
-      preLoaderRoute: typeof AlertsDestinationsIndexRouteImport
       parentRoute: typeof AlertsRouteRoute
     }
     '/$ticker/stock-splits/': {
@@ -1220,6 +1213,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TickerDividendsIndexRouteImport
       parentRoute: typeof TickerRouteRoute
     }
+    '/alerts/webhooks/reference': {
+      id: '/alerts/webhooks/reference'
+      path: '/webhooks/reference'
+      fullPath: '/alerts/webhooks/reference'
+      preLoaderRoute: typeof AlertsWebhooksReferenceRouteImport
+      parentRoute: typeof AlertsRouteRoute
+    }
+    '/alerts/webhooks/$id': {
+      id: '/alerts/webhooks/$id'
+      path: '/webhooks/$id'
+      fullPath: '/alerts/webhooks/$id'
+      preLoaderRoute: typeof AlertsWebhooksIdRouteImport
+      parentRoute: typeof AlertsRouteRoute
+    }
     '/alerts/users/$externalUserId': {
       id: '/alerts/users/$externalUserId'
       path: '/users/$externalUserId'
@@ -1232,13 +1239,6 @@ declare module '@tanstack/react-router' {
       path: '/scripts/$id'
       fullPath: '/alerts/scripts/$id'
       preLoaderRoute: typeof AlertsScriptsIdRouteImport
-      parentRoute: typeof AlertsRouteRoute
-    }
-    '/alerts/destinations/$id': {
-      id: '/alerts/destinations/$id'
-      path: '/destinations/$id'
-      fullPath: '/alerts/destinations/$id'
-      preLoaderRoute: typeof AlertsDestinationsIdRouteImport
       parentRoute: typeof AlertsRouteRoute
     }
     '/$ticker/earnings-calls/$eventId/': {
@@ -1308,28 +1308,28 @@ interface AlertsRouteRouteChildren {
   AlertsIdRoute: typeof AlertsIdRoute
   AlertsEventsRoute: typeof AlertsEventsRoute
   AlertsNewRoute: typeof AlertsNewRoute
-  AlertsWebhooksRoute: typeof AlertsWebhooksRoute
   AlertsIndexRoute: typeof AlertsIndexRoute
-  AlertsDestinationsIdRoute: typeof AlertsDestinationsIdRoute
   AlertsScriptsIdRoute: typeof AlertsScriptsIdRoute
   AlertsUsersExternalUserIdRoute: typeof AlertsUsersExternalUserIdRoute
-  AlertsDestinationsIndexRoute: typeof AlertsDestinationsIndexRoute
+  AlertsWebhooksIdRoute: typeof AlertsWebhooksIdRoute
+  AlertsWebhooksReferenceRoute: typeof AlertsWebhooksReferenceRoute
   AlertsScriptsIndexRoute: typeof AlertsScriptsIndexRoute
   AlertsUsersIndexRoute: typeof AlertsUsersIndexRoute
+  AlertsWebhooksIndexRoute: typeof AlertsWebhooksIndexRoute
 }
 
 const AlertsRouteRouteChildren: AlertsRouteRouteChildren = {
   AlertsIdRoute: AlertsIdRoute,
   AlertsEventsRoute: AlertsEventsRoute,
   AlertsNewRoute: AlertsNewRoute,
-  AlertsWebhooksRoute: AlertsWebhooksRoute,
   AlertsIndexRoute: AlertsIndexRoute,
-  AlertsDestinationsIdRoute: AlertsDestinationsIdRoute,
   AlertsScriptsIdRoute: AlertsScriptsIdRoute,
   AlertsUsersExternalUserIdRoute: AlertsUsersExternalUserIdRoute,
-  AlertsDestinationsIndexRoute: AlertsDestinationsIndexRoute,
+  AlertsWebhooksIdRoute: AlertsWebhooksIdRoute,
+  AlertsWebhooksReferenceRoute: AlertsWebhooksReferenceRoute,
   AlertsScriptsIndexRoute: AlertsScriptsIndexRoute,
   AlertsUsersIndexRoute: AlertsUsersIndexRoute,
+  AlertsWebhooksIndexRoute: AlertsWebhooksIndexRoute,
 }
 
 const AlertsRouteRouteWithChildren = AlertsRouteRoute._addFileChildren(

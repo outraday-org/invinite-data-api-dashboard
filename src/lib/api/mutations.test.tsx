@@ -141,7 +141,7 @@ describe("Idempotency-Key per submission", () => {
 
 describe("the inspector lists writes after they ran", () => {
     it("a settled write with its request; the answer redacted like the body", async () => {
-        const answer = { id: "dst_1", secret: "whsec_live" };
+        const answer = { id: "whk_1", secret: "whsec_live" };
 
         vi.mocked(pauseAlert).mockImplementation(() => {
             fileRequests(answer, [{ body: { id: "alt_1" }, credits: 1, method: "POST", operationId: "pauseAlert", path: "/v1/alerts/alt_1:pause", query: {}, requestId: "req_1", status: 200 }]);
@@ -161,6 +161,6 @@ describe("the inspector lists writes after they ran", () => {
 
         expect(writes[0].meta).toMatchObject({ method: "POST", operationId: "pauseAlert", path: "/v1/alerts/alt_1:pause" });
 
-        expect(writes[0].answer).toEqual({ id: "dst_1", secret: REDACTED });
+        expect(writes[0].answer).toEqual({ id: "whk_1", secret: REDACTED });
     });
 });

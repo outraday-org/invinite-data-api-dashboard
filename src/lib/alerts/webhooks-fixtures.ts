@@ -1,20 +1,20 @@
 import type {
-    Destination,
-    DestinationCreated,
-    DestinationDeliveriesResponse,
-    DestinationDelivery,
-    DestinationSecret,
-    DestinationsListResponse,
-    DestinationTestAccepted,
+    Webhook,
+    WebhookCreated,
+    WebhookDeliveriesResponse,
+    WebhookDelivery,
+    WebhookSecret,
+    WebhooksListResponse,
+    WebhookTestAccepted,
 } from "@/lib/api/types";
 
-import { FIXTURE_DESTINATION_ID } from "./alerts-fixtures";
+import { FIXTURE_WEBHOOK_ID } from "./alerts-fixtures";
 
 /**
- * Destination fixtures (tests and the local mock API only; backend tasks/data-api-dashboard 2-alerts task 3). The spec
- * has no response examples for the destination operations: these follow the schemas (`Destination`,
- * `DestinationCreated`, `DestinationSecret`, `DestinationDelivery`, `DestinationTestAccepted`) with the spec's own example
- * id and the `createDestination` request example (`hooks.example.com/invinite-alerts`, "Production alert receiver").
+ * Webhook fixtures (tests and the local mock API only; backend tasks/data-api-dashboard 2-alerts task 3). The spec
+ * has no response examples for the webhook operations: these follow the schemas (`Webhook`,
+ * `WebhookCreated`, `WebhookSecret`, `WebhookDelivery`, `WebhookTestAccepted`) with the spec's own example
+ * id and the `createWebhook` request example (`hooks.example.com/invinite-alerts`, "Production alert receiver").
  * The secrets are fake and only ever appear in the two write answers.
  */
 
@@ -23,7 +23,7 @@ export const FIXTURE_SECRET = "whsec_FAKE0000fixture0000secret0000abcd";
 
 export const FIXTURE_ROTATED_SECRET = "whsec_FAKE1111rotated1111secret1111wxyz";
 
-export const DESTINATION_ACTIVE: Destination = {
+export const WEBHOOK_ACTIVE: Webhook = {
     body_template: null,
     consecutive_failures: 0,
     created_at: "2026-11-20T14:00:00Z",
@@ -31,7 +31,7 @@ export const DESTINATION_ACTIVE: Destination = {
     digest_seconds: null,
     disabled_reason: null,
     header_names: ["X-Receiver-Token"],
-    id: FIXTURE_DESTINATION_ID,
+    id: FIXTURE_WEBHOOK_ID,
     kind: "webhook",
     max_events_per_minute: 600,
     preset: "standard",
@@ -42,34 +42,34 @@ export const DESTINATION_ACTIVE: Destination = {
     url: "https://hooks.example.com/invinite-alerts",
 };
 
-export const DESTINATION_DISABLED: Destination = {
-    ...DESTINATION_ACTIVE,
+export const WEBHOOK_DISABLED: Webhook = {
+    ...WEBHOOK_ACTIVE,
     consecutive_failures: 14,
     description: null,
     digest_seconds: 60,
     disabled_reason: "failing",
     header_names: [],
-    id: "dst_01JD2Q4X7Y8Z9A0B1C2D3E4FAIL",
+    id: "whk_01JD2Q4X7Y8Z9A0B1C2D3E4FAIL",
     kind: "batch_webhook",
     max_events_per_minute: 120,
     status: "disabled",
     url: "https://broken.example.com/hook",
 };
 
-export const DESTINATIONS_PAGE_FIXTURE: DestinationsListResponse = {
-    data: [DESTINATION_ACTIVE, DESTINATION_DISABLED],
+export const WEBHOOKS_PAGE_FIXTURE: WebhooksListResponse = {
+    data: [WEBHOOK_ACTIVE, WEBHOOK_DISABLED],
     has_more: false,
     meta: {},
     next_cursor: null,
 };
 
-export const DESTINATION_CREATED: DestinationCreated = { ...DESTINATION_ACTIVE, secret: FIXTURE_SECRET };
+export const WEBHOOK_CREATED: WebhookCreated = { ...WEBHOOK_ACTIVE, secret: FIXTURE_SECRET };
 
-export const DESTINATION_SECRET: DestinationSecret = { previous_secret_expires_at: "2026-11-22T14:00:00Z", secret: FIXTURE_ROTATED_SECRET };
+export const WEBHOOK_SECRET: WebhookSecret = { previous_secret_expires_at: "2026-11-22T14:00:00Z", secret: FIXTURE_ROTATED_SECRET };
 
-export const DESTINATION_TEST_ACCEPTED: DestinationTestAccepted = { delivery_id: "dlv_test01", event_id: "evt_test01" };
+export const WEBHOOK_TEST_ACCEPTED: WebhookTestAccepted = { delivery_id: "dlv_test01", event_id: "evt_test01" };
 
-export function fixtureDelivery(id: string, patch: Partial<DestinationDelivery> = {}): DestinationDelivery {
+export function fixtureDelivery(id: string, patch: Partial<WebhookDelivery> = {}): WebhookDelivery {
     return {
         attempts: 1,
         batch_id: null,
@@ -107,7 +107,7 @@ export const DELIVERY_DEAD = fixtureDelivery("dead", {
     status: "dead",
 });
 
-export const DELIVERIES_PAGE_FIXTURE: DestinationDeliveriesResponse = {
+export const DELIVERIES_PAGE_FIXTURE: WebhookDeliveriesResponse = {
     data: [DELIVERY_OK, DELIVERY_FAILED, DELIVERY_DEAD],
     has_more: true,
     meta: {},

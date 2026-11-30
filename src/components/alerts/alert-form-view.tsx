@@ -1,17 +1,16 @@
 import { ChevronDownIcon, ChevronRightIcon, InfoIcon } from "lucide-react";
 import * as React from "react";
 
-import type { DestinationOptions, ScriptOptions } from "@/components/alerts/alert-form-pickers";
+import type { ScriptOptions, WebhookOptions } from "@/components/alerts/alert-form-pickers";
 import type { AlertUserOption } from "@/components/alerts/alert-user-picker";
 import type { MacroAccess } from "@/components/macro/macro-availability";
 import type { ActiveWindowState, AlertFormState, FieldErrors, FieldText } from "@/lib/alerts/alert-form";
 import type { ConditionFieldSpec, FieldSpec, TriggerScalarField } from "@/lib/alerts/condition-fields";
 import type { AlertConditionField, AlertTemplate, AlertType } from "@/lib/api/types";
 
-import { CatalogConditionPicker, declaredInputsOf, DestinationPicker, ScriptInputsFields, ScriptVersionPicker } from "@/components/alerts/alert-form-pickers";
-import { AlertUserPicker } from "@/components/alerts/alert-user-picker";
+import { CatalogConditionPicker, declaredInputsOf, ScriptInputsFields, ScriptVersionPicker, WebhookPicker } from "@/components/alerts/alert-form-pickers";
 import { AlertStructuredValue, schemaMember, structuredTextValue } from "@/components/alerts/alert-structured-value";
-import { ALERT_TYPE_FIELDS } from "@/lib/api/operations.gen";
+import { AlertUserPicker } from "@/components/alerts/alert-user-picker";
 import { MacroAvailabilityNotice } from "@/components/macro/macro-availability";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -21,8 +20,9 @@ import { Textarea } from "@/components/ui/textarea";
 import { TokenInput } from "@/components/ui/token-input";
 import { switchAlertType } from "@/lib/alerts/alert-form";
 import { alertFormSummary } from "@/lib/alerts/alert-form-summary";
-import { ACTIVE_WINDOW_DAYS, ACTIVE_WINDOW_UNITS, CONDITION_FIELDS, INDICATOR_STRUCTURED_FIELDS, triggerFieldsFor, fieldLabel, WEEKDAY_LABELS } from "@/lib/alerts/condition-fields";
+import { ACTIVE_WINDOW_DAYS, ACTIVE_WINDOW_UNITS, CONDITION_FIELDS, fieldLabel, INDICATOR_STRUCTURED_FIELDS, triggerFieldsFor, WEEKDAY_LABELS } from "@/lib/alerts/condition-fields";
 import { ALERT_TYPE_GROUPS, ALERT_TYPE_INFO, enumWords } from "@/lib/alerts/labels";
+import { ALERT_TYPE_FIELDS } from "@/lib/api/operations.gen";
 import { cn } from "@/lib/utils";
 
 import { MacroConditionFields } from "./macro-condition-fields";
@@ -54,20 +54,22 @@ export function FieldShell({ children, error, help, helpMode = "always", htmlFor
     return (
         <div className={cn("group/field flex min-w-0 flex-col gap-1", wide && "col-span-full")} data-field={htmlFor}>
             <div className="flex min-h-5 items-center gap-1">
-                {htmlFor ? (
-                    <label className="text-sm font-medium" htmlFor={htmlFor}>
-                        {label}
-                    </label>
-                ) : (
-                    <span className="text-sm font-medium">{label}</span>
-                )}
+                {htmlFor
+                    ? (
+                            <label className="text-sm font-medium" htmlFor={htmlFor}>
+                                {label}
+                            </label>
+                        )
+                    : (
+                            <span className="text-sm font-medium">{label}</span>
+                        )}
                 {required && (
                     <span aria-label="Required" className="text-destructive">
                         *
                     </span>
                 )}
                 {tucked && (
-                    <button aria-controls={helpId} aria-expanded={helpOpen} aria-label={`About ${label}`} className="text-muted-foreground hover:text-foreground inline-flex size-5 items-center justify-center rounded-sm max-sm:size-7" onClick={() => setHelpOpen((open) => !open)} type="button">
+                    <button aria-controls={helpId} aria-expanded={helpOpen} aria-label={`About ${label}`} className="text-muted-foreground hover:text-foreground inline-flex size-5 items-center justify-center rounded-sm max-sm:size-7" onClick={() => setHelpOpen(open => !open)} type="button">
                         <InfoIcon className="size-3.5" />
                     </button>
                 )}
@@ -90,15 +92,15 @@ export function FieldShell({ children, error, help, helpMode = "always", htmlFor
 function ChoiceSelect({ id, label, onChange, options, required, value }: { required?: boolean; id: string; label: string; onChange: (value: string) => void; options: ReadonlyArray<{ label: string; value: string }>; value: string }) {
     const all = [{ label: "Not set", value: UNSET }, ...options];
 
-    return <DropdownSelect aria-label={label} aria-required={required} className="w-full" id={id} label={all.some((option) => option.value === (value === "" ? UNSET : value)) ? undefined : value} onValueChange={(next) => onChange(next === UNSET ? "" : next)} options={all} value={value === "" ? UNSET : value} />;
+    return <DropdownSelect aria-label={label} aria-required={required} className="w-full" id={id} label={all.some(option => option.value === (value === "" ? UNSET : value)) ? undefined : value} onValueChange={next => onChange(next === UNSET ? "" : next)} options={all} value={value === "" ? UNSET : value} />;
 }
 
 function CheckboxGroup({ label, onChange, options, required, value }: { required?: boolean; label: string; onChange: (value: Array<string>) => void; options: ReadonlyArray<{ label: string; value: string }>; value: ReadonlyArray<string> }) {
     return (
         <div aria-label={label} className="flex flex-wrap gap-x-4 gap-y-1.5" role="group">
-            {options.map((option) => (
+            {options.map(option => (
                 <label className="inline-flex items-center gap-1.5 max-sm:min-h-9" key={option.value}>
-                    <input aria-required={required} checked={value.includes(option.value)} className="size-3.5 accent-primary" onChange={(event) => onChange(event.target.checked ? [...value, option.value] : value.filter((item) => item !== option.value))} type="checkbox" />
+                    <input aria-required={required} checked={value.includes(option.value)} className="size-3.5 accent-primary" onChange={event => onChange(event.target.checked ? [...value, option.value] : value.filter(item => item !== option.value))} type="checkbox" />
                     {option.label}
                 </label>
             ))}
@@ -106,7 +108,7 @@ function CheckboxGroup({ label, onChange, options, required, value }: { required
     );
 }
 
-const optionList = (values: ReadonlyArray<string> | undefined) => (values ?? []).map((value) => ({ label: enumWords(value), value }));
+const optionList = (values: ReadonlyArray<string> | undefined) => (values ?? []).map(value => ({ label: enumWords(value), value }));
 
 const WEEKDAY_OPTIONS = WEEKDAY_LABELS.map((label, index) => ({
     label,
@@ -146,7 +148,7 @@ export function FieldInput({ error, fieldKey, onChange, schema, spec, value }: {
 
     const range = numeric ? rangeText(spec) : "";
 
-    const grouped = spec.kind === "enum-list" || spec.kind === "weekday-list";
+    const grouped = spec.kind === "enum-list" || spec.kind === "weekday-list" || spec.kind === "json";
 
     const invalid = error ? true : undefined;
 
@@ -172,7 +174,7 @@ export function FieldInput({ error, fieldKey, onChange, schema, spec, value }: {
         }
 
         case "datetime": {
-            input = <Input aria-describedby={helpId} aria-invalid={invalid} aria-required={spec.required} id={id} onChange={(event) => onChange(event.target.value)} step="0.001" type="datetime-local" value={text} />;
+            input = <Input aria-describedby={helpId} aria-invalid={invalid} aria-required={spec.required} id={id} onChange={event => onChange(event.target.value)} step="0.001" type="datetime-local" value={text} />;
 
             break;
         }
@@ -190,9 +192,12 @@ export function FieldInput({ error, fieldKey, onChange, schema, spec, value }: {
         }
 
         case "json": {
+            const requiredId = spec.required ? `${id}-required` : undefined;
+
             input = (
-                <div aria-required={spec.required || undefined} role="group">
-                    <AlertStructuredValue id={id} label={spec.label} onChange={(next) => onChange(next === undefined ? "" : JSON.stringify(next))} schema={schema} value={structuredTextValue(text)} />
+                <div aria-describedby={requiredId} aria-label={spec.label} role="group">
+                    {requiredId && <span className="sr-only" id={requiredId}>Required</span>}
+                    <AlertStructuredValue id={id} label={spec.label} onChange={next => onChange(next === undefined ? "" : JSON.stringify(next))} schema={schema} value={structuredTextValue(text)} />
                 </div>
             );
 
@@ -208,7 +213,7 @@ export function FieldInput({ error, fieldKey, onChange, schema, spec, value }: {
         }
 
         case "time-of-day": {
-            input = <Input aria-describedby={helpId} aria-invalid={invalid} aria-required={spec.required} id={id} onChange={(event) => onChange(event.target.value)} type="time" value={text} />;
+            input = <Input aria-describedby={helpId} aria-invalid={invalid} aria-required={spec.required} id={id} onChange={event => onChange(event.target.value)} type="time" value={text} />;
 
             break;
         }
@@ -226,7 +231,7 @@ export function FieldInput({ error, fieldKey, onChange, schema, spec, value }: {
         }
 
         default: {
-            input = <Input aria-describedby={helpId} aria-invalid={invalid} aria-required={spec.required} id={id} inputMode={numeric ? "decimal" : undefined} onChange={(event) => onChange(event.target.value)} placeholder={spec.kind === "int-list" ? "Comma list" : undefined} value={text} />;
+            input = <Input aria-describedby={helpId} aria-invalid={invalid} aria-required={spec.required} id={id} inputMode={numeric ? "decimal" : undefined} onChange={event => onChange(event.target.value)} placeholder={spec.kind === "int-list" ? "Comma list" : undefined} value={text} />;
         }
     }
 
@@ -239,49 +244,51 @@ export function FieldInput({ error, fieldKey, onChange, schema, spec, value }: {
 
 /** The indicator template picker: one of `listAlertTemplates`, its description and fidelity, a field per input. */
 function TemplatePicker({ errors, onChange, state, templates }: { errors: FieldErrors; onChange: (template: AlertFormState["template"]) => void; state: AlertFormState["template"]; templates: TemplatesState }) {
-    const template = templates.data.find((item) => item.key === state.key);
+    const template = templates.data.find(item => item.key === state.key);
 
     return (
         <div className="col-span-full flex flex-col gap-3">
             <FieldShell error={errors["condition.template"] ?? (templates.error ? "The templates could not be loaded; type the key." : undefined)} help="A built-in indicator template (GET /v1/alert-templates)." htmlFor={fieldId("condition.template")} label="Template">
-                {templates.data.length > 0 ? (
-                    <ChoiceSelect
-                        id={fieldId("condition.template")}
-                        label="Template"
-                        onChange={(key) => onChange({ inputs: {}, key })}
-                        options={templates.data.map((item) => ({
-                            label: `${item.title} (${item.key})`,
-                            value: item.key,
-                        }))}
-                        value={state.key}
-                    />
-                ) : (
-                    <Input disabled={templates.isLoading} id={fieldId("condition.template")} onChange={(event) => onChange({ ...state, key: event.target.value })} placeholder={templates.isLoading ? "Loading templates…" : "rsi-cross"} value={state.key} />
-                )}
+                {templates.data.length > 0
+                    ? (
+                            <ChoiceSelect
+                                id={fieldId("condition.template")}
+                                label="Template"
+                                onChange={key => onChange({ inputs: {}, key })}
+                                options={templates.data.map(item => ({
+                                    label: `${item.title} (${item.key})`,
+                                    value: item.key,
+                                }))}
+                                value={state.key}
+                            />
+                        )
+                    : (
+                            <Input disabled={templates.isLoading} id={fieldId("condition.template")} onChange={event => onChange({ ...state, key: event.target.value })} placeholder={templates.isLoading ? "Loading templates…" : "rsi-cross"} value={state.key} />
+                        )}
             </FieldShell>
             {template && (
                 <div className="flex flex-col gap-3 rounded-lg border p-3">
                     <p className="text-sm">
-                        {template.description}{" "}
+                        {template.description}
+                        {" "}
                         <Badge title={template.fidelity === "exact" ? "Its state restores from a snapshot after a restart" : "It warms up from history again after a restart"} variant="outline">
                             {`Fidelity: ${template.fidelity}`}
                         </Badge>
                     </p>
                     <div className="grid gap-4 md:grid-cols-2">
-                        {template.inputs.map((input) => (
+                        {template.inputs.map(input => (
                             <FieldInput
                                 error={errors[`condition.template.inputs.${input.name}`]}
                                 fieldKey={`condition.template.inputs.${input.name}`}
                                 key={input.name}
-                                onChange={(value) =>
+                                onChange={value =>
                                     onChange({
                                         ...state,
                                         inputs: {
                                             ...state.inputs,
                                             [input.name]: typeof value === "string" ? value : value.join(","),
                                         },
-                                    })
-                                }
+                                    })}
                                 spec={{
                                     help: `Default ${String(input.default)}.`,
                                     kind: input.kind === "bool" ? "boolean" : input.kind === "enum" ? "enum" : input.kind === "int" ? "integer" : "number",
@@ -309,7 +316,7 @@ function ActiveWindowFields({ errors, onChange, window }: { errors: FieldErrors;
                 <ChoiceSelect
                     id={fieldId("trigger.active_window")}
                     label="Active window"
-                    onChange={(type) => set({ type: type as ActiveWindowState["type"] })}
+                    onChange={type => set({ type: type as ActiveWindowState["type"] })}
                     options={[
                         { label: "Weekly", value: "weekly" },
                         { label: "Every N units", value: "every" },
@@ -322,8 +329,8 @@ function ActiveWindowFields({ errors, onChange, window }: { errors: FieldErrors;
                     <FieldShell label="Days" wide>
                         <CheckboxGroup
                             label="Window days"
-                            onChange={(days) => set({ days })}
-                            options={ACTIVE_WINDOW_DAYS.map((day) => ({
+                            onChange={days => set({ days })}
+                            options={ACTIVE_WINDOW_DAYS.map(day => ({
                                 label: day,
                                 value: day,
                             }))}
@@ -331,29 +338,29 @@ function ActiveWindowFields({ errors, onChange, window }: { errors: FieldErrors;
                         />
                     </FieldShell>
                     <FieldShell help="HH:MM, 24 h." htmlFor={fieldId("trigger.active_window.from")} label="From">
-                        <Input id={fieldId("trigger.active_window.from")} onChange={(event) => set({ from: event.target.value })} type="time" value={window.from} />
+                        <Input id={fieldId("trigger.active_window.from")} onChange={event => set({ from: event.target.value })} type="time" value={window.from} />
                     </FieldShell>
                     <FieldShell help="HH:MM, 24 h." htmlFor={fieldId("trigger.active_window.to")} label="To">
-                        <Input id={fieldId("trigger.active_window.to")} onChange={(event) => set({ to: event.target.value })} type="time" value={window.to} />
+                        <Input id={fieldId("trigger.active_window.to")} onChange={event => set({ to: event.target.value })} type="time" value={window.to} />
                     </FieldShell>
                     <FieldShell help="IANA time zone, e.g. America/New_York." htmlFor={fieldId("trigger.active_window.timezone")} label="Time zone">
-                        <Input id={fieldId("trigger.active_window.timezone")} onChange={(event) => set({ timezone: event.target.value })} value={window.timezone} />
+                        <Input id={fieldId("trigger.active_window.timezone")} onChange={event => set({ timezone: event.target.value })} value={window.timezone} />
                     </FieldShell>
                 </div>
             )}
             {window.type === "every" && (
                 <div className="grid gap-4 md:grid-cols-2">
                     <FieldShell error={errors["trigger.active_window.anchor_at"]} help="Start of the first window." htmlFor={fieldId("trigger.active_window.anchor_at")} label="Anchor">
-                        <Input id={fieldId("trigger.active_window.anchor_at")} onChange={(event) => set({ anchorAt: event.target.value })} type="datetime-local" value={window.anchorAt} />
+                        <Input id={fieldId("trigger.active_window.anchor_at")} onChange={event => set({ anchorAt: event.target.value })} type="datetime-local" value={window.anchorAt} />
                     </FieldShell>
                     <FieldShell error={errors["trigger.active_window.interval"]} help="Windows repeat every N units." htmlFor={fieldId("trigger.active_window.interval")} label="Every">
-                        <Input id={fieldId("trigger.active_window.interval")} inputMode="numeric" onChange={(event) => set({ interval: event.target.value })} value={window.interval} />
+                        <Input id={fieldId("trigger.active_window.interval")} inputMode="numeric" onChange={event => set({ interval: event.target.value })} value={window.interval} />
                     </FieldShell>
                     <FieldShell htmlFor={fieldId("trigger.active_window.unit")} label="Unit">
-                        <ChoiceSelect id={fieldId("trigger.active_window.unit")} label="Unit" onChange={(unit) => set({ unit })} options={optionList(ACTIVE_WINDOW_UNITS)} value={window.unit} />
+                        <ChoiceSelect id={fieldId("trigger.active_window.unit")} label="Unit" onChange={unit => set({ unit })} options={optionList(ACTIVE_WINDOW_UNITS)} value={window.unit} />
                     </FieldShell>
                     <FieldShell error={errors["trigger.active_window.active_duration_seconds"]} help="Window length, at least 60 s." htmlFor={fieldId("trigger.active_window.active_duration_seconds")} label="Duration (seconds)">
-                        <Input id={fieldId("trigger.active_window.active_duration_seconds")} inputMode="numeric" onChange={(event) => set({ activeDurationSeconds: event.target.value })} value={window.activeDurationSeconds} />
+                        <Input id={fieldId("trigger.active_window.active_duration_seconds")} inputMode="numeric" onChange={event => set({ activeDurationSeconds: event.target.value })} value={window.activeDurationSeconds} />
                     </FieldShell>
                 </div>
             )}
@@ -373,9 +380,9 @@ function TypePicker({ disabled, macroAvailable, onChange, type }: { macroAvailab
                 aria-label="Alert type"
                 className="w-full sm:w-80"
                 disabled={disabled}
-                groups={ALERT_TYPE_GROUPS.filter((group) => macroAvailable || !group.types.includes("macro")).map((group) => ({
+                groups={ALERT_TYPE_GROUPS.filter(group => macroAvailable || !group.types.includes("macro")).map(group => ({
                     label: group.label,
-                    options: group.types.map((item) => ({
+                    options: group.types.map(item => ({
                         label: ALERT_TYPE_INFO[item].label,
                         value: item,
                     })),
@@ -447,7 +454,7 @@ const MORE_TRIGGER_FIELDS: ReadonlySet<TriggerScalarField> = new Set<TriggerScal
 const hasText = (value: FieldText | undefined) => (Array.isArray(value) ? value.length > 0 : typeof value === "string" && value.trim() !== "");
 
 /** Whether `errors` names a field under one of `prefixes` (`condition.ciks`, `trigger.active_window.anchor_at`). */
-const errorUnder = (errors: FieldErrors, prefixes: ReadonlyArray<string>) => Object.keys(errors).some((key) => prefixes.some((prefix) => key === prefix || key.startsWith(`${prefix}.`)));
+const errorUnder = (errors: FieldErrors, prefixes: ReadonlyArray<string>) => Object.keys(errors).some(key => prefixes.some(prefix => key === prefix || key.startsWith(`${prefix}.`)));
 
 export type TemplatesState = {
     data: ReadonlyArray<AlertTemplate>;
@@ -471,12 +478,14 @@ function AlertFormSummaryPanel({ state }: { state: AlertFormState }) {
 
 function SummaryDisclosure({ state }: { state: AlertFormState }) {
     const [open, setOpen] = React.useState(false);
+
     const regionId = React.useId();
 
     return (
         <div className="flex flex-col gap-2 xl:hidden">
             <Button aria-controls={regionId} aria-expanded={open} className="-ml-2 h-auto min-h-7 max-w-full self-start py-1 text-left whitespace-normal" onClick={() => setOpen(!open)} size="sm" type="button" variant="ghost">
-                {open ? <ChevronDownIcon /> : <ChevronRightIcon />}Summary
+                {open ? <ChevronDownIcon /> : <ChevronRightIcon />}
+                Summary
             </Button>
             {open && (
                 <div className="rounded-lg border p-3" id={regionId}>
@@ -491,13 +500,12 @@ function SummaryDisclosure({ state }: { state: AlertFormState }) {
  * The alert form (pure; `/alerts/new` and `/alerts/$id?edit=true`; ui-redesign task 13): sections named by what they
  * do — "What to watch" (the type: 18 in 8 groups, fixed on edit), "Condition" (the type's main fields from
  * `CONDITION_FIELDS`, list fields as chip inputs, the rest under "More conditions"; the indicator's template or
- * structured condition), "When it fires" (mode, cooldowns, re-arm; "More trigger options"), "Delivery" (destinations,
+ * structured condition), "When it fires" (mode, cooldowns, re-arm; "More trigger options"), "Delivery" (webhooks,
  * end user — an existing one suggested —, reference; "Metadata"). Beside it from `xl` the summary: the form in words; below `xl` a disclosure above the actions, which stay pinned to the bottom of the
  * window. Field errors sit under their field (their disclosure opens; the first one is scrolled into view); `notice`
  * above the buttons (a conflict, a quota, the Check result). "Check" = `validate_only` (nothing created).
  */
 export function AlertFormView({
-    destinationOptions,
     endUserOptions = [],
     errors,
     macroAccess = "available",
@@ -511,9 +519,10 @@ export function AlertFormView({
     scriptOptions,
     state,
     templates,
+    webhookOptions,
 }: {
-    /** The destination picker's data (A4); absent = the id text field. */
-    destinationOptions?: DestinationOptions;
+    /** The webhook picker's data (A4); absent = the id text field. */
+    webhookOptions?: WebhookOptions;
     macroAccess?: MacroAccess;
     /** Existing end users suggested for the end-user field (A4: `useAlertUserOptions`). */
     endUserOptions?: ReadonlyArray<AlertUserOption>;
@@ -536,7 +545,7 @@ export function AlertFormView({
     React.useEffect(() => {
         if (Object.keys(errors).length === 0) return;
 
-        const first = formRef.current?.querySelector<HTMLElement>('[role="alert"]');
+        const first = formRef.current?.querySelector<HTMLElement>("[role=\"alert\"]");
 
         // jsdom has no `scrollIntoView`: read it as optional.
         const target: null | Partial<Pick<HTMLElement, "scrollIntoView">> | undefined = first?.closest<HTMLElement>("[data-field]");
@@ -557,14 +566,14 @@ export function AlertFormView({
     const busy = pending.check || pending.submit;
 
     const conditionField = (spec: ConditionFieldSpec) => {
-        if (spec.kind === "template") return <TemplatePicker errors={errors} key={spec.name} onChange={(template) => set({ template })} state={state.template} templates={templates} />;
+        if (spec.kind === "template") return <TemplatePicker errors={errors} key={spec.name} onChange={template => set({ template })} state={state.template} templates={templates} />;
 
         if (spec.name === "dividend_types" || spec.name === "reason_codes") {
             const selected = state.condition[spec.name];
 
             return (
                 <FieldShell error={errors[`condition.${spec.name}`]} help={spec.help} key={spec.name} label={spec.label} required={spec.required} wide>
-                    <CatalogConditionPicker codes={spec.options ?? []} field={spec.name} label={spec.label} onChange={(value) => set({ condition: { ...state.condition, [spec.name]: value } })} required={spec.required} value={Array.isArray(selected) ? selected : []} />
+                    <CatalogConditionPicker codes={spec.options ?? []} field={spec.name} label={spec.label} onChange={value => set({ condition: { ...state.condition, [spec.name]: value } })} required={spec.required} value={Array.isArray(selected) ? selected : []} />
                 </FieldShell>
             );
         }
@@ -592,32 +601,31 @@ export function AlertFormView({
             );
         }
 
-        return <FieldInput error={errors[`condition.${spec.name}`]} fieldKey={`condition.${spec.name}`} key={spec.name} onChange={(value) => set({ condition: { ...state.condition, [spec.name]: value } })} schema={schemaMember(ALERT_TYPE_FIELDS[state.type].requestSchema, "properties", "condition", "properties", spec.name)} spec={spec} value={state.condition[spec.name]} />;
+        return <FieldInput error={errors[`condition.${spec.name}`]} fieldKey={`condition.${spec.name}`} key={spec.name} onChange={value => set({ condition: { ...state.condition, [spec.name]: value } })} schema={schemaMember(ALERT_TYPE_FIELDS[state.type].requestSchema, "properties", "condition", "properties", spec.name)} spec={spec} value={state.condition[spec.name]} />;
     };
 
-    const mainFields = fields.filter((spec) => !MORE_CONDITION_FIELDS.has(spec.name));
+    const mainFields = fields.filter(spec => !MORE_CONDITION_FIELDS.has(spec.name));
 
-    const moreFields = fields.filter((spec) => MORE_CONDITION_FIELDS.has(spec.name));
+    const moreFields = fields.filter(spec => MORE_CONDITION_FIELDS.has(spec.name));
 
     const triggerFields = triggerFieldsFor(state.type);
 
-    const mainTrigger = triggerFields.filter((spec) => !MORE_TRIGGER_FIELDS.has(spec.name));
+    const mainTrigger = triggerFields.filter(spec => !MORE_TRIGGER_FIELDS.has(spec.name));
 
-    const moreTrigger = triggerFields.filter((spec) => MORE_TRIGGER_FIELDS.has(spec.name));
+    const moreTrigger = triggerFields.filter(spec => MORE_TRIGGER_FIELDS.has(spec.name));
 
     const triggerField = (spec: (typeof triggerFields)[number]) => (
         <FieldInput
             error={errors[`trigger.${spec.name}`]}
             fieldKey={`trigger.${spec.name}`}
             key={spec.name}
-            onChange={(value) =>
+            onChange={value =>
                 set({
                     trigger: {
                         ...state.trigger,
                         [spec.name]: typeof value === "string" ? value : value.join(","),
                     },
-                })
-            }
+                })}
             spec={spec}
             value={state.trigger[spec.name]}
         />
@@ -636,13 +644,13 @@ export function AlertFormView({
         >
             <div className="flex min-w-0 flex-col gap-4">
                 <FormSection title="What to watch">
-                    <TypePicker disabled={mode === "edit"} macroAvailable={macroAccess === "available"} onChange={(type) => onChange(switchAlertType(state, type))} type={state.type} />
+                    <TypePicker disabled={mode === "edit"} macroAvailable={macroAccess === "available"} onChange={type => onChange(switchAlertType(state, type))} type={state.type} />
                     {mode === "edit" && <p className="text-muted-foreground text-xs">The type of an alert never changes; duplicate it to start from another type.</p>}
                 </FormSection>
                 <FormSection title="Condition">
                     {state.type === "indicator" && (
                         <div aria-label="Indicator condition" className="flex flex-wrap gap-2" role="radiogroup">
-                            {(["template", "structured"] as const).map((indicatorMode) => (
+                            {(["template", "structured"] as const).map(indicatorMode => (
                                 <Button aria-checked={state.indicatorMode === indicatorMode} key={indicatorMode} onClick={() => set({ indicatorMode })} role="radio" size="sm" type="button" variant={state.indicatorMode === indicatorMode ? "default" : "outline"}>
                                     {indicatorMode === "template" ? "Built-in template" : "Structured condition"}
                                 </Button>
@@ -650,17 +658,17 @@ export function AlertFormView({
                         </div>
                     )}
                     <div className={FIELD_GRID_CLASS}>
-                        {state.type === "macro" && <MacroConditionFields condition={state.condition} errors={errors} onChange={(condition) => set({ condition })} />}
+                        {state.type === "macro" && <MacroConditionFields condition={state.condition} errors={errors} onChange={condition => set({ condition })} />}
                         {state.type !== "macro" && mainFields.map(conditionField)}
                     </div>
                     {state.type !== "macro" && moreFields.length > 0 && (
                         <Disclosure
                             forceOpen={errorUnder(
                                 errors,
-                                moreFields.map((spec) => `condition.${spec.name}`),
+                                moreFields.map(spec => `condition.${spec.name}`),
                             )}
-                            initialOpen={moreFields.some((spec) => hasText(state.condition[spec.name]))}
-                            label={`More conditions (${moreFields.map((spec) => spec.label.toLowerCase()).join(", ")})`}
+                            initialOpen={moreFields.some(spec => hasText(state.condition[spec.name]))}
+                            label={`More conditions (${moreFields.map(spec => spec.label.toLowerCase()).join(", ")})`}
                         >
                             {moreFields.map(conditionField)}
                         </Disclosure>
@@ -673,9 +681,9 @@ export function AlertFormView({
                 </FormSection>
                 <FormSection title="When it fires">
                     <div className={FIELD_GRID_CLASS}>{mainTrigger.map(triggerField)}</div>
-                    <Disclosure forceOpen={errorUnder(errors, [...moreTrigger.map((spec) => `trigger.${spec.name}`), "trigger.active_window"])} initialOpen={moreTrigger.some((spec) => hasText(state.trigger[spec.name])) || state.window.type !== ""} label="More trigger options (max fires, expiry, schedule, active window)">
+                    <Disclosure forceOpen={errorUnder(errors, [...moreTrigger.map(spec => `trigger.${spec.name}`), "trigger.active_window"])} initialOpen={moreTrigger.some(spec => hasText(state.trigger[spec.name])) || state.window.type !== ""} label="More trigger options (max fires, expiry, schedule, active window)">
                         {moreTrigger.map(triggerField)}
-                        <ActiveWindowFields errors={errors} onChange={(window) => set({ window })} window={state.window} />
+                        <ActiveWindowFields errors={errors} onChange={window => set({ window })} window={state.window} />
                     </Disclosure>
                     {errors.trigger && (
                         <p className="text-destructive text-xs" role="alert">
@@ -685,24 +693,26 @@ export function AlertFormView({
                 </FormSection>
                 <FormSection title="Delivery">
                     <div className={FIELD_GRID_CLASS}>
-                        {destinationOptions ? (
-                            <FieldShell error={errors.destination_ids} help="Where each fire is delivered (at most 10). None = the event feed and the live stream only." label="Destinations" wide>
-                                <DestinationPicker onChange={(destinationIds) => set({ destinationIds })} options={destinationOptions} value={state.destinationIds} />
-                            </FieldShell>
-                        ) : (
-                            <FieldShell error={errors.destination_ids} help="Destination ids (dst_…, at most 10), one per line or comma. None = the event feed and the live stream only." htmlFor={fieldId("destination_ids")} label="Destinations" wide>
-                                <Textarea id={fieldId("destination_ids")} onChange={(event) => set({ destinationIds: event.target.value })} rows={2} value={state.destinationIds} />
-                            </FieldShell>
-                        )}
+                        {webhookOptions
+                            ? (
+                                    <FieldShell error={errors.webhook_ids} help="Where each fire is delivered (at most 10). None = the event feed and the live stream only." label="Webhooks" wide>
+                                        <WebhookPicker onChange={webhookIds => set({ webhookIds })} options={webhookOptions} value={state.webhookIds} />
+                                    </FieldShell>
+                                )
+                            : (
+                                    <FieldShell error={errors.webhook_ids} help="Webhook ids (whk_…, at most 10), one per line or comma. None = the event feed and the live stream only." htmlFor={fieldId("webhook_ids")} label="Webhooks" wide>
+                                        <Textarea id={fieldId("webhook_ids")} onChange={event => set({ webhookIds: event.target.value })} rows={2} value={state.webhookIds} />
+                                    </FieldShell>
+                                )}
                         <FieldShell error={errors.external_user_id} help="Your end user's id (filters lists and events): pick an existing one or type a new id (the alert creates it)." helpMode="focus" htmlFor={fieldId("external_user_id")} label="End user id">
-                            <AlertUserPicker id={fieldId("external_user_id")} onChange={(externalUserId) => set({ externalUserId })} options={endUserOptions} value={state.externalUserId} />
+                            <AlertUserPicker id={fieldId("external_user_id")} onChange={externalUserId => set({ externalUserId })} options={endUserOptions} value={state.externalUserId} />
                         </FieldShell>
                         <FieldShell error={errors.client_reference_id} help="Your id of the alert, unique per account (a second create with it returns the live alert)." helpMode="focus" htmlFor={fieldId("client_reference_id")} label="Client reference id">
-                            <Input id={fieldId("client_reference_id")} onChange={(event) => set({ clientReferenceId: event.target.value })} value={state.clientReferenceId} />
+                            <Input id={fieldId("client_reference_id")} onChange={event => set({ clientReferenceId: event.target.value })} value={state.clientReferenceId} />
                         </FieldShell>
                     </div>
                     <Disclosure forceOpen={Boolean(errors.metadata)} initialOpen={state.metadata.length > 0} label="Metadata">
-                        <MetadataFields error={errors.metadata} onChange={(metadata) => set({ metadata })} rows={state.metadata} />
+                        <MetadataFields error={errors.metadata} onChange={metadata => set({ metadata })} rows={state.metadata} />
                     </Disclosure>
                 </FormSection>
                 {errors.form && (
@@ -745,7 +755,7 @@ function MetadataFields({ error, onChange, rows }: { error?: string; onChange: (
                     // Rows have no id of their own; the position is the identity while the list is edited.
 
                     <div className="grid min-w-0 gap-2 sm:grid-cols-[minmax(0,1fr)_7rem_minmax(0,1fr)_auto]" key={index}>
-                        <Input aria-label={`Metadata key ${index + 1}`} className="min-w-0" onChange={(event) => onChange(rows.map((item, at) => (at === index ? { ...item, key: event.target.value } : item)))} placeholder="key" value={row.key} />
+                        <Input aria-label={`Metadata key ${index + 1}`} className="min-w-0" onChange={event => onChange(rows.map((item, at) => (at === index ? { ...item, key: event.target.value } : item)))} placeholder="key" value={row.key} />
                         <DropdownSelect
                             aria-label={`Metadata type ${index + 1}`}
                             onValueChange={(next) => {
@@ -754,33 +764,35 @@ function MetadataFields({ error, onChange, rows }: { error?: string; onChange: (
                                         rows.map((item, at) =>
                                             at === index
                                                 ? {
-                                                      ...item,
-                                                      type: next,
-                                                      value: next === "boolean" ? "false" : next === "null" ? "" : item.value,
-                                                  }
+                                                        ...item,
+                                                        type: next,
+                                                        value: next === "boolean" ? "false" : next === "null" ? "" : item.value,
+                                                    }
                                                 : item,
                                         ),
                                     );
                             }}
-                            options={["string", "number", "boolean", "null"].map((entry) => ({
+                            options={["string", "number", "boolean", "null"].map(entry => ({
                                 label: fieldLabel(entry),
                                 value: entry,
                             }))}
                             value={row.type ?? "string"}
                         />
-                        {row.type === "boolean" ? (
-                            <DropdownSelect
-                                aria-label={`Metadata value ${index + 1}`}
-                                onValueChange={(next) => onChange(rows.map((item, at) => (at === index ? { ...item, value: next } : item)))}
-                                options={[
-                                    { label: "Yes", value: "true" },
-                                    { label: "No", value: "false" },
-                                ]}
-                                value={row.value}
-                            />
-                        ) : (
-                            <Input disabled={row.type === "null"} type={row.type === "number" ? "number" : "text"} aria-label={`Metadata value ${index + 1}`} onChange={(event) => onChange(rows.map((item, at) => (at === index ? { ...item, value: event.target.value } : item)))} placeholder={row.type === "null" ? "No value" : "value"} value={row.value} />
-                        )}
+                        {row.type === "boolean"
+                            ? (
+                                    <DropdownSelect
+                                        aria-label={`Metadata value ${index + 1}`}
+                                        onValueChange={next => onChange(rows.map((item, at) => (at === index ? { ...item, value: next } : item)))}
+                                        options={[
+                                            { label: "Yes", value: "true" },
+                                            { label: "No", value: "false" },
+                                        ]}
+                                        value={row.value}
+                                    />
+                                )
+                            : (
+                                    <Input aria-label={`Metadata value ${index + 1}`} disabled={row.type === "null"} onChange={event => onChange(rows.map((item, at) => (at === index ? { ...item, value: event.target.value } : item)))} placeholder={row.type === "null" ? "No value" : "value"} type={row.type === "number" ? "number" : "text"} value={row.value} />
+                                )}
                         <Button aria-label={`Remove metadata ${index + 1}`} onClick={() => onChange(rows.filter((_, at) => at !== index))} size="sm" type="button" variant="ghost">
                             Remove
                         </Button>

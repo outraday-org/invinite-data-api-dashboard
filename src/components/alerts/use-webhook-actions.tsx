@@ -1,23 +1,23 @@
 import * as React from "react";
 import { toast } from "sonner";
 
-import type { DestinationAlertsState } from "@/components/alerts/destination-parts";
-import type { DestinationAction } from "@/components/alerts/destinations-list-view";
-import type { Destination } from "@/lib/api/types";
+import type { WebhookAlertsState } from "@/components/alerts/webhook-parts";
+import type { WebhookAction } from "@/components/alerts/webhooks-list-view";
+import type { Webhook } from "@/lib/api/types";
 
-import { DestinationAlertsView } from "@/components/alerts/destination-parts";
 import { SecretOnceDialog } from "@/components/alerts/secret-once-dialog";
+import { WebhookAlertsView } from "@/components/alerts/webhook-parts";
 import { ConfirmAction } from "@/components/ui/confirm-action";
-import { takeSecret } from "@/lib/alerts/destinations";
+import { takeSecret } from "@/lib/alerts/webhooks";
 import { errorDescription } from "@/lib/api/errors";
 import { useApiMutation } from "@/lib/api/mutations";
-import { ALERT_QUERY_KEYS, DESTINATION_QUERY_KEYS, useAlertsInfinite } from "@/lib/api/queries";
+import { ALERT_QUERY_KEYS, useAlertsInfinite, WEBHOOK_QUERY_KEYS } from "@/lib/api/queries";
 import { formatInstant } from "@/lib/format";
 
-type Target = Pick<Destination, "id" | "url">;
+type Target = Pick<Webhook, "id" | "url">;
 
-/** The confirm dialog's words for an action on a destination (pure, tested). Every destination action asks first. */
-export function destinationConfirmWords(action: DestinationAction, target: Target): { confirmLabel: string; destructive: boolean; effect: string; title: string } {
+/** The confirm dialog's words for an action on a webhook (pure, tested). Every webhook action asks first. */
+export function webhookConfirmWords(action: WebhookAction, target: Target): { confirmLabel: string; destructive: boolean; effect: string; title: string } {
     switch (action) {
         case "delete": return {
             confirmLabel: "Delete webhook",
@@ -50,54 +50,54 @@ export function destinationConfirmWords(action: DestinationAction, target: Targe
         case "test": return {
             confirmLabel: "Send test delivery",
             destructive: false,
-            effect: `Sends one signed destination.test event to ${target.url} — a real request to your endpoint. Its delivery shows in the webhook’s delivery log.`,
+            effect: `Sends one signed webhook.test event to ${target.url} — a real request to your endpoint. Its delivery shows in the webhook’s delivery log.`,
             title: "Send a test delivery?",
         };
     }
 }
 
-/** The alerts that deliver to a destination: the first page of `GET /v1/alerts?destination_id=` (task 1's filter). */
-export function useDestinationAlerts(id: string): DestinationAlertsState {
-    const alerts = useAlertsInfinite({ destinationId: id });
+/** The alerts that deliver to a webhook: the first page of `GET /v1/alerts?webhook_id=` (task 1's filter). */
+export function useWebhookAlerts(id: string): WebhookAlertsState {
+    const alerts = useAlertsInfinite({ webhookId: id });
 
     const first = alerts.data?.pages.at(0);
 
     return { alerts: first?.data ?? [], error: alerts.error, hasMore: first?.has_more ?? false, isLoading: alerts.isLoading };
 }
 
-/** The delete dialog's list of the alerts using the destination (mounted only while the dialog is open). */
-function DestinationAlertsInDialog({ id }: { id: string }) {
-    return <DestinationAlertsView state={useDestinationAlerts(id)} />;
+/** The delete dialog's list of the alerts using the webhook (mounted only while the dialog is open). */
+function WebhookAlertsInDialog({ id }: { id: string }) {
+    return <WebhookAlertsView state={useWebhookAlerts(id)} />;
 }
 
-type Pending = { action: DestinationAction; target: Target };
+type Pending = { action: WebhookAction; target: Target };
 
-type Shown = { destinationId: string; expiresAt: string; secret: string };
+type Shown = { webhookId: string; expiresAt: string; secret: string };
 
 /**
- * The actions of a destination (list rows and the detail page): send a test delivery, rotate the secret, disable /
+ * The actions of a webhook (list rows and the detail page): send a test delivery, rotate the secret, disable /
  * re-enable, delete — each only after `ConfirmAction` stated the effect (the delete dialog also lists the alerts that
  * deliver there). A rotation shows the new secret ONCE (`SecretOnceDialog`, the mutation reset on close). One toast per
  * outcome (a test's is the watched delivery's notice); `onTested` gets the accepted test (its delivery id is then
  * watched), `onDeleted` the deleted id.
  */
-export function useDestinationActions({ onDeleted, onTested }: { onDeleted?: (id: string) => void; onTested?: (id: string, deliveryId: string) => void } = {}) {
+export function useWebhookActions({ onDeleted, onTested }: { onDeleted?: (id: string) => void; onTested?: (id: string, deliveryId: string) => void } = {}) {
     const [pending, setPending] = React.useState<null | Pending>(null);
 
     const [busy, setBusy] = React.useState<ReadonlySet<string>>(new Set());
 
     const [shown, setShown] = React.useState<null | Shown>(null);
 
-    const one = [DESTINATION_QUERY_KEYS.list, DESTINATION_QUERY_KEYS.destination];
+    const one = [WEBHOOK_QUERY_KEYS.list, WEBHOOK_QUERY_KEYS.webhook];
 
-    const test = useApiMutation("testDestination", { invalidates: [DESTINATION_QUERY_KEYS.deliveries] });
+    const test = useApiMutation("testWebhook", { invalidates: [WEBHOOK_QUERY_KEYS.deliveries] });
 
-    const rotate = useApiMutation("rotateDestinationSecret", { invalidates: one });
+    const rotate = useApiMutation("rotateWebhookSecret", { invalidates: one });
 
-    const update = useApiMutation("updateDestination", { invalidates: one });
+    const update = useApiMutation("updateWebhook", { invalidates: one });
 
     // The alerts that named it stop sending to it: their lists show the change.
-    const remove = useApiMutation("deleteDestination", { invalidates: [DESTINATION_QUERY_KEYS.list, ALERT_QUERY_KEYS.list, ALERT_QUERY_KEYS.alert] });
+    const remove = useApiMutation("deleteWebhook", { invalidates: [WEBHOOK_QUERY_KEYS.list, ALERT_QUERY_KEYS.list, ALERT_QUERY_KEYS.alert] });
 
     const mark = (id: string, on: boolean) => setBusy((current) => {
         const next = new Set(current);
@@ -138,7 +138,7 @@ export function useDestinationActions({ onDeleted, onTested }: { onDeleted?: (id
                     // The secret leaves the answer object here: the mutation's state keeps only the expiry.
                     const secret = takeSecret(answer);
 
-                    if (secret) setShown({ destinationId: target.id, expiresAt: answer.previous_secret_expires_at, secret });
+                    if (secret) setShown({ expiresAt: answer.previous_secret_expires_at, secret, webhookId: target.id });
 
                     break;
                 }
@@ -146,7 +146,7 @@ export function useDestinationActions({ onDeleted, onTested }: { onDeleted?: (id
                 case "test": {
                     const accepted = await test.mutateAsync({ id: target.id });
 
-                    // No toast: the watched delivery's notice on the destination page is the one message.
+                    // No toast: the watched delivery's notice on the webhook page is the one message.
                     onTested?.(target.id, accepted.delivery_id);
 
                     break;
@@ -161,7 +161,7 @@ export function useDestinationActions({ onDeleted, onTested }: { onDeleted?: (id
         }
     };
 
-    const request = (action: DestinationAction, target: Target) => setPending({ action, target });
+    const request = (action: WebhookAction, target: Target) => setPending({ action, target });
 
     const confirm = async () => {
         if (!pending) return;
@@ -171,7 +171,7 @@ export function useDestinationActions({ onDeleted, onTested }: { onDeleted?: (id
         setPending(null);
     };
 
-    const words = pending ? destinationConfirmWords(pending.action, pending.target) : null;
+    const words = pending ? webhookConfirmWords(pending.action, pending.target) : null;
 
     const dialog = (
         <>
@@ -179,7 +179,7 @@ export function useDestinationActions({ onDeleted, onTested }: { onDeleted?: (id
                 <ConfirmAction
                     confirmLabel={words.confirmLabel}
                     destructive={words.destructive}
-                    details={pending.action === "delete" ? <DestinationAlertsInDialog id={pending.target.id} /> : null}
+                    details={pending.action === "delete" ? <WebhookAlertsInDialog id={pending.target.id} /> : null}
                     effect={words.effect}
                     ids={[pending.target.id]}
                     noun="webhook"
@@ -192,7 +192,6 @@ export function useDestinationActions({ onDeleted, onTested }: { onDeleted?: (id
             )}
             {shown && (
                 <SecretOnceDialog
-                    destinationId={shown.destinationId}
                     note={`The previous secret keeps signing deliveries (beside the new one) until ${formatInstant(shown.expiresAt)}.`}
                     onClose={() => {
                         rotate.reset();
@@ -201,6 +200,7 @@ export function useDestinationActions({ onDeleted, onTested }: { onDeleted?: (id
                     }}
                     secret={shown.secret}
                     title="New signing secret"
+                    webhookId={shown.webhookId}
                 />
             )}
         </>

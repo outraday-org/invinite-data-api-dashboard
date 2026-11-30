@@ -23,7 +23,7 @@ export function affectedText(ids: ReadonlyArray<string>, shown = CONFIRM_IDS_SHO
 
 /**
  * THE confirmation of every destructive or outward action of the alerts area (delete, bulk change, send a test event;
- * A3: rotate a secret, test a destination): what happens in plain words (`effect`), the affected ids or count, and the
+ * A3: rotate a secret, test a webhook): what happens in plain words (`effect`), the affected ids or count, and the
  * confirm button's verb. Controlled (`open` / `onOpenChange`); `pending` disables both buttons while the write runs, and
  * the dialog stays open until the caller closes it (on success, or to show the outcome elsewhere).
  */
@@ -42,13 +42,13 @@ export function ConfirmAction({
 }: {
     confirmLabel: string;
     destructive?: boolean;
-    /** More below the ids (A3: the alerts that deliver to a destination about to be deleted); may hold block elements. */
+    /** More below the ids (A3: the alerts that deliver to a webhook about to be deleted); may hold block elements. */
     details?: React.ReactNode;
     /** What the action does, in words ("The alert stops firing; its events stay readable. This cannot be undone."). */
     effect: React.ReactNode;
     /** The affected ids (listed, the rest counted); omitted = none listed. */
     ids?: ReadonlyArray<string>;
-    /** What the ids are ("alert"; A3: "destination"); the plural adds an s. */
+    /** What the ids are ("alert"; A3: "webhook"); the plural adds an s. */
     noun?: string;
     onConfirm: () => void;
     onOpenChange: (open: boolean) => void;

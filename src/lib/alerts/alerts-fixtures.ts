@@ -29,13 +29,12 @@ import { ALERT_TYPE_FIELDS } from "@/lib/api/operations.gen";
 
 export const FIXTURE_ALERT_ID = "alt_01JD2Q5Z8K3M7N9P4R6T1V0W2X";
 
-export const FIXTURE_DESTINATION_ID = "dst_01JD2Q4X7Y8Z9A0B1C2D3E4F5G";
+export const FIXTURE_WEBHOOK_ID = "whk_01JD2Q4X7Y8Z9A0B1C2D3E4F5G";
 
 const base = {
     cik: null,
     client_reference_id: null,
     created_at: "2026-11-20T14:00:00Z",
-    destination_ids: [],
     disabled_reason: null,
     external_user_id: null,
     fire_count: 0,
@@ -46,6 +45,7 @@ const base = {
     trigger: { mode: "every_time" },
     updated_at: "2026-11-20T14:00:00Z",
     version: 1,
+    webhook_ids: [],
 } satisfies Partial<Alert>;
 
 export function fixtureAlert<T extends AlertType>(type: T, patch?: Partial<Extract<Alert, { type: T }>>): Extract<Alert, { type: T }>;
@@ -62,13 +62,13 @@ export const ALERT_FILING = fixtureAlert("filing", {
     cik: "0000320193",
     client_reference_id: "watchlist-aapl-8k",
     condition: { form_types: ["8-K"], stage: "detected", symbols: ["AAPL"] },
-    destination_ids: [FIXTURE_DESTINATION_ID],
     external_user_id: "user_8812",
     fire_count: 3,
     id: FIXTURE_ALERT_ID,
     last_fired_at: "2026-11-21T13:05:00Z",
     metadata: { list: "tech" },
     symbol: "AAPL",
+    webhook_ids: [FIXTURE_WEBHOOK_ID],
 });
 
 export const ALERT_NEWS_KEYWORD = fixtureAlert("news_keyword", {
