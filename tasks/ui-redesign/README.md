@@ -124,7 +124,7 @@ Tasks 7–13 depend on 1–6 (11 also on 10: shared `earnings-calls/-components/
 | 10 | [Call page](./X-10-call-page.md) | Frontend | 5, 6 | High |
 | 11 | [Earnings lists, news, documents, people](./X-11-earnings-lists-news-documents-people.md) | Frontend | 5, 6, 10 | Medium |
 | 12 | [Market, browse, reference, account](./X-12-market-browse-reference-account.md) | Frontend | 6 | Medium |
-| 13 | [Alerts family](./X-13-alerts-family.md) | Frontend | 3, 6 | Medium |
+| 13 | [Alerts family](https://github.com/outraday-org/invinite-data-api-dashboard/blob/2560fda1d1097e611d0026fbce21903a1e8550b5/tasks/ui-redesign/X-13-alerts-family.md) | Frontend | 3, 6 | Medium |
 | 14 | [Responsive and accessibility pass, docs](./X-14-responsive-a11y-pass-docs.md) | QA + docs | 1–13 | Medium |
 
 ## Code Reuse

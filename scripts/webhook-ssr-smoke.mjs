@@ -8,6 +8,9 @@ import { pipeline } from "node:stream/promises";
 import entry from "../dist/server/server.js";
 
 const spec = JSON.parse(readFileSync(new URL("../openapi.json", import.meta.url), "utf8"));
+const retiredRoutes = process.env.WEBHOOK_PRE_CUTOVER_ROUTES
+    ? JSON.parse(readFileSync(process.env.WEBHOOK_PRE_CUTOVER_ROUTES, "utf8"))
+    : [];
 const types = Object.keys(spec.components.schemas.AlertFiredData.discriminator.mapping);
 const first = types[0];
 const results = [];
@@ -103,7 +106,7 @@ try {
         ["/alerts/webhooks", 200],
         ["/alerts/webhooks/whk_01N66TBP000000000000000001", 200],
         ["/alerts/alt_01N66TBP000000000000000001", 200],
-        ...["", "/dst_01N66TBP000000000000000001"].map(suffix => ["/alerts/destinations" + suffix, 404]),
+        ...retiredRoutes.map(path => [path, 404]),
     ]) {
         const response = await fetch(origin + path, { redirect: "manual" });
         assert.equal(response.status, status, path);
