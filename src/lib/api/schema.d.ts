@@ -29018,6 +29018,26 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "kind": "batch_webhook",
+                     *       "preset": "standard",
+                     *       "status": "active",
+                     *       "disabled_reason": null,
+                     *       "consecutive_failures": 0,
+                     *       "max_events_per_minute": 600,
+                     *       "digest_seconds": null,
+                     *       "id": "whk_01K00000000000000000000001",
+                     *       "url": "https://hooks.example.com/invinite",
+                     *       "description": "Example product alert webhook",
+                     *       "secret_hint": "0001",
+                     *       "header_names": [],
+                     *       "body_template": null,
+                     *       "previous_secret_expires_at": null,
+                     *       "created_at": "2026-11-30T14:26:00.000Z",
+                     *       "updated_at": "2026-11-30T14:26:00.000Z"
+                     *     }
+                     */
                     "application/json": components["schemas"]["Webhook"];
                 };
             };
@@ -38876,6 +38896,28 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "data": [
+                     *         {
+                     *           "id": "dlv_01K00000000000000000000001",
+                     *           "event_id": "evt_01K00000000000000000000001",
+                     *           "batch_id": "bat_01K00000000000000000000001",
+                     *           "status": "succeeded",
+                     *           "attempts": 1,
+                     *           "last_status": 200,
+                     *           "last_error": null,
+                     *           "duration_ms": 633,
+                     *           "next_attempt_at": null,
+                     *           "created_at": "2026-11-30T14:26:00.000Z",
+                     *           "delivered_at": "2026-11-30T14:26:00.000Z"
+                     *         }
+                     *       ],
+                     *       "has_more": false,
+                     *       "next_cursor": null,
+                     *       "meta": {}
+                     *     }
+                     */
                     "application/json": {
                         /** @description The rows of this page */
                         data: Array<components["schemas"]["WebhookDelivery"]>;
@@ -38941,6 +38983,33 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "data": [
+                     *         {
+                     *           "kind": "batch_webhook",
+                     *           "preset": "standard",
+                     *           "status": "active",
+                     *           "disabled_reason": null,
+                     *           "consecutive_failures": 0,
+                     *           "max_events_per_minute": 600,
+                     *           "digest_seconds": null,
+                     *           "id": "whk_01K00000000000000000000001",
+                     *           "url": "https://hooks.example.com/invinite",
+                     *           "description": "Example product alert webhook",
+                     *           "secret_hint": "0001",
+                     *           "header_names": [],
+                     *           "body_template": null,
+                     *           "previous_secret_expires_at": null,
+                     *           "created_at": "2026-11-30T14:26:00.000Z",
+                     *           "updated_at": "2026-11-30T14:26:00.000Z"
+                     *         }
+                     *       ],
+                     *       "has_more": false,
+                     *       "next_cursor": null,
+                     *       "meta": {}
+                     *     }
+                     */
                     "application/json": {
                         /** @description The rows of this page */
                         data: Array<components["schemas"]["Webhook"]>;

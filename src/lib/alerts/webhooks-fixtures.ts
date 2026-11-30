@@ -11,8 +11,7 @@ import type {
 import { FIXTURE_WEBHOOK_ID } from "./alerts-fixtures";
 
 /**
- * Webhook fixtures (tests and the local mock API only; backend tasks/data-api-dashboard 2-alerts task 3). The spec
- * has no response examples for the webhook operations: these follow the schemas (`Webhook`,
+ * Webhook fixtures for tests and the local mock API follow the resource schemas (`Webhook`,
  * `WebhookCreated`, `WebhookSecret`, `WebhookDelivery`, `WebhookTestAccepted`) with the spec's own example
  * id and the `createWebhook` request example (`hooks.example.com/invinite-alerts`, "Production alert receiver").
  * The secrets are fake and only ever appear in the two write answers.
