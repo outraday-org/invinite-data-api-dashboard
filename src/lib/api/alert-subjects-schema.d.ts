@@ -28,112 +28,33 @@ export interface paths {
 }
 export type webhooks = Record<string, never>;
 export interface components {
-    schemas: {
-        /** ResolveAlertSubjectsRequest */
-        ResolveAlertSubjectsRequest: {
-            inputs: components["schemas"]["AlertSubjectIdentifier"][];
-            context: components["schemas"]["AlertSubjectContext"];
-        };
-        AlertSubjectIdentifier: {
-            /** @enum {string} */
-            kind: "symbol" | "cik";
-            value: string;
-        };
-        AlertSubjectContext: {
-            /** @enum {string} */
-            type: "filing" | "filing_keyword" | "news" | "news_keyword" | "earnings_call" | "earnings_call_keyword" | "dividend" | "halt" | "fundamental_metric" | "earnings_results" | "event_countdown" | "price" | "price_move" | "volume_spike" | "price_reminder" | "indicator" | "script" | "macro" | "insider_trade" | "holder_change" | "ipo_stage" | "beneficial_ownership" | "insider_sale_notice";
-            event?: string;
-            volume_mode?: string;
-            /** @enum {string} */
-            asset_class?: "stock" | "us_stock" | "crypto" | "commodity";
-        };
-        AlertSubjectResolution: {
-            input: components["schemas"]["AlertSubjectIdentifier"];
-            /** @enum {string} */
-            status: "found" | "unknown" | "ambiguous" | "unverified";
-            subjects: components["schemas"]["AlertSubject"][];
-        };
-        AlertSubject: {
-            key: string;
-            /** @enum {string} */
-            kind: "stock" | "etf" | "closed_end_fund" | "etn" | "filer" | "crypto" | "commodity";
-            symbol: string | null;
-            cik: string | null;
-            name: string | null;
-            logo_url: string | null;
-            exchange: string | null;
-            is_active: boolean;
-            /** @enum {string} */
-            coverage: "covered" | "not_covered" | "unknown";
-            own_registrant: boolean;
-        };
-        /**
-         * Problem
-         * @description RFC 9457 problem details (R8); every 4xx / 5xx body
-         */
-        Problem: {
-            /**
-             * Format: uri
-             * @description URI of the problem type: `https://data.invinite.com/docs/errors#<code>`
-             * @example https://data.invinite.com/docs/errors#invalid_parameter
-             */
-            type: string;
-            /**
-             * @description Short, human-readable summary of the problem type
-             * @example Invalid parameter
-             */
-            title: string;
-            /**
-             * @description HTTP status code
-             * @example 400
-             */
-            status: number;
-            /**
-             * @description Explanation of this occurrence
-             * @example limit: must be at most 200.
-             */
-            detail: string;
-            /**
-             * @description Stable machine-readable code (lower_snake)
-             * @example invalid_parameter
-             * @enum {string}
-             */
-            code: "invalid_parameter" | "unknown_parameter" | "cursor_mismatch" | "not_covered" | "excluded" | "not_found" | "plan_required" | "insufficient_credits" | "rate_limited" | "idempotency_in_flight" | "internal" | "unauthorized" | "forbidden" | "unavailable" | "conflict" | "alert_user_limit_reached" | "alert_user_paused";
-            /**
-             * @description The query parameter the problem is about
-             * @example limit
-             */
-            param?: string | null;
-            /** @description Every parameter problem of a 400 (invalid_parameter / unknown_parameter) */
-            errors?: {
-                /** @description Parameter */
-                param: string | null;
-                /**
-                 * @description Code
-                 * @enum {string}
-                 */
-                code: "invalid_parameter" | "unknown_parameter" | "cursor_mismatch" | "not_covered" | "excluded" | "not_found" | "plan_required" | "insufficient_credits" | "rate_limited" | "idempotency_in_flight" | "internal" | "unauthorized" | "forbidden" | "unavailable" | "conflict";
-                /** @description Explanation */
-                detail: string;
-            }[];
-            /**
-             * @description What to do next: one imperative sentence ending with a period, surface neutral (no CLI command, no HTTP status number). A per-code default when the operation gives none
-             * @example Pass a limit of at most 200, or walk the pages with next_cursor.
-             */
-            remedy: string;
-            /**
-             * @description The `X-Request-Id` of this response
-             * @example req_01JCX3V7Q9W2N8M4K6T0B5R1YZ
-             */
-            request_id: string;
-            /**
-             * Format: uri
-             * @description Documentation of the code
-             * @example https://data.invinite.com/docs/errors#invalid_parameter
-             */
-            docs_url: string;
-        };
+    headers: {
+        /** @description Id of this request (`req_<ulid>`); echoed in every problem body */
+        "X-Request-Id": string;
+        /** @description Credits this response cost (0 on a 304) */
+        "X-Credits-Charged": number;
+        /** @description Included credits left in the period */
+        "X-Credits-Remaining": number;
+        /** @description Requests allowed per second */
+        "X-RateLimit-Limit-Second": number;
+        /** @description Requests left this second */
+        "X-RateLimit-Remaining-Second": number;
+        /** @description Requests allowed per minute */
+        "X-RateLimit-Limit-Minute": number;
+        /** @description Requests left this minute */
+        "X-RateLimit-Remaining-Minute": number;
+        /** @description Seconds until the minute window resets */
+        "X-RateLimit-Reset": number;
+        /** @description IETF RateLimit header (limit, remaining, reset) */
+        "RateLimit": string;
+        /** @description IETF RateLimit-Policy header */
+        "RateLimit-Policy": string;
+        /** @description Seconds to wait before retrying */
+        "Retry-After": number;
     };
+    parameters: never;
+    pathItems: never;
+    requestBodies: never;
     responses: {
         /** @description 400: invalid_parameter / unknown_parameter / cursor_mismatch */
         BadRequest: {
@@ -185,7 +106,7 @@ export interface components {
                 "X-RateLimit-Limit-Minute": components["headers"]["X-RateLimit-Limit-Minute"];
                 "X-RateLimit-Remaining-Minute": components["headers"]["X-RateLimit-Remaining-Minute"];
                 "X-RateLimit-Reset": components["headers"]["X-RateLimit-Reset"];
-                RateLimit: components["headers"]["RateLimit"];
+                "RateLimit": components["headers"]["RateLimit"];
                 "RateLimit-Policy": components["headers"]["RateLimit-Policy"];
                 [name: string]: unknown;
             };
@@ -215,33 +136,112 @@ export interface components {
             };
         };
     };
-    parameters: never;
-    requestBodies: never;
-    headers: {
-        /** @description Id of this request (`req_<ulid>`); echoed in every problem body */
-        "X-Request-Id": string;
-        /** @description Credits this response cost (0 on a 304) */
-        "X-Credits-Charged": number;
-        /** @description Included credits left in the period */
-        "X-Credits-Remaining": number;
-        /** @description Requests allowed per second */
-        "X-RateLimit-Limit-Second": number;
-        /** @description Requests left this second */
-        "X-RateLimit-Remaining-Second": number;
-        /** @description Requests allowed per minute */
-        "X-RateLimit-Limit-Minute": number;
-        /** @description Requests left this minute */
-        "X-RateLimit-Remaining-Minute": number;
-        /** @description Seconds until the minute window resets */
-        "X-RateLimit-Reset": number;
-        /** @description IETF RateLimit header (limit, remaining, reset) */
-        RateLimit: string;
-        /** @description IETF RateLimit-Policy header */
-        "RateLimit-Policy": string;
-        /** @description Seconds to wait before retrying */
-        "Retry-After": number;
+    schemas: {
+        /** ResolveAlertSubjectsRequest */
+        ResolveAlertSubjectsRequest: {
+            inputs: Array<components["schemas"]["AlertSubjectIdentifier"]>;
+            context: components["schemas"]["AlertSubjectContext"];
+        };
+        AlertSubjectIdentifier: {
+            /** @enum {string} */
+            kind: "cik" | "symbol";
+            value: string;
+        };
+        AlertSubjectContext: {
+            /** @enum {string} */
+            type: "beneficial_ownership" | "dividend" | "earnings_call" | "earnings_call_keyword" | "earnings_results" | "event_countdown" | "filing" | "filing_keyword" | "fundamental_metric" | "halt" | "holder_change" | "indicator" | "insider_sale_notice" | "insider_trade" | "ipo_stage" | "macro" | "news" | "news_keyword" | "price" | "price_move" | "price_reminder" | "script" | "volume_spike";
+            event?: string;
+            volume_mode?: string;
+            /** @enum {string} */
+            asset_class?: "commodity" | "crypto" | "stock" | "us_stock";
+        };
+        AlertSubjectResolution: {
+            input: components["schemas"]["AlertSubjectIdentifier"];
+            /** @enum {string} */
+            status: "ambiguous" | "found" | "unknown" | "unverified";
+            subjects: Array<components["schemas"]["AlertSubject"]>;
+        };
+        AlertSubject: {
+            key: string;
+            /** @enum {string} */
+            kind: "closed_end_fund" | "commodity" | "crypto" | "etf" | "etn" | "filer" | "stock";
+            symbol: null | string;
+            cik: null | string;
+            name: null | string;
+            logo_url: null | string;
+            exchange: null | string;
+            is_active: boolean;
+            /** @enum {string} */
+            coverage: "covered" | "not_covered" | "unknown";
+            own_registrant: boolean;
+        };
+        /**
+         * Problem
+         * @description RFC 9457 problem details (R8); every 4xx / 5xx body
+         */
+        Problem: {
+            /**
+             * Format: uri
+             * @description URI of the problem type: `https://data.invinite.com/docs/errors#<code>`
+             * @example https://data.invinite.com/docs/errors#invalid_parameter
+             */
+            type: string;
+            /**
+             * @description Short, human-readable summary of the problem type
+             * @example Invalid parameter
+             */
+            title: string;
+            /**
+             * @description HTTP status code
+             * @example 400
+             */
+            status: number;
+            /**
+             * @description Explanation of this occurrence
+             * @example limit: must be at most 200.
+             */
+            detail: string;
+            /**
+             * @description Stable machine-readable code (lower_snake)
+             * @example invalid_parameter
+             * @enum {string}
+             */
+            code: "alert_user_limit_reached" | "alert_user_paused" | "conflict" | "cursor_mismatch" | "excluded" | "forbidden" | "idempotency_in_flight" | "insufficient_credits" | "internal" | "invalid_parameter" | "not_covered" | "not_found" | "plan_required" | "rate_limited" | "unauthorized" | "unavailable" | "unknown_parameter";
+            /**
+             * @description The query parameter the problem is about
+             * @example limit
+             */
+            param?: null | string;
+            /** @description Every parameter problem of a 400 (invalid_parameter / unknown_parameter) */
+            errors?: Array<{
+                /** @description Parameter */
+                param: null | string;
+                /**
+                 * @description Code
+                 * @enum {string}
+                 */
+                code: "conflict" | "cursor_mismatch" | "excluded" | "forbidden" | "idempotency_in_flight" | "insufficient_credits" | "internal" | "invalid_parameter" | "not_covered" | "not_found" | "plan_required" | "rate_limited" | "unauthorized" | "unavailable" | "unknown_parameter";
+                /** @description Explanation */
+                detail: string;
+            }>;
+            /**
+             * @description What to do next: one imperative sentence ending with a period, surface neutral (no CLI command, no HTTP status number). A per-code default when the operation gives none
+             * @example Pass a limit of at most 200, or walk the pages with next_cursor.
+             */
+            remedy: string;
+            /**
+             * @description The `X-Request-Id` of this response
+             * @example req_01JCX3V7Q9W2N8M4K6T0B5R1YZ
+             */
+            request_id: string;
+            /**
+             * Format: uri
+             * @description Documentation of the code
+             * @example https://data.invinite.com/docs/errors#invalid_parameter
+             */
+            docs_url: string;
+        };
     };
-    pathItems: never;
 }
 export type $defs = Record<string, never>;
 export interface operations {
@@ -269,17 +269,17 @@ export interface operations {
                     "X-RateLimit-Limit-Minute": components["headers"]["X-RateLimit-Limit-Minute"];
                     "X-RateLimit-Remaining-Minute": components["headers"]["X-RateLimit-Remaining-Minute"];
                     "X-RateLimit-Reset": components["headers"]["X-RateLimit-Reset"];
-                    RateLimit: components["headers"]["RateLimit"];
+                    "RateLimit": components["headers"]["RateLimit"];
                     "RateLimit-Policy": components["headers"]["RateLimit-Policy"];
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": {
-                        data: components["schemas"]["AlertSubjectResolution"][];
+                        data: Array<components["schemas"]["AlertSubjectResolution"]>;
                         /** @description Always false; this bounded batch is not paginated */
                         has_more: boolean;
                         /** @description Always null */
-                        next_cursor: string | null;
+                        next_cursor: null | string;
                         meta: Record<string, never>;
                     };
                 };

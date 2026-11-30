@@ -1,25 +1,10 @@
 import { Popover } from "@base-ui/react/popover";
-import {
-    alertUnsetMeaning,
-    effectiveAlertDefault,
-    effectiveAlertValue,
-} from "@/lib/alerts/effective-defaults";
-import type { AlertDefaultContext } from "@/lib/alerts/effective-defaults";
-import { AlertFormTypePicker } from "./alert-form-type-picker";
-import { AlertTimeZonePicker } from "./alert-time-zone-picker";
-import type { AlertSubjectLookup } from "@/lib/alerts/subject-lookup";
-import { AlertSubjectPicker } from "./alert-subject-picker";
-import {
-    PRIMARY_SUBJECT_FIELDS,
-    subjectEntriesOf,
-} from "@/lib/alerts/subject-selection-state";
-import { subjectErrorsOf } from "@/lib/alerts/alert-form";
 import { ChevronDownIcon, ChevronRightIcon, InfoIcon } from "lucide-react";
 import * as React from "react";
 
 import type {
-    DestinationOptions,
     ScriptOptions,
+    WebhookOptions,
 } from "@/components/alerts/alert-form-pickers";
 import type { AlertUserOption } from "@/components/alerts/alert-user-picker";
 import type { MacroAccess } from "@/components/macro/macro-availability";
@@ -34,6 +19,8 @@ import type {
     FieldSpec,
     TriggerScalarField,
 } from "@/lib/alerts/condition-fields";
+import type { AlertDefaultContext } from "@/lib/alerts/effective-defaults";
+import type { AlertSubjectLookup } from "@/lib/alerts/subject-lookup";
 import type {
     AlertConditionField,
     AlertTemplate,
@@ -43,17 +30,16 @@ import type {
 import {
     CatalogConditionPicker,
     declaredInputsOf,
-    DestinationPicker,
     ScriptInputsFields,
     ScriptVersionPicker,
+    WebhookPicker,
 } from "@/components/alerts/alert-form-pickers";
-import { AlertUserPicker } from "@/components/alerts/alert-user-picker";
 import {
     AlertStructuredValue,
     schemaMember,
     structuredTextValue,
 } from "@/components/alerts/alert-structured-value";
-import { ALERT_TYPE_FIELDS } from "@/lib/api/operations.gen";
+import { AlertUserPicker } from "@/components/alerts/alert-user-picker";
 import { MacroAvailabilityNotice } from "@/components/macro/macro-availability";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -64,24 +50,37 @@ import {
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { TokenInput } from "@/components/ui/token-input";
-import { switchAlertType } from "@/lib/alerts/alert-form";
+import { subjectErrorsOf, switchAlertType } from "@/lib/alerts/alert-form";
 import { alertFormSummaryCard } from "@/lib/alerts/alert-form-summary";
 import {
     ACTIVE_WINDOW_DAYS,
     ACTIVE_WINDOW_UNITS,
     CONDITION_FIELDS,
+    fieldLabel,
     INDICATOR_STRUCTURED_FIELDS,
     triggerFieldsFor,
-    fieldLabel,
     WEEKDAY_LABELS,
 } from "@/lib/alerts/condition-fields";
+import {
+    alertUnsetMeaning,
+    effectiveAlertDefault,
+    effectiveAlertValue,
+} from "@/lib/alerts/effective-defaults";
 import {
     ALERT_TYPE_GROUPS,
     ALERT_TYPE_INFO,
     enumWords,
 } from "@/lib/alerts/labels";
+import {
+    PRIMARY_SUBJECT_FIELDS,
+    subjectEntriesOf,
+} from "@/lib/alerts/subject-selection-state";
+import { ALERT_TYPE_FIELDS } from "@/lib/api/operations.gen";
 import { cn } from "@/lib/utils";
 
+import { AlertFormTypePicker } from "./alert-form-type-picker";
+import { AlertSubjectPicker } from "./alert-subject-picker";
+import { AlertTimeZonePicker } from "./alert-time-zone-picker";
 import { MacroConditionFields } from "./macro-condition-fields";
 
 /** The select's value for "not set" (a select item needs a non-empty value). */
@@ -141,13 +140,15 @@ export function FieldShell({
             data-field={htmlFor}
         >
             <div className="flex min-h-5 items-center gap-1">
-                {htmlFor ? (
-                    <label className="text-sm font-medium" htmlFor={htmlFor}>
-                        {label}
-                    </label>
-                ) : (
-                    <span className="text-sm font-medium">{label}</span>
-                )}
+                {htmlFor
+                    ? (
+                            <label className="text-sm font-medium" htmlFor={htmlFor}>
+                                {label}
+                            </label>
+                        )
+                    : (
+                            <span className="text-sm font-medium">{label}</span>
+                        )}
                 {required && (
                     <span aria-label="Required" className="text-destructive">
                         *
@@ -180,7 +181,7 @@ export function FieldShell({
                         aria-expanded={helpOpen}
                         aria-label={`About ${label}`}
                         className="text-muted-foreground hover:text-foreground inline-flex size-5 items-center justify-center rounded-sm max-sm:size-7"
-                        onClick={() => setHelpOpen((open) => !open)}
+                        onClick={() => setHelpOpen(open => !open)}
                         type="button"
                     >
                         <InfoIcon className="size-3.5" />
@@ -192,10 +193,10 @@ export function FieldShell({
                 <p
                     className={cn(
                         "text-muted-foreground text-xs",
-                        tucked &&
-                            !helpOpen &&
-                            !error &&
-                            "sr-only group-focus-within/field:not-sr-only",
+                        tucked
+                        && !helpOpen
+                        && !error
+                        && "sr-only group-focus-within/field:not-sr-only",
                     )}
                     id={helpId}
                 >
@@ -216,15 +217,15 @@ export function FieldShell({
 }
 
 function ChoiceSelect({
+    disabled = false,
+    effectiveValue,
     id,
     label,
     onChange,
     options,
     required,
-    value,
-    effectiveValue,
     unsetLabel = "Any",
-    disabled = false,
+    value,
 }: {
     required?: boolean;
     id: string;
@@ -237,21 +238,26 @@ function ChoiceSelect({
     disabled?: boolean;
 }) {
     const projected = value === "" ? effectiveValue : value;
+
     const hasDefault = effectiveValue !== undefined;
-    const labelledOptions = options.map((option) => ({
+
+    const labelledOptions = options.map(option => ({
         ...option,
-        label: option.label.replace(/^./u, (letter) => letter.toUpperCase()),
+        label: option.label.replace(/^./u, letter => letter.toUpperCase()),
     }));
-    const all =
-        !required && !hasDefault
+
+    const all
+        = !required && !hasDefault
             ? [{ label: unsetLabel, value: UNSET }, ...labelledOptions]
             : labelledOptions;
-    const selected =
-        projected === undefined || projected === ""
+
+    const selected
+        = projected === undefined || projected === ""
             ? required
                 ? undefined
                 : UNSET
             : projected;
+
     return (
         <DropdownSelect
             aria-label={label}
@@ -260,13 +266,13 @@ function ChoiceSelect({
             disabled={disabled}
             id={id}
             label={
-                selected !== undefined &&
-                selected !== UNSET &&
-                !all.some((option) => option.value === selected)
+                selected !== undefined
+                && selected !== UNSET
+                && !all.some(option => option.value === selected)
                     ? selected
                     : undefined
             }
-            onValueChange={(next) => onChange(next === UNSET ? "" : next)}
+            onValueChange={next => onChange(next === UNSET ? "" : next)}
             options={all}
             placeholder={`Select ${label.toLowerCase()}`}
             value={selected}
@@ -293,7 +299,7 @@ function CheckboxGroup({
             className="flex flex-wrap gap-x-4 gap-y-1.5"
             role="group"
         >
-            {options.map((option) => (
+            {options.map(option => (
                 <label
                     className="inline-flex items-center gap-1.5 max-sm:min-h-9"
                     key={option.value}
@@ -302,15 +308,14 @@ function CheckboxGroup({
                         aria-required={required}
                         checked={value.includes(option.value)}
                         className="size-3.5 accent-primary"
-                        onChange={(event) =>
+                        onChange={event =>
                             onChange(
                                 event.target.checked
                                     ? [...value, option.value]
                                     : value.filter(
-                                          (item) => item !== option.value,
-                                      ),
-                            )
-                        }
+                                            item => item !== option.value,
+                                        ),
+                            )}
                         type="checkbox"
                     />
                     {option.label}
@@ -321,7 +326,7 @@ function CheckboxGroup({
 }
 
 const optionList = (values: ReadonlyArray<string> | undefined) =>
-    (values ?? []).map((value) => ({ label: enumWords(value), value }));
+    (values ?? []).map(value => ({ label: enumWords(value), value }));
 
 const WEEKDAY_OPTIONS = WEEKDAY_LABELS.map((label, index) => ({
     label,
@@ -345,17 +350,17 @@ function helpIsPinned(
     spec: Pick<FieldSpec, "help" | "kind" | "max" | "maxItems" | "min">,
 ) {
     if (
-        rangeText(spec) !== "" ||
-        spec.maxItems !== undefined ||
-        /\d/.test(spec.help)
+        rangeText(spec) !== ""
+        || spec.maxItems !== undefined
+        || /\d/.test(spec.help)
     )
         return true;
 
     return (
-        spec.kind === "json" ||
-        spec.kind === "datetime" ||
-        spec.kind === "time-of-day" ||
-        spec.kind === "int-list"
+        spec.kind === "json"
+        || spec.kind === "datetime"
+        || spec.kind === "time-of-day"
+        || spec.kind === "int-list"
     );
 }
 
@@ -384,11 +389,13 @@ export function FieldInput({
     const helpId = `${id}-help`;
 
     const text = typeof value === "string" ? value : "";
-    const dynamicallyRequired =
-        spec.required ||
-        (alertType === "price_reminder" &&
-            fieldKey === "condition.time_of_day_minutes" &&
-            ["daily", "weekly"].includes(String(defaultContext.frequency)));
+
+    const dynamicallyRequired
+        = spec.required
+            || (alertType === "price_reminder"
+                && fieldKey === "condition.time_of_day_minutes"
+                && ["daily", "weekly"].includes(String(defaultContext.frequency)));
+
     const effective = effectiveAlertValue(
         alertType,
         fieldKey,
@@ -396,67 +403,74 @@ export function FieldInput({
         { default: spec.defaultValue, required: dynamicallyRequired },
         defaultContext,
     );
+
     const projectedDefault = effectiveAlertDefault(
         alertType,
         fieldKey,
         { default: spec.defaultValue, required: dynamicallyRequired },
         defaultContext,
     );
-    const defaultChoice =
-        typeof projectedDefault === "string" ||
-        typeof projectedDefault === "number" ||
-        typeof projectedDefault === "boolean"
+
+    const defaultChoice
+        = typeof projectedDefault === "string"
+            || typeof projectedDefault === "number"
+            || typeof projectedDefault === "boolean"
             ? String(projectedDefault)
             : undefined;
-    const effectiveText =
-        typeof effective === "string" ||
-        typeof effective === "number" ||
-        typeof effective === "boolean"
+
+    const effectiveText
+        = typeof effective === "string"
+            || typeof effective === "number"
+            || typeof effective === "boolean"
             ? String(effective)
             : undefined;
+
     const unsetMeaning = text === "" ? alertUnsetMeaning(fieldKey) : undefined;
-    const onceInapplicable =
-        defaultContext.triggerMode === "once" &&
-        ["trigger.cooldown_seconds", "trigger.max_fires"].includes(fieldKey);
-    const sessionInapplicable =
-        alertType === "volume_spike" &&
-        defaultContext.volumeMode === "session" &&
-        [
-            "condition.interval",
-            "condition.lookback_bars",
-            "condition.baseline_mode",
-            "condition.price_direction",
-        ].includes(fieldKey);
+
+    const onceInapplicable
+        = defaultContext.triggerMode === "once"
+            && ["trigger.cooldown_seconds", "trigger.max_fires"].includes(fieldKey);
+
+    const sessionInapplicable
+        = alertType === "volume_spike"
+            && defaultContext.volumeMode === "session"
+            && [
+                "condition.baseline_mode",
+                "condition.interval",
+                "condition.lookback_bars",
+                "condition.price_direction",
+            ].includes(fieldKey);
+
     const meaningLabel = onceInapplicable
         ? "Not applicable for Once"
         : sessionInapplicable
-          ? "Not applicable for Session"
-          : unsetMeaning === "unlimited"
-            ? "Unlimited"
-            : unsetMeaning === "never_expires"
-              ? "No expiry"
-              : unsetMeaning === "starts_immediately"
-                ? "Starts immediately"
-                : unsetMeaning === "not_paused"
-                  ? "Not paused"
-                  : unsetMeaning === "always_active"
-                    ? "Always active"
-                    : unsetMeaning === "no_additional_minimum"
-                      ? "No additional minimum"
-                      : undefined;
+            ? "Not applicable for Session"
+            : unsetMeaning === "unlimited"
+                ? "Unlimited"
+                : unsetMeaning === "never_expires"
+                    ? "No expiry"
+                    : unsetMeaning === "starts_immediately"
+                        ? "Starts immediately"
+                        : unsetMeaning === "not_paused"
+                            ? "Not paused"
+                            : unsetMeaning === "always_active"
+                                ? "Always active"
+                                : unsetMeaning === "no_additional_minimum"
+                                    ? "No additional minimum"
+                                    : undefined;
 
     const picked = Array.isArray(value) ? value : [];
 
-    const numeric =
-        spec.kind === "integer" ||
-        spec.kind === "number" ||
-        spec.kind === "int-list";
+    const numeric
+        = spec.kind === "integer"
+            || spec.kind === "number"
+            || spec.kind === "int-list";
 
     const range = numeric ? rangeText(spec) : "";
 
-    const grouped =
-        (spec.kind === "enum-list" && (spec.options?.length ?? 0) <= 8) ||
-        spec.kind === "weekday-list";
+    const grouped
+        = (spec.kind === "enum-list" && (spec.options?.length ?? 0) <= 8)
+            || spec.kind === "weekday-list" || spec.kind === "json";
 
     const invalid = error ? true : undefined;
 
@@ -467,6 +481,7 @@ export function FieldInput({
             input = (
                 <ChoiceSelect
                     disabled={sessionInapplicable && text === ""}
+                    effectiveValue={defaultChoice}
                     id={id}
                     label={spec.label}
                     onChange={onChange}
@@ -475,13 +490,12 @@ export function FieldInput({
                         { label: "No", value: "false" },
                     ]}
                     required={dynamicallyRequired}
-                    effectiveValue={defaultChoice}
                     unsetLabel={
                         sessionInapplicable
                             ? "Not applicable for Session"
                             : fieldKey === "condition.asset_class"
-                              ? "Automatic (stock first, then crypto)"
-                              : "Any"
+                                ? "Automatic (stock first, then crypto)"
+                                : "Any"
                     }
                     value={text}
                 />
@@ -497,7 +511,7 @@ export function FieldInput({
                     aria-invalid={invalid}
                     aria-required={dynamicallyRequired}
                     id={id}
-                    onChange={(event) => onChange(event.target.value)}
+                    onChange={event => onChange(event.target.value)}
                     step="0.001"
                     type="datetime-local"
                     value={text}
@@ -511,18 +525,18 @@ export function FieldInput({
             input = (
                 <ChoiceSelect
                     disabled={sessionInapplicable && text === ""}
+                    effectiveValue={defaultChoice}
                     id={id}
                     label={spec.label}
                     onChange={onChange}
                     options={optionList(spec.options)}
                     required={dynamicallyRequired}
-                    effectiveValue={defaultChoice}
                     unsetLabel={
                         sessionInapplicable
                             ? "Not applicable for Session"
                             : fieldKey === "condition.asset_class"
-                              ? "Automatic (stock first, then crypto)"
-                              : "Any"
+                                ? "Automatic (stock first, then crypto)"
+                                : "Any"
                     }
                     value={text}
                 />
@@ -535,10 +549,10 @@ export function FieldInput({
             if ((spec.options?.length ?? 0) > 8) {
                 input = (
                     <DropdownMultiSelect
+                        aria-describedby={`${helpId}${error ? ` ${id}-error` : ""}`}
+                        aria-invalid={invalid}
                         aria-label={spec.label}
                         aria-required={dynamicallyRequired}
-                        aria-invalid={invalid}
-                        aria-describedby={`${helpId}${error ? ` ${id}-error` : ""}`}
                         className="w-fit max-w-full self-start"
                         id={id}
                         onValueChange={onChange}
@@ -548,8 +562,10 @@ export function FieldInput({
                         value={picked}
                     />
                 );
+
                 break;
             }
+
             input = (
                 <CheckboxGroup
                     label={spec.label}
@@ -564,20 +580,22 @@ export function FieldInput({
         }
 
         case "json": {
+            const requiredId = dynamicallyRequired ? `${id}-required` : undefined;
+
             input = (
-                <div aria-required={spec.required || undefined} role="group">
+                <div aria-describedby={requiredId} aria-label={spec.label} role="group">
+                    {requiredId && <span className="sr-only" id={requiredId}>Required</span>}
                     <AlertStructuredValue
                         alertType={alertType}
                         context={defaultContext}
-                        path={fieldKey}
-                        required={dynamicallyRequired}
                         id={id}
                         label={spec.label}
-                        onChange={(next) =>
+                        onChange={next =>
                             onChange(
                                 next === undefined ? "" : JSON.stringify(next),
-                            )
-                        }
+                            )}
+                        path={fieldKey}
+                        required={dynamicallyRequired}
                         schema={schema}
                         value={structuredTextValue(text)}
                     />
@@ -592,15 +610,17 @@ export function FieldInput({
                 input = (
                     <AlertFormTypePicker
                         describedBy={`${helpId}${error ? ` ${id}-error` : ""}`}
-                        invalid={invalid}
                         id={id}
+                        invalid={invalid}
                         onChange={onChange}
                         required={dynamicallyRequired}
                         value={text}
                     />
                 );
+
                 break;
             }
+
             // The chips read and write the very text the model splits (`alert-form.ts` unchanged): a new line between
             // keywords (they may hold spaces), ", " elsewhere — as `fieldText` writes a stored list.
             input = (
@@ -633,11 +653,11 @@ export function FieldInput({
                     aria-invalid={invalid}
                     aria-required={dynamicallyRequired}
                     id={id}
-                    onChange={(event) => onChange(event.target.value)}
+                    onChange={event => onChange(event.target.value)}
                     type="time"
                     value={
-                        text ||
-                        (typeof effective === "number"
+                        text
+                        || (typeof effective === "number"
                             ? `${String(Math.floor(effective / 60)).padStart(2, "0")}:${String(effective % 60).padStart(2, "0")}`
                             : "")
                     }
@@ -651,18 +671,18 @@ export function FieldInput({
             input = (
                 <ChoiceSelect
                     disabled={sessionInapplicable && text === ""}
+                    effectiveValue={defaultChoice}
                     id={id}
                     label={spec.label}
                     onChange={onChange}
                     options={WEEKDAY_OPTIONS}
                     required={dynamicallyRequired}
-                    effectiveValue={defaultChoice}
                     unsetLabel={
                         sessionInapplicable
                             ? "Not applicable for Session"
                             : fieldKey === "condition.asset_class"
-                              ? "Automatic (stock first, then crypto)"
-                              : "Any"
+                                ? "Automatic (stock first, then crypto)"
+                                : "Any"
                     }
                     value={text}
                 />
@@ -691,38 +711,40 @@ export function FieldInput({
                     <AlertTimeZonePicker
                         aria-describedby={helpId}
                         aria-invalid={invalid}
-                        id={id}
-                        onChange={onChange}
-                        required={dynamicallyRequired}
                         effectiveDefault={
                             typeof projectedDefault === "string"
                                 ? projectedDefault
                                 : undefined
                         }
+                        id={id}
+                        onChange={onChange}
+                        required={dynamicallyRequired}
                         value={text}
                     />
                 );
+
                 break;
             }
+
             input = (
                 <Input
                     aria-describedby={helpId}
                     aria-invalid={invalid}
                     aria-required={dynamicallyRequired}
-                    id={id}
-                    inputMode={numeric ? "decimal" : undefined}
                     disabled={
                         (onceInapplicable || sessionInapplicable) && text === ""
                     }
-                    onChange={(event) => onChange(event.target.value)}
+                    id={id}
+                    inputMode={numeric ? "decimal" : undefined}
+                    onChange={event => onChange(event.target.value)}
                     placeholder={
-                        effectiveText ??
-                        meaningLabel ??
-                        (fieldKey === "trigger.cooldown_bars"
+                        effectiveText
+                        ?? meaningLabel
+                        ?? (fieldKey === "trigger.cooldown_bars"
                             ? "No additional bar cooldown"
                             : spec.kind === "int-list"
-                              ? "Comma list"
-                              : undefined)
+                                ? "Comma list"
+                                : undefined)
                     }
                     value={text}
                 />
@@ -736,20 +758,26 @@ export function FieldInput({
             help={`${spec.help}${range}`}
             helpMode={helpIsPinned(spec) ? "always" : "focus"}
             helpPopover={
-                fieldKey === "condition.stage" && alertType === "filing" ? (
-                    <div className="flex flex-col gap-2">
-                        <p>
-                            <strong>Detected</strong> is the default. It fires
-                            when the SEC feed first detects the filing, before
-                            processing, across the whole market.
-                        </p>
-                        <p>
-                            <strong>Processed</strong> waits until Invinite has
-                            processed the filing. It is available only for
-                            filings covered by that processing.
-                        </p>
-                    </div>
-                ) : undefined
+                fieldKey === "condition.stage" && alertType === "filing"
+                    ? (
+                            <div className="flex flex-col gap-2">
+                                <p>
+                                    <strong>Detected</strong>
+                                    {" "}
+                                    is the default. It fires
+                                    when the SEC feed first detects the filing, before
+                                    processing, across the whole market.
+                                </p>
+                                <p>
+                                    <strong>Processed</strong>
+                                    {" "}
+                                    waits until Invinite has
+                                    processed the filing. It is available only for
+                                    filings covered by that processing.
+                                </p>
+                            </div>
+                        )
+                    : undefined
             }
             htmlFor={grouped ? undefined : id}
             label={spec.label}
@@ -776,14 +804,14 @@ function TemplatePicker({
     state: AlertFormState["template"];
     templates: TemplatesState;
 }) {
-    const template = templates.data.find((item) => item.key === state.key);
+    const template = templates.data.find(item => item.key === state.key);
 
     return (
         <div className="col-span-full flex flex-col gap-3">
             <FieldShell
                 error={
-                    errors["condition.template"] ??
-                    (templates.error
+                    errors["condition.template"]
+                    ?? (templates.error
                         ? "The templates could not be loaded; type the key."
                         : undefined)
                 }
@@ -791,37 +819,39 @@ function TemplatePicker({
                 htmlFor={fieldId("condition.template")}
                 label="Template"
             >
-                {templates.data.length > 0 ? (
-                    <ChoiceSelect
-                        id={fieldId("condition.template")}
-                        label="Template"
-                        onChange={(key) => onChange({ inputs: {}, key })}
-                        options={templates.data.map((item) => ({
-                            label: `${item.title} (${item.key})`,
-                            value: item.key,
-                        }))}
-                        value={state.key}
-                    />
-                ) : (
-                    <Input
-                        disabled={templates.isLoading}
-                        id={fieldId("condition.template")}
-                        onChange={(event) =>
-                            onChange({ ...state, key: event.target.value })
-                        }
-                        placeholder={
-                            templates.isLoading
-                                ? "Loading templates…"
-                                : "rsi-cross"
-                        }
-                        value={state.key}
-                    />
-                )}
+                {templates.data.length > 0
+                    ? (
+                            <ChoiceSelect
+                                id={fieldId("condition.template")}
+                                label="Template"
+                                onChange={key => onChange({ inputs: {}, key })}
+                                options={templates.data.map(item => ({
+                                    label: `${item.title} (${item.key})`,
+                                    value: item.key,
+                                }))}
+                                value={state.key}
+                            />
+                        )
+                    : (
+                            <Input
+                                disabled={templates.isLoading}
+                                id={fieldId("condition.template")}
+                                onChange={event =>
+                                    onChange({ ...state, key: event.target.value })}
+                                placeholder={
+                                    templates.isLoading
+                                        ? "Loading templates…"
+                                        : "rsi-cross"
+                                }
+                                value={state.key}
+                            />
+                        )}
             </FieldShell>
             {template && (
                 <div className="flex flex-col gap-3 rounded-lg border p-3">
                     <p className="text-sm">
-                        {template.description}{" "}
+                        {template.description}
+                        {" "}
                         <Badge
                             title={
                                 template.fidelity === "exact"
@@ -834,7 +864,7 @@ function TemplatePicker({
                         </Badge>
                     </p>
                     <div className="grid min-w-0 gap-4 @min-[28rem]/alert-fields:grid-cols-2">
-                        {template.inputs.map((input) => (
+                        {template.inputs.map(input => (
                             <FieldInput
                                 error={
                                     errors[
@@ -843,7 +873,7 @@ function TemplatePicker({
                                 }
                                 fieldKey={`condition.template.inputs.${input.name}`}
                                 key={input.name}
-                                onChange={(value) =>
+                                onChange={value =>
                                     onChange({
                                         ...state,
                                         inputs: {
@@ -853,23 +883,22 @@ function TemplatePicker({
                                                     ? value
                                                     : value.join(","),
                                         },
-                                    })
-                                }
+                                    })}
                                 spec={{
+                                    defaultValue: input.default,
                                     help: `Default ${String(input.default)}.`,
                                     kind:
                                         input.kind === "bool"
                                             ? "boolean"
                                             : input.kind === "enum"
-                                              ? "enum"
-                                              : input.kind === "int"
-                                                ? "integer"
-                                                : "number",
+                                                ? "enum"
+                                                : input.kind === "int"
+                                                    ? "integer"
+                                                    : "number",
                                     label: input.title,
                                     max: input.max,
                                     min: input.min,
                                     options: input.options,
-                                    defaultValue: input.default,
                                 }}
                                 value={state.inputs[input.name] ?? ""}
                             />
@@ -904,9 +933,8 @@ function ActiveWindowFields({
                 <ChoiceSelect
                     id={fieldId("trigger.active_window")}
                     label="Active window"
-                    onChange={(type) =>
-                        set({ type: type as ActiveWindowState["type"] })
-                    }
+                    onChange={type =>
+                        set({ type: type as ActiveWindowState["type"] })}
                     options={[
                         { label: "Weekly", value: "weekly" },
                         { label: "Recurring interval", value: "every" },
@@ -920,8 +948,8 @@ function ActiveWindowFields({
                     <FieldShell label="Days" wide>
                         <CheckboxGroup
                             label="Window days"
-                            onChange={(days) => set({ days })}
-                            options={ACTIVE_WINDOW_DAYS.map((day) => ({
+                            onChange={days => set({ days })}
+                            options={ACTIVE_WINDOW_DAYS.map(day => ({
                                 label: day,
                                 value: day,
                             }))}
@@ -935,9 +963,8 @@ function ActiveWindowFields({
                     >
                         <Input
                             id={fieldId("trigger.active_window.from")}
-                            onChange={(event) =>
-                                set({ from: event.target.value })
-                            }
+                            onChange={event =>
+                                set({ from: event.target.value })}
                             type="time"
                             value={window.from}
                         />
@@ -949,9 +976,8 @@ function ActiveWindowFields({
                     >
                         <Input
                             id={fieldId("trigger.active_window.to")}
-                            onChange={(event) =>
-                                set({ to: event.target.value })
-                            }
+                            onChange={event =>
+                                set({ to: event.target.value })}
                             type="time"
                             value={window.to}
                         />
@@ -963,8 +989,8 @@ function ActiveWindowFields({
                     >
                         <AlertTimeZonePicker
                             id={fieldId("trigger.active_window.timezone")}
+                            onChange={timezone => set({ timezone })}
                             required
-                            onChange={(timezone) => set({ timezone })}
                             value={window.timezone}
                         />
                     </FieldShell>
@@ -980,9 +1006,8 @@ function ActiveWindowFields({
                     >
                         <Input
                             id={fieldId("trigger.active_window.anchor_at")}
-                            onChange={(event) =>
-                                set({ anchorAt: event.target.value })
-                            }
+                            onChange={event =>
+                                set({ anchorAt: event.target.value })}
                             type="datetime-local"
                             value={window.anchorAt}
                         />
@@ -996,9 +1021,8 @@ function ActiveWindowFields({
                         <Input
                             id={fieldId("trigger.active_window.interval")}
                             inputMode="numeric"
-                            onChange={(event) =>
-                                set({ interval: event.target.value })
-                            }
+                            onChange={event =>
+                                set({ interval: event.target.value })}
                             value={window.interval}
                         />
                     </FieldShell>
@@ -1009,9 +1033,9 @@ function ActiveWindowFields({
                         <ChoiceSelect
                             id={fieldId("trigger.active_window.unit")}
                             label="Unit"
-                            onChange={(unit) => set({ unit })}
-                            required
+                            onChange={unit => set({ unit })}
                             options={optionList(ACTIVE_WINDOW_UNITS)}
+                            required
                             value={window.unit}
                         />
                     </FieldShell>
@@ -1032,11 +1056,10 @@ function ActiveWindowFields({
                                 "trigger.active_window.active_duration_seconds",
                             )}
                             inputMode="numeric"
-                            onChange={(event) =>
+                            onChange={event =>
                                 set({
                                     activeDurationSeconds: event.target.value,
-                                })
-                            }
+                                })}
                             value={window.activeDurationSeconds}
                         />
                     </FieldShell>
@@ -1073,10 +1096,10 @@ function TypePicker({
                 className="w-fit max-w-full self-start"
                 disabled={disabled}
                 groups={ALERT_TYPE_GROUPS.filter(
-                    (group) => macroAvailable || !group.types.includes("macro"),
-                ).map((group) => ({
+                    group => macroAvailable || !group.types.includes("macro"),
+                ).map(group => ({
                     label: group.label,
-                    options: group.types.map((item) => ({
+                    options: group.types.map(item => ({
                         label: ALERT_TYPE_INFO[item].label,
                         value: item,
                     })),
@@ -1120,8 +1143,8 @@ function FormSection({
 }
 
 /** The 2-column field grid of a form section (one column below `md`). */
-const FIELD_GRID_CLASS =
-    "grid min-w-0 gap-4 @min-[28rem]/alert-fields:grid-cols-2";
+const FIELD_GRID_CLASS
+    = "grid min-w-0 gap-4 @min-[28rem]/alert-fields:grid-cols-2";
 
 /**
  * A "More …" disclosure of rarely used fields: its fields stay mounted (`hidden`), so their labels, errors and the 400
@@ -1171,8 +1194,8 @@ function Disclosure({
  * stage, baselines, script chains, …). The type's main fields stay in view. A set of the view, not of the field map:
  * `condition-fields.ts` describes the API, this the form's layout.
  */
-const MORE_CONDITION_FIELDS: ReadonlySet<AlertConditionField> =
-    new Set<AlertConditionField>([
+const MORE_CONDITION_FIELDS: ReadonlySet<AlertConditionField>
+    = new Set<AlertConditionField>([
         "alert_ids",
         "amount_change",
         "asset_class",
@@ -1205,8 +1228,8 @@ const MORE_CONDITION_FIELDS: ReadonlySet<AlertConditionField> =
     ]);
 
 /** The trigger fields kept in "More trigger options" (with the active window); mode, cooldowns and re-arm stay in view. */
-const MORE_TRIGGER_FIELDS: ReadonlySet<TriggerScalarField> =
-    new Set<TriggerScalarField>([
+const MORE_TRIGGER_FIELDS: ReadonlySet<TriggerScalarField>
+    = new Set<TriggerScalarField>([
         "activate_at",
         "delete_on_expiry",
         "expires_at",
@@ -1221,9 +1244,9 @@ const hasText = (value: FieldText | undefined) =>
 
 /** Whether `errors` names a field under one of `prefixes` (`condition.ciks`, `trigger.active_window.anchor_at`). */
 const errorUnder = (errors: FieldErrors, prefixes: ReadonlyArray<string>) =>
-    Object.keys(errors).some((key) =>
+    Object.keys(errors).some(key =>
         prefixes.some(
-            (prefix) => key === prefix || key.startsWith(`${prefix}.`),
+            prefix => key === prefix || key.startsWith(`${prefix}.`),
         ),
     );
 
@@ -1236,6 +1259,7 @@ export type TemplatesState = {
 /** A single responsive summary card. It moves in the grid instead of duplicating hidden markup. */
 function AlertFormSummaryPanel({ state }: { state: AlertFormState }) {
     const summary = alertFormSummaryCard(state);
+
     return (
         <div
             className="flex min-w-0 flex-col gap-4"
@@ -1244,8 +1268,8 @@ function AlertFormSummaryPanel({ state }: { state: AlertFormState }) {
             <div className="flex min-w-0 flex-col gap-1">
                 <p
                     className="line-clamp-3 break-words text-base font-medium"
-                    title={summary.subject}
                     data-testid="alert-form-sentence"
+                    title={summary.subject}
                 >
                     {summary.subject}
                 </p>
@@ -1274,14 +1298,12 @@ function AlertFormSummaryPanel({ state }: { state: AlertFormState }) {
  * The alert form (pure; `/alerts/new` and `/alerts/$id?edit=true`; ui-redesign task 13): sections named by what they
  * do — "What to watch" (the type: 18 in 8 groups, fixed on edit), "Condition" (the type's main fields from
  * `CONDITION_FIELDS`, list fields as chip inputs, the rest under "More conditions"; the indicator's template or
- * structured condition), "When it fires" (mode, cooldowns, re-arm; "More trigger options"), "Delivery" (destinations,
+ * structured condition), "When it fires" (mode, cooldowns, re-arm; "More trigger options"), "Delivery" (webhooks,
  * end user — an existing one suggested —, reference; "Metadata"). Beside it from `xl` the summary: the form in words; below `xl` a disclosure above the actions, which stay pinned to the bottom of the
  * window. Field errors sit under their field (their disclosure opens; the first one is scrolled into view); `notice`
  * above the buttons (a conflict, a quota, the Check result). "Check" = `validate_only` (nothing created).
  */
 export function AlertFormView({
-    subjectLookup,
-    destinationOptions,
     endUserOptions = [],
     errors,
     macroAccess = "available",
@@ -1294,11 +1316,13 @@ export function AlertFormView({
     pending,
     scriptOptions,
     state,
+    subjectLookup,
     templates,
+    webhookOptions,
 }: {
     subjectLookup?: AlertSubjectLookup;
-    /** The destination picker's data (A4); absent = the id text field. */
-    destinationOptions?: DestinationOptions;
+    /** The webhook picker's data (A4); absent = the id text field. */
+    webhookOptions?: WebhookOptions;
     macroAccess?: MacroAccess;
     /** Existing end users suggested for the end-user field (A4: `useAlertUserOptions`). */
     endUserOptions?: ReadonlyArray<AlertUserOption>;
@@ -1321,8 +1345,8 @@ export function AlertFormView({
     React.useEffect(() => {
         if (Object.keys(errors).length === 0) return;
 
-        const first =
-            formRef.current?.querySelector<HTMLElement>('[role="alert"]');
+        const first
+            = formRef.current?.querySelector<HTMLElement>("[role=\"alert\"]");
 
         // jsdom has no `scrollIntoView`: read it as optional.
         const target:
@@ -1337,14 +1361,16 @@ export function AlertFormView({
         onChange({ ...state, ...patch });
 
     const subjects = state.subjects ?? subjectEntriesOf(state.condition);
-    const selectionInvalid =
-        Object.keys(subjectErrorsOf({ ...state, subjects })).length > 0;
+
+    const selectionInvalid
+        = Object.keys(subjectErrorsOf({ ...state, subjects })).length > 0;
+
     const subjectContext = {
-        type: state.type,
         event:
             typeof state.condition.event === "string"
                 ? state.condition.event
                 : undefined,
+        type: state.type,
         volumeMode:
             typeof state.condition.mode === "string"
                 ? state.condition.mode
@@ -1355,6 +1381,7 @@ export function AlertFormView({
         state.type
     ].filter((spec) => {
         if (PRIMARY_SUBJECT_FIELDS.has(spec.name)) return false;
+
         if (state.type !== "indicator") return true;
 
         return state.indicatorMode === "template"
@@ -1373,7 +1400,7 @@ export function AlertFormView({
                 <TemplatePicker
                     errors={errors}
                     key={spec.name}
-                    onChange={(template) => set({ template })}
+                    onChange={template => set({ template })}
                     state={state.template}
                     templates={templates}
                 />
@@ -1395,14 +1422,13 @@ export function AlertFormView({
                         codes={spec.options ?? []}
                         field={spec.name}
                         label={spec.label}
-                        onChange={(value) =>
+                        onChange={value =>
                             set({
                                 condition: {
                                     ...state.condition,
                                     [spec.name]: value,
                                 },
-                            })
-                        }
+                            })}
                         required={spec.required}
                         value={Array.isArray(selected) ? selected : []}
                     />
@@ -1410,8 +1436,8 @@ export function AlertFormView({
             );
         }
 
-        const text =
-            typeof state.condition[spec.name] === "string"
+        const text
+            = typeof state.condition[spec.name] === "string"
                 ? (state.condition[spec.name] as string)
                 : "";
 
@@ -1441,14 +1467,14 @@ export function AlertFormView({
             );
         }
 
-        const declared =
-            spec.name === "inputs"
+        const declared
+            = spec.name === "inputs"
                 ? declaredInputsOf(
-                      scriptOptions,
-                      typeof state.condition.script_version_id === "string"
-                          ? state.condition.script_version_id
-                          : "",
-                  )
+                        scriptOptions,
+                        typeof state.condition.script_version_id === "string"
+                            ? state.condition.script_version_id
+                            : "",
+                    )
                 : [];
 
         if (declared.length > 0) {
@@ -1473,19 +1499,18 @@ export function AlertFormView({
             <FieldInput
                 alertType={state.type}
                 defaultContext={{
+                    frequency: state.condition.frequency,
                     rearm: state.trigger.rearm,
                     triggerMode: state.trigger.mode,
                     volumeMode: state.condition.mode,
-                    frequency: state.condition.frequency,
                 }}
                 error={errors[`condition.${spec.name}`]}
                 fieldKey={`condition.${spec.name}`}
                 key={spec.name}
-                onChange={(value) =>
+                onChange={value =>
                     set({
                         condition: { ...state.condition, [spec.name]: value },
-                    })
-                }
+                    })}
                 schema={schemaMember(
                     ALERT_TYPE_FIELDS[state.type].requestSchema,
                     "properties",
@@ -1500,20 +1525,20 @@ export function AlertFormView({
     };
 
     const mainFields = fields.filter(
-        (spec) => !MORE_CONDITION_FIELDS.has(spec.name),
+        spec => !MORE_CONDITION_FIELDS.has(spec.name),
     );
 
-    const moreFields = fields.filter((spec) =>
+    const moreFields = fields.filter(spec =>
         MORE_CONDITION_FIELDS.has(spec.name),
     );
 
     const triggerFields = triggerFieldsFor(state.type);
 
     const mainTrigger = triggerFields.filter(
-        (spec) => !MORE_TRIGGER_FIELDS.has(spec.name),
+        spec => !MORE_TRIGGER_FIELDS.has(spec.name),
     );
 
-    const moreTrigger = triggerFields.filter((spec) =>
+    const moreTrigger = triggerFields.filter(spec =>
         MORE_TRIGGER_FIELDS.has(spec.name),
     );
 
@@ -1521,23 +1546,22 @@ export function AlertFormView({
         <FieldInput
             alertType={state.type}
             defaultContext={{
+                frequency: state.condition.frequency,
                 rearm: state.trigger.rearm,
                 triggerMode: state.trigger.mode,
                 volumeMode: state.condition.mode,
-                frequency: state.condition.frequency,
             }}
             error={errors[`trigger.${spec.name}`]}
             fieldKey={`trigger.${spec.name}`}
             key={spec.name}
-            onChange={(value) =>
+            onChange={value =>
                 set({
                     trigger: {
                         ...state.trigger,
                         [spec.name]:
                             typeof value === "string" ? value : value.join(","),
                     },
-                })
-            }
+                })}
             spec={spec}
             value={state.trigger[spec.name]}
         />
@@ -1560,9 +1584,8 @@ export function AlertFormView({
                         <TypePicker
                             disabled={mode === "edit"}
                             macroAvailable={macroAccess === "available"}
-                            onChange={(type) =>
-                                onChange(switchAlertType(state, type))
-                            }
+                            onChange={type =>
+                                onChange(switchAlertType(state, type))}
                             type={state.type}
                         />
                         {mode === "edit" && (
@@ -1573,29 +1596,22 @@ export function AlertFormView({
                         )}
                     </FormSection>
                     <FormSection title="Condition">
-                        {(state.type !== "macro" ||
-                            subjects.length > 0 ||
-                            Boolean(state.subjectDraft?.trim())) && (
+                        {(state.type !== "macro"
+                            || subjects.length > 0
+                            || Boolean(state.subjectDraft?.trim())) && (
                             <AlertSubjectPicker
-                                required={CONDITION_FIELDS[state.type].some(
-                                    (field) =>
-                                        PRIMARY_SUBJECT_FIELDS.has(
-                                            field.name,
-                                        ) && field.required,
-                                )}
-                                error={
-                                    errors["condition.symbol"] ??
-                                    errors["condition.symbols"] ??
-                                    errors["condition.cik"] ??
-                                    errors["condition.ciks"]
-                                }
-                                draft={state.subjectDraft}
                                 context={subjectContext}
+                                draft={state.subjectDraft}
                                 entries={subjects}
+                                error={
+                                    ["condition.symbol", "condition.symbols", "condition.cik", "condition.ciks"]
+                                        .map(key => errors[key])
+                                        .find(Boolean)
+                                }
                                 lookup={subjectLookup}
                                 market={
-                                    typeof state.condition.asset_class ===
-                                    "string"
+                                    typeof state.condition.asset_class
+                                    === "string"
                                         ? state.condition.asset_class
                                         : undefined
                                 }
@@ -1605,44 +1621,55 @@ export function AlertFormView({
                                     selectedMarket,
                                 ) => {
                                     const selected = nextSubjects[0]?.subject;
-                                    const previousSelected =
-                                        state.subjects?.[0]?.subject;
-                                    const identityChanged =
-                                        selected?.key !==
-                                            previousSelected?.key ||
-                                        selected?.kind !==
-                                            previousSelected?.kind;
+
+                                    const previousSelected
+                                        = state.subjects?.[0]?.subject;
+
+                                    const identityChanged
+                                        = selected?.key
+                                            !== previousSelected?.key
+                                            || selected?.kind
+                                            !== previousSelected?.kind;
+
                                     const hasMarket = CONDITION_FIELDS[
                                         state.type
                                     ].some(
-                                        (field) => field.name === "asset_class",
+                                        field => field.name === "asset_class",
                                     );
-                                    const nextCondition =
-                                        hasMarket && selectedMarket
+
+                                    const nextCondition
+                                        = hasMarket && selectedMarket
                                             ? {
-                                                  ...state.condition,
-                                                  asset_class: selectedMarket,
-                                              }
-                                            : selected &&
-                                                identityChanged &&
-                                                hasMarket
-                                              ? {
                                                     ...state.condition,
-                                                    asset_class:
-                                                        selected.kind ===
-                                                            "crypto" ||
-                                                        selected.kind ===
-                                                            "commodity"
+                                                    asset_class: selectedMarket,
+                                                }
+                                            : selected
+                                                && identityChanged
+                                                && hasMarket
+                                                ? {
+                                                        ...state.condition,
+                                                        asset_class:
+                                                        selected.kind
+                                                        === "crypto"
+                                                        || selected.kind
+                                                        === "commodity"
                                                             ? selected.kind
                                                             : "us_stock",
-                                                }
-                                              : state.condition;
+                                                    }
+                                                : state.condition;
+
                                     set({
-                                        subjects: nextSubjects,
-                                        subjectDraft: nextDraft,
                                         condition: nextCondition,
+                                        subjectDraft: nextDraft,
+                                        subjects: nextSubjects,
                                     });
                                 }}
+                                required={CONDITION_FIELDS[state.type].some(
+                                    field =>
+                                        PRIMARY_SUBJECT_FIELDS.has(
+                                            field.name,
+                                        ) && field.required,
+                                )}
                             />
                         )}
                         {state.type === "indicator" && (
@@ -1652,22 +1679,21 @@ export function AlertFormView({
                                 role="radiogroup"
                             >
                                 {(["template", "structured"] as const).map(
-                                    (indicatorMode) => (
+                                    indicatorMode => (
                                         <Button
                                             aria-checked={
-                                                state.indicatorMode ===
-                                                indicatorMode
+                                                state.indicatorMode
+                                                === indicatorMode
                                             }
                                             key={indicatorMode}
                                             onClick={() =>
-                                                set({ indicatorMode })
-                                            }
+                                                set({ indicatorMode })}
                                             role="radio"
                                             size="sm"
                                             type="button"
                                             variant={
-                                                state.indicatorMode ===
-                                                indicatorMode
+                                                state.indicatorMode
+                                                === indicatorMode
                                                     ? "default"
                                                     : "outline"
                                             }
@@ -1685,24 +1711,24 @@ export function AlertFormView({
                                 <MacroConditionFields
                                     condition={state.condition}
                                     errors={errors}
-                                    onChange={(condition) => set({ condition })}
+                                    onChange={condition => set({ condition })}
                                 />
                             )}
-                            {state.type !== "macro" &&
-                                mainFields.map(conditionField)}
+                            {state.type !== "macro"
+                                && mainFields.map(conditionField)}
                         </div>
                         {state.type !== "macro" && moreFields.length > 0 && (
                             <Disclosure
                                 forceOpen={errorUnder(
                                     errors,
                                     moreFields.map(
-                                        (spec) => `condition.${spec.name}`,
+                                        spec => `condition.${spec.name}`,
                                     ),
                                 )}
-                                initialOpen={moreFields.some((spec) =>
+                                initialOpen={moreFields.some(spec =>
                                     hasText(state.condition[spec.name]),
                                 )}
-                                label={`More conditions (${moreFields.map((spec) => spec.label.toLowerCase()).join(", ")})`}
+                                label={`More conditions (${moreFields.map(spec => spec.label.toLowerCase()).join(", ")})`}
                             >
                                 {moreFields.map(conditionField)}
                             </Disclosure>
@@ -1723,12 +1749,12 @@ export function AlertFormView({
                         <Disclosure
                             forceOpen={errorUnder(errors, [
                                 ...moreTrigger.map(
-                                    (spec) => `trigger.${spec.name}`,
+                                    spec => `trigger.${spec.name}`,
                                 ),
                                 "trigger.active_window",
                             ])}
                             initialOpen={
-                                moreTrigger.some((spec) =>
+                                moreTrigger.some(spec =>
                                     hasText(state.trigger[spec.name]),
                                 ) || state.window.type !== ""
                             }
@@ -1737,7 +1763,7 @@ export function AlertFormView({
                             {moreTrigger.map(triggerField)}
                             <ActiveWindowFields
                                 errors={errors}
-                                onChange={(window) => set({ window })}
+                                onChange={window => set({ window })}
                                 window={state.window}
                             />
                         </Disclosure>
@@ -1752,42 +1778,42 @@ export function AlertFormView({
                     </FormSection>
                     <FormSection title="Delivery">
                         <div className={FIELD_GRID_CLASS}>
-                            {destinationOptions ? (
-                                <FieldShell
-                                    error={errors.destination_ids}
-                                    help="Where each fire is delivered (at most 10). None = the event feed and the live stream only."
-                                    label="Destinations"
-                                    wide
-                                >
-                                    <DestinationPicker
-                                        onChange={(destinationIds) =>
-                                            set({ destinationIds })
-                                        }
-                                        options={destinationOptions}
-                                        value={state.destinationIds}
-                                    />
-                                </FieldShell>
-                            ) : (
-                                <FieldShell
-                                    error={errors.destination_ids}
-                                    help="Destination ids (dst_…, at most 10), one per line or comma. None = the event feed and the live stream only."
-                                    htmlFor={fieldId("destination_ids")}
-                                    label="Destinations"
-                                    wide
-                                >
-                                    <Textarea
-                                        id={fieldId("destination_ids")}
-                                        onChange={(event) =>
-                                            set({
-                                                destinationIds:
+                            {webhookOptions
+                                ? (
+                                        <FieldShell
+                                            error={errors.webhook_ids}
+                                            help="Where each fire is delivered (at most 10). None = the event feed and the live stream only."
+                                            label="Webhooks"
+                                            wide
+                                        >
+                                            <WebhookPicker
+                                                onChange={webhookIds =>
+                                                    set({ webhookIds })}
+                                                options={webhookOptions}
+                                                value={state.webhookIds}
+                                            />
+                                        </FieldShell>
+                                    )
+                                : (
+                                        <FieldShell
+                                            error={errors.webhook_ids}
+                                            help="Webhook ids (whk_…, at most 10), one per line or comma. None = the event feed and the live stream only."
+                                            htmlFor={fieldId("webhook_ids")}
+                                            label="Webhooks"
+                                            wide
+                                        >
+                                            <Textarea
+                                                id={fieldId("webhook_ids")}
+                                                onChange={event =>
+                                                    set({
+                                                        webhookIds:
                                                     event.target.value,
-                                            })
-                                        }
-                                        rows={2}
-                                        value={state.destinationIds}
-                                    />
-                                </FieldShell>
-                            )}
+                                                    })}
+                                                rows={2}
+                                                value={state.webhookIds}
+                                            />
+                                        </FieldShell>
+                                    )}
                             <FieldShell
                                 error={errors.external_user_id}
                                 help="Your end user's id (filters lists and events): pick an existing one or type a new id (the alert creates it)."
@@ -1797,9 +1823,8 @@ export function AlertFormView({
                             >
                                 <AlertUserPicker
                                     id={fieldId("external_user_id")}
-                                    onChange={(externalUserId) =>
-                                        set({ externalUserId })
-                                    }
+                                    onChange={externalUserId =>
+                                        set({ externalUserId })}
                                     options={endUserOptions}
                                     value={state.externalUserId}
                                 />
@@ -1813,12 +1838,11 @@ export function AlertFormView({
                             >
                                 <Input
                                     id={fieldId("client_reference_id")}
-                                    onChange={(event) =>
+                                    onChange={event =>
                                         set({
                                             clientReferenceId:
                                                 event.target.value,
-                                        })
-                                    }
+                                        })}
                                     value={state.clientReferenceId}
                                 />
                             </FieldShell>
@@ -1830,7 +1854,7 @@ export function AlertFormView({
                         >
                             <MetadataFields
                                 error={errors.metadata}
-                                onChange={(metadata) => set({ metadata })}
+                                onChange={metadata => set({ metadata })}
                                 rows={state.metadata}
                             />
                         </Disclosure>
@@ -1857,8 +1881,8 @@ export function AlertFormView({
                         {pending.submit
                             ? "Saving…"
                             : mode === "create"
-                              ? "Create alert"
-                              : "Save changes"}
+                                ? "Create alert"
+                                : "Save changes"}
                     </Button>
                     {onCheck && (
                         <Button
@@ -1913,18 +1937,17 @@ function MetadataFields({
                         <Input
                             aria-label={`Metadata key ${index + 1}`}
                             className="min-w-0"
-                            onChange={(event) =>
+                            onChange={event =>
                                 onChange(
                                     rows.map((item, at) =>
                                         at === index
                                             ? {
-                                                  ...item,
-                                                  key: event.target.value,
-                                              }
+                                                    ...item,
+                                                    key: event.target.value,
+                                                }
                                             : item,
                                     ),
-                                )
-                            }
+                                )}
                             placeholder="key"
                             value={row.key}
                         />
@@ -1932,24 +1955,24 @@ function MetadataFields({
                             aria-label={`Metadata type ${index + 1}`}
                             onValueChange={(next) => {
                                 if (
-                                    next === "string" ||
-                                    next === "number" ||
-                                    next === "boolean" ||
-                                    next === "null"
+                                    next === "string"
+                                    || next === "number"
+                                    || next === "boolean"
+                                    || next === "null"
                                 )
                                     onChange(
                                         rows.map((item, at) =>
                                             at === index
                                                 ? {
-                                                      ...item,
-                                                      type: next,
-                                                      value:
+                                                        ...item,
+                                                        type: next,
+                                                        value:
                                                           next === "boolean"
                                                               ? "false"
                                                               : next === "null"
-                                                                ? ""
-                                                                : item.value,
-                                                  }
+                                                                  ? ""
+                                                                  : item.value,
+                                                    }
                                                 : item,
                                         ),
                                     );
@@ -1959,58 +1982,57 @@ function MetadataFields({
                                 "number",
                                 "boolean",
                                 "null",
-                            ].map((entry) => ({
+                            ].map(entry => ({
                                 label: fieldLabel(entry),
                                 value: entry,
                             }))}
                             value={row.type ?? "string"}
                         />
-                        {row.type === "boolean" ? (
-                            <DropdownSelect
-                                aria-label={`Metadata value ${index + 1}`}
-                                onValueChange={(next) =>
-                                    onChange(
-                                        rows.map((item, at) =>
-                                            at === index
-                                                ? { ...item, value: next }
-                                                : item,
-                                        ),
-                                    )
-                                }
-                                options={[
-                                    { label: "Yes", value: "true" },
-                                    { label: "No", value: "false" },
-                                ]}
-                                value={row.value}
-                            />
-                        ) : (
-                            <Input
-                                disabled={row.type === "null"}
-                                type={row.type === "number" ? "number" : "text"}
-                                aria-label={`Metadata value ${index + 1}`}
-                                onChange={(event) =>
-                                    onChange(
-                                        rows.map((item, at) =>
-                                            at === index
-                                                ? {
-                                                      ...item,
-                                                      value: event.target.value,
-                                                  }
-                                                : item,
-                                        ),
-                                    )
-                                }
-                                placeholder={
-                                    row.type === "null" ? "No value" : "value"
-                                }
-                                value={row.value}
-                            />
-                        )}
+                        {row.type === "boolean"
+                            ? (
+                                    <DropdownSelect
+                                        aria-label={`Metadata value ${index + 1}`}
+                                        onValueChange={next =>
+                                            onChange(
+                                                rows.map((item, at) =>
+                                                    at === index
+                                                        ? { ...item, value: next }
+                                                        : item,
+                                                ),
+                                            )}
+                                        options={[
+                                            { label: "Yes", value: "true" },
+                                            { label: "No", value: "false" },
+                                        ]}
+                                        value={row.value}
+                                    />
+                                )
+                            : (
+                                    <Input
+                                        aria-label={`Metadata value ${index + 1}`}
+                                        disabled={row.type === "null"}
+                                        onChange={event =>
+                                            onChange(
+                                                rows.map((item, at) =>
+                                                    at === index
+                                                        ? {
+                                                                ...item,
+                                                                value: event.target.value,
+                                                            }
+                                                        : item,
+                                                ),
+                                            )}
+                                        placeholder={
+                                            row.type === "null" ? "No value" : "value"
+                                        }
+                                        type={row.type === "number" ? "number" : "text"}
+                                        value={row.value}
+                                    />
+                                )}
                         <Button
                             aria-label={`Remove metadata ${index + 1}`}
                             onClick={() =>
-                                onChange(rows.filter((_, at) => at !== index))
-                            }
+                                onChange(rows.filter((_, at) => at !== index))}
                             size="sm"
                             type="button"
                             variant="ghost"

@@ -7,14 +7,17 @@ import {
     within,
 } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+
+import type { AlertType } from "@/lib/api/types";
+
 import { AlertFormView, FieldInput } from "@/components/alerts/alert-form-view";
 import { AlertStructuredValue } from "@/components/alerts/alert-structured-value";
+import { emptyAlertForm, toCreateBody } from "@/lib/alerts/alert-form";
 import {
     conditionFieldsFor,
     triggerFieldsFor,
 } from "@/lib/alerts/condition-fields";
-import { emptyAlertForm, toCreateBody } from "@/lib/alerts/alert-form";
-import type { AlertType } from "@/lib/api/types";
+
 const specOf = (
     type: AlertType,
     group: "condition" | "trigger",
@@ -24,15 +27,20 @@ const specOf = (
         group === "condition"
             ? conditionFieldsFor(type)
             : triggerFieldsFor(type)
-    ).find((field) => field.name === name);
+    ).find(field => field.name === name);
+
     if (!spec)
         throw new Error(`Missing fixture field ${type}.${group}.${name}`);
+
     return spec;
 };
+
 afterEach(cleanup);
+
 describe("display-only alert defaults", () => {
     it("checks Detected as the actual filing default and explains stages in a clicked popup", async () => {
         const change = vi.fn();
+
         render(
             <FieldInput
                 alertType="filing"
@@ -42,28 +50,41 @@ describe("display-only alert defaults", () => {
                 value={undefined}
             />,
         );
+
         expect(screen.getByRole("button", { name: "Stage" })).toHaveTextContent(
             "Detected",
         );
+
         fireEvent.click(screen.getByRole("button", { name: "Stage" }));
+
         const detected = await screen.findByRole("menuitemradio", {
             name: "Detected",
         });
+
         expect(detected).toHaveAttribute("aria-checked", "true");
+
         fireEvent.click(detected);
+
         expect(change).not.toHaveBeenCalled();
+
         fireEvent.click(screen.getByRole("button", { name: "About Stage" }));
+
         expect(await screen.findByText(/is the default/)).toHaveTextContent(
             "Detected",
         );
+
         expect(screen.getByText(/whole market/)).toBeInTheDocument();
+
         expect(
             screen.getByText(/covered by that processing/),
         ).toBeInTheDocument();
+
         expect(change).not.toHaveBeenCalled();
     });
+
     it("shows the actual amendments default, while preserving an explicit false", () => {
         const change = vi.fn();
+
         const view = render(
             <FieldInput
                 alertType="filing"
@@ -73,9 +94,11 @@ describe("display-only alert defaults", () => {
                 value={undefined}
             />,
         );
+
         expect(
             screen.getByRole("button", { name: "Include amendments" }),
         ).toHaveTextContent("Yes");
+
         view.rerender(
             <FieldInput
                 alertType="filing"
@@ -85,13 +108,17 @@ describe("display-only alert defaults", () => {
                 value="false"
             />,
         );
+
         expect(
             screen.getByRole("button", { name: "Include amendments" }),
         ).toHaveTextContent("No");
+
         expect(change).not.toHaveBeenCalled();
     });
+
     it("uses published keyword defaults but requires a real price operator selection", async () => {
         const change = vi.fn();
+
         const view = render(
             <FieldInput
                 alertType="news_keyword"
@@ -101,10 +128,13 @@ describe("display-only alert defaults", () => {
                 value={undefined}
             />,
         );
+
         expect(screen.getByRole("button", { name: "Scope" })).toHaveTextContent(
             "Headline",
         );
+
         view.unmount();
+
         render(
             <FieldInput
                 alertType="price"
@@ -114,23 +144,31 @@ describe("display-only alert defaults", () => {
                 value={undefined}
             />,
         );
+
         expect(
             screen.getByRole("button", { name: "Operator" }),
         ).toHaveTextContent("Select operator");
+
         fireEvent.click(screen.getByRole("button", { name: "Operator" }));
+
         const options = await screen.findAllByRole("menuitemradio");
+
         expect(
             options.every(
-                (option) => option.getAttribute("aria-checked") !== "true",
+                option => option.getAttribute("aria-checked") !== "true",
             ),
         ).toBe(true);
+
         expect(
             screen.queryByRole("menuitemradio", { name: "Not set" }),
         ).toBeNull();
+
         expect(change).not.toHaveBeenCalled();
     });
+
     it("keeps Any available to clear an explicit optional filter that has no fixed API default", async () => {
         const change = vi.fn();
+
         render(
             <FieldInput
                 alertType="ipo_stage"
@@ -140,14 +178,19 @@ describe("display-only alert defaults", () => {
                 value="true"
             />,
         );
+
         fireEvent.click(screen.getByRole("button", { name: "SPAC" }));
+
         fireEvent.click(
             await screen.findByRole("menuitemradio", { name: "Any" }),
         );
+
         expect(change).toHaveBeenCalledWith("");
     });
+
     it("shows Every time, zero extra cooldown and Unlimited without materializing them", () => {
         const change = vi.fn();
+
         const view = render(
             <>
                 <FieldInput
@@ -173,18 +216,23 @@ describe("display-only alert defaults", () => {
                 />
             </>,
         );
+
         expect(screen.getByRole("button", { name: "Mode" })).toHaveTextContent(
             "Every time",
         );
+
         expect(screen.getByLabelText("Cooldown (seconds)")).toHaveAttribute(
             "placeholder",
             "0",
         );
+
         expect(screen.getByLabelText("Max fires")).toHaveAttribute(
             "placeholder",
             "Unlimited",
         );
+
         view.unmount();
+
         render(
             <FieldInput
                 alertType="filing"
@@ -195,14 +243,18 @@ describe("display-only alert defaults", () => {
                 value={undefined}
             />,
         );
+
         expect(screen.getByLabelText("Max fires")).toHaveAttribute(
             "placeholder",
             "Not applicable for Once",
         );
+
         expect(change).not.toHaveBeenCalled();
     });
+
     it("keeps weekly timezone explicit even though optional countdown timezone defaults to New York", () => {
         const change = vi.fn();
+
         const view = render(
             <FieldInput
                 alertType="event_countdown"
@@ -212,11 +264,15 @@ describe("display-only alert defaults", () => {
                 value={undefined}
             />,
         );
+
         expect(
             screen.getByRole("button", { name: "Time zone" }),
         ).toHaveTextContent("America/New_York");
+
         view.unmount();
+
         const initial = emptyAlertForm("filing");
+
         render(
             <AlertFormView
                 errors={{}}
@@ -231,16 +287,21 @@ describe("display-only alert defaults", () => {
                 templates={{ data: [], error: null, isLoading: false }}
             />,
         );
+
         expect(
             screen.getByRole("button", { name: "Time zone" }),
         ).toHaveTextContent("Select a time zone");
+
         expect(
             screen.getByRole("button", { name: "Time zone" }),
         ).toHaveAttribute("aria-required", "true");
+
         expect(change).not.toHaveBeenCalled();
     });
+
     it("projects schema false and zero in structured controls, but never repairs a malformed evaluation object", () => {
         const change = vi.fn();
+
         const view = render(
             <AlertStructuredValue
                 alertType="script"
@@ -249,14 +310,17 @@ describe("display-only alert defaults", () => {
                 onChange={change}
                 path="condition.inputs.flag"
                 required
-                schema={{ type: "boolean", default: false }}
+                schema={{ default: false, type: "boolean" }}
                 value={undefined}
             />,
         );
+
         expect(screen.getByRole("button", { name: "Flag" })).toHaveTextContent(
             "No",
         );
+
         view.unmount();
+
         const zero = render(
             <AlertStructuredValue
                 alertType="script"
@@ -265,32 +329,36 @@ describe("display-only alert defaults", () => {
                 onChange={change}
                 path="condition.inputs.zero"
                 required
-                schema={{ type: "number", enum: [0, 1], default: 0 }}
+                schema={{ default: 0, enum: [0, 1], type: "number" }}
                 value={undefined}
             />,
         );
+
         expect(
             screen.getByRole("button", { name: "Zero choice" }),
         ).toHaveTextContent("0");
+
         zero.unmount();
+
         const schema = {
             oneOf: [
                 {
-                    type: "object",
                     properties: {
-                        kind: { type: "string", enum: ["bar_close"] },
+                        kind: { enum: ["bar_close"], type: "string" },
                     },
                     required: ["kind"],
+                    type: "object",
                 },
                 {
-                    type: "object",
                     properties: {
-                        kind: { type: "string", enum: ["pre_close"] },
+                        kind: { enum: ["pre_close"], type: "string" },
                     },
                     required: ["kind"],
+                    type: "object",
                 },
             ],
         };
+
         const malformed = render(
             <AlertStructuredValue
                 alertType="script"
@@ -302,11 +370,15 @@ describe("display-only alert defaults", () => {
                 value={{}}
             />,
         );
+
         expect(screen.queryByText("At bar close")).toBeNull();
+
         expect(
             screen.getByRole("button", { name: "Evaluation variant" }),
         ).toHaveTextContent("Choose a configuration");
+
         malformed.unmount();
+
         render(
             <AlertStructuredValue
                 alertType="script"
@@ -318,46 +390,59 @@ describe("display-only alert defaults", () => {
                 value={undefined}
             />,
         );
+
         expect(screen.getByText("At bar close")).toBeInTheDocument();
+
         expect(change).not.toHaveBeenCalled();
     });
+
     it("preserves explicit null and unknown enum values instead of applying a default", () => {
         const change = vi.fn();
+
         const view = render(
             <AlertStructuredValue
                 id="unknown"
                 label="Unknown mode"
                 onChange={change}
                 required
-                schema={{ type: "string", enum: ["a", "b"], default: "a" }}
+                schema={{ default: "a", enum: ["a", "b"], type: "string" }}
                 value="legacy"
             />,
         );
+
         expect(
             screen.getByRole("button", { name: "Unknown mode" }),
         ).toHaveTextContent("legacy");
+
         view.unmount();
+
         render(
             <AlertStructuredValue
                 id="null"
                 label="Null flag"
                 onChange={change}
-                schema={{ type: "boolean", default: true }}
+                schema={{ default: true, type: "boolean" }}
                 value={null}
             />,
         );
+
         expect(
             screen.getByRole("button", { name: "Null flag" }),
         ).toHaveTextContent("No value");
+
         expect(change).not.toHaveBeenCalled();
     });
+
     it("renders one subject-led summary and orders responsive layout by available form width", () => {
         const change = vi.fn();
+
         const state = {
             ...emptyAlertForm("filing"),
             condition: { form_types: "8-K" },
         };
+
         const before = toCreateBody(state);
+
         const { container } = render(
             <AlertFormView
                 errors={{}}
@@ -369,29 +454,39 @@ describe("display-only alert defaults", () => {
                 templates={{ data: [], error: null, isLoading: false }}
             />,
         );
+
         expect(screen.getAllByTestId("alert-form-summary")).toHaveLength(1);
+
         expect(
             within(screen.getByTestId("alert-form-summary")).getByText(
                 "Every matching event",
             ),
         ).toBeInTheDocument();
+
         expect(
             within(screen.getByTestId("alert-form-summary")).getByText(
                 "All matching filers",
             ),
         ).toBeInTheDocument();
+
         expect(container.querySelector("form")?.className).toContain(
             "@min-[48rem]/alert-form:grid-cols",
         );
+
         expect(
-            container.querySelector('[data-slot="form-section"]')?.className,
+            container.querySelector("[data-slot=\"form-section\"]")?.className,
         ).toContain("@min-[64rem]/alert-form:grid-cols");
+
         expect(
             container.querySelector("form")?.parentElement?.className,
         ).toContain("@container/alert-form");
+
         expect(toCreateBody(state)).toEqual(before);
+
         expect(before.body?.condition).not.toHaveProperty("stage");
+
         expect(before.body?.condition).not.toHaveProperty("include_amendments");
+
         expect(change).not.toHaveBeenCalled();
     });
 });

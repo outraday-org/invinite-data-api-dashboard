@@ -1,7 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import * as React from "react";
 
-import type { WebhookEntry, WebhookSchema } from "@/lib/alerts/webhooks";
+import type { WebhookEntry, WebhookSchema } from "@/lib/alerts/webhook-reference";
 
 import { JsonTree } from "@/components/api/json-tree";
 import { Badge } from "@/components/ui/badge";
@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { CopyButton } from "@/components/ui/copy-button";
 import { DropdownSelect } from "@/components/ui/dropdown-select";
 import { alertTypeLabel } from "@/lib/alerts/labels";
-import { exampleBody, fieldRows, selectedSchema, selectedVariantValue, typeText } from "@/lib/alerts/webhooks";
+import { exampleBody, fieldRows, selectedSchema, selectedVariantValue, typeText } from "@/lib/alerts/webhook-reference";
 import { cn } from "@/lib/utils";
 
 /** A schema's fields as a table: path (indented by depth), type, required, the spec's description. */
@@ -108,7 +108,7 @@ function DeliveryRules({ entry }: { entry: WebhookEntry }) {
 }
 
 /**
- * The webhook reference (pure; `/alerts/webhooks`; ui-redesign task 13: from `lg` the types are a sticky list of
+ * The webhook reference (pure; `/alerts/webhooks/reference`; ui-redesign task 13: from `lg` the types are a sticky list of
  * in-page anchors on the left, the reference on the right; one column below): rendered from the pinned spec's `x-webhooks` (generated at build
  * time into `WEBHOOKS` / `WEBHOOK_ENVELOPE`). The envelope, the signature headers and the acknowledgement once, then per
  * type: when it is sent, selected typed fields and a published example (or an explicitly labelled generated shape).
@@ -145,7 +145,7 @@ export function WebhookReferenceView({ envelope, onTypeChange, selectedType, web
                             {entry.data.variants && (
                                 <ul className="ml-3 flex flex-wrap lg:flex-col">
                                     {entry.data.variants.map(variant => (
-                                        <li key={variant.value}><Link aria-current={variant.value === type ? "true" : undefined} className="text-muted-foreground hover:bg-muted block rounded-md px-2 py-1 text-xs max-sm:py-2" hash={`webhook-alert.fired-${variant.value}`} replace resetScroll={false} search={{ type: variant.value }} to="/alerts/webhooks">{alertTypeLabel(variant.value)}</Link></li>
+                                        <li key={variant.value}><Link aria-current={variant.value === type ? "true" : undefined} className="text-muted-foreground hover:bg-muted block rounded-md px-2 py-1 text-xs max-sm:py-2" hash={`webhook-alert.fired-${variant.value}`} replace resetScroll={false} search={{ type: variant.value }} to="/alerts/webhooks/reference">{alertTypeLabel(variant.value)}</Link></li>
                                     ))}
                                 </ul>
                             )}

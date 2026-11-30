@@ -11,8 +11,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { fromAlert, prefilledForm } from "@/lib/alerts/alert-form";
 import { ALERT_TYPES } from "@/lib/alerts/labels";
 import { useAlert } from "@/lib/api/queries";
-import { useApiKeyStore } from "@/lib/stores/api-key-store";
 import { titleHead } from "@/lib/layout";
+import { useApiKeyStore } from "@/lib/stores/api-key-store";
 import { optionalEnum, optionalText } from "@/lib/url-state";
 
 /**
@@ -51,7 +51,7 @@ export function newAlertDescription(search: NewAlertSearch) {
 }
 
 function NewAlertPage() {
-    const scope = useApiKeyStore((store) => store.apiKeyUpdatedAt);
+    const scope = useApiKeyStore(store => store.apiKeyUpdatedAt);
 
     return <NewAlertContent key={scope} />;
 }
@@ -64,11 +64,13 @@ function NewAlertContent() {
     const header = (
         <PageHeader
             actions={
-                search.script ? (
-                    <Link className="text-primary underline-offset-4 hover:underline" params={{ id: search.script }} to="/alerts/scripts/$id">
-                        Back to the script
-                    </Link>
-                ) : undefined
+                search.script
+                    ? (
+                            <Link className="text-primary underline-offset-4 hover:underline" params={{ id: search.script }} to="/alerts/scripts/$id">
+                                Back to the script
+                            </Link>
+                        )
+                    : undefined
             }
             description={newAlertDescription(search)}
             title={search.from ? "Duplicate alert" : "New alert"}
@@ -87,12 +89,12 @@ function NewAlertContent() {
     const initial = source.data
         ? fromAlert(source.data, { duplicate: true })
         : prefilledForm(search.type, search.symbol, {
-              series: search.series,
-              template: search.template,
-              version: search.version,
-          });
+                series: search.series,
+                template: search.template,
+                version: search.version,
+            });
 
-    const form = <CreateAlertForm initial={initial} initialScriptId={search.script} key={search.from ?? [search.type, search.symbol, search.series, search.version, search.template].map((part) => part ?? "").join(":")} />;
+    const form = <CreateAlertForm initial={initial} initialScriptId={search.script} key={search.from ?? [search.type, search.symbol, search.series, search.version, search.template].map(part => part ?? "").join(":")} />;
 
     return (
         <div className="flex flex-col gap-4">

@@ -21,7 +21,13 @@ export const Route = createFileRoute("/alerts")({
 export function activeAlertsTab(pathname: string): string {
     const path = pathname.replace(/\/+$/, "");
 
-    return ALERTS_TABS.find(tab => tab.to !== "/alerts" && (path === tab.to || path.startsWith(`${tab.to}/`)))?.to ?? "/alerts";
+    let active = "/alerts";
+
+    for (const { to } of ALERTS_TABS) {
+        if (to.length > active.length && (path === to || path.startsWith(`${to}/`))) active = to;
+    }
+
+    return active;
 }
 
 /**
@@ -48,6 +54,7 @@ export function AlertsTabs() {
 
                     return (
                         <Link
+                            activeOptions={{ exact: true }}
                             aria-current={isActive ? "page" : undefined}
                             className={cn(
                                 "text-muted-foreground hover:text-foreground relative flex h-9 shrink-0 items-center rounded-sm px-2.5 whitespace-nowrap transition-colors max-sm:h-10",

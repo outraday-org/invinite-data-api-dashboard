@@ -4,17 +4,17 @@ import type {
     AlertType,
 } from "@/lib/api/types";
 
-import { isRecord } from "@/lib/guards";
 import { ALERT_TYPE_FIELDS } from "@/lib/api/operations.gen";
+import { isRecord } from "@/lib/guards";
 
 import type { AlertField } from "../../../scripts/alert-fields.mjs";
 
-export type FieldKind =
-    | "template"
-    | "time-of-day"
-    | "weekday"
-    | "weekday-list"
-    | AlertField["kind"];
+export type FieldKind
+    = | "template"
+        | "time-of-day"
+        | "weekday"
+        | "weekday-list"
+        | AlertField["kind"];
 
 export type FieldSpec = {
     help: string;
@@ -47,7 +47,7 @@ export const FIELD_SPECS: Partial<Record<AlertConditionField, Presentation>> = {
     amount_change: {
         help: "Only a dividend whose amount moved by at least min_pct percent (direction raise / cut / any).",
         label: "Amount change",
-        placeholder: '{"direction": "raise", "min_pct": 5}',
+        placeholder: "{\"direction\": \"raise\", \"min_pct\": 5}",
     },
     asset_class: {
         help: "us_stock (US stocks and ETFs), crypto (a coin by slug or ticker) or commodity (XAUUSD / XAGUSD). Empty = a stock first, then a coin.",
@@ -79,7 +79,7 @@ export const FIELD_SPECS: Partial<Record<AlertConditionField, Presentation>> = {
         help: "A structured trigger lhs <comparator> rhs at each bar close (instead of a template).",
         label: "Structured condition",
         placeholder:
-            '{"lhs": {"kind": "indicator", "indicator_id": "rsi", "series_key": "rsi"}, "comparator": "crossing_up", "rhs": {"kind": "value", "value": 30}}',
+            "{\"lhs\": {\"kind\": \"indicator\", \"indicator_id\": \"rsi\", \"series_key\": \"rsi\"}, \"comparator\": \"crossing_up\", \"rhs\": {\"kind\": \"value\", \"value\": 30}}",
     },
     crossing: {
         help: "Up or down across the percent threshold, compared with a known matched prior reporting person.",
@@ -103,7 +103,7 @@ export const FIELD_SPECS: Partial<Record<AlertConditionField, Presentation>> = {
     evaluation: {
         help: "When it evaluates: bar_close (default) or pre_close = offset_minutes before the US session close.",
         label: "Evaluation",
-        placeholder: '{"kind": "pre_close", "offset_minutes": 15}',
+        placeholder: "{\"kind\": \"pre_close\", \"offset_minutes\": 15}",
     },
     event: { help: "The event counted down to.", label: "Event" },
     events: {
@@ -113,7 +113,7 @@ export const FIELD_SPECS: Partial<Record<AlertConditionField, Presentation>> = {
     filters: {
         help: "State filters that gate the structured condition (at most 4 comparisons, two levels).",
         label: "Filters",
-        placeholder: '{"op": "and", "children": []}',
+        placeholder: "{\"op\": \"and\", \"children\": []}",
     },
     form_categories: { help: "Form categories.", label: "Form categories" },
     form_types: {
@@ -136,7 +136,7 @@ export const FIELD_SPECS: Partial<Record<AlertConditionField, Presentation>> = {
     inputs: {
         help: "Values for the script's declared inputs (absent = the defaults).",
         label: "Script inputs",
-        placeholder: '{"length": 14}',
+        placeholder: "{\"length\": 14}",
     },
     interval: {
         help: "The bar evaluated at its close. Script / indicator: the plan's shortest is FREE / LITE 1h, STANDARD 5m, PRO 1m.",
@@ -184,7 +184,7 @@ export const FIELD_SPECS: Partial<Record<AlertConditionField, Presentation>> = {
     mention_delta_rule: {
         help: "Mentions moved against the previous call (direction up / down / either, min_delta).",
         label: "Mention change",
-        placeholder: '{"direction": "up", "min_delta": 3}',
+        placeholder: "{\"direction\": \"up\", \"min_delta\": 3}",
     },
     min_change_pct: {
         help: "Absolute share change against a positive known prior holding; a complete sold-out has zero current shares.",
@@ -264,7 +264,7 @@ export const FIELD_SPECS: Partial<Record<AlertConditionField, Presentation>> = {
         help: "AND-combined metric thresholds (1–5; metric ids of GET /v1/catalog/metrics, value a decimal string).",
         label: "Rules",
         placeholder:
-            '[{"metric_id": "is_total_revenue", "period_type": "quarterly", "operator": "gt", "value": "1000000000"}]',
+            "[{\"metric_id\": \"is_total_revenue\", \"period_type\": \"quarterly\", \"operator\": \"gt\", \"value\": \"1000000000\"}]",
     },
     schedule: {
         help: "13D or 13G; leave unset to include both.",
@@ -333,12 +333,12 @@ export const FIELD_SPECS: Partial<Record<AlertConditionField, Presentation>> = {
     yield_rule: {
         help: "Only when the yield (percent) is above / below.",
         label: "Yield rule",
-        placeholder: '{"comparator": "above", "pct": 4}',
+        placeholder: "{\"comparator\": \"above\", \"pct\": 4}",
     },
     yoy_rules: {
         help: "Year-over-year growth gates (signed percent; at most 2).",
         label: "YoY rules",
-        placeholder: '[{"metric": "eps", "comparator": "above", "pct": 10}]',
+        placeholder: "[{\"metric\": \"eps\", \"comparator\": \"above\", \"pct\": 10}]",
     },
 };
 
@@ -352,7 +352,7 @@ const TRIGGER_PRESENTATION: Partial<Record<AlertTriggerField, Presentation>> = {
 };
 
 export const fieldLabel = (name: string) =>
-    name.replaceAll("_", " ").replace(/^./, (letter) => letter.toUpperCase());
+    name.replaceAll("_", " ").replace(/^./, letter => letter.toUpperCase());
 
 /** Usable defaults cover newly added schema fields without another applicability table. */
 export function presentField(
@@ -403,18 +403,20 @@ const schemaDefaultFor = (
     group: "condition" | "trigger",
     name: string,
 ): unknown => {
-    const properties =
-        ALERT_TYPE_FIELDS[type].requestSchema.properties[group].properties;
+    const properties
+        = ALERT_TYPE_FIELDS[type].requestSchema.properties[group].properties;
+
     const schema = Object.entries(properties).find(
         ([field]) => field === name,
     )?.[1];
+
     return isRecord(schema) ? schema.default : undefined;
 };
 
 export function conditionFieldsFor(
     type: AlertType,
 ): ReadonlyArray<ConditionFieldSpec> {
-    return ALERT_TYPE_FIELDS[type].condition.map((field) => ({
+    return ALERT_TYPE_FIELDS[type].condition.map(field => ({
         ...presentField(field, {
             ...FIELD_SPECS[field.name],
             ...TYPE_PRESENTATION[type]?.[field.name],
@@ -425,7 +427,7 @@ export function conditionFieldsFor(
 }
 
 export const CONDITION_FIELDS = Object.fromEntries(
-    Object.keys(ALERT_TYPE_FIELDS).map((type) => [
+    Object.keys(ALERT_TYPE_FIELDS).map(type => [
         type,
         conditionFieldsFor(type as AlertType),
     ]),
@@ -437,7 +439,7 @@ export const TYPE_FIELDS: Record<
 > = Object.fromEntries(
     Object.entries(CONDITION_FIELDS).map(([type, fields]) => [
         type,
-        fields.map((field) => field.name),
+        fields.map(field => field.name),
     ]),
 );
 
@@ -453,8 +455,8 @@ export function triggerFieldsFor(
     type: AlertType,
 ): ReadonlyArray<TriggerFieldSpec> {
     return ALERT_TYPE_FIELDS[type].trigger
-        .filter((field) => field.name !== "active_window")
-        .map((field) => ({
+        .filter(field => field.name !== "active_window")
+        .map(field => ({
             ...presentField(field, TRIGGER_PRESENTATION[field.name]),
             defaultValue: schemaDefaultFor(type, "trigger", field.name),
             name: field.name,
@@ -462,11 +464,11 @@ export function triggerFieldsFor(
 }
 
 // The active-window editor also gets its choices from the generated trigger schema.
-export const ACTIVE_WINDOW_DAYS =
-    ALERT_TYPE_FIELDS.filing.requestSchema.properties.trigger.properties
+export const ACTIVE_WINDOW_DAYS
+    = ALERT_TYPE_FIELDS.filing.requestSchema.properties.trigger.properties
         .active_window.properties.days.items.enum;
-export const ACTIVE_WINDOW_UNITS =
-    ALERT_TYPE_FIELDS.filing.requestSchema.properties.trigger.properties
+export const ACTIVE_WINDOW_UNITS
+    = ALERT_TYPE_FIELDS.filing.requestSchema.properties.trigger.properties
         .active_window.properties.unit.enum;
 export const WEEKDAY_LABELS = [
     "Sunday",

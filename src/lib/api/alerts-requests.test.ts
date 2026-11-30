@@ -78,16 +78,16 @@ describe("the colon verbs reach the API as written (openapi-fetch path encoding)
 });
 
 describe("listAlerts (Data API 7.1 filters)", () => {
-    it("sends symbol and destination_id with the 7.0 filters; unset ones are not sent", async () => {
+    it("sends symbol and webhook_id with the 7.0 filters; unset ones are not sent", async () => {
         const sent = mockFetch(json({ data: [], has_more: false, meta: {}, next_cursor: null }));
 
-        await requests.listAlertsRequest(createApiClient("k"), { destination_id: "dst_1", limit: 100, status: "active", symbol: "AAPL" });
+        await requests.listAlertsRequest(createApiClient("k"), { limit: 100, status: "active", symbol: "AAPL", webhook_id: "whk_1" });
 
         const url = new URL(sent[0].url);
 
         expect(url.pathname).toBe("/v1/alerts");
 
-        expect(Object.fromEntries(url.searchParams)).toEqual({ destination_id: "dst_1", limit: "100", status: "active", symbol: "AAPL" });
+        expect(Object.fromEntries(url.searchParams)).toEqual({ limit: "100", status: "active", symbol: "AAPL", webhook_id: "whk_1" });
     });
 });
 

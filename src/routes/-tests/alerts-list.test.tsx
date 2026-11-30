@@ -51,7 +51,7 @@ const selection = (patch: Partial<Parameters<typeof AlertsListView>[0]["selectio
 });
 
 describe("/alerts list (`GET /v1/alerts`)", () => {
-    it("one row per alert: type linking its page, what it watches, status, destinations, end user, fires, last fired", () => {
+    it("one row per alert: type linking its page, what it watches, status, webhooks, end user, fires, last fired", () => {
         render(<AlertsListView selection={selection()} state={state()} />);
 
         const filing = screen.getByRole("link", { name: "SEC filing" });
@@ -64,7 +64,7 @@ describe("/alerts list (`GET /v1/alerts`)", () => {
 
         expect(within(row).getByText("watchlist-aapl-8k")).toBeInTheDocument();
 
-        expect(within(row).getByText(ALERT_FILING.destination_ids[0])).toBeInTheDocument();
+        expect(within(row).getByText(ALERT_FILING.webhook_ids[0])).toBeInTheDocument();
 
         expect(within(row).getByText("user_8812")).toBeInTheDocument();
 
@@ -127,7 +127,7 @@ describe("/alerts list (`GET /v1/alerts`)", () => {
 
         expect(within(invitation).getByRole("link", { name: "New alert" })).toHaveAttribute("href", "/alerts/new");
 
-        expect(within(invitation).getByRole("link", { name: "Read the webhook reference" })).toHaveAttribute("href", "/alerts/webhooks");
+        expect(within(invitation).getByRole("link", { name: "Read the webhook reference" })).toHaveAttribute("href", "/alerts/webhooks/reference");
 
         expect(screen.queryByRole("table")).toBeNull();
 
@@ -165,26 +165,28 @@ describe("family tabs", () => {
 
         expect(activeAlertsTab("/alerts/alt_123/")).toBe("/alerts");
 
-        expect(activeAlertsTab("/alerts/destinations/dst_1")).toBe("/alerts/destinations");
+        expect(activeAlertsTab("/alerts/webhooks/whk_1")).toBe("/alerts/webhooks");
+
+        expect(activeAlertsTab("/alerts/webhooks/reference")).toBe("/alerts/webhooks/reference");
 
         expect(activeAlertsTab("/alerts/users/team%2Fa")).toBe("/alerts/users");
     });
 });
 
 describe("filters: every one goes to the API and lives in the URL", () => {
-    it("?symbol= and ?destination_id= (Data API 7.1) reach the request with the 7.0 filters", () => {
-        expect(alertsRequest({ destination_id: "dst_1", external_user_id: "u1", status: "paused", symbol: "AAPL", type: "price" })).toEqual({
+    it("?symbol= and ?webhook_id= (Data API 7.1) reach the request with the 7.0 filters", () => {
+        expect(alertsRequest({ external_user_id: "u1", status: "paused", symbol: "AAPL", type: "price", webhook_id: "whk_1" })).toEqual({
             clientReferenceId: undefined,
-            destinationId: "dst_1",
             externalUserId: "u1",
             status: "paused",
             symbol: "AAPL",
             type: "price",
+            webhookId: "whk_1",
         });
 
         const schema = Route.options.validateSearch as { parse: (value: unknown) => unknown };
 
-        expect(schema.parse({ destination_id: "dst_1", status: "bogus", symbol: "AAPL" })).toEqual({ destination_id: "dst_1", symbol: "AAPL" });
+        expect(schema.parse({ status: "bogus", symbol: "AAPL", webhook_id: "whk_1" })).toEqual({ symbol: "AAPL", webhook_id: "whk_1" });
     });
 
     it("the page asks the list with the URL's filters", () => {
@@ -196,7 +198,7 @@ describe("filters: every one goes to the API and lives in the URL", () => {
 
         render(<Page />);
 
-        expect(useAlertsInfinite).toHaveBeenLastCalledWith(expect.objectContaining({ destinationId: undefined, symbol: "AAPL" }));
+        expect(useAlertsInfinite).toHaveBeenLastCalledWith(expect.objectContaining({ symbol: "AAPL", webhookId: undefined }));
 
         expect(screen.getByRole("heading", { name: "Alerts" })).toBeInTheDocument();
 
@@ -220,9 +222,9 @@ describe("confirmations state the effect", () => {
 
         expect(confirmWords("resume", [ALERT_FILING, ALERT_PRICE])?.effect).toContain("armed again");
 
-        expect(confirmWords("test", [ALERT_FILING])?.effect).toContain("DELIVERS it to the alert's 1 destination");
+        expect(confirmWords("test", [ALERT_FILING])?.effect).toContain("DELIVERS it to the alert's 1 webhook");
 
-        expect(confirmWords("test", [ALERT_INDICATOR])?.effect).toContain("no destination");
+        expect(confirmWords("test", [ALERT_INDICATOR])?.effect).toContain("no webhook");
 
         expect(confirmWords("pause", [ALERT_FILING])).toBeNull();
 

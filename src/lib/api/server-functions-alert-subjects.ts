@@ -1,7 +1,9 @@
 import { createServerFn } from "@tanstack/react-start";
 import * as z from "zod";
-import { ALERT_TYPES } from "../alerts/labels";
+
 import type { paths } from "./alert-subjects-schema";
+
+import { ALERT_TYPES } from "../alerts/labels";
 import { resolveAlertSubjectsRequest } from "./alert-subjects-requests";
 import { createTypedApiClient } from "./client.server";
 import { apiKeySchema } from "./server-schemas";
@@ -10,15 +12,15 @@ import { apiKeySchema } from "./server-schemas";
 export const resolveAlertSubjects = createServerFn({ method: "POST" })
     .inputValidator(z.object({
         apiKey: apiKeySchema,
-        inputs: z.array(z.object({ kind: z.enum(["symbol", "cik"]), value: z.string().trim().min(1).max(64) })).min(1).max(100),
         context: z.object({
-            type: z.enum(ALERT_TYPES),
+            assetClass: z.enum(["stock", "us_stock", "crypto", "commodity"]).optional(),
             event: z.string().optional(),
+            type: z.enum(ALERT_TYPES),
             volumeMode: z.string().optional(),
-            assetClass: z.enum(["stock", "crypto", "commodity"]).optional(),
         }),
+        inputs: z.array(z.object({ kind: z.enum(["symbol", "cik"]), value: z.string().trim().min(1).max(64) })).min(1).max(100),
     }))
     .handler(({ data }) => resolveAlertSubjectsRequest(createTypedApiClient<paths>(data.apiKey), {
-        inputs: data.inputs,
         context: data.context,
+        inputs: data.inputs,
     }));

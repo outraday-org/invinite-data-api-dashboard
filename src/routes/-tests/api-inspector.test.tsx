@@ -77,7 +77,8 @@ describe("Request panel view", () => {
 
         if (showBilling) {
             expect(billing).toHaveAttribute("href", "https://data.invinite.com/billing");
-        } else {
+        }
+        else {
             expect(billing).toBeNull();
         }
     });
@@ -253,9 +254,9 @@ describe("Request panel view", () => {
     it("a write is listed under Writes with its answer redacted", async () => {
         const client = newClient();
 
-        const answer = { id: "dst_1", secret: "whsec_live_secret" };
+        const answer = { id: "whk_1", secret: "whsec_live_secret" };
 
-        fileRequests(answer, [meta({ body: { url: "https://hooks.test" }, method: "POST", operationId: "createDestination", path: "/v1/destinations", query: {} })]);
+        fileRequests(answer, [meta({ body: { url: "https://hooks.test" }, method: "POST", operationId: "createWebhook", path: "/v1/webhooks", query: {} })]);
 
         await client.getMutationCache().build(client, { mutationFn: () => Promise.resolve(answer) }).execute(undefined);
 
@@ -263,14 +264,14 @@ describe("Request panel view", () => {
 
         expect(writes[0].queryKey).toEqual(["write"]);
 
-        render(view(writes, "/alerts/destinations"));
+        render(view(writes, "/alerts/webhooks"));
 
         fireEvent.click(screen.getByRole("button", { name: /Writes \(1\)/ }));
 
         expect(screen.getByText("POST")).toBeInTheDocument();
 
         // Writes start collapsed (only the page's first request opens by itself).
-        fireEvent.click(screen.getByRole("button", { expanded: false, name: /\/v1\/destinations/ }));
+        fireEvent.click(screen.getByRole("button", { expanded: false, name: /\/v1\/webhooks/ }));
 
         fireEvent.click(screen.getByRole("button", { name: "Response" }));
 
@@ -313,7 +314,7 @@ describe("Request panel view", () => {
         // `url` stays visible where it is a public value (another operation's answer).
         const other = { url: "https://hooks.test" };
 
-        fileRequests(other, [meta({ method: "POST", operationId: "createDestination", path: "/v1/destinations", query: {} })]);
+        fileRequests(other, [meta({ method: "POST", operationId: "createWebhook", path: "/v1/webhooks", query: {} })]);
 
         await client.getMutationCache().build(client, { mutationFn: () => Promise.resolve(other) }).execute(undefined);
 

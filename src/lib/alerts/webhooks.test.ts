@@ -2,117 +2,263 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
-import { ALERT_TYPE_FIELDS, WEBHOOK_ENVELOPE, WEBHOOKS } from "@/lib/api/operations.gen";
+import { ApiRequestError } from "@/lib/api/errors";
 
-import { simplifySchema, webhookEntries, webhookEnvelope } from "../../../scripts/webhooks.mjs";
-import { EXAMPLE_INSTANT, exampleBody, exampleOf, fieldRows, selectedSchema, selectedVariantValue, typeText } from "./webhooks";
+import {
+    alertsUsingText,
+    BODY_TEMPLATE_MAX_BYTES,
+    deliveriesWithStatus,
+    DELIVERY_ERROR_INFO,
+    DELIVERY_STATUSES,
+    deliveryErrorInfo,
+    DESCRIPTION_MAX,
+    DIGEST_MAX,
+    DIGEST_MIN,
+    emptyWebhookForm,
+    HEADER_VALUE_MAX,
+    RATE_MAX,
+    RATE_MIN,
+    readHeaders,
+    takeSecret,
+    TEST_WATCH_MS,
+    testTracking,
+    toCreateWebhookBody,
+    toUpdateWebhookBody,
+    URL_MAX,
+    urlProblem,
+    WEBHOOK_KINDS,
+    WEBHOOK_PRESETS,
+    webhookDisabledText,
+    webhookErrorsOf,
+    webhookFormOf,
+} from "./webhooks";
+import { DELIVERY_DEAD, DELIVERY_FAILED, DELIVERY_OK, FIXTURE_SECRET, fixtureDelivery, WEBHOOK_ACTIVE, WEBHOOK_CREATED, WEBHOOK_SECRET } from "./webhooks-fixtures";
 
-const spec = JSON.parse(readFileSync(resolve(__dirname, "../../../openapi.json"), "utf8")) as { "x-webhooks": Record<string, unknown> };
+type Schema = { enum?: Array<string>; maximum?: number; maxLength?: number; minimum?: number; properties?: Record<string, Schema>; additionalProperties?: Schema };
 
-const TYPES = ["alert.fired", "alert.fired.batch", "alert.status_changed", "destination.disabled", "destination.test", "account.fire_cap_reached", "alert_user.fire_cap_reached"];
+const spec = JSON.parse(readFileSync(resolve(__dirname, "../../../openapi.json"), "utf8")) as {
+    components: { schemas: Record<string, Schema> };
+    paths: Record<string, Record<string, { requestBody: { content: { "application/json": { schema: Schema } } } }>>;
+};
 
-describe("WEBHOOKS (generated from the pinned spec's x-webhooks at build time)", () => {
-    it("is exactly what webhooks.mjs reads from openapi.json today: the 7 payloads, in the spec's order", () => {
-        expect(WEBHOOKS).toEqual(webhookEntries(spec));
+const createSchema = spec.paths["/v1/webhooks"].post.requestBody.content["application/json"].schema.properties!;
 
-        expect(WEBHOOK_ENVELOPE).toEqual(webhookEnvelope(spec));
+const updateSchema = spec.paths["/v1/webhooks/{id}"].patch.requestBody.content["application/json"].schema.properties!;
 
-        expect(WEBHOOKS.map(entry => entry.type)).toEqual(TYPES);
-    });
+const form = (patch: Partial<ReturnType<typeof emptyWebhookForm>> = {}) => ({ ...emptyWebhookForm(), url: "https://hooks.example.com/a", ...patch });
 
-    it("every payload shares the same signature headers and acknowledgement (the page states them once)", () => {
-        expect(WEBHOOKS[0].headers.map(header => header.name)).toEqual(["webhook-id", "webhook-timestamp", "webhook-signature"]);
+describe("the model's bounds and enums are the spec's (7.1)", () => {
+    it("create / update bounds", () => {
+        for (const schema of [createSchema, updateSchema]) {
+            expect(schema.url.maxLength).toBe(URL_MAX);
 
-        for (const entry of WEBHOOKS) {
-            expect(entry.headers).toEqual(WEBHOOKS[0].headers);
+            expect(schema.description.maxLength).toBe(DESCRIPTION_MAX);
 
-            expect(entry.acknowledgement).toEqual(WEBHOOKS[0].acknowledgement);
+            expect(schema.headers.additionalProperties!.maxLength).toBe(HEADER_VALUE_MAX);
+
+            expect([schema.max_events_per_minute.minimum, schema.max_events_per_minute.maximum]).toEqual([RATE_MIN, RATE_MAX]);
+
+            expect([schema.digest_seconds.minimum, schema.digest_seconds.maximum]).toEqual([DIGEST_MIN, DIGEST_MAX]);
+
+            expect(schema.kind.enum).toEqual([...WEBHOOK_KINDS]);
+
+            expect(schema.preset.enum).toEqual([...WEBHOOK_PRESETS]);
         }
 
-        expect(WEBHOOKS[0].acknowledgement).toEqual(["2XX: Acknowledged; anything else is retried (410 disables)"]);
+        expect(BODY_TEMPLATE_MAX_BYTES).toBe(16 * 1024);
+
+        expect(spec.components.schemas.WebhookDelivery.properties!.status.enum).toEqual([...DELIVERY_STATUSES]);
     });
 
-    it("a spec without one type yields the entries without it", () => {
-        const { "destination.test": _dropped, ...rest } = spec["x-webhooks"];
+    it("every last_error code of the spec has a label and a sentence (D13, F107)", () => {
+        const codes = spec.components.schemas.WebhookDelivery.properties!.last_error.enum;
 
-        expect(webhookEntries({ ...spec, "x-webhooks": rest }).map(entry => entry.type)).toEqual(TYPES.filter(type => type !== "destination.test"));
+        expect(codes, "openapi.json types last_error as an enum (Data API task 5 release)").toBeDefined();
+
+        expect(Object.keys(DELIVERY_ERROR_INFO).sort()).toEqual([...codes!].sort());
+
+        for (const info of Object.values(DELIVERY_ERROR_INFO)) {
+            expect(info.label).not.toBe("");
+
+            expect(info.meaning).toMatch(/\.$/);
+        }
+
+        expect(deliveryErrorInfo(null)).toBeNull();
+
+        expect(deliveryErrorInfo("timeout")?.label).toBe("Timed out");
+
+        expect(deliveryErrorInfo("brand_new_code")).toEqual({ label: "brand_new_code", meaning: "brand_new_code" });
     });
 });
 
-describe("published examples, fallback shapes and field rows", () => {
-    it("the envelope with this type, the required data fields in the spec's order, id prefixes from the descriptions", () => {
-        const test = WEBHOOKS.find(entry => entry.type === "destination.test")!;
+describe("the form → create body", () => {
+    it("https and port 443 only; the API refuses private addresses itself", () => {
+        expect(urlProblem("")).toMatch(/Enter/);
 
-        expect(exampleBody(test)).toEqual({
-            data: { destination: { id: "dst_…", url: "…" }, event_id: "evt_…", sent_at: EXAMPLE_INSTANT, test: true },
-            timestamp: EXAMPLE_INSTANT,
-            type: "destination.test",
+        expect(urlProblem("http://hooks.example.com")).toMatch(/https/);
+
+        expect(urlProblem("https://hooks.example.com:8443/x")).toMatch(/Port 8443/);
+
+        expect(urlProblem("not a url")).toMatch(/Not a URL/);
+
+        expect(urlProblem(`https://a.example.com/${"x".repeat(URL_MAX)}`)).toMatch(/2048/);
+
+        expect(urlProblem("https://hooks.example.com:443/x")).toBeNull();
+
+        expect(urlProblem("https://10.0.0.1/hook")).toBeNull();
+    });
+
+    it("leaves empty optional fields out (the API's defaults apply) and sends what was set", () => {
+        expect(toCreateWebhookBody(form())).toEqual({ body: { kind: "webhook", preset: "standard", url: "https://hooks.example.com/a" }, errors: {} });
+
+        const { body, errors } = toCreateWebhookBody(form({
+            bodyTemplate: "{\"t\": \"{{type}}\"}",
+            description: " Prod ",
+            digestSeconds: "60",
+            headerRows: [{ name: "X-Token", value: "v1" }, { name: "", value: "" }],
+            kind: "batch_webhook",
+            maxEventsPerMinute: "1200",
+        }));
+
+        expect(errors).toEqual({});
+
+        expect(body).toEqual({
+            body_template: "{\"t\": \"{{type}}\"}",
+            description: "Prod",
+            digest_seconds: 60,
+            headers: { "X-Token": "v1" },
+            kind: "batch_webhook",
+            max_events_per_minute: 1200,
+            preset: "standard",
+            url: "https://hooks.example.com/a",
+        });
+    });
+
+    it("checks the bounds: rate, digest (not with claude_routine), template size, headers", () => {
+        expect(toCreateWebhookBody(form({ maxEventsPerMinute: "0" })).errors.max_events_per_minute).toBe("From 1 to 100,000.");
+
+        expect(toCreateWebhookBody(form({ maxEventsPerMinute: "1.5" })).errors.max_events_per_minute).toBe("A whole number.");
+
+        expect(toCreateWebhookBody(form({ digestSeconds: "3601" })).errors.digest_seconds).toBe("From 1 to 3,600.");
+
+        expect(toCreateWebhookBody(form({ digestSeconds: "30", preset: "claude_routine" })).errors.digest_seconds).toMatch(/Claude routine/);
+
+        expect(toCreateWebhookBody(form({ bodyTemplate: "é".repeat(BODY_TEMPLATE_MAX_BYTES / 2 + 1) })).errors.body_template).toBe("At most 16 KB.");
+
+        expect(readHeaders(Array.from({ length: 21 }, (_, index) => ({ name: `X-${index}`, value: "v" }))).problem).toBe("At most 20 headers.");
+
+        expect(readHeaders([{ name: "X-A", value: "1" }, { name: "x-a", value: "2" }]).problem).toMatch(/twice/);
+
+        expect(readHeaders([{ name: "", value: "secret" }]).problem).toMatch(/name/);
+
+        expect(readHeaders([{ name: "Bad Name", value: "v" }]).problem).toMatch(/not a valid header name/);
+
+        expect(readHeaders([{ name: "X-A", value: "v".repeat(HEADER_VALUE_MAX + 1) }]).problem).toMatch(/longer than 1024/);
+    });
+
+    it("a problem never echoes a header value", () => {
+        const { errors } = toCreateWebhookBody(form({ headerRows: [{ name: "X-A", value: "tok_1" }, { name: "X-A", value: "tok_2" }] }));
+
+        expect(JSON.stringify(errors)).not.toMatch(/tok_/);
+    });
+});
+
+describe("the form → update body (PATCH: only what changed)", () => {
+    it("a stored webhook's form keeps the headers (values are write-only) and sends nothing unchanged", () => {
+        const state = webhookFormOf(WEBHOOK_ACTIVE);
+
+        expect(state.headersMode).toBe("keep");
+
+        expect(state.headerRows).toEqual([]);
+
+        expect(toUpdateWebhookBody(state, WEBHOOK_ACTIVE)).toEqual({ body: {}, errors: { form: "Nothing changed." } });
+    });
+
+    it("sends changed fields; an emptied description / template / digest is null; headers keep / replace / remove", () => {
+        const state = { ...webhookFormOf({ ...WEBHOOK_ACTIVE, body_template: "x", digest_seconds: 30 }), bodyTemplate: "", description: "", digestSeconds: "", maxEventsPerMinute: "900" };
+
+        const stored = { ...WEBHOOK_ACTIVE, body_template: "x", digest_seconds: 30 };
+
+        expect(toUpdateWebhookBody(state, stored).body).toEqual({ body_template: null, description: null, digest_seconds: null, max_events_per_minute: 900 });
+
+        expect(toUpdateWebhookBody({ ...webhookFormOf(WEBHOOK_ACTIVE), headerRows: [{ name: "X-New", value: "v" }], headersMode: "replace" }, WEBHOOK_ACTIVE).body).toEqual({ headers: { "X-New": "v" } });
+
+        expect(toUpdateWebhookBody({ ...webhookFormOf(WEBHOOK_ACTIVE), headersMode: "remove" }, WEBHOOK_ACTIVE).body).toEqual({ headers: null });
+
+        expect(toUpdateWebhookBody({ ...webhookFormOf(WEBHOOK_ACTIVE), maxEventsPerMinute: "" }, WEBHOOK_ACTIVE).errors.max_events_per_minute).toBe("From 1 to 100,000.");
+    });
+});
+
+describe("the secret rule", () => {
+    it("takeSecret reads the one-time secret and deletes it from the answer object in place", () => {
+        const created = structuredClone(WEBHOOK_CREATED);
+
+        expect(takeSecret(created)).toBe(FIXTURE_SECRET);
+
+        expect("secret" in created).toBe(false);
+
+        expect(created.id).toBe(WEBHOOK_ACTIVE.id);
+
+        const rotated = structuredClone(WEBHOOK_SECRET);
+
+        expect(takeSecret(rotated)).toBe(WEBHOOK_SECRET.secret);
+
+        expect(JSON.stringify(rotated)).toBe(JSON.stringify({ previous_secret_expires_at: WEBHOOK_SECRET.previous_secret_expires_at }));
+
+        expect(takeSecret({})).toBeNull();
+    });
+});
+
+describe("test delivery tracking", () => {
+    it("waiting while pending / in flight or not listed, done once succeeded / failed / dead, timed out after 30 s", () => {
+        expect(testTracking("dlv_x", [DELIVERY_OK], 0)).toEqual({ delivery: null, state: "waiting" });
+
+        const pending = fixtureDelivery("x", { status: "pending" });
+
+        expect(testTracking("dlv_x", [pending], 5_000)).toEqual({ delivery: pending, state: "waiting" });
+
+        expect(testTracking("dlv_x", [pending], TEST_WATCH_MS)).toEqual({ delivery: pending, state: "timed_out" });
+
+        expect(testTracking("dlv_ok", [DELIVERY_OK], 0)).toEqual({ delivery: DELIVERY_OK, state: "done" });
+
+        expect(testTracking("dlv_failed", [DELIVERY_FAILED], TEST_WATCH_MS).state).toBe("done");
+
+        expect(testTracking("dlv_dead", [DELIVERY_DEAD], 0).state).toBe("done");
+    });
+});
+
+describe("words", () => {
+    it("the disabled reasons, the status filter over loaded rows, the alerts-using count", () => {
+        expect(webhookDisabledText("gone")).toMatch(/410/);
+
+        expect(webhookDisabledText("failing")).toMatch(/72 hours/);
+
+        expect(webhookDisabledText("manual")).toMatch(/by you/);
+
+        expect(webhookDisabledText("other")).toBe("Disabled: other.");
+
+        expect(webhookDisabledText(null)).toBeNull();
+
+        expect(deliveriesWithStatus([DELIVERY_OK, DELIVERY_FAILED, DELIVERY_DEAD], "failed")).toEqual([DELIVERY_FAILED]);
+
+        expect(deliveriesWithStatus([DELIVERY_OK], null)).toEqual([DELIVERY_OK]);
+
+        expect(alertsUsingText(3, false)).toBe("3");
+
+        expect(alertsUsingText(100, true)).toBe("100+");
+    });
+
+    it("a 400 maps onto the field it names, else the form", () => {
+        const url = new ApiRequestError(400, { error: "invalid_parameter", message: "private address", param: "url" });
+
+        expect(webhookErrorsOf(url)).toEqual({ url: "private address" });
+
+        const many = new ApiRequestError(400, {
+            error: "invalid_parameter",
+            errors: [{ code: "invalid", detail: "too long", param: "headers.X-A" }, { code: "invalid", detail: "odd", param: null }],
+            message: "2 problems",
         });
 
-        expect(Object.keys(exampleBody(test) as object)).toEqual(["data", "timestamp", "type"]);
-
-        expect(Object.keys((exampleBody(test) as { data: object }).data)).toEqual(["event_id", "destination", "test", "sent_at"]);
-    });
-
-    it("arrays hold one example item; types read as words", () => {
-        const batch = WEBHOOKS.find(entry => entry.type === "alert.fired.batch")!;
-
-        expect(exampleOf(batch.data)).toEqual({ batch_id: "…", events: [{ data: ALERT_TYPE_FIELDS.filing.firedExample, timestamp: EXAMPLE_INSTANT, type: "alert.fired" }] });
-
-        const paths = fieldRows(batch.data).map(row => row.path);
-
-        expect(paths).toEqual(expect.arrayContaining(["batch_id", "events", "events[].type", "events[].timestamp", "events[].data"]));
-
-        expect(batch.data.fields?.find(field => field.name === "events")?.schema.items?.discriminator?.propertyName).toBe("type");
-
-        expect(batch.data.fields?.find(field => field.name === "events")?.schema.items?.variants).toHaveLength(6);
-
-        const fired = WEBHOOKS.find(entry => entry.type === "alert.fired")!;
-
-        expect(fired.data.discriminator?.propertyName).toBe("alert_type");
-
-        expect(fired.data.variants).toHaveLength(23);
-
-        expect(fired.data.variants?.map(branch => branch.schema.example)).toEqual(expect.arrayContaining(Object.values(ALERT_TYPE_FIELDS).map(type => type.firedExample)));
-
-        expect(typeText({ nullable: true, type: "string" })).toBe("string or null");
-    });
-});
-
-describe("discriminator variants", () => {
-    it("retains mapping values and examples from a toy union", () => {
-        const a = { example: { category: "a" }, properties: { category: { enum: ["a"], type: "string" } }, required: ["category"], type: "object" };
-
-        const b = { ...a, example: { category: "b" }, properties: { category: { enum: ["b"], type: "string" } } };
-
-        const toy = { components: { schemas: { A: a, B: b, Union: { discriminator: { mapping: { a: "#/components/schemas/A", b: "#/components/schemas/B" }, propertyName: "category" }, oneOf: [{ $ref: "#/components/schemas/A" }, { $ref: "#/components/schemas/B" }] } } } };
-
-        const schema = simplifySchema(toy, { $ref: "#/components/schemas/Union" });
-
-        expect(schema.variants?.map(variant => variant.value)).toEqual(["a", "b"]);
-
-        expect(schema.variants?.map(variant => variant.schema.example)).toEqual([{ category: "a" }, { category: "b" }]);
-    });
-
-    it.each(Object.keys(ALERT_TYPE_FIELDS) as Array<keyof typeof ALERT_TYPE_FIELDS>)("%s: batch keeps the selected fire beneath exactly one event data property", (type) => {
-        const batch = WEBHOOKS.find(entry => entry.type === "alert.fired.batch")!;
-
-        expect(exampleBody(batch, type)).toEqual({ data: { batch_id: "…", events: [{ data: ALERT_TYPE_FIELDS[type].firedExample, timestamp: EXAMPLE_INSTANT, type: "alert.fired" }] }, timestamp: EXAMPLE_INSTANT, type: "alert.fired.batch" });
-
-        const fields = fieldRows(selectedSchema(batch.data, type)).map(row => row.path);
-
-        expect(fields).toContain("events[].data.alert_type");
-
-        expect(fields.some(path => path.includes("data.data"))).toBe(false);
-
-        expect(fields.some(path => path.includes("events[].data.events"))).toBe(false);
-    });
-
-    it("unknown fire selection falls back to the first published branch", () => {
-        const fired = WEBHOOKS.find(entry => entry.type === "alert.fired")!;
-
-        expect(selectedVariantValue(fired.data, "unknown")).toBe("filing");
-
-        expect(exampleBody(fired, "unknown")).toMatchObject({ data: ALERT_TYPE_FIELDS.filing.firedExample });
+        expect(webhookErrorsOf(many)).toEqual({ form: "odd", headers: "too long" });
     });
 });

@@ -1,48 +1,48 @@
 import * as React from "react";
 import { toast } from "sonner";
 
-import type { DestinationErrors, DestinationFormState } from "@/lib/alerts/destinations";
-import type { Destination } from "@/lib/api/types";
+import type { WebhookErrors, WebhookFormState } from "@/lib/alerts/webhooks";
+import type { Webhook } from "@/lib/api/types";
 
-import { DestinationFormView } from "@/components/alerts/destination-form-view";
 import { SecretOnceDialog } from "@/components/alerts/secret-once-dialog";
+import { WebhookFormView } from "@/components/alerts/webhook-form-view";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { ErrorState } from "@/components/ui/error-state";
-import { destinationErrorsOf, destinationFormOf, emptyDestinationForm, forgetHeaderValues, takeSecret, toCreateDestinationBody, toUpdateDestinationBody } from "@/lib/alerts/destinations";
+import { emptyWebhookForm, forgetHeaderValues, takeSecret, toCreateWebhookBody, toUpdateWebhookBody, webhookErrorsOf, webhookFormOf } from "@/lib/alerts/webhooks";
 import { ApiRequestError, errorDescription } from "@/lib/api/errors";
 import { useApiMutation, useIdempotencyKey } from "@/lib/api/mutations";
-import { DESTINATION_QUERY_KEYS } from "@/lib/api/queries";
+import { WEBHOOK_QUERY_KEYS } from "@/lib/api/queries";
 
 /** A refused create / edit: a 400's problems under their fields, anything else as one error above the buttons. */
-function refusal(error: unknown): { errors: DestinationErrors; other: unknown } {
-    if (error instanceof ApiRequestError && error.status === 400) return { errors: destinationErrorsOf(error), other: null };
+function refusal(error: unknown): { errors: WebhookErrors; other: unknown } {
+    if (error instanceof ApiRequestError && error.status === 400) return { errors: webhookErrorsOf(error), other: null };
 
     return { errors: {}, other: error };
 }
 
-type Created = { destination: Destination; secret: string };
+type Created = { webhook: Webhook; secret: string };
 
 /**
- * Create (`destination` null) or edit a destination in a dialog. A create sends ONE `Idempotency-Key` per submission
- * (a double click or a retry after a lost answer makes one destination), then shows the signing secret ONCE
+ * Create (`webhook` null) or edit a webhook in a dialog. A create sends ONE `Idempotency-Key` per submission
+ * (a double click or a retry after a lost answer makes one webhook), then shows the signing secret ONCE
  * (`SecretOnceDialog`): `takeSecret` moved it out of the answer, the mutation is reset on close, and `onCreated` gets
- * the destination without it. An edit sends only what changed (`toUpdateDestinationBody`). Header values are write-only:
+ * the webhook without it. An edit sends only what changed (`toUpdateWebhookBody`). Header values are write-only:
  * once a write settled, its input forgets them (`forgetHeaderValues`), so the mutation cache keeps names only.
  */
-export function DestinationEditorDialog({ destination, onClose, onCreated }: { destination: Destination | null; onClose: () => void; onCreated?: (destination: Destination) => void }) {
-    const mode = destination ? "edit" : "create";
+export function WebhookEditorDialog({ onClose, onCreated, webhook }: { webhook: null | Webhook; onClose: () => void; onCreated?: (webhook: Webhook) => void }) {
+    const mode = webhook ? "edit" : "create";
 
-    const [state, setState] = React.useState<DestinationFormState>(() => (destination ? destinationFormOf(destination) : emptyDestinationForm()));
+    const [state, setState] = React.useState<WebhookFormState>(() => (webhook ? webhookFormOf(webhook) : emptyWebhookForm()));
 
-    const [errors, setErrors] = React.useState<DestinationErrors>({});
+    const [errors, setErrors] = React.useState<WebhookErrors>({});
 
     const [other, setOther] = React.useState<unknown>(null);
 
     const [created, setCreated] = React.useState<Created | null>(null);
 
-    const create = useApiMutation("createDestination", { invalidates: [DESTINATION_QUERY_KEYS.list] });
+    const create = useApiMutation("createWebhook", { invalidates: [WEBHOOK_QUERY_KEYS.list] });
 
-    const update = useApiMutation("updateDestination", { invalidates: [DESTINATION_QUERY_KEYS.list, DESTINATION_QUERY_KEYS.destination] });
+    const update = useApiMutation("updateWebhook", { invalidates: [WEBHOOK_QUERY_KEYS.list, WEBHOOK_QUERY_KEYS.webhook] });
 
     const idempotency = useIdempotencyKey();
 
@@ -57,8 +57,8 @@ export function DestinationEditorDialog({ destination, onClose, onCreated }: { d
     const onSubmit = async () => {
         setOther(null);
 
-        if (!destination) {
-            const { body, errors: local } = toCreateDestinationBody(state);
+        if (!webhook) {
+            const { body, errors: local } = toCreateWebhookBody(state);
 
             setErrors(local);
 
@@ -71,12 +71,12 @@ export function DestinationEditorDialog({ destination, onClose, onCreated }: { d
 
                 idempotency.settle(null);
 
-                // The secret leaves the answer object here: the mutation's state keeps the destination only.
+                // The secret leaves the answer object here: the mutation's state keeps the webhook only.
                 const secret = takeSecret(answer);
 
-                if (secret) setCreated({ destination: answer, secret });
+                if (secret) setCreated({ secret, webhook: answer });
                 else {
-                    toast.success(`Destination ${answer.id} created`);
+                    toast.success(`Webhook ${answer.id} created`);
 
                     onClose();
 
@@ -95,18 +95,18 @@ export function DestinationEditorDialog({ destination, onClose, onCreated }: { d
             return;
         }
 
-        const { body, errors: local } = toUpdateDestinationBody(state, destination);
+        const { body, errors: local } = toUpdateWebhookBody(state, webhook);
 
         setErrors(local);
 
         if (Object.keys(local).length > 0) return;
 
-        const input = { body, id: destination.id };
+        const input = { body, id: webhook.id };
 
         try {
             await update.mutateAsync(input);
 
-            toast.success(`Destination ${destination.id} saved`);
+            toast.success(`Webhook ${webhook.id} saved`);
 
             onClose();
         }
@@ -121,9 +121,8 @@ export function DestinationEditorDialog({ destination, onClose, onCreated }: { d
     if (created) {
         return (
             <SecretOnceDialog
-                destinationId={created.destination.id}
                 onClose={() => {
-                    const done = created.destination;
+                    const done = created.webhook;
 
                     create.reset();
 
@@ -136,6 +135,7 @@ export function DestinationEditorDialog({ destination, onClose, onCreated }: { d
                 }}
                 secret={created.secret}
                 title="Signing secret for the new webhook"
+                webhookId={created.webhook.id}
             />
         );
     }
@@ -146,17 +146,17 @@ export function DestinationEditorDialog({ destination, onClose, onCreated }: { d
         <Dialog onOpenChange={open => !open && !pending && onClose()} open>
             <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-2xl">
                 <DialogHeader>
-                    <DialogTitle>{destination ? `Edit ${destination.id}` : "New webhook"}</DialogTitle>
+                    <DialogTitle>{webhook ? `Edit ${webhook.id}` : "New webhook"}</DialogTitle>
                     <DialogDescription>
-                        {destination
+                        {webhook
                             ? "Only what you change is sent. Header values are write-only: keep the stored headers, replace them all, or remove them."
                             : "A webhook endpoint for your alerts. Its signing secret is shown once, right after it is created."}
                     </DialogDescription>
                 </DialogHeader>
-                <DestinationFormView
+                <WebhookFormView
                     errors={errors}
                     mode={mode}
-                    notice={other ? <ErrorState message={errorDescription(other as Error)} title={destination ? "The API refused the change" : "The API refused the webhook"} /> : null}
+                    notice={other ? <ErrorState message={errorDescription(other as Error)} title={webhook ? "The API refused the change" : "The API refused the webhook"} /> : null}
                     onCancel={onClose}
                     onChange={(next) => {
                         setState(next);
@@ -166,7 +166,7 @@ export function DestinationEditorDialog({ destination, onClose, onCreated }: { d
                     onSubmit={() => void onSubmit()}
                     pending={pending}
                     state={state}
-                    storedHeaderNames={destination?.header_names ?? []}
+                    storedHeaderNames={webhook?.header_names ?? []}
                 />
             </DialogContent>
         </Dialog>

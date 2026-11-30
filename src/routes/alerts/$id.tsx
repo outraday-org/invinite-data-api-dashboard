@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, notFound } from "@tanstack/react-router";
 import * as React from "react";
 import { z } from "zod";
 
@@ -11,13 +11,16 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { fromAlert } from "@/lib/alerts/alert-form";
 import { alertTypeLabel } from "@/lib/alerts/labels";
 import { useAlert } from "@/lib/api/queries";
-import { useApiKeyStore } from "@/lib/stores/api-key-store";
 import { titleHead } from "@/lib/layout";
+import { useApiKeyStore } from "@/lib/stores/api-key-store";
 import { IN_PLACE, optionalFlag } from "@/lib/url-state";
 
 const alertSearchSchema = z.object({ edit: optionalFlag() });
 
 export const Route = createFileRoute("/alerts/$id")({
+    beforeLoad: ({ params }) => {
+        if (!params.id.startsWith("alt_")) throw notFound();
+    },
     component: AlertPage,
     head: () => titleHead("Alert"),
     validateSearch: alertSearchSchema,
@@ -28,7 +31,7 @@ export const Route = createFileRoute("/alerts/$id")({
  * "Duplicate"; `?edit=true` = the form in place (`updateAlert` with `version`).
  */
 function AlertPage() {
-    const scope = useApiKeyStore((store) => store.apiKeyUpdatedAt);
+    const scope = useApiKeyStore(store => store.apiKeyUpdatedAt);
 
     return <AlertPageContent key={scope} scope={scope} />;
 }
@@ -67,21 +70,22 @@ function AlertPageContent({ scope }: { scope: number }) {
     return (
         <div className="flex flex-col gap-4">
             {edit && <PageHeader description={`Editing version ${loaded.version}. The type never changes.`} title={`Edit ${title.toLowerCase()}`} />}
-            {edit ? (
-                <EditAlertForm
-                    alert={loaded}
-                    initial={fromAlert(loaded)}
-                    key={`${loaded.id}:${formGeneration}`}
-                    onDone={() => setEdit(false)}
-                    onReload={() =>
-                        void alert.refetch().then(() => {
-                            if (useApiKeyStore.getState().apiKeyUpdatedAt === scope) setFormGeneration((current) => current + 1);
-                        })
-                    }
-                />
-            ) : (
-                <AlertDetailView alert={loaded} busy={actions.busy.has(loaded.id)} onAction={(action) => actions.request(action, [loaded])} onEdit={() => setEdit(true)}></AlertDetailView>
-            )}
+            {edit
+                ? (
+                        <EditAlertForm
+                            alert={loaded}
+                            initial={fromAlert(loaded)}
+                            key={`${loaded.id}:${formGeneration}`}
+                            onDone={() => setEdit(false)}
+                            onReload={() =>
+                                void alert.refetch().then(() => {
+                                    if (useApiKeyStore.getState().apiKeyUpdatedAt === scope) setFormGeneration(current => current + 1);
+                                })}
+                        />
+                    )
+                : (
+                        <AlertDetailView alert={loaded} busy={actions.busy.has(loaded.id)} onAction={action => actions.request(action, [loaded])} onEdit={() => setEdit(true)}></AlertDetailView>
+                    )}
             {actions.dialog}
         </div>
     );

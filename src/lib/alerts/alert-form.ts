@@ -1,8 +1,3 @@
-import type { AlertSubjectEntry } from "./subject-selection-state";
-import {
-    subjectEntriesOf,
-    subjectEntryMessage,
-} from "./subject-selection-state";
 import type { ApiRequestError } from "@/lib/api/errors";
 import type {
     Alert,
@@ -22,6 +17,7 @@ import {
 import { isRecord } from "@/lib/guards";
 
 import type { FieldSpec, TriggerScalarField } from "./condition-fields";
+import type { AlertSubjectEntry } from "./subject-selection-state";
 
 import {
     createValidator,
@@ -41,12 +37,16 @@ import {
     readMacroThreshold,
     thresholdFields,
 } from "./macro-condition";
+import {
+    subjectEntriesOf,
+    subjectEntryMessage,
+} from "./subject-selection-state";
 
 /**
  * The alert form's model (pure, tested): the form keeps text as typed; `toAlertBody` turns it into the request body of
  * `createAlert` / `updateAlert` (only the fields of the chosen type, unset ones left out) with a message per field that
  * cannot be read; `fromAlert` fills the form from a stored alert (edit, duplicate); `fieldErrorsOf` maps the API's 400
- * (`param`, `errors[]`) onto the same field keys (`condition.<field>`, `trigger.<field>`, `destination_ids`, …).
+ * (`param`, `errors[]`) onto the same field keys (`condition.<field>`, `trigger.<field>`, `webhook_ids`, …).
  */
 
 /** A field's text: one string, or the picked values of a multi choice. */
@@ -71,14 +71,14 @@ export type AlertFormState = {
     subjectDraft?: string;
     clientReferenceId: string;
     condition: Partial<Record<AlertConditionField, FieldText>>;
-    /** Destination ids, one per line or comma (A3 replaces the text with its picker). */
-    destinationIds: string;
+    /** Webhook ids, one per line or comma (A3 replaces the text with its picker). */
+    webhookIds: string;
     externalUserId: string;
     /** `indicator`: a built-in template, or a structured condition + filters. */
     indicatorMode: "structured" | "template";
     /** Values retain their scalar type through create, duplicate and edit. */
     metadata: Array<{
-        type?: "string" | "number" | "boolean" | "null";
+        type?: "boolean" | "null" | "number" | "string";
         key: string;
         value: string;
     }>;
@@ -107,18 +107,18 @@ export function emptyAlertForm(type: AlertType = "filing"): AlertFormState {
             type === "macro"
                 ? { macro_events: ["macro.released", "macro.revised"] }
                 : {},
-        destinationIds: "",
         externalUserId: "",
         indicatorMode: "template",
         metadata: [],
         template: { inputs: {}, key: "" },
         trigger: {},
         type,
+        webhookIds: "",
         window: EMPTY_WINDOW,
     };
 }
 
-/** Field errors by key (`condition.level`, `trigger.max_fires`, `destination_ids`, `metadata`, `form`). */
+/** Field errors by key (`condition.level`, `trigger.max_fires`, `webhook_ids`, `metadata`, `form`). */
 export type FieldErrors = Record<string, string>;
 
 // ── Text → JSON ───────────────────────────────────────────────────────────────────────────────────────────────────
@@ -134,7 +134,7 @@ const listOf = (
 
     return textOf(value)
         .split(commasOnly ? /[,\n]/ : /[\s,]+/)
-        .map((item) => item.trim())
+        .map(item => item.trim())
         .filter(Boolean);
 };
 
@@ -153,13 +153,13 @@ export function localDateTimeOf(iso: string): string {
 
     const pad = (n: number) => String(n).padStart(2, "0");
 
-    const milliseconds =
-        date.getMilliseconds() === 0
+    const milliseconds
+        = date.getMilliseconds() === 0
             ? ""
             : `.${String(date.getMilliseconds()).padStart(3, "0")}`;
 
-    const seconds =
-        date.getSeconds() === 0 && !milliseconds
+    const seconds
+        = date.getSeconds() === 0 && !milliseconds
             ? ""
             : `:${pad(date.getSeconds())}${milliseconds}`;
 
@@ -229,8 +229,8 @@ export function readField(spec: FieldSpec, raw: FieldText | undefined): Read {
             const items = listOf(raw, spec.splitOnCommasOnly);
 
             if (
-                spec.options &&
-                items.some((item) => !spec.options!.includes(item))
+                spec.options
+                && items.some(item => !spec.options!.includes(item))
             )
                 return { error: `One of ${spec.options.join(", ")}.` };
 
@@ -246,10 +246,10 @@ export function readField(spec: FieldSpec, raw: FieldText | undefined): Read {
 
             const numbers = items.map(Number);
 
-            if (numbers.some((n) => !Number.isInteger(n)))
+            if (numbers.some(n => !Number.isInteger(n)))
                 return { error: "Whole numbers only, separated by commas." };
 
-            const bad = numbers.map((n) => inBounds(n, spec)).find(Boolean);
+            const bad = numbers.map(n => inBounds(n, spec)).find(Boolean);
 
             if (bad) return { error: bad };
 
@@ -269,8 +269,8 @@ export function readField(spec: FieldSpec, raw: FieldText | undefined): Read {
             const n = Number(text);
 
             if (
-                !Number.isFinite(n) ||
-                (spec.kind !== "number" && !Number.isInteger(n))
+                !Number.isFinite(n)
+                || (spec.kind !== "number" && !Number.isInteger(n))
             )
                 return {
                     error:
@@ -296,14 +296,15 @@ export function readField(spec: FieldSpec, raw: FieldText | undefined): Read {
                     return { error: "Must be a JSON object or list." };
 
                 if (
-                    spec.maxItems !== undefined &&
-                    Array.isArray(value) &&
-                    value.length > spec.maxItems
+                    spec.maxItems !== undefined
+                    && Array.isArray(value)
+                    && value.length > spec.maxItems
                 )
                     return { error: `At most ${spec.maxItems} entries.` };
 
                 return { value };
-            } catch {
+            }
+            catch {
                 return { error: "Not valid JSON." };
             }
         }
@@ -369,17 +370,17 @@ function windowOf(
                 : {}),
             ...(window.days.length > 0
                 ? {
-                      days: window.days.filter(
-                          (
-                              day,
-                          ): day is NonNullable<
-                              AlertActiveWindow["days"]
-                          >[number] =>
-                              (
-                                  ACTIVE_WINDOW_DAYS as ReadonlyArray<string>
-                              ).includes(day),
-                      ),
-                  }
+                        days: window.days.filter(
+                            (
+                                day,
+                            ): day is NonNullable<
+                                AlertActiveWindow["days"]
+                            >[number] =>
+                                (
+                                    ACTIVE_WINDOW_DAYS as ReadonlyArray<string>
+                                ).includes(day),
+                        ),
+                    }
                 : {}),
             ...(window.from.trim() ? { from: window.from.trim() } : {}),
             ...(window.to.trim() ? { to: window.to.trim() } : {}),
@@ -404,8 +405,8 @@ function windowOf(
         const n = Number(text);
 
         if (!Number.isInteger(n) || n < min)
-            errors[`trigger.active_window.${key}`] =
-                `A whole number of at least ${min}.`;
+            errors[`trigger.active_window.${key}`]
+                = `A whole number of at least ${min}.`;
         else out[key] = n;
     }
 
@@ -420,76 +421,95 @@ export function conditionWithSubjects(
     state: AlertFormState,
 ): AlertFormState["condition"] {
     if (state.subjects === undefined) return state.condition;
+
     const fields = CONDITION_FIELDS[state.type];
+
     const condition = { ...state.condition };
+
     delete condition.symbol;
+
     delete condition.symbols;
+
     delete condition.cik;
+
     delete condition.ciks;
-    const multiple = fields.some((field) => field.name === "symbols");
+
+    const multiple = fields.some(field => field.name === "symbols");
+
     if (multiple) {
         const symbols = state.subjects
-            .filter((entry) => entry.input.kind === "symbol")
-            .map((entry) => entry.input.value);
+            .filter(entry => entry.input.kind === "symbol")
+            .map(entry => entry.input.value);
+
         const ciks = state.subjects
-            .filter((entry) => entry.input.kind === "cik")
-            .map((entry) => entry.input.value);
+            .filter(entry => entry.input.kind === "cik")
+            .map(entry => entry.input.value);
+
         if (symbols.length) condition.symbols = symbols.join(", ");
+
         if (ciks.length) condition.ciks = ciks.join(", ");
-    } else if (state.type !== "macro" && state.subjects[0]) {
+    }
+    else if (state.type !== "macro" && state.subjects[0]) {
         const entry = state.subjects[0];
-        const target =
-            entry.input.kind === "cik" &&
-            !fields.some((field) => field.name === "cik")
+
+        const target
+            = entry.input.kind === "cik"
+                && !fields.some(field => field.name === "cik")
                 ? "symbol"
                 : entry.input.kind;
-        condition[target] =
-            target === "symbol" &&
-            (entry.input.kind === "cik" ||
-                (entry.subject &&
-                    ["crypto", "commodity"].includes(entry.subject.kind)))
+
+        condition[target]
+            = target === "symbol"
+                && (entry.input.kind === "cik"
+                    || (entry.subject
+                        && ["commodity", "crypto"].includes(entry.subject.kind)))
                 ? (entry.subject?.symbol ?? entry.input.value)
                 : entry.input.value;
+
         if (
-            fields.some((field) => field.name === "asset_class") &&
-            entry.subject
+            fields.some(field => field.name === "asset_class")
+            && entry.subject
         )
-            condition.asset_class =
-                entry.subject.kind === "crypto"
+            condition.asset_class
+                = entry.subject.kind === "crypto"
                     ? "crypto"
                     : entry.subject.kind === "commodity"
-                      ? "commodity"
-                      : "us_stock";
+                        ? "commodity"
+                        : "us_stock";
     }
+
     return condition;
 }
 
 export function subjectErrorsOf(state: AlertFormState): FieldErrors {
     const context = {
-        type: state.type,
         event:
             typeof state.condition.event === "string"
                 ? state.condition.event
                 : undefined,
+        type: state.type,
         volumeMode:
             typeof state.condition.mode === "string"
                 ? state.condition.mode
                 : undefined,
     };
+
     const messages = (state.subjects ?? [])
         .map((entry, index) => subjectEntryMessage(entry, context, index))
         .filter((message): message is string => Boolean(message));
-    const requestedMarket =
-        typeof state.condition.asset_class === "string"
+
+    const requestedMarket
+        = typeof state.condition.asset_class === "string"
             ? state.condition.asset_class
             : "";
+
     if (
-        requestedMarket &&
-        (state.subjects ?? []).some(
-            (entry) =>
-                entry.subject &&
-                (entry.subject.kind === "crypto" ||
-                entry.subject.kind === "commodity"
+        requestedMarket
+        && (state.subjects ?? []).some(
+            entry =>
+                entry.subject
+                && (entry.subject.kind === "crypto"
+                    || entry.subject.kind === "commodity"
                     ? entry.subject.kind
                     : "us_stock") !== requestedMarket,
         )
@@ -497,8 +517,10 @@ export function subjectErrorsOf(state: AlertFormState): FieldErrors {
         messages.push(
             "The selected market changed; verify the instrument again.",
         );
+
     if (state.subjectDraft?.trim())
         messages.push("Press Enter to verify the entered ticker or CIK.");
+
     return messages.length ? { "condition.subjects": messages.join(" ") } : {};
 }
 
@@ -508,6 +530,7 @@ function readForm(
     templates: ReadonlyArray<AlertTemplate>,
 ) {
     const errors: FieldErrors = subjectErrorsOf(state);
+
     const subjectCondition = conditionWithSubjects(state);
 
     const condition: Record<string, JsonValue> = {};
@@ -516,14 +539,14 @@ function readForm(
         // The indicator shows one of its two ways; the other's fields are never sent.
         if (state.type === "indicator") {
             if (
-                state.indicatorMode === "template" &&
-                INDICATOR_STRUCTURED_FIELDS.includes(spec.name)
+                state.indicatorMode === "template"
+                && INDICATOR_STRUCTURED_FIELDS.includes(spec.name)
             )
                 continue;
 
             if (
-                state.indicatorMode === "structured" &&
-                spec.name === "template"
+                state.indicatorMode === "structured"
+                && spec.name === "template"
             )
                 continue;
         }
@@ -533,7 +556,7 @@ function readForm(
 
             if (!key) continue;
 
-            const template = templates.find((item) => item.key === key);
+            const template = templates.find(item => item.key === key);
 
             const inputs: Record<string, JsonValue> = {};
 
@@ -544,8 +567,8 @@ function readForm(
                 );
 
                 if ("error" in read)
-                    errors[`condition.template.inputs.${input.name}`] =
-                        read.error;
+                    errors[`condition.template.inputs.${input.name}`]
+                        = read.error;
                 else if (read.value !== undefined)
                     inputs[input.name] = read.value;
             }
@@ -559,26 +582,27 @@ function readForm(
         }
 
         if (
-            spec.name === "macro_threshold" &&
-            state.condition.macro_threshold
+            spec.name === "macro_threshold"
+            && state.condition.macro_threshold
         ) {
             const threshold = readMacroThreshold(
                 state.condition.macro_threshold,
             );
 
             if (
-                !threshold ||
-                !Object.hasOwn(MACRO_OPERATOR_LABELS, threshold.operator) ||
-                !Object.hasOwn(
+                !threshold
+                || !Object.hasOwn(MACRO_OPERATOR_LABELS, threshold.operator)
+                || !Object.hasOwn(
                     thresholdFields(threshold.series_id),
                     threshold.field,
-                ) ||
-                threshold.value.trim() === "" ||
-                !Number.isFinite(Number(threshold.value))
+                )
+                || threshold.value.trim() === ""
+                || !Number.isFinite(Number(threshold.value))
             ) {
-                errors["condition.macro_threshold"] =
-                    "Choose a series, a published field, an operator and a finite number.";
-            } else {
+                errors["condition.macro_threshold"]
+                    = "Choose a series, a published field, an operator and a finite number.";
+            }
+            else {
                 condition.macro_threshold = {
                     ...threshold,
                     value: Number(threshold.value),
@@ -593,8 +617,8 @@ function readForm(
         if ("error" in read) errors[`condition.${spec.name}`] = read.error;
         else if (read.value !== undefined) condition[spec.name] = read.value;
         else if (spec.required)
-            errors[`condition.${spec.name}`] =
-                `Required for ${ALERT_TYPE_INFO[state.type].label}.`;
+            errors[`condition.${spec.name}`]
+                = `Required for ${ALERT_TYPE_INFO[state.type].label}.`;
     }
 
     const trigger: Record<string, JsonValue> = {};
@@ -610,42 +634,42 @@ function readForm(
 
     if (window) trigger.active_window = window;
 
-    const destinationIds = listOf(state.destinationIds);
+    const webhookIds = listOf(state.webhookIds);
 
-    if (destinationIds.length > 10)
-        errors.destination_ids = "At most 10 destinations.";
+    if (webhookIds.length > 10)
+        errors.webhook_ids = "At most 10 webhooks.";
 
     const metadata: Record<string, JsonValue> = {};
 
-    for (const { type = "string", key, value } of state.metadata) {
+    for (const { key, type = "string", value } of state.metadata) {
         if (!key && !value.trim()) continue;
 
         const name = key;
 
-        if (!["string", "number", "boolean", "null"].includes(type))
-            errors.metadata =
-                "Metadata accepts only string, number, boolean or null values.";
+        if (!["boolean", "null", "number", "string"].includes(type))
+            errors.metadata
+                = "Metadata accepts only string, number, boolean or null values.";
         else if (!name) errors.metadata = "Every value needs a key.";
         else if (name.length > 40)
             errors.metadata = "Metadata keys contain at most 40 characters.";
         else if (Object.hasOwn(metadata, name))
             errors.metadata = `The key ${name} is given twice.`;
         else if (
-            type === "number" &&
-            (!value.trim() || !Number.isFinite(Number(value)))
+            type === "number"
+            && (!value.trim() || !Number.isFinite(Number(value)))
         )
             errors.metadata = `The value of ${name} must be a finite number.`;
         else if (type === "boolean" && value !== "true" && value !== "false")
             errors.metadata = `Choose Yes or No for ${name}.`;
         else {
-            const parsed =
-                type === "null"
+            const parsed
+                = type === "null"
                     ? null
                     : type === "boolean"
-                      ? value === "true"
-                      : type === "number"
-                        ? Number(value)
-                        : value;
+                        ? value === "true"
+                        : type === "number"
+                            ? Number(value)
+                            : value;
 
             Object.defineProperty(metadata, name, {
                 configurable: true,
@@ -660,7 +684,7 @@ function readForm(
     if (new TextEncoder().encode(JSON.stringify(metadata)).length > 8192)
         errors.metadata = "Metadata must fit within 8 KiB.";
 
-    return { condition, destinationIds, errors, metadata, trigger };
+    return { condition, errors, metadata, trigger, webhookIds };
 }
 
 /** The body of `POST /v1/alerts` (only what is set), or the field errors. */
@@ -668,7 +692,7 @@ export function toCreateBody(
     state: AlertFormState,
     templates: ReadonlyArray<AlertTemplate> = [],
 ): { body: CreateAlertRequest | null; errors: FieldErrors } {
-    const { condition, destinationIds, errors, metadata, trigger } = readForm(
+    const { condition, errors, metadata, trigger, webhookIds } = readForm(
         state,
         templates,
     );
@@ -677,8 +701,8 @@ export function toCreateBody(
         condition,
         type: state.type,
         ...(Object.keys(trigger).length > 0 ? { trigger } : {}),
-        ...(destinationIds.length > 0
-            ? { destination_ids: destinationIds }
+        ...(webhookIds.length > 0
+            ? { webhook_ids: webhookIds }
             : {}),
         ...(state.clientReferenceId.trim()
             ? { client_reference_id: state.clientReferenceId }
@@ -709,7 +733,7 @@ export function toCreateBody(
 }
 
 /**
- * The body of `PATCH /v1/alerts/{id}`: the whole condition, trigger, destinations and metadata as the form holds them
+ * The body of `PATCH /v1/alerts/{id}`: the whole condition, trigger, webhooks and metadata as the form holds them
  * (an emptied reference is sent as null = cleared), and `version` = the version the form was loaded at (a 409
  * `conflict` when the alert changed since). The stored type accompanies the condition so the API can select its typed variant.
  */
@@ -726,11 +750,11 @@ export function toUpdateBody(
         body: {
             ...body,
             client_reference_id: state.clientReferenceId || null,
-            destination_ids: body.destination_ids ?? [],
             external_user_id: state.externalUserId || null,
             metadata: body.metadata ?? {},
             trigger: body.trigger ?? {},
             version,
+            webhook_ids: body.webhook_ids ?? [],
         },
         errors,
     };
@@ -751,37 +775,37 @@ export function switchAlertType(
 
         for (const field of after) {
             const previous = before.find(
-                (candidate) => candidate.name === field.name,
+                candidate => candidate.name === field.name,
             );
 
             if (
-                !previous ||
-                previous.kind !== field.kind ||
-                values[field.name] === undefined
+                !previous
+                || previous.kind !== field.kind
+                || values[field.name] === undefined
             )
                 continue;
 
             // JSON objects with different referenced schemas may share an editor but not a shape.
             const priorRaw = ALERT_TYPE_FIELDS[state.type].condition.find(
-                (candidate) => candidate.name === field.name,
+                candidate => candidate.name === field.name,
             );
 
             const nextRaw = ALERT_TYPE_FIELDS[type].condition.find(
-                (candidate) => candidate.name === field.name,
+                candidate => candidate.name === field.name,
             );
 
             if (
-                field.kind === "json" &&
-                JSON.stringify(priorRaw) !== JSON.stringify(nextRaw)
+                field.kind === "json"
+                && JSON.stringify(priorRaw) !== JSON.stringify(nextRaw)
             )
                 continue;
 
             const read = readField(field, values[field.name]);
 
             if (
-                !("error" in read) &&
-                read.value !== undefined &&
-                fieldValidator(type, group, field.name)?.safeParse(read.value)
+                !("error" in read)
+                && read.value !== undefined
+                && fieldValidator(type, group, field.name)?.safeParse(read.value)
                     .success
             )
                 kept[field.name] = values[field.name];
@@ -806,9 +830,9 @@ export function switchAlertType(
 
     return {
         ...state,
-        subjects: state.subjects ?? subjectEntriesOf(state.condition),
         condition: { ...emptyAlertForm(type).condition, ...condition },
         indicatorMode: "template",
+        subjects: state.subjects ?? subjectEntriesOf(state.condition),
         template: { inputs: {}, key: "" },
         trigger,
         type,
@@ -898,8 +922,8 @@ export function fromAlert(
     }
 
     if (alert.type === "indicator")
-        state.indicatorMode =
-            stored.condition !== undefined && stored.template === undefined
+        state.indicatorMode
+            = stored.condition !== undefined && stored.template === undefined
                 ? "structured"
                 : "template";
 
@@ -916,8 +940,8 @@ export function fromAlert(
     const window = trigger.active_window;
 
     if (
-        isRecord(window) &&
-        (window.type === "weekly" || window.type === "every")
+        isRecord(window)
+        && (window.type === "weekly" || window.type === "every")
     ) {
         state.window = {
             activeDurationSeconds:
@@ -940,7 +964,7 @@ export function fromAlert(
         };
     }
 
-    state.destinationIds = alert.destination_ids.join("\n");
+    state.webhookIds = alert.webhook_ids.join("\n");
 
     state.externalUserId = alert.external_user_id ?? "";
 
@@ -956,10 +980,10 @@ export function fromAlert(
             value === null
                 ? "null"
                 : typeof value === "number"
-                  ? "number"
-                  : typeof value === "boolean"
-                    ? "boolean"
-                    : "string",
+                    ? "number"
+                    : typeof value === "boolean"
+                        ? "boolean"
+                        : "string",
         value: value === null ? "" : String(value),
     }));
 
@@ -995,7 +1019,7 @@ export function prefilledForm(
 
     if (!symbol) return state;
 
-    const names = CONDITION_FIELDS[state.type].map((spec) => spec.name);
+    const names = CONDITION_FIELDS[state.type].map(spec => spec.name);
 
     if (names.includes("symbols")) state.condition.symbols = symbol;
     else if (names.includes("symbol")) state.condition.symbol = symbol;
@@ -1008,9 +1032,9 @@ export function prefilledForm(
 // `type` and `version` have no editable field (fixed on edit, sent by the form): their problems go under `form`.
 const TOP_LEVEL_KEYS = new Set([
     "client_reference_id",
-    "destination_ids",
     "external_user_id",
     "metadata",
+    "webhook_ids",
 ]);
 
 /** The form key a problem `param` names (`condition.rules.0.value` → `condition.rules`); null = no field of the form. */
@@ -1046,12 +1070,12 @@ export function problemFieldErrors(
     const problems = error.body.errors?.length
         ? error.body.errors
         : [
-              {
-                  code: error.code,
-                  detail: error.message,
-                  param: error.body.param ?? null,
-              },
-          ];
+                {
+                    code: error.code,
+                    detail: error.message,
+                    param: error.body.param ?? null,
+                },
+            ];
 
     for (const problem of problems) {
         const key = keyOf(problem.param) ?? "form";

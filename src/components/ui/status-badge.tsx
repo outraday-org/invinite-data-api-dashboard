@@ -4,9 +4,9 @@ import { Badge } from "./badge";
 import { Tooltip, TooltipContent, TooltipTrigger } from "./tooltip";
 
 /**
- * THE status badge with its meaning in a tooltip (alerts, destinations, deliveries): the badge reads `label` in `tone`,
+ * THE status badge with its meaning in a tooltip (alerts, webhooks, deliveries): the badge reads `label` in `tone`,
  * the trigger's accessible name is "`prefix` `label`" plus ": `reason`" when one is given, the tooltip says `tooltip`.
- * Each caller decides its words (an alert appends the disabled reason to the status meaning; a destination shows the
+ * Each caller decides its words (an alert appends the disabled reason to the status meaning; a webhook shows the
  * reason INSTEAD of its meaning).
  */
 export function StatusBadge({

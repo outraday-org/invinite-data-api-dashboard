@@ -1,7 +1,8 @@
-import type { createTypedApiClient } from "./client.server";
-import type { components, paths } from "./alert-subjects-schema";
-import { throwApiError } from "./errors";
 import type { AlertSubjectIdentifier, AlertSubjectResolution } from "../alerts/subject-selection";
+import type { components, paths } from "./alert-subjects-schema";
+import type { createTypedApiClient } from "./client.server";
+
+import { throwApiError } from "./errors";
 
 export type ResolveAlertSubjectsInput = {
     inputs: Array<AlertSubjectIdentifier>;
@@ -22,30 +23,31 @@ export async function resolveAlertSubjectsRequest(
     body: ResolveAlertSubjectsInput,
 ): Promise<ResolveAlertSubjectsResponse> {
     const { data, error, response } = await client.POST("/v1/alert-subjects:resolve", { body: {
-        inputs: body.inputs.map((input) => ({ kind: input.kind, value: input.value })),
         context: {
             type: body.context.type,
             ...(body.context.event ? { event: body.context.event } : {}),
             ...(body.context.volumeMode ? { volume_mode: body.context.volumeMode } : {}),
             ...(body.context.assetClass ? { asset_class: body.context.assetClass } : {}),
         },
+        inputs: body.inputs.map(input => ({ kind: input.kind, value: input.value })),
     } });
+
     if (error) throwApiError(error, response);
-    if (!data) throw new Error("The API returned no subject resolutions. Retry verification.");
-    return { data: data.data.map((resolution) => ({
+
+    return { data: data.data.map(resolution => ({
         input: resolution.input,
         status: resolution.status,
-        subjects: resolution.subjects.map((subject) => ({
+        subjects: resolution.subjects.map(subject => ({
+            cik: subject.cik,
+            coverage: subject.coverage,
+            exchange: subject.exchange,
+            isActive: subject.is_active,
             key: subject.key,
             kind: subject.kind,
-            symbol: subject.symbol,
-            cik: subject.cik,
-            name: subject.name,
-            exchange: subject.exchange,
-            coverage: subject.coverage,
             logoUrl: subject.logo_url,
-            isActive: subject.is_active,
+            name: subject.name,
             ownRegistrant: subject.own_registrant,
+            symbol: subject.symbol,
         })),
     })) };
 }

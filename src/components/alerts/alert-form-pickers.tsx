@@ -3,13 +3,13 @@ import * as React from "react";
 import type { AlertFormState } from "@/lib/alerts/alert-form";
 import type { DeclaredInput } from "@/lib/alerts/scripts";
 import type {
-    Destination,
     JsonValue,
     Script,
     ScriptVersion,
+    Webhook,
 } from "@/lib/api/types";
 
-import { DestinationEditorDialog } from "@/components/alerts/destination-editor";
+import { WebhookEditorDialog } from "@/components/alerts/webhook-editor";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -17,17 +17,17 @@ import {
     DropdownSelect,
 } from "@/components/ui/dropdown-select";
 import { Input } from "@/components/ui/input";
-import { kindLabel, presetLabel } from "@/lib/alerts/destinations";
 import {
     defaultText,
     inputRangeText,
     manifestInputs,
     versionsNewestFirst,
 } from "@/lib/alerts/scripts";
+import { kindLabel, presetLabel } from "@/lib/alerts/webhooks";
 import {
-    useDestinationsInfinite,
     useScriptsInfinite,
     useScriptVersions,
+    useWebhooksInfinite,
 } from "@/lib/api/queries";
 import { isRecord } from "@/lib/guards";
 import {
@@ -37,32 +37,32 @@ import {
 
 /**
  * The alert form's pickers (backend tasks/data-api-dashboard 2-alerts task 4; the second lane to hand over owns them):
- * destinations (`listDestinations`), the script version of a `script` alert (`listScripts` → `listScriptVersions`) and
- * the version's declared inputs as fields. The form state stays text (`destinationIds`, `condition.script_version_id`,
+ * webhooks (`listWebhooks`), the script version of a `script` alert (`listScripts` → `listScriptVersions`) and
+ * the version's declared inputs as fields. The form state stays text (`webhookIds`, `condition.script_version_id`,
  * `condition.inputs` JSON): the pickers only write it, so `toCreateBody` / `fromAlert` are unchanged.
  */
 
-/** At most 10 destinations per alert (`destination_ids` `maxItems`). */
-export const DESTINATIONS_MAX = 10;
+/** At most 10 webhooks per alert (`webhook_ids` `maxItems`). */
+export const WEBHOOKS_MAX = 10;
 
-/** The ids of the form's destination text (one per line, comma or space; pure). */
-export function destinationIdsOf(text: string): Array<string> {
+/** The ids of the form's webhook text (one per line, comma or space; pure). */
+export function webhookIdsOf(text: string): Array<string> {
     return text
         .split(/[\s,]+/)
-        .map((id) => id.trim())
+        .map(id => id.trim())
         .filter(Boolean);
 }
 
-export type DestinationOptions = {
-    data: ReadonlyArray<Destination>;
+export type WebhookOptions = {
+    data: ReadonlyArray<Webhook>;
     error: unknown;
     isLoading: boolean;
     onNew?: () => void;
 };
 
-/** The account's destinations for the picker (every page: at most a few hundred, 200 a page). */
-export function useDestinationOptions(): Omit<DestinationOptions, "onNew"> {
-    const query = useDestinationsInfinite();
+/** The account's webhooks for the picker (every page: at most a few hundred, 200 a page). */
+export function useWebhookOptions(): Omit<WebhookOptions, "onNew"> {
+    const query = useWebhooksInfinite();
 
     const { fetchNextPage, hasNextPage, isFetchingNextPage } = query;
 
@@ -71,102 +71,101 @@ export function useDestinationOptions(): Omit<DestinationOptions, "onNew"> {
     }, [fetchNextPage, hasNextPage, isFetchingNextPage]);
 
     return {
-        data: query.data?.pages.flatMap((page) => page.data) ?? [],
+        data: query.data?.pages.flatMap(page => page.data) ?? [],
         error: query.error,
         isLoading: query.isLoading,
     };
 }
 
 /**
- * The destinations of an alert (pure): one checkbox per destination (its URL and description, kind / preset; a disabled
+ * The webhooks of an alert (pure): one checkbox per webhook (its URL and description, kind / preset; a disabled
  * one can be picked and says so), at most 10; an id the account does not list (typed, or deleted since) stays as a chip
- * until removed; "New destination" creates one inline. None picked = the event feed and the live stream only.
+ * until removed; "New webhook" creates one inline. None picked = the event feed and the live stream only.
  */
-export function DestinationPicker({
+export function WebhookPicker({
     onChange,
     options,
     value,
 }: {
     onChange: (text: string) => void;
-    options: DestinationOptions;
+    options: WebhookOptions;
     value: string;
 }) {
-    const picked = destinationIdsOf(value);
+    const picked = webhookIdsOf(value);
 
-    const known = new Set(options.data.map((destination) => destination.id));
+    const known = new Set(options.data.map(webhook => webhook.id));
 
-    const unknown = picked.filter((id) => !known.has(id));
+    const unknown = picked.filter(id => !known.has(id));
 
-    const full = picked.length >= DESTINATIONS_MAX;
+    const full = picked.length >= WEBHOOKS_MAX;
 
     const toggle = (id: string, on: boolean) =>
         onChange(
-            (on ? [...picked, id] : picked.filter((item) => item !== id)).join(
+            (on ? [...picked, id] : picked.filter(item => item !== id)).join(
                 "\n",
             ),
         );
 
     return (
-        <div className="flex flex-col gap-2" data-testid="destination-picker">
+        <div className="flex flex-col gap-2" data-testid="webhook-picker">
             {options.isLoading && (
-                <p className="text-muted-foreground">Loading destinations…</p>
+                <p className="text-muted-foreground">Loading webhooks…</p>
             )}
             {Boolean(options.error) && (
                 <p className="text-destructive">
-                    The destinations could not be loaded; the ids below stay as
+                    The webhooks could not be loaded; the ids below stay as
                     they are.
                 </p>
             )}
-            {!options.isLoading &&
-                !options.error &&
-                options.data.length === 0 && (
-                    <p className="text-muted-foreground">
-                        The account has no destination yet.
-                    </p>
-                )}
+            {!options.isLoading
+                && !options.error
+                && options.data.length === 0 && (
+                <p className="text-muted-foreground">
+                    The account has no webhook yet.
+                </p>
+            )}
             {options.data.length > 0 && (
                 <ul
-                    aria-label="Destinations"
+                    aria-label="Webhooks"
                     className="flex flex-col divide-y rounded-md border"
                     role="group"
                 >
-                    {options.data.map((destination) => {
-                        const checked = picked.includes(destination.id);
+                    {options.data.map((webhook) => {
+                        const checked = picked.includes(webhook.id);
 
                         return (
-                            <li key={destination.id}>
+                            <li key={webhook.id}>
                                 <div className="flex min-w-0 items-start gap-2 px-3 py-2">
                                     <input
                                         checked={checked}
                                         className="mt-0.5 size-3.5 shrink-0 accent-primary"
                                         disabled={!checked && full}
-                                        id={`destination-pick-${destination.id}`}
-                                        onChange={(event) =>
+                                        id={`webhook-pick-${webhook.id}`}
+                                        onChange={event =>
                                             toggle(
-                                                destination.id,
+                                                webhook.id,
                                                 event.target.checked,
-                                            )
-                                        }
+                                            )}
                                         type="checkbox"
                                     />
                                     <span className="flex min-w-0 flex-col">
                                         <label
                                             className="truncate font-medium"
-                                            htmlFor={`destination-pick-${destination.id}`}
+                                            htmlFor={`webhook-pick-${webhook.id}`}
                                         >
-                                            {destination.description ??
-                                                destination.url}
+                                            {webhook.description
+                                                ?? webhook.url}
                                         </label>
                                         <span className="flex flex-wrap items-center gap-1 text-xs text-muted-foreground">
                                             <span className="truncate">
-                                                {destination.id}
+                                                {webhook.id}
                                             </span>
-                                            <span>{`· ${kindLabel(destination.kind)} · ${presetLabel(destination.preset)}`}</span>
-                                            {destination.description && (
-                                                <span className="truncate">{`· ${destination.url}`}</span>
+                                            <span>{`· ${kindLabel(webhook.kind)} · ${presetLabel(webhook.preset)}`}</span>
+                                            {webhook.description && (
+                                                <span className="truncate">{`· ${webhook.url}`}</span>
                                             )}
-                                            {destination.status ===
-                                                "disabled" && (
+                                            {webhook.status
+                                                === "disabled" && (
                                                 <Badge variant="destructive">
                                                     Disabled: deliveries stop
                                                     until re-enabled
@@ -185,7 +184,7 @@ export function DestinationPicker({
                     <span className="text-muted-foreground">
                         Not listed on this account:
                     </span>
-                    {unknown.map((id) => (
+                    {unknown.map(id => (
                         <Badge className="gap-1" key={id} variant="outline">
                             {id}
                             <button
@@ -209,10 +208,10 @@ export function DestinationPicker({
                         type="button"
                         variant="outline"
                     >
-                        New destination…
+                        New webhook…
                     </Button>
                 )}
-                <span className="text-xs text-muted-foreground">{`${picked.length} of ${DESTINATIONS_MAX} picked.`}</span>
+                <span className="text-xs text-muted-foreground">{`${picked.length} of ${WEBHOOKS_MAX} picked.`}</span>
             </div>
         </div>
     );
@@ -241,12 +240,12 @@ export function useScriptOptions(
 
     const [chosen, setChosen] = React.useState(initialScriptId);
 
-    const all = scripts.data?.pages.flatMap((page) => page.data) ?? [];
+    const all = scripts.data?.pages.flatMap(page => page.data) ?? [];
 
-    const scriptId =
-        chosen ||
-        (all.find((script) => script.latest_version?.id === versionId)?.id ??
-            "");
+    const scriptId
+        = chosen
+            || (all.find(script => script.latest_version?.id === versionId)?.id
+                ?? "");
 
     const versions = useScriptVersions(enabled ? scriptId : "");
 
@@ -281,12 +280,12 @@ export function ScriptVersionPicker({
     value: string;
 }) {
     const usable = options.versions.filter(
-        (version) => version.status === "ok",
+        version => version.status === "ok",
     );
 
-    const listed = options.versions.some((version) => version.id === value);
+    const listed = options.versions.some(version => version.id === value);
 
-    const script = options.scripts.find((item) => item.id === options.scriptId);
+    const script = options.scripts.find(item => item.id === options.scriptId);
 
     return (
         <div
@@ -302,10 +301,10 @@ export function ScriptVersionPicker({
                     script
                         ? script.name
                         : options.isLoading
-                          ? "Loading scripts…"
-                          : options.scripts.length === 0
-                            ? "No script uploaded yet"
-                            : "Pick a script"
+                            ? "Loading scripts…"
+                            : options.scripts.length === 0
+                                ? "No script uploaded yet"
+                                : "Pick a script"
                 }
                 onValueChange={(next) => {
                     options.onScript(next === UNSET ? "" : next);
@@ -314,7 +313,7 @@ export function ScriptVersionPicker({
                 }}
                 options={[
                     { label: "Pick a script", value: UNSET },
-                    ...options.scripts.map((item) => ({
+                    ...options.scripts.map(item => ({
                         label: item.name,
                         value: item.id,
                     })),
@@ -329,19 +328,18 @@ export function ScriptVersionPicker({
                     id={id}
                     label={
                         listed
-                            ? `Version ${options.versions.find((version) => version.id === value)?.version}`
+                            ? `Version ${options.versions.find(version => version.id === value)?.version}`
                             : value
-                              ? value
-                              : usable.length === 0 && !options.isLoading
-                                ? "No compiled version"
-                                : "Pick a version"
+                                ? value
+                                : usable.length === 0 && !options.isLoading
+                                    ? "No compiled version"
+                                    : "Pick a version"
                     }
-                    onValueChange={(next) =>
-                        onChange(next === UNSET ? "" : next)
-                    }
+                    onValueChange={next =>
+                        onChange(next === UNSET ? "" : next)}
                     options={[
                         { label: "Pick a version", value: UNSET },
-                        ...usable.map((version) => ({
+                        ...usable.map(version => ({
                             label: `Version ${version.version} · ${version.id}`,
                             value: version.id,
                         })),
@@ -367,7 +365,7 @@ export function declaredInputsOf(
     options: ScriptOptions | undefined,
     versionId: string,
 ): Array<DeclaredInput> {
-    const version = options?.versions.find((item) => item.id === versionId);
+    const version = options?.versions.find(item => item.id === versionId);
 
     return version ? manifestInputs(version.manifest) : [];
 }
@@ -378,7 +376,8 @@ export function inputsObjectOf(text: string): Record<string, JsonValue> {
         const parsed: unknown = JSON.parse(text);
 
         return isRecord<JsonValue>(parsed) ? parsed : {};
-    } catch {
+    }
+    catch {
         return {};
     }
 }
@@ -398,16 +397,16 @@ export function withInput(
 
     if (trimmed === "") delete next[input.name];
     else if (
-        (input.kind === "int" ||
-            input.kind === "float" ||
-            input.kind === "price" ||
-            input.kind === "time") &&
-        Number.isFinite(Number(trimmed))
+        (input.kind === "int"
+            || input.kind === "float"
+            || input.kind === "price"
+            || input.kind === "time")
+        && Number.isFinite(Number(trimmed))
     )
         next[input.name] = Number(trimmed);
     else if (
-        input.kind === "bool" &&
-        (trimmed === "true" || trimmed === "false")
+        input.kind === "bool"
+        && (trimmed === "true" || trimmed === "false")
     )
         next[input.name] = trimmed === "true";
     else next[input.name] = trimmed;
@@ -450,70 +449,70 @@ export function ScriptInputsFields({
                         >
                             {input.title}
                         </label>
-                        {input.kind === "bool" || input.options?.length ? (
-                            <DropdownSelect
-                                aria-label={input.title}
-                                className="w-fit max-w-full self-start"
-                                id={fieldId}
-                                onValueChange={(next) =>
-                                    onChange(withInput(text, input, next))
-                                }
-                                options={[
-                                    ...(input.kind === "bool"
-                                        ? [
-                                              { label: "Yes", value: "true" },
-                                              { label: "No", value: "false" },
-                                          ]
-                                        : (input.options ?? []).map(
-                                              (entry) => ({
-                                                  label: entry,
-                                                  value: entry,
-                                              }),
-                                          )),
-                                ]}
-                                value={
-                                    !Object.hasOwn(values, input.name)
-                                        ? typeof input.default === "string" ||
-                                          typeof input.default === "number" ||
-                                          typeof input.default === "boolean"
-                                            ? String(input.default)
-                                            : undefined
-                                        : String(value)
-                                }
-                            />
-                        ) : (
-                            <Input
-                                id={fieldId}
-                                max={input.max}
-                                min={input.min}
-                                onChange={(event) =>
-                                    onChange(
-                                        withInput(
-                                            text,
-                                            input,
-                                            event.target.value,
-                                        ),
-                                    )
-                                }
-                                placeholder={defaultText(input.default)}
-                                step={input.step ?? "any"}
-                                type={
-                                    ["int", "float", "price", "time"].includes(
-                                        input.kind,
-                                    )
-                                        ? "number"
-                                        : "text"
-                                }
-                                value={
-                                    !Object.hasOwn(values, input.name)
-                                        ? ""
-                                        : typeof value === "string" ||
-                                            typeof value === "number"
-                                          ? value
-                                          : ""
-                                }
-                            />
-                        )}
+                        {input.kind === "bool" || input.options?.length
+                            ? (
+                                    <DropdownSelect
+                                        aria-label={input.title}
+                                        className="w-fit max-w-full self-start"
+                                        id={fieldId}
+                                        onValueChange={next =>
+                                            onChange(withInput(text, input, next))}
+                                        options={[
+                                            ...(input.kind === "bool"
+                                                ? [
+                                                        { label: "Yes", value: "true" },
+                                                        { label: "No", value: "false" },
+                                                    ]
+                                                : (input.options ?? []).map(
+                                                        entry => ({
+                                                            label: entry,
+                                                            value: entry,
+                                                        }),
+                                                    )),
+                                        ]}
+                                        value={
+                                            !Object.hasOwn(values, input.name)
+                                                ? typeof input.default === "string"
+                                                || typeof input.default === "number"
+                                                || typeof input.default === "boolean"
+                                                    ? String(input.default)
+                                                    : undefined
+                                                : String(value)
+                                        }
+                                    />
+                                )
+                            : (
+                                    <Input
+                                        id={fieldId}
+                                        max={input.max}
+                                        min={input.min}
+                                        onChange={event =>
+                                            onChange(
+                                                withInput(
+                                                    text,
+                                                    input,
+                                                    event.target.value,
+                                                ),
+                                            )}
+                                        placeholder={defaultText(input.default)}
+                                        step={input.step ?? "any"}
+                                        type={
+                                            ["float", "int", "price", "time"].includes(
+                                                input.kind,
+                                            )
+                                                ? "number"
+                                                : "text"
+                                        }
+                                        value={
+                                            !Object.hasOwn(values, input.name)
+                                                ? ""
+                                                : typeof value === "string"
+                                                    || typeof value === "number"
+                                                    ? value
+                                                    : ""
+                                        }
+                                    />
+                                )}
                         <p className="text-xs text-muted-foreground">{`${input.kind}${range ? ` · ${range}` : ""} · default ${defaultText(input.default)} (empty = the default)`}</p>
                     </div>
                 );
@@ -523,8 +522,8 @@ export function ScriptInputsFields({
 }
 
 /**
- * The pickers of one alert form (create and edit share it): the destinations (every page) with "New destination"
- * creating one inline (`DestinationEditorDialog`: its secret shown once, then the new id is picked), and — for a
+ * The pickers of one alert form (create and edit share it): the webhooks (every page) with "New webhook"
+ * creating one inline (`WebhookEditorDialog`: its secret shown once, then the new id is picked), and — for a
  * `script` alert only — the scripts and the picked one's versions.
  */
 export function useAlertFormPickers(
@@ -532,44 +531,42 @@ export function useAlertFormPickers(
     setState: React.Dispatch<React.SetStateAction<AlertFormState>>,
     initialScriptId?: string,
 ) {
-    const destinations = useDestinationOptions();
+    const webhooks = useWebhookOptions();
 
     const [creating, setCreating] = React.useState(false);
 
     const isScript = state.type === "script";
 
-    const versionId =
-        typeof state.condition.script_version_id === "string"
+    const versionId
+        = typeof state.condition.script_version_id === "string"
             ? state.condition.script_version_id
             : "";
 
     const scripts = useScriptOptions(isScript, versionId, initialScriptId);
 
-    const dialog = creating ? (
-        <DestinationEditorDialog
-            destination={null}
-            onClose={() => setCreating(false)}
-            onCreated={(destination) =>
-                setState((current) => {
-                    const picked = destinationIdsOf(current.destinationIds);
+    const dialog = creating
+        ? (
+                <WebhookEditorDialog
+                    onClose={() => setCreating(false)}
+                    onCreated={webhook => setState((current) => {
+                        const picked = webhookIdsOf(current.webhookIds);
 
-                    return picked.length >= DESTINATIONS_MAX
-                        ? current
-                        : {
-                              ...current,
-                              destinationIds: [
-                                  ...new Set([...picked, destination.id]),
-                              ].join("\n"),
-                          };
-                })
-            }
-        />
-    ) : null;
+                        return picked.length >= WEBHOOKS_MAX
+                            ? current
+                            : {
+                                    ...current,
+                                    webhookIds: [...new Set([webhook.id, ...picked])].join("\n"),
+                                };
+                    })}
+                    webhook={null}
+                />
+            )
+        : null;
 
     return {
-        destinationOptions: { ...destinations, onNew: () => setCreating(true) },
         dialog,
         scriptOptions: isScript ? scripts : undefined,
+        webhookOptions: { ...webhooks, onNew: () => setCreating(true) },
     };
 }
 
@@ -595,7 +592,7 @@ export function ReferenceCodePicker({
             aria-required={required}
             className="w-fit max-w-full self-start"
             onValueChange={onChange}
-            options={codes.map((code) => ({
+            options={codes.map(code => ({
                 label:
                     labelOf(code) === code
                         ? code

@@ -1,9 +1,9 @@
 import type { AlertConditionField } from "@/lib/api/types";
 
 import type { AlertFormState, FieldText } from "./alert-form";
-import { conditionWithSubjects } from "./alert-form";
 import type { ConditionFieldSpec } from "./condition-fields";
 
+import { conditionWithSubjects } from "./alert-form";
 import { CONDITION_FIELDS } from "./condition-fields";
 import { ALERT_TYPE_INFO, enumWords } from "./labels";
 
@@ -38,7 +38,7 @@ function entriesOf(
     if (spec.kind === "string-list" || spec.kind === "int-list")
         return text
             .split(spec.splitOnCommasOnly ? /[,\n]/ : /[\s,]+/)
-            .map((item) => item.trim())
+            .map(item => item.trim())
             .filter(Boolean);
 
     return [text];
@@ -61,8 +61,8 @@ function detailText(spec: ConditionFieldSpec, entries: ReadonlyArray<string>) {
     if (spec.kind === "boolean")
         return entries[0] === "true" ? label : `not ${label}`;
 
-    const words =
-        spec.kind === "enum" || spec.kind === "enum-list"
+    const words
+        = spec.kind === "enum" || spec.kind === "enum-list"
             ? entries.map(enumWords)
             : entries;
 
@@ -77,21 +77,22 @@ function detailText(spec: ConditionFieldSpec, entries: ReadonlyArray<string>) {
  */
 export function alertFormSummary(incoming: AlertFormState): AlertFormSummary {
     const state = { ...incoming, condition: conditionWithSubjects(incoming) };
+
     const condition = state.condition;
 
     const targets = CONDITION_FIELDS[state.type]
-        .filter((spec) => TARGET_FIELDS.includes(spec.name))
-        .flatMap((spec) => entriesOf(spec, condition[spec.name]));
+        .filter(spec => TARGET_FIELDS.includes(spec.name))
+        .flatMap(spec => entriesOf(spec, condition[spec.name]));
 
     const typeLabel = ALERT_TYPE_INFO[state.type].label;
 
-    const title =
-        targets.length > 0
+    const title
+        = targets.length > 0
             ? `${typeLabel} on ${targetText(targets)}`
             : typeLabel;
 
     const conditionDetails = CONDITION_FIELDS[state.type]
-        .filter((spec) => !TARGET_FIELDS.includes(spec.name))
+        .filter(spec => !TARGET_FIELDS.includes(spec.name))
         .flatMap((spec) => {
             const entries = entriesOf(spec, condition[spec.name]);
 
@@ -99,30 +100,30 @@ export function alertFormSummary(incoming: AlertFormState): AlertFormSummary {
         });
 
     if (
-        state.type === "indicator" &&
-        state.indicatorMode === "template" &&
-        state.template.key
+        state.type === "indicator"
+        && state.indicatorMode === "template"
+        && state.template.key
     )
         conditionDetails.unshift(`template ${state.template.key}`);
 
-    const details =
-        conditionDetails.length > DETAILS_SHOWN
+    const details
+        = conditionDetails.length > DETAILS_SHOWN
             ? [
-                  ...conditionDetails.slice(0, DETAILS_SHOWN),
-                  `and ${conditionDetails.length - DETAILS_SHOWN} more`,
-              ]
+                    ...conditionDetails.slice(0, DETAILS_SHOWN),
+                    `and ${conditionDetails.length - DETAILS_SHOWN} more`,
+                ]
             : conditionDetails;
 
     if (state.trigger.mode === "once") details.push("fires once");
 
-    const destinations = state.destinationIds
+    const webhooks = state.webhookIds
         .split(/[\s,]+/)
         .filter(Boolean).length;
 
     details.push(
-        destinations === 0
+        webhooks === 0
             ? "event feed and live stream only"
-            : `delivered to ${destinations} destination${destinations === 1 ? "" : "s"}`,
+            : `delivered to ${webhooks} webhook${webhooks === 1 ? "" : "s"}`,
     );
 
     if (state.externalUserId.trim())
@@ -134,68 +135,80 @@ export function alertFormSummary(incoming: AlertFormState): AlertFormSummary {
 /** The visual card separates the watched subject from effective frequency and delivery, without editing the draft. */
 export function alertFormSummaryCard(incoming: AlertFormState) {
     const state = { ...incoming, condition: conditionWithSubjects(incoming) };
+
     const targets = CONDITION_FIELDS[state.type]
-        .filter((spec) => TARGET_FIELDS.includes(spec.name))
-        .flatMap((spec) =>
-            entriesOf(spec, state.condition[spec.name]).map((entry) =>
+        .filter(spec => TARGET_FIELDS.includes(spec.name))
+        .flatMap(spec =>
+            entriesOf(spec, state.condition[spec.name]).map(entry =>
                 spec.name.startsWith("cik") ? `CIK ${entry}` : entry,
             ),
         );
+
     const summary = alertFormSummary(state);
+
     const single = [
-        "fundamental_metric",
         "earnings_results",
         "event_countdown",
+        "fundamental_metric",
+        "indicator",
         "price",
         "price_move",
-        "volume_spike",
         "price_reminder",
-        "indicator",
         "script",
+        "volume_spike",
     ].includes(state.type);
+
     const subject = targets.length
         ? targetText(targets)
         : state.type === "macro"
-          ? "US macro"
-          : single
-            ? "Choose a company or instrument"
-            : state.type === "filing" || state.type === "filing_keyword"
-              ? "All matching filers"
-              : "All matching companies";
+            ? "US macro"
+            : single
+                ? "Choose a company or instrument"
+                : state.type === "filing" || state.type === "filing_keyword"
+                    ? "All matching filers"
+                    : "All matching companies";
+
     const mode = state.trigger.mode || "every_time";
+
     const frequencyField = CONDITION_FIELDS[state.type].find(
-        (spec) => spec.name === "frequency",
+        spec => spec.name === "frequency",
     );
+
     const rawFrequency = state.condition.frequency;
-    const frequency =
-        mode === "once"
+
+    const frequency
+        = mode === "once"
             ? "Once"
             : mode !== "every_time"
-              ? enumWords(mode)
-              : ["indicator", "script", "price_reminder"].includes(state.type)
-                ? typeof rawFrequency === "string" && rawFrequency
-                    ? enumWords(rawFrequency)
-                    : typeof frequencyField?.defaultValue === "string"
-                      ? enumWords(frequencyField.defaultValue)
-                      : "Choose a frequency"
-                : "Every matching event";
-    const count = state.destinationIds.split(/[\s,]+/u).filter(Boolean).length;
-    const delivery =
-        count === 0
+                ? enumWords(mode)
+                : ["indicator", "price_reminder", "script"].includes(state.type)
+                        ? typeof rawFrequency === "string" && rawFrequency
+                            ? enumWords(rawFrequency)
+                            : typeof frequencyField?.defaultValue === "string"
+                                ? enumWords(frequencyField.defaultValue)
+                                : "Choose a frequency"
+                        : "Every matching event";
+
+    const count = state.webhookIds.split(/[\s,]+/u).filter(Boolean).length;
+
+    const delivery
+        = count === 0
             ? "Event feed and live stream"
-            : `${count} destination${count === 1 ? "" : "s"}`;
+            : `${count} webhook${count === 1 ? "" : "s"}`;
+
     const details = summary.details.filter(
-        (detail) =>
-            detail !== "fires once" &&
-            detail !== "event feed and live stream only" &&
-            !detail.startsWith("delivered to ") &&
-            !detail.startsWith("frequency "),
+        detail =>
+            detail !== "fires once"
+            && detail !== "event feed and live stream only"
+            && !detail.startsWith("delivered to ")
+            && !detail.startsWith("frequency "),
     );
+
     return {
-        subject,
-        type: ALERT_TYPE_INFO[state.type].label,
-        frequency: frequency.replace(/^./u, (letter) => letter.toUpperCase()),
         delivery,
         details,
+        frequency: frequency.replace(/^./u, letter => letter.toUpperCase()),
+        subject,
+        type: ALERT_TYPE_INFO[state.type].label,
     };
 }

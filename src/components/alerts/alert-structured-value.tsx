@@ -1,20 +1,21 @@
-import { effectiveAlertDefault } from "@/lib/alerts/effective-defaults";
-import type { AlertDefaultContext } from "@/lib/alerts/effective-defaults";
 import * as React from "react";
 
+import type { AlertDefaultContext } from "@/lib/alerts/effective-defaults";
 import type { JsonValue } from "@/lib/api/types";
 
 import { Button } from "@/components/ui/button";
-import { AlertMetricPicker } from "./alert-metric-picker";
-import { AlertTimeZonePicker } from "./alert-time-zone-picker";
 import {
     DropdownMultiSelect,
     DropdownSelect,
 } from "@/components/ui/dropdown-select";
 import { Input } from "@/components/ui/input";
 import { fieldLabel } from "@/lib/alerts/condition-fields";
+import { effectiveAlertDefault } from "@/lib/alerts/effective-defaults";
 import { enumWords } from "@/lib/alerts/labels";
 import { isRecord } from "@/lib/guards";
+
+import { AlertMetricPicker } from "./alert-metric-picker";
+import { AlertTimeZonePicker } from "./alert-time-zone-picker";
 
 /** Published schema objects remain local generated data; no separate roster of nested settings. */
 export function schemaMember(
@@ -31,7 +32,8 @@ export function schemaMember(
 export function structuredTextValue(text: string): JsonValue | undefined {
     try {
         return text.trim() ? JSON.parse(text) : undefined;
-    } catch {
+    }
+    catch {
         return undefined;
     }
 }
@@ -48,7 +50,7 @@ function initialValue(schema: unknown): JsonValue {
     const node = isRecord(schema) ? schema : {};
 
     const variant = variantsOf(node).find(
-        (candidate) => candidate.type !== "null",
+        candidate => candidate.type !== "null",
     );
 
     if (variant) return initialValue(variant);
@@ -83,15 +85,15 @@ function initialValue(schema: unknown): JsonValue {
 
 /** Native controls for a nested published value; JSON exists only inside the form serializer. */
 export function AlertStructuredValue({
+    alertType = "filing",
+    context = {},
     id,
     label,
     onChange,
-    schema,
-    value,
-    alertType = "filing",
     path = "",
     required = false,
-    context = {},
+    schema,
+    value,
 }: {
     id: string;
     alertType?: string;
@@ -110,7 +112,7 @@ export function AlertStructuredValue({
     const raw = isRecord(schema) ? schema : {};
 
     const variants = variantsOf(raw).filter(
-        (candidate) => candidate.type !== "null",
+        candidate => candidate.type !== "null",
     );
 
     const object = isRecord<JsonValue>(value) ? value : {};
@@ -124,17 +126,18 @@ export function AlertStructuredValue({
             const options = schemaMember(child, "enum");
 
             return (
-                Array.isArray(options) &&
-                options.length === 1 &&
-                options.includes(object[key])
+                Array.isArray(options)
+                && options.length === 1
+                && options.includes(object[key])
             );
         });
     });
 
-    const selectedVariant =
-        variantIndex >= 0 ? variants[variantIndex] : undefined;
+    const selectedVariant
+        = variantIndex >= 0 ? variants.at(variantIndex) : undefined;
 
     const node = selectedVariant ?? raw;
+
     const fallback = effectiveAlertDefault(
         alertType,
         path,
@@ -146,33 +149,36 @@ export function AlertStructuredValue({
         },
         context,
     );
+
     const displayed = value === undefined ? fallback : value;
-    const displayedScalar =
-        displayed === null ||
-        typeof displayed === "string" ||
-        typeof displayed === "number" ||
-        typeof displayed === "boolean"
+
+    const displayedScalar
+        = displayed === null
+            || typeof displayed === "string"
+            || typeof displayed === "number"
+            || typeof displayed === "boolean"
             ? displayed
             : undefined;
+
     const unsetLabel = path.endsWith(".asset_class")
         ? "Automatic (stock first, then crypto)"
         : "Any";
 
     const options = Array.isArray(node.enum) ? node.enum : null;
 
-    const type =
-        typeof node.type === "string"
+    const type
+        = typeof node.type === "string"
             ? node.type
             : Array.isArray(value)
-              ? "array"
-              : value === null
-                ? "null"
-                : typeof value === "object" ||
-                    node.properties ||
-                    node.additionalProperties ||
-                    variants.length > 0
-                  ? "object"
-                  : typeof value;
+                ? "array"
+                : value === null
+                    ? "null"
+                    : typeof value === "object"
+                        || node.properties
+                        || node.additionalProperties
+                        || variants.length > 0
+                        ? "object"
+                        : typeof value;
 
     if (options)
         return (
@@ -180,28 +186,27 @@ export function AlertStructuredValue({
                 aria-label={label}
                 className="w-fit max-w-full self-start"
                 id={id}
-                onValueChange={(next) =>
-                    onChange(options.find((entry) => String(entry) === next))
-                }
-                options={[
-                    ...(!required && fallback === undefined
-                        ? [{ label: unsetLabel, value: "__unset" }]
-                        : []),
-                    ...options.map((entry) => ({
-                        label: enumWords(String(entry)),
-                        value: String(entry),
-                    })),
-                ]}
                 label={
-                    displayedScalar !== undefined &&
-                    !options.some(
-                        (entry) => String(entry) === String(displayedScalar),
+                    displayedScalar !== undefined
+                    && !options.some(
+                        entry => String(entry) === String(displayedScalar),
                     )
                         ? displayedScalar === null
                             ? "No value"
                             : String(displayedScalar)
                         : undefined
                 }
+                onValueChange={next =>
+                    onChange(options.find(entry => String(entry) === next))}
+                options={[
+                    ...(!required && fallback === undefined
+                        ? [{ label: unsetLabel, value: "__unset" }]
+                        : []),
+                    ...options.map(entry => ({
+                        label: enumWords(String(entry)),
+                        value: String(entry),
+                    })),
+                ]}
                 placeholder={`Select ${label.toLowerCase()}`}
                 value={
                     displayedScalar === undefined
@@ -224,8 +229,8 @@ export function AlertStructuredValue({
                         type: Array.isArray(entry)
                             ? "array"
                             : entry === null
-                              ? "null"
-                              : typeof entry,
+                                ? "null"
+                                : typeof entry,
                     },
                 ]),
             ),
@@ -237,14 +242,14 @@ export function AlertStructuredValue({
                 aria-label={label}
                 className="flex min-w-0 flex-col gap-3 rounded-md border p-3"
             >
-                {value === undefined &&
-                    path === "condition.evaluation" &&
-                    isRecord(fallback) &&
-                    fallback.kind === "bar_close" && (
-                        <p className="text-muted-foreground text-xs">
-                            At bar close
-                        </p>
-                    )}
+                {value === undefined
+                    && path === "condition.evaluation"
+                    && isRecord(fallback)
+                    && fallback.kind === "bar_close" && (
+                    <p className="text-muted-foreground text-xs">
+                        At bar close
+                    </p>
+                )}
                 <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="text-sm font-medium">{label}</span>
                     <Button
@@ -253,8 +258,7 @@ export function AlertStructuredValue({
                                 value === undefined
                                     ? initialValue(node)
                                     : undefined,
-                            )
-                        }
+                            )}
                         size="sm"
                         type="button"
                         variant="ghost"
@@ -268,31 +272,30 @@ export function AlertStructuredValue({
                             <DropdownSelect
                                 aria-label={`${label} variant`}
                                 className="w-fit max-w-full self-start"
-                                onValueChange={(next) =>
+                                onValueChange={next =>
                                     onChange(
                                         initialValue(variants[Number(next)]),
-                                    )
-                                }
+                                    )}
                                 options={variants.map((candidate, index) => {
                                     const discriminator = Object.values(
                                         isRecord(candidate.properties)
                                             ? candidate.properties
                                             : {},
                                     )
-                                        .map((child) =>
+                                        .map(child =>
                                             schemaMember(child, "enum"),
                                         )
                                         .find(
-                                            (items) =>
-                                                Array.isArray(items) &&
-                                                items.length === 1,
+                                            items =>
+                                                Array.isArray(items)
+                                                && items.length === 1,
                                         );
 
                                     return {
                                         label: Array.isArray(discriminator)
                                             ? enumWords(
-                                                  String(discriminator[0]),
-                                              )
+                                                    String(discriminator[0]),
+                                                )
                                             : `Option ${index + 1}`,
                                         value: String(index),
                                     };
@@ -320,11 +323,6 @@ export function AlertStructuredValue({
                                     <AlertStructuredValue
                                         alertType={alertType}
                                         context={context}
-                                        path={path ? `${path}.${key}` : key}
-                                        required={
-                                            Array.isArray(node.required) &&
-                                            node.required.includes(key)
-                                        }
                                         id={`${id}-${key}`}
                                         label={fieldLabel(key)}
                                         onChange={(next) => {
@@ -336,20 +334,24 @@ export function AlertStructuredValue({
 
                                             onChange(updated);
                                         }}
+                                        path={path ? `${path}.${key}` : key}
+                                        required={
+                                            Array.isArray(node.required)
+                                            && node.required.includes(key)
+                                        }
                                         schema={child}
                                         value={object[key]}
                                     />
                                 </div>
                             ))}
                         </div>
-                        {(node.additionalProperties ||
-                            Object.keys(properties).length === 0) && (
+                        {(node.additionalProperties
+                            || Object.keys(properties).length === 0) && (
                             <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto_auto]">
                                 <Input
                                     aria-label={`${label} field name`}
-                                    onChange={(event) =>
-                                        setName(event.target.value)
-                                    }
+                                    onChange={event =>
+                                        setName(event.target.value)}
                                     placeholder="Field name"
                                     value={name}
                                 />
@@ -363,7 +365,7 @@ export function AlertStructuredValue({
                                         "null",
                                         "object",
                                         "array",
-                                    ].map((entry) => ({
+                                    ].map(entry => ({
                                         label: fieldLabel(entry),
                                         value: entry,
                                     }))}
@@ -371,8 +373,8 @@ export function AlertStructuredValue({
                                 />
                                 <Button
                                     disabled={
-                                        !name.trim() ||
-                                        Object.hasOwn(object, name.trim())
+                                        !name.trim()
+                                        || Object.hasOwn(object, name.trim())
                                     }
                                     onClick={() => {
                                         onChange({
@@ -400,49 +402,54 @@ export function AlertStructuredValue({
 
     if (type === "array") {
         const entries = Array.isArray(value) ? value : [];
-        const enumItems =
-            isRecord(node.items) && Array.isArray(node.items.enum)
+
+        const enumItems
+            = isRecord(node.items) && Array.isArray(node.items.enum)
                 ? node.items.enum
                 : null;
+
         if (enumItems) {
             const declared = enumItems.filter(
-                (entry: unknown): entry is string | number | boolean | null =>
-                    entry === null ||
-                    ["string", "number", "boolean"].includes(typeof entry),
+                (entry: unknown): entry is boolean | null | number | string =>
+                    entry === null
+                    || ["boolean", "number", "string"].includes(typeof entry),
             );
+
             if (declared.length === enumItems.length) {
                 const keyOf = (entry: JsonValue): string =>
                     `${typeof entry}:${JSON.stringify(entry)}`;
+
                 const choices = [
                     ...new Map(
-                        [...declared, ...entries].map((entry) => [
+                        [...declared, ...entries].map(entry => [
                             keyOf(entry),
                             {
-                                value: keyOf(entry),
                                 label: enumWords(String(entry)),
                                 original: entry,
+                                value: keyOf(entry),
                             },
                         ]),
                     ).values(),
                 ];
+
                 const byKey = new Map(
-                    choices.map((choice) => [choice.value, choice.original]),
+                    choices.map(choice => [choice.value, choice.original]),
                 );
+
                 return (
                     <DropdownMultiSelect
                         aria-label={label}
                         className="w-fit max-w-full self-start"
                         id={id}
-                        onValueChange={(next) =>
+                        onValueChange={next =>
                             onChange(
                                 next
-                                    .map((key) => byKey.get(key))
+                                    .map(key => byKey.get(key))
                                     .filter(
                                         (entry): entry is JsonValue =>
                                             entry !== undefined,
                                     ),
-                            )
-                        }
+                            )}
                         options={choices}
                         placeholder="Choose values"
                         searchable={choices.length > 8}
@@ -467,19 +474,18 @@ export function AlertStructuredValue({
                             <AlertStructuredValue
                                 alertType={alertType}
                                 context={context}
-                                path={`${path}.${index}`}
-                                required
                                 id={`${id}-${index}`}
                                 label={`${label} ${index + 1}`}
-                                onChange={(next) =>
+                                onChange={next =>
                                     onChange(
                                         entries.map((existing, at) =>
                                             at === index
                                                 ? (next ?? null)
                                                 : existing,
                                         ),
-                                    )
-                                }
+                                    )}
+                                path={`${path}.${index}`}
+                                required
                                 schema={node.items}
                                 value={entry}
                             />
@@ -489,8 +495,7 @@ export function AlertStructuredValue({
                             onClick={() =>
                                 onChange(
                                     entries.filter((_, at) => at !== index),
-                                )
-                            }
+                                )}
                             size="sm"
                             type="button"
                             variant="ghost"
@@ -502,17 +507,18 @@ export function AlertStructuredValue({
                 <div className="flex flex-wrap gap-2">
                     <Button
                         disabled={
-                            typeof node.maxItems === "number" &&
-                            entries.length >= node.maxItems
+                            typeof node.maxItems === "number"
+                            && entries.length >= node.maxItems
                         }
                         onClick={() =>
-                            onChange([...entries, initialValue(node.items)])
-                        }
+                            onChange([...entries, initialValue(node.items)])}
                         size="sm"
                         type="button"
                         variant="outline"
                     >
-                        Add {label.toLowerCase()}
+                        Add
+                        {" "}
+                        {label.toLowerCase()}
                     </Button>
                     {value !== undefined && (
                         <Button
@@ -521,7 +527,9 @@ export function AlertStructuredValue({
                             type="button"
                             variant="ghost"
                         >
-                            Clear {label.toLowerCase()}
+                            Clear
+                            {" "}
+                            {label.toLowerCase()}
                         </Button>
                     )}
                 </div>
@@ -535,9 +543,16 @@ export function AlertStructuredValue({
                 aria-label={label}
                 className="w-fit max-w-full self-start"
                 id={id}
-                onValueChange={(next) =>
-                    onChange(next === "__unset" ? undefined : next === "true")
+                label={
+                    displayedScalar !== undefined
+                    && !["false", "true"].includes(String(displayedScalar))
+                        ? displayedScalar === null
+                            ? "No value"
+                            : String(displayedScalar)
+                        : undefined
                 }
+                onValueChange={next =>
+                    onChange(next === "__unset" ? undefined : next === "true")}
                 options={[
                     ...(!required && fallback === undefined
                         ? [{ label: unsetLabel, value: "__unset" }]
@@ -545,14 +560,6 @@ export function AlertStructuredValue({
                     { label: "Yes", value: "true" },
                     { label: "No", value: "false" },
                 ]}
-                label={
-                    displayedScalar !== undefined &&
-                    !["true", "false"].includes(String(displayedScalar))
-                        ? displayedScalar === null
-                            ? "No value"
-                            : String(displayedScalar)
-                        : undefined
-                }
                 placeholder={`Select ${label.toLowerCase()}`}
                 value={
                     displayedScalar === undefined
@@ -568,24 +575,26 @@ export function AlertStructuredValue({
         return <span className="text-muted-foreground">No value</span>;
 
     const numeric = type === "number" || type === "integer";
-    if (/(?:^|[.\-])metric_id$/u.test(id))
+
+    if (/(?:^|[.-])metric_id$/u.test(id))
         return (
             <AlertMetricPicker
                 id={id}
                 label={label}
-                onChange={(next) => onChange(next || undefined)}
+                onChange={next => onChange(next || undefined)}
                 value={typeof value === "string" ? value : ""}
             />
         );
-    if (/(?:^|[.\-])timezone$/u.test(id))
+
+    if (/(?:^|[.-])timezone$/u.test(id))
         return (
             <AlertTimeZonePicker
-                id={id}
-                onChange={(next) => onChange(next || undefined)}
-                required={required || path === "trigger.active_window.timezone"}
                 effectiveDefault={
                     typeof fallback === "string" ? fallback : undefined
                 }
+                id={id}
+                onChange={next => onChange(next || undefined)}
+                required={required || path === "trigger.active_window.timezone"}
                 value={typeof value === "string" ? value : ""}
             />
         );
@@ -594,22 +603,21 @@ export function AlertStructuredValue({
         <Input
             aria-label={label}
             id={id}
-            placeholder={
-                value === undefined &&
-                (typeof fallback === "string" || typeof fallback === "number")
-                    ? String(fallback)
-                    : undefined
-            }
             max={typeof node.maximum === "number" ? node.maximum : undefined}
             min={typeof node.minimum === "number" ? node.minimum : undefined}
-            onChange={(event) =>
+            onChange={event =>
                 onChange(
                     event.target.value === ""
                         ? undefined
                         : numeric
-                          ? Number(event.target.value)
-                          : event.target.value,
-                )
+                            ? Number(event.target.value)
+                            : event.target.value,
+                )}
+            placeholder={
+                value === undefined
+                && (typeof fallback === "string" || typeof fallback === "number")
+                    ? String(fallback)
+                    : undefined
             }
             step={type === "integer" ? 1 : "any"}
             type={numeric ? "number" : "text"}
@@ -634,20 +642,22 @@ export function AlertStructuredDetails({
         return <span className="text-muted-foreground">No value</span>;
 
     if (Array.isArray(value))
-        return value.length === 0 ? (
-            <span className="text-muted-foreground">None</span>
-        ) : (
-            <ul className="flex min-w-0 flex-col gap-2">
-                {value.map((entry, index) => (
-                    <li className="min-w-0" key={index}>
-                        <AlertStructuredDetails
-                            value={entry}
-                            verbatimKeys={verbatimKeys}
-                        />
-                    </li>
-                ))}
-            </ul>
-        );
+        return value.length === 0
+            ? (
+                    <span className="text-muted-foreground">None</span>
+                )
+            : (
+                    <ul className="flex min-w-0 flex-col gap-2">
+                        {value.map((entry, index) => (
+                            <li className="min-w-0" key={index}>
+                                <AlertStructuredDetails
+                                    value={entry}
+                                    verbatimKeys={verbatimKeys}
+                                />
+                            </li>
+                        ))}
+                    </ul>
+                );
 
     if (isRecord(value))
         return (

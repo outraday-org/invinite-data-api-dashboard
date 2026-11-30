@@ -45,7 +45,7 @@ export const ALERT_TYPE_CATALOG_COLUMNS: Array<ColumnDef<V2AlertTypeCatalogEntry
     { cell: ({ row }) => <span className="font-mono text-xs whitespace-normal">{row.original.required.join(", ") || "None (see cross-field rules)"}</span>, header: "Required fields", id: "required" },
     { accessorKey: "minimum_tier", header: "Minimum tier" },
     { cell: ({ row }) => <EventPlans events={row.original.events} />, header: "Plan per event", id: "events" },
-    { cell: ({ row }) => ALERT_TYPES.some(type => type === row.original.type) ? <Link className={linkClass} hash={`webhook-alert.fired-${row.original.type}`} search={{ type: row.original.type }} to="/alerts/webhooks">Webhook</Link> : "—", header: "Payload", id: "payload" },
+    { cell: ({ row }) => ALERT_TYPES.some(type => type === row.original.type) ? <Link className={linkClass} hash={`webhook-alert.fired-${row.original.type}`} search={{ type: row.original.type }} to="/alerts/webhooks/reference">Webhook</Link> : "—", header: "Payload", id: "payload" },
 ];
 
 export const NEWS_KIND_CATALOG_COLUMNS: Array<ColumnDef<V2NewsKindCatalogEntry>> = [

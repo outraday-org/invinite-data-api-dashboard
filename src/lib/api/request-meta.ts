@@ -3,8 +3,8 @@ import { replaceEqualDeep } from "@tanstack/react-query";
 import type { Operation, OperationTier } from "./operations.gen";
 import type { JsonValue, V2Plan } from "./types";
 
-import { OPERATION_IDS_BY_ROUTE, OPERATIONS, PLAN_ORDER } from "./operations.gen";
 import { ALERT_SUBJECT_RESOLVER } from "./alert-subjects-metadata.gen";
+import { OPERATION_IDS_BY_ROUTE, OPERATIONS, PLAN_ORDER } from "./operations.gen";
 
 /**
  * One Data API request behind a view, as the SERVER sent it (`client.server.ts` records it, the global function
@@ -37,13 +37,14 @@ const toMethod = (method: string): RequestMeta["method"] => {
 /** The generated operation of an id; null for an unknown one. */
 export function operationOf(operationId: string): null | Operation {
     if (operationId === ALERT_SUBJECT_RESOLVER.operationId) return ALERT_SUBJECT_RESOLVER;
+
     return Object.hasOwn(OPERATIONS, operationId) ? OPERATIONS[operationId as keyof typeof OPERATIONS] : null;
 }
 
 /** What a redacted value reads as. */
 export const REDACTED = "[redacted]";
 
-// Keys whose value is a secret wherever they appear (a destination's signing secret, an auth header, a token).
+// Keys whose value is a secret wherever they appear (a webhook's signing secret, an auth header, a token).
 const SECRET_KEY = /secret|authorization|password|passphrase|token|api[_-]?key|signing[_-]?key|private[_-]?key/i;
 
 // A key naming WHEN something about a secret happens (`previous_secret_expires_at`): a timestamp, never the secret.
@@ -52,7 +53,7 @@ const TIMESTAMP_KEY = /_at$/i;
 /**
  * A request body or answer with every secret replaced by `REDACTED` (pure; the inspector's rule): a value under a key
  * that names a secret (`secret`, `authorization`, `password`, `token`, `api_key`, `signing_key`, …) and every value of
- * a `headers` object (a destination's custom header values) — at any depth. A `null` stays `null` (there is nothing to
+ * a `headers` object (a webhook's custom header values) — at any depth. A `null` stays `null` (there is nothing to
  * hide) and a timestamp key (`…_at`, e.g. `previous_secret_expires_at`) is shown as answered. Nothing else changes.
  */
 export function redactSecrets(value: JsonValue): JsonValue {
@@ -73,7 +74,7 @@ export function redactSecrets(value: JsonValue): JsonValue {
 
 /**
  * Answer fields that are secret for ONE operation only (redacted by operation id, not by key name): a bulk download's
- * `url` is a signed link that grants the file for 15 minutes, while `url` elsewhere (a destination, a filing's public
+ * `url` is a signed link that grants the file for 15 minutes, while `url` elsewhere (a webhook, a filing's public
  * document) is a harmless public value.
  */
 export const SECRET_ANSWER_FIELDS: Readonly<Partial<Record<string, ReadonlyArray<string>>>> = {
@@ -128,8 +129,8 @@ export function requestMetaOf(input: {
         ...(input.body === undefined ? {} : { body: redactSecrets(input.body) }),
         credits: charged != null && charged !== "" && Number.isFinite(Number(charged)) ? Number(charged) : null,
         method,
-        operationId: OPERATION_IDS_BY_ROUTE[`${method} ${input.schemaPath}`] ??
-            (method === ALERT_SUBJECT_RESOLVER.method && input.schemaPath === ALERT_SUBJECT_RESOLVER.path ? ALERT_SUBJECT_RESOLVER.operationId : "unknown"),
+        operationId: OPERATION_IDS_BY_ROUTE[`${method} ${input.schemaPath}`]
+            ?? (method === ALERT_SUBJECT_RESOLVER.method && input.schemaPath === ALERT_SUBJECT_RESOLVER.path ? ALERT_SUBJECT_RESOLVER.operationId : "unknown"),
         path: url.pathname,
         query,
         requestId: input.headers?.get("x-request-id") ?? null,
@@ -242,7 +243,7 @@ export function curlOf(baseUrl: string, meta: RequestMeta): string {
 
 /**
  * The path parameters of a concrete path under its template (`/v1/funds/{fund}` + `/v1/funds/SPY` → `{ fund: "SPY" }`).
- * A colon verb after a parameter (`/v1/destinations/{id}:rotate-secret`) is cut off its value.
+ * A colon verb after a parameter (`/v1/webhooks/{id}:rotate-secret`) is cut off its value.
  */
 export function pathParamsOf(template: string, path: string): Record<string, string> {
     const names = template.split("/");

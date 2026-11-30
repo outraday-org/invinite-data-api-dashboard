@@ -12,7 +12,7 @@ export const apiKeySchema = z
     .pipe(z.string().min(1))
     .optional();
 
-/** An id of the API (`alt_…`, `evt_…`, `dst_…`, `scr_…`; `maxLength` 64 in the spec). */
+/** An id of the API (`alt_…`, `evt_…`, `whk_…`, `scr_…`; `maxLength` 64 in the spec). */
 export const resourceIdSchema = z.string().trim().min(1).max(64);
 
 /** The previous page's `next_cursor`. */

@@ -5,24 +5,24 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { DestinationEditorDialog } from "@/components/alerts/destination-editor";
-import { useDestinationActions } from "@/components/alerts/use-destination-actions";
+import { useWebhookActions } from "@/components/alerts/use-webhook-actions";
+import { WebhookEditorDialog } from "@/components/alerts/webhook-editor";
 import { writeRequestsOf } from "@/components/api/use-view-requests";
-import { DESTINATION_ACTIVE, DESTINATION_CREATED, DESTINATION_SECRET, FIXTURE_ROTATED_SECRET, FIXTURE_SECRET } from "@/lib/alerts/destinations-fixtures";
+import { FIXTURE_ROTATED_SECRET, FIXTURE_SECRET, WEBHOOK_ACTIVE, WEBHOOK_CREATED, WEBHOOK_SECRET } from "@/lib/alerts/webhooks-fixtures";
 import { ApiRequestError } from "@/lib/api/errors";
 import { fileRequests } from "@/lib/api/request-meta";
-import { createDestination, rotateDestinationSecret } from "@/lib/api/server-functions-destinations";
+import { createWebhook, rotateWebhookSecret } from "@/lib/api/server-functions-webhooks";
 import { useApiKeyStore } from "@/lib/stores/api-key-store";
 
-vi.mock("@/lib/api/server-functions-destinations", () => ({
-    createDestination: vi.fn(),
-    deleteDestination: vi.fn(),
-    getDestination: vi.fn(),
-    listDestinationDeliveries: vi.fn(),
-    listDestinations: vi.fn(),
-    rotateDestinationSecret: vi.fn(),
-    testDestination: vi.fn(),
-    updateDestination: vi.fn(),
+vi.mock("@/lib/api/server-functions-webhooks", () => ({
+    createWebhook: vi.fn(),
+    deleteWebhook: vi.fn(),
+    getWebhook: vi.fn(),
+    listWebhookDeliveries: vi.fn(),
+    listWebhooks: vi.fn(),
+    rotateWebhookSecret: vi.fn(),
+    testWebhook: vi.fn(),
+    updateWebhook: vi.fn(),
 }));
 
 vi.mock("@/lib/api/queries", async (importOriginal) => {
@@ -52,9 +52,9 @@ beforeEach(() => {
 
     clipboard.writeText.mockClear();
 
-    vi.mocked(createDestination).mockReset();
+    vi.mocked(createWebhook).mockReset();
 
-    vi.mocked(rotateDestinationSecret).mockReset();
+    vi.mocked(rotateWebhookSecret).mockReset();
 
     localStorage.clear();
 
@@ -77,9 +77,9 @@ function everyStore() {
 
 /** A create answer as the server function hands it over: a fresh object with its request filed (the inspector's registry). */
 function createdAnswer() {
-    const answer = structuredClone(DESTINATION_CREATED);
+    const answer = structuredClone(WEBHOOK_CREATED);
 
-    fileRequests(answer, [{ credits: 1, method: "POST", operationId: "createDestination", path: "/v1/destinations", query: {}, requestId: "req_1", status: 201 }]);
+    fileRequests(answer, [{ credits: 1, method: "POST", operationId: "createWebhook", path: "/v1/webhooks", query: {}, requestId: "req_1", status: 201 }]);
 
     return answer;
 }
@@ -88,7 +88,7 @@ describe("the signing secret is shown exactly once (create)", () => {
     it("after create: shown with copy and the 'not again' line; after closing it is in no cache, store or DOM node", async () => {
         const sent: Array<string> = [];
 
-        vi.mocked(createDestination).mockImplementation((options) => {
+        vi.mocked(createWebhook).mockImplementation((options) => {
             sent.push(JSON.stringify(options));
 
             return Promise.resolve(createdAnswer() as never);
@@ -98,7 +98,7 @@ describe("the signing secret is shown exactly once (create)", () => {
 
         const onClose = vi.fn();
 
-        render(<DestinationEditorDialog destination={null} onClose={onClose} onCreated={onCreated} />, { wrapper });
+        render(<WebhookEditorDialog onClose={onClose} onCreated={onCreated} webhook={null} />, { wrapper });
 
         fireEvent.change(screen.getByLabelText("Endpoint URL"), { target: { value: "https://hooks.example.com/invinite-alerts" } });
 
@@ -139,7 +139,7 @@ describe("the signing secret is shown exactly once (create)", () => {
 
         fireEvent.click(await screen.findByRole("button", { name: "Done" }));
 
-        expect(onCreated).toHaveBeenCalledWith(expect.objectContaining({ id: DESTINATION_ACTIVE.id }));
+        expect(onCreated).toHaveBeenCalledWith(expect.objectContaining({ id: WEBHOOK_ACTIVE.id }));
 
         expect(onCreated.mock.calls[0][0]).not.toHaveProperty("secret");
 
@@ -154,12 +154,12 @@ describe("the signing secret is shown exactly once (create)", () => {
         expect(after).not.toContain("tok_header_value");
     });
 
-    it("a create retried after a lost answer sends the same Idempotency-Key (one destination)", async () => {
-        vi.mocked(createDestination)
+    it("a create retried after a lost answer sends the same Idempotency-Key (one webhook)", async () => {
+        vi.mocked(createWebhook)
             .mockRejectedValueOnce(new TypeError("fetch failed"))
             .mockImplementationOnce(() => Promise.resolve(createdAnswer() as never));
 
-        render(<DestinationEditorDialog destination={null} onClose={vi.fn()} />, { wrapper });
+        render(<WebhookEditorDialog onClose={vi.fn()} webhook={null} />, { wrapper });
 
         fireEvent.change(screen.getByLabelText("Endpoint URL"), { target: { value: "https://hooks.example.com/a" } });
 
@@ -171,7 +171,7 @@ describe("the signing secret is shown exactly once (create)", () => {
 
         await screen.findByTestId("secret-value");
 
-        const keys = vi.mocked(createDestination).mock.calls.map(([options]) => (options as { data: { idempotencyKey: string } }).data.idempotencyKey);
+        const keys = vi.mocked(createWebhook).mock.calls.map(([options]) => (options as { data: { idempotencyKey: string } }).data.idempotencyKey);
 
         expect(keys).toHaveLength(2);
 
@@ -179,9 +179,9 @@ describe("the signing secret is shown exactly once (create)", () => {
     });
 
     it("the form checks https / port 443 itself and puts the API's refusal (private address) under the URL", async () => {
-        vi.mocked(createDestination).mockRejectedValue(new ApiRequestError(400, { error: "invalid_parameter", message: "url: private addresses are not allowed", param: "url" }));
+        vi.mocked(createWebhook).mockRejectedValue(new ApiRequestError(400, { error: "invalid_parameter", message: "url: private addresses are not allowed", param: "url" }));
 
-        render(<DestinationEditorDialog destination={null} onClose={vi.fn()} />, { wrapper });
+        render(<WebhookEditorDialog onClose={vi.fn()} webhook={null} />, { wrapper });
 
         fireEvent.change(screen.getByLabelText("Endpoint URL"), { target: { value: "http://hooks.example.com" } });
 
@@ -189,7 +189,7 @@ describe("the signing secret is shown exactly once (create)", () => {
 
         expect(await screen.findByText(/must start with https/)).toBeInTheDocument();
 
-        expect(createDestination).not.toHaveBeenCalled();
+        expect(createWebhook).not.toHaveBeenCalled();
 
         fireEvent.change(screen.getByLabelText("Endpoint URL"), { target: { value: "https://10.0.0.1/hook" } });
 
@@ -200,11 +200,11 @@ describe("the signing secret is shown exactly once (create)", () => {
 });
 
 function RotateHarness() {
-    const actions = useDestinationActions();
+    const actions = useWebhookActions();
 
     return (
         <>
-            <button onClick={() => actions.request("rotate", DESTINATION_ACTIVE)} type="button">rotate</button>
+            <button onClick={() => actions.request("rotate", WEBHOOK_ACTIVE)} type="button">rotate</button>
             {actions.dialog}
         </>
     );
@@ -212,7 +212,7 @@ function RotateHarness() {
 
 describe("the signing secret is shown exactly once (rotate)", () => {
     it("confirm states the 24 h overlap; the new secret shows once with the previous one's expiry; gone after closing", async () => {
-        vi.mocked(rotateDestinationSecret).mockImplementation(() => Promise.resolve(structuredClone(DESTINATION_SECRET) as never));
+        vi.mocked(rotateWebhookSecret).mockImplementation(() => Promise.resolve(structuredClone(WEBHOOK_SECRET) as never));
 
         render(<RotateHarness />, { wrapper });
 

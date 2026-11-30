@@ -7,6 +7,7 @@ import {
     waitFor,
     within,
 } from "@testing-library/react";
+import { toast } from "sonner";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 // @vitest-environment jsdom
@@ -30,32 +31,31 @@ import {
     TEMPLATES_FIXTURE,
 } from "@/lib/alerts/alerts-fixtures";
 import { CONDITION_FIELDS } from "@/lib/alerts/condition-fields";
-import { useApiKeyStore } from "@/lib/stores/api-key-store";
-import { toast } from "sonner";
 import { ApiRequestError } from "@/lib/api/errors";
 import { ALERT_TYPE_FIELDS } from "@/lib/api/operations.gen";
+import { useApiKeyStore } from "@/lib/stores/api-key-store";
 
 vi.mock("@/lib/alerts/subject-lookup", () => ({
     createAlertSubjectLookup: () => ({
-        search: vi.fn(async () => []),
-        resolve: async (input: { kind: "symbol" | "cik"; value: string }) => ({
+        resolve: (input: { kind: "cik" | "symbol"; value: string }) => Promise.resolve({
             input,
             status: "found",
             subjects: [
                 {
-                    key: `instrument:${input.value}`,
-                    kind: "stock",
-                    symbol: input.value,
                     cik: "0000320193",
-                    name: "Apple",
-                    logoUrl: null,
+                    coverage: "covered",
                     exchange: "XNAS",
                     isActive: true,
-                    coverage: "covered",
+                    key: `instrument:${input.value}`,
+                    kind: "stock",
+                    logoUrl: null,
+                    name: "Apple",
                     ownRegistrant: true,
+                    symbol: input.value,
                 },
             ],
         }),
+        search: vi.fn(() => Promise.resolve([])),
     }),
 }));
 
@@ -64,7 +64,7 @@ const mutations = vi.hoisted(() => ({
     next: [] as Array<() => Promise<unknown>>,
 }));
 
-vi.mock("@/lib/api/mutations", async (importOriginal) => ({
+vi.mock("@/lib/api/mutations", async importOriginal => ({
     ...(await importOriginal<typeof MutationsModule>()),
     useApiMutation: (operation: string) => ({
         isPending: false,
@@ -72,8 +72,8 @@ vi.mock("@/lib/api/mutations", async (importOriginal) => ({
             mutations.calls.push({ input, operation });
 
             return (
-                mutations.next.shift() ??
-                (() => Promise.resolve({ id: "alt_new", type: "filing" }))
+                mutations.next.shift()
+                ?? (() => Promise.resolve({ id: "alt_new", type: "filing" }))
             )();
         },
     }),
@@ -84,11 +84,11 @@ const metricCatalog = vi.hoisted(() => ({
         {
             data: [
                 {
+                    description: "Net income",
                     metric_id: "is_net_income",
                     name: "Net income",
                     statement: "income-statement",
                     unit: "currency",
-                    description: "Net income",
                 },
             ],
         },
@@ -96,14 +96,6 @@ const metricCatalog = vi.hoisted(() => ({
 }));
 
 vi.mock("@/lib/api/queries", () => ({
-    useMetricCatalogInfinite: () => ({
-        data: metricCatalog,
-        error: null,
-        hasNextPage: false,
-        isLoading: false,
-        isFetchingNextPage: false,
-        isFetchNextPageError: false,
-    }),
     ALERT_QUERY_KEYS: {
         alert: ["a"],
         event: ["e"],
@@ -111,12 +103,7 @@ vi.mock("@/lib/api/queries", () => ({
         list: ["l"],
         templates: ["t"],
     },
-    ALERT_USER_QUERY_KEYS: { defaults: ["d"], users: ["u"] }, // A4's pickers: no destination / script on the mocked account.
-    DESTINATION_QUERY_KEYS: {
-        deliveries: ["dd"],
-        destination: ["d1"],
-        list: ["dl"],
-    },
+    ALERT_USER_QUERY_KEYS: { defaults: ["d"], users: ["u"] }, // A4's pickers: no webhook / script on the mocked account.
     useAlertsQuota: () => ({ data: null }),
     useAlertTemplates: () => ({
         data: TEMPLATES_FIXTURE,
@@ -124,14 +111,6 @@ vi.mock("@/lib/api/queries", () => ({
         isLoading: false,
     }),
     useAlertUserSuggestions: () => ({ data: null }),
-    useDestinationsInfinite: () => ({
-        data: null,
-        error: null,
-        fetchNextPage: vi.fn(),
-        hasNextPage: false,
-        isFetchingNextPage: false,
-        isLoading: false,
-    }),
     useDividendTypeCatalogInfinite: () => ({
         data: null,
         error: null,
@@ -152,8 +131,18 @@ vi.mock("@/lib/api/queries", () => ({
         me: { allowed_families: ["Macro", "Alerts"] },
         state: "ready",
     }),
+    useMetricCatalogInfinite: () => ({
+        data: metricCatalog,
+        error: null,
+        hasNextPage: false,
+        isFetchingNextPage: false,
+        isFetchNextPageError: false,
+        isLoading: false,
+    }),
     useScriptsInfinite: () => ({ data: null, error: null, isLoading: false }),
     useScriptVersions: () => ({ data: null, error: null, isLoading: false }),
+    useWebhooksInfinite: () => ({ data: null, error: null, fetchNextPage: vi.fn(), hasNextPage: false, isFetchingNextPage: false, isLoading: false }),
+    WEBHOOK_QUERY_KEYS: { deliveries: ["dd"], list: ["dl"], webhook: ["d1"] },
 }));
 
 const navigate = vi.hoisted(() => vi.fn());
@@ -164,7 +153,9 @@ vi.mock("sonner", () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
 
 beforeEach(() => {
     useApiKeyStore.setState({ apiKeyUpdatedAt: 0 });
+
     vi.mocked(toast.success).mockClear();
+
     mutations.calls = [];
 
     mutations.next = [];
@@ -198,16 +189,18 @@ describe("AlertFormView (one form from the field map)", () => {
         const { container } = render(view({ state: emptyAlertForm(type) }));
 
         const required = CONDITION_FIELDS[type].filter(
-            (field) => field.required,
+            field => field.required,
         );
 
         expect(
-            container.querySelectorAll('[aria-label="Required"]'),
+            container.querySelectorAll("[aria-label=\"Required\"]"),
         ).toHaveLength(required.length);
 
-        expect(
-            container.querySelectorAll('[aria-required="true"]').length,
-        ).toBeGreaterThanOrEqual(required.length);
+        const structuredFields = required.filter(field => field.kind === "json");
+
+        expect(container.querySelectorAll("[aria-required=\"true\"]").length).toBeGreaterThanOrEqual(required.length - structuredFields.length);
+
+        for (const field of structuredFields) expect(screen.getByRole("group", { description: "Required", name: field.label })).toBeInTheDocument();
     });
 
     it("a type switch drops an incompatible scope and clears stale template inputs", async () => {
@@ -255,7 +248,7 @@ describe("AlertFormView (one form from the field map)", () => {
             "Re-arm",
             "Re-arm distance (%)",
             "Max fires",
-            "Destinations",
+            "Webhooks",
             "End user id",
             "Client reference id",
         ]) {
@@ -278,7 +271,7 @@ describe("AlertFormView (one form from the field map)", () => {
             view({
                 errors: {
                     "condition.level": "level: must be > 0",
-                    form: "Something else.",
+                    "form": "Something else.",
                 },
             }),
         );
@@ -369,6 +362,7 @@ describe("AlertFormView (one form from the field map)", () => {
         fireEvent.change(screen.getByLabelText("Companies and instruments"), {
             target: { value: "MSFT" },
         });
+
         fireEvent.keyDown(screen.getByLabelText("Companies and instruments"), {
             key: "Enter",
         });
@@ -387,7 +381,7 @@ describe("AlertFormView (one form from the field map)", () => {
         );
     });
 
-    it('rarely used fields wait in "More conditions"; an error there opens it', () => {
+    it("rarely used fields wait in \"More conditions\"; an error there opens it", () => {
         const { rerender } = render(view({ state: emptyAlertForm("filing") }));
 
         const more = screen.getByRole("button", { name: /^More conditions/ });
@@ -430,6 +424,7 @@ describe("AlertFormView (one form from the field map)", () => {
         expect(
             screen.getByRole("button", { name: "Remove 320193" }),
         ).toBeInTheDocument();
+
         expect(screen.queryByLabelText("CIKs")).toBeNull();
     });
 
@@ -452,11 +447,15 @@ describe("AlertFormView (one form from the field map)", () => {
         expect(summary).not.toHaveTextContent("POST /v1/alerts");
 
         expect(within(summary).getByText("Frequency")).toBeInTheDocument();
+
         expect(
             within(summary).getByText("Every matching event"),
         ).toBeInTheDocument();
+
         expect(within(summary).getByText("Delivery")).toBeInTheDocument();
+
         expect(screen.queryByRole("button", { name: "Summary" })).toBeNull();
+
         expect(screen.getAllByTestId("alert-form-summary")).toHaveLength(1);
 
         expect(screen.queryByText(/Request body/)).toBeNull();
@@ -503,6 +502,7 @@ describe("CreateAlertForm", () => {
                 screen.getByRole("button", { name: "Check" }),
             ).not.toBeDisabled(),
         );
+
         fireEvent.click(screen.getByRole("button", { name: "Check" }));
 
         expect(screen.getAllByText("Required for Price level.")).toHaveLength(
@@ -518,6 +518,7 @@ describe("CreateAlertForm", () => {
                 screen.getByRole("button", { name: "Create alert" }),
             ).not.toBeDisabled(),
         );
+
         fireEvent.click(screen.getByRole("button", { name: "Create alert" }));
 
         expect(mutations.calls).toHaveLength(0);
@@ -530,7 +531,7 @@ describe("CreateAlertForm", () => {
 
         state.trigger = { cooldown_seconds: "120", mode: "every_time" };
 
-        state.destinationIds = "dst_saved";
+        state.webhookIds = "whk_saved";
 
         mutations.next.push(() =>
             Promise.resolve({ done: "validated", id: null }),
@@ -555,6 +556,7 @@ describe("CreateAlertForm", () => {
                 screen.getByRole("button", { name: "Check" }),
             ).not.toBeDisabled(),
         );
+
         fireEvent.click(screen.getByRole("button", { name: "Check" }));
 
         await screen.findByText("The API accepted this alert");
@@ -574,26 +576,26 @@ describe("CreateAlertForm", () => {
         expect(mutations.calls[0].input).toMatchObject({
             body: {
                 condition: expected,
-                destination_ids: ["dst_saved"],
                 trigger: { cooldown_seconds: 120 },
                 type: "macro",
+                webhook_ids: ["whk_saved"],
             },
             validateOnly: true,
         });
 
         const saved = fixtureAlert("macro", {
             condition: JSON.parse(JSON.stringify(expected)),
-            destination_ids: ["dst_saved"],
             trigger: { cooldown_seconds: 120, mode: "every_time" },
             version: 3,
+            webhook_ids: ["whk_saved"],
         });
 
         expect(toUpdateBody(fromAlert(saved), saved.version)).toMatchObject({
             body: {
                 condition: expected,
-                destination_ids: ["dst_saved"],
                 trigger: { cooldown_seconds: 120 },
                 version: 3,
+                webhook_ids: ["whk_saved"],
             },
             errors: {},
         });
@@ -615,6 +617,7 @@ describe("CreateAlertForm", () => {
                 screen.getByRole("button", { name: "Check" }),
             ).not.toBeDisabled(),
         );
+
         fireEvent.click(screen.getByRole("button", { name: "Check" }));
 
         await screen.findByText("The API accepted this alert");
@@ -653,6 +656,7 @@ describe("CreateAlertForm", () => {
                 screen.getByRole("button", { name: "Check" }),
             ).not.toBeDisabled(),
         );
+
         fireEvent.click(screen.getByRole("button", { name: "Check" }));
 
         await screen.findByText("Choose another scope.");
@@ -684,6 +688,7 @@ describe("CreateAlertForm", () => {
                 screen.getByRole("button", { name: "Create alert" }),
             ).not.toBeDisabled(),
         );
+
         fireEvent.click(screen.getByRole("button", { name: "Create alert" }));
 
         await screen.findByText("The API refused the alert");
@@ -693,6 +698,7 @@ describe("CreateAlertForm", () => {
                 screen.getByRole("button", { name: "Create alert" }),
             ).not.toBeDisabled(),
         );
+
         fireEvent.click(screen.getByRole("button", { name: "Create alert" }));
 
         await waitFor(() =>
@@ -702,7 +708,7 @@ describe("CreateAlertForm", () => {
             }),
         );
 
-        const keys = mutations.calls.map((call) => call.input.idempotencyKey);
+        const keys = mutations.calls.map(call => call.input.idempotencyKey);
 
         expect(keys).toHaveLength(2);
 
@@ -717,18 +723,28 @@ describe("CreateAlertForm", () => {
     it.each([400, 404, 503])("a %s subject refusal marks the affected badge and blocks submission until reverified", async (status) => {
         mutations.next.push(() => Promise.reject(new ApiRequestError(status, {
             error: status === 503 ? "unavailable" : status === 404 ? "not_covered" : "invalid_parameter",
-            message: "Subject refused",
             errors: [{ code: status === 503 ? "unavailable" : "invalid_parameter", detail: "AAPL: this instrument is no longer eligible", param: "condition.symbol" }],
+            message: "Subject refused",
         })));
+
         render(<CreateAlertForm initial={fromAlert(ALERT_PRICE, { duplicate: true })} />);
+
         await waitFor(() => expect(screen.getByRole("button", { name: "Check" })).not.toBeDisabled());
+
         fireEvent.click(screen.getByRole("button", { name: "Check" }));
+
         await screen.findByRole("button", { name: "Retry" });
+
         expect(screen.getByRole("button", { name: "Create alert" })).toBeDisabled();
+
         const remove = screen.getByRole("button", { name: "Remove AAPL" });
+
         expect(remove.parentElement?.querySelector(".text-destructive")).not.toBeNull();
+
         fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+
         await waitFor(() => expect(screen.getByRole("button", { name: "Check" })).not.toBeDisabled());
+
         expect(screen.queryByText(/no longer eligible/u)).toBeNull();
     });
 
@@ -760,6 +776,7 @@ describe("CreateAlertForm", () => {
                 screen.getByRole("button", { name: "Create alert" }),
             ).not.toBeDisabled(),
         );
+
         fireEvent.click(screen.getByRole("button", { name: "Create alert" }));
 
         const message = await screen.findByText(
@@ -794,6 +811,7 @@ describe("CreateAlertForm", () => {
                 screen.getByRole("button", { name: "Create alert" }),
             ).not.toBeDisabled(),
         );
+
         fireEvent.click(screen.getByRole("button", { name: "Create alert" }));
 
         expect(
@@ -845,6 +863,7 @@ describe("EditAlertForm", () => {
                 screen.getByRole("button", { name: "Save changes" }),
             ).not.toBeDisabled(),
         );
+
         fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
 
         await waitFor(() => expect(mutations.calls).toHaveLength(1));
@@ -878,73 +897,109 @@ describe("EditAlertForm", () => {
 describe("alert draft generations", () => {
     it("does not apply a delayed create subject refusal to a revised draft", async () => {
         let fail: (error: unknown) => void = () => undefined;
-        mutations.next.push(() => new Promise((_resolve, reject) => { fail = reject; }));
+
+        mutations.next.push(() => new Promise((_resolve, reject) => {
+            fail = reject;
+        }));
+
         render(<CreateAlertForm initial={fromAlert(ALERT_PRICE, { duplicate: true })} />);
+
         await waitFor(() => expect(screen.getByRole("button", { name: "Create alert" })).not.toBeDisabled());
+
         fireEvent.click(screen.getByRole("button", { name: "Create alert" }));
+
         fireEvent.change(screen.getByLabelText("Client reference id"), { target: { value: "revised-draft" } });
-        await act(async () => fail(new ApiRequestError(400, { error: "invalid_parameter", message: "AAPL: no longer eligible", param: "condition.symbol" })));
+
+        await act(() => Promise.resolve(fail(new ApiRequestError(400, { error: "invalid_parameter", message: "AAPL: no longer eligible", param: "condition.symbol" }))));
+
         expect(screen.queryByRole("button", { name: "Retry" })).toBeNull();
+
         expect(screen.queryByText(/no longer eligible/u)).toBeNull();
     });
 
     it("does not apply a delayed edit subject refusal to a revised draft", async () => {
         let fail: (error: unknown) => void = () => undefined;
-        mutations.next.push(() => new Promise((_resolve, reject) => { fail = reject; }));
+
+        mutations.next.push(() => new Promise((_resolve, reject) => {
+            fail = reject;
+        }));
+
         render(<EditAlertForm alert={ALERT_PRICE} initial={fromAlert(ALERT_PRICE)} onDone={() => undefined} onReload={() => undefined} />);
+
         await waitFor(() => expect(screen.getByRole("button", { name: "Save changes" })).not.toBeDisabled());
+
         fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
+
         fireEvent.change(screen.getByLabelText("Client reference id"), { target: { value: "revised-draft" } });
-        await act(async () => fail(new ApiRequestError(400, { error: "invalid_parameter", message: "AAPL: no longer eligible", param: "condition.symbol" })));
+
+        await act(() => Promise.resolve(fail(new ApiRequestError(400, { error: "invalid_parameter", message: "AAPL: no longer eligible", param: "condition.symbol" }))));
+
         expect(screen.queryByRole("button", { name: "Retry" })).toBeNull();
+
         expect(screen.queryByText(/no longer eligible/u)).toBeNull();
     });
+
     it("discards an old-key draft and ignores a create completing after the key changes", async () => {
         let finish: (value: unknown) => void = () => undefined;
+
         mutations.next.push(
             () =>
                 new Promise((resolve) => {
                     finish = resolve;
                 }),
         );
+
         render(<CreateAlertForm initial={emptyAlertForm("filing")} />);
+
         fireEvent.change(screen.getByLabelText("Client reference id"), {
             target: { value: "old-account-draft" },
         });
+
         await waitFor(() =>
             expect(
                 screen.getByRole("button", { name: "Create alert" }),
             ).not.toBeDisabled(),
         );
+
         fireEvent.click(screen.getByRole("button", { name: "Create alert" }));
+
         act(() => useApiKeyStore.setState({ apiKeyUpdatedAt: 2 }));
+
         expect(screen.getByLabelText("Client reference id")).toHaveValue("");
-        await act(async () =>
-            finish({ id: "alt_old_account", type: "filing" }),
-        );
+
+        await act(() => Promise.resolve(finish({ id: "alt_old_account", type: "filing" })));
+
         expect(navigate).not.toHaveBeenCalled();
+
         expect(toast.success).not.toHaveBeenCalled();
     });
 
     it("does not mark a revised draft valid after a delayed Check", async () => {
         let finish: (value: unknown) => void = () => undefined;
+
         mutations.next.push(
             () =>
                 new Promise((resolve) => {
                     finish = resolve;
                 }),
         );
+
         render(<CreateAlertForm initial={emptyAlertForm("filing")} />);
+
         await waitFor(() =>
             expect(
                 screen.getByRole("button", { name: "Check" }),
             ).not.toBeDisabled(),
         );
+
         fireEvent.click(screen.getByRole("button", { name: "Check" }));
+
         fireEvent.change(screen.getByLabelText("Client reference id"), {
             target: { value: "revised" },
         });
-        await act(async () => finish({}));
+
+        await act(() => Promise.resolve(finish({})));
+
         expect(screen.queryByText("The API accepted this alert")).toBeNull();
     });
 
@@ -952,26 +1007,31 @@ describe("alert draft generations", () => {
         const state = fromAlert(
             fixtureAlert("fundamental_metric", {
                 condition: {
-                    symbol: "AAPL",
                     rules: [
                         {
                             metric_id: "is_total_revenue",
-                            period_type: "quarterly",
                             operator: "gt",
+                            period_type: "quarterly",
                             value: "1000",
                         },
                     ],
+                    symbol: "AAPL",
                 },
             }),
         );
+
         const changed = vi.fn();
+
         const { container } = render(view({ onChange: changed, state }));
+
         fireEvent.click(screen.getByRole("button", { name: "Metric id" }));
+
         fireEvent.click(
             await screen.findByRole("menuitemradio", {
                 name: "Income statement · Net income · is_net_income",
             }),
         );
+
         expect(changed).toHaveBeenLastCalledWith(
             expect.objectContaining({
                 condition: expect.objectContaining({
@@ -979,11 +1039,13 @@ describe("alert draft generations", () => {
                 }),
             }),
         );
+
         expect(
             container.querySelector(
-                '[data-field="alert-field-condition-rules"] textarea',
+                "[data-field=\"alert-field-condition-rules\"] textarea",
             ),
         ).toBeNull();
+
         expect(container.querySelector(".font-mono")).toBeNull();
     });
 });

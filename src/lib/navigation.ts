@@ -399,11 +399,11 @@ export const API_FAMILIES: ReadonlyArray<ApiFamily> = [
         prefixes: ["/v1/macro"],
     },
     {
-        description: "Alert rules, events, end users, webhook destinations and scripts, + live stream.",
+        description: "Alert rules, events, end users, webhooks and scripts, + live stream.",
         id: "alerts",
         label: "Alerts",
         link: { to: "/alerts" },
-        prefixes: ["/v1/alerts", "/v1/alert-events", "/v1/alert-templates", "/v1/alert-users", "/v1/destinations", "/v1/scripts", "/v1/me/alert-user-defaults"],
+        prefixes: ["/v1/alerts", "/v1/alert-events", "/v1/alert-templates", "/v1/alert-users", "/v1/webhooks", "/v1/scripts", "/v1/me/alert-user-defaults"],
     },
     {
         description: "Instruments, companies, catalog definitions, market holidays, your account and the API status.",

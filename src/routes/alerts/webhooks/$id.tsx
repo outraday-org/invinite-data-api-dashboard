@@ -1,22 +1,22 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, notFound } from "@tanstack/react-router";
 import * as React from "react";
 import { z } from "zod";
 
 import { AlertsState } from "@/components/alerts/alert-parts";
 import { DeliveriesView, TestDeliveryNotice } from "@/components/alerts/deliveries-view";
-import { DestinationDetailView } from "@/components/alerts/destination-detail-view";
-import { DestinationEditorDialog } from "@/components/alerts/destination-editor";
-import { DestinationAlertsView } from "@/components/alerts/destination-parts";
-import { useDestinationActions, useDestinationAlerts } from "@/components/alerts/use-destination-actions";
+import { useWebhookActions, useWebhookAlerts } from "@/components/alerts/use-webhook-actions";
+import { WebhookDetailView } from "@/components/alerts/webhook-detail-view";
+import { WebhookEditorDialog } from "@/components/alerts/webhook-editor";
+import { WebhookAlertsView } from "@/components/alerts/webhook-parts";
 import { PageHeader } from "@/components/ui/page-header";
 import { Section } from "@/components/ui/section";
 import { Skeleton } from "@/components/ui/skeleton";
-import { DELIVERY_STATUSES, TEST_POLL_MS, TEST_WATCH_MS, testTracking } from "@/lib/alerts/destinations";
-import { useDestination, useDestinationDeliveriesInfinite } from "@/lib/api/queries";
+import { DELIVERY_STATUSES, TEST_POLL_MS, TEST_WATCH_MS, testTracking } from "@/lib/alerts/webhooks";
+import { useWebhook, useWebhookDeliveriesInfinite } from "@/lib/api/queries";
 import { titleHead } from "@/lib/layout";
 import { IN_PLACE, optionalEnum, optionalFlag, optionalText } from "@/lib/url-state";
 
-const destinationSearchSchema = z.object({
+const webhookSearchSchema = z.object({
     edit: optionalFlag(),
     /** The delivery status filter over the loaded rows. */
     status: optionalEnum(DELIVERY_STATUSES),
@@ -24,12 +24,15 @@ const destinationSearchSchema = z.object({
     test: optionalText(64),
 });
 
-type DestinationSearch = z.infer<typeof destinationSearchSchema>;
+type WebhookSearch = z.infer<typeof webhookSearchSchema>;
 
-export const Route = createFileRoute("/alerts/destinations/$id")({
-    component: DestinationPage,
+export const Route = createFileRoute("/alerts/webhooks/$id")({
+    beforeLoad: ({ params }) => {
+        if (!params.id.startsWith("whk_")) throw notFound();
+    },
+    component: WebhookPage,
     head: () => titleHead("Webhook"),
-    validateSearch: destinationSearchSchema,
+    validateSearch: webhookSearchSchema,
 });
 
 /**
@@ -37,7 +40,7 @@ export const Route = createFileRoute("/alerts/destinations/$id")({
  * again every `TEST_POLL_MS` for up to `TEST_WATCH_MS`, then polling stops and the notice says so. Keyed by the
  * delivery id, so each test starts its own 30 seconds.
  */
-function Deliveries({ id, onChange, search }: { id: string; onChange: (patch: Partial<DestinationSearch>) => void; search: DestinationSearch }) {
+function Deliveries({ id, onChange, search }: { id: string; onChange: (patch: Partial<WebhookSearch>) => void; search: WebhookSearch }) {
     const testId = search.test ?? null;
 
     const [timedOut, setTimedOut] = React.useState(false);
@@ -52,7 +55,7 @@ function Deliveries({ id, onChange, search }: { id: string; onChange: (patch: Pa
 
     const elapsed = timedOut ? TEST_WATCH_MS : 0;
 
-    const deliveries = useDestinationDeliveriesInfinite(id, testId
+    const deliveries = useWebhookDeliveriesInfinite(id, testId
         ? (pages) => {
                 const tracking = testTracking(testId, pages.flatMap(page => page.data), elapsed);
 
@@ -86,54 +89,54 @@ function Deliveries({ id, onChange, search }: { id: string; onChange: (patch: Pa
     );
 }
 
-function DestinationAlerts({ id }: { id: string }) {
+function WebhookAlerts({ id }: { id: string }) {
     return (
         <Section title="Alerts delivering here">
-            <DestinationAlertsView state={useDestinationAlerts(id)} />
+            <WebhookAlertsView state={useWebhookAlerts(id)} />
         </Section>
     );
 }
 
 /**
- * One destination (`GET /v1/destinations/{id}`): settings, status (a disabled one with its reason and "Re-enable"),
+ * One webhook (`GET /v1/webhooks/{id}`): settings, status (a disabled one with its reason and "Re-enable"),
  * actions (test, rotate secret, edit — `?edit=true` —, disable, delete), the alerts delivering here
- * (`listAlerts?destination_id=`), and its delivery log (`listDestinationDeliveries`, `?status=` over the loaded rows,
+ * (`listAlerts?webhook_id=`), and its delivery log (`listWebhookDeliveries`, `?status=` over the loaded rows,
  * `?test=<delivery id>` watched after "Send test delivery").
  */
-function DestinationPage() {
+function WebhookPage() {
     const { id } = Route.useParams();
 
     const search = Route.useSearch();
 
     const navigate = Route.useNavigate();
 
-    const onChange = (patch: Partial<DestinationSearch>) => void navigate({ ...IN_PLACE, search: prev => ({ ...prev, ...patch }) });
+    const onChange = (patch: Partial<WebhookSearch>) => void navigate({ ...IN_PLACE, search: prev => ({ ...prev, ...patch }) });
 
-    const destination = useDestination(id);
+    const webhook = useWebhook(id);
 
-    const actions = useDestinationActions({
-        onDeleted: () => void navigate({ to: "/alerts/destinations" }),
+    const actions = useWebhookActions({
+        onDeleted: () => void navigate({ to: "/alerts/webhooks" }),
         onTested: (_, deliveryId) => onChange({ test: deliveryId }),
     });
 
-    if (!destination.data) {
+    if (!webhook.data) {
         return (
             <div className="flex flex-col gap-4">
                 <PageHeader title="Webhook" />
-                {destination.error ? <AlertsState error={destination.error} notFound={`No webhook ${id} on this account.`} title="Failed to load the webhook" /> : <Skeleton className="h-64 w-full" />}
+                {webhook.error ? <AlertsState error={webhook.error} notFound={`No webhook ${id} on this account.`} title="Failed to load the webhook" /> : <Skeleton className="h-64 w-full" />}
             </div>
         );
     }
 
-    const loaded = destination.data;
+    const loaded = webhook.data;
 
     return (
         <div className="flex flex-col gap-4">
-            <DestinationDetailView busy={actions.busy.has(loaded.id)} destination={loaded} onAction={action => actions.request(action, loaded)} onEdit={() => onChange({ edit: true })}>
-                <DestinationAlerts id={loaded.id} />
+            <WebhookDetailView busy={actions.busy.has(loaded.id)} onAction={action => actions.request(action, loaded)} onEdit={() => onChange({ edit: true })} webhook={loaded}>
+                <WebhookAlerts id={loaded.id} />
                 <Deliveries id={loaded.id} key={search.test ?? ""} onChange={onChange} search={search} />
-            </DestinationDetailView>
-            {search.edit && <DestinationEditorDialog destination={loaded} onClose={() => onChange({ edit: undefined })} />}
+            </WebhookDetailView>
+            {search.edit && <WebhookEditorDialog onClose={() => onChange({ edit: undefined })} webhook={loaded} />}
             {actions.dialog}
         </div>
     );

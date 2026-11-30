@@ -30,5 +30,5 @@ export function rankInstruments<
 
             return a.index - b.index;
         })
-        .map((entry) => entry.instrument);
+        .map(entry => entry.instrument);
 }

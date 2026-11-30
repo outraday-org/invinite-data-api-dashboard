@@ -43,11 +43,17 @@ describe("/account (`/v1/me`, `/v1/me/usage`)", () => {
     });
 
     it("shows Pay as you go and a real zero after prepaid funds are used", () => {
-        const me = { ...ME_PRO, plan: "payg", credits: { ...ME_PRO.credits, prepaid_balance_usd: 0 } } as const;
+        const me = { ...ME_PRO, credits: { ...ME_PRO.credits, prepaid_balance_usd: 0 }, plan: "payg" } as const;
 
-        render(<><AccountPlanLine me={me} /><AccountSummary me={me} /></>);
+        render(
+            <>
+                <AccountPlanLine me={me} />
+                <AccountSummary me={me} />
+            </>,
+        );
 
         expect(screen.getByTestId("account-plan")).toHaveTextContent("Pay as you go");
+
         expect(screen.getByText("$0.00")).toBeInTheDocument();
     });
 

@@ -17,9 +17,8 @@ import type {
 import type { HelpLink, NavPage } from "@/lib/navigation";
 import type { RecentSubject } from "@/lib/stores/ticker-store";
 
-import { rankInstruments } from "@/lib/instrument-search";
-import { SearchResultIcon } from "@/components/search/search-result-icon";
 import { TabStrip } from "@/components/navigation/tab-strip";
+import { SearchResultIcon } from "@/components/search/search-result-icon";
 import { filerCikParam } from "@/components/sec/security-link";
 import { Badge } from "@/components/ui/badge";
 import { ClearableInput } from "@/components/ui/clearable-input";
@@ -30,6 +29,7 @@ import {
     useV2Filers,
     useV2PeopleSearch,
 } from "@/lib/api/queries";
+import { rankInstruments } from "@/lib/instrument-search";
 import {
     INSTRUMENT_TYPE_PLURALS,
     instrumentBadges,
@@ -61,7 +61,7 @@ const PILL_LABELS: Record<SearchPill, string> = {
     ...INSTRUMENT_TYPE_PLURALS,
 };
 
-const PILL_OPTIONS = SEARCH_PILLS.map((pill) => ({
+const PILL_OPTIONS = SEARCH_PILLS.map(pill => ({
     label: PILL_LABELS[pill],
     value: pill,
 }));
@@ -81,8 +81,8 @@ export const SEARCH_ACTIVE = { isActive: "all" } as const;
 /** The typing pause before a request. */
 const DEBOUNCE_MS = 300;
 
-const PLACEHOLDER =
-    "Search stocks, ETFs, funds, institutions, people and pages";
+const PLACEHOLDER
+    = "Search stocks, ETFs, funds, institutions, people and pages";
 
 /** One pickable row of the list. */
 type SearchOption = {
@@ -101,10 +101,10 @@ export function mergeFilers(
     managers: ReadonlyArray<V2FilerMatch>,
     others: ReadonlyArray<V2FilerMatch>,
 ) {
-    const seen = new Set(managers.map((filer) => filer.cik));
+    const seen = new Set(managers.map(filer => filer.cik));
 
     const rest = others
-        .filter((filer) => !seen.has(filer.cik))
+        .filter(filer => !seen.has(filer.cik))
         .sort((a, b) => Number(filesThirteenF(b)) - Number(filesThirteenF(a)));
 
     return [...managers, ...rest];
@@ -117,8 +117,8 @@ function useShortcutLabel() {
     const [label, setLabel] = React.useState("⌘K");
 
     React.useEffect(() => {
-        const platform =
-            (navigator as Navigator & { userAgentData?: { platform?: string } })
+        const platform
+            = (navigator as Navigator & { userAgentData?: { platform?: string } })
                 .userAgentData?.platform ?? navigator.platform;
 
         if (!/mac|iphone|ipad/i.test(platform)) setLabel("Ctrl K");
@@ -138,12 +138,12 @@ export function TickerSearch() {
     const navigate = useNavigate();
 
     const currentTicker = useParams({
-        select: (params) => params.ticker,
+        select: params => params.ticker,
         strict: false,
     });
 
     const pathname = useRouterState({
-        select: (state) => state.location.pathname,
+        select: state => state.location.pathname,
     });
 
     const recents = useTickerStore(selectRecents);
@@ -181,8 +181,8 @@ export function TickerSearch() {
 
     const peoplePill = pill === "all" || pill === "people";
 
-    const types: ReadonlyArray<V2InstrumentType> | undefined =
-        pill === "all" || pill === "institutions" || pill === "people"
+    const types: ReadonlyArray<V2InstrumentType> | undefined
+        = pill === "all" || pill === "institutions" || pill === "people"
             ? undefined
             : [pill];
 
@@ -217,12 +217,12 @@ export function TickerSearch() {
         q: keyReady && peoplePill ? debounced : "",
     });
 
-    const settled =
-        debounced === query &&
-        !instruments.isFetching &&
-        !managers.isFetching &&
-        !filers.isFetching &&
-        !people.isFetching;
+    const settled
+        = debounced === query
+            && !instruments.isFetching
+            && !managers.isFetching
+            && !filers.isFetching
+            && !people.isFetching;
 
     const goToTicker = React.useCallback(
         (ticker: string, datasets?: ReadonlyArray<V2Dataset>) => {
@@ -232,8 +232,8 @@ export function TickerSearch() {
             const section = currentTicker ? pathname.split("/")[2] : undefined;
 
             if (
-                section &&
-                (datasets === undefined || servesSection(datasets, section))
+                section
+                && (datasets === undefined || servesSection(datasets, section))
             ) {
                 void navigate({
                     href: `/${encodeURIComponent(normalizedTicker)}/${section}`,
@@ -267,9 +267,9 @@ export function TickerSearch() {
                 pick: close(() =>
                     recent.kind === "filer"
                         ? void navigate({
-                              params: { cik: recent.ref },
-                              to: "/sec/$cik",
-                          })
+                            params: { cik: recent.ref },
+                            to: "/sec/$cik",
+                        })
                         : goToTicker(recent.ref),
                 ),
                 sub: recent.name,
@@ -301,9 +301,9 @@ export function TickerSearch() {
         }
 
         if (
-            filerPill &&
-            debounced === query &&
-            query.length >= FILER_MIN_CHARS
+            filerPill
+            && debounced === query
+            && query.length >= FILER_MIN_CHARS
         ) {
             for (const filer of mergeFilers(
                 managers.data?.data ?? [],
@@ -332,9 +332,9 @@ export function TickerSearch() {
         }
 
         if (
-            peoplePill &&
-            debounced === query &&
-            query.length >= PEOPLE_MIN_CHARS
+            peoplePill
+            && debounced === query
+            && query.length >= PEOPLE_MIN_CHARS
         ) {
             for (const person of people.data?.data ?? []) {
                 list.push({
@@ -369,10 +369,10 @@ export function TickerSearch() {
                     pick: close(() =>
                         "href" in page
                             ? void window.open(
-                                  page.href,
-                                  "_blank",
-                                  "noreferrer",
-                              )
+                                page.href,
+                                "_blank",
+                                "noreferrer",
+                            )
                             : void navigate({ to: page.to }),
                     ),
                     sub: page.description,
@@ -411,8 +411,8 @@ export function TickerSearch() {
     React.useEffect(() => {
         const onKeyDown = (event: KeyboardEvent) => {
             if (
-                event.key.toLowerCase() !== "k" ||
-                !(event.metaKey || event.ctrlKey)
+                event.key.toLowerCase() !== "k"
+                || !(event.metaKey || event.ctrlKey)
             )
                 return;
 
@@ -476,13 +476,13 @@ export function TickerSearch() {
     return (
         <Dialog onOpenChange={setOpen} open={open}>
             <DialogTrigger
-                render={
+                render={(
                     <button
                         aria-label="Search"
                         className="bg-input/20 cursor-text dark:bg-input/30 border-input hover:bg-input/30 dark:hover:bg-input/40 focus-visible:border-ring focus-visible:ring-ring/30 flex h-9 w-full min-w-0 items-center justify-between gap-3 rounded-md border px-3 text-left text-sm outline-none transition-colors focus-visible:ring-2 lg:w-[520px]"
                         type="button"
                     />
-                }
+                )}
             >
                 <span className="text-muted-foreground inline-flex min-w-0 items-center gap-2">
                     <SearchIcon className="size-4 shrink-0" />
@@ -569,9 +569,9 @@ export function TickerSearch() {
                         role="listbox"
                     >
                         {options.map((option, index) => {
-                            const heading =
-                                index === 0 ||
-                                options[index - 1].group !== option.group
+                            const heading
+                                = index === 0
+                                    || options[index - 1].group !== option.group
                                     ? option.group
                                     : null;
 
@@ -599,16 +599,15 @@ export function TickerSearch() {
                                         // The keyboard stays in the combobox (arrows + Enter, `aria-activedescendant`).
                                         onKeyDown={undefined}
                                         onMouseMove={() =>
-                                            index !== activeIndex &&
-                                            setActive(index)
-                                        }
+                                            index !== activeIndex
+                                            && setActive(index)}
                                         role="option"
                                         tabIndex={-1}
                                     >
                                         <SearchResultIcon
+                                            icon={option.icon}
                                             label={option.label}
                                             logoUrl={option.logoUrl}
-                                            icon={option.icon}
                                         />
                                         <div className="min-w-14 shrink-0 font-medium">
                                             {option.label}
@@ -617,7 +616,7 @@ export function TickerSearch() {
                                             {option.sub}
                                         </div>
                                         <div className="flex shrink-0 gap-1">
-                                            {option.badges.map((badge) => (
+                                            {option.badges.map(badge => (
                                                 <Badge
                                                     data-testid="search-badge"
                                                     key={badge}
