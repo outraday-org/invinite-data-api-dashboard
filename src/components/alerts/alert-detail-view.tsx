@@ -98,7 +98,7 @@ export function AlertDetailView({ alert, busy, children, onAction, onEdit }: { a
                 )}
                 title={`${ALERT_TYPE_INFO[alert.type].label} alert`}
             />
-            <StatGrid>
+            <StatGrid className="[&_[data-slot=stat]]:border-b-0">
                 <Stat label="Fires" value={formatNumber(alert.fire_count)} />
                 <Stat label="Last fired" value={alert.last_fired_at ? formatInstant(alert.last_fired_at) : "Never"} />
                 <Stat label="Version" value={String(alert.version)} />

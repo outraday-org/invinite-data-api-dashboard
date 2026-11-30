@@ -9,6 +9,8 @@ import type { DetailFact } from "@/components/sec/ownership-views";
 import type { V2InsiderHolding, V2InsiderHoldingsResponse, V2InsiderSide, V2InsiderTrade, V2InsiderTradeDetail, V2InsiderTradesResponse } from "@/lib/api/types";
 
 import { AlertEntryPoints, ENTRY_TYPES } from "@/components/alerts/create-alert-button";
+import { InsiderTradeHistory } from "@/components/charts/insider-trade-history";
+import { OwnershipPie } from "@/components/charts/ownership-pie";
 import { DebouncedInput } from "@/components/navigation/debounced-input";
 import { FactGrid, statedFacts } from "@/components/sec/ownership-views";
 import { SecReadinessNotice } from "@/components/sec/sec-readiness-notice";
@@ -30,6 +32,7 @@ import { useInsiderTrade, useV2InsiderHoldingsInfinite, useV2InsiderTradesInfini
 import { formatDay, formatInstant, formatMoney, formatShares } from "@/lib/format";
 import { tickerHead, WRAPPING_TABS_LIST_CLASS } from "@/lib/layout";
 import { ignoredCikTokens, insiderCodeLegend, insiderCodeText, parseCikList, yesNoText as yesNo } from "@/lib/sec/ownership";
+import { insiderDistribution, insiderShareEquivalent } from "@/lib/sec/ownership-distribution";
 import { isV2GenuineEmpty } from "@/lib/sec/readiness";
 import { IN_PLACE, optionalDay, optionalEnum, optionalText, orderedWindow } from "@/lib/url-state";
 
@@ -134,7 +137,7 @@ export function insiderRoles(trade: InsiderRoleFields) {
     return roles.length > 0 ? roles.join(", ") : "—";
 }
 
-/** The transaction code and the derivative marker in one cell (the legend under the table says what each means). */
+/** The transaction code and the derivative marker in one cell (the legend above the table says what each means). */
 function CodeCell({ trade }: { trade: V2InsiderTrade }) {
     return (
         <div className="flex items-center gap-1">
@@ -224,7 +227,7 @@ export function insiderColumns(onOpen?: (trade: V2InsiderTrade) => void): Array<
 }
 
 /**
- * The legend of the loaded rows' codes and the derivative marker: a disclosure under the table ("Transaction codes"),
+ * The legend of the loaded rows' codes and the derivative marker: a disclosure above the table ("Transaction codes"),
  * closed by default — each code's meaning is also the cell's title.
  */
 export function InsiderCodeLegend({ rows }: { rows: ReadonlyArray<V2InsiderTrade> }) {
@@ -294,6 +297,8 @@ export function InsiderTradesView({
         <div className="flex flex-col gap-2">
             <SecReadinessNotice coverage={meta?.coverage} />
             <V2MetaLine meta={meta} />
+            <InsiderCodeLegend rows={rows} />
+            <InsiderTradeHistory rows={rows} />
             <DataTable
                 columns={columns}
                 emptyIsGenuine={isV2GenuineEmpty(meta?.coverage)}
@@ -307,7 +312,6 @@ export function InsiderTradesView({
                 rows={rows}
                 stickyFirstColumn
             />
-            <InsiderCodeLegend rows={rows} />
             {error ? <SecReadinessNotice error={error} title="Failed to load more insider trades" /> : null}
         </div>
     );
@@ -323,6 +327,36 @@ const ownershipText = (line: Pick<V2InsiderHolding, "direct_indirect" | "nature_
 
     return line.nature_of_ownership ? `${form} · ${line.nature_of_ownership}` : form;
 };
+
+/** Show the filed underlying shares for derivatives, alongside the original units or value when stated. */
+function InsiderHeldCell({ holding }: { holding: V2InsiderHolding }) {
+    const equivalent = insiderShareEquivalent(holding);
+
+    const original = holding.shares_owned == null && holding.value_owned != null ? money(holding.value_owned) : count(holding.shares_owned);
+
+    if (!holding.is_derivative) return <div className="text-right tabular-nums">{original}</div>;
+
+    return (
+        <div className="text-right tabular-nums">
+            {equivalent != null
+                ? (
+                        <>
+                            <div>{count(equivalent)}</div>
+                            <div className="text-muted-foreground text-xs">potential shares</div>
+                            {(holding.shares_owned != null || holding.value_owned != null) && (
+                                <div className="text-muted-foreground text-xs">{holding.shares_owned != null ? `${count(holding.shares_owned)} derivative units` : `${money(holding.value_owned)} reported value`}</div>
+                            )}
+                        </>
+                    )
+                : (
+                        <>
+                            <div>{original}</div>
+                            <div className="text-muted-foreground text-xs">share equivalent unavailable</div>
+                        </>
+                    )}
+        </div>
+    );
+}
 
 /** The holdings table's columns: what each insider held, as reported on its Form 3 / 4 / 5 (no transaction). */
 export const INSIDER_HOLDING_COLUMNS: Array<ColumnDef<V2InsiderHolding>> = [
@@ -352,14 +386,10 @@ export const INSIDER_HOLDING_COLUMNS: Array<ColumnDef<V2InsiderHolding>> = [
         header: "Security",
     },
     {
-        accessorKey: "shares_owned",
-        // A filing that states a value instead of shares shows the value.
-        cell: ({ row }) => (
-            <div className="text-right tabular-nums">
-                {row.original.shares_owned == null && row.original.value_owned != null ? money(row.original.value_owned) : count(row.original.shares_owned)}
-            </div>
-        ),
+        accessorFn: row => insiderShareEquivalent(row) ?? row.shares_owned ?? row.value_owned,
+        cell: ({ row }) => <InsiderHeldCell holding={row.original} />,
         header: () => <div className="text-right">Held</div>,
+        id: "shares_owned",
     },
     {
         cell: ({ row }) => <div className="truncate">{ownershipText(row.original)}</div>,
@@ -415,6 +445,15 @@ export function InsiderHoldingsView({
         <div className="flex flex-col gap-2">
             <SecReadinessNotice coverage={meta?.coverage} />
             <V2MetaLine meta={meta} />
+            {rows.length > 0 && (
+                <OwnershipPie
+                    description="Common shares plus stated potential common shares underlying derivatives (RSUs, options and other awards). Each owner’s latest loaded holding-only reports per instrument and ownership form; not current balances or exercisable shares. Unknown equivalents are excluded. Percentages refer to this loaded total, not shares outstanding."
+                    rows={insiderDistribution(rows)}
+                    title="Insider shares and potential shares"
+                    totalLabel="Shares + potential"
+                    unitLabel="share equivalents"
+                />
+            )}
             <DataTable
                 columns={INSIDER_HOLDING_COLUMNS}
                 emptyIsGenuine={isV2GenuineEmpty(meta?.coverage)}
