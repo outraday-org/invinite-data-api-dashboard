@@ -15,6 +15,7 @@ import type {
     V2HoldersResponse,
 } from "@/lib/api/types";
 
+import { OwnershipPie } from "@/components/charts/ownership-pie";
 import { count, money, weightText } from "@/components/sec/fund-views";
 import { SecListFrame } from "@/components/sec/sec-list-frame";
 import { SecReadinessNotice } from "@/components/sec/sec-readiness-notice";
@@ -32,6 +33,7 @@ import {
     HOLDER_SOURCE_NOTES,
     holderReasonText,
 } from "@/lib/sec/fund";
+import { holderDistribution } from "@/lib/sec/ownership-distribution";
 import { latestProcessedFilingText } from "@/lib/sec/readiness";
 import { formatNumberEn } from "@/lib/utils";
 
@@ -238,15 +240,28 @@ export function HoldersList({ exportScope, source, state }: { exportScope?: stri
     const note = source === "issuer_file" ? [issuerFileNote(meta), reason].filter(Boolean).join(" ") : reason;
 
     return (
-        <SecListFrame<V2Holder>
-            columns={HOLDER_COLUMNS[source]}
-            emptyText={EMPTY_TEXT[source]}
-            errorTitle={`Failed to load the ${HOLDER_SOURCE_LABELS[source]} holders`}
-            exportConfig={exportScope ? { dataset: `holders-${source}`, scope: exportScope } : undefined}
-            note={note && <div className="text-muted-foreground text-xs" data-testid="holders-note">{note}</div>}
-            operationId="listHolders"
-            researchView={source === "13f" ? "holders" : undefined}
-            state={state}
+        <div>
+            {state.pages.some(page => page.data.length > 0) && <HolderPie rows={state.pages.flatMap(page => page.data)} />}
+            <SecListFrame<V2Holder>
+                columns={HOLDER_COLUMNS[source]}
+                emptyText={EMPTY_TEXT[source]}
+                errorTitle={`Failed to load the ${HOLDER_SOURCE_LABELS[source]} holders`}
+                exportConfig={exportScope ? { dataset: `holders-${source}`, scope: exportScope } : undefined}
+                note={note && <div className="text-muted-foreground text-xs" data-testid="holders-note">{note}</div>}
+                operationId="listHolders"
+                researchView={source === "13f" ? "holders" : undefined}
+                state={state}
+            />
+        </div>
+    );
+}
+
+function HolderPie({ rows }: { rows: ReadonlyArray<V2Holder> }) {
+    return (
+        <OwnershipPie
+            description="Share of comparable, positive share positions loaded for this source and these filters. Not a percentage of shares outstanding. Options, principal and other units are excluded. Dates and coverage are stated with the table; load more to include more holders."
+            rows={holderDistribution(rows)}
+            title="Reported share distribution"
         />
     );
 }
@@ -414,6 +429,7 @@ function HolderSectionView({ onShowAll, rows, section }: { onShowAll: (source: V
                 title={HOLDER_SOURCE_LABELS[section.source]}
             >
                 {answered13f && (section.state === "partial" || section.state === "pending") && <SecReadinessNotice coverage={{ state: section.state }} researchView="holders" />}
+                {rows.length > 0 && <HolderPie rows={rows} />}
                 {rows.length > 0 && (
                     <DataTable
                         columns={HOLDER_COLUMNS[section.source]}
