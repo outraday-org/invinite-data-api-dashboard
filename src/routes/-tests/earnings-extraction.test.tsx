@@ -7,7 +7,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { ApiRequestError } from "@/lib/api/errors";
 import { useV2GuidanceInfinite } from "@/lib/api/queries";
-import { KPI_SERIES_POINTS, LEGACY_GUIDANCE, NON_GAAP_GAP, NON_GAAP_RECONCILED, NON_GAAP_UNCHECKED, QUALITATIVE_GUIDANCE } from "@/lib/earnings/extraction-fixtures";
+import { GUIDANCE_POINT_VALUES, KPI_SERIES_POINTS, LEGACY_GUIDANCE, NON_GAAP_GAP, NON_GAAP_RECONCILED, NON_GAAP_UNCHECKED, QUALITATIVE_GUIDANCE, SYNTHETIC_WITHDRAWAL } from "@/lib/earnings/extraction-fixtures";
 import { GuidanceTable, GuidanceValue } from "@/routes/$ticker/earnings-calls/-components/tabs/guidance-table";
 import { KPI_SERIES_EMPTY_TITLE, KpiSeriesView } from "@/routes/$ticker/earnings-calls/-components/tabs/kpi-series-tab";
 import { NON_GAAP_EMPTY_TITLE, NonGaapView } from "@/routes/$ticker/earnings-calls/-components/tabs/non-gaap-tab";
@@ -156,21 +156,29 @@ describe("GuidanceValue (qualitative guidance, Data API 12.1)", () => {
 
         expect(screen.getByText("$138B – $140B")).toBeInTheDocument();
 
+        expect(screen.getByText("mid $139B")).toBeInTheDocument();
+
         expect(screen.queryByText("Directional")).toBeNull();
     });
 });
 
 describe("GuidanceValue numeric boundaries", () => {
-    it("keeps zero guidance and a missing numeric value distinct", () => {
-        const { rerender } = render(<GuidanceValue item={{ ...QUALITATIVE_GUIDANCE, currency: "USD", high: 0, low: 0, midpoint: 0, qualifier: null, statement_text: null, unit: "usd" }} />);
+    it("keeps zero guidance, a synthetic withdrawal and a missing value distinct", () => {
+        const { rerender } = render(<GuidanceValue item={GUIDANCE_POINT_VALUES[4]} />);
 
         expect(screen.getByText("$0")).toBeInTheDocument();
 
-        rerender(<GuidanceValue item={{ ...QUALITATIVE_GUIDANCE, qualifier: null, statement_text: null }} />);
+        rerender(<GuidanceValue item={SYNTHETIC_WITHDRAWAL} />);
 
-        expect(screen.getByText("—")).toBeInTheDocument();
+        expect(screen.getByText("Guidance withdrawn")).toBeInTheDocument();
+
+        rerender(<GuidanceValue item={{ ...QUALITATIVE_GUIDANCE, statement_text: "  \n  " }} />);
+
+        expect(screen.getByText("Not available")).toBeInTheDocument();
 
         expect(screen.queryByText("$0")).toBeNull();
+
+        expect(screen.queryByText("Directional")).toBeNull();
     });
 });
 
@@ -189,7 +197,7 @@ describe("GuidanceTable financial presentation", () => {
 
         render(<GuidanceTable eventId="9655a5db-8968-40be-8c79-7cd1a8aed8e9" onMetricClick={onMetricClick} />);
 
-        expect(screen.getAllByRole("columnheader").map(header => header.textContent)).toEqual(["Metric", "Period", "Range", "Basis", "Direction"]);
+        expect(screen.getAllByRole("columnheader").map(header => header.textContent)).toEqual(["Metric", "Period", "Outlook", "Basis", "Direction"]);
 
         expect(screen.getByText(item.statement_text ?? "")).toBeInTheDocument();
 
@@ -214,6 +222,40 @@ describe("GuidanceTable financial presentation", () => {
         expect(item.sources?.[0].sentence).toBe("Hidden source evidence remains accessible.");
 
         expect(screen.queryByText("Hidden source evidence remains accessible.")).toBeNull();
+    });
+
+    it("renders all point values across pages under their source labels", () => {
+        vi.mocked(useV2GuidanceInfinite).mockReturnValue({
+            data: { pages: [
+                { data: GUIDANCE_POINT_VALUES.slice(0, 2) },
+                { data: [...GUIDANCE_POINT_VALUES.slice(2), { ...SYNTHETIC_WITHDRAWAL, metric: null }] },
+            ] },
+            error: null,
+            fetchNextPage: vi.fn(),
+            hasNextPage: false,
+            isFetchingNextPage: false,
+            isLoading: false,
+        } as unknown as ReturnType<typeof useV2GuidanceInfinite>);
+
+        const onMetricClick = vi.fn();
+
+        render(<GuidanceTable eventId="test-event" onMetricClick={onMetricClick} />);
+
+        for (const value of ["17%", "$0.27", "$300M", "-$300M", "$0"]) {
+            expect(screen.getByText(value)).toBeInTheDocument();
+        }
+
+        expect(screen.queryByText(/^mid /)).toBeNull();
+
+        fireEvent.click(screen.getByRole("button", { name: "cash dividend per share" }));
+
+        expect(onMetricClick).toHaveBeenCalledWith(GUIDANCE_POINT_VALUES[1]);
+
+        expect(screen.getByRole("button", { name: "OINE" })).toBeInTheDocument();
+
+        expect(screen.getByText("Inventory adjustment")).toBeInTheDocument();
+
+        expect(screen.getByRole("button", { name: "Revenue" })).toBeInTheDocument();
     });
 
     it("keeps pagination and empty/loading/error states without review controls", () => {

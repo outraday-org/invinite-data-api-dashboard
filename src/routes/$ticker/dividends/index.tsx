@@ -7,6 +7,7 @@ import { z } from "zod";
 import type { V2Dividend, V2DividendsResponse, V2DividendsSort } from "@/lib/api/types";
 
 import { AlertEntryPoints, ENTRY_TYPES } from "@/components/alerts/create-alert-button";
+import { DividendHistory } from "@/components/charts/dividend-history";
 import { DataTable } from "@/components/ui/data-table";
 import { DayRange } from "@/components/ui/day-range";
 import { FilterBar, FilterField } from "@/components/ui/filter-bar";
@@ -102,28 +103,34 @@ export function DividendsView({ error, filtered, hasNextPage, isFetchingNextPage
     const dividends = React.useMemo(() => pages.flatMap(page => page.data), [pages]);
 
     return (
-        <DataTable
-            columns={columns(typeName)}
-            emptyText={filtered ? "No dividends with an ex-date in this range." : "No dividends available."}
-            // A 404 `not_covered` ("No dividend data is available for VOO") is a state, not "Failed to load" (UI walk F093).
-            errorState={error
-                ? (
-                        <RequestErrorState
-                            error={error}
-                            notFound={{ badge: "Not covered" }}
-                            tier={{ badge: "FREE", title: "Your plan does not include dividends" }}
-                            title="Failed to load dividends"
-                        />
-                    )
-                : null}
-            exportConfig={{ dataset: "dividends", scope: ticker }}
-            hasNextPage={hasNextPage}
-            isFetchingNextPage={isFetchingNextPage}
-            isLoading={isLoading}
-            onLoadMore={onLoadMore}
-            operationId="listDividends"
-            rows={dividends}
-        />
+        <div className="space-y-6">
+            <DividendHistory
+                incomplete={filtered || hasNextPage || Boolean(error) || pages.some(page => page.meta.coverage?.state !== "complete")}
+                rows={dividends}
+            />
+            <DataTable
+                columns={columns(typeName)}
+                emptyText={filtered ? "No dividends with an ex-date in this range." : "No dividends available."}
+                // A 404 `not_covered` ("No dividend data is available for VOO") is a state, not "Failed to load" (UI walk F093).
+                errorState={error
+                    ? (
+                            <RequestErrorState
+                                error={error}
+                                notFound={{ badge: "Not covered" }}
+                                tier={{ badge: "FREE", title: "Your plan does not include dividends" }}
+                                title="Failed to load dividends"
+                            />
+                        )
+                    : null}
+                exportConfig={{ dataset: "dividends", scope: ticker }}
+                hasNextPage={hasNextPage}
+                isFetchingNextPage={isFetchingNextPage}
+                isLoading={isLoading}
+                onLoadMore={onLoadMore}
+                operationId="listDividends"
+                rows={dividends}
+            />
+        </div>
     );
 }
 

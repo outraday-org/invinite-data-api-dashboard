@@ -129,7 +129,7 @@ const COMPACT_STEPS: ReadonlyArray<[number, string]> = [
 ];
 
 /** "$3.95T", "$812.4M", "$12.5K", "$950" — the unit by magnitude (US dollars unless `currency` says otherwise). */
-export function formatMoneyCompact(value: Absent | number, currency = "USD"): string {
+export function formatMoneyCompact(value: Absent | number, currency = "USD", fractionDigits = 2): string {
     if (value === null || value === undefined || !Number.isFinite(value)) return DASH;
 
     const magnitude = Math.abs(value);
@@ -140,7 +140,7 @@ export function formatMoneyCompact(value: Absent | number, currency = "USD"): st
 
     const sign = value < 0 ? "-" : "";
 
-    if (!step) return `${sign}${symbol}${formatNumber(magnitude, { maximumFractionDigits: 2 })}`;
+    if (!step) return `${sign}${symbol}${formatNumber(magnitude, { maximumFractionDigits: fractionDigits })}`;
 
     const [size, unit] = step;
 

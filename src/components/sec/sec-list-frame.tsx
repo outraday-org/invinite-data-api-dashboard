@@ -5,11 +5,12 @@ import type { ExportConfig } from "@/components/api/export-menu";
 import type { ListState } from "@/lib/api/list-state";
 import type { OperationId } from "@/lib/api/operations.gen";
 import type { V2MetaCoverage } from "@/lib/api/types";
+import type { ResearchCoverageView } from "@/lib/sec/readiness";
 
 import { SecReadinessNotice } from "@/components/sec/sec-readiness-notice";
 import { V2MetaLine } from "@/components/sec/v2-meta-line";
 import { DataTable } from "@/components/ui/data-table";
-import { isV2GenuineEmpty } from "@/lib/sec/readiness";
+import { combinedCoverage, isV2GenuineEmpty, researchCoverage } from "@/lib/sec/readiness";
 
 /** A v2 SEC list page: rows in `data`, `meta.coverage` and (holders) `counting` / `pinned_at`. */
 export type SecListPage<TRow> = { data: Array<TRow>; meta: Record<string, unknown> & { coverage?: V2MetaCoverage } };
@@ -30,6 +31,7 @@ export function SecListFrame<TRow>({
     exportConfig,
     note,
     operationId,
+    researchView,
     state,
 }: {
     columns: Array<ColumnDef<TRow>>;
@@ -38,6 +40,7 @@ export function SecListFrame<TRow>({
     exportConfig?: ExportConfig<TRow>;
     note?: React.ReactNode;
     operationId: OperationId;
+    researchView?: ResearchCoverageView;
     state: ListState<SecListPage<TRow>>;
 }) {
     const { error, hasNextPage, isFetchingNextPage, isLoading, onLoadMore, pages } = state;
@@ -46,13 +49,17 @@ export function SecListFrame<TRow>({
 
     const meta = pages.at(0)?.meta;
 
+    const reportedCoverage = combinedCoverage(pages);
+
+    const coverage = researchView ? researchCoverage(reportedCoverage) : reportedCoverage;
+
     return (
         <div className="flex flex-col gap-2">
-            <SecReadinessNotice coverage={meta?.coverage} />
+            <SecReadinessNotice coverage={coverage} researchView={researchView} />
             {note}
             <DataTable
                 columns={columns}
-                emptyIsGenuine={isV2GenuineEmpty(meta?.coverage)}
+                emptyIsGenuine={isV2GenuineEmpty(coverage)}
                 emptyText={emptyText}
                 exportConfig={exportConfig}
                 hasNextPage={hasNextPage}
@@ -61,7 +68,7 @@ export function SecListFrame<TRow>({
                 onLoadMore={onLoadMore}
                 operationId={operationId}
                 rows={pages.flatMap(page => page.data)}
-                toolbarMeta={<V2MetaLine meta={meta && { counting: textOf(meta.counting), coverage: meta.coverage, pinned_at: textOf(meta.pinned_at) }} />}
+                toolbarMeta={<V2MetaLine hideCoverageState={!!researchView && coverage?.state !== "complete"} meta={meta && { counting: textOf(meta.counting), coverage, pinned_at: textOf(meta.pinned_at) }} />}
             />
             {error ? <SecReadinessNotice error={error} operationId={operationId} title={errorTitle} /> : null}
         </div>

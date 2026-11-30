@@ -383,7 +383,7 @@ describe("SecPortfolioView (`/v1/filers/{cik}/holdings`)", () => {
 
         expect(screen.getByText("$412,000,000,000")).toBeInTheDocument();
 
-        expect(screen.getByTestId("v2-meta-line")).toHaveTextContent("through Sep 30, 2026");
+        expect(screen.getByTestId("v2-meta-line")).not.toHaveTextContent("through Sep 30, 2026");
 
         expect(screen.getByTestId("portfolio-filing")).toHaveTextContent("13F filed Nov 13, 2026");
 
@@ -401,7 +401,7 @@ describe("SecPortfolioView (`/v1/filers/{cik}/holdings`)", () => {
     it("a pending quarter is its notice, never 'no positions'", () => {
         render(view({ pages: [{ ...V2_FILER_HOLDINGS, data: [], meta: { coverage: { retry_after_s: 60, state: "pending" } } }] }));
 
-        expect(screen.getByText("Being prepared — asked again in 30 s")).toBeInTheDocument();
+        expect(screen.getByText("13F coverage is not ready for this quarter.")).toBeInTheDocument();
 
         expect(screen.queryByText(/reported no positions/)).toBeNull();
     });

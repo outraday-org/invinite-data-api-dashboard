@@ -4795,13 +4795,13 @@
   "provenance": {
     "repository": "https://github.com/outraday-org/invinite-data-api",
     "version": "1.0.0",
-    "specSha256": "1b1b1492425bbe18a15df9c07f4a98c284fe27e938da21d4c7dbccb2f88a97f4",
+    "specSha256": "9a7e527f2a9444dbc002958f31b16d5ca804157dd6e88927cdc59aabd24dc5c0",
     "sourceHashes": {
-      "openapi.json": "1b1b1492425bbe18a15df9c07f4a98c284fe27e938da21d4c7dbccb2f88a97f4",
+      "openapi.json": "9a7e527f2a9444dbc002958f31b16d5ca804157dd6e88927cdc59aabd24dc5c0",
       "openapitools.json": "0350a3db0a0a0adf49a7c7cdefe7eff466964480780e911b197763d202db1390",
       "package.json": "62dc9c98a97e546c4f2b86c7b579e545567de5ce5bab81cba28b3847e4574fc5",
       "scripts/check-data-sdk-names.ts": "0c0b3da0a1f4350532162dac83069a5c1f6f7e7859e6bae7f9b0d7cc4dbe140d",
-      "scripts/prepare-data-sdk-spec.mjs": "32a9ae54694c4b73f8c9806e3e0f0fb8c0568796fdf1f4b4089db5318933dce4",
+      "scripts/prepare-data-sdk-spec.mjs": "ce54e3fc0393a4710380c5a543aa27f0638767776a8517025ab3a63b9f6dd7b0",
       "scripts/reference-artifacts.ts": "0ef8e67cb5454a3f50f43de77b0be1aebb7897164ddf3f5288b58dc7d0f47255",
       "sdks/data/config/python.json": "8f90ab7c0fd25e125c0c6618ae6e09119ef0b5045818c098fd8b259d1888dd5f",
       "sdks/data/config/typescript.json": "69139143672ed147b18c217784cbed3bf609ebeb6b5fbd00617e09344b99c4f2",
@@ -4810,7 +4810,7 @@
       "sdks/data/sdk-naming.ts": "2738bc0f84f4c91aea3122b2ce4ea64d9bbe69f12790b6781b691f28e1c6df78",
       "sdks/data/templates/python/errors.mustache": "d5ec344532b707b5d4d7984af7cf80c0c16f04506b4e5771a1c31ab28d2ed576",
       "sdks/data/templates/python/model_enum.mustache": "47451800505362f2e36b2c12710dc0d8b6071a01fbbe7147b60da39b09fe4b59",
-      "sdks/data/templates/python/model_generic.mustache": "43c907c07385363a48b7367d86f6c3e1f7d25a955e6db7b6d9bdbfafcd361907",
+      "sdks/data/templates/python/model_generic.mustache": "014952193522cbfc81a8ca639c4db9fbf76eafa0f285b3db9e3463af3b42df9a",
       "sdks/data/templates/python/pagination.mustache": "e21118ace1b19e5a8d6252e1024cf7c75829a93260c1f8fd1ff36e8688263c01",
       "sdks/data/templates/python/partial_api.mustache": "ba3051a8d8784b8c91eaed8284924781d0e9cb635de12a8265b67161f584cbec",
       "sdks/data/templates/python/webhooks.mustache": "a44b07b97d81c8f0e29fce8bbe89cde809acf1530a4923f3753df4b60abe08e5",
@@ -4825,7 +4825,7 @@
       "sdks/data/templates/typescript/pagination.mustache": "190dc450794bc089117af5b5c2f7b2ff707dc2bf6175e49465c393cdba89b395",
       "sdks/data/templates/typescript/webhooks.mustache": "757001711eafe57e914c05cd6b2d86b5555c4d32d80bf3b1a94e4f570df0c20a"
     },
-    "revision": "d10b15449751abcf3394975909e10d9feb639e92",
-    "fingerprint": "b250c30bfafc2d9967056f8768606dea92ebec327ea7f1b7bbfa30a7a72fcdb3"
+    "revision": "894a5008474b7735cb2408a293dfac8f1077c2db",
+    "fingerprint": "4ec0ebc8ee92cab67c7b92bb4ff906d7db1110ee7dc0631dd5a114e7d04fb4c2"
   }
 }

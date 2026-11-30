@@ -1,10 +1,11 @@
 // @vitest-environment jsdom
 import type * as React from "react";
 
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 
-import { QUALITATIVE_GUIDANCE } from "@/lib/earnings/extraction-fixtures";
+import { useV2GuidanceInfinite } from "@/lib/api/queries";
+import { GUIDANCE_POINT_VALUES, QUALITATIVE_GUIDANCE, SYNTHETIC_WITHDRAWAL } from "@/lib/earnings/extraction-fixtures";
 import { NVDA_REVENUE_HISTORY } from "@/lib/earnings/o7-earnings-fixtures";
 import { GuidanceHistoryPanel } from "@/routes/$ticker/earnings-calls/-components/tabs/guidance-history-panel";
 import { KpiHistoryView } from "@/routes/$ticker/earnings-calls/-components/tabs/kpi-history-panel";
@@ -16,9 +17,7 @@ vi.mock("@tanstack/react-router", () => ({
     ),
 }));
 
-vi.mock("@/lib/api/queries", () => ({
-    useV2GuidanceInfinite: () => ({ data: { pages: [{ data: [{ ...QUALITATIVE_GUIDANCE, company: { ...QUALITATIVE_GUIDANCE.company, ticker: "REUSED" } }] }] } }),
-}));
+vi.mock("@/lib/api/queries", () => ({ useV2GuidanceInfinite: vi.fn() }));
 
 vi.mock("@/lib/api/use-auto-load-pages", () => ({ useAutoLoadPages: () => {} }));
 
@@ -38,6 +37,10 @@ afterEach(cleanup);
 it("guidance history keeps the inactive parent ticker instead of the stored event ticker", () => {
     const target = { basis: QUALITATIVE_GUIDANCE.basis, metric: "revenue", periodKind: QUALITATIVE_GUIDANCE.period_kind };
 
+    vi.mocked(useV2GuidanceInfinite).mockReturnValue({
+        data: { pages: [{ data: [{ ...QUALITATIVE_GUIDANCE, company: { ...QUALITATIVE_GUIDANCE.company, ticker: "REUSED" } }] }] },
+    } as unknown as ReturnType<typeof useV2GuidanceInfinite>);
+
     const { rerender } = render(<GuidanceHistoryPanel company="0001739445" historicalTicker="OLDCO" onClose={vi.fn()} target={target} />);
 
     expect(screen.getByRole("link")).toHaveAttribute("href", `/OLDCO/earnings-calls/${QUALITATIVE_GUIDANCE.event_id}`);
@@ -45,6 +48,38 @@ it("guidance history keeps the inactive parent ticker instead of the stored even
     rerender(<GuidanceHistoryPanel company="0001739445" onClose={vi.fn()} target={target} />);
 
     expect(screen.getByRole("link")).toHaveAttribute("href", `/REUSED/earnings-calls/${QUALITATIVE_GUIDANCE.event_id}`);
+});
+
+it.each([
+    { item: GUIDANCE_POINT_VALUES[0], value: "17%" },
+    { item: GUIDANCE_POINT_VALUES[1], value: "$0.27" },
+    { item: GUIDANCE_POINT_VALUES[2], value: "$300M" },
+    { item: GUIDANCE_POINT_VALUES[3], value: "-$300M" },
+    { item: GUIDANCE_POINT_VALUES[4], value: "$0" },
+    { item: SYNTHETIC_WITHDRAWAL, value: "Guidance withdrawn" },
+])("guidance history renders $value with the same outlook as the call table", ({ item, value }) => {
+    const metric = item.metric_normalized ?? "other";
+
+    vi.mocked(useV2GuidanceInfinite).mockReturnValue({
+        data: { pages: [{ data: [{ ...item, metric_normalized: metric }] }] },
+    } as unknown as ReturnType<typeof useV2GuidanceInfinite>);
+
+    render(<GuidanceHistoryPanel company="0001739445" onClose={vi.fn()} target={{ basis: item.basis, metric, periodKind: item.period_kind }} />);
+
+    const table = within(screen.getByRole("table"));
+
+    expect(table.getByRole("columnheader", { name: "Outlook" })).toBeInTheDocument();
+
+    expect(table.getByText(value)).toBeInTheDocument();
+
+    expect(useV2GuidanceInfinite).toHaveBeenCalledWith({
+        basis: item.basis,
+        company: "0001739445",
+        limit: 200,
+        metric,
+        periodKind: item.period_kind,
+        sort: "-conference_date",
+    });
 });
 
 it("KPI history keeps the inactive parent ticker while preserving listed stored-ticker links", () => {

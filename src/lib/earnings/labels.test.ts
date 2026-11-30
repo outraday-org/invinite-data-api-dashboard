@@ -126,14 +126,24 @@ describe("guidance values", () => {
         expect(formatGuidanceValue(null, "usd", "USD")).toBe("—");
     });
 
-    it("shows a range, a single value or a dash", () => {
-        expect(formatGuidanceRange({ currency: "USD", high: 2.25, low: 2.05, unit: "usd" })).toBe("$2.05 – $2.25");
+    it("prefers bounds, then falls back to the supplied point", () => {
+        expect(formatGuidanceRange({ currency: "USD", high: 2.25, low: 2.05, midpoint: 2.15, unit: "usd" })).toBe("$2.05 – $2.25");
 
-        expect(formatGuidanceRange({ currency: null, high: 40, low: 40, unit: "pct" })).toBe("40%");
+        expect(formatGuidanceRange({ currency: null, high: 40, low: 40, midpoint: 41, unit: "pct" })).toBe("40%");
 
-        expect(formatGuidanceRange({ currency: null, high: null, low: 3, unit: "ratio" })).toBe("3");
+        expect(formatGuidanceRange({ currency: null, high: null, low: 3, midpoint: 4, unit: "ratio" })).toBe("3");
 
-        expect(formatGuidanceRange({ currency: null, high: null, low: null, unit: null })).toBe("—");
+        expect(formatGuidanceRange({ currency: null, high: 3, low: null, midpoint: null, unit: "ratio" })).toBe("3");
+
+        expect(formatGuidanceRange({ currency: null, high: null, low: null, midpoint: 17, unit: "pct" })).toBe("17%");
+
+        expect(formatGuidanceRange({ currency: "USD", high: null, low: null, midpoint: 0, unit: "usd" })).toBe("$0");
+
+        expect(formatGuidanceRange({ currency: "USD", high: null, low: null, midpoint: -0.004, unit: "usd" })).toBe("-$0.004");
+
+        expect(formatGuidanceRange({ currency: null, high: null, low: null, midpoint: 0.004, unit: "pct" })).toBe("0.004%");
+
+        expect(formatGuidanceRange({ currency: null, high: null, low: null, midpoint: null, unit: null })).toBe("—");
     });
 });
 

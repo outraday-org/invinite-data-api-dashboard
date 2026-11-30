@@ -53,8 +53,14 @@ const list = { hasNextPage: false, isFetchingNextPage: false, isLoading: false, 
 const problem = (status: number, code: string, detail: string) => new ApiRequestError(status, { error: code, message: detail });
 
 describe("Holders, one source (`/v1/holders?source=`)", () => {
-    it("13F: the manager, value, the line with coverage through, the snapshot and the counting rule; no fund weight column", () => {
+    it("13F: the manager, value, snapshot and counting rule; no false legacy through or fund weight column", () => {
         render(<HoldersList source="13f" state={{ ...list, error: null, pages: [V2_HOLDERS_13F] }} />);
+
+        const chart = screen.getByRole("figure", { name: "Reported share distribution" });
+
+        expect(chart.compareDocumentPosition(screen.getByRole("table")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+
+        expect(within(chart).getAllByText("100%", { exact: true }).length).toBeGreaterThan(0);
 
         // A 13F manager links its filer page (its portfolio).
         expect(screen.getByRole("link", { name: "VANGUARD GROUP INC" })).toHaveAttribute("href", "/sec/102909");
@@ -67,7 +73,7 @@ describe("Holders, one source (`/v1/holders?source=`)", () => {
 
         expect(within(line).getByText("Complete")).toBeInTheDocument();
 
-        expect(within(line).getByText("through Sep 30, 2026")).toBeInTheDocument();
+        expect(within(line).queryByText(/through /)).toBeNull();
 
         expect(within(line).getByText(/^Snapshot /)).toBeInTheDocument();
 
@@ -81,9 +87,9 @@ describe("Holders, one source (`/v1/holders?source=`)", () => {
 
         expect(screen.getByText("Issuer file Oct 31, 2026")).toBeInTheDocument();
 
-        expect(screen.getByText("Fidelity Contrafund").closest("a")).toBeNull();
+        expect(within(screen.getByRole("table")).getByText("Fidelity Contrafund").closest("a")).toBeNull();
 
-        const unlisted = screen.getByText("Fidelity Contrafund").closest("tr")!;
+        const unlisted = within(screen.getByRole("table")).getByText("Fidelity Contrafund").closest("tr")!;
 
         expect(within(unlisted).getByText("Unlisted")).toBeInTheDocument();
 
@@ -113,7 +119,7 @@ describe("Holders, one source (`/v1/holders?source=`)", () => {
     it("pending coverage: the pending notice, never 'No institutional holders'", () => {
         render(<HoldersList source="13f" state={{ ...list, error: null, pages: [V2_HOLDERS_PENDING] }} />);
 
-        expect(screen.getByText("Being prepared — asked again in 30 s")).toBeInTheDocument();
+        expect(screen.getByText("13F coverage is not ready for this quarter.")).toBeInTheDocument();
 
         expect(screen.queryByText(/No institutional holders/)).toBeNull();
     });
@@ -143,7 +149,7 @@ describe("13F holder columns (Data API 7.0 `Holder` row)", () => {
     it("investment discretion in words, voting authority, the filing's EDGAR page; N-PORT has a filing column, no voting", () => {
         render(<HoldersList source="13f" state={{ ...list, error: null, pages: [V2_HOLDERS_13F] }} />);
 
-        const row = screen.getByText("VANGUARD GROUP INC").closest("tr")!;
+        const row = within(screen.getByRole("table")).getByText("VANGUARD GROUP INC").closest("tr")!;
 
         expect(within(row).getByText("Sole")).toBeInTheDocument();
 
@@ -179,6 +185,8 @@ describe("Holders overview (`/v1/holders` without `source`, owner decision 12)",
 
         render(<HoldersOverview onShowAll={onShowAll} state={{ ...list, error: null, pages: [V2_HOLDERS_OVERVIEW] }} />);
 
+        expect(screen.getAllByTestId("ownership-pie")).toHaveLength(3);
+
         const thirteenF = screen.getByTestId("holders-section-13f");
 
         expect(within(thirteenF).getByText("Institutions (13F)")).toBeInTheDocument();
@@ -187,7 +195,7 @@ describe("Holders overview (`/v1/holders` without `source`, owner decision 12)",
 
         expect(within(thirteenF).getByText("1 shown, more available")).toBeInTheDocument();
 
-        expect(within(thirteenF).getByText("VANGUARD GROUP INC")).toBeInTheDocument();
+        expect(within(thirteenF).getByRole("link", { name: "VANGUARD GROUP INC" })).toBeInTheDocument();
 
         expect(within(thirteenF).queryByText("Vanguard 500 Index Fund")).toBeNull();
 
@@ -195,7 +203,7 @@ describe("Holders overview (`/v1/holders` without `source`, owner decision 12)",
 
         expect(within(nport).getByText("1 shown of 774")).toBeInTheDocument();
 
-        expect(within(nport).getByText("Vanguard 500 Index Fund")).toBeInTheDocument();
+        expect(within(nport).getByRole("link", { name: "Vanguard 500 Index Fund" })).toBeInTheDocument();
 
         const issuer = screen.getByTestId("holders-section-issuer_file");
 
@@ -231,7 +239,9 @@ describe("13F changes (`/v1/holder-changes`)", () => {
 
         expect(within(row).getAllByText("—").length).toBeGreaterThan(0);
 
-        expect(screen.getByText("Partly available — what is shown may be incomplete")).toBeInTheDocument();
+        expect(screen.getByText("13F comparisons may be incomplete.")).toBeInTheDocument();
+
+        expect(screen.queryByTestId("ownership-pie")).toBeNull();
 
         expect(changePercentText(1)).toBe("+100%");
 
@@ -265,7 +275,7 @@ describe("Insider trades (`/v1/insider-trades`)", () => {
     it("side as Buy / Sell, the officer title, no empty line for a filled page", () => {
         render(<InsiderTradesView {...list} error={null} pages={[V2_INSIDER_TRADES]} />);
 
-        const row = screen.getByText("Cook Timothy D").closest("tr")!;
+        const row = within(screen.getByRole("table")).getByText("Cook Timothy D").closest("tr")!;
 
         expect(within(row).getByText("Sell")).toBeInTheDocument();
 
@@ -293,7 +303,7 @@ describe("Insider trades (`/v1/insider-trades`)", () => {
 
         expect(within(dataset).getByText("Deriv.")).toBeInTheDocument();
 
-        const secApi = screen.getByText("Cook Timothy D").closest("tr")!;
+        const secApi = within(screen.getByRole("table")).getByText("Cook Timothy D").closest("tr")!;
 
         expect(within(secApi).queryByText("Deriv.")).toBeNull();
 
@@ -386,7 +396,13 @@ describe("Insider holdings and the owner filter (Data API 11.2)", () => {
     it("holdings: as of, insider, role, security with the derivative marker, held, ownership, exercise price, form", () => {
         render(<InsiderHoldingsView {...list} error={null} hasNextPage pages={[V2_INSIDER_HOLDINGS]} />);
 
-        const cook = screen.getByText("Cook Timothy D").closest("tr")!;
+        const chart = screen.getByRole("figure", { name: "Insider shares and potential shares" });
+
+        expect(chart.compareDocumentPosition(screen.getByRole("table")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+
+        expect(within(chart).getByText("Levinson Arthur D")).toBeInTheDocument();
+
+        const cook = within(screen.getByRole("table")).getByText("Cook Timothy D").closest("tr")!;
 
         expect(within(cook).getByText("Officer (Chief Executive Officer)")).toBeInTheDocument();
 
@@ -394,7 +410,7 @@ describe("Insider holdings and the owner filter (Data API 11.2)", () => {
 
         expect(within(cook).getByText("Direct")).toBeInTheDocument();
 
-        const option = screen.getByText("Levinson Arthur D").closest("tr")!;
+        const option = within(screen.getByRole("table")).getByText("Levinson Arthur D").closest("tr")!;
 
         expect(within(option).getByText("Deriv.")).toBeInTheDocument();
 
@@ -402,7 +418,67 @@ describe("Insider holdings and the owner filter (Data API 11.2)", () => {
 
         expect(within(option).getByText("$112.50")).toBeInTheDocument();
 
+        expect(within(option).getByText("40,000")).toBeInTheDocument();
+
+        expect(within(option).getByText("potential shares")).toBeInTheDocument();
+
+        expect(within(option).getByText("40,000 derivative units")).toBeInTheDocument();
+
         expect(screen.getByRole("button", { name: /load more/i })).toBeInTheDocument();
+    });
+
+    it("holdings: RSUs with no stated unit balance show their potential shares in Held and in the pie", () => {
+        const rsu = { ...V2_INSIDER_HOLDINGS.data[1], security_title: "Restricted Stock Unit", shares_owned: null, underlying_shares: 1500 };
+
+        render(<InsiderHoldingsView {...list} error={null} pages={[{ ...V2_INSIDER_HOLDINGS, data: [rsu] }]} />);
+
+        const row = within(screen.getByRole("table")).getByText("Levinson Arthur D").closest("tr")!;
+
+        expect(within(row).getByText("1,500")).toBeInTheDocument();
+
+        expect(within(row).getByText("potential shares")).toBeInTheDocument();
+
+        expect(within(row).queryByText(/derivative units/)).toBeNull();
+
+        expect(within(screen.getByRole("figure")).getByText("Levinson Arthur D")).toBeInTheDocument();
+    });
+
+    it("holdings: an unknown equivalent preserves the original held units without inventing shares", () => {
+        const option = { ...V2_INSIDER_HOLDINGS.data[1], shares_owned: 25, underlying_shares: null };
+
+        render(<InsiderHoldingsView {...list} error={null} pages={[{ ...V2_INSIDER_HOLDINGS, data: [option] }]} />);
+
+        const row = within(screen.getByRole("table")).getByText("Levinson Arthur D").closest("tr")!;
+
+        expect(within(row).getByText("25")).toBeInTheDocument();
+
+        expect(within(row).getByText("share equivalent unavailable")).toBeInTheDocument();
+
+        expect(within(row).queryByText("potential shares")).toBeNull();
+
+        expect(within(screen.getByRole("figure")).queryByText("Levinson Arthur D")).toBeNull();
+    });
+
+    it("holdings: options show the underlying quantity independently of units and retain a stated zero", () => {
+        const option = { ...V2_INSIDER_HOLDINGS.data[1], shares_owned: 2, underlying_shares: 200 };
+
+        const { unmount } = render(<InsiderHoldingsView {...list} error={null} pages={[{ ...V2_INSIDER_HOLDINGS, data: [option] }]} />);
+
+        const row = within(screen.getByRole("table")).getByText("Levinson Arthur D").closest("tr")!;
+
+        expect(within(row).getByText("200")).toBeInTheDocument();
+
+        expect(within(row).getByText("2 derivative units")).toBeInTheDocument();
+
+        unmount();
+
+        render(<InsiderHoldingsView {...list} error={null} pages={[{ ...V2_INSIDER_HOLDINGS, data: [{ ...option, underlying_shares: 0 }] }]} />);
+
+        const zero = within(screen.getByRole("table")).getByText("Levinson Arthur D").closest("tr")!;
+
+        expect(within(zero).getByText("0")).toBeInTheDocument();
+
+        expect(within(zero).getByText("potential shares")).toBeInTheDocument();
     });
 
     it("holdings: 404 not_covered is a state, no table", () => {

@@ -67,7 +67,7 @@ export function secErrorState(error: unknown): SecState {
 
 /**
  * The state of a v2 200 by its `meta.coverage`: `pending` (the store is still filling this scope; `data` is empty) and
- * `partial` (more rows are coming) are states, `complete` / no coverage = render the rows as they are (null).
+ * `partial` (the answer may be incomplete) are states, `complete` / no coverage = render the rows as they are (null).
  */
 export function v2CoverageState(coverage: null | Pick<V2MetaCoverage, "state" | "through"> | undefined): null | SecState {
     if (!coverage || coverage.state === "complete") return null;
@@ -76,6 +76,65 @@ export function v2CoverageState(coverage: null | Pick<V2MetaCoverage, "state" | 
 
     return { kind: "readiness", message: through, reason: null, status: coverage.state };
 }
+
+/** A real, whole calendar day; never normalize an impossible date into the following month. */
+function filingDay(value: null | string | undefined): null | string {
+    if (!value || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return null;
+
+    const date = new Date(`${value}T00:00:00Z`);
+
+    return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value ? value : null;
+}
+
+/** A maximum success date is useful even when coverage is complete, but never a complete-through boundary. */
+export function latestProcessedFilingText(value: null | string | undefined): null | string {
+    const date = filingDay(value);
+
+    return date ? `Latest processed filing: ${formatDay(date)}` : null;
+}
+
+/**
+ * Combine pages of ONE query/scope. Pagination completion cannot undo an earlier incomplete page. Preserve the
+ * selected incomplete page's reason and boundary; the optional maximum filing date is independent of state.
+ */
+export function combinedCoverage(pages: ReadonlyArray<{ meta: { coverage?: null | V2MetaCoverage } }>): undefined | V2MetaCoverage {
+    const rank = { complete: 0, partial: 1, pending: 2 };
+
+    let selected: undefined | V2MetaCoverage;
+
+    let latest: null | string = null;
+
+    for (const page of pages) {
+        const coverage = page.meta.coverage;
+
+        if (!coverage) continue;
+
+        if (!selected || rank[coverage.state] > rank[selected.state]) selected = coverage;
+
+        const date = filingDay(coverage.latest_processed_filing_date);
+
+        if (date && (!latest || date > latest)) latest = date;
+    }
+
+    return selected ? { ...selected, latest_processed_filing_date: latest ?? undefined } : undefined;
+}
+
+/** Research responses historically mislabelled maximum success as through; never reinterpret that old field. */
+export function researchCoverage(coverage: null | undefined | V2MetaCoverage): undefined | V2MetaCoverage {
+    if (!coverage) return undefined;
+
+    return { ...coverage, through: undefined };
+}
+
+export type ResearchCoverageView = "changes" | "holders" | "portfolio";
+
+export const RESEARCH_PARTIAL_TEXT: Record<ResearchCoverageView, string> = {
+    changes: "13F comparisons may be incomplete.",
+    holders: "13F coverage is incomplete for this quarter. Some reported holders may be missing.",
+    portfolio: "13F coverage is incomplete for this quarter. Some reported positions may be missing.",
+};
+
+export const RESEARCH_COMPARISON_TEXT = "Comparisons may be omitted when current or prior snapshots, or required amounts, are unavailable.";
 
 /** A v2 list's "no rows" is genuine only when its coverage is complete (or not stated). */
 export function isV2GenuineEmpty(coverage: null | Pick<V2MetaCoverage, "state"> | undefined) {

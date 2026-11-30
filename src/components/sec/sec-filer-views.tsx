@@ -30,7 +30,7 @@ import { ApiRequestError, isTierError } from "@/lib/api/errors";
 import { formerTickerText } from "@/lib/api/v2";
 import { fiscalYearEndText, formatDay, formatMoneyCompact } from "@/lib/format";
 import { netAssetsScopeText } from "@/lib/sec/fund";
-import { isV2GenuineEmpty } from "@/lib/sec/readiness";
+import { combinedCoverage, isV2GenuineEmpty, researchCoverage } from "@/lib/sec/readiness";
 import { listOf, reviewStatusOf, scalarEntries } from "@/lib/sec/source";
 import { formatFractionPercentCompact, formatNumberEn } from "@/lib/utils";
 
@@ -672,6 +672,8 @@ export function SecPortfolioView({
 
     const first = pages.at(0);
 
+    const coverage = researchCoverage(combinedCoverage(pages));
+
     const rows = pages.flatMap(page => page.data);
 
     // One 13F report per quarter: its filing is the same on every row.
@@ -679,7 +681,7 @@ export function SecPortfolioView({
 
     return (
         <section aria-label="13F portfolio" className="flex flex-col gap-2">
-            <SecReadinessNotice coverage={pages.at(-1)?.meta.coverage} />
+            <SecReadinessNotice coverage={coverage} researchView="portfolio" />
             {filing && (
                 <div className="text-muted-foreground flex flex-wrap items-center gap-2 text-xs" data-testid="portfolio-filing">
                     <span>{`13F filed ${formatDay(filing.filing_date)}`}</span>
@@ -689,7 +691,7 @@ export function SecPortfolioView({
             )}
             <DataTable
                 columns={PORTFOLIO_COLUMNS}
-                emptyIsGenuine={isV2GenuineEmpty(first?.meta.coverage)}
+                emptyIsGenuine={isV2GenuineEmpty(coverage)}
                 emptyText="The manager reported no positions for this quarter."
                 exportConfig={exportScope ? { dataset: "13f-portfolio", scope: exportScope } : undefined}
                 hasNextPage={hasNextPage}
@@ -698,7 +700,7 @@ export function SecPortfolioView({
                 onLoadMore={onMore}
                 operationId="listFilerHoldings"
                 rows={rows}
-                toolbarMeta={first && <V2MetaLine meta={first.meta} />}
+                toolbarMeta={first && <V2MetaLine hideCoverageState={coverage?.state !== "complete"} meta={{ ...first.meta, coverage }} />}
             />
             {error ? <SecReadinessNotice error={error} title="Failed to load more positions" /> : null}
         </section>
