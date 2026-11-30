@@ -1,0 +1,287 @@
+[
+  {
+    "context": {
+      "type": "filing"
+    },
+    "allowedKinds": [
+      "stock",
+      "etf",
+      "closed_end_fund",
+      "etn",
+      "filer"
+    ]
+  },
+  {
+    "context": {
+      "type": "filing_keyword"
+    },
+    "allowedKinds": [
+      "stock",
+      "etf",
+      "closed_end_fund",
+      "etn",
+      "filer"
+    ]
+  },
+  {
+    "context": {
+      "type": "news"
+    },
+    "allowedKinds": [
+      "stock",
+      "closed_end_fund"
+    ]
+  },
+  {
+    "context": {
+      "type": "news_keyword"
+    },
+    "allowedKinds": [
+      "stock",
+      "closed_end_fund"
+    ]
+  },
+  {
+    "context": {
+      "type": "earnings_call"
+    },
+    "allowedKinds": [
+      "stock",
+      "closed_end_fund"
+    ]
+  },
+  {
+    "context": {
+      "type": "earnings_call_keyword"
+    },
+    "allowedKinds": [
+      "stock",
+      "closed_end_fund"
+    ]
+  },
+  {
+    "context": {
+      "type": "dividend"
+    },
+    "allowedKinds": [
+      "stock",
+      "etf",
+      "closed_end_fund",
+      "etn"
+    ]
+  },
+  {
+    "context": {
+      "type": "halt"
+    },
+    "allowedKinds": [
+      "stock",
+      "etf",
+      "closed_end_fund",
+      "etn"
+    ]
+  },
+  {
+    "context": {
+      "type": "fundamental_metric"
+    },
+    "allowedKinds": [
+      "stock",
+      "closed_end_fund"
+    ]
+  },
+  {
+    "context": {
+      "type": "earnings_results"
+    },
+    "allowedKinds": [
+      "stock",
+      "closed_end_fund"
+    ]
+  },
+  {
+    "context": {
+      "type": "event_countdown"
+    },
+    "allowedKinds": [
+      "stock",
+      "etf",
+      "closed_end_fund",
+      "etn"
+    ]
+  },
+  {
+    "context": {
+      "type": "insider_trade"
+    },
+    "allowedKinds": [
+      "stock",
+      "etf",
+      "closed_end_fund",
+      "etn"
+    ]
+  },
+  {
+    "context": {
+      "type": "holder_change"
+    },
+    "allowedKinds": [
+      "stock",
+      "etf",
+      "closed_end_fund",
+      "etn"
+    ]
+  },
+  {
+    "context": {
+      "type": "ipo_stage"
+    },
+    "allowedKinds": [
+      "stock",
+      "etf",
+      "closed_end_fund",
+      "etn",
+      "filer"
+    ]
+  },
+  {
+    "context": {
+      "type": "beneficial_ownership"
+    },
+    "allowedKinds": [
+      "stock",
+      "etf",
+      "closed_end_fund",
+      "etn"
+    ]
+  },
+  {
+    "context": {
+      "type": "insider_sale_notice"
+    },
+    "allowedKinds": [
+      "stock",
+      "etf",
+      "closed_end_fund",
+      "etn"
+    ]
+  },
+  {
+    "context": {
+      "type": "price"
+    },
+    "allowedKinds": [
+      "stock",
+      "etf",
+      "closed_end_fund",
+      "etn",
+      "crypto",
+      "commodity"
+    ]
+  },
+  {
+    "context": {
+      "type": "price_move"
+    },
+    "allowedKinds": [
+      "stock",
+      "etf",
+      "closed_end_fund",
+      "etn",
+      "crypto",
+      "commodity"
+    ]
+  },
+  {
+    "context": {
+      "type": "volume_spike"
+    },
+    "allowedKinds": [
+      "stock",
+      "etf",
+      "closed_end_fund",
+      "etn",
+      "crypto",
+      "commodity"
+    ]
+  },
+  {
+    "context": {
+      "type": "price_reminder"
+    },
+    "allowedKinds": [
+      "stock",
+      "etf",
+      "closed_end_fund",
+      "etn",
+      "crypto",
+      "commodity"
+    ]
+  },
+  {
+    "context": {
+      "type": "indicator"
+    },
+    "allowedKinds": [
+      "stock",
+      "etf",
+      "closed_end_fund",
+      "etn",
+      "crypto",
+      "commodity"
+    ]
+  },
+  {
+    "context": {
+      "type": "script"
+    },
+    "allowedKinds": [
+      "stock",
+      "etf",
+      "closed_end_fund",
+      "etn",
+      "crypto",
+      "commodity"
+    ]
+  },
+  {
+    "context": {
+      "type": "macro"
+    },
+    "allowedKinds": []
+  },
+  {
+    "context": {
+      "type": "event_countdown",
+      "event": "earnings_call"
+    },
+    "allowedKinds": [
+      "stock",
+      "closed_end_fund"
+    ]
+  },
+  {
+    "context": {
+      "type": "event_countdown",
+      "event": "ex_dividend"
+    },
+    "allowedKinds": [
+      "stock",
+      "etf",
+      "closed_end_fund",
+      "etn"
+    ]
+  },
+  {
+    "context": {
+      "type": "volume_spike",
+      "volumeMode": "session"
+    },
+    "allowedKinds": [
+      "stock",
+      "etf",
+      "closed_end_fund",
+      "etn"
+    ]
+  }
+]

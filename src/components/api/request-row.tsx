@@ -14,6 +14,7 @@ import { TIER_BADGE_LABELS } from "@/components/ui/credit-hint";
 import { ApiRequestError } from "@/lib/api/errors";
 import { operationOf, queryString } from "@/lib/api/request-meta";
 import { hasSnippet, SNIPPET_FORMATS, snippetFormatLabel, snippetOf } from "@/lib/api/request-snippets";
+import { dataApiDashboardUrl } from "@/lib/app-url";
 import { saveJsonFile } from "@/lib/download";
 import { formatNumber } from "@/lib/format";
 import { useRequestPanelStore } from "@/lib/stores/request-panel-store";
@@ -144,6 +145,11 @@ function RequestDetails({ baseUrl, request }: { baseUrl: string; request: ViewRe
     return (
         <div className="flex flex-col gap-2 pt-1 pb-3 pl-13 pr-3" data-testid="api-request-details">
             {error !== null && error !== undefined && <p className="text-destructive">{errorText(error)}</p>}
+            {meta.status === 402 && problemCode(error) === "insufficient_credits" && (
+                <a className="text-primary text-xs underline underline-offset-4" href={dataApiDashboardUrl("billing")} rel="noreferrer" target="_blank">
+                    Manage billing
+                </a>
+            )}
             <div className="flex flex-wrap items-center justify-between gap-2">
                 <div aria-label="Show the request as" className="inline-flex flex-wrap rounded-md border p-0.5" role="group">
                     {SNIPPET_FORMATS.map(item => (

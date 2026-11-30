@@ -10,6 +10,8 @@ describe("dataApiDashboardUrl", () => {
 
         expect(dataApiDashboardUrl("keys")).toBe("https://data.invinite.com/keys");
 
+        expect(dataApiDashboardUrl("billing")).toBe("https://data.invinite.com/billing");
+
         expect(docsUrl()).toBe("https://data.invinite.com/docs");
     });
 });

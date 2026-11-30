@@ -61,6 +61,27 @@ function Observed({ answer, enabled = true, queryKey }: { answer: unknown; enabl
 const newClient = () => new QueryClient({ defaultOptions: { queries: { structuralSharing: shareWithRequests } } });
 
 describe("Request panel view", () => {
+    it.each([
+        [402, "insufficient_credits", true],
+        [403, "plan_required", false],
+        [429, "rate_limited", false],
+        [503, "unavailable", false],
+    ])("links credit recovery for a %i %s answer", (status, code, showBilling) => {
+        render(view([viewRequest({
+            answer: undefined,
+            error: new ApiRequestError(status, { error: code, message: "Request refused" }),
+            meta: meta({ credits: 0, status }),
+        })]));
+
+        const billing = screen.queryByRole("link", { name: "Manage billing" });
+
+        if (showBilling) {
+            expect(billing).toHaveAttribute("href", "https://data.invinite.com/billing");
+        } else {
+            expect(billing).toBeNull();
+        }
+    });
+
     it("a row: method, path, query on its own line, status, credits, summary and plan; the first one open with curl", () => {
         render(view([viewRequest()]));
 

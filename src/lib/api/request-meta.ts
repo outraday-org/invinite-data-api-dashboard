@@ -4,6 +4,7 @@ import type { Operation, OperationTier } from "./operations.gen";
 import type { JsonValue, V2Plan } from "./types";
 
 import { OPERATION_IDS_BY_ROUTE, OPERATIONS, PLAN_ORDER } from "./operations.gen";
+import { ALERT_SUBJECT_RESOLVER } from "./alert-subjects-metadata.gen";
 
 /**
  * One Data API request behind a view, as the SERVER sent it (`client.server.ts` records it, the global function
@@ -35,6 +36,7 @@ const toMethod = (method: string): RequestMeta["method"] => {
 
 /** The generated operation of an id; null for an unknown one. */
 export function operationOf(operationId: string): null | Operation {
+    if (operationId === ALERT_SUBJECT_RESOLVER.operationId) return ALERT_SUBJECT_RESOLVER;
     return Object.hasOwn(OPERATIONS, operationId) ? OPERATIONS[operationId as keyof typeof OPERATIONS] : null;
 }
 
@@ -126,7 +128,8 @@ export function requestMetaOf(input: {
         ...(input.body === undefined ? {} : { body: redactSecrets(input.body) }),
         credits: charged != null && charged !== "" && Number.isFinite(Number(charged)) ? Number(charged) : null,
         method,
-        operationId: OPERATION_IDS_BY_ROUTE[`${method} ${input.schemaPath}`] ?? "unknown",
+        operationId: OPERATION_IDS_BY_ROUTE[`${method} ${input.schemaPath}`] ??
+            (method === ALERT_SUBJECT_RESOLVER.method && input.schemaPath === ALERT_SUBJECT_RESOLVER.path ? ALERT_SUBJECT_RESOLVER.operationId : "unknown"),
         path: url.pathname,
         query,
         requestId: input.headers?.get("x-request-id") ?? null,
