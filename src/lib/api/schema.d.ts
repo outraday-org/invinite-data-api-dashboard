@@ -1600,6 +1600,8 @@ export interface paths {
          *     Pass the manager's CIK and select `period_end`. By default the comparison uses the preceding quarter. Use `prior_period_end` to compare another snapshot.
          *
          *     A change requires evidence from both snapshots. If a snapshot is missing, the page can be empty with `meta.coverage.state` set to `partial`.
+         *
+         *     For a change history pass `period_end.gte` and / or `period_end.lte` instead of `period_end`: every consecutive quarter pair in the range, newest pair first, each row naming its `as_of` and `prior_as_of`, and `meta.periods` with each pair's availability. A pair with a missing quarter yields no buy or sale.
          */
         get: operations["listFilerHoldingChanges"];
         put?: never;
@@ -1624,6 +1626,8 @@ export interface paths {
          *     Use the manager's CIK and optionally select `period_end`. Each position reflects amendments to that quarter's filings, and positions are ordered by value in US dollars, largest first.
          *
          *     For the holdings of a listed fund that reports on N-PORT, use `GET /v1/funds/{fund}/holdings`.
+         *
+         *     For the portfolio over time pass `period_end.gte` and / or `period_end.lte` instead of `period_end`: the positions of every quarter in the range, newest quarter first, and `meta.periods` with each quarter's availability. A quarter the store does not hold is listed as `quarter_unavailable`, never skipped.
          */
         get: operations["listFilerHoldings"];
         put?: never;
@@ -2130,6 +2134,8 @@ export interface paths {
          *     Select the security with `symbol` and optionally narrow to a manager with `filer`. By default the comparison uses the latest quarter whose filing deadline has passed and the quarter before it.
          *
          *     Only changes supported by both snapshots appear. Missing evidence can leave coverage `partial`. Follow `next_cursor` when `has_more` is true, even on a short page.
+         *
+         *     For a change history pass `period_end.gte` and / or `period_end.lte` instead of `period_end`: every consecutive quarter pair in the range, newest pair first, each row naming its `as_of` and `prior_as_of`, and `meta.periods` with each pair's availability. A pair with a missing quarter yields no buy or sale.
          */
         get: operations["listHolderChanges"];
         put?: never;
@@ -2154,6 +2160,8 @@ export interface paths {
          *     Look up a stock, fund or ETN with `symbol`. The overview gives each source its own section ordered by position value. Check `meta.sections` for each section's date and whether more rows are available. Choose one `source` to page through it.
          *
          *     `13f` shows managers at quarter end. `nport` uses each fund's latest public report on or before `period_end`. `issuer_file` uses the newest ETF holdings file. The same underlying position can appear in more than one source, so adding their totals can double-count it.
+         *
+         *     For 13F history pass `source=13f` with `period_end.gte` and / or `period_end.lte` instead of `period_end`: the rows of every quarter in the range, newest quarter first, and `meta.periods` with each quarter's availability. A quarter the store does not hold is listed as `quarter_unavailable`, never skipped.
          */
         get: operations["listHolders"];
         put?: never;
@@ -7266,6 +7274,24 @@ export interface components {
             };
         };
         /**
+         * MetaPeriod
+         * @description One quarter of a period_end.gte / period_end.lte range and what the store holds for it (newest first; every quarter of the range is listed, none is skipped)
+         */
+        MetaPeriod: {
+            /**
+             * Format: date
+             * @description The quarter end
+             * @example 2026-09-30
+             */
+            period_end: string;
+            /**
+             * @description complete = the quarter's snapshot or coverage is complete; complete_empty = the manager filed for the quarter and reported no position in scope; partial = some filings of the quarter may be missing; pending = the quarter's filings are still being processed; excluded = the quarter is excluded from the store; quarter_unavailable = the store holds no data for the quarter in this scope (no rows come from it)
+             * @example complete
+             * @enum {string}
+             */
+            availability: "complete" | "complete_empty" | "excluded" | "partial" | "pending" | "quarter_unavailable";
+        };
+        /**
          * HolderChange
          * @description A quarter-over-quarter change of one 13F manager's position in one security (only changes the store can prove)
          */
@@ -7355,6 +7381,36 @@ export interface components {
             value_change_usd: number;
             /** @description Put or Call for an option position; null otherwise */
             put_call?: null | string;
+        };
+        /**
+         * MetaPeriodPair
+         * @description One compared quarter pair of a period_end.gte / period_end.lte range (period_end and the quarter before it), newest first; every pair of the range is listed, none is skipped. A pair with an unavailable side yields no change rows
+         */
+        MetaPeriodPair: {
+            /**
+             * Format: date
+             * @description The pair's current quarter end
+             * @example 2026-09-30
+             */
+            period_end: string;
+            /**
+             * Format: date
+             * @description The quarter end it is compared against (the quarter before)
+             * @example 2026-06-30
+             */
+            prior_period_end: string;
+            /**
+             * @description The current quarter: complete = the quarter's snapshot or coverage is complete; complete_empty = the manager filed for the quarter and reported no position in scope; partial = some filings of the quarter may be missing; pending = the quarter's filings are still being processed; excluded = the quarter is excluded from the store; quarter_unavailable = the store holds no data for the quarter in this scope (no rows come from it)
+             * @example complete
+             * @enum {string}
+             */
+            availability: "complete" | "complete_empty" | "excluded" | "partial" | "pending" | "quarter_unavailable";
+            /**
+             * @description The prior quarter (same values as availability)
+             * @example complete
+             * @enum {string}
+             */
+            prior_availability: "complete" | "complete_empty" | "excluded" | "partial" | "pending" | "quarter_unavailable";
         };
         /** InsiderTrade */
         InsiderTrade: {
@@ -31264,35 +31320,45 @@ export interface operations {
         parameters: {
             query?: {
                 /**
-                 * @description Quarter end (default the newest whose 13F deadline, 45 days, has passed)
+                 * @description Quarter end (default the newest whose 13F deadline, 45 days, has passed); not with period_end.gte / period_end.lte
                  * @example 2026-06-30
                  */
-                period_end?: string;
+                "period_end"?: string;
                 /**
-                 * @description Quarter compared against (default the previous one)
+                 * @description Quarter compared against (default the previous one); not with period_end.gte / period_end.lte
                  * @example 2026-03-31
                  */
-                prior_period_end?: string;
+                "prior_period_end"?: string;
+                /**
+                 * @description 13F change history: the oldest current quarter of a range (a calendar quarter end; default the upper bound minus 39 quarters). Each quarter of the range is compared with the quarter before it; the rows of every pair come newest pair first and meta.periods lists each pair's availability. At most 40 quarters; not with period_end or prior_period_end. Each page is billed as one call: the store holds about 8 quarters of 13F history today, so keep the range within them to avoid pages of unavailable quarters.
+                 * @example 2026-06-30
+                 */
+                "period_end.gte"?: string;
+                /**
+                 * @description 13F history: the newest quarter end of a range (a calendar quarter end; default the newest whose 13F deadline, 45 days, has passed). Not with period_end
+                 * @example 2026-09-30
+                 */
+                "period_end.lte"?: string;
                 /**
                  * @description Change types — any of `new`, `added`, `reduced`, `sold_out`, `unchanged`, comma-separated. Without `type` every change but `unchanged` is listed
                  * @example new
                  */
-                type?: string;
+                "type"?: string;
                 /**
                  * @description Comma list of root-level fields to keep (R7)
                  * @example fiscal_year,period_end
                  */
-                fields?: string;
+                "fields"?: string;
                 /**
                  * @description Rows per page (default 25, max 1 000)
                  * @example 100
                  */
-                limit?: number;
+                "limit"?: number;
                 /**
                  * @description Opaque `next_cursor` of the previous page; reuse it with the SAME filters (changed filters → 400 cursor_mismatch)
                  * @example eyJ2IjoyfQ
                  */
-                cursor?: string;
+                "cursor"?: string;
             };
             header?: never;
             path: {
@@ -31384,6 +31450,8 @@ export interface operations {
                         /** @description Page metadata */
                         meta: {
                             coverage?: components["schemas"]["MetaCoverage"];
+                            /** @description Only with period_end.gte / period_end.lte: every quarter pair of the range, newest first, with what the store holds for it */
+                            periods?: Array<components["schemas"]["MetaPeriodPair"]>;
                         };
                     };
                 };
@@ -31403,35 +31471,45 @@ export interface operations {
         parameters: {
             query?: {
                 /**
-                 * @description Quarter end (default the newest whose 13F deadline, 45 days, has passed)
+                 * @description Quarter end (default the newest whose 13F deadline, 45 days, has passed); not with period_end.gte / period_end.lte
                  * @example 2026-06-30
                  */
-                period_end?: string;
+                "period_end"?: string;
+                /**
+                 * @description 13F history: the oldest quarter end of a range (a calendar quarter end; default the upper bound minus 39 quarters). With a range the rows of every quarter come newest quarter first and meta.periods lists each quarter's availability. At most 40 quarters; not with period_end. Each page is billed as one call: the store holds about 8 quarters of 13F history today, so keep the range within them to avoid pages of unavailable quarters.
+                 * @example 2026-06-30
+                 */
+                "period_end.gte"?: string;
+                /**
+                 * @description 13F history: the newest quarter end of a range (a calendar quarter end; default the newest whose 13F deadline, 45 days, has passed). Not with period_end
+                 * @example 2026-09-30
+                 */
+                "period_end.lte"?: string;
                 /**
                  * @description 13F: shares = common shares only (default); all = incl. options and principal amounts
                  * @example shares
                  */
-                instruments?: "all" | "shares";
+                "instruments"?: "all" | "shares";
                 /**
-                 * @description Sort field: `-value_usd` (the only order the store serves); the id tiebreaker is always appended
+                 * @description Sort field: `-value_usd` (the only order the store serves); the id tiebreaker is always appended. With period_end.gte / period_end.lte the rows come newest quarter first, then by value
                  * @example -value_usd
                  */
-                sort?: "-value_usd";
+                "sort"?: "-value_usd";
                 /**
                  * @description Comma list of root-level fields to keep (R7)
                  * @example fiscal_year,period_end
                  */
-                fields?: string;
+                "fields"?: string;
                 /**
                  * @description Rows per page (default 25, max 1 000)
                  * @example 100
                  */
-                limit?: number;
+                "limit"?: number;
                 /**
                  * @description Opaque `next_cursor` of the previous page; reuse it with the SAME filters (changed filters → 400 cursor_mismatch)
                  * @example eyJ2IjoyfQ
                  */
-                cursor?: string;
+                "cursor"?: string;
             };
             header?: never;
             path: {
@@ -31536,6 +31614,8 @@ export interface operations {
                             pinned_at?: null | string;
                             /** @description How positions are counted (the documented rule of the source) */
                             counting?: null | string;
+                            /** @description Only with period_end.gte / period_end.lte: every quarter of the range, newest first, with what the store holds for it */
+                            periods?: Array<components["schemas"]["MetaPeriod"]>;
                         };
                     };
                 };
@@ -33537,42 +33617,52 @@ export interface operations {
                  * @description ONE instrument held: a stock's ticker or CIK, a fund's ticker or fund key (`S000024908`, `cik:884394`), or an ETN's ticker. A fund or an ETN is found by its own CUSIP, never by its trust or its issuing bank (a series of a multi-series trust such as TQQQ answers its own holders; VXX answers the holders of the note, not of Barclays). Required.
                  * @example NVDA
                  */
-                symbol: string;
+                "symbol": string;
                 /**
                  * @description Manager CIK, comma list (1–50): only those managers' changes
                  * @example 0000102909
                  */
-                filer?: string;
+                "filer"?: string;
                 /**
-                 * @description Quarter end (default the newest whose 13F deadline, 45 days, has passed)
+                 * @description Quarter end (default the newest whose 13F deadline, 45 days, has passed); not with period_end.gte / period_end.lte
                  * @example 2026-06-30
                  */
-                period_end?: string;
+                "period_end"?: string;
                 /**
-                 * @description Quarter compared against (default the previous one)
+                 * @description Quarter compared against (default the previous one); not with period_end.gte / period_end.lte
                  * @example 2026-03-31
                  */
-                prior_period_end?: string;
+                "prior_period_end"?: string;
+                /**
+                 * @description With a range `filer` takes one CIK. 13F change history: the oldest current quarter of a range (a calendar quarter end; default the upper bound minus 39 quarters). Each quarter of the range is compared with the quarter before it; the rows of every pair come newest pair first and meta.periods lists each pair's availability. At most 40 quarters; not with period_end or prior_period_end. Each page is billed as one call: the store holds about 8 quarters of 13F history today, so keep the range within them to avoid pages of unavailable quarters.
+                 * @example 2026-06-30
+                 */
+                "period_end.gte"?: string;
+                /**
+                 * @description 13F history: the newest quarter end of a range (a calendar quarter end; default the newest whose 13F deadline, 45 days, has passed). Not with period_end
+                 * @example 2026-09-30
+                 */
+                "period_end.lte"?: string;
                 /**
                  * @description Change types — any of `new`, `added`, `reduced`, `sold_out`, `unchanged`, comma-separated. Without `type` every change but `unchanged` is listed
                  * @example new
                  */
-                type?: string;
+                "type"?: string;
                 /**
                  * @description Comma list of root-level fields to keep (R7)
                  * @example fiscal_year,period_end
                  */
-                fields?: string;
+                "fields"?: string;
                 /**
                  * @description Rows per page (default 25, max 1 000)
                  * @example 100
                  */
-                limit?: number;
+                "limit"?: number;
                 /**
                  * @description Opaque `next_cursor` of the previous page; reuse it with the SAME filters (changed filters → 400 cursor_mismatch)
                  * @example eyJ2IjoyfQ
                  */
-                cursor?: string;
+                "cursor"?: string;
             };
             header?: never;
             path?: never;
@@ -33658,6 +33748,8 @@ export interface operations {
                         /** @description Page metadata */
                         meta: {
                             coverage?: components["schemas"]["MetaCoverage"];
+                            /** @description Only with period_end.gte / period_end.lte: every quarter pair of the range, newest first, with what the store holds for it */
+                            periods?: Array<components["schemas"]["MetaPeriodPair"]>;
                         };
                     };
                 };
@@ -33680,42 +33772,52 @@ export interface operations {
                  * @description ONE instrument held: a stock's ticker or CIK, a fund's ticker or fund key (`S000024908`, `cik:884394`), or an ETN's ticker. A fund or an ETN is found by its own CUSIP, never by its trust or its issuing bank (a series of a multi-series trust such as TQQQ answers its own holders; VXX answers the holders of the note, not of Barclays). Required.
                  * @example NVDA
                  */
-                symbol: string;
+                "symbol": string;
                 /**
                  * @description One source: `13f`, `nport` or `issuer_file` (its full list, paged); without it the overview of all three
                  * @example 13f
                  */
-                source?: "13f" | "issuer_file" | "nport";
+                "source"?: "13f" | "issuer_file" | "nport";
                 /**
-                 * @description 13F: the quarter end (default the newest whose 13F deadline, 45 days, has passed); N-PORT: each fund's latest report on or before it (default today)
+                 * @description 13F: the quarter end (default the newest whose 13F deadline, 45 days, has passed); N-PORT: each fund's latest report on or before it (default today); not with period_end.gte / period_end.lte
                  * @example 2026-06-30
                  */
-                period_end?: string;
+                "period_end"?: string;
+                /**
+                 * @description 13F only: give source=13f with a range. 13F history: the oldest quarter end of a range (a calendar quarter end; default the upper bound minus 39 quarters). With a range the rows of every quarter come newest quarter first and meta.periods lists each quarter's availability. At most 40 quarters; not with period_end. Each page is billed as one call: the store holds about 8 quarters of 13F history today, so keep the range within them to avoid pages of unavailable quarters.
+                 * @example 2026-06-30
+                 */
+                "period_end.gte"?: string;
+                /**
+                 * @description 13F history: the newest quarter end of a range (a calendar quarter end; default the newest whose 13F deadline, 45 days, has passed). Not with period_end
+                 * @example 2026-09-30
+                 */
+                "period_end.lte"?: string;
                 /**
                  * @description 13F: shares = common shares only (default); all = incl. options and principal amounts
                  * @example shares
                  */
-                instruments?: "all" | "shares";
+                "instruments"?: "all" | "shares";
                 /**
-                 * @description Sort field: `-value_usd` (the only order the store serves); the id tiebreaker is always appended
+                 * @description Sort field: `-value_usd` (the only order the store serves); the id tiebreaker is always appended. With period_end.gte / period_end.lte the rows come newest quarter first, then by value
                  * @example -value_usd
                  */
-                sort?: "-value_usd";
+                "sort"?: "-value_usd";
                 /**
                  * @description Comma list of root-level fields to keep (R7)
                  * @example fiscal_year,period_end
                  */
-                fields?: string;
+                "fields"?: string;
                 /**
                  * @description Rows per page (default 25, max 1 000)
                  * @example 100
                  */
-                limit?: number;
+                "limit"?: number;
                 /**
                  * @description Opaque `next_cursor` of the previous page; reuse it with the SAME filters (changed filters → 400 cursor_mismatch)
                  * @example eyJ2IjoyfQ
                  */
-                cursor?: string;
+                "cursor"?: string;
             };
             header?: never;
             path?: never;
@@ -33861,6 +33963,8 @@ export interface operations {
                                  */
                                 latest_processed_filing_date?: null | string;
                             }> | null;
+                            /** @description Only with period_end.gte / period_end.lte: every quarter of the range, newest first, with what the store holds for it */
+                            periods?: Array<components["schemas"]["MetaPeriod"]>;
                         };
                     };
                 };
