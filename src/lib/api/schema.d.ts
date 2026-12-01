@@ -39538,7 +39538,7 @@ export interface operations {
                      * @example {
                      *       "data": [
                      *         {
-                     *           "version_id": "d7bbe5c0-8708-521f-a720-15ef6d1bd1fa",
+                     *           "version_id": "23ccaddb-5bdf-5b56-9311-845eac8474ed",
                      *           "accession": "0000320193-25-000079",
                      *           "filename": "aapl-20250927.htm",
                      *           "form": "10-K",
@@ -39571,7 +39571,7 @@ export interface operations {
                      *             }
                      *           ],
                      *           "citation": {
-                     *             "version_id": "d7bbe5c0-8708-521f-a720-15ef6d1bd1fa",
+                     *             "version_id": "23ccaddb-5bdf-5b56-9311-845eac8474ed",
                      *             "accession": "0000320193-25-000079",
                      *             "filename": "aapl-20250927.htm",
                      *             "source": {
@@ -39580,13 +39580,11 @@ export interface operations {
                      *           }
                      *         }
                      *       ],
-                     *       "has_more": false,
-                     *       "next_cursor": null,
+                     *       "has_more": true,
+                     *       "next_cursor": "eyJ2IjoyLCJhZnRlciI6WzAsImV5SjJJam94TENKbUlqb2lZakJtTURJMk5qSmxNMlk1T0dNek1UQm1ZalJoTTJVMk9ERTJORGs1WmpZaUxDSmtJam9pTVRFNU5ESXpNams1TVRFMk1UY3lOVGM1TXlJc0luUWlPakUzT1RZeE1qVXpOeklzSW1zaU9sc3dMakF3TWpRNU5UTXlNVElzSWpJd01UZ3RNRGd0TURFaUxDSXhO…",
                      *       "meta": {
                      *         "coverage": {
-                     *           "state": "partial",
-                     *           "through": null,
-                     *           "retry_after_s": null
+                     *           "state": "partial"
                      *         },
                      *         "query": "supply chain risk",
                      *         "mode": "lexical",
@@ -39594,26 +39592,46 @@ export interface operations {
                      *           "completeness": "partial",
                      *           "lexical": {
                      *             "state": "ready",
-                     *             "indexed": 31,
+                     *             "indexed": 297,
                      *             "pending": 0,
                      *             "failed": 0,
-                     *             "not_indexed_by_policy": 6
+                     *             "not_indexed_by_policy": 1860
                      *           },
                      *           "reasons": [
                      *             "held_gap"
                      *           ],
                      *           "forms_indexed": [
-                     *             "10-K*"
+                     *             "10-K*",
+                     *             "10-Q*",
+                     *             "8-K*",
+                     *             "20-F*",
+                     *             "40-F*",
+                     *             "6-K*",
+                     *             "S-1*",
+                     *             "F-1*",
+                     *             "S-4*",
+                     *             "F-4*",
+                     *             "424B4",
+                     *             "425",
+                     *             "DEF 14A",
+                     *             "DEFA14A"
                      *           ],
                      *           "matches": null,
                      *           "hint": null
                      *         },
                      *         "source": {
-                     *           "dataset_release": "2026q3",
+                     *           "dataset_release": null,
                      *           "version_id": null,
-                     *           "accession": "0000320193-26-000026",
+                     *           "accession": null,
                      *           "fetched_at": null
-                     *         }
+                     *         },
+                     *         "resolved": [
+                     *           {
+                     *             "symbol": "0002166480",
+                     *             "cik": "0002166480",
+                     *             "via": "filer"
+                     *           }
+                     *         ]
                      *       }
                      *     }
                      */
