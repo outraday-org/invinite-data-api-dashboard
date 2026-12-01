@@ -111,6 +111,64 @@ describe("snippetOf", () => {
         }
     });
 
+    it("names the published SDK operations for an exact as-reported period", () => {
+        const request = meta({
+            operationId: "getAsReportedFinancialsDetailed",
+            path: "/v1/financials/as-reported/detailed",
+            query: { company: "AAPL", fiscal_quarter: "3", fiscal_year: "2026", limit: "1", period: "quarterly" },
+        });
+
+        expect(pythonOf(BASE, [request])).toContain("FinancialsApi(client).get_as_reported_financials_detailed(");
+
+        expect(typescriptOf(BASE, [request])).toContain("new FinancialsApi(configuration).getAsReportedFinancialsDetailed({");
+
+        expect(pythonOf(BASE, [request])).toContain("fiscal_quarter=3");
+
+        expect(typescriptOf(BASE, [request])).toContain("fiscalQuarter: 3");
+    });
+
+    it("uses the current SDK parameters for CAGR calculations and Guidance", () => {
+        const cagr = meta({
+            operationId: "listCagr",
+            path: "/v1/metrics/cagr",
+            query: { company: "AAPL", expand: "calculations", horizon: "3", period: "annual" },
+        });
+
+        const guidance = meta({
+            operationId: "listGuidance",
+            path: "/v1/guidance",
+            query: { company: "AAPL", period_kind: "fiscal_year", qualitative: "true" },
+        });
+
+        const python = pythonOf(BASE, [cagr, guidance]);
+
+        const typescript = typescriptOf(BASE, [cagr, guidance]);
+
+        expect(python).toContain("MetricsApi(client).list_cagr(");
+
+        expect(python).toContain("expand=\"calculations\"");
+
+        expect(python).toContain("horizon=3");
+
+        expect(python).toContain("GuidanceApi(client).list_guidance(");
+
+        expect(python).toContain("period_kind=\"fiscal_year\"");
+
+        expect(python).toContain("qualitative=True");
+
+        expect(typescript).toContain("new MetricsApi(configuration).listCagr({");
+
+        expect(typescript).toContain("expand: \"calculations\"");
+
+        expect(typescript).toContain("horizon: 3");
+
+        expect(typescript).toContain("new GuidanceApi(configuration).listGuidance({");
+
+        expect(typescript).toContain("periodKind: \"fiscal_year\"");
+
+        expect(typescript).toContain("qualitative: true");
+    });
+
     it("an operation outside the SDK / CLI is a comment", () => {
         const status = meta({ operationId: "statusGet", path: "/status", query: {} });
 

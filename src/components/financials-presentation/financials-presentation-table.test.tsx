@@ -32,7 +32,7 @@ const periods: Array<PresentationPeriod> = [
 
 describe("Presentation across statement periods", () => {
     it("shows older-only metrics, keeps the full hierarchy and leaves preliminary values missing", () => {
-        render(<FinancialsPresentationTable periods={periods} />);
+        render(<FinancialsPresentationTable periods={periods} statement="balance-sheet" />);
 
         const inventory = screen.getByText("Inventory Current").closest("tr")!;
 
