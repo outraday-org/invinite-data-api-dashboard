@@ -6,10 +6,12 @@ const env = vi.hoisted(() => ({ INVINITE_DATA_API_KEY: undefined as string | und
 
 vi.mock("../env", () => ({ env }));
 
-const { createApiClient, MISSING_API_KEY_CODE, recordApiRequests } = await import("./client.server");
+const { createApiClient, localDevFallbackKey, MISSING_API_KEY_CODE, recordApiRequests } = await import("./client.server");
 
 afterEach(() => {
     vi.unstubAllGlobals();
+
+    vi.unstubAllEnvs();
 
     env.INVINITE_DATA_API_KEY = undefined;
 });
@@ -27,8 +29,10 @@ describe("createApiClient", () => {
         expect(fetchMock.mock.calls[0][0].headers.get("Authorization")).toBe("Bearer k");
     });
 
-    it("falls back to the server key", async () => {
-        env.INVINITE_DATA_API_KEY = "server-key";
+    it("on the dev server only: falls back to the local .env key", async () => {
+        vi.stubEnv("DEV", true);
+
+        env.INVINITE_DATA_API_KEY = "local-dev-key";
 
         const fetchMock = vi.fn((_request: Request) => Promise.resolve(new Response("{}", { headers: { "Content-Type": "application/json" }, status: 200 })));
 
@@ -36,7 +40,61 @@ describe("createApiClient", () => {
 
         await createApiClient().GET("/v1/me");
 
-        expect(fetchMock.mock.calls[0][0].headers.get("Authorization")).toBe("Bearer server-key");
+        expect(fetchMock.mock.calls[0][0].headers.get("Authorization")).toBe("Bearer local-dev-key");
+    });
+
+    it.each(["NETLIFY", "SITE_ID", "DEPLOY_ID"])("a development-mode process on Netlify (%s set) still sends no server key", async (marker) => {
+        vi.stubEnv("DEV", true);
+
+        vi.stubEnv(marker, "true");
+
+        env.INVINITE_DATA_API_KEY = "server-key";
+
+        const fetchMock = vi.fn();
+
+        vi.stubGlobal("fetch", fetchMock);
+
+        const { response } = await createApiClient().GET("/v1/me");
+
+        expect(fetchMock).not.toHaveBeenCalled();
+
+        expect(response.status).toBe(401);
+    });
+
+    describe("production (no server key, owner decision 2026-12-01)", () => {
+        it.each([undefined, "", "   "])("a request without a user key (%j) sends no server key and makes no network call", async (userKey) => {
+            vi.stubEnv("DEV", false);
+
+            env.INVINITE_DATA_API_KEY = "server-key";
+
+            const fetchMock = vi.fn();
+
+            vi.stubGlobal("fetch", fetchMock);
+
+            const { error, response } = await createApiClient(userKey).GET("/v1/me");
+
+            expect(fetchMock).not.toHaveBeenCalled();
+
+            expect(response.status).toBe(401);
+
+            expect(error).toMatchObject({ code: MISSING_API_KEY_CODE, status: 401 });
+
+            expect(localDevFallbackKey()).toBeUndefined();
+        });
+
+        it("a user-entered key is sent, never the server key", async () => {
+            vi.stubEnv("DEV", false);
+
+            env.INVINITE_DATA_API_KEY = "server-key";
+
+            const fetchMock = vi.fn((_request: Request) => Promise.resolve(new Response("{}", { headers: { "Content-Type": "application/json" }, status: 200 })));
+
+            vi.stubGlobal("fetch", fetchMock);
+
+            await createApiClient("user-key").GET("/v1/me");
+
+            expect(fetchMock.mock.calls[0][0].headers.get("Authorization")).toBe("Bearer user-key");
+        });
     });
 
     it("without any key: a typed 401 problem and no network call (never `Bearer undefined`)", async () => {

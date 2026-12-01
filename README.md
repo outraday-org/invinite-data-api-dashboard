@@ -23,12 +23,13 @@ answer, secrets redacted.
 
 ## API key
 
-You can provide `INVINITE_DATA_API_KEY` two ways:
+Enter your key in the UI: on the home page (`/`), the API key field (or the key button in the top bar). It is stored
+in this browser's `localStorage` (`invinite-data-api-key`) and sent with every request. Without one, every page
+shows the "enter your API key" state; the hosted Explorer has no server key and never uses one.
 
-- UI: on the home page (`/`), enter the key in the API key field. It is stored
-  in `localStorage` (`invinite-data-api-key`) and used for client requests.
-- Env var: set `INVINITE_DATA_API_KEY` in your environment (or a `.env` file) before
-  starting the dev server. This is used on the server/SSR side.
+Local development only: `INVINITE_DATA_API_KEY` in the gitignored `.env` (see `.env.example`) is the REST fallback
+of `pnpm dev` (`import.meta.env.DEV`) when no key is entered. A production build (`vite build`, Netlify) ignores
+it. Never set it in Netlify or any hosted environment (owner decision 2026-12-01).
 
 REST requests always go through the server functions. A key-bearing dashboard RPC uses a same-origin POST body. The server still calls the original API method and path. One exception: the live
 transcript of an earnings call in progress opens

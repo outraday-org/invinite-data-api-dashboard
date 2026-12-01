@@ -65,7 +65,9 @@ This is a TanStack Start (React SSR) dashboard for the Invinite financial data A
   that default (`liveParam`: `?live=false` / `?live=true`); a stop writes off (never a reconnect loop); oldest-first
   pauses news Live without rewriting it. Market-wide REST prefill: invinite-data-api `tasks/market-wide-filings-list/`
   task 7 and backend `tasks/old/X-market-wide-news-and-search/X-9-dashboard-data-layer-and-search.md` (one keyset pager for both).
-- **No stored key** (2026-11-26): the REST lists fall back to the server's `INVINITE_DATA_API_KEY`, the sockets never (it
+- **No stored key** (2026-11-26; hosted fallback removed 2026-12-01): in production a REST request without a key in
+  this browser uses NO server key (`missing_api_key` 401 → the onboarding / key state); only `vite dev` falls back to
+  the local `.env`'s `INVINITE_DATA_API_KEY` (`localDevFallbackKey`, `client.server.ts`); the sockets never (it
   never reaches the browser). A feed switched on without a key in this browser opens nothing and reports `no_key`
   (`feedMode` in `stream-socket.ts`; filings, news, macro, alerts): the pill says "API key needed", `/filings` says
   `LIVE_NO_KEY_TEXT` — never "Connecting…" forever.
@@ -1096,7 +1098,9 @@ Base UI components built on `@base-ui/react` primitives with `class-variance-aut
 
 ### Environment
 
-- `INVINITE_DATA_API_KEY`: Server-side API key (optional, can be set via UI)
+- `INVINITE_DATA_API_KEY`: local dev only (gitignored `.env`, read by `vite dev` as the REST fallback when no key is
+  entered in the UI; a build ignores it). Owner decision 2026-12-01: the owner's enterprise key exists only locally —
+  never set it in Netlify or any hosted environment.
 - `INVINITE_DATA_API_URL`: API base URL (defaults to https://api.data.invinite.com)
 
 Validated with `@t3-oss/env-core` in `src/lib/env.ts`.

@@ -17,8 +17,9 @@
 export type StreamStop = { kind: "error" | "limit" | "plan" | "unavailable"; message: string };
 
 /**
- * `no_key`: switched on without a key stored in this browser. The socket needs the browser's own key; the server's
- * `INVINITE_DATA_API_KEY` (which the REST calls fall back to) never reaches the browser, so nothing is opened.
+ * `no_key`: switched on without a key stored in this browser. The socket needs the browser's own key; the local dev
+ * server's `INVINITE_DATA_API_KEY` (the REST calls' fallback on `vite dev` only) never reaches the browser, so nothing
+ * is opened.
  */
 export type StreamMode = "connecting" | "live" | "no_key" | "retrying";
 

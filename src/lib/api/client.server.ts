@@ -86,9 +86,27 @@ function missingKeyFetch(): Promise<Response> {
     }));
 }
 
+/** Environment markers Netlify sets (build and function runtime): a hosted process never takes the local fallback. */
+const HOSTED_ENV_MARKERS = ["NETLIFY", "SITE_ID", "DEPLOY_ID"] as const;
+
+/**
+ * The key a request without a user-entered key may use: the local `.env`'s `INVINITE_DATA_API_KEY`, and only on the
+ * Vite dev server (`vite build` sets `import.meta.env.DEV` to `false`, so this returns `undefined` in every build) and
+ * never on Netlify, even for a development-mode build. Owner decision 2026-12-01: the owner's key exists only in a
+ * gitignored local file, never in Netlify; in production a request without a key answers the `missing_api_key` 401 and
+ * the page shows the "enter your API key" state.
+ */
+export function localDevFallbackKey(): string | undefined {
+    if (!import.meta.env.DEV) return undefined;
+
+    if (HOSTED_ENV_MARKERS.some(name => process.env[name])) return undefined;
+
+    return env.INVINITE_DATA_API_KEY?.trim() || undefined;
+}
+
 /** Share authentication and request recording across clients derived from a generated contract. */
 export function createTypedApiClient<TPaths extends object>(apiKey?: string) {
-    const resolvedKey = apiKey?.trim() || env.INVINITE_DATA_API_KEY?.trim();
+    const resolvedKey = apiKey?.trim() || localDevFallbackKey();
 
     if (!resolvedKey) return createClient<TPaths>({ baseUrl: env.INVINITE_DATA_API_URL, fetch: missingKeyFetch });
 

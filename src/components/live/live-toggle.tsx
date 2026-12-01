@@ -11,7 +11,7 @@ import { LiveDot } from "@/routes/$ticker/earnings-calls/-components/live-dot";
 const LIVE_PILL_TEXT: Partial<Record<StreamMode, string>> = { connecting: "Connecting…", no_key: "API key needed", retrying: "Reconnecting…" };
 
 /** A feed switched on without a key stored in this browser (`no_key`): the socket needs it. */
-export const LIVE_NO_KEY_TEXT = "Live feeds need an API key stored in this browser: enter it with the key button in the top bar. The server's key is used for the lists only and never sent to the browser.";
+export const LIVE_NO_KEY_TEXT = "Live feeds need an API key stored in this browser: enter it with the key button in the top bar.";
 
 /**
  * The "Live" switch of a `/v1/stream` feed (filings, news): on = new rows arrive over the feed's channel. The pill says
