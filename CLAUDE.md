@@ -1152,7 +1152,7 @@ and empty states. Task 8 tracks live acceptance.
 
 Published tag `data-sdk-v13.2.0` (`ca7f0dae1c38279ae3f50fe7a5debe7d4fa2f40f`) introduced the segment and
 section contract described here. The statement-member preparation pin in the API Layer includes that contract. The
-current preparation reference describes 153 HTTP operations and the WebSocket. `generate:api` checks that both files
+current preparation reference describes 154 HTTP operations and the WebSocket. `generate:api` checks that both files
 come from the same reference bundle.
 
 `src/lib/financials/segment-metrics.ts` is the picker/type vocabulary (12 IDs). `segmentIds` becomes the API's
@@ -1204,7 +1204,7 @@ with no view states why here. Data API 11.2 (backend financialdatasets-parity 1-
 (`listBeneficialOwnershipFilings`, `listInsiderSaleNotices`); Data API 12.1 (earnings extraction) three (`listNonGaapMetrics`,
 `listKpiSeries`, `listKpiCatalog`); Data API 12.2 (SEC bulk data, backend sec-bulk-downloads task 8) six
 (`listBulkFiles`, `getBulkFileDownload`, `createBulkExport`, `listBulkExports`, `getBulkExport`, `getBulkExportDownload`). Data API 14.1 adds `listFinancialFilings`.
-**Coverage inventory (statement-member candidate on published Data API 14.1) has 154 rows** for the 153 HTTP
+**Coverage inventory (statement-member candidate `573bc8eb` on Data API 15.0.0 + `resolveAlertSubjects`) has 155 rows** for the 154 HTTP
 operations and the WebSocket `streamEvents` (`WS /v1/stream`). `src/lib/api/coverage.test.ts` checks that each
 operation in `openapi.json` has exactly one row naming a page or reason.
 
@@ -1337,6 +1337,7 @@ operation in `openapi.json` has exactly one row naming a page or reason.
 | `resumeAlert` | `POST /v1/alerts/{id}:resume` | `/alerts` row action; `/alerts/$id` (alerts task 2) |
 | `testAlert` | `POST /v1/alerts/{id}:test` | `/alerts` row action; `/alerts/$id` "Send test event" (confirmed) (alerts task 2) |
 | `batchAlerts` | `POST /v1/alerts:batch` | `/alerts` bulk pause / resume / delete (confirmed; per-item results) (alerts task 2) |
+| `resolveAlertSubjects` | `POST /v1/alert-subjects:resolve` | Alert form subject picker (exact stock / fund / filer / crypto / commodity verification, one credit per batch of up to 100; see "Alert subject selection"); in the full pin since the statement-member candidate (API main `ab604cb3`) |
 | `listAlertEvents` | `GET /v1/alert-events` | `/alerts/events` (alerts task 2); `/alerts/users/$externalUserId` (`external_user_id`) (alerts task 4) |
 | `getAlertEvent` | `GET /v1/alert-events/{id}` | `/alerts/events?event=` (e.g. from "Send test event") (alerts task 2) |
 | `listAlertEventsForAlert` | `GET /v1/alerts/{id}/events` | No page mounts this operation. Detail links `/alerts/events?alert_id=` using `listAlertEvents`. |
