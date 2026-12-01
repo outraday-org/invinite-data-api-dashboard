@@ -18,7 +18,7 @@ import { formatDay } from "@/lib/format";
 import { tickerHead, WRAPPING_TABS_LIST_CLASS } from "@/lib/layout";
 import { HOLDER_SOURCE_LABELS } from "@/lib/sec/fund";
 import { changeTypesParam, INSTRUMENT_OPTIONS, parseChangeTypes, parseCikList } from "@/lib/sec/ownership";
-import { latest13fPeriodEnd, QUARTER_PICKER_COUNT, quarterPickerOptions, quarterRangeOf, recentQuarterEnds } from "@/lib/sec/source";
+import { latest13fPeriodEnd, QUARTER_PICKER_COUNT, quarterModePatch, quarterPickerOptions, quarterRangeIgnored, quarterRangeOf, recentQuarterEnds } from "@/lib/sec/source";
 import { IN_PLACE, optionalDay, optionalEnum, optionalText } from "@/lib/url-state";
 
 const TABS = ["overview", "13f", "nport", "issuer_file", "changes"] as const;
@@ -118,9 +118,11 @@ function HoldersPage() {
     // A change history reads ONE manager (the API refuses several with a range): the first CIK of the list.
     const rangeFiler = ranged && filers && filers.length > 1 ? filers.slice(0, 1) : filers;
 
-    const setMode = (value: string) => onChange(value === "range"
-        ? { from: quarters[DEFAULT_RANGE_QUARTERS - 1], prior: undefined, to: undefined }
-        : { from: undefined, to: undefined });
+    // A range clears `?period=` / `?prior=` (one scope in the URL and the query key); one quarter clears the range.
+    const setMode = (value: string) => onChange(quarterModePatch(value, quarters[0], DEFAULT_RANGE_QUARTERS));
+
+    // What the URL asked for and the page could not read as asked: said, never a silent fallback.
+    const rangeNotice = rangeTab ? (range?.notice ?? quarterRangeIgnored(search.from)) : null;
 
     const rangeOptions = (current: string | undefined) => quarterPickerOptions(quarters[0], PICKER_QUARTERS, current ?? null);
 
@@ -304,6 +306,8 @@ function HoldersPage() {
                         )}
                     </FilterBar>
                 )}
+
+                {rangeNotice && <div className="text-muted-foreground text-xs" data-testid="range-notice" role="status">{rangeNotice}</div>}
 
                 <TabsContent value="overview">
                     <HoldersOverview onShowAll={setTab} state={listState(overview)} />

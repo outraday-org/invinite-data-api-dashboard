@@ -12,7 +12,9 @@ import {
     metaSourceParts,
     pageLabel,
     printedLabelsTrusted,
+    quarterModePatch,
     quarterPickerOptions,
+    quarterRangeIgnored,
     quarterRangeOf,
     recentQuarterEnds,
     scalarEntries,
@@ -238,7 +240,7 @@ describe("13F period picker", () => {
 });
 
 describe("13F quarter range (`?from=&to=`, Data API 15.3)", () => {
-    it("reads quarter ends only, puts a swapped pair in order, leaves an open upper bound to the server and keeps at most 40 quarters", () => {
+    it("reads quarter ends only, puts a swapped pair in order and leaves an open upper bound to the server", () => {
         expect(isQuarterEnd("2026-06-30")).toBe(true);
 
         expect(isQuarterEnd("2026-06-29")).toBe(false);
@@ -246,12 +248,39 @@ describe("13F quarter range (`?from=&to=`, Data API 15.3)", () => {
         // One quarter (old URLs): no range.
         expect(quarterRangeOf(undefined, undefined, "2026-09-30")).toBeNull();
 
+        expect(quarterRangeOf("2025-12-31", undefined, "2026-09-30")).toEqual({ from: "2025-12-31", notice: null, quarters: 4 });
+
+        expect(quarterRangeOf("2026-06-30", "2025-12-31", "2026-09-30")).toEqual({ from: "2025-12-31", notice: null, quarters: 3, to: "2026-06-30" });
+    });
+
+    it("never falls back silently: a bad upper bound reads open, a range over 40 quarters keeps the newest 40, a bad lower bound one quarter", () => {
+        expect(quarterRangeOf("2025-12-31", "2026-05-31", "2026-09-30")).toEqual({
+            from: "2025-12-31",
+            notice: "May 31, 2026 is not a quarter end: the range runs to the latest due quarter.",
+            quarters: 4,
+        });
+
+        expect(quarterRangeOf("2001-03-31", "2026-06-30", "2026-09-30")).toEqual({
+            from: "2016-09-30",
+            notice: `A range covers at most ${MAX_RANGE_QUARTERS} quarters: the newest ${MAX_RANGE_QUARTERS} are shown, from Sep 30, 2016.`,
+            quarters: MAX_RANGE_QUARTERS,
+            to: "2026-06-30",
+        });
+
         expect(quarterRangeOf("2026-05-31", undefined, "2026-09-30")).toBeNull();
 
-        expect(quarterRangeOf("2025-12-31", undefined, "2026-09-30")).toEqual({ from: "2025-12-31", quarters: 4 });
+        expect(quarterRangeIgnored("2026-05-31")).toBe("May 31, 2026 is not a quarter end: one quarter is shown. Pick the range's quarters again.");
 
-        expect(quarterRangeOf("2026-06-30", "2025-12-31", "2026-09-30")).toEqual({ from: "2025-12-31", quarters: 3, to: "2026-06-30" });
+        expect(quarterRangeIgnored("2026-06-30")).toBeNull();
 
-        expect(quarterRangeOf("2001-03-31", "2026-06-30", "2026-09-30")).toEqual({ from: "2016-09-30", quarters: MAX_RANGE_QUARTERS, to: "2026-06-30" });
+        expect(quarterRangeIgnored(undefined)).toBeNull();
+    });
+
+    it("the mode select: a range clears ?period= and ?prior= (one scope in the URL and the query key); one quarter clears the range", () => {
+        expect(quarterModePatch("range", "2026-09-30", 4)).toEqual({ from: "2025-12-31", period: undefined, prior: undefined, to: undefined });
+
+        expect(quarterModePatch("quarter", "2026-09-30", 4)).toEqual({ from: undefined, to: undefined });
+
+        expect(quarterModePatch("quarter", "2026-09-30", 4, "2026-06-30")).toEqual({ from: undefined, period: "2026-06-30", to: undefined });
     });
 });

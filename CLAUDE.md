@@ -1139,7 +1139,11 @@ operations take `period_end.gte` / `.lte` (calendar quarter ends, ≤ 40 quarter
 `prior_as_of`), and `meta.periods` (`V2MetaPeriod` / `V2MetaPeriodPair`, availability `complete`, `complete_empty`,
 `partial`, `pending`, `excluded`, `quarter_unavailable`). URL state `?from=<quarter end>&to=<quarter end>` (`to`
 absent = the latest due quarter, nothing sent), read by `quarterRangeOf` (`src/lib/sec/source.ts`: quarter ends only,
-a swapped pair put in order, the newest 40 kept); old `?period=` URLs keep their one quarter. Holders: a "Quarters"
+a swapped pair put in order, the newest 40 kept; a `to` that is no quarter end reads open and a cut range says so in its
+`notice`, a `from` that is no quarter end shows one quarter with `quarterRangeIgnored`'s note — `data-testid="range-notice"`
+on both pages, never a silent fallback); old `?period=` URLs keep their one quarter. The mode select's patch
+(`quarterModePatch`) clears `?period=` (and Holders' `?prior=`) when it turns a range on, and the hooks' query keys name
+only what is sent (`sentDay`). Holders: a "Quarters"
 select (One quarter / Quarter range) on the 13F and changes tabs only (the overview, N-PORT and issuer files have no
 range); the 13F range shows no share pie (it would add quarters up) and a "Changes" cell per holder opening that
 manager's change history in this security (`?tab=changes&filer=<cik>` + the same range: ONE call); with a range the

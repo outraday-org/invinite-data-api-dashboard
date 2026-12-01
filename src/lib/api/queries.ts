@@ -1482,6 +1482,11 @@ function withoutRange<T extends { periodEnd?: string; priorPeriodEnd?: string; r
     return rangeKey(range) ? { ...rest, periodEnd: undefined, priorPeriodEnd: undefined, ...rangeInput(range) } : rest;
 }
 
+/** A one-quarter day as the query key names it: "" when absent or replaced by a range (what `withoutRange` sends). */
+function sentDay(input: { periodEnd?: string; priorPeriodEnd?: string; range?: QuarterRange }, field: "periodEnd" | "priorPeriodEnd") {
+    return rangeKey(input.range) ? "" : (input[field] ?? "");
+}
+
 /** The range's query-key part ("" without one). */
 const rangeKey = (range: QuarterRange | undefined) => (range && (range.from || range.to) ? `${range.from ?? ""}..${range.to ?? ""}` : "");
 
@@ -1545,7 +1550,8 @@ export function useHolderChangesInfinite(input: HolderChangesInput) {
         enabled: input.symbol.trim().length > 0,
         errorMessage: null,
         fetchPage: (cursor, apiKey) => getHolderChanges({ data: { ...withoutRange(input), apiKey, cursor: cursor ?? undefined } }),
-        queryKey: ["v2", "holder-changes", input.symbol, input.periodEnd ?? "", input.limit ?? "", key(input.type), key(input.filer), input.priorPeriodEnd ?? "", rangeKey(input.range)],
+        // The key names what is sent: a range drops `periodEnd` / `priorPeriodEnd`.
+        queryKey: ["v2", "holder-changes", input.symbol, sentDay(input, "periodEnd"), input.limit ?? "", key(input.type), key(input.filer), sentDay(input, "priorPeriodEnd"), rangeKey(input.range)],
         refetchInterval: refetchWhileCoveragePending,
         staleTime: SEC_STALE_MS,
     });
@@ -1557,7 +1563,7 @@ export function useFilerHoldingsInfinite(input: { cik: string; instruments?: V2H
         enabled: input.cik.length > 0,
         errorMessage: null,
         fetchPage: (cursor, apiKey) => getFilerHoldings({ data: { ...withoutRange(input), apiKey, cursor: cursor ?? undefined } }),
-        queryKey: ["v2", "filer-holdings", input.cik, input.periodEnd ?? "", input.limit ?? "", input.instruments ?? "", rangeKey(input.range)],
+        queryKey: ["v2", "filer-holdings", input.cik, sentDay(input, "periodEnd"), input.limit ?? "", input.instruments ?? "", rangeKey(input.range)],
         staleTime: SEC_STALE_MS,
     });
 }
@@ -2964,7 +2970,7 @@ export function useFilerHoldingChangesInfinite(input: FilerHoldingChangesInput) 
         enabled: input.cik.length > 0,
         errorMessage: null,
         fetchPage: (cursor, apiKey) => getFilerHoldingChanges({ data: { ...withoutRange(input), apiKey, cursor: cursor ?? undefined } }),
-        queryKey: ["v2", "filer-holding-changes", input.cik, input.periodEnd ?? "", input.priorPeriodEnd ?? "", key(input.type), input.limit ?? "", rangeKey(input.range)],
+        queryKey: ["v2", "filer-holding-changes", input.cik, sentDay(input, "periodEnd"), sentDay(input, "priorPeriodEnd"), key(input.type), input.limit ?? "", rangeKey(input.range)],
         staleTime: SEC_STALE_MS,
     });
 }

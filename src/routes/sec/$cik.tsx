@@ -30,7 +30,7 @@ import { titleHead } from "@/lib/layout";
 import { FILER_ANCHORS, FILER_FILINGS_PAGE, isManagerFiler } from "@/lib/navigation";
 import { recentFiler, useRecordRecent } from "@/lib/recents";
 import { changeTypesParam, INSTRUMENT_OPTIONS, parseChangeTypes } from "@/lib/sec/ownership";
-import { latest13fPeriodEnd, QUARTER_PICKER_COUNT, quarterPickerOptions, quarterRangeOf, recentQuarterEnds } from "@/lib/sec/source";
+import { latest13fPeriodEnd, QUARTER_PICKER_COUNT, quarterModePatch, quarterPickerOptions, quarterRangeIgnored, quarterRangeOf } from "@/lib/sec/source";
 import { IN_PLACE, optionalAccession, optionalDay, optionalEnum, optionalFlag, optionalText } from "@/lib/url-state";
 
 /**
@@ -158,9 +158,15 @@ function SecFilerPage() {
         );
     }
 
-    const setMode = (value: string) => onChange(value === "range"
-        ? { from: recentQuarterEnds(latestQuarter, DEFAULT_RANGE_QUARTERS).at(-1), to: undefined }
-        : { from: undefined, period: period ?? latestQuarter, to: undefined });
+    // A range clears `?period=` (one scope in the URL and the query key); one quarter clears the range.
+    const setMode = (value: string) => {
+        const { from, period: nextPeriod, to } = quarterModePatch(value, latestQuarter, DEFAULT_RANGE_QUARTERS, period ?? latestQuarter);
+
+        onChange({ from, period: nextPeriod, to });
+    };
+
+    // What the URL asked for and the page could not read as asked: said, never a silent fallback.
+    const rangeNotice = range?.notice ?? quarterRangeIgnored(search.from);
 
     const portfolioFilters = period || range
         ? (
@@ -279,6 +285,7 @@ function SecFilerPage() {
                         title="13F portfolio"
                     >
                         {portfolioFilters}
+                        {rangeNotice && <div className="text-muted-foreground text-xs" data-testid="range-notice" role="status">{rangeNotice}</div>}
                         {(period || range) && (
                             <SecPortfolioView
                                 error={portfolio.error}
