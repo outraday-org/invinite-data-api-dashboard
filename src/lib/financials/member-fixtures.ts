@@ -747,3 +747,263 @@ export const SYNTHETIC_BALANCE_MEMBER_DETAILED: V2AsReportedDetailedResponse = {
     },
     next_cursor: null,
 };
+
+/** API candidate `573bc8eb` capture of FVAV FY2026 Q3 10-Q (0001213900-26-114377, stored pilot period 97911):
+ * basic EPS stated only per share class, so the group is member-only (header + two members, no total, no `EarningsPerShareBasic` fact). */
+export const FVAV_MEMBER_ONLY_SUMMARY: V2AsReportedResponse = {
+    data: [
+        {
+            calendar_quarter: 3,
+            calendar_year: 2026,
+            company: {
+                cik: "0001850733",
+                ticker: "FVAV",
+            },
+            currency: null,
+            fiscal_quarter: 3,
+            fiscal_year: 2026,
+            period: "quarterly",
+            period_end: "2026-09-30",
+            period_start: "2026-07-01",
+            source: {
+                accession: "0001213900-26-114377",
+                filed_at: "2026-10-30T20:05:32Z",
+                form: "10-Q",
+                is_preliminary: false,
+                restated: false,
+            },
+            statements: {
+                income_statement: {
+                    facts: {
+                        NetIncomeLoss: {
+                            derived: false,
+                            value: -211499,
+                        },
+                    },
+                    member_facts: [
+                        {
+                            company_label: "Basic net income (loss) per share, Class A ordinary shares subject to possible redemption",
+                            concept: "EarningsPerShareBasic",
+                            derived: false,
+                            dimensions: [
+                                {
+                                    axis: "us-gaap:StatementClassOfStockAxis",
+                                    member: "fvav:ClassAOrdinarySharesSubjectToPossibleRedemptionMember",
+                                },
+                            ],
+                            key: "EarningsPerShareBasic|us-gaap:StatementClassOfStockAxis=fvav:ClassAOrdinarySharesSubjectToPossibleRedemptionMember",
+                            label: "Basic net income (loss) per share (in Dollars per share)",
+                            value: -0.01,
+                        },
+                        {
+                            company_label: "Basic net income (loss) per share, Class A and B ordinary shares not subject to redemption",
+                            concept: "EarningsPerShareBasic",
+                            derived: false,
+                            dimensions: [
+                                {
+                                    axis: "us-gaap:StatementClassOfStockAxis",
+                                    member: "fvav:ClassAAndBOrdinarySharesNotSubjectToRedemptionMember",
+                                },
+                            ],
+                            key: "EarningsPerShareBasic|us-gaap:StatementClassOfStockAxis=fvav:ClassAAndBOrdinarySharesNotSubjectToRedemptionMember",
+                            label: "Basic net income (loss) per share (in Dollars per share)",
+                            value: -0.01,
+                        },
+                    ],
+                },
+            },
+        },
+    ],
+    has_more: false,
+    meta: {
+        basis: "as_reported",
+        currency: null,
+        point_in_time: null,
+    },
+    next_cursor: null,
+};
+
+export const FVAV_MEMBER_ONLY_DETAILED: V2AsReportedDetailedResponse = {
+    data: [
+        {
+            calendar_quarter: 3,
+            calendar_year: 2026,
+            company: {
+                cik: "0001850733",
+                ticker: "FVAV",
+            },
+            currency: null,
+            fiscal_quarter: 3,
+            fiscal_year: 2026,
+            period: "quarterly",
+            period_end: "2026-09-30",
+            period_start: "2026-07-01",
+            source: {
+                accession: "0001213900-26-114377",
+                filed_at: "2026-10-30T20:05:32Z",
+                form: "10-Q",
+                is_preliminary: false,
+                restated: false,
+            },
+            statements: {
+                income_statement: {
+                    facts: {
+                        NetIncomeLoss: {
+                            accession: "0001213900-26-114377",
+                            company_label: "Net income (loss)",
+                            decimals: 0,
+                            derived: false,
+                            formula: null,
+                            html_tag_id: "ixv-4215",
+                            label: "Net income (loss)",
+                            original_accession: null,
+                            original_filing_date: null,
+                            original_label: null,
+                            original_value: null,
+                            split_factor: null,
+                            value: -211499,
+                            value_as_reported: null,
+                        },
+                    },
+                    member_facts: [
+                        {
+                            accession: "0001213900-26-114377",
+                            company_label: "Basic net income (loss) per share, Class A ordinary shares subject to possible redemption",
+                            concept: "EarningsPerShareBasic",
+                            decimals: 2,
+                            derived: false,
+                            dimensions: [
+                                {
+                                    axis: "us-gaap:StatementClassOfStockAxis",
+                                    member: "fvav:ClassAOrdinarySharesSubjectToPossibleRedemptionMember",
+                                },
+                            ],
+                            formula: null,
+                            html_tag_id: "ixv-4219",
+                            key: "EarningsPerShareBasic|us-gaap:StatementClassOfStockAxis=fvav:ClassAOrdinarySharesSubjectToPossibleRedemptionMember",
+                            label: "Basic net income (loss) per share (in Dollars per share)",
+                            value: -0.01,
+                        },
+                        {
+                            accession: "0001213900-26-114377",
+                            company_label: "Basic net income (loss) per share, Class A and B ordinary shares not subject to redemption",
+                            concept: "EarningsPerShareBasic",
+                            decimals: 2,
+                            derived: false,
+                            dimensions: [
+                                {
+                                    axis: "us-gaap:StatementClassOfStockAxis",
+                                    member: "fvav:ClassAAndBOrdinarySharesNotSubjectToRedemptionMember",
+                                },
+                            ],
+                            formula: null,
+                            html_tag_id: "ixv-4223",
+                            key: "EarningsPerShareBasic|us-gaap:StatementClassOfStockAxis=fvav:ClassAAndBOrdinarySharesNotSubjectToRedemptionMember",
+                            label: "Basic net income (loss) per share (in Dollars per share)",
+                            value: -0.01,
+                        },
+                    ],
+                },
+            },
+        },
+    ],
+    has_more: false,
+    meta: {
+        basis: "as_reported",
+        currency: null,
+        point_in_time: null,
+    },
+    next_cursor: null,
+};
+
+export const FVAV_MEMBER_ONLY_PRESENTATION: V2AsReportedPresentationResponse = {
+    data: [
+        {
+            calendar_quarter: 3,
+            calendar_year: 2026,
+            company: {
+                cik: "0001850733",
+                ticker: "FVAV",
+            },
+            currency: null,
+            fiscal_quarter: 3,
+            fiscal_year: 2026,
+            period: "quarterly",
+            period_end: "2026-09-30",
+            period_start: "2026-07-01",
+            source: {
+                accession: "0001213900-26-114377",
+                filed_at: "2026-10-30T20:05:32Z",
+                form: "10-Q",
+                is_preliminary: false,
+                restated: false,
+            },
+            statements: {
+                income_statement: {
+                    facts: [
+                        {
+                            accession: "0001213900-26-114377",
+                            company_label: "Net income (loss)",
+                            concept: "NetIncomeLoss",
+                            depth: 0,
+                            derived: false,
+                            html_tag_id: "ixv-4215",
+                            key: "NetIncomeLoss",
+                            label: "Net income (loss)",
+                            value: -211499,
+                        },
+                        {
+                            children: [
+                                {
+                                    accession: "0001213900-26-114377",
+                                    company_label: "Basic net income (loss) per share, Class A ordinary shares subject to possible redemption",
+                                    concept: "EarningsPerShareBasic",
+                                    depth: 1,
+                                    derived: false,
+                                    dimensions: [
+                                        {
+                                            axis: "us-gaap:StatementClassOfStockAxis",
+                                            member: "fvav:ClassAOrdinarySharesSubjectToPossibleRedemptionMember",
+                                        },
+                                    ],
+                                    html_tag_id: "ixv-4219",
+                                    key: "EarningsPerShareBasic|us-gaap:StatementClassOfStockAxis=fvav:ClassAOrdinarySharesSubjectToPossibleRedemptionMember",
+                                    label: "Basic net income (loss) per share (in Dollars per share)",
+                                    value: -0.01,
+                                },
+                                {
+                                    accession: "0001213900-26-114377",
+                                    company_label: "Basic net income (loss) per share, Class A and B ordinary shares not subject to redemption",
+                                    concept: "EarningsPerShareBasic",
+                                    depth: 1,
+                                    derived: false,
+                                    dimensions: [
+                                        {
+                                            axis: "us-gaap:StatementClassOfStockAxis",
+                                            member: "fvav:ClassAAndBOrdinarySharesNotSubjectToRedemptionMember",
+                                        },
+                                    ],
+                                    html_tag_id: "ixv-4223",
+                                    key: "EarningsPerShareBasic|us-gaap:StatementClassOfStockAxis=fvav:ClassAAndBOrdinarySharesNotSubjectToRedemptionMember",
+                                    label: "Basic net income (loss) per share (in Dollars per share)",
+                                    value: -0.01,
+                                },
+                            ],
+                            concept: "EarningsPerShareBasic",
+                            depth: 0,
+                            key: "EarningsPerShareBasic#group",
+                            label: "Basic net income (loss) per share (in Dollars per share)",
+                        },
+                    ],
+                },
+            },
+        },
+    ],
+    has_more: false,
+    meta: {
+        basis: "as_reported",
+        currency: null,
+        point_in_time: null,
+    },
+    next_cursor: null,
+};

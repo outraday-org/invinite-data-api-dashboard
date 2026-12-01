@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { V2AsReportedPresentationNode } from "@/lib/api/types";
 
-import { AAPL_MEMBER_PRESENTATION, SYNTHETIC_Q4_MEMBER_PRESENTATION } from "@/lib/financials/member-fixtures";
+import { AAPL_MEMBER_PRESENTATION, FVAV_MEMBER_ONLY_PRESENTATION, SYNTHETIC_Q4_MEMBER_PRESENTATION } from "@/lib/financials/member-fixtures";
 
 import { reportedTreeRows } from "./reported-tree";
 
@@ -102,6 +102,25 @@ describe("reported presentation alignment", () => {
         expect(rows.map(row => [row.label, row.isTotal, row.depth])).toEqual([
             ["Total revenue", true, 0], ["Products", false, 1], ["Cost of sales", false, 0], ["Products", false, 1],
         ]);
+    });
+
+    it("renders the API's captured member-only example (FVAV EPS per share class) as header and members only", () => {
+        const facts = FVAV_MEMBER_ONLY_PRESENTATION.data[0].statements.income_statement?.facts ?? [];
+
+        const rows = reportedTreeRows([period("Q3", facts)]);
+
+        expect(rows.map(row => [row.metricId, row.isTotal, row.depth, row.values.Q3])).toEqual([
+            ["NetIncomeLoss", false, 0, -211_499],
+            ["EarningsPerShareBasic#group", false, 0, undefined],
+            ["EarningsPerShareBasic|us-gaap:StatementClassOfStockAxis=fvav:ClassAOrdinarySharesSubjectToPossibleRedemptionMember", false, 1, -0.01],
+            ["EarningsPerShareBasic|us-gaap:StatementClassOfStockAxis=fvav:ClassAAndBOrdinarySharesNotSubjectToRedemptionMember", false, 1, -0.01],
+        ]);
+
+        expect(rows[2].parentId).toBe(rows[1].id);
+
+        expect(rows[3].parentId).toBe(rows[1].id);
+
+        expect(rows.some(row => row.metricId === "EarningsPerShareBasic")).toBe(false);
     });
 
     it("keeps newer consolidated rows when they never had members", () => {

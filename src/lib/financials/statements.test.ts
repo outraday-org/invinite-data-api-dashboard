@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { toCsv } from "@/lib/export";
 
-import { AAPL_MEMBER_DETAILED, AAPL_MEMBER_SUMMARY, SYNTHETIC_BALANCE_MEMBER_DETAILED } from "./member-fixtures";
+import { AAPL_MEMBER_DETAILED, AAPL_MEMBER_SUMMARY, FVAV_MEMBER_ONLY_DETAILED, FVAV_MEMBER_ONLY_SUMMARY, SYNTHETIC_BALANCE_MEMBER_DETAILED } from "./member-fixtures";
 import { hasStatement, statementColumns, statementExportRows, statementLines } from "./statements";
 
 describe("flat as-reported statements", () => {
@@ -34,6 +34,18 @@ describe("flat as-reported statements", () => {
         expect(csv.split("\r\n")[0]).toBe("dimensions,key,label,Q3 2026,Q2 2026");
 
         expect(csv).toContain(`srt:ProductOrServiceAxis=us-gaap:ProductMember,${products.id},Products,78678000000,\r\n`);
+    });
+
+    it.each([["summary", FVAV_MEMBER_ONLY_SUMMARY], ["detailed", FVAV_MEMBER_ONLY_DETAILED]] as const)("appends the API's member-only group (FVAV %s) after the consolidated lines with no total line", (_view, page) => {
+        const lines = statementLines(page.data, "income-statement", false);
+
+        expect(lines.map(line => [line.id, line.values[0]?.value])).toEqual([
+            ["NetIncomeLoss", -211_499],
+            ["EarningsPerShareBasic|us-gaap:StatementClassOfStockAxis=fvav:ClassAOrdinarySharesSubjectToPossibleRedemptionMember", -0.01],
+            ["EarningsPerShareBasic|us-gaap:StatementClassOfStockAxis=fvav:ClassAAndBOrdinarySharesNotSubjectToRedemptionMember", -0.01],
+        ]);
+
+        expect(toCsv(statementExportRows(lines, statementColumns(page.data, "income-statement")))).toContain("us-gaap:StatementClassOfStockAxis=fvav:ClassAOrdinarySharesSubjectToPossibleRedemptionMember,");
     });
 
     it("retains a member-only statement and exports zero and quoted captions", () => {

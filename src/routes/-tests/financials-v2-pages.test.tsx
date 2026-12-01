@@ -23,6 +23,9 @@ import {
     AAPL_MEMBER_DETAILED,
     AAPL_MEMBER_PRESENTATION,
     AAPL_MEMBER_SUMMARY,
+    FVAV_MEMBER_ONLY_DETAILED,
+    FVAV_MEMBER_ONLY_PRESENTATION,
+    FVAV_MEMBER_ONLY_SUMMARY,
     SYNTHETIC_Q4_MEMBER_DETAILED,
     SYNTHETIC_Q4_MEMBER_PRESENTATION,
     SYNTHETIC_TWO_AXIS_MEMBER_DETAILED,
@@ -1417,6 +1420,62 @@ describe("printed statement members", () => {
         click("Filed values of RevenueFromContractWithCustomerExcludingAssessedTax, Q3 2026");
 
         expect(screen.getByRole("dialog")).toHaveTextContent("Your plan does not include filed values");
+    });
+
+    it.each([
+        ["presentation", FVAV_MEMBER_ONLY_PRESENTATION],
+        ["detailed", FVAV_MEMBER_ONLY_DETAILED],
+        ["summary", FVAV_MEMBER_ONLY_SUMMARY],
+    ] as const)("renders FVAV's member-only EPS group in %s: members, no made-up total", (view, page) => {
+        const consoleError = vi.spyOn(console, "error").mockImplementation(() => undefined);
+
+        try {
+            render(<FinancialsStatementsView {...list} basis="as-reported" pages={[page]} statement="income-statement" view={view} />);
+
+            const rows = within(screen.getByRole("table")).getAllByRole("row").slice(1);
+
+            const captions = rows.map(row => within(row).getAllByRole("cell")[0].textContent.trim());
+
+            const redeemable = "Basic net income (loss) per share, Class A ordinary shares subject to possible redemption";
+
+            const notRedeemable = "Basic net income (loss) per share, Class A and B ordinary shares not subject to redemption";
+
+            const header = "Basic net income (loss) per share (in Dollars per share)";
+
+            expect(captions.filter(caption => caption.startsWith(redeemable))).toHaveLength(1);
+
+            expect(captions.filter(caption => caption.startsWith(notRedeemable))).toHaveLength(1);
+
+            const memberRows = rows.filter(row => within(row).getAllByRole("cell")[0].textContent.trim().startsWith("Basic net income (loss) per share,"));
+
+            memberRows.forEach(row => expect(within(row).getAllByRole("cell")[1]).toHaveTextContent("-0.01"));
+
+            if (view === "presentation") {
+                expect(captions).toHaveLength(4);
+
+                expect(captions[1]).toBe(header);
+
+                const headerCells = within(rows[1]).getAllByRole("cell").slice(1);
+
+                expect(headerCells.every(cell => cell.textContent.trim() === "" || cell.textContent.trim() === "—")).toBe(true);
+
+                expect(within(rows[1]).queryByRole("button", { name: /^Explain/ })).toBeNull();
+
+                expect(screen.getByRole("button", { name: `Collapse ${header}` })).toBeInTheDocument();
+
+                expect(captions.slice(2).every(caption => caption.startsWith("Basic net income (loss) per share,"))).toBe(true);
+            }
+            else {
+                expect(captions).toHaveLength(3);
+
+                expect(captions.some(caption => caption === header || caption === "EarningsPerShareBasic")).toBe(false);
+            }
+
+            expect(consoleError.mock.calls.flat().join(" ")).not.toMatch(/same key|unique "key"/i);
+        }
+        finally {
+            consoleError.mockRestore();
+        }
     });
 
     it("round-trips legacy chart keys and opaque member keys longer than 2000 characters", () => {
