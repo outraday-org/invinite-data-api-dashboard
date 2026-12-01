@@ -43,6 +43,24 @@ describe("createApiClient", () => {
         expect(fetchMock.mock.calls[0][0].headers.get("Authorization")).toBe("Bearer local-dev-key");
     });
 
+    it.each(["NETLIFY", "SITE_ID", "DEPLOY_ID"])("a development-mode process on Netlify (%s set) still sends no server key", async (marker) => {
+        vi.stubEnv("DEV", true);
+
+        vi.stubEnv(marker, "true");
+
+        env.INVINITE_DATA_API_KEY = "server-key";
+
+        const fetchMock = vi.fn();
+
+        vi.stubGlobal("fetch", fetchMock);
+
+        const { response } = await createApiClient().GET("/v1/me");
+
+        expect(fetchMock).not.toHaveBeenCalled();
+
+        expect(response.status).toBe(401);
+    });
+
     describe("production (no server key, owner decision 2026-12-01)", () => {
         it.each([undefined, "", "   "])("a request without a user key (%j) sends no server key and makes no network call", async (userKey) => {
             vi.stubEnv("DEV", false);
