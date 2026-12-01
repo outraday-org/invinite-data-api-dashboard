@@ -1278,7 +1278,7 @@ export function useV2InvestorDocumentSearch(input: V2InvestorDocumentSearchInput
 // `/v1/insider-trades`, `/v1/ipos`, backend tasks/data-api-v2 task 6). Every hook is status-aware (`errorMessage:
 // null`): 403 `excluded` / 404 `not_covered` / 503 `unavailable` and the plan gate are page states
 // (`SecReadinessNotice`, `secErrorState`). A list whose first page says `meta.coverage.state: pending` (`data: []`)
-// is asked again every 30 s until the store has it.
+// can opt into a 30 s interval. Manager portfolios and changes are explicit reads without that interval.
 
 /** 30 s while the first loaded page's `meta.coverage.state` is `pending`, else no refetch. */
 export function refetchWhileCoveragePending<TPage extends { meta: { coverage?: { state: string } } }>(
@@ -1526,7 +1526,6 @@ export function useFilerHoldingsInfinite(input: { cik: string; instruments?: V2H
         errorMessage: null,
         fetchPage: (cursor, apiKey) => getFilerHoldings({ data: { ...input, apiKey, cursor: cursor ?? undefined } }),
         queryKey: ["v2", "filer-holdings", input.cik, input.periodEnd ?? "", input.limit ?? "", input.instruments ?? ""],
-        refetchInterval: refetchWhileCoveragePending,
         staleTime: SEC_STALE_MS,
     });
 }
@@ -2828,7 +2827,6 @@ export function useFilerHoldingChangesInfinite(input: FilerHoldingChangesInput) 
         errorMessage: null,
         fetchPage: (cursor, apiKey) => getFilerHoldingChanges({ data: { ...input, apiKey, cursor: cursor ?? undefined } }),
         queryKey: ["v2", "filer-holding-changes", input.cik, input.periodEnd ?? "", input.priorPeriodEnd ?? "", key(input.type), input.limit ?? ""],
-        refetchInterval: refetchWhileCoveragePending,
         staleTime: SEC_STALE_MS,
     });
 }

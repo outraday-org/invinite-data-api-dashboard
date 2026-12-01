@@ -4,8 +4,9 @@ import type * as React from "react";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import type { V2FilerResponse } from "@/lib/api/types";
+import type { V2FilerHoldingChangesResponse, V2FilerHoldingsResponse, V2FilerResponse } from "@/lib/api/types";
 
+import { HolderChangesList } from "@/components/sec/holder-views";
 import { cikOf, SecFilerMatches } from "@/components/sec/sec-filer-lookup";
 import {
     exemptionLabel,
@@ -18,7 +19,8 @@ import {
     SecPortfolioView,
     SecPrivateOfferingsView,
 } from "@/components/sec/sec-filer-views";
-import { ApiRequestError } from "@/lib/api/errors";
+import { ApiRequestError, fromSerialized, throwApiError } from "@/lib/api/errors";
+import http from "@/lib/sec/fixtures/manager-availability-http.json";
 import { V2_FILER_HOLDINGS, V2_FILERS, V2_FILING_PRE_IPO, V2_FILINGS, V2_OFFERINGS } from "@/lib/sec/v2-fixtures";
 
 vi.mock("@tanstack/react-router", () => ({
@@ -452,12 +454,137 @@ describe("SecPortfolioView (`/v1/filers/{cik}/holdings`)", () => {
         expect(onMore).toHaveBeenCalledOnce();
     });
 
-    it("a pending quarter is its notice, never 'no positions'", () => {
-        render(view({ pages: [{ ...V2_FILER_HOLDINGS, data: [], meta: { coverage: { retry_after_s: 60, state: "pending" } } }] }));
+    it.each([
+        [http.nullPeriodWait.portfolioPending, "The portfolio is not yet available for this quarter."],
+        [http.holdings.quarterUnavailable, "13F coverage is incomplete for this quarter. Some reported positions may be missing."],
+        [http.holdings.failed, "13F coverage is incomplete for this quarter. Some reported positions may be missing."],
+    ])("an incomplete quarter remains distinguishable from a complete empty portfolio", (capture, notice) => {
+        render(view({ pages: [capture.body as V2FilerHoldingsResponse] }));
 
-        expect(screen.getByText("13F coverage is not ready for this quarter.")).toBeInTheDocument();
+        expect(screen.getAllByText(notice)).toHaveLength(1);
 
-        expect(screen.queryByText(/reported no positions/)).toBeNull();
+        expect(screen.queryByText(/reported no positions|awaiting.bulk|30 s/i)).toBeNull();
+    });
+
+    it("reports a genuine empty portfolio from a complete response", () => {
+        render(view({ pages: [http.holdings.completeEmpty.body as V2FilerHoldingsResponse] }));
+
+        expect(screen.getByText("The manager reported no positions for this quarter.")).toBeInTheDocument();
+
+        expect(screen.queryByText(/not yet available|incomplete/)).toBeNull();
+    });
+
+    it("retains cached positions, export and the filing date after a next-page API error", () => {
+        render(view({ exportScope: "cik-102909", hasNextPage: true, isFetchingNextPage: true, pages: [V2_FILER_HOLDINGS] }));
+
+        expect(screen.getByRole("link", { name: "AAPL" })).toBeVisible();
+
+        expect(screen.getByRole("button", { name: /loading/i })).toBeDisabled();
+
+        cleanup();
+
+        render(view({
+            error: reviveHttpProblem(http.holdings.upstreamOutage),
+            exportScope: "cik-102909",
+            hasNextPage: true,
+            pages: [V2_FILER_HOLDINGS],
+        }));
+
+        expect(screen.getByText("Not available right now")).toBeVisible();
+
+        expect(screen.getByRole("link", { name: "AAPL" })).toBeVisible();
+
+        expect(screen.getByRole("button", { name: /export/i })).toBeEnabled();
+
+        expect(screen.getByRole("button", { name: /load more/i })).toBeEnabled();
+
+        expect(screen.getByTestId("portfolio-filing")).toHaveTextContent("13F filed Nov 13, 2026");
+    });
+});
+
+function reviveHttpProblem({ body, status }: { body: unknown; status: number }) {
+    try {
+        throwApiError(body, new Response(null, { status }));
+    }
+    catch (error) {
+        if (!(error instanceof ApiRequestError)) throw error;
+
+        // TanStack Start returns a plain Error carrying the server error's own fields.
+        return fromSerialized(Object.assign(new Error(error.message), JSON.parse(JSON.stringify(error))));
+    }
+}
+
+describe("manager quarter responses", () => {
+    const state = { error: null, hasNextPage: false, isFetchingNextPage: false, isLoading: false, onLoadMore: () => undefined, pages: [] };
+
+    const portfolio = { error: null, hasNextPage: false, isFetchingNextPage: false, isLoading: false, onMore: () => undefined, pages: [] };
+
+    it.each([
+        http.nullPeriodWait.changesCurrentPending,
+        http.nullPeriodWait.changesPriorPending,
+        http.holdingChanges.quarterUnavailable,
+        http.holdingChanges.failed,
+    ])("describes empty partial manager comparisons without claiming which input is missing", (capture) => {
+        render(<HolderChangesList state={{ ...state, pages: [capture.body as V2FilerHoldingChangesResponse] }} subject="security" />);
+
+        expect(screen.getAllByText("13F comparisons may be incomplete.")).toHaveLength(1);
+
+        expect(screen.queryByText(/No position changes|awaiting.bulk|30 s/i)).toBeNull();
+    });
+
+    it("renders a genuine empty manager comparison only for a complete response", () => {
+        render(<HolderChangesList state={{ ...state, pages: [http.holdingChanges.completeEmpty.body as V2FilerHoldingChangesResponse] }} subject="security" />);
+
+        expect(screen.getByText("No position changes for these filters.")).toBeVisible();
+
+        expect(screen.queryByText("13F comparisons may be incomplete.")).toBeNull();
+    });
+
+    it.each([
+        ["portfolio", http.holdings, (error: unknown) => <SecPortfolioView {...portfolio} error={error} />],
+        ["changes", http.holdingChanges, (error: unknown) => <HolderChangesList state={{ ...state, error }} subject="security" />],
+    ] as const)("replays %s refusals across the API error round trip", (_surface, captures, view) => {
+        const cases = [
+            [captures.legacyUnknown, "13F data unavailable"],
+            [captures.legacyUnspecified, "13F data unavailable"],
+            [captures.unknownIdentity, "13F data unavailable"],
+            [captures.upstreamOutage, "Not available right now"],
+            [captures.excluded, "Outside the SEC store's coverage"],
+        ] as const;
+
+        for (const [capture, title] of cases) {
+            const error = reviveHttpProblem(capture);
+
+            expect(error).toMatchObject({ body: { message: capture.body.detail, requestId: capture.body.request_id }, code: capture.body.code, status: capture.status });
+
+            const { unmount } = render(view(error));
+
+            expect(screen.getByText(title)).toBeVisible();
+
+            expect(screen.getByText(capture.body.detail)).toBeVisible();
+
+            expect(screen.queryByText("Not known to the SEC store")).toBeNull();
+
+            unmount();
+        }
+    });
+
+    it("preserves the Changes tier and keeps security-scoped 404s on their own rendering path", () => {
+        const error = new ApiRequestError(403, { error: "plan_required", message: "Upgrade required" });
+
+        const { unmount } = render(<HolderChangesList state={{ ...state, error }} subject="security" />);
+
+        expect(screen.getByText("PRO")).toBeVisible();
+
+        expect(screen.getByText("Your plan does not include the SEC document store")).toBeVisible();
+
+        unmount();
+
+        render(<HolderChangesList state={{ ...state, error: reviveHttpProblem(http.holdingChanges.unknownIdentity) }} />);
+
+        expect(screen.getByText("Not known to the SEC store")).toBeVisible();
+
+        expect(screen.queryByText("13F data unavailable")).toBeNull();
     });
 });
 

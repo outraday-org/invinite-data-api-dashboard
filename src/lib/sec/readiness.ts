@@ -29,6 +29,7 @@ function isReadinessStatus(value: string): value is SecReadinessStatus {
 export type SecState
     = | { kind: "bad_request"; message: string }
         | { kind: "error"; error: unknown }
+        | { kind: "manager_not_covered"; message: string }
         | { kind: "readiness"; message: null | string; reason: null | string; status: SecReadinessStatus }
         | { kind: "restart_required"; message: string }
         | { kind: "tier" }
@@ -45,10 +46,16 @@ export const V2_PROBLEM_STATUS: Readonly<Partial<Record<string, SecReadinessStat
 };
 
 /** The state of a failed SEC request (an `ApiRequestError` revived by the hooks). */
-export function secErrorState(error: unknown): SecState {
+export function secErrorState(error: unknown, scope?: "manager-quarter"): SecState {
     if (isTierError(error)) return { kind: "tier" };
 
     if (!(error instanceof ApiRequestError)) return { error, kind: "error" };
+
+    // On manager-quarter reads a legacy 404 can describe unavailable data for a known manager.
+    // The problem detail is the authoritative explanation in either case.
+    if (scope === "manager-quarter" && error.status === 404 && error.code === "not_covered" && !error.body.readiness) {
+        return { kind: "manager_not_covered", message: error.message };
+    }
 
     const status = error.body.readiness?.status ?? V2_PROBLEM_STATUS[error.code] ?? error.code;
 
