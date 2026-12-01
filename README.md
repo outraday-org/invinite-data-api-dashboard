@@ -40,7 +40,7 @@ browser's `localStorage`). Without a key entered in the UI the live player asks 
 ## API types
 
 `openapi.json` and `sdk-contract.json` (REHEARSAL, not deployable before the API release) come from the unpublished
-Data API 15.3.0 candidate (invinite-data-api PR #120 at `8a16048a3ae044c56ab0d00dafa435a794cc1929`, on top of the
+Data API 15.3.0 candidate (invinite-data-api PR #120 at `205578f1b66b8675466799425d97847700ccd9db`, on top of the
 published 15.2.0): 13F period ranges (`period_end.gte` / `.lte`, `meta.periods`) on the four 13F operations. Repin
 both files to `data-sdk-v15.3.0` before merging. Earlier, `openapi.json` and `sdk-contract.json` came from the
 published Data API 15.1.0 reference bundle at
