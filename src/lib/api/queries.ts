@@ -33,9 +33,6 @@ import type {
     BulkExportsResponse,
     BulkFilesResponse,
     CompanyFiscalPeriod,
-    Destination,
-    DestinationDeliveriesResponse,
-    DestinationsListResponse,
     FinancialFilingBasis,
     FinancialFilingPeriod,
     FinancialFilingsResponse,
@@ -194,6 +191,9 @@ import type {
     V2TranscriptTextResponse,
     V2TranscriptVersionsResponse,
     V2Usage,
+    Webhook,
+    WebhookDeliveriesResponse,
+    WebhooksListResponse,
 } from "./types";
 
 import { ApiRequestError, errorDescription, isUnauthorized, rethrowApiError, retrySearchTimeoutOnce, retryUnlessApiError, SEARCH_RETRY_DELAY_MS } from "./errors";
@@ -314,8 +314,8 @@ import {
     listAlertTemplates,
 } from "./server-functions-alerts";
 import { getBulkExport, getBulkExports, getBulkFiles } from "./server-functions-bulk";
-import { getDestination, listDestinationDeliveries, listDestinations } from "./server-functions-destinations";
 import { getScript, listScripts, listScriptVersions } from "./server-functions-scripts";
+import { getWebhook, listWebhookDeliveries, listWebhooks } from "./server-functions-webhooks";
 import { useAutoLoadPages } from "./use-auto-load-pages";
 
 function useApiKey() {
@@ -2801,10 +2801,10 @@ export const ALERTS_PAGE = 100;
 /** Events per page of `/v1/alert-events` (the most the API gives, 1 credit a page). */
 export const ALERT_EVENTS_PAGE = 200;
 
-/** The filters of `GET /v1/alerts` (7.1 adds `symbol` / `destinationId`); unset = not sent. */
+/** The filters of `GET /v1/alerts` (7.1 adds `symbol` / `webhookId`); unset = not sent. */
 export type AlertsFilters = {
     clientReferenceId?: string;
-    destinationId?: string;
+    webhookId?: string;
     externalUserId?: string;
     status?: AlertStatus;
     symbol?: string;
@@ -2817,7 +2817,7 @@ export function useAlertsInfinite(filters: AlertsFilters) {
         enabled: true,
         errorMessage: null,
         fetchPage: (cursor, apiKey) => listAlerts({ data: { ...filters, apiKey, cursor: cursor ?? undefined, limit: ALERTS_PAGE } }),
-        queryKey: [...ALERT_QUERY_KEYS.list, "list", filters.status ?? "", filters.type ?? "", filters.externalUserId ?? "", filters.clientReferenceId ?? "", filters.symbol ?? "", filters.destinationId ?? ""],
+        queryKey: [...ALERT_QUERY_KEYS.list, "list", filters.status ?? "", filters.type ?? "", filters.externalUserId ?? "", filters.clientReferenceId ?? "", filters.symbol ?? "", filters.webhookId ?? ""],
         staleTime: ALERTS_STALE_MS,
     });
 }
@@ -2939,58 +2939,58 @@ export function useFilerHoldingChangesInfinite(input: FilerHoldingChangesInput) 
     });
 }
 
-// Destinations (backend tasks/data-api-dashboard 2-alerts task 3): where alerts are delivered and their delivery log.
+// Webhooks (backend tasks/data-api-dashboard 2-alerts task 3): where alerts are delivered and their delivery log.
 // Status-aware like the alert reads (no toast); writes through `useApiMutation`. A read answer never carries a secret
 // (`withoutSecrets` on the server).
 
-/** The query key prefixes of the destination reads (a destination write invalidates them). */
-export const DESTINATION_QUERY_KEYS = {
-    /** Every destination's delivery log (`["v2", "destination-deliveries", id]`). */
-    deliveries: ["v2", "destination-deliveries"],
-    /** One destination (`["v2", "destination", id]`). */
-    destination: ["v2", "destination"],
-    /** The destinations list (and the alert form's picker). */
-    list: ["v2", "destinations"],
+/** The query key prefixes of the webhook reads (a webhook write invalidates them). */
+export const WEBHOOK_QUERY_KEYS = {
+    /** Every webhook's delivery log (`["v2", "webhook-deliveries", id]`). */
+    deliveries: ["v2", "webhook-deliveries"],
+    /** The webhooks list (and the alert form's picker). */
+    list: ["v2", "webhooks"],
+    /** One webhook (`["v2", "webhook", id]`). */
+    webhook: ["v2", "webhook"],
 } as const;
 
-/** Destinations per page of `/v1/destinations` (the most the API gives, 1 credit a page). */
-export const DESTINATIONS_PAGE = 200;
+/** Webhooks per page of `/v1/webhooks` (the most the API gives, 1 credit a page). */
+export const WEBHOOKS_PAGE = 200;
 
-/** Deliveries per page of `/v1/destinations/{id}/deliveries`. */
+/** Deliveries per page of `/v1/webhooks/{id}/deliveries`. */
 export const DELIVERIES_PAGE = 100;
 
-/** The account's destinations by cursor (oldest first, as the API lists them). */
-export function useDestinationsInfinite(enabled = true) {
-    return useEarningsInfinite<DestinationsListResponse>({
+/** The account's webhooks by cursor (oldest first, as the API lists them). */
+export function useWebhooksInfinite(enabled = true) {
+    return useEarningsInfinite<WebhooksListResponse>({
         enabled,
         errorMessage: null,
-        fetchPage: (cursor, apiKey) => listDestinations({ data: { apiKey, cursor: cursor ?? undefined, limit: DESTINATIONS_PAGE } }),
-        queryKey: [...DESTINATION_QUERY_KEYS.list],
+        fetchPage: (cursor, apiKey) => listWebhooks({ data: { apiKey, cursor: cursor ?? undefined, limit: WEBHOOKS_PAGE } }),
+        queryKey: [...WEBHOOK_QUERY_KEYS.list],
         staleTime: ALERTS_STALE_MS,
     });
 }
 
-/** One destination by id; idle for "". */
-export function useDestination(id: string) {
-    return useEarningsQuery<Destination>({
+/** One webhook by id; idle for "". */
+export function useWebhook(id: string) {
+    return useEarningsQuery<Webhook>({
         enabled: id.length > 0,
         errorMessage: null,
-        load: apiKey => getDestination({ data: { apiKey, id } }),
-        queryKey: [...DESTINATION_QUERY_KEYS.destination, id],
+        load: apiKey => getWebhook({ data: { apiKey, id } }),
+        queryKey: [...WEBHOOK_QUERY_KEYS.webhook, id],
         staleTime: ALERTS_STALE_MS,
     });
 }
 
 /**
- * One destination's delivery log by cursor (newest first); idle for "". `poll` (a test delivery being watched) says,
+ * One webhook's delivery log by cursor (newest first); idle for "". `poll` (a test delivery being watched) says,
  * from the loaded pages, after how many ms to ask them again, or false (no polling; the default).
  */
-export function useDestinationDeliveriesInfinite(id: string, poll?: (pages: ReadonlyArray<DestinationDeliveriesResponse>) => false | number) {
-    return useEarningsInfinite<DestinationDeliveriesResponse>({
+export function useWebhookDeliveriesInfinite(id: string, poll?: (pages: ReadonlyArray<WebhookDeliveriesResponse>) => false | number) {
+    return useEarningsInfinite<WebhookDeliveriesResponse>({
         enabled: id.length > 0,
         errorMessage: null,
-        fetchPage: (cursor, apiKey) => listDestinationDeliveries({ data: { apiKey, cursor: cursor ?? undefined, id, limit: DELIVERIES_PAGE } }),
-        queryKey: [...DESTINATION_QUERY_KEYS.deliveries, id],
+        fetchPage: (cursor, apiKey) => listWebhookDeliveries({ data: { apiKey, cursor: cursor ?? undefined, id, limit: DELIVERIES_PAGE } }),
+        queryKey: [...WEBHOOK_QUERY_KEYS.deliveries, id],
         refetchInterval: query => (poll ? poll(query.state.data?.pages ?? []) : false),
         staleTime: ALERTS_STALE_MS,
     });

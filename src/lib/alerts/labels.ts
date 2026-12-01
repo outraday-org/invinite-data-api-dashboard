@@ -106,8 +106,8 @@ export function canResume(status: AlertStatus) {
 export const ALERT_EVENT_TYPES = [
     "alert.fired",
     "alert.status_changed",
-    "destination.disabled",
-    "destination.test",
+    "webhook.disabled",
+    "webhook.test",
     "account.fire_cap_reached",
     "alert_user.fire_cap_reached",
 ] as const satisfies ReadonlyArray<AlertEventType>;
@@ -121,8 +121,8 @@ export const ALERT_EVENT_TYPE_LABELS: Record<AlertEventType, string> = {
     "alert.fired": "Alert fired",
     "alert.status_changed": "Status changed",
     "alert_user.fire_cap_reached": "End-user fire cap reached",
-    "destination.disabled": "Destination disabled",
-    "destination.test": "Destination test",
+    "webhook.disabled": "Webhook disabled",
+    "webhook.test": "Webhook test",
 };
 
 export const alertEventTypeLabel = (type: string) => (Object.hasOwn(ALERT_EVENT_TYPE_LABELS, type) ? ALERT_EVENT_TYPE_LABELS[type as AlertEventType] : type);

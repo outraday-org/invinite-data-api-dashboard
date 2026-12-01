@@ -12,6 +12,7 @@ import { fromAlert, prefilledForm } from "@/lib/alerts/alert-form";
 import { ALERT_TYPES } from "@/lib/alerts/labels";
 import { useAlert } from "@/lib/api/queries";
 import { titleHead } from "@/lib/layout";
+import { useApiKeyStore } from "@/lib/stores/api-key-store";
 import { optionalEnum, optionalText } from "@/lib/url-state";
 
 /**
@@ -50,19 +51,33 @@ export function newAlertDescription(search: NewAlertSearch) {
 }
 
 function NewAlertPage() {
+    const scope = useApiKeyStore(store => store.apiKeyUpdatedAt);
+
+    return <NewAlertContent key={scope} />;
+}
+
+function NewAlertContent() {
     const search = Route.useSearch();
 
     const source = useAlert(search.from ?? "");
 
     const header = (
         <PageHeader
-            actions={search.script ? <Link className="text-primary underline-offset-4 hover:underline" params={{ id: search.script }} to="/alerts/scripts/$id">Back to the script</Link> : undefined}
+            actions={
+                search.script
+                    ? (
+                            <Link className="text-primary underline-offset-4 hover:underline" params={{ id: search.script }} to="/alerts/scripts/$id">
+                                Back to the script
+                            </Link>
+                        )
+                    : undefined
+            }
             description={newAlertDescription(search)}
             title={search.from ? "Duplicate alert" : "New alert"}
         />
     );
 
-    if (search.from && !source.data) {
+    if (search.from && (source.error || !source.data)) {
         return (
             <div className="flex flex-col gap-4">
                 {header}
@@ -71,7 +86,13 @@ function NewAlertPage() {
         );
     }
 
-    const initial = source.data ? fromAlert(source.data, { duplicate: true }) : prefilledForm(search.type, search.symbol, { series: search.series, template: search.template, version: search.version });
+    const initial = source.data
+        ? fromAlert(source.data, { duplicate: true })
+        : prefilledForm(search.type, search.symbol, {
+                series: search.series,
+                template: search.template,
+                version: search.version,
+            });
 
     const form = <CreateAlertForm initial={initial} initialScriptId={search.script} key={search.from ?? [search.type, search.symbol, search.series, search.version, search.template].map(part => part ?? "").join(":")} />;
 

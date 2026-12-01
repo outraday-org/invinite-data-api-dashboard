@@ -26,7 +26,7 @@ export function SecurityLink({ children, className, security }: { children: Reac
 
     const cik = filerCikParam(security.cik);
 
-    if (cik) return <Link className={linkClass} params={{ cik }} title={`The issuer's SEC filer page (CIK ${cik})`} to="/sec/$cik">{children}</Link>;
+    if (cik) return <Link className={linkClass} params={{ cik }} title={`SEC filer page (CIK ${cik})`} to="/sec/$cik">{children}</Link>;
 
     return <span className={className}>{children}</span>;
 }

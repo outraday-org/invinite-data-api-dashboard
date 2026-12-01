@@ -297,7 +297,7 @@ export function bulkRefusalText(error: unknown, now: Date = new Date()): string 
 }
 
 /**
- * Takes the signed `url` out of a download answer (in place, like the destination secret's `takeSecret`): the answer
+ * Takes the signed `url` out of a download answer (in place, like the webhook secret's `takeSecret`): the answer
  * the mutation keeps no longer carries it, so neither the cache nor the request panel can show it.
  */
 export function takeDownloadUrl(answer: BulkDownload): null | string {

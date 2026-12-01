@@ -30,7 +30,7 @@ const tickerSafe = (name: string) => name.length > 5 || name.includes("-");
 
 describe("route names vs tickers", () => {
     it("reads the route tree", () => {
-        expect(fullPaths()).toEqual(expect.arrayContaining(["/", "/$ticker", "/calendar", "/live-calls", "/ipo-calendar"]));
+        expect(fullPaths()).toEqual(expect.arrayContaining(["/", "/$ticker", "/earnings-calendar", "/live-calls", "/ipo-calendar"]));
     });
 
     it("every static top-level name has more than five letters or a hyphen (except /funds and /sec)", () => {

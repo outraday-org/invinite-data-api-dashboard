@@ -2,7 +2,7 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 
-import { Stat, statFillClass, StatGrid } from "@/components/ui/stat";
+import { Stat, StatGrid } from "@/components/ui/stat";
 
 afterEach(cleanup);
 
@@ -32,10 +32,10 @@ describe("StatGrid / Stat", () => {
         // Hairlines between cells, not one bordered card per value.
         expect(document.querySelectorAll("[data-slot=card]")).toHaveLength(0);
 
-        expect(document.querySelector("[data-slot=stat]")?.className).toContain("border-l");
+        expect(document.querySelector("[data-slot=stat]")?.className).toContain("border-r");
     });
 
-    it("the last cell fills its row where it would stand alone (2 / 3 / 4 columns); left-out values do not count", () => {
+    it("keeps incomplete rows in their columns and clips only outer right and bottom edges", () => {
         render(
             <StatGrid>
                 <Stat label="A" value="1" />
@@ -52,18 +52,23 @@ describe("StatGrid / Stat", () => {
 
         expect(cells).toHaveLength(5);
 
-        // 5 cells: alone on 2 columns and on 4 columns, not on 3 (3 + 2).
-        expect(cells[4].className).toContain("max-sm:col-span-2");
+        for (const cell of cells) {
+            expect(cell.className).not.toContain("col-span");
 
-        expect(cells[4].className).toContain("xl:col-span-4");
+            expect(cell.className).toContain("border-r");
 
-        expect(cells[4].className).not.toContain("sm:max-xl:col-span-3");
+            expect(cell.className).toContain("border-b");
+        }
 
-        expect(cells[3].className).not.toContain("col-span");
+        const list = document.querySelector("dl")!;
 
-        expect(statFillClass(6)).toBe("");
+        expect(list.className).toContain("-mr-px");
 
-        expect(statFillClass(7)).toBe("max-sm:col-span-2 sm:max-xl:col-span-3");
+        expect(list.className).toContain("-mb-px");
+
+        expect(list.className).not.toContain("-ml-px");
+
+        expect(list.parentElement?.className).toContain("overflow-hidden");
     });
 
     it("no sub-line when none is given", () => {

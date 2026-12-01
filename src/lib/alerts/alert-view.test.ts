@@ -33,7 +33,7 @@ describe("events", () => {
 
         expect(eventSummary(EVENT_STATUS)).toBe("active → triggered");
 
-        expect(eventSummary(fixtureEvent<"destination.disabled">("evt_x", { payload: { destination: { id: "dst_example", url: "https://example.com/hooks" }, disabled_at: "2026-11-20T15:00:00Z", event_id: "evt_x", reason: "failing" }, type: "destination.disabled" }))).toBe("Destination disabled");
+        expect(eventSummary(fixtureEvent<"webhook.disabled">("evt_x", { payload: { disabled_at: "2026-11-20T15:00:00Z", event_id: "evt_x", reason: "failing", webhook: { id: "whk_example", url: "https://example.com/hooks" } }, type: "webhook.disabled" }))).toBe("Webhook disabled");
 
         expect(isTestEvent(EVENT_TEST)).toBe(true);
 

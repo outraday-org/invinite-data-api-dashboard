@@ -310,14 +310,34 @@ export function SecFundView({ data }: { data: null | V2FilerResponse }) {
 
                                     const tickers = series.share_classes.flatMap(entry => (entry.ticker ? [entry.ticker] : []));
 
+                                    // Only the verified listing is a dashboard instrument: reported class tickers can be unlisted mutual funds.
+                                    // A unit trust can have no share classes; its own verified listing still opens the fund.
+                                    const symbol = tickers.includes(data?.listing?.ticker ?? "")
+                                        ? data?.listing?.ticker
+                                        : (series.fund_key.startsWith("cik:")
+                                            && filerCikParam(series.fund_key.slice(4)) === filerCikParam(data?.cik)
+                                                ? data?.listing?.ticker
+                                                : undefined);
+
                                     return (
                                         <TableRow key={series.fund_key}>
                                             <TableCell>
-                                                <span className="font-medium" title={series.fund_key}>{seriesName(series, data)}</span>
+                                                {symbol
+                                                    ? <Link className="font-medium underline-offset-4 hover:underline" params={{ ticker: symbol }} title={series.fund_key} to="/$ticker">{seriesName(series, data)}</Link>
+                                                    : <span className="font-medium" title={series.fund_key}>{seriesName(series, data)}</span>}
                                                 {series.is_etf && <Badge className="ml-1" variant="outline">ETF</Badge>}
                                             </TableCell>
                                             <TableCell>{series.exchange ?? "—"}</TableCell>
-                                            <TableCell>{tickers.length > 0 ? tickers.join(", ") : "—"}</TableCell>
+                                            <TableCell>
+                                                {tickers.length > 0
+                                                    ? tickers.map((ticker, index) => (
+                                                            <span key={ticker}>
+                                                                {index > 0 && ", "}
+                                                                {ticker === symbol ? <Link className="underline-offset-4 hover:underline" params={{ ticker }} to="/$ticker">{ticker}</Link> : ticker}
+                                                            </span>
+                                                        ))
+                                                    : "—"}
+                                            </TableCell>
                                             <TableCell className="text-right tabular-nums">{fraction(series.expense_ratio_net)}</TableCell>
                                             <TableCell className="tabular-nums">{netAssetsText(series)}</TableCell>
                                             <TableCell className="text-right tabular-nums">{fraction(returns?.one_year ?? null)}</TableCell>
@@ -575,7 +595,7 @@ export function SecFilingsView({
                             <TableBody>
                                 {filings.map(filing => (
                                     <TableRow key={filing.accession}>
-                                        <TableCell className="font-medium">{filing.form}</TableCell>
+                                        <TableCell className="font-medium"><Link className="underline-offset-4 hover:underline" params={{ accession: filing.accession }} to="/filings/$accession">{filing.form}</Link></TableCell>
                                         <TableCell className="tabular-nums">{formatDay(filing.filing_date)}</TableCell>
                                         <TableCell className="tabular-nums">{formatDay(filing.report_date)}</TableCell>
                                         <TableCell><Copyable label="Copy accession number" value={filing.accession} /></TableCell>

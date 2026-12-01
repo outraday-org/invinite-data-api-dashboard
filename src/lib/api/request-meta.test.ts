@@ -61,8 +61,8 @@ describe("curlOf / cliOf", () => {
         expect(cliOf(meta({ operationId: "unknown" }))).toBeNull();
     });
 
-    it("a colon-verb operation keeps its positional id (`/v1/destinations/{id}:rotate-secret`)", () => {
-        expect(cliOf(meta({ method: "POST", operationId: "rotateDestinationSecret", path: "/v1/destinations/dst_1:rotate-secret", query: {} }))).toBe("invd destinations rotate-secret dst_1");
+    it("a colon-verb operation keeps its positional id (`/v1/webhooks/{id}:rotate-secret`)", () => {
+        expect(cliOf(meta({ method: "POST", operationId: "rotateWebhookSecret", path: "/v1/webhooks/whk_1:rotate-secret", query: {} }))).toBe("invd webhooks rotate-secret whk_1");
 
         expect(cliOf(meta({ method: "POST", operationId: "pauseAlertUser", path: "/v1/alert-users/team%2Fa%3Ab%20c:pause", query: {} }))).toBe("invd alert-users pause 'team/a:b c'");
     });
@@ -151,17 +151,17 @@ describe("redactSecrets (alerts task 2: write bodies and answers in the inspecto
         const body = {
             authorization: "Bearer x",
             condition: { keywords: ["token economy"], symbols: ["AAPL"] },
-            destinations: [{ headers: { "X-Api-Key": "abc", "X-Trace": "1" }, signing_key: "sk", url: "https://hook.example" }],
             metadata: { password: "p", plan: "gold" },
             secret: "whsec_1",
+            webhooks: [{ headers: { "X-Api-Key": "abc", "X-Trace": "1" }, signing_key: "sk", url: "https://hook.example" }],
         };
 
         expect(redactSecrets(body)).toEqual({
             authorization: REDACTED,
             condition: { keywords: ["token economy"], symbols: ["AAPL"] },
-            destinations: [{ headers: { "X-Api-Key": REDACTED, "X-Trace": REDACTED }, signing_key: REDACTED, url: "https://hook.example" }],
             metadata: { password: REDACTED, plan: "gold" },
             secret: REDACTED,
+            webhooks: [{ headers: { "X-Api-Key": REDACTED, "X-Trace": REDACTED }, signing_key: REDACTED, url: "https://hook.example" }],
         });
     });
 

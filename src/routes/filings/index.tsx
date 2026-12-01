@@ -71,7 +71,7 @@ function LatestFiler({ row }: { row: LatestFilingRow }) {
                 <Link className={linkClass} params={{ ticker: row.ticker }} to="/$ticker/filings">
                     <Badge variant="secondary">{row.ticker}</Badge>
                 </Link>
-                {row.filerName && <span className="text-muted-foreground truncate">{row.filerName}</span>}
+                {row.filerName && <Link className="text-muted-foreground truncate underline-offset-4 hover:underline" params={{ ticker: row.ticker }} to="/$ticker/filings">{row.filerName}</Link>}
             </span>
         );
     }

@@ -6,11 +6,13 @@ import {
     DropdownMenuCheckboxItem,
     DropdownMenuContent,
     DropdownMenuGroup,
+    DropdownMenuItem,
     DropdownMenuLabel,
     DropdownMenuRadioGroup,
     DropdownMenuRadioItem,
     DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 
 export interface DropdownSelectOption<T extends string = string> {
@@ -29,21 +31,45 @@ export interface DropdownSelectGroup<T extends string = string> {
  * shrinks (`shrink-0`), so at any width or label length the chevron stays inside the trigger's padding. 32 px, ≥ 36 px
  * below 640 px (`sm` = 28 px). The trigger has no width of its own (`w-fit`): a caller's width class sets it.
  */
-export const DROPDOWN_SELECT_TRIGGER_CLASS = "border-input bg-input/20 dark:bg-input/30 hover:bg-input/40 dark:hover:bg-input/50 aria-expanded:bg-input/40 focus-visible:border-ring focus-visible:ring-ring/30 aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive dark:aria-invalid:border-destructive/50 inline-flex w-fit max-w-full min-w-0 items-center justify-between gap-1.5 rounded-md border px-2.5 text-left text-data whitespace-nowrap transition-colors outline-none focus-visible:ring-[2px] aria-invalid:ring-[2px] data-[size=default]:h-8 data-[size=sm]:h-7 max-sm:min-h-9 disabled:cursor-not-allowed disabled:opacity-50 data-[disabled]:cursor-not-allowed data-[disabled]:opacity-50";
+export const DROPDOWN_SELECT_TRIGGER_CLASS
+    = "border-input bg-input/20 dark:bg-input/30 hover:bg-input/40 dark:hover:bg-input/50 aria-expanded:bg-input/40 focus-visible:border-ring focus-visible:ring-ring/30 aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive dark:aria-invalid:border-destructive/50 inline-flex w-fit max-w-full min-w-0 items-center justify-between gap-1.5 rounded-md border px-2.5 text-left text-data whitespace-nowrap transition-colors outline-none focus-visible:ring-[2px] aria-invalid:ring-[2px] data-[size=default]:h-8 data-[size=sm]:h-7 max-sm:min-h-9 disabled:cursor-not-allowed disabled:opacity-50 data-[disabled]:cursor-not-allowed data-[disabled]:opacity-50";
 
 const ITEM_CLASS = "text-data";
+
+const focusSearchInput = (input: HTMLInputElement | null) => {
+    input?.focus();
+};
 
 /**
  * A trigger named by `aria-label` or a `<label htmlFor>` takes that name instead of its content, so the value span
  * (`valueId`) is the trigger's accessible description (`aria-describedby`): "Statement, button, Balance Sheet".
  */
-function TriggerContent({ label, placeholder, valueId }: { label: string | undefined; placeholder: boolean; valueId: string }) {
+function TriggerContent({
+    label,
+    placeholder,
+    valueId,
+}: {
+    label: string | undefined;
+    placeholder: boolean;
+    valueId: string;
+}) {
     return (
         <>
-            <span className={cn("min-w-0 truncate", placeholder && "text-muted-foreground")} data-slot="dropdown-select-value" id={valueId}>
+            <span
+                className={cn(
+                    "min-w-0 truncate",
+                    placeholder && "text-muted-foreground",
+                )}
+                data-slot="dropdown-select-value"
+                id={valueId}
+            >
                 {label}
             </span>
-            <ChevronDownIcon aria-hidden className="text-muted-foreground pointer-events-none size-3.5 shrink-0" data-slot="dropdown-select-chevron" />
+            <ChevronDownIcon
+                aria-hidden
+                className="text-muted-foreground pointer-events-none size-3.5 shrink-0"
+                data-slot="dropdown-select-chevron"
+            />
         </>
     );
 }
@@ -69,6 +95,7 @@ export function DropdownSelect<T extends string>({
     onValueChange,
     options = [],
     placeholder,
+    searchable = false,
     size = "default",
     title,
     value,
@@ -92,26 +119,61 @@ export function DropdownSelect<T extends string>({
     "options"?: ReadonlyArray<DropdownSelectOption<T>>;
     "placeholder"?: string;
     "size"?: "default" | "sm";
+    "searchable"?: boolean;
     "title"?: string;
     "value": T | undefined;
 }) {
     const valueId = React.useId();
 
-    const all = [...options, ...(groups ?? []).flatMap(group => group.options)];
+    const [open, setOpen] = React.useState(false);
+
+    const [query, setQuery] = React.useState("");
+
+    const normalized = query.trim().toLocaleLowerCase();
+
+    const matches = (option: DropdownSelectOption<T>) =>
+        !searchable
+        || option.value === value
+        || `${option.value} ${option.label}`
+            .toLocaleLowerCase()
+            .includes(normalized);
+
+    const all = [
+        ...options,
+        ...(groups ?? []).flatMap(group => group.options),
+    ];
 
     const chosen = all.find(option => option.value === value);
 
     const shown = label ?? chosen?.label;
 
     const item = (option: DropdownSelectOption<T>) => (
-        <DropdownMenuRadioItem className={ITEM_CLASS} closeOnClick disabled={option.disabled} key={option.value} label={option.label} value={option.value}>
+        <DropdownMenuRadioItem
+            className={ITEM_CLASS}
+            closeOnClick
+            disabled={option.disabled}
+            key={option.value}
+            label={option.label}
+            value={option.value}
+        >
             {option.label}
         </DropdownMenuRadioItem>
     );
 
     return (
         <>
-            <DropdownMenu disabled={disabled} modal={false} onOpenChange={open => onOpenChange?.(open)}>
+            <DropdownMenu
+                disabled={disabled}
+                modal={false}
+                onOpenChange={(nextOpen) => {
+                    setOpen(nextOpen);
+
+                    if (!nextOpen) setQuery("");
+
+                    onOpenChange?.(nextOpen);
+                }}
+                open={open}
+            >
                 <DropdownMenuTrigger
                     aria-describedby={valueId}
                     aria-label={ariaLabel}
@@ -123,27 +185,87 @@ export function DropdownSelect<T extends string>({
                     id={id}
                     title={title}
                 >
-                    <TriggerContent label={shown ?? placeholder} placeholder={shown === undefined} valueId={valueId} />
+                    <TriggerContent
+                        label={shown ?? placeholder}
+                        placeholder={shown === undefined}
+                        valueId={valueId}
+                    />
                 </DropdownMenuTrigger>
                 <DropdownMenuContent className="w-auto max-w-[min(32rem,calc(100vw-2rem))] min-w-(--anchor-width)">
+                    {searchable && (
+                        <div className="bg-popover sticky top-0 z-10 p-1 pb-2">
+                            <Input
+                                aria-label={`Search ${ariaLabel ?? "choices"}`}
+                                onChange={event =>
+                                    setQuery(event.target.value)}
+                                onKeyDown={(event) => {
+                                    if (event.key === "Enter") {
+                                        event.preventDefault();
+
+                                        const match = query.trim()
+                                            ? (all.find(
+                                                    option =>
+                                                        !option.disabled
+                                                        && option.value.toLocaleLowerCase()
+                                                        === normalized,
+                                                )
+                                                ?? all.find(
+                                                    option =>
+                                                        !option.disabled
+                                                        && `${option.value} ${option.label}`
+                                                            .toLocaleLowerCase()
+                                                            .includes(normalized),
+                                                ))
+                                            : undefined;
+
+                                        if (match) {
+                                            onValueChange(match.value);
+
+                                            setOpen(false);
+
+                                            setQuery("");
+
+                                            onOpenChange?.(false);
+                                        }
+                                    }
+
+                                    if (
+                                        ![
+                                            "ArrowDown",
+                                            "ArrowUp",
+                                            "Escape",
+                                        ].includes(event.key)
+                                    )
+                                        event.stopPropagation();
+                                }}
+                                placeholder="Search…"
+                                ref={focusSearchInput}
+                                value={query}
+                            />
+                        </div>
+                    )}
                     <DropdownMenuRadioGroup
                         onValueChange={(next: T) => {
                             if (next !== value) onValueChange(next);
                         }}
                         value={value ?? null}
                     >
-                        {options.map(item)}
+                        {options.filter(matches).map(item)}
                         {groups?.map(group => (
                             <DropdownMenuGroup key={group.label}>
-                                <DropdownMenuLabel>{group.label}</DropdownMenuLabel>
-                                {group.options.map(item)}
+                                <DropdownMenuLabel>
+                                    {group.label}
+                                </DropdownMenuLabel>
+                                {group.options.filter(matches).map(item)}
                             </DropdownMenuGroup>
                         ))}
                     </DropdownMenuRadioGroup>
                     {children}
                 </DropdownMenuContent>
             </DropdownMenu>
-            {name !== undefined && <input name={name} type="hidden" value={value ?? ""} />}
+            {name !== undefined && (
+                <input name={name} type="hidden" value={value ?? ""} />
+            )}
         </>
     );
 }
@@ -153,18 +275,26 @@ export function DropdownSelect<T extends string>({
  * choice, else "N selected", else `placeholder`.
  */
 export function DropdownMultiSelect<T extends string>({
+    "aria-describedby": describedBy,
+    "aria-invalid": ariaInvalid,
     "aria-label": ariaLabel,
     "aria-required": ariaRequired,
+    children,
     className,
     disabled,
     id,
+    onAddCustom,
+    onOpenChange,
     onValueChange,
     options,
     placeholder,
+    searchable = false,
     value,
 }: {
     "aria-label"?: string;
     "aria-required"?: boolean;
+    "aria-invalid"?: boolean;
+    "aria-describedby"?: string;
     "className"?: string;
     "disabled"?: boolean;
     "id"?: string;
@@ -172,17 +302,68 @@ export function DropdownMultiSelect<T extends string>({
     "options": ReadonlyArray<DropdownSelectOption<T>>;
     "placeholder": string;
     "value": ReadonlyArray<T>;
+    "searchable"?: boolean;
+    "onOpenChange"?: (open: boolean) => void;
+    "children"?: React.ReactNode;
+    "onAddCustom"?: (query: string) => void;
 }) {
     const valueId = React.useId();
 
-    const picked = options.filter(option => value.includes(option.value));
+    const [query, setQuery] = React.useState("");
 
-    const shown = picked.length === 0 ? undefined : picked.length === 1 ? picked[0].label : `${picked.length} selected`;
+    const allOptions: Array<DropdownSelectOption<T>> = [
+        ...options,
+        ...value
+            .filter(
+                selected =>
+                    !options.some(option => option.value === selected),
+            )
+            .map(selected => ({ label: selected, value: selected })),
+    ];
+
+    const picked = allOptions.filter(option => value.includes(option.value));
+
+    const shown
+        = picked.length === 0
+            ? undefined
+            : picked.length === 1
+                ? picked[0].label
+                : `${picked.length} selected`;
+
+    const normalizedQuery = query.trim().toLocaleLowerCase();
+
+    const visible = allOptions.filter(
+        option =>
+            !searchable
+            || value.includes(option.value)
+            || `${option.value} ${option.label}`
+                .toLocaleLowerCase()
+                .includes(normalizedQuery),
+    );
+
+    const customAvailable = Boolean(
+        onAddCustom
+        && query.trim()
+        && !allOptions.some(
+            option => option.value.toLocaleLowerCase() === normalizedQuery,
+        ),
+    );
 
     return (
-        <DropdownMenu disabled={disabled} modal={false}>
+        <DropdownMenu
+            disabled={disabled}
+            modal={false}
+            onOpenChange={(open) => {
+                if (!open) setQuery("");
+
+                onOpenChange?.(open);
+            }}
+        >
             <DropdownMenuTrigger
-                aria-describedby={valueId}
+                aria-describedby={[valueId, describedBy]
+                    .filter(Boolean)
+                    .join(" ")}
+                aria-invalid={ariaInvalid}
                 aria-label={ariaLabel}
                 aria-required={ariaRequired}
                 className={cn(DROPDOWN_SELECT_TRIGGER_CLASS, className)}
@@ -191,24 +372,99 @@ export function DropdownMultiSelect<T extends string>({
                 disabled={disabled}
                 id={id}
             >
-                <TriggerContent label={shown ?? placeholder} placeholder={shown === undefined} valueId={valueId} />
+                <TriggerContent
+                    label={shown ?? placeholder}
+                    placeholder={shown === undefined}
+                    valueId={valueId}
+                />
             </DropdownMenuTrigger>
             <DropdownMenuContent className="w-auto max-w-[min(32rem,calc(100vw-2rem))] min-w-(--anchor-width)">
-                {options.map(option => (
-                    <DropdownMenuCheckboxItem
-                        checked={value.includes(option.value)}
-                        className={ITEM_CLASS}
-                        closeOnClick={false}
-                        disabled={option.disabled}
-                        key={option.value}
-                        label={option.label}
-                        onCheckedChange={checked => onValueChange(checked
-                            ? options.filter(o => o.value === option.value || value.includes(o.value)).map(o => o.value)
-                            : value.filter(v => v !== option.value))}
-                    >
-                        {option.label}
-                    </DropdownMenuCheckboxItem>
-                ))}
+                {searchable && (
+                    <div className="bg-popover sticky top-0 z-10 p-1 pb-2">
+                        <Input
+                            aria-label={`Search ${ariaLabel ?? "choices"}`}
+                            onChange={event => setQuery(event.target.value)}
+                            onKeyDown={(event) => {
+                                if (event.key === "Enter") {
+                                    event.preventDefault();
+
+                                    if (customAvailable) {
+                                        onAddCustom?.(query.trim());
+
+                                        setQuery("");
+                                    }
+                                }
+
+                                if (
+                                    ![
+                                        "ArrowDown",
+                                        "ArrowUp",
+                                        "Escape",
+                                    ].includes(event.key)
+                                )
+                                    event.stopPropagation();
+                            }}
+                            placeholder="Search…"
+                            ref={focusSearchInput}
+                            value={query}
+                        />
+                    </div>
+                )}
+                <div className="max-h-64 overflow-y-auto">
+                    {visible.map(option => (
+                        <DropdownMenuCheckboxItem
+                            checked={value.includes(option.value)}
+                            className={ITEM_CLASS}
+                            closeOnClick={false}
+                            disabled={option.disabled}
+                            key={option.value}
+                            label={option.label}
+                            onCheckedChange={checked =>
+                                onValueChange(
+                                    checked
+                                        ? allOptions
+                                                .filter(
+                                                    candidate =>
+                                                        candidate.value
+                                                        === option.value
+                                                        || value.includes(
+                                                            candidate.value,
+                                                        ),
+                                                )
+                                                .map(
+                                                    candidate =>
+                                                        candidate.value,
+                                                )
+                                        : value.filter(
+                                                selected =>
+                                                    selected !== option.value,
+                                            ),
+                                )}
+                        >
+                            {option.label}
+                        </DropdownMenuCheckboxItem>
+                    ))}
+                    {visible.length === 0 && (
+                        <p className="text-muted-foreground px-2 py-2 text-xs">
+                            No matching loaded choices.
+                        </p>
+                    )}
+                    {customAvailable && (
+                        <DropdownMenuItem
+                            closeOnClick={false}
+                            onClick={() => {
+                                onAddCustom?.(query.trim());
+
+                                setQuery("");
+                            }}
+                        >
+                            Add “
+                            {query.trim()}
+                            ”
+                        </DropdownMenuItem>
+                    )}
+                </div>
+                {children}
             </DropdownMenuContent>
         </DropdownMenu>
     );

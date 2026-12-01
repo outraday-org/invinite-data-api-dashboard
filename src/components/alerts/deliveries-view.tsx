@@ -2,16 +2,16 @@ import type { ColumnDef } from "@tanstack/react-table";
 
 import { Link } from "@tanstack/react-router";
 
-import type { TestTracking } from "@/lib/alerts/destinations";
-import type { DestinationDeliveriesResponse, DestinationDelivery, DestinationDeliveryStatus } from "@/lib/api/types";
+import type { TestTracking } from "@/lib/alerts/webhooks";
+import type { WebhookDeliveriesResponse, WebhookDelivery, WebhookDeliveryStatus } from "@/lib/api/types";
 
 import { AlertsState } from "@/components/alerts/alert-parts";
-import { DeliveryStatusBadge } from "@/components/alerts/destination-parts";
+import { DeliveryStatusBadge } from "@/components/alerts/webhook-parts";
 import { Button } from "@/components/ui/button";
 import { DataTable } from "@/components/ui/data-table";
 import { FilterSelect } from "@/components/ui/filter-select";
 import { Notice } from "@/components/ui/notice";
-import { deliveriesWithStatus, DELIVERY_STATUS_INFO, DELIVERY_STATUSES, deliveryErrorInfo, TEST_POLL_MS, TEST_WATCH_MS } from "@/lib/alerts/destinations";
+import { deliveriesWithStatus, DELIVERY_STATUS_INFO, DELIVERY_STATUSES, deliveryErrorInfo, TEST_POLL_MS, TEST_WATCH_MS } from "@/lib/alerts/webhooks";
 import { formatInstant, formatNumber } from "@/lib/format";
 
 export type DeliveriesListState = {
@@ -20,12 +20,12 @@ export type DeliveriesListState = {
     isFetchingNextPage: boolean;
     isLoading: boolean;
     onLoadMore: () => void;
-    pages: ReadonlyArray<DestinationDeliveriesResponse>;
+    pages: ReadonlyArray<WebhookDeliveriesResponse>;
 };
 
 const ALL = "all";
 
-const STATUS_OPTIONS: Array<{ label: string; value: DestinationDeliveryStatus | typeof ALL }> = [
+const STATUS_OPTIONS: Array<{ label: string; value: typeof ALL | WebhookDeliveryStatus }> = [
     { label: "Every status", value: ALL },
     ...DELIVERY_STATUSES.map(status => ({ label: DELIVERY_STATUS_INFO[status].label, value: status })),
 ];
@@ -33,7 +33,7 @@ const STATUS_OPTIONS: Array<{ label: string; value: DestinationDeliveryStatus | 
 const muted = (text: string) => <span className="text-muted-foreground">{text}</span>;
 
 /** How many loaded deliveries share each batch id (the rows of one `alert.fired.batch`). */
-export function batchSizes(rows: ReadonlyArray<DestinationDelivery>): ReadonlyMap<string, number> {
+export function batchSizes(rows: ReadonlyArray<WebhookDelivery>): ReadonlyMap<string, number> {
     const sizes = new Map<string, number>();
 
     for (const row of rows) {
@@ -43,7 +43,7 @@ export function batchSizes(rows: ReadonlyArray<DestinationDelivery>): ReadonlyMa
     return sizes;
 }
 
-const columnsOf = (sizes: ReadonlyMap<string, number>): Array<ColumnDef<DestinationDelivery>> => [
+const columnsOf = (sizes: ReadonlyMap<string, number>): Array<ColumnDef<WebhookDelivery>> => [
     { cell: ({ row }) => <DeliveryStatusBadge status={row.original.status} />, header: "Status", id: "status" },
     {
         cell: ({ row }) => (
@@ -86,7 +86,7 @@ const columnsOf = (sizes: ReadonlyMap<string, number>): Array<ColumnDef<Destinat
 ];
 
 /** A delivery's outcome in one line: "Succeeded · HTTP 200 · 182 ms" / "Failed · Timed out · 10,000 ms · next attempt …". */
-export function deliveryOutcomeText(delivery: DestinationDelivery) {
+export function deliveryOutcomeText(delivery: WebhookDelivery) {
     const parts = [DELIVERY_STATUS_INFO[delivery.status].label];
 
     if (delivery.last_status !== null) parts.push(`HTTP ${delivery.last_status}`);
@@ -137,12 +137,12 @@ export function TestDeliveryNotice({ deliveryId, onDismiss, onRefresh, tracking 
 }
 
 /**
- * A destination's delivery log (pure; newest first, as the API lists it): status, event (links to it in the event
+ * A webhook's delivery log (pure; newest first, as the API lists it): status, event (links to it in the event
  * feed) and delivery id, batch id (rows of one `alert.fired.batch` share it; the loaded rows of a batch are counted), attempts, last HTTP answer, last error,
  * duration, next attempt, created, delivered. The operation has no status filter: the status select filters the LOADED
  * rows and says so. `highlight` marks the watched test delivery.
  */
-export function DeliveriesView({ highlight, onStatusChange, state, status }: { highlight?: null | string; onStatusChange: (status: DestinationDeliveryStatus | null) => void; state: DeliveriesListState; status: DestinationDeliveryStatus | null }) {
+export function DeliveriesView({ highlight, onStatusChange, state, status }: { highlight?: null | string; onStatusChange: (status: null | WebhookDeliveryStatus) => void; state: DeliveriesListState; status: null | WebhookDeliveryStatus }) {
     const { error, hasNextPage, isFetchingNextPage, isLoading, onLoadMore, pages } = state;
 
     if (error && pages.length === 0) return <AlertsState error={error} title="Failed to load the deliveries" />;
@@ -164,12 +164,12 @@ export function DeliveriesView({ highlight, onStatusChange, state, status }: { h
             <DataTable
                 columns={columnsOf(batchSizes(loaded))}
                 emptyText={status === null ? "No delivery yet: send a test delivery to see one." : "No loaded delivery has this status."}
-                exportConfig={{ dataset: "deliveries", scope: "destination" }}
+                exportConfig={{ dataset: "deliveries", scope: "webhook" }}
                 hasNextPage={hasNextPage}
                 isFetchingNextPage={isFetchingNextPage}
                 isLoading={isLoading}
                 onLoadMore={onLoadMore}
-                operationId="listDestinationDeliveries"
+                operationId="listWebhookDeliveries"
                 rowClassName={delivery => (delivery.id === highlight ? "bg-primary/10" : undefined)}
                 rows={rows}
             />

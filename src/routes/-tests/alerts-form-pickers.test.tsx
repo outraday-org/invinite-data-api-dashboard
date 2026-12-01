@@ -4,20 +4,20 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { ScriptOptions } from "@/components/alerts/alert-form-pickers";
 
-import { declaredInputsOf, destinationIdsOf, DestinationPicker, ReferenceCodePicker, ScriptInputsFields, ScriptVersionPicker, withInput } from "@/components/alerts/alert-form-pickers";
+import { declaredInputsOf, ReferenceCodePicker, ScriptInputsFields, ScriptVersionPicker, webhookIdsOf, WebhookPicker, withInput } from "@/components/alerts/alert-form-pickers";
 import { AlertFormView } from "@/components/alerts/alert-form-view";
 import { emptyAlertForm, toCreateBody } from "@/lib/alerts/alert-form";
 import { SCRIPT_FIXTURE, SCRIPT_V1_ERROR, SCRIPT_V2_OK, TEMPLATES_FIXTURE } from "@/lib/alerts/alerts-fixtures";
-import { DESTINATION_ACTIVE, DESTINATION_DISABLED } from "@/lib/alerts/destinations-fixtures";
 import { manifestInputs } from "@/lib/alerts/scripts";
+import { WEBHOOK_ACTIVE, WEBHOOK_DISABLED } from "@/lib/alerts/webhooks-fixtures";
 
-vi.mock("@/lib/api/queries", () => ({ DESTINATION_QUERY_KEYS: { list: [] } }));
+vi.mock("@/lib/api/queries", () => ({ WEBHOOK_QUERY_KEYS: { list: [] } }));
 
 vi.mock("@/lib/api/mutations", () => ({ useApiMutation: () => ({ isPending: false, mutateAsync: vi.fn() }), useIdempotencyKey: () => ({ keyFor: vi.fn(), settle: vi.fn() }) }));
 
 afterEach(cleanup);
 
-const destinations = { data: [DESTINATION_ACTIVE, DESTINATION_DISABLED], error: null, isLoading: false };
+const webhooks = { data: [WEBHOOK_ACTIVE, WEBHOOK_DISABLED], error: null, isLoading: false };
 
 const scriptOptions = (patch: Partial<ScriptOptions> = {}): ScriptOptions => ({
     error: null,
@@ -29,41 +29,41 @@ const scriptOptions = (patch: Partial<ScriptOptions> = {}): ScriptOptions => ({
     ...patch,
 });
 
-describe("destination picker", () => {
-    it("picks and unpicks into the form's id text; a disabled destination says so; an unlisted id stays as a chip", () => {
+describe("webhook picker", () => {
+    it("picks and unpicks into the form's id text; a disabled webhook says so; an unlisted id stays as a chip", () => {
         const onChange = vi.fn();
 
-        render(<DestinationPicker onChange={onChange} options={destinations} value={`dst_gone\n${DESTINATION_DISABLED.id}`} />);
+        render(<WebhookPicker onChange={onChange} options={webhooks} value={`whk_gone\n${WEBHOOK_DISABLED.id}`} />);
 
         expect(screen.getByText(/Disabled: deliveries stop/)).toBeInTheDocument();
 
-        fireEvent.click(screen.getByRole("checkbox", { name: DESTINATION_ACTIVE.description ?? DESTINATION_ACTIVE.url }));
+        fireEvent.click(screen.getByRole("checkbox", { name: WEBHOOK_ACTIVE.description ?? WEBHOOK_ACTIVE.url }));
 
-        expect(onChange).toHaveBeenLastCalledWith(`dst_gone\n${DESTINATION_DISABLED.id}\n${DESTINATION_ACTIVE.id}`);
+        expect(onChange).toHaveBeenLastCalledWith(`whk_gone\n${WEBHOOK_DISABLED.id}\n${WEBHOOK_ACTIVE.id}`);
 
-        fireEvent.click(screen.getByRole("button", { name: "Remove dst_gone" }));
+        fireEvent.click(screen.getByRole("button", { name: "Remove whk_gone" }));
 
-        expect(onChange).toHaveBeenLastCalledWith(DESTINATION_DISABLED.id);
+        expect(onChange).toHaveBeenLastCalledWith(WEBHOOK_DISABLED.id);
 
         expect(screen.getByText("2 of 10 picked.")).toBeInTheDocument();
     });
 
     it("at 10 picked the others cannot be added", () => {
-        const ten = Array.from({ length: 10 }, (_, at) => `dst_${at}`).join("\n");
+        const ten = Array.from({ length: 10 }, (_, at) => `whk_${at}`).join("\n");
 
-        render(<DestinationPicker onChange={vi.fn()} options={{ ...destinations, onNew: vi.fn() }} value={ten} />);
+        render(<WebhookPicker onChange={vi.fn()} options={{ ...webhooks, onNew: vi.fn() }} value={ten} />);
 
-        expect(screen.getByRole("checkbox", { name: DESTINATION_ACTIVE.description ?? DESTINATION_ACTIVE.url })).toBeDisabled();
+        expect(screen.getByRole("checkbox", { name: WEBHOOK_ACTIVE.description ?? WEBHOOK_ACTIVE.url })).toBeDisabled();
 
-        expect(screen.getByRole("button", { name: "New destination…" })).toBeDisabled();
+        expect(screen.getByRole("button", { name: "New webhook…" })).toBeDisabled();
 
-        expect(destinationIdsOf(ten)).toHaveLength(10);
+        expect(webhookIdsOf(ten)).toHaveLength(10);
     });
 
     it("the form sends the picked ids as before (toCreateBody unchanged)", () => {
-        const state = { ...emptyAlertForm("filing"), destinationIds: [DESTINATION_ACTIVE.id, DESTINATION_DISABLED.id].join("\n") };
+        const state = { ...emptyAlertForm("filing"), webhookIds: [WEBHOOK_ACTIVE.id, WEBHOOK_DISABLED.id].join("\n") };
 
-        expect(toCreateBody(state).body!.destination_ids).toEqual([DESTINATION_ACTIVE.id, DESTINATION_DISABLED.id]);
+        expect(toCreateBody(state).body!.webhook_ids).toEqual([WEBHOOK_ACTIVE.id, WEBHOOK_DISABLED.id]);
     });
 });
 
@@ -99,7 +99,7 @@ describe("script version picker", () => {
 
         render(<ScriptInputsFields inputs={inputs} onChange={onChange} text={JSON.stringify({ slow: 30 })} />);
 
-        expect(screen.getByLabelText("Slow length")).toHaveValue("30");
+        expect(screen.getByLabelText("Slow length")).toHaveValue(30);
 
         fireEvent.change(screen.getByLabelText("fast"), { target: { value: "5" } });
 
@@ -111,7 +111,6 @@ describe("script version picker", () => {
 
         render(
             <AlertFormView
-                destinationOptions={destinations}
                 errors={{}}
                 mode="create"
                 onChange={vi.fn()}
@@ -120,6 +119,7 @@ describe("script version picker", () => {
                 scriptOptions={scriptOptions()}
                 state={state}
                 templates={{ data: TEMPLATES_FIXTURE.data, error: null, isLoading: false }}
+                webhookOptions={webhooks}
             />,
         );
 
@@ -127,7 +127,7 @@ describe("script version picker", () => {
 
         expect(screen.getByTestId("script-input-fields")).toBeInTheDocument();
 
-        expect(screen.getByTestId("destination-picker")).toBeInTheDocument();
+        expect(screen.getByTestId("webhook-picker")).toBeInTheDocument();
 
         expect(screen.queryByLabelText("Script version id")).toBeNull();
     });

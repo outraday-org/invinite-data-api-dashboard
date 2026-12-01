@@ -188,11 +188,13 @@ function AccountPage() {
                     <>
                         Your plan, credits and usage as the Data API counts them.
                         {" "}
-                        <a className="text-primary underline-offset-4 hover:underline" href={dataApiDashboardUrl()} rel="noreferrer" target="_blank">
-                            Keys, invoices and plan changes
+                        <a className="text-primary underline-offset-4 hover:underline" href={dataApiDashboardUrl("keys")} rel="noreferrer" target="_blank">
+                            Manage API keys
                         </a>
-                        {" "}
-                        live in the Invinite Data app.
+                        {" · "}
+                        <a className="text-primary underline-offset-4 hover:underline" href={dataApiDashboardUrl("billing")} rel="noreferrer" target="_blank">
+                            Manage billing
+                        </a>
                     </>
                 )}
                 meta={me.data ? <AccountPlanLine me={me.data} /> : null}

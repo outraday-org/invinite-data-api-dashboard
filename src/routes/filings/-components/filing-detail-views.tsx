@@ -165,7 +165,7 @@ const HOLDING_COLUMNS: Array<ColumnDef<V2FiledHolding>> = [
         header: "Security",
         id: "security",
     },
-    { cell: ({ row }) => row.original.security.symbol ?? DASH, header: "Ticker", id: "symbol" },
+    { cell: ({ row }) => (row.original.security.symbol ? <SecurityLink security={row.original.security}>{row.original.security.symbol}</SecurityLink> : DASH), header: "Ticker", id: "symbol" },
     {
         cell: ({ row }) => (row.original.security.cusip ? <Copyable label="Copy CUSIP" value={row.original.security.cusip} /> : DASH),
         header: "CUSIP",

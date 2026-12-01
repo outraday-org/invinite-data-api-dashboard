@@ -8,7 +8,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { WebhookReferenceView } from "@/components/alerts/webhook-reference-view";
 import { ALERT_TYPE_FIELDS, WEBHOOK_ENVELOPE, WEBHOOKS } from "@/lib/api/operations.gen";
-import { DEFAULT_WEBHOOK_ALERT_TYPE, Route, webhookSearchSchema } from "@/routes/alerts/webhooks";
+import { DEFAULT_WEBHOOK_ALERT_TYPE, Route, webhookSearchSchema } from "@/routes/alerts/webhooks/reference";
 
 import { webhookEntries } from "../../../scripts/webhooks.mjs";
 
@@ -21,13 +21,13 @@ afterEach(cleanup);
 
 const spec = JSON.parse(readFileSync(resolve(__dirname, "../../../openapi.json"), "utf8")) as { "x-webhooks": Record<string, unknown> };
 
-describe("/alerts/webhooks (x-webhooks of the pinned spec)", () => {
+describe("/alerts/webhooks/reference (x-webhooks of the pinned spec)", () => {
     it("lists all 7 payloads with when each is sent, its fields and an example labelled as built from the schema", () => {
         const Page = Route.options.component as React.ComponentType;
 
         render(<Page />);
 
-        expect(screen.getByRole("heading", { name: "Webhooks" })).toBeInTheDocument();
+        expect(screen.getByRole("heading", { name: "Webhook reference" })).toBeInTheDocument();
 
         const entries = screen.getAllByTestId("webhook-entry");
 
@@ -35,13 +35,19 @@ describe("/alerts/webhooks (x-webhooks of the pinned spec)", () => {
 
         expect(entries).toHaveLength(7);
 
-        const test = entries.find(entry => within(entry).getByRole("heading").textContent === "destination.test")!;
+        const test = entries.find(entry => within(entry).getByRole("heading").textContent === "webhook.test")!;
 
-        expect(within(test).getByText(WEBHOOKS.find(entry => entry.type === "destination.test")!.description, { selector: "p" })).toBeInTheDocument();
+        expect(within(test).getByText(WEBHOOKS.find(entry => entry.type === "webhook.test")!.description, { selector: "p" })).toBeInTheDocument();
 
-        expect(within(test).getByRole("table", { name: "destination.test data fields" })).toHaveTextContent("destination.id");
+        expect(within(test).getByRole("table", { name: "webhook.test data fields" })).toHaveTextContent("webhook.id");
 
         expect(within(test).getByText("built from the schema: required fields")).toBeInTheDocument();
+
+        const disabled = within(entries.find(entry => within(entry).getByRole("heading").textContent === "webhook.disabled")!);
+
+        expect(disabled.getByRole("table", { name: "webhook.disabled data fields" })).toHaveTextContent("webhook.id");
+
+        expect(disabled.getByText("disabled_at", { exact: true })).toBeInTheDocument();
     });
 
     it("states the signature headers and the acknowledgement exactly as the spec does", () => {
@@ -55,7 +61,7 @@ describe("/alerts/webhooks (x-webhooks of the pinned spec)", () => {
     });
 
     it("a payload removed from the spec is removed from the page", () => {
-        const { "destination.test": _dropped, ...rest } = spec["x-webhooks"];
+        const { "webhook.test": _dropped, ...rest } = spec["x-webhooks"];
 
         render(<WebhookReferenceView envelope={WEBHOOK_ENVELOPE} webhooks={webhookEntries({ ...spec, "x-webhooks": rest })} />);
 
@@ -63,9 +69,9 @@ describe("/alerts/webhooks (x-webhooks of the pinned spec)", () => {
 
         expect(types).toHaveLength(6);
 
-        expect(types).not.toContain("destination.test");
+        expect(types).not.toContain("webhook.test");
 
-        expect(screen.queryByRole("link", { name: "destination.test" })).toBeNull();
+        expect(screen.queryByRole("link", { name: "webhook.test" })).toBeNull();
     });
 });
 
@@ -88,7 +94,7 @@ describe("typed webhook reference", () => {
             "#webhook-delivery-section",
             ...WEBHOOKS.flatMap(entry => [
                 entry.type === "alert.fired" ? `#webhook-${entry.type}-${type}` : `#webhook-${entry.type}-section`,
-                ...(entry.data.variants ?? []).map(variant => `/alerts/webhooks?type=${variant.value}#webhook-alert.fired-${variant.value}`),
+                ...(entry.data.variants ?? []).map(variant => `/alerts/webhooks/reference?type=${variant.value}#webhook-alert.fired-${variant.value}`),
             ]),
         ];
 
@@ -106,7 +112,7 @@ describe("typed webhook reference", () => {
 
         expect(screen.getByRole("button", { name: "Alert type" })).toHaveTextContent("SEC filing (filing)");
 
-        expect(screen.getByRole("link", { name: "Trading halt" })).toHaveAttribute("href", "/alerts/webhooks?type=halt#webhook-alert.fired-halt");
+        expect(screen.getByRole("link", { name: "Trading halt" })).toHaveAttribute("href", "/alerts/webhooks/reference?type=halt#webhook-alert.fired-halt");
     });
 
     it("clearing or rejecting a controlled URL type restores the first variant", async () => {

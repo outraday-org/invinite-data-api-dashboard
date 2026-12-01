@@ -8,7 +8,7 @@ import { usePageHeadingLevel } from "./page-header";
  * A top-level block of a page (ui-redesign task 6): a 15 px title row with an optional description and right-aligned
  * `actions` (an export menu, a "Show all"), the content below — no border, no background; the page separates sections by
  * whitespace (`gap-8`). The title is one level below the page's `PageHeader` (`h2` on a global page, `h3` under a family
- * header). `Card` stays for discrete objects (a tile, a call card, a destination) and forms; never a `Card` inside a
+ * header). `Card` stays for discrete objects (a tile, a call card, a webhook) and forms; never a `Card` inside a
  * `Card`.
  */
 export function Section({

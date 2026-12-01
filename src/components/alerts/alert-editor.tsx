@@ -13,29 +13,69 @@ import { useMacroAccess } from "@/components/macro/macro-availability";
 import { Button } from "@/components/ui/button";
 import { ErrorState } from "@/components/ui/error-state";
 import { Notice } from "@/components/ui/notice";
-import { fieldErrorsOf, toCreateBody, toUpdateBody } from "@/lib/alerts/alert-form";
+import {
+    fieldErrorsOf,
+    toCreateBody,
+    toUpdateBody,
+} from "@/lib/alerts/alert-form";
+import { createAlertSubjectLookup } from "@/lib/alerts/subject-lookup";
+import { subjectEntriesOf, subjectEntriesWithApiProblems } from "@/lib/alerts/subject-selection-state";
 import { ApiRequestError, errorDescription } from "@/lib/api/errors";
 import { useApiMutation, useIdempotencyKey } from "@/lib/api/mutations";
 import { ALERT_QUERY_KEYS, ALERT_USER_QUERY_KEYS, useAlertsQuota, useAlertTemplates } from "@/lib/api/queries";
+import { useApiKeyStore } from "@/lib/stores/api-key-store";
 
-const isAlert = (value: Alert | AlertWriteDone): value is Alert => "type" in value;
+const isAlert = (value: Alert | AlertWriteDone): value is Alert =>
+    "type" in value;
+
+function stateWithSubjectProblems(state: AlertFormState, error: unknown, condition: unknown): AlertFormState {
+    if (!(error instanceof ApiRequestError) || typeof condition !== "object" || condition === null) return state;
+
+    const problems = error.body.errors?.length ? error.body.errors : [{ code: error.code, detail: error.message, param: error.body.param ?? null }];
+
+    return { ...state, subjects: subjectEntriesWithApiProblems(state.subjects ?? [], Object.fromEntries(Object.entries(condition)), problems) };
+}
+
+const clearSubjectErrors = (errors: FieldErrors): FieldErrors => Object.fromEntries(
+    Object.entries(errors).filter(([field]) => !["condition.cik", "condition.ciks", "condition.subjects", "condition.symbol", "condition.symbols"].includes(field)),
+);
 
 /** What a refused write shows: field errors for a 400, else one outcome (a conflict, a limit, any other error). */
-export type WriteOutcome = null | { error: unknown; kind: "conflict" | "error" } | { kind: "valid" };
+export type WriteOutcome
+    = | null
+        | { error: unknown; kind: "conflict" | "error" }
+        | { kind: "valid" };
 
 /** A refused write on the form: a 400's problems under their fields, a 409 `conflict` as its own notice, else an outcome. */
-export function outcomeOf(error: unknown): { errors: FieldErrors; outcome: WriteOutcome } {
-    if (error instanceof ApiRequestError && error.status === 400) return { errors: fieldErrorsOf(error), outcome: null };
+export function outcomeOf(error: unknown): {
+    errors: FieldErrors;
+    outcome: WriteOutcome;
+} {
+    if (error instanceof ApiRequestError && (error.status === 400
+        || ((error.status === 404 || error.status === 503)
+            && (error.body.param?.startsWith("condition.") || error.body.errors?.some(problem => problem.param?.startsWith("condition."))))))
+        return { errors: fieldErrorsOf(error), outcome: null };
 
-    if (error instanceof ApiRequestError && error.status === 409 && error.code === "conflict") return { errors: {}, outcome: { error, kind: "conflict" } };
+    if (
+        error instanceof ApiRequestError
+        && error.status === 409
+        && error.code === "conflict"
+    )
+        return { errors: {}, outcome: { error, kind: "conflict" } };
 
     return { errors: {}, outcome: { error, kind: "error" } };
 }
 
-const LIMIT_CODES = new Set(["alert_user_limit_reached", "alert_user_paused", "Forbidden", "plan_required"]);
+const LIMIT_CODES = new Set([
+    "alert_user_limit_reached",
+    "alert_user_paused",
+    "Forbidden",
+    "plan_required",
+]);
 
 /** A quota / plan / end-user refusal (`LimitNotice`), not a field or a transport problem. */
-const isLimit = (error: unknown) => error instanceof ApiRequestError && LIMIT_CODES.has(error.code);
+const isLimit = (error: unknown) =>
+    error instanceof ApiRequestError && LIMIT_CODES.has(error.code);
 
 /** A limit refusal with the quota's numbers, read on request (one `limit=1` list page, 1 credit). */
 function LimitWithQuota({ error }: { error: unknown }) {
@@ -43,39 +83,101 @@ function LimitWithQuota({ error }: { error: unknown }) {
 
     const quota = useAlertsQuota(wantQuota);
 
-    return <LimitNotice error={error} onLoadQuota={() => setWantQuota(true)} quota={quota.data?.meta.quota ?? null} />;
+    return (
+        <LimitNotice
+            error={error}
+            onLoadQuota={() => setWantQuota(true)}
+            quota={quota.data?.meta.quota ?? null}
+        />
+    );
 }
 
 /** The outcome above the form's buttons: valid (Check), a conflict with Reload, a limit, else the error card. */
-function WriteOutcomeNotice({ onReload, outcome }: { onReload?: () => void; outcome: WriteOutcome }) {
+function WriteOutcomeNotice({
+    onReload,
+    outcome,
+}: {
+    onReload?: () => void;
+    outcome: WriteOutcome;
+}) {
     if (!outcome) return null;
 
-    if (outcome.kind === "valid") return <Notice badge="Valid" title="The API accepted this alert">Nothing was created: Check runs every test of a create (body, plan, coverage, destinations, quotas, end user) without writing.</Notice>;
+    if (outcome.kind === "valid")
+        return (
+            <Notice badge="Valid" title="The API accepted this alert">
+                Nothing was created: Check runs every test of a create (body, plan, coverage, webhooks, quotas, end user) without writing.
+            </Notice>
+        );
 
     if (outcome.kind === "conflict") {
         return (
-            <Notice badge="Conflict" title="This alert changed elsewhere since you opened it">
-                <p>Your changes were not saved. Reload to edit the current version (your edits here are dropped).</p>
-                {onReload && <Button className="mt-2" onClick={onReload} size="sm" type="button" variant="outline">Reload the alert</Button>}
+            <Notice
+                badge="Conflict"
+                title="This alert changed elsewhere since you opened it"
+            >
+                <p>
+                    Your changes were not saved. Reload to edit the current
+                    version (your edits here are dropped).
+                </p>
+                {onReload && (
+                    <Button
+                        className="mt-2"
+                        onClick={onReload}
+                        size="sm"
+                        type="button"
+                        variant="outline"
+                    >
+                        Reload the alert
+                    </Button>
+                )}
             </Notice>
         );
     }
 
     if (isLimit(outcome.error)) return <LimitWithQuota error={outcome.error} />;
 
-    return <ErrorState message={errorDescription(outcome.error as Error)} title="The API refused the alert" />;
+    return (
+        <ErrorState
+            message={errorDescription(outcome.error as Error)}
+            title="The API refused the alert"
+        />
+    );
 }
 
 /**
  * `/alerts/new`: the form, "Check" (`validate_only`, nothing created) and Create with ONE `Idempotency-Key` per
  * submission (a double click or a retry after a lost answer creates one alert). A created alert opens its page.
  */
-export function CreateAlertForm({ initial, initialScriptId }: { initial: AlertFormState; initialScriptId?: string }) {
+export function CreateAlertForm(props: {
+    initial: AlertFormState;
+    initialScriptId?: string;
+}) {
+    const scope = useApiKeyStore(store => store.apiKeyUpdatedAt);
+
+    return <CreateAlertFormBody {...props} key={scope} scope={scope} />;
+}
+
+function CreateAlertFormBody({
+    initial,
+    initialScriptId,
+    scope,
+}: {
+    initial: AlertFormState;
+    initialScriptId?: string;
+    scope: number;
+}) {
     const navigate = useNavigate();
 
     const macroAccess = useMacroAccess();
 
-    const [state, setState] = React.useState(initial);
+    const [state, setState] = React.useState<AlertFormState>(() => ({
+        ...initial,
+        subjects: initial.subjects ?? subjectEntriesOf(initial.condition),
+    }));
+
+    const [subjectLookup] = React.useState(() =>
+        createAlertSubjectLookup(useApiKeyStore.getState().apiKey ?? undefined),
+    );
 
     const [errors, setErrors] = React.useState<FieldErrors>({});
 
@@ -88,14 +190,40 @@ export function CreateAlertForm({ initial, initialScriptId }: { initial: AlertFo
     const pickers = useAlertFormPickers(state, setState, initialScriptId);
 
     // A create naming a new end user creates it; an end user's usage counts its alerts (A4).
-    const create = useApiMutation("createAlert", { invalidates: [ALERT_QUERY_KEYS.list, ALERT_USER_QUERY_KEYS.users] });
+    const create = useApiMutation("createAlert", {
+        invalidates: [ALERT_QUERY_KEYS.list, ALERT_USER_QUERY_KEYS.users],
+    });
 
     const check = useApiMutation("createAlert", { invalidates: [] });
 
     const idempotency = useIdempotencyKey();
 
+    const active = React.useRef(true);
+
+    const submitting = React.useRef(false);
+
+    const draft = React.useRef(state);
+
+    React.useEffect(() => {
+        draft.current = state;
+    }, [state]);
+
+    React.useEffect(() => {
+        active.current = true;
+
+        return () => {
+            active.current = false;
+        };
+    }, []);
+
+    const current = () =>
+        active.current && useApiKeyStore.getState().apiKeyUpdatedAt === scope;
+
     const bodyOrErrors = () => {
-        const { body, errors: local } = toCreateBody(state, templates.data?.data ?? []);
+        const { body, errors: local } = toCreateBody(
+            state,
+            templates.data?.data ?? [],
+        );
 
         setErrors(local);
 
@@ -104,8 +232,16 @@ export function CreateAlertForm({ initial, initialScriptId }: { initial: AlertFo
         return Object.keys(local).length > 0 ? null : body;
     };
 
-    const fail = (error: unknown) => {
+    const fail = (error: unknown, submittedCondition: unknown) => {
         const next = outcomeOf(error);
+
+        const nextState = stateWithSubjectProblems(draft.current, error, submittedCondition);
+
+        subjectLookup.invalidate?.((nextState.subjects ?? []).filter(entry => entry.status === "error").map(entry => entry.input));
+
+        draft.current = nextState;
+
+        setState(nextState);
 
         setErrors(next.errors);
 
@@ -113,14 +249,24 @@ export function CreateAlertForm({ initial, initialScriptId }: { initial: AlertFo
     };
 
     const onSubmit = async () => {
+        if (!current() || submitting.current) return;
+
         const body = bodyOrErrors();
 
         if (!body) return;
 
+        submitting.current = true;
+
         const idempotencyKey = idempotency.keyFor(body);
+
+        const submitted = JSON.stringify(body);
+
+        const unchanged = () => current() && JSON.stringify(toCreateBody(draft.current, templates.data?.data ?? []).body) === submitted;
 
         try {
             const result = await create.mutateAsync({ body, idempotencyKey });
+
+            if (!current()) return;
 
             idempotency.settle(null);
 
@@ -131,31 +277,50 @@ export function CreateAlertForm({ initial, initialScriptId }: { initial: AlertFo
             void navigate({ params: { id: result.id }, to: "/alerts/$id" });
         }
         catch (error) {
+            if (!current()) return;
+
             idempotency.settle(error);
 
-            fail(error);
+            if (unchanged()) fail(error, body.condition);
+        }
+        finally {
+            submitting.current = false;
         }
     };
 
     const onCheck = async () => {
+        if (!current() || submitting.current) return;
+
         const body = bodyOrErrors();
 
         if (!body) return;
 
+        submitting.current = true;
+
+        const submitted = JSON.stringify(body);
+
+        const unchanged = () =>
+            current()
+            && JSON.stringify(
+                toCreateBody(draft.current, templates.data?.data ?? []).body,
+            ) === submitted;
+
         try {
             await check.mutateAsync({ body, validateOnly: true });
 
-            setOutcome({ kind: "valid" });
+            if (unchanged()) setOutcome({ kind: "valid" });
         }
         catch (error) {
-            fail(error);
+            if (unchanged()) fail(error, body.condition);
+        }
+        finally {
+            submitting.current = false;
         }
     };
 
     return (
         <>
             <AlertFormView
-                destinationOptions={pickers.destinationOptions}
                 endUserOptions={endUserOptions}
                 errors={errors}
                 macroAccess={macroAccess}
@@ -163,6 +328,9 @@ export function CreateAlertForm({ initial, initialScriptId }: { initial: AlertFo
                 notice={<WriteOutcomeNotice outcome={outcome} />}
                 onChange={(next) => {
                     if (next.type !== state.type) setErrors({});
+                    else if (next.subjects !== state.subjects) setErrors(clearSubjectErrors);
+
+                    draft.current = next;
 
                     setState(next);
 
@@ -171,10 +339,15 @@ export function CreateAlertForm({ initial, initialScriptId }: { initial: AlertFo
                 onCheck={() => void onCheck()}
                 onSubmit={() => void onSubmit()}
                 pending={{ check: check.isPending, submit: create.isPending }}
-                preview={{ body: toCreateBody(state, templates.data?.data ?? []).body, method: "POST", path: "/v1/alerts" }}
                 scriptOptions={pickers.scriptOptions}
                 state={state}
-                templates={{ data: templates.data?.data ?? [], error: templates.error, isLoading: templates.isLoading }}
+                subjectLookup={subjectLookup}
+                templates={{
+                    data: templates.data?.data ?? [],
+                    error: templates.error,
+                    isLoading: templates.isLoading,
+                }}
+                webhookOptions={pickers.webhookOptions}
             />
             {pickers.dialog}
         </>
@@ -185,10 +358,40 @@ export function CreateAlertForm({ initial, initialScriptId }: { initial: AlertFo
  * `/alerts/$id?edit=true`: the form of the stored alert; Save sends the whole condition / trigger / delivery with the
  * `version` the form was loaded at — a 409 `conflict` says "changed elsewhere" and offers a reload, never a blind retry.
  */
-export function EditAlertForm({ alert, initial, onDone, onReload }: { alert: Alert; initial: AlertFormState; onDone: () => void; onReload: () => void }) {
+export function EditAlertForm(props: {
+    alert: Alert;
+    initial: AlertFormState;
+    onDone: () => void;
+    onReload: () => void;
+}) {
+    const scope = useApiKeyStore(store => store.apiKeyUpdatedAt);
+
+    return <EditAlertFormBody {...props} key={scope} scope={scope} />;
+}
+
+function EditAlertFormBody({
+    alert,
+    initial,
+    onDone,
+    onReload,
+    scope,
+}: {
+    alert: Alert;
+    initial: AlertFormState;
+    onDone: () => void;
+    onReload: () => void;
+    scope: number;
+}) {
     const macroAccess = useMacroAccess();
 
-    const [state, setState] = React.useState(initial);
+    const [state, setState] = React.useState<AlertFormState>(() => ({
+        ...initial,
+        subjects: initial.subjects ?? subjectEntriesOf(initial.condition),
+    }));
+
+    const [subjectLookup] = React.useState(() =>
+        createAlertSubjectLookup(useApiKeyStore.getState().apiKey ?? undefined),
+    );
 
     // The version the form was loaded at: a background refetch of the alert must not move it (the conflict check).
     const [version] = React.useState(alert.version);
@@ -203,10 +406,43 @@ export function EditAlertForm({ alert, initial, onDone, onReload }: { alert: Ale
 
     const pickers = useAlertFormPickers(state, setState);
 
-    const update = useApiMutation("updateAlert", { invalidates: [ALERT_QUERY_KEYS.list, ALERT_QUERY_KEYS.alert, ALERT_USER_QUERY_KEYS.users] });
+    const update = useApiMutation("updateAlert", {
+        invalidates: [
+            ALERT_QUERY_KEYS.list,
+            ALERT_QUERY_KEYS.alert,
+            ALERT_USER_QUERY_KEYS.users,
+        ],
+    });
+
+    const active = React.useRef(true);
+
+    const submitting = React.useRef(false);
+
+    const draft = React.useRef(state);
+
+    React.useEffect(() => {
+        draft.current = state;
+    }, [state]);
+
+    React.useEffect(() => {
+        active.current = true;
+
+        return () => {
+            active.current = false;
+        };
+    }, []);
+
+    const current = () =>
+        active.current && useApiKeyStore.getState().apiKeyUpdatedAt === scope;
 
     const onSubmit = async () => {
-        const { body, errors: local } = toUpdateBody(state, version, templates.data?.data ?? []);
+        if (!current() || submitting.current) return;
+
+        const { body, errors: local } = toUpdateBody(
+            state,
+            version,
+            templates.data?.data ?? [],
+        );
 
         setErrors(local);
 
@@ -214,34 +450,59 @@ export function EditAlertForm({ alert, initial, onDone, onReload }: { alert: Ale
 
         if (!body || Object.keys(local).length > 0) return;
 
+        submitting.current = true;
+
+        const submitted = JSON.stringify(body);
+
+        const unchanged = () => current() && JSON.stringify(toUpdateBody(draft.current, version, templates.data?.data ?? []).body) === submitted;
+
         try {
             await update.mutateAsync({ body, id: alert.id });
+
+            if (!current()) return;
 
             toast.success(`Alert ${alert.id} saved`);
 
             onDone();
         }
         catch (error) {
+            if (!unchanged()) return;
+
             const next = outcomeOf(error);
+
+            const nextState = stateWithSubjectProblems(draft.current, error, "condition" in body ? body.condition : undefined);
+
+            subjectLookup.invalidate?.((nextState.subjects ?? []).filter(entry => entry.status === "error").map(entry => entry.input));
+
+            draft.current = nextState;
+
+            setState(nextState);
 
             setErrors(next.errors);
 
             setOutcome(next.outcome);
+        }
+        finally {
+            submitting.current = false;
         }
     };
 
     return (
         <>
             <AlertFormView
-                destinationOptions={pickers.destinationOptions}
                 endUserOptions={endUserOptions}
                 errors={errors}
                 macroAccess={macroAccess}
                 mode="edit"
-                notice={<WriteOutcomeNotice onReload={onReload} outcome={outcome} />}
+                notice={
+                    <WriteOutcomeNotice onReload={onReload} outcome={outcome} />
+                }
                 onCancel={onDone}
                 onChange={(next) => {
                     if (next.type !== state.type) setErrors({});
+                    else if (next.subjects !== state.subjects) setErrors(clearSubjectErrors);
+
+                    draft.current = next;
 
                     setState(next);
 
@@ -249,10 +510,15 @@ export function EditAlertForm({ alert, initial, onDone, onReload }: { alert: Ale
                 }}
                 onSubmit={() => void onSubmit()}
                 pending={{ check: false, submit: update.isPending }}
-                preview={{ body: toUpdateBody(state, version, templates.data?.data ?? []).body, method: "PATCH", path: `/v1/alerts/${alert.id}` }}
                 scriptOptions={pickers.scriptOptions}
                 state={state}
-                templates={{ data: templates.data?.data ?? [], error: templates.error, isLoading: templates.isLoading }}
+                subjectLookup={subjectLookup}
+                templates={{
+                    data: templates.data?.data ?? [],
+                    error: templates.error,
+                    isLoading: templates.isLoading,
+                }}
+                webhookOptions={pickers.webhookOptions}
             />
             {pickers.dialog}
         </>

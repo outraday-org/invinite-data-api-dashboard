@@ -43,7 +43,7 @@ const DATE_KINDS = ["confirmed", "estimated"] as const satisfies ReadonlyArray<V
 /** `status` of `/v1/events`: where the call stands (omitted = every status, cancelled included). */
 const EVENT_STATUSES = ["upcoming", "live", "ended"] as const satisfies ReadonlyArray<V2EventStatus>;
 
-// Every field optional: a bare `/calendar` link means "around today";
+// Every field optional: a bare `/earnings-calendar` link means "around today";
 // an invalid value falls back to its default instead of failing the route.
 const calendarSearchSchema = z.object({
     // `calendarStatus` and `session` have no `/v1/events` filter: they filter the loaded rows (`matchesCalendarSearch`).

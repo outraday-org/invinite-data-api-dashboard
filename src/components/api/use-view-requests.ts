@@ -67,7 +67,7 @@ export function viewRequestsOf(queries: ReadonlyArray<Query>): Array<ViewRequest
 /**
  * The writes that ran (alerts task 2): every settled mutation of the cache (kept 5 minutes after its page let go), oldest
  * first, with the requests its server function made. The answer is shown redacted like the body (`redactSecrets`): a
- * secret the API returns once (A3's destination secret) never reaches the JSON view. A field secret for one operation
+ * secret the API returns once (A3's webhook secret) never reaches the JSON view. A field secret for one operation
  * only — the signed `url` of the two bulk downloads (sec-bulk-downloads task 8) — is redacted by the request's
  * operation id (`redactAnswerFor`), so neither the panel nor its Copy / Download as JSON ever carries it.
  */

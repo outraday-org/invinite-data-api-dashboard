@@ -82,7 +82,16 @@ export function NewsTable({
                                             {item.is_earnings_news && <Badge variant="secondary">Earnings</Badge>}
                                         </div>
                                     </TableCell>
-                                    <TableCell className="text-muted-foreground py-2 align-top whitespace-normal">{item.symbols.join(", ") || "—"}</TableCell>
+                                    <TableCell className="text-muted-foreground py-2 align-top whitespace-normal">
+                                        {item.symbols.length > 0
+                                            ? item.symbols.map((symbol, index) => (
+                                                    <span key={symbol}>
+                                                        {index > 0 && ", "}
+                                                        <Link className="underline-offset-4 hover:underline" params={{ ticker: symbol }} to="/$ticker">{symbol}</Link>
+                                                    </span>
+                                                ))
+                                            : "—"}
+                                    </TableCell>
                                 </TableRow>
                             );
                         })}

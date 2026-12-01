@@ -5,12 +5,12 @@ import { alertFormSummary } from "./alert-form-summary";
 
 describe("alertFormSummary (the form in words)", () => {
     it("a filing alert: the type on its companies, the forms, the delivery", () => {
-        const state = { ...emptyAlertForm("filing"), condition: { form_types: "8-K", symbols: "AAPL, MSFT" }, destinationIds: "dst_1" };
+        const state = { ...emptyAlertForm("filing"), condition: { form_types: "8-K", symbols: "AAPL, MSFT" }, webhookIds: "whk_1" };
 
-        expect(alertFormSummary(state)).toEqual({ details: ["form types 8-K", "delivered to 1 destination"], title: "SEC filing on AAPL, MSFT" });
+        expect(alertFormSummary(state)).toEqual({ details: ["form types 8-K", "delivered to 1 webhook"], title: "SEC filing on AAPL, MSFT" });
     });
 
-    it("no company yet, no destination: the type alone and the feed", () => {
+    it("no company yet, no webhook: the type alone and the feed", () => {
         expect(alertFormSummary(emptyAlertForm("filing"))).toEqual({ details: ["event feed and live stream only"], title: "SEC filing" });
     });
 

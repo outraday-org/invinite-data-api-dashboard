@@ -1,5 +1,8 @@
 import type { ColumnDef } from "@tanstack/react-table";
 
+import { ChevronDown, ChevronUp } from "lucide-react";
+import { useId, useState } from "react";
+
 import type { ListState } from "@/lib/api/list-state";
 import type { V2FundAdviser, V2FundPosition, V2FundPositionsResponse, V2FundSource, V2FundWeightsResponse } from "@/lib/api/types";
 
@@ -77,7 +80,7 @@ const COMPOSITION_COLUMNS: Array<ColumnDef<V2FundPosition>> = [
         header: "Holding",
         id: "name",
     },
-    { cell: ({ row }) => row.original.security.symbol ?? "—", header: "Ticker", id: "symbol" },
+    { cell: ({ row }) => (row.original.security.symbol ? <SecurityLink security={row.original.security}>{row.original.security.symbol}</SecurityLink> : "—"), header: "Ticker", id: "symbol" },
     {
         cell: ({ row }) => (row.original.security.cusip
             ? <Copyable className="tabular-nums" label="Copy CUSIP" value={row.original.security.cusip} />
@@ -169,6 +172,52 @@ export function FundCompositionList({ exportScope, state }: { exportScope?: stri
     );
 }
 
+const COLLAPSED_WEIGHT_ROWS = 10;
+
+function FundWeightGroup({ dimension, weights }: ReturnType<typeof fundWeightsByDimension>[number]) {
+    const [expanded, setExpanded] = useState(false);
+
+    const rowsId = useId();
+
+    const visibleWeights = expanded ? weights : weights.slice(0, COLLAPSED_WEIGHT_ROWS);
+
+    return (
+        <div className="flex flex-col gap-1.5">
+            <div className="font-medium">{FUND_DIMENSION_LABELS[dimension]}</div>
+            <div className="flex flex-col gap-1.5" id={rowsId}>
+                {visibleWeights.map(weight => (
+                    // The label and value sit outside (above) the bar: readable whatever the bar's length.
+                    <div className="flex flex-col gap-1" key={weight.bucket}>
+                        <div className="flex justify-between gap-2">
+                            <span className="truncate">{weight.bucket}</span>
+                            <span className="tabular-nums">{weightText(weight.weight_pct)}</span>
+                        </div>
+                        <div className="bg-muted h-1.5 rounded-full">
+                            <div className="bg-brand/60 h-1.5 rounded-full" style={{ width: `${Math.max(0, Math.min(100, weight.weight_pct))}%` }} />
+                        </div>
+                    </div>
+                ))}
+            </div>
+            {weights.length > COLLAPSED_WEIGHT_ROWS && (
+                <Button
+                    aria-controls={rowsId}
+                    aria-expanded={expanded}
+                    aria-label={`${expanded ? "Show less" : "Show more"} ${FUND_DIMENSION_LABELS[dimension].toLowerCase()} weights`}
+                    className="text-muted-foreground self-start"
+                    onClick={() => setExpanded(value => !value)}
+                    size="sm"
+                    type="button"
+                    variant="ghost"
+                >
+                    {expanded ? "Show less" : "Show more"}
+                    {expanded ? <ChevronUp aria-hidden="true" /> : <ChevronDown aria-hidden="true" />}
+                </Button>
+            )}
+            <div className="text-muted-foreground text-xs">{`Basis: ${fundBasisNote(weights) ?? "—"}`}</div>
+        </div>
+    );
+}
+
 /**
  * The weights of the same composition (`/v1/funds/{fund}/weights`): one block per dimension, buckets as bars (largest first,
  * "Unclassified" / "Cash and other" shown as buckets), the basis in plain words under each block. Weights that do not
@@ -219,24 +268,13 @@ export function FundWeightsBlock({ state }: { state: ListState<V2FundWeightsResp
             {sum && <div className="text-muted-foreground text-xs" data-testid="fund-weight-sum">{sum}</div>}
             {/* One column per dimension while every dimension is shown; a single one takes the width. */}
             <div className={groups.length > 1 ? "grid gap-x-8 gap-y-6 md:grid-cols-3" : "grid max-w-2xl gap-6"}>
-                {groups.map(group => (
-                    <div className="flex flex-col gap-1.5" key={group.dimension}>
-                        <div className="font-medium">{FUND_DIMENSION_LABELS[group.dimension]}</div>
-                        {group.weights.map(weight => (
-                            // The label and value sit outside (above) the bar: readable whatever the bar's length.
-                            <div className="flex flex-col gap-1" key={weight.bucket}>
-                                <div className="flex justify-between gap-2">
-                                    <span className="truncate">{weight.bucket}</span>
-                                    <span className="tabular-nums">{weightText(weight.weight_pct)}</span>
-                                </div>
-                                <div className="bg-muted h-1.5 rounded-full">
-                                    <div className="bg-brand/60 h-1.5 rounded-full" style={{ width: `${Math.max(0, Math.min(100, weight.weight_pct))}%` }} />
-                                </div>
-                            </div>
-                        ))}
-                        <div className="text-muted-foreground text-xs">{`Basis: ${fundBasisNote(group.weights) ?? "—"}`}</div>
-                    </div>
-                ))}
+                {groups.map((group) => {
+                    const first = group.weights[0];
+
+                    const key = [first.fund.fund_key ?? first.fund.symbol, first.as_of, first.source, group.dimension].join(":");
+
+                    return <FundWeightGroup key={key} {...group} />;
+                })}
             </div>
             {hasNextPage && (
                 <Button className="self-start" disabled={isFetchingNextPage} onClick={onLoadMore} size="sm" type="button" variant="outline">

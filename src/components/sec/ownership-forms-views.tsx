@@ -6,7 +6,7 @@ import type { V2BeneficialOwnershipFiling, V2BeneficialOwnershipResponse, V2Insi
 
 import { FilingLink } from "@/components/sec/holder-views";
 import { SecReadinessNotice } from "@/components/sec/sec-readiness-notice";
-import { filerCikParam } from "@/components/sec/security-link";
+import { filerCikParam, SecurityLink } from "@/components/sec/security-link";
 import { V2MetaLine } from "@/components/sec/v2-meta-line";
 import { Badge } from "@/components/ui/badge";
 import { DataTable } from "@/components/ui/data-table";
@@ -29,7 +29,7 @@ function CompanyCell({ row }: { row: CompanyFields }) {
                 : cik
                     ? <Link className="font-medium underline-offset-4 hover:underline" params={{ cik }} to="/sec/$cik">{`CIK ${cik}`}</Link>
                     : <span>{row.company.cik}</span>}
-            {row.company_name && <span className="text-muted-foreground truncate text-xs" title={row.company_name}>{row.company_name}</span>}
+            {row.company_name && <SecurityLink className="text-muted-foreground truncate text-xs" security={{ cik: row.company.cik, symbol: ticker }}>{row.company_name}</SecurityLink>}
         </div>
     );
 }

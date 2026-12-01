@@ -20,12 +20,14 @@ This is a TanStack Start (React SSR) dashboard for the Invinite financial data A
 
 ### API Layer (`src/lib/api/`)
 
-- **openapi.json**: the pinned data API spec, adopted from the API's versioned `reference/openapi.json` (see "Data contract ownership"). **Pin: Data API 14.2.0** (`data-sdk-v14.2.0`, API `7e00170048e8259902b7af33b30f15ef2bc2c3d0`, spec SHA-256 `766d70fcd461a914a4d511972fa78005460d5c9a0cd8a9efd86cf520fa7c64a6`), with optional 13F coverage dates. Previous pin: **Data API 14.1.0** (`data-sdk-v14.1.0`, API `de71897beca655a42796c5b218917372a0e21aa5`, spec SHA-256 `11b644bdedbc2e631bded5fc886d151897f2fa976ab682d0d86cf1f45e3b7bd2`), with 23 typed alert variants. `openapi.json` and `sdk-contract.json` are the exact published pair; their measured generation-base provenance is retained. Previous pin: **Data API 13.3.0** (`data-sdk-v13.3.0`, API `044c7d6e02eed88f3b3587b826dc382d58bc0180`), with measured delisted historical datasets. Previous pin: **Data API 13.2.0** (`data-sdk-v13.2.0`, API `ca7f0da`), with segment metrics, member links and section readiness described under Data contract ownership. Previous pin: **Data API 13.1.0** (`data-sdk-v13.1.0`, API `b90cba1`): `IpoListing.security_type` may be null, and registration families include `S-11`, `10-12`, `S-4` and `1-A`. Previous pin: **Data API 12.4.0** (`data-sdk-v12.4.0`, API `c960c8a`): market-wide news lists, enabled news search and bounded transcript searches with up to 50 companies. The published reference and SDK contract have 149 operation IDs. Before: **Data API 12.3** (invinite-data-api `tasks/market-wide-filings-list` task 7, 2026-11-27): `reference/openapi.json` + `reference/sdk-contract.json` of tag `data-sdk-v12.3.0` (invinite-data-api `ac46ec5`, SDK 12.3.0, Fly v199; 148 HTTP operations, unchanged). 12.3: `GET /v1/filings` without `symbol` = every filer's filings, newest first, in the last 7 New York days (≤ 7 days, `limit` ≤ 200, cursor; `meta.form_facet` omitted market-wide; `/filings`, see "Filings"), `symbol=` also takes any SEC filer CIK and an open registration's proposed ticker, `Filing.symbol` is nullable (a filer without an instrument) and every row names its filer (`Filing.filer {cik, name, role}`), and `/v1/ipos` has the stage `dormant` (an announcement over a year old without a registration; `V2_IPO_STAGES`). Before: **Data API 12.2** (backend `tasks/sec-bulk-downloads` task 8, 2026-11-26): `reference/openapi.json` + `reference/sdk-contract.json` of tag `data-sdk-v12.2.0` (invinite-data-api `7a9eca9`, SDK 12.2.0, Fly v198; 148 HTTP operations). 12.2 adds the tag "Bulk data" (Enterprise, 0 credits): `listBulkFiles`, `getBulkFileDownload`, `createBulkExport` (`Idempotency-Key`; 202 new, 200 replay), `listBulkExports`, `getBulkExport`, `getBulkExportDownload` (a download answers `{ url, expires_at, filename, bytes, sha256, content_type }`, `Cache-Control: no-store`), all on `/sec/datasets` (see "Filings"), and the `/status` family / group `bulk_data` (`FAMILY_LABELS` "Bulk data"). Before: **Data API 12.1** ("earnings extraction", backend financialdatasets-parity 3/6, 2026-11-26): `reference/openapi.json` + `reference/sdk-contract.json` of tag `data-sdk-v12.1.0` (invinite-data-api `f196ad7`, SDK 12.1.0, Fly v195; it also carries the additive `FundListItem.is_active`). 12.1 adds `GET /v1/non-gaap` (`listNonGaapMetrics`, PRO: adjusted figures of the results releases with GAAP start, adjustment lines, `reconciled`; call page Non-GAAP tab), `GET /v1/kpi-series` (`listKpiSeries`, PRO: catalog KPIs as series; call page KPI series tab), `GET /v1/catalog/kpis` (`listKpiCatalog`, FREE; `/catalog?tab=kpis`) and qualitative guidance (`GuidanceItem.statement_text` / `qualifier` / `source_url` / `source_accession`, `listGuidance` `qualitative`; the guidance table shows the statement and its qualifier in the Range column and a "Release" link in Sources). Before: **Data API 12.0** (invinite-data-api `tasks/directory-listed-default` task 7, 2026-11-26): `reference/openapi.json` + `reference/sdk-contract.json` of tag `data-sdk-v12.0.0` (invinite-data-api `d541344`, SDK 12.0.0, Fly v193). 12.0 (major): `is_active` of `/v1/instruments` and `/v1/funds` is `"true" | "false" | "all"` (absent = listed today; type `V2ActiveFilter`), `Company.is_delisted` is gone (a delisted stock has no company profile: `/v1/companies/{symbol}` answers 404 `not_covered`; the dashboard never asks it for a delisted symbol, see "Navigation from `datasets`"), `/v1/people` leaves call operators out unless `role=operator`. Before: **Data API 11.5** ("ownership forms", backend financialdatasets-parity 2/4, 2026-11-26): `reference/openapi.json` + `reference/sdk-contract.json` of tag `data-sdk-v11.5.0` (invinite-data-api `c39e99e`, SDK 11.5.0). 11.5 adds the tag Ownership: `GET /v1/beneficial-ownership` (Schedule 13D / 13G) and `GET /v1/insider-sale-notices` (Form 144), both on `/ownership-filings`. Before: **Data API 11.4** (backend `earnings/tasks/capture-mode-on-events` task 3, 2026-11-25): `reference/openapi.json` + `reference/sdk-contract.json` of tag `data-sdk-v11.4.0` (invinite-data-api `1a16da6`, SDK 11.4.0, Fly v187). 11.4 adds `Event.capture_mode` / `Event.awaiting_replay` (the call status badge); 11.3 added the insider `source` `edgar` ("Realtime SEC filing feed" in `insider-trades` `SOURCE_LABELS`). Before: 11.2 (`4d55509`). Earlier history: it was the US macro reference pinned in "US macro pages" (API commit `d19ac33`, byte-identical to the one of `eb6efa3d3923c38bf26ec67cd88da994ef5ec0ed`), based on the Data API 11.0.0 contract (tag `data-sdk-v11.0.0`, API commit `79fe20a`). Its status groups include Corporate actions, Calendar, Offerings and Macro. 10.3.0 spells a pay-as-you-go account `payg` in `/v1/me/usage` too, so `PLAN_LABELS` has no `prepaid`, and the earnings-call transcript / document alert events need PRO; 10.1 / 10.2 were additive. 10.0 (tag `data-sdk-v10.0.0`; invinite `tasks-julian/todo-0/data-api-pricing-v2` task 4): 10.0 moved 32 STANDARD operations to LITE (filings, filers, documents, guidance, holders, metrics, news items, people, IPOs, offerings) and 8 to PRO (transcript, Q&A, stats, investor documents and their two searches), added `payg` to `/v1/me.plan` (credits without a plan, reaches what PRO reaches except live data, the API's 403 says which) and made LITE internal use (no licensing right) with the note `internal_use`; 9.0 had introduced the five tiers and `by_contract`. Copy it over, then `pnpm generate:api` (its output is committed after `pnpm run check`'s `eslint --fix`, which re-sorts it). `pnpm-workspace.yaml` holds pnpm 11's `allowBuilds` (esbuild `true`; `@parcel/watcher`, `msw`, `sharp`, `unrs-resolver` `false` — prebuilt binaries / an unused msw worker): without a decision for every dependency build script pnpm 11 stops with `ERR_PNPM_IGNORED_BUILDS`. A new dependency with a build script needs its own entry
+- **openapi.json**: the pinned data API spec, adopted from the API's versioned `reference/openapi.json` (see "Data contract ownership"). **Pin: Data API 15.0.0** (API export `680eb6f2ca7cba1f4f12405d448edbe18fa7ecab`, measured source `959093329ae4a013102d5ce535c16b6322b058a7`, spec SHA-256 `3725e84df7a801c7b60ee147ede48a525c9c62afd2b4bd249379b9406564e778`). Management uses `/alerts/webhooks` and the payload reference uses `/alerts/webhooks/reference`. Previous pin: **Data API 14.2.0** (`data-sdk-v14.2.0`, API `7e00170048e8259902b7af33b30f15ef2bc2c3d0`, spec SHA-256 `766d70fcd461a914a4d511972fa78005460d5c9a0cd8a9efd86cf520fa7c64a6`), with optional 13F coverage dates. Previous pin: **Data API 14.1.0** (`data-sdk-v14.1.0`, API `de71897beca655a42796c5b218917372a0e21aa5`, spec SHA-256 `11b644bdedbc2e631bded5fc886d151897f2fa976ab682d0d86cf1f45e3b7bd2`), with 23 typed alert variants. `openapi.json` and `sdk-contract.json` are copied from the same producer revision. Previous pin: **Data API 13.3.0** (`data-sdk-v13.3.0`, API `044c7d6e02eed88f3b3587b826dc382d58bc0180`), with measured delisted historical datasets. Previous pin: **Data API 13.2.0** (`data-sdk-v13.2.0`, API `ca7f0da`), with segment metrics, member links and section readiness described under Data contract ownership. Previous pin: **Data API 13.1.0** (`data-sdk-v13.1.0`, API `b90cba1`): `IpoListing.security_type` may be null, and registration families include `S-11`, `10-12`, `S-4` and `1-A`. Previous pin: **Data API 12.4.0** (`data-sdk-v12.4.0`, API `c960c8a`): market-wide news lists, enabled news search and bounded transcript searches with up to 50 companies. The published reference and SDK contract have 149 operation IDs. Before: **Data API 12.3** (invinite-data-api `tasks/market-wide-filings-list` task 7, 2026-11-27): `reference/openapi.json` + `reference/sdk-contract.json` of tag `data-sdk-v12.3.0` (invinite-data-api `ac46ec5`, SDK 12.3.0, Fly v199; 148 HTTP operations, unchanged). 12.3: `GET /v1/filings` without `symbol` = every filer's filings, newest first, in the last 7 New York days (≤ 7 days, `limit` ≤ 200, cursor; `meta.form_facet` omitted market-wide; `/filings`, see "Filings"), `symbol=` also takes any SEC filer CIK and an open registration's proposed ticker, `Filing.symbol` is nullable (a filer without an instrument) and every row names its filer (`Filing.filer {cik, name, role}`), and `/v1/ipos` has the stage `dormant` (an announcement over a year old without a registration; `V2_IPO_STAGES`). Before: **Data API 12.2** (backend `tasks/sec-bulk-downloads` task 8, 2026-11-26): `reference/openapi.json` + `reference/sdk-contract.json` of tag `data-sdk-v12.2.0` (invinite-data-api `7a9eca9`, SDK 12.2.0, Fly v198; 148 HTTP operations). 12.2 adds the tag "Bulk data" (Enterprise, 0 credits): `listBulkFiles`, `getBulkFileDownload`, `createBulkExport` (`Idempotency-Key`; 202 new, 200 replay), `listBulkExports`, `getBulkExport`, `getBulkExportDownload` (a download answers `{ url, expires_at, filename, bytes, sha256, content_type }`, `Cache-Control: no-store`), all on `/sec/datasets` (see "Filings"), and the `/status` family / group `bulk_data` (`FAMILY_LABELS` "Bulk data"). Before: **Data API 12.1** ("earnings extraction", backend financialdatasets-parity 3/6, 2026-11-26): `reference/openapi.json` + `reference/sdk-contract.json` of tag `data-sdk-v12.1.0` (invinite-data-api `f196ad7`, SDK 12.1.0, Fly v195; it also carries the additive `FundListItem.is_active`). 12.1 adds `GET /v1/non-gaap` (`listNonGaapMetrics`, PRO: adjusted figures of the results releases with GAAP start, adjustment lines, `reconciled`; call page Non-GAAP tab), `GET /v1/kpi-series` (`listKpiSeries`, PRO: catalog KPIs as series; call page KPI series tab), `GET /v1/catalog/kpis` (`listKpiCatalog`, FREE; `/catalog?tab=kpis`) and qualitative guidance (`GuidanceItem.statement_text` / `qualifier` / `source_url` / `source_accession`, `listGuidance` `qualitative`; the guidance table shows the statement and its qualifier in the Range column and a "Release" link in Sources). Before: **Data API 12.0** (invinite-data-api `tasks/directory-listed-default` task 7, 2026-11-26): `reference/openapi.json` + `reference/sdk-contract.json` of tag `data-sdk-v12.0.0` (invinite-data-api `d541344`, SDK 12.0.0, Fly v193). 12.0 (major): `is_active` of `/v1/instruments` and `/v1/funds` is `"true" | "false" | "all"` (absent = listed today; type `V2ActiveFilter`), `Company.is_delisted` is gone (a delisted stock has no company profile: `/v1/companies/{symbol}` answers 404 `not_covered`; the dashboard never asks it for a delisted symbol, see "Navigation from `datasets`"), `/v1/people` leaves call operators out unless `role=operator`. Before: **Data API 11.5** ("ownership forms", backend financialdatasets-parity 2/4, 2026-11-26): `reference/openapi.json` + `reference/sdk-contract.json` of tag `data-sdk-v11.5.0` (invinite-data-api `c39e99e`, SDK 11.5.0). 11.5 adds the tag Ownership: `GET /v1/beneficial-ownership` (Schedule 13D / 13G) and `GET /v1/insider-sale-notices` (Form 144), both on `/ownership-filings`. Before: **Data API 11.4** (backend `earnings/tasks/capture-mode-on-events` task 3, 2026-11-25): `reference/openapi.json` + `reference/sdk-contract.json` of tag `data-sdk-v11.4.0` (invinite-data-api `1a16da6`, SDK 11.4.0, Fly v187). 11.4 adds `Event.capture_mode` / `Event.awaiting_replay` (the call status badge); 11.3 added the insider `source` `edgar` ("Realtime SEC filing feed" in `insider-trades` `SOURCE_LABELS`). Before: 11.2 (`4d55509`). Earlier history: it was the US macro reference pinned in "US macro pages" (API commit `d19ac33`, byte-identical to the one of `eb6efa3d3923c38bf26ec67cd88da994ef5ec0ed`), based on the Data API 11.0.0 contract (tag `data-sdk-v11.0.0`, API commit `79fe20a`). Its status groups include Corporate actions, Calendar, Offerings and Macro. 10.3.0 spells a pay-as-you-go account `payg` in `/v1/me/usage` too, so `PLAN_LABELS` has no `prepaid`, and the earnings-call transcript / document alert events need PRO; 10.1 / 10.2 were additive. 10.0 (tag `data-sdk-v10.0.0`; invinite `tasks-julian/todo-0/data-api-pricing-v2` task 4): 10.0 moved 32 STANDARD operations to LITE (filings, filers, documents, guidance, holders, metrics, news items, people, IPOs, offerings) and 8 to PRO (transcript, Q&A, stats, investor documents and their two searches), added `payg` to `/v1/me.plan` (credits without a plan, reaches what PRO reaches except live data, the API's 403 says which) and made LITE internal use (no licensing right) with the note `internal_use`; 9.0 had introduced the five tiers and `by_contract`. Copy it over, then `pnpm generate:api` (its output is committed after `pnpm run check`'s `eslint --fix`, which re-sorts it). `pnpm-workspace.yaml` holds pnpm 11's `allowBuilds` (esbuild `true`; `@parcel/watcher`, `msw`, `sharp`, `unrs-resolver` `false` — prebuilt binaries / an unused msw worker): without a decision for every dependency build script pnpm 11 stops with `ERR_PNPM_IGNORED_BUILDS`. A new dependency with a build script needs its own entry
 - **Statement-member preparation.** The held member reference pair comes from API candidate
-  `b0639169b0ec4c12a29a7ff65ad6e63864769c1d`, reconciled with the deployed 14.2 baseline and Guidance
-  maintenance guard. The OpenAPI SHA-256 is `9a7e527f2a9444dbc002958f31b16d5ca804157dd6e88927cdc59aabd24dc5c0`.
-  The SDK manifest SHA-256 is `86e3b2b1a6d87c0acbcf749ce4ad8278e1ac87ed48eb7a8a6af0a83caf7c0173`.
-  The released member tag must replace both artifacts before deployment.
+  `573bc8ebedae22dc1ba2c88bd2366087fd3ecc3d` (branch `feature/statement-member-rows`, PR 110), which merges API main
+  `ab604cb3` (Webhooks 15.0.0) and keeps a member-only group in the captured examples (FVAV FY2026 Q3,
+  `EarningsPerShareBasic#group`: header and two share-class members, no total). The OpenAPI SHA-256 is
+  `ad6d39287cc0faa1438642bbed28c46e0425a79c3191eac395832097d60a4f86`; the SDK manifest SHA-256 is
+  `394902a8db824417449f9dfa8906288fcb285fb37ee3910577cada28efc12b64`. The released member tag
+  (`data-sdk-v15.1.0`) must replace both artifacts before deployment.
 - **schema.d.ts**: Auto-generated TypeScript types from OpenAPI spec. Regenerate with `pnpm run generate:api`
 - **types.ts**: Derived response/entity types using the `ApiResponse` helper to extract typed responses from schema
 - **client.server.ts**: Creates typed `openapi-fetch` client with Bearer auth
@@ -205,7 +207,7 @@ Public metadata cleanup: ordinary Guidance/KPI/Non-GAAP tables show financial va
 ### Earnings pages (`src/routes/$ticker/earnings-calls/`, `earnings-calendar/`)
 
 - `-components/`: shared pieces — `availability-icons` (the five `has_*` flags; "not available" never says why), `call-status-badge` (public calendar/date outcomes and transcript availability; Live requires explicit authoritative membership or valid active session. No capture/run/expiry workflow. Calendar rows show one public status and detail/calls show date plus availability; tests `calendar-semantics.test.tsx`), `call-time` (one line: `formatDayTimeShort` — "Nov 2, 2026 · 11:00 PM CET", F13 —; a date-only call its UTC day + a "date only" caption), `event-link` (→ `/$ticker/earnings-calls/$eventId` under the call's own symbol), `webcast-link`, `event-video` (`EventVideoLink`: the calendar's video icon → the call page, beside `WebcastLink`), `live-now-strip` (`/live`, "Live audio" badge from `live_audio`; the calendar shows every live event, the calls list `LiveNowStrip ticker=` only that company's — nothing, not even an error note, while it has none), `live-dot` (the pulsing live dot), `calendar-filters` (`CalendarFilters` = one labelled `FilterBar` — Symbol, Session, Event type, Date certainty, Call status, Event status, Fiscal year, Fiscal quarter; "Reset filters" keeps the window —; `validateCalendarSearch`: every search field optional, invalid values fall back, `from > to` swapped; event type omitted = the API's default `earnings_call`, "All events" = `type=all`; `dateKind` = v2 date certainty (`confirmed` | `estimated` → `date_kind`, omitted = any); `session` and `calendarStatus` have no `/v1/events` parameter: `matchesCalendarSearch` filters the loaded rows; live filtering is authoritative in the API, which already excludes replay captures), `calendar-semantics` (the per-event `calendar`: `CalendarCallCell` = call time + time quality / source / zone, or "No call" for a report-only event; `CalendarReportCell` = report day + BMO / AMC / exact / unknown + the results filing; `CalendarStatusBadge`; tested in `src/routes/-tests/calendar-semantics.test.tsx`), `event-type-badge` (the type of a non-earnings event; calendar, company calls — asked with `type=all` — and the call header)
-- The calendar is the market calendar: `/v1/events` without `company`, `expand=calendar`, the New York day window as `scheduled_at.gte|lte` (≤ 92 days without a company, else a 400); every status (no `status` = cancelled too); `now` is taken once per mount with a lazy `useState` initializer. The calls list asks `company=<ticker>&type=all&sort=-scheduled_at`. Calls list layout (ui-redesign task 11): `PageHeader` (alert entry point) → `LiveNowStrip` → `Section` "Search" (Transcripts | Documents = `SegmentedButtons` in its actions) → Upcoming / Past line tabs with counts → `FilterBar` (Fiscal year) → `DataTable`; Started / Ended are ONE "Recording" column (`recordingText`: "11:06 PM – 11:59 PM EST", "from …" while capturing, "—"; absent on Upcoming, `columnsForTab`). `/calendar` (owner, 2026-11-25): a week strip (`calendar-week-strip.tsx` `CalendarWeekStrip`: one card per weekday — weekday, day, call count of the loaded pages, "+" while more exist —, the picked day filled, "Today" on today's card, weekend cards only with a call; Previous / Next week set `?week=` only — the strip asks that week for its counts, the table keeps the picked day until a card is clicked —, "Today") above the `FilterBar`; days, today and times are the VIEWER's timezone (`viewerTimeZone`, `callDayIn`, `groupEventsByDay` of `calendar-groups.ts`; a date-only call keeps its stated day); `?day=` (default today) picks the day, the table's request window is its Monday … Sunday padded a day each side (every page loads by itself, ≤ 10 × 200; the shown week is the same query when equal), the table shows that day; Event type / Session in view; Companies (`CompanyFilter`), the rest and a custom `from` / `to` range behind "More filters" (`FilterBar` `more` / `moreActiveCount`; a custom range replaces the strip, "Back to the week"); columns Day · Time (`CallDay` / `CallClock` of `call-time.tsx`, also on the calls list; the time's quality · source under it, no company zone; no Report column since 2026-11-25); a click anywhere on a row opens the call (`DataTable` `onRowClick`, ⌘ / Ctrl = new tab; also the calls list); status badges one colour each (`CallStatusTag` in `call-status-badge.tsx`: Published green, Live red, Confirmed blue, Unconfirmed violet, Estimated amber, Postponed orange, Cancelled grey); day headings 14 px semibold with the count
+- The calendar is the market calendar: `/v1/events` without `company`, `expand=calendar`, the New York day window as `scheduled_at.gte|lte` (≤ 92 days without a company, else a 400); every status (no `status` = cancelled too); `now` is taken once per mount with a lazy `useState` initializer. The calls list asks `company=<ticker>&type=all&sort=-scheduled_at`. Calls list layout (ui-redesign task 11): `PageHeader` (alert entry point) → `LiveNowStrip` → `Section` "Search" (Transcripts | Documents = `SegmentedButtons` in its actions) → Upcoming / Past line tabs with counts → `FilterBar` (Fiscal year) → `DataTable`; Started / Ended are ONE "Recording" column (`recordingText`: "11:06 PM – 11:59 PM EST", "from …" while capturing, "—"; absent on Upcoming, `columnsForTab`). `/earnings-calendar` (owner, 2026-11-25): a week strip (`calendar-week-strip.tsx` `CalendarWeekStrip`: one card per weekday — weekday, day, call count of the loaded pages, "+" while more exist —, the picked day filled, "Today" on today's card, weekend cards only with a call; Previous / Next week set `?week=` only — the strip asks that week for its counts, the table keeps the picked day until a card is clicked —, "Today") above the `FilterBar`; days, today and times are the VIEWER's timezone (`viewerTimeZone`, `callDayIn`, `groupEventsByDay` of `calendar-groups.ts`; a date-only call keeps its stated day); `?day=` (default today) picks the day, the table's request window is its Monday … Sunday padded a day each side (every page loads by itself, ≤ 10 × 200; the shown week is the same query when equal), the table shows that day; Event type / Session in view; Companies (`CompanyFilter`), the rest and a custom `from` / `to` range behind "More filters" (`FilterBar` `more` / `moreActiveCount`; a custom range replaces the strip, "Back to the week"); columns Day · Time (`CallDay` / `CallClock` of `call-time.tsx`, also on the calls list; the time's quality · source under it, no company zone; no Report column since 2026-11-25); a click anywhere on a row opens the call (`DataTable` `onRowClick`, ⌘ / Ctrl = new tab; also the calls list); status badges one colour each (`CallStatusTag` in `call-status-badge.tsx`: Published green, Live red, Confirmed blue, Unconfirmed violet, Estimated amber, Postponed orange, Cancelled grey); day headings 14 px semibold with the count
 
 ### Documents page (`src/routes/$ticker/documents/`)
 
@@ -372,7 +374,7 @@ File-based routing with TanStack Router. The route tree is auto-generated in `ro
     discrete objects and forms; never a `Card` inside a `Card`.
   - `src/components/ui/stat.tsx`: `StatGrid` / `Stat` (a `dl`, 2 / `sm` 3 / `xl` 4 columns, hairlines between cells —
     no card per value; label 12 px, value `text-section`, optional `sub`). Leave a null value out (`{value && <Stat/>}`);
-    the last cell fills its row where it would stand alone (`statFillClass`, task 8): no orphan cell.
+    cells keep their column width in incomplete rows; right and bottom hairlines are clipped only at the grid's outer edges.
   - States: `Notice` (`tone` neutral / warn, `action`) and `ErrorState` (`action`) share `StateBlock`
     (`src/components/ui/notice.tsx`): icon, badge + 14 px title, 13 px text, `max-w-[60ch]`, a left accent bar (neutral,
     `--warn`, `--destructive`); roles `status` / `alert`. `SecReadinessNotice` gives pending / partial coverage `warn`.
@@ -441,7 +443,7 @@ File-based routing with TanStack Router. The route tree is auto-generated in `ro
     the API's `company=` list). The alerts Symbol filter stays one text field (`listAlerts` takes one symbol).
   - `src/components/ui/status-badge.tsx`: `StatusBadge` = THE badge with its meaning in a tooltip (`label`, `tone`,
     `tooltip`, `reason` appended to the accessible name, `prefix` "Status" / "Delivery"); `AlertStatusBadge` (meaning +
-    reason), `DestinationStatusBadge` (reason INSTEAD of the meaning), `DeliveryStatusBadge` choose the words.
+    reason), `WebhookStatusBadge` (reason INSTEAD of the meaning), `DeliveryStatusBadge` choose the words.
   - Tests: `src/lib/api/use-auto-load-pages.test.tsx`, `src/routes/-tests/day-range.test.tsx`; the pages' own tests
     cover the search boxes, states and badges.
 - **List state**: a pure list view takes `ListState<TPage>` (`src/lib/api/list-state.ts`: error, pages, "Load more"),
@@ -504,7 +506,7 @@ File-based routing with TanStack Router. The route tree is auto-generated in `ro
   section group of more than one item). Fixed-width
   skeleton rows (the primitive's random width mismatched on hydration). `src/hooks/use-mobile.tsx` is false on the first
   client render (hydration).
-- **Global pages** (each a pure `*View` + test): `/calendar` (`/v1/events`, grouped by New York day —
+- **Global pages** (each a pure `*View` + test): `/earnings-calendar` (`/v1/events`, grouped by New York day —
   `groupEventsByNewYorkDay`, `DataTable`'s `groupOf` / `groupHeading`: sticky day headings with counts —, the week strip, `company` / `type` / `status` / `date_kind` / `fiscal_year` / `fiscal_quarter` to the API, session
   + event status client-side: `useAutoLoadPages` with `enabled` / `max: FILL_PAGES_MAX` / `resetKey` loads ≤ 10 pages per filter change by itself, then "Load more"), `/live-calls`
   (cards in `grid-cols-1 sm:grid-cols-2 xl:grid-cols-3`; none live = the next scheduled calls, one-line times; the live list has no live-audio flag, so the cards do not claim one),
@@ -620,7 +622,7 @@ File-based routing with TanStack Router. The route tree is auto-generated in `ro
 - **Page vs app requests** (`src/components/api/request-groups.ts`, tested): `ViewRequest.queryKey` (a query's key;
   writes `["write"]`); `splitRequests(requests, pathname)` → `{ page, app, writes }` over `SHELL_QUERIES` = the shell's
   queries with the pages that show the same answer themselves: the live list `["v2","events","live"]` (sidebar; page
-  on `/`, `/live-calls`, `/calendar`, `/$ticker/earnings-calls*`), the instrument `["v2","instrument",SYMBOL]` (layout +
+  on `/`, `/live-calls`, `/earnings-calendar`, `/$ticker/earnings-calls*`), the instrument `["v2","instrument",SYMBOL]` (layout +
   sidebar; page on `/<SYMBOL>`), the top-bar search's `["v2","instruments","search"]`, `["v2","people","search"]`
   and `["v2","filers"]` (page on `/` and `/institutions`). Rule: a request
   is "app" when the same request would be sent on a sibling page of the same shell context; in doubt it is the page's.
@@ -678,14 +680,16 @@ File-based routing with TanStack Router. The route tree is auto-generated in `ro
   `?company=` ticker or CIK, `?event=` one call, `?role=`, `?sort=` — absent = the API's `-last_seen` — all URL state
   with `IN_PLACE`; with a company or a call the per-scope `appearances` / `questions` show as "Calls here" /
   "Questions here", `appearance_count` is every call; Export + `listPeople`) and `/people/$personId`
-  (`PersonProfileView` = a `StatGrid`, `PersonCallsView`, `RoleHistoryView` — Calls and Role & firm history are `Section`s; in-page blocks `PERSON_ANCHORS`). `/people` filters = one `FilterBar` (Name, Company, Role, Sort; "Reset filters" also clears `?event=`). `/people` is in
+  (`PersonProfileView` = a `StatGrid`, `PersonCallsView`, `RoleHistoryView` — Calls and Titles & firms on calls are `Section`s; in-page blocks `PERSON_ANCHORS`). `/people` filters = one `FilterBar` (Name, Company, Role, Sort; "Reset filters" also clears `?event=`). `/people` is in
   `BROWSE_NAV`; the sidebar's person context lists the three blocks.
 - **A participation names its call only by id** (`/v1/participants?person=`: event id, title, firm, confidence — no
   date, no company), so the person page asks `GET /v1/events/{id}` per loaded call (`useV2EventsById`, `useQueries`
   under `useV2Event`'s key and expansions: the call page opened from the list is cached). 25 calls a page bounds it
   (≤ 26 requests per page of calls). Calls sort newest first once their event is in; a call whose event failed says
-  "Not available". Role & firm history (`roleHistory`, `src/lib/people.ts`, tested) = consecutive calls with the same
-  title and firm as said on each call; undated calls are left out (the note says so).
+  "Not available". Titles & firms on calls (`roleHistory`, `src/lib/people.ts`, tested) joins compatible titles within
+  the same firm: a missing title does not start a new stretch, while explicit conflicting titles or firms do.
+  Undated calls and calls with neither title nor firm are left out and counted in the note; the calls table retains
+  the original per-call values.
 - **Links**: `PersonLink` (`src/components/people/person-link.tsx`) — `TurnBlock`'s speaker name (`speaker.personId`:
   transcript turns carry `person_id` through `toTranscriptView` / `toWordTurns`, the Q&A tab's analyst and answers),
   the Participants tab's names (plus "Search people: on this call / on every <SYMBOL> call" → `/people?event=` /
@@ -729,7 +733,7 @@ File-based routing with TanStack Router. The route tree is auto-generated in `ro
 
 ### Alerts (backend `tasks/data-api-dashboard` 2-alerts task 2): write layer, alerts, event feed
 
-- **Spec**: `openapi.json` = Data API 7.1 (`data-sdk-v7.1.0`) at the time (since 9.0 every alerts route is LITE): `listAlerts` takes `symbol` / `destination_id`. The only
+- **Spec**: `listAlerts` takes `symbol` and `webhook_id`. The only
   spec change of the super tasklist besides A3's operations table regeneration.
 - **Writes** (the dashboard's first): `src/lib/api/server-functions-alerts.ts` — reads `GET`, writes
   `createServerFn({ method: "POST" })`, zod input, the key from the same store as every read; the requests themselves in
@@ -740,11 +744,11 @@ File-based routing with TanStack Router. The route tree is auto-generated in `ro
   writes): runs the server function with the stored key, refetches the listed query-key prefixes on success
   (`ALERT_QUERY_KEYS` in `queries.ts`), hands the revived `ApiRequestError` to the caller, NEVER toasts (the caller says
   it once), never retries, no optimistic update. **Idempotency**: `useIdempotencyKey` — one `Idempotency-Key` per
-  submission of `createAlert` (A3: `createDestination`; sec-bulk-downloads task 8: `createBulkExport`), the same body keeps its key (double click, retry after a lost
+  submission of `createAlert` (A3: `createWebhook`; sec-bulk-downloads task 8: `createBulkExport`), the same body keeps its key (double click, retry after a lost
   answer), any API answer or a success ends it. The other writes have no key: their buttons disable while pending.
 - **Confirm rule**: every destructive or outward action asks first through `src/components/ui/confirm-action.tsx`
-  (`ConfirmAction`: title, the effect in words, the ids / count, the confirm verb, `noun` for A3's destinations):
-  delete, every bulk change, "Send test event" (a REAL delivery to the alert's destinations). Pause / resume of one alert
+  (`ConfirmAction`: title, the effect in words, the ids / count, the confirm verb, `noun` for A3's webhooks):
+  delete, every bulk change, "Send test event" (a REAL delivery to the alert's webhooks). Pause / resume of one alert
   runs at once. Words: `confirmWords` (`components/alerts/use-alert-actions.tsx`).
 - **Secret rule**: the inspector's recorder (`client.server.ts` `onRequest`) keeps a write's JSON body and
   `requestMetaOf` redacts it before it is stored (`redactSecrets`: keys `secret`, `authorization`, `password`, `token`,
@@ -761,11 +765,11 @@ File-based routing with TanStack Router. The route tree is auto-generated in `ro
 - **Typed alert fields (Data API 13.0)**: `scripts/alert-fields.mjs`, part of `generate:api`, walks the `createAlert` discriminator and corresponding fired payload components. `ALERT_TYPE_FIELDS` in `operations.gen.ts` supplies condition/trigger order, editor shape, required flags, enums, bounds, descriptions, examples and normalized validation schemas. `condition-fields.ts` holds presentation overrides only; no applicability is inferred from prose. `alert-contract.ts` lazily compiles the selected schema with Zod. Invalid forms have a null body plus inline field errors and never submit. Type switches retain values only when the editor shape and new allowed values/bounds match, clear template state and field errors, keep delivery settings and apply macro defaults. Condition PATCHes keep the loaded `type` and `version`. `AlertDetailView` reads schema order; fire events show `alert_type`, summary and schema-described detail rows, with raw JSON in a disclosure. Missing optional/historical detail fields remain safe; the six stored event types keep their labels.
 - **Routes** (`src/routes/alerts/`, Browse entry "Alerts"; tabs `src/lib/alerts/tabs.ts` — A3 / A4 append theirs):
   `route.tsx` (tabs + plan gate: `me.allowed_families` holds "Alerts"), `/alerts` (`?status=&type=&external_user_id=
-  &client_reference_id=&symbol=&destination_id=`, all sent to the API; quota line from `meta.quota`; the empty text
+  &client_reference_id=&symbol=&webhook_id=`, all sent to the API; quota line from `meta.quota`; the empty text
   "matches these filters" only with a filter set (`filtered`); row actions; selection → bulk pause / resume / delete
   via `batchAlerts`, ≤ 500 items a request, per-item results `BatchResultsView`),
   `/alerts/new` (`?type=&symbol=` pre-fill, `?from=<id>` duplicate; "Check" = `validate_only`), `/alerts/$id`
-  (summary, actions, the alert's events; `?edit=true` = the form; 409 `conflict` → "changed elsewhere" + Reload),
+  (summary, actions and a link to the dedicated filtered event log; `?edit=true` = the form; 409 `conflict` → "changed elsewhere" + Reload),
   `/alerts/events` (`?alert_id=&type=&external_user_id=&event=&live=true`). Views in `src/components/alerts/` (pure:
   `AlertsListView`, `AlertFormView`, `AlertDetailView`, `AlertEventsView`, `SingleEventView`; wiring
   `alert-editor.tsx`, `use-alert-actions.tsx`, `use-event-list.ts`). States: `AlertsState` (plan gate, 404 in the page's
@@ -776,18 +780,18 @@ File-based routing with TanStack Router. The route tree is auto-generated in `ro
   brand underline; one `ScrollRow` that scrolls sideways on a phone) — then `HeadingLevelProvider value={2}`: every
   sub-page's `PageHeader` is an `h2` with its own actions. `/alerts`: the quota line is the `PageHeader meta`
   (`data-testid="alerts-quota"`, from the list's own first page — no request of its own); a labelled `FilterBar` (Status,
-  Type, Symbol, Destination, End user, Client reference; Reset clears all six); `AlertsListView`: the bulk bar
+  Type, Symbol, Webhook, End user, Client reference; Reset clears all six); `AlertsListView`: the bulk bar
   (`data-testid="bulk-bar"`) only while rows are selected, sticky under the top bar (`STICKY_TOP_CLASS`); a first-time
   empty list = `AlertsEmptyState` (what an alert does, "New alert", the webhook reference) instead of the table; filtered
   and empty = "No alert matches these filters" + "Reset filters" (`onResetFilters`; `DataTable.emptyText` takes a node).
   Events / end users: labelled `FilterBar`s; a live event's 4-s glow is `--brand`. Detail pages (`AlertDetailView`,
-  `DestinationDetailView`, the end user and script pages) render their own `PageHeader` (title, `meta` = status + id,
+  `WebhookDetailView`, the end user and script pages) render their own `PageHeader` (title, `meta` = status + id,
   actions) with the outward / destructive actions in a `⋯` menu (`MoreActionsMenu` in `alert-parts.tsx`; each still
   through `ConfirmAction`), a `StatGrid` summary and `Section`s (`DetailRow` = a hairline-separated `dl` row);
   `UsageBar` = a `bg-brand` bar (80 % `bg-warn`, full red) with "N of M" beside it. `/alerts/webhooks`: from `lg` a sticky
   anchor list (envelope, signature, each type) left, the reference right.
 - **Alert form layout (ui-redesign task 13)**: `AlertFormView` = `FormSection`s named by what they do ("What to watch",
-  "Condition", "When it fires", "Delivery"; title left of the fields from `md`, fields on `md:grid-cols-2`). List fields
+  "Condition", "When it fires", "Delivery"; title left of the fields at 64rem of available form width, fields in two columns once their own container reaches 28rem). List fields
   (`string-list`: symbols, CIKs, form types, keywords, …) are `TokenInput`s over the SAME text (`, ` / a new line for
   keywords), so `alert-form.ts` is unchanged. Rare fields sit in disclosures — `MORE_CONDITION_FIELDS` ("More
   conditions"), `MORE_TRIGGER_FIELDS` + the active window ("More trigger options"), "Metadata" — kept mounted (`hidden`)
@@ -795,9 +799,13 @@ File-based routing with TanStack Router. The route tree is auto-generated in `ro
   view. `FieldShell`: 14 px label, 12 px help, `helpMode` `always` (default, the dialogs) | `focus` (the help shows on
   focus, on its (i) button or with an error; else `sr-only`, `aria-describedby` `${htmlFor}-help`); `helpIsPinned` keeps a
   help with a bound / format visible; `wide` = `col-span-full`. The summary (`AlertFormSummaryPanel`): the form in words
-  (`alertFormSummary`, `src/lib/alerts/alert-form-summary.ts`) + the request body the editor passes as `preview`
-  (`toCreateBody` / `toUpdateBody`, `redactSecrets`, `JsonTree`) — a sticky column from `xl`, a disclosure above the
-  actions below it; the actions bar is sticky at the bottom of the window.
+  (`alertFormSummary`, `src/lib/alerts/alert-form-summary.ts`) — one subject-led card with separate frequency/delivery rows. It stays beside the form from 48rem of available form width and moves below the fields before the actions when narrower; section labels move above the fields first, below 64rem. Named container queries account for sidebar/request-panel width. The actions bar is sticky at the bottom of the window. Alert editors and details use ordinary
+  typography and labelled structured controls/rows (`alert-structured-value.tsx`), never request previews or raw
+  configuration JSON. Their nested schema vocabulary comes from generated `requestSchema`; metadata offers scalar
+  string/number/boolean/null values only (50 keys, key length 1–40, 8192 UTF-8 bytes). Active-key generations remount
+  create/edit/detail/list state, discard pending confirmations/selection and suppress stale completion toasts/navigation.
+  Check success is tied to the submitted draft. Detail reads only the alert, linking `/alerts/events?alert_id=…`;
+  test success still links the specific `?event=…`. The request inspector remains available separately.
 - **Event lists are oldest first** in the API (no sort parameter): `useEventList` loads the next (newer) pages by itself up
   to `EVENT_PAGES_AUTO` (`useAutoLoadPages` with `max`, counted over every loaded page) (10 pages × 200, 1 credit each), shows the loaded events newest first and says how far they reach.
 - **Live** (`src/lib/live/use-live-alerts.ts`, frames `parseAlertsFrame` / `alertsSubscribeFrame` in `ws-frames.ts`):
@@ -886,39 +894,39 @@ File-based routing with TanStack Router. The route tree is auto-generated in `ro
   (`expand`), `useFilerHoldingsInfinite` (`instruments`). Tests: `sec-v2-pages`, `sec-filer`, `holdings-page`,
   `fund-overview`, `offerings-pages` (`src/routes/-tests/`), `src/lib/sec/ownership.test.ts`.
 
-### Destinations, deliveries, webhooks (backend `tasks/data-api-dashboard` 2-alerts task 3)
+### Webhook management, deliveries and reference (backend `tasks/data-api-dashboard` 2-alerts task 3)
 
-- **API layer**: `src/lib/api/server-functions-destinations.ts` over `destinations-requests.ts` (8 operations; zod bounds
-  of `CreateDestinationRequest` / `UpdateDestinationRequest`; `:rotate-secret` / `:test` sent as written,
-  `destinations-requests.test.ts`). Reads: `useDestinationsInfinite`, `useDestination`, `useDestinationDeliveriesInfinite`
-  (`DESTINATION_QUERY_KEYS`; deliveries poll while a test delivery is watched). Writes in `WRITES`. Model (pure):
-  `src/lib/alerts/destinations.ts` (form ↔ bodies, bounds checked against `openapi.json` in `destinations.test.ts`;
+- **API layer**: `src/lib/api/server-functions-webhooks.ts` over `webhooks-requests.ts` (8 operations; zod bounds
+  of `CreateWebhookRequest` / `UpdateWebhookRequest`; `:rotate-secret` / `:test` sent as written,
+  `webhooks-requests.test.ts`). Reads: `useWebhooksInfinite`, `useWebhook`, `useWebhookDeliveriesInfinite`
+  (`WEBHOOK_QUERY_KEYS`; deliveries poll while a test delivery is watched). Writes in `WRITES`. Model (pure):
+  `src/lib/alerts/webhooks.ts` (form ↔ bodies, bounds checked against `openapi.json` in `webhooks.test.ts`;
   `DELIVERY_ERROR_INFO` / `deliveryErrorInfo` = every `last_error` code of the contract's enum as a label + the API's
   sentence, used by the delivery log and `deliveryOutcomeText`; an unknown code shows as sent — backend
   `tasks/data-api-ui-walk-findings-2026-11-22` task 5, D13; its spec check is red until `openapi.json` is re-pinned to
   the release that carries the enum).
-- **Secret rules (hard)**: the signing secret exists in two answers only (`DestinationCreated`, `DestinationSecret`).
+- **Secret rules (hard)**: the signing secret exists in two answers only (`WebhookCreated`, `WebhookSecret`).
   `takeSecret` reads it and DELETES it from the answer object in place, so the mutation state / mutation cache / the
   inspector's view of the write never hold it; the string lives only in `SecretOnceDialog`'s caller state and is dropped
   on close (the mutation is `reset()` too). Never in the query cache, `localStorage`, the URL, a toast, a log. Shown once
-  with Copy and "You will not see this secret again"; closing uncopied asks first. Every destination a READ returns
+  with Copy and "You will not see this secret again"; closing uncopied asks first. Every webhook a READ returns
   passes `withoutSecrets` on the server (drops any `secret` / `headers` field — the contract has none; the inspector
-  shows read answers unredacted). Test: `src/routes/-tests/destinations-secret.test.tsx` (caches, storage, DOM after close).
+  shows read answers unredacted). Test: `src/routes/-tests/webhooks-secret.test.tsx` (caches, storage, DOM after close).
 - **Header values are write-only**: `type="password"`, `autocomplete="new-password"`, password-manager opt-outs; never
   read back (the API returns `header_names` only). PATCH semantics (spec): an omitted `headers` KEEPS the stored ones,
   an object REPLACES all of them, `null` removes them → edit offers Keep (default) / Replace / Remove. After a write
   settles its input forgets the values (`forgetHeaderValues`: the mutation cache keeps names only); the recorder
   redacts them in the request body (`redactSecrets`).
-- **Routes**: `/alerts/destinations` (`?new=true` = create dialog; one `Idempotency-Key` per submission; a created one
-  opens its page), `/alerts/destinations/$id` (`?edit=true`, `?status=` = delivery filter over the LOADED rows — the
+- **Routes**: `/alerts/webhooks` (`?new=true` = create dialog; one `Idempotency-Key` per submission; a created one
+  opens its page), `/alerts/webhooks/$id` (`?edit=true`, `?status=` = delivery filter over the LOADED rows — the
   operation has no status filter —, `?test=<dlv_…>` = the watched test delivery: polled every 2 s for ≤ 30 s, then the
-  notice says so), `/alerts/webhooks`. Every action confirms first (`destinationConfirmWords`: test, rotate — 24 h dual
-  signature —, disable, re-enable, delete — `ConfirmAction` `details` lists the alerts from `listAlerts?destination_id=`,
-  first page: "N" / "N+"). Destination chips of the alert pages link here.
-- **Webhook reference (13.0)**: the one `scripts/webhooks.mjs` walker supplies keyed discriminator `variants`, field order/descriptions and published examples to `WEBHOOKS` / `WEBHOOK_ENVELOPE`; repeated projected schemas are emitted as shared constants. `/alerts/webhooks?type=halt` chooses a generated fire type (unknown = first), using `IN_PLACE` navigation, a type picker and per-type anchors. The selected schema supplies its required-marked fields, example and copy body. Only schemas without examples show the generated-shape badge. Batch examples retain the selected typed fire beneath one event envelope's `data`; their item union has six stored event types and never nests another batch. Signature and retries remain the spec's headers/responses.
-- Views (pure): `DestinationsListView`, `DestinationFormView`, `DestinationDetailView`, `DeliveriesView`
-  (+ `TestDeliveryNotice`), `WebhookReferenceView`; wiring `destination-editor.tsx`, `use-destination-actions.tsx`.
-  Fixtures `src/lib/alerts/destinations-fixtures.ts` (fake secrets). Tests `src/routes/-tests/destinations-{views,secret}.test.tsx`.
+  notice says so), and `/alerts/webhooks/reference` for payload docs. Every action confirms first (`webhookConfirmWords`: test, rotate — 24 h dual
+  signature —, disable, re-enable, delete — `ConfirmAction` `details` lists the alerts from `listAlerts?webhook_id=`,
+  first page: "N" / "N+"). Webhook chips of the alert pages link here.
+- **Webhook reference (13.0)**: the one `scripts/webhooks.mjs` walker supplies keyed discriminator `variants`, field order/descriptions and published examples to `WEBHOOKS` / `WEBHOOK_ENVELOPE`; repeated projected schemas are emitted as shared constants. `/alerts/webhooks/reference?type=halt` chooses a generated fire type (unknown = first), using `IN_PLACE` navigation, a type picker and per-type anchors. The selected schema supplies its required-marked fields, example and copy body. Only schemas without examples show the generated-shape badge. Batch examples retain the selected typed fire beneath one event envelope's `data`; their item union has six stored event types and never nests another batch. Signature and retries remain the spec's headers/responses.
+- Views (pure): `WebhooksListView`, `WebhookFormView`, `WebhookDetailView`, `DeliveriesView`
+  (+ `TestDeliveryNotice`), `WebhookReferenceView`; wiring `webhook-editor.tsx`, `use-webhook-actions.tsx`.
+  Fixtures `src/lib/alerts/webhooks-fixtures.ts` (fake secrets). Tests `src/routes/-tests/webhooks-{views,secret}.test.tsx`.
 
 ### Alerts (backend `tasks/data-api-dashboard` 2-alerts task 4): end users, scripts, templates, entry points
 
@@ -960,13 +968,13 @@ File-based routing with TanStack Router. The route tree is auto-generated in `ro
   `?script=&version=` (a `script` alert of that version id) and `?template=` (an `indicator` alert of that template):
   `prefilledForm(type, symbol, { template, version })`, `newAlertDescription`.
 - **The form's pickers** (A4 handed over second, so it owns them; `alert-form-pickers.tsx`, data from
-  `useAlertFormPickers`): **destinations** = a checklist of the account's destinations (every page; URL / description,
+  `useAlertFormPickers`): **webhooks** = a checklist of the account's webhooks (every page; URL / description,
   kind · preset; a disabled one can be picked and says so; at most 10; an id the account does not list stays as a
-  removable chip) with "New destination…" = A3's `DestinationEditorDialog` inline (secret shown once, then the new id is
+  removable chip) with "New webhook…" = A3's `WebhookEditorDialog` inline (secret shown once, then the new id is
   picked); **script version** (`script` alerts only, so no request otherwise) = a script (`?script=`, else the one whose
   latest version the form holds), then one of its COMPILED versions (a version id not listed is kept and named); the
   picked version's declared inputs become fields that write `condition.inputs` JSON (`withInput`; empty = the default).
-  The form state stays text (`destinationIds`, `script_version_id`, `inputs`): `toCreateBody` / `fromAlert` unchanged;
+  The form state stays text (`webhookIds`, `script_version_id`, `inputs`): `toCreateBody` / `fromAlert` unchanged;
   without picker data `AlertFormView` shows the text fields as before.
 - **`/alerts/scripts`** (`?tab=templates`): scripts (name + description, versions of 20, the latest version's status and
   diagnostics, updated) and "Upload script" (`ScriptUploadDialog`: name, description, source as text or file; a source
@@ -1190,7 +1198,7 @@ calls, with its page. Created by O7 group 1 from `server-functions.ts` at `ab8a8
 `listSegmentsDetailed` were called with no view before), group 7's (the six catalogs, `listCompanies`, `statusGet`, `statusLicensing`;
 `healthGet` with its reason), group 6's (`getInsiderTrade`, `getOffering`, `listFilerHoldingChanges`); group 5 adds no operation, it widens five rows (`listKpis`,
 `searchTranscripts`, `getEventComparison`, `listInvestorDocuments`, `getInvestorDocument`). Every O7
-group appended its rows, the alerts tasklist its 36 (30 alert / destination + 6 script operations); an operation
+group appended its rows, the alerts tasklist its 36 (30 alert / webhook + 6 script operations); an operation
 with no view states why here. Data API 11.2 (backend financialdatasets-parity 1-exposure task 4) adds four rows
 (`listInsiderHoldings`, `listFinancialVintages`, `listExchangeCatalog`, `listSectorCatalog`); Data API 11.5 (ownership forms) two
 (`listBeneficialOwnershipFilings`, `listInsiderSaleNotices`); Data API 12.1 (earnings extraction) three (`listNonGaapMetrics`,
@@ -1251,7 +1259,7 @@ operation in `openapi.json` has exactly one row naming a page or reason.
 | `listAnnouncements` | `GET /v1/announcements` | `/$ticker/news` (item panel, by news item); `/$ticker/news?view=announcements` (Announcements tab, `?company=`) |
 | `listCagr` | `GET /v1/metrics/cagr` | `/$ticker/financials?view=cagr` (annual numeric series with explanations for calculation outcomes from typed `expand=calculations`) |
 | `listDividends` | `GET /v1/dividends` | `/$ticker/dividends` (O7 group 7: `?from=&to=` → `ex_date.gte` / `.lte`, `?sort=` ex-date / pay date) |
-| `listEvents` | `GET /v1/events` | `/`; `/calendar`; `/live-calls`; `/$ticker` (overview); `/$ticker/earnings-calls`; `/$ticker/documents`; sidebar (live count); call page (live session); `/$ticker/news` "Filter by call" (on click); call page · Metrics & diff (`prior` picker, on open; O7 group 5) |
+| `listEvents` | `GET /v1/events` | `/`; `/earnings-calendar`; `/live-calls`; `/$ticker` (overview); `/$ticker/earnings-calls`; `/$ticker/documents`; sidebar (live count); call page (live session); `/$ticker/news` "Filter by call" (on click); call page · Metrics & diff (`prior` picker, on open; O7 group 5) |
 | `listFactPlaces` | `GET /v1/fact-places` | "Explain this number" → Show in filing (`fact=`; O7 group 4); `/filings/$accession` Documents → Fact places (`document_version=`; O7 group 3) |
 | `listFilerHoldingChanges` | `GET /v1/filers/{cik}/holding-changes` | `/sec/$cik` (13F portfolio · Position changes, on a click; O7 group 6) |
 | `listFilerHoldings` | `GET /v1/filers/{cik}/holdings` | `/sec/$cik` (13F portfolio; `instruments=`) |
@@ -1320,7 +1328,7 @@ operation in `openapi.json` has exactly one row naming a page or reason.
 | `statusGet` | `GET /status` | `/account` (API status card tables); O7 group 7 |
 | `statusLicensing` | `GET /status/licensing` | `/account` (licensing card: the plan's rights, routes per family); O7 group 7 |
 | `healthGet` | `GET /health` | No view, by design: a liveness probe (`status`, `timestamp`) that says nothing a reader can act on; `/status` (above) carries the product states and uptime the dashboard shows |
-| `listAlerts` | `GET /v1/alerts` | `/alerts` (filters incl. 7.1's `symbol` / `destination_id`; quota line); quota on a refused create (`limit=1`) (alerts task 2); `/alerts/users/$externalUserId` (`external_user_id`), the ticker pages' "N alerts on X" (`symbol`, `limit=100`) (alerts task 4) |
+| `listAlerts` | `GET /v1/alerts` | `/alerts` (filters include `symbol` / `webhook_id`; quota line); quota on a refused create (`limit=1`) (alerts task 2); `/alerts/users/$externalUserId` (`external_user_id`), the ticker pages' "N alerts on X" (`symbol`, `limit=100`) (alerts task 4) |
 | `createAlert` | `POST /v1/alerts` | `/alerts/new` (Create with `Idempotency-Key`; Check = `validate_only`) (alerts task 2) |
 | `getAlert` | `GET /v1/alerts/{id}` | `/alerts/$id`; `/alerts/new?from=` (Duplicate) (alerts task 2) |
 | `updateAlert` | `PATCH /v1/alerts/{id}` | `/alerts/$id?edit=true` (with `version`) (alerts task 2) |
@@ -1331,16 +1339,16 @@ operation in `openapi.json` has exactly one row naming a page or reason.
 | `batchAlerts` | `POST /v1/alerts:batch` | `/alerts` bulk pause / resume / delete (confirmed; per-item results) (alerts task 2) |
 | `listAlertEvents` | `GET /v1/alert-events` | `/alerts/events` (alerts task 2); `/alerts/users/$externalUserId` (`external_user_id`) (alerts task 4) |
 | `getAlertEvent` | `GET /v1/alert-events/{id}` | `/alerts/events?event=` (e.g. from "Send test event") (alerts task 2) |
-| `listAlertEventsForAlert` | `GET /v1/alerts/{id}/events` | `/alerts/$id` (events) (alerts task 2) |
+| `listAlertEventsForAlert` | `GET /v1/alerts/{id}/events` | No page mounts this operation. Detail links `/alerts/events?alert_id=` using `listAlertEvents`. |
 | `listAlertTemplates` | `GET /v1/alert-templates` | `/alerts/new`, `/alerts/$id?edit=true` (indicator template picker) (alerts task 2); `/alerts/scripts?tab=templates` (alerts task 4) |
-| `listDestinations` | `GET /v1/destinations` | `/alerts/destinations` (alerts task 3) |
-| `createDestination` | `POST /v1/destinations` | `/alerts/destinations?new=true` (`Idempotency-Key`; secret shown once) (alerts task 3) |
-| `getDestination` | `GET /v1/destinations/{id}` | `/alerts/destinations/$id` (alerts task 3) |
-| `updateDestination` | `PATCH /v1/destinations/{id}` | `/alerts/destinations/$id?edit=true`; Disable / Re-enable (`status`, confirmed) (alerts task 3) |
-| `deleteDestination` | `DELETE /v1/destinations/{id}` | `/alerts/destinations` row action; `/alerts/destinations/$id` (confirmed, names the alerts using it) (alerts task 3) |
-| `rotateDestinationSecret` | `POST /v1/destinations/{id}:rotate-secret` | `/alerts/destinations/$id`, list row action (confirmed; secret shown once) (alerts task 3) |
-| `testDestination` | `POST /v1/destinations/{id}:test` | `/alerts/destinations/$id?test=` (confirmed; delivery watched ≤ 30 s) (alerts task 3) |
-| `listDestinationDeliveries` | `GET /v1/destinations/{id}/deliveries` | `/alerts/destinations/$id` (deliveries; status filter over the loaded rows) (alerts task 3) |
+| `listWebhooks` | `GET /v1/webhooks` | `/alerts/webhooks` (alerts task 3) |
+| `createWebhook` | `POST /v1/webhooks` | `/alerts/webhooks?new=true` (`Idempotency-Key`; secret shown once) (alerts task 3) |
+| `getWebhook` | `GET /v1/webhooks/{id}` | `/alerts/webhooks/$id` (alerts task 3) |
+| `updateWebhook` | `PATCH /v1/webhooks/{id}` | `/alerts/webhooks/$id?edit=true`; Disable / Re-enable (`status`, confirmed) (alerts task 3) |
+| `deleteWebhook` | `DELETE /v1/webhooks/{id}` | `/alerts/webhooks` row action; `/alerts/webhooks/$id` (confirmed, names the alerts using it) (alerts task 3) |
+| `rotateWebhookSecret` | `POST /v1/webhooks/{id}:rotate-secret` | `/alerts/webhooks/$id`, list row action (confirmed; secret shown once) (alerts task 3) |
+| `testWebhook` | `POST /v1/webhooks/{id}:test` | `/alerts/webhooks/$id?test=` (confirmed; delivery watched ≤ 30 s) (alerts task 3) |
+| `listWebhookDeliveries` | `GET /v1/webhooks/{id}/deliveries` | `/alerts/webhooks/$id` (deliveries; status filter over the loaded rows) (alerts task 3) |
 | `listAlertUsers` | `GET /v1/alert-users` | `/alerts/users` (`?status=&q=`); the alert form's end-user suggestions (`q` prefix, `limit=20`) (alerts task 4) |
 | `getAlertUser` | `GET /v1/alert-users/{external_user_id}` | `/alerts/users/$externalUserId` (alerts task 4) |
 | `updateAlertUser` | `PATCH /v1/alert-users/{external_user_id}` | `/alerts/users` "Add end user" / Edit, `/alerts/users/$externalUserId` Edit (upsert) (alerts task 4) |
@@ -1392,5 +1400,27 @@ options or silently cleared. A Financials-local searchable dialog uses40 choices
 remain keyboard reachable without an unbounded menu DOM. Latest explicitly clears filing; As-of still commits
 on blur and clears filing. Rendering reads include comparison periods/derived values, distinct from As-of snapshots.
 
-The published dashboard imported the matched 14.1 OpenAPI and SDK artifacts from the immutable release bundle.
+The exact14.1 OpenAPI+SDK pair was imported together from the publisher's immutable bundle; generated schema and
+operation metadata remain consumer projections. Combined metadata cleanup and final rollout evidence are recorded
+by the existing release owner, not implied by source preparation alone.
 The statement-member candidate keeps the same inventory operation and types in its matched bundle.
+
+### Alert subject selection
+
+Alert forms use one primary Companies and instruments field for ticker and CIK identities. Manager/owner filters remain independent. `AlertFormState.subjects` keeps selections across type changes; the ledger overlays the existing symbol(s)/CIK(s) request fields, and pending, unknown, unsupported, ambiguous or failed checks block both the buttons and serializer. Unfinished input remains in `subjectDraft`, including when switching to Macro. Saved CIK identities retain their CIK wire fields where the selected schema supports them; instrument-only schemas use the verified canonical symbol.
+
+The alert-only picker shares the global search identity tile and native tab presentation, but never mounts the global navigation or People search hooks. Filer search requires positive organization evidence (operating/investment type, nonzero four-digit SIC, or listing/fund identity), always excluding explicit person/individual types. A known CIK without that evidence is unverified, carries no person name into the selection, and remains blocked. Organization rows use the honest Filer badge. The public dashboard uses only its key-authenticated API server functions, never Postgres. Existing instrument/filer/coverage reads are cached per editor/key and can consume credits; only explicit retries repeat failed calls. Resolution is bounded by the active selection limit (zero for Macro, one for single-target types, one hundred otherwise); over-limit tokens stay visible without generating paid lookups. Search result metadata is reused when selecting a result, and coverage is requested only for alert types that require it. The approved additive `resolveAlertSubjects` operation (`POST /v1/alert-subjects:resolve`) supplies authoritative exact stock/fund/filer/crypto/commodity verification through the same user-key server transport. `scripts/sync-alert-subject-api.mjs` adopts only that operation and its referenced schemas into `alert-subjects.openapi.json`, the generated resolver types and credit metadata; the released full OpenAPI/SDK pair retains its provenance. Exact checks in the same tick/context share bounded batches (one credit per batch, as published), identities are cached per editor/key/context, and failures retry only after explicit user action. Numeric CIK search and crypto/commodity exact-search tabs use the resolver; All checks commodities explicitly because omitted price asset class is stock-first then crypto. The picker retains original entered identities; indexed API create/check/save problems mark only the submitted affected selections, invalidate their cached metadata, and require reverification. Delayed write refusals are ignored after the draft changes. API-owned subject-policy and compatibility-matrix projections are synchronized together with the Invinite consumer; do not hand-edit them.
+
+Alert condition choices: `alert-form-type-picker.tsx` replaces the form-code token box with a searchable checkbox menu. Its catalog mounts only while open, uses the existing key-authenticated `/v1/catalog/forms` read, and pages only through an explicit Load more action. The loaded-only search notice and contract-derived per-page credit cost stay visible; saved/custom codes remain selectable and removable. Form codes split on comma/newline only, preserving names such as SC 13D and DEF 14A. Long enum/reference-code menus gain search while compact checkbox groups stay compact.
+
+`alert-time-zone-picker.tsx` supplies runtime IANA suggestions plus UTC, retaining stored aliases and supporting valid aliases absent from the suggestions. Scalar, weekly-window and nested timezone fields reuse it. Nested enum arrays use the native multi-choice menu with original scalar types preserved. `alert-metric-picker.tsx` loads the existing metric catalog only on open, with explicit pagination and current credit costs; rule choices exclude the API's unsupported CAGR/segment IDs, distinguish statement/ratio/growth labels, and retain unknown saved IDs for replacement or clearing. Free-form keywords, news sources, relationships and manager/owner CIK filters remain unconstrained text inputs.
+
+
+Alert defaults are display-only. `effective-defaults.ts` mirrors the Invinite consumer policy, reading a normalized schema default before proven optional runtime fallbacks and never guessing the first required enum. `FieldSpec.defaultValue` carries published schema defaults; Stage projects Detected, amendments project Yes, and repeat mode projects Every time while omitted draft/wire fields remain omitted. Stage's adjacent information button opens a native popover explaining detection versus covered processing. Optional filters without a fixed default show Any/Automatic rather than a fake default; unset expiration/activation/pause and limits use explicit semantic labels. Weekly timezone stays required, and a malformed evaluation object is never silently repaired. Script/template input defaults also select their actual displayed choice without writing back on open.
+
+Alert editor dropdown triggers are content-width and left-aligned (`w-fit max-w-full self-start`), including type, scalar choices, script/version/input choices, reference/form/metric catalogs, nested enum choices and timezone controls. They do not stretch to fill a field row; native heights and global dropdown behavior on other pages remain unchanged.
+
+The account header links directly to Data billing and Data API keys. The
+request panel offers the same billing destination when the API returns
+`402 insufficient_credits`. Other refusals show their own HTTP status and
+problem detail. A Pay as you go account with an empty wallet shows `$0.00`.

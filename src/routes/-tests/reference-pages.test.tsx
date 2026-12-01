@@ -494,7 +494,7 @@ describe("SDK 13 catalog tabs", () => {
 
         expect(screen.getByRole("link", { name: "halt" })).toHaveAttribute("href", "/alerts/new?type=halt");
 
-        expect(screen.getByRole("link", { name: "Webhook" })).toHaveAttribute("href", "/alerts/webhooks?type=halt");
+        expect(screen.getByRole("link", { name: "Webhook" })).toHaveAttribute("href", "/alerts/webhooks/reference?type=halt");
 
         for (const label of ["Type", "Name", "Family", "Subjects", "Coverage", "Required fields", "Minimum tier", "Plan per event"]) expect(screen.getByRole("columnheader", { name: label })).toBeInTheDocument();
     });
