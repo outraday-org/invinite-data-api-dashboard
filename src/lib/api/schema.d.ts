@@ -118,6 +118,32 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/alert-subjects:resolve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Resolve alert subjects
+         * @description Get verified instrument and organization identities for an alert selection.
+         *
+         *     Submit up to 100 exact ticker or CIK inputs. Results follow input order and distinguish found, unknown, ambiguous and unverified identities. People are never returned. Supported identities include US stocks, exchange-traded funds and notes, organization filers, crypto coins and commodities.
+         *
+         *     Set context.asset_class to disambiguate price instruments; commodities require the explicit commodity class. Otherwise a listed security takes precedence over a same-ticker coin. Listing, own-registrant and coverage metadata follows the same directory and compatibility policy as alert writes.
+         *
+         *     A failed directory or coverage read returns 503 instead of an unknown or optimistic result. This read creates no alerts.
+         */
+        post: operations["resolveAlertSubjects"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/alert-templates": {
         parameters: {
             query?: never;
@@ -1742,6 +1768,8 @@ export interface paths {
          *     Choose an annual, quarterly, year-to-date or trailing twelve-month `period`. Each concept carries its value and indicates whether it was derived. Set `reported_only=true` to omit derived values.
          *
          *     Use `as_of` to see the figures available on a date, or `filing` to select one filing.
+         *
+         *     Includes the breakdown rows printed on the statement (for example Products / Services). A member key identifies the same line across periods; presentation uses key on every node and summary/detailed use member_facts. Point-in-time requests (as_of or filing) return the members of the selected version; an older version not yet replayed returns none.
          */
         get: operations["getAsReportedFinancials"];
         put?: never;
@@ -1766,6 +1794,8 @@ export interface paths {
          *     Choose an annual, quarterly, year-to-date or trailing twelve-month `period`. Use `as_of` to read the figures available on a date or `filing` to pin one accession.
          *
          *     Where available, `accession` and `html_tag_id` locate the value in the filing. A changed value or caption can also carry the original figure or label and the filing that first reported it.
+         *
+         *     Includes the breakdown rows printed on the statement (for example Products / Services). A member key identifies the same line across periods; presentation uses key on every node and summary/detailed use member_facts. Point-in-time requests (as_of or filing) return the members of the selected version; an older version not yet replayed returns none.
          */
         get: operations["getAsReportedFinancialsDetailed"];
         put?: never;
@@ -1790,6 +1820,8 @@ export interface paths {
          *     Select `annual`, `quarterly`, `ytd` or `ttm` with `period`. The tree follows the filer's grouping and labels, with child concepts nested beneath their headings.
          *
          *     Set `as_of` for the presentation available on a date, or `filing` to render the statements from one accession.
+         *
+         *     Includes the breakdown rows printed on the statement (for example Products / Services). A member key identifies the same line across periods; presentation uses key on every node and summary/detailed use member_facts. Point-in-time requests (as_of or filing) return the members of the selected version; an older version not yet replayed returns none.
          */
         get: operations["getAsReportedFinancialsPresentation"];
         put?: never;
@@ -5255,14 +5287,20 @@ export interface components {
                 /** @description One statement of the period */
                 income_statement?: {
                     facts: components["schemas"]["AsReportedFacts"];
+                    /** @description Printed member rows in filing order; empty when no supported member rows are stored. */
+                    member_facts: Array<components["schemas"]["AsReportedMemberFact"]>;
                 };
                 /** @description One statement of the period */
                 balance_sheet?: {
                     facts: components["schemas"]["AsReportedFacts"];
+                    /** @description Printed member rows in filing order; empty when no supported member rows are stored. */
+                    member_facts: Array<components["schemas"]["AsReportedMemberFact"]>;
                 };
                 /** @description One statement of the period */
                 cash_flow?: {
                     facts: components["schemas"]["AsReportedFacts"];
+                    /** @description Printed member rows in filing order; empty when no supported member rows are stored. */
+                    member_facts: Array<components["schemas"]["AsReportedMemberFact"]>;
                 };
             };
         };
@@ -5279,6 +5317,41 @@ export interface components {
             value: number;
             /** @description true when Invinite computed the value (a Q4, TTM or YTD derivation; `formula` on the detailed route names its members); false = the company reported it */
             derived: boolean;
+        };
+        /**
+         * AsReportedMemberFact
+         * @description A breakdown value printed on the statement, with its complete explicit dimensions and stable line key.
+         */
+        AsReportedMemberFact: {
+            /** @description Stable line identity across periods: concept for a plain line, concept#group for a header, concept|axis=member;... for a printed member. */
+            key: string;
+            /** @description The financial concept of this printed breakdown. */
+            concept: string;
+            dimensions: Array<components["schemas"]["Dimension"]>;
+            /** @description Member value, with the same display-sign policy as consolidated values. */
+            value: null | number;
+            /** @description true when Invinite computed the value (a Q4, TTM or YTD derivation; `formula` on the detailed route names its members); false = the company reported it */
+            derived: boolean;
+            /** @description Taxonomy label of the concept. */
+            label: string;
+            /** @description The member caption printed on the statement row. */
+            company_label: null | string;
+        };
+        /**
+         * Dimension
+         * @description One axis / member pair
+         */
+        Dimension: {
+            /**
+             * @description XBRL axis
+             * @example srt:ProductOrServiceAxis
+             */
+            axis: string;
+            /**
+             * @description XBRL member
+             * @example us-gaap:ProductMember
+             */
+            member: string;
         };
         /**
          * AsReportedDetailedPeriod
@@ -5327,14 +5400,20 @@ export interface components {
                 /** @description One statement of the period */
                 income_statement?: {
                     facts: components["schemas"]["AsReportedDetailedFacts"];
+                    /** @description Printed member rows in filing order; empty when no supported member rows are stored. */
+                    member_facts: Array<components["schemas"]["AsReportedDetailedMemberFact"]>;
                 };
                 /** @description One statement of the period */
                 balance_sheet?: {
                     facts: components["schemas"]["AsReportedDetailedFacts"];
+                    /** @description Printed member rows in filing order; empty when no supported member rows are stored. */
+                    member_facts: Array<components["schemas"]["AsReportedDetailedMemberFact"]>;
                 };
                 /** @description One statement of the period */
                 cash_flow?: {
                     facts: components["schemas"]["AsReportedDetailedFacts"];
+                    /** @description Printed member rows in filing order; empty when no supported member rows are stored. */
+                    member_facts: Array<components["schemas"]["AsReportedDetailedMemberFact"]>;
                 };
             };
         };
@@ -5386,6 +5465,109 @@ export interface components {
             value_as_reported: null | number;
             /** @description The stock-split factor applied to the filed number to reach `value` (0.25 = a 4-for-1 split since the filing for a per-share value); null when no split applies */
             split_factor: null | number;
+        };
+        /**
+         * AsReportedDetailedMemberFact
+         * @description A printed breakdown value with formula, split basis and exact source lineage.
+         */
+        AsReportedDetailedMemberFact: {
+            /** @description Stable line identity across periods: concept for a plain line, concept#group for a header, concept|axis=member;... for a printed member. */
+            key: string;
+            /** @description The financial concept of this printed breakdown. */
+            concept: string;
+            dimensions: Array<components["schemas"]["Dimension"]>;
+            /** @description Member value, with the same display-sign policy as consolidated values. */
+            value: null | number;
+            /** @description true when Invinite computed the value (a Q4, TTM or YTD derivation; `formula` on the detailed route names its members); false = the company reported it */
+            derived: boolean;
+            /** @description Taxonomy label of the concept. */
+            label: string;
+            /** @description The member caption printed on the statement row. */
+            company_label: null | string;
+            /** @description XBRL decimals of the reported fact (-6 = rounded to millions); null = exact (INF) or not stated. A derived fact carries its source fact's */
+            decimals: null | number;
+            formula: components["schemas"]["AsReportedMemberFormula"];
+            /** @description Accession number of the filing that holds the value */
+            accession: null | string;
+            /** @description The exact numeric element of the member cell in the original source filing; null for a derived value or a cell without a unique native id. */
+            html_tag_id: null | string;
+            /** @description The number as filed when `value` differs from it: `value` is on today's split basis for per-share and weighted share counts, this is the filer's figure on the basis of its own filing; null when they are equal */
+            value_as_reported?: null | number;
+            /** @description The stock-split factor applied to the filed number to reach `value` (0.25 = a 4-for-1 split since the filing for a per-share value); null when no split applies */
+            split_factor?: null | number;
+        };
+        /**
+         * AsReportedMemberFormula
+         * @description How a derived value was computed; null for a reported value
+         */
+        AsReportedMemberFormula: null | {
+            /**
+             * @description Readable formula
+             * @example is_revenue_q1 + is_revenue_q2 + is_revenue_q3
+             */
+            formula_str: string;
+            /** @description The formula's operands */
+            members: Array<components["schemas"]["AsReportedMemberFormulaOperand"]>;
+        };
+        /**
+         * AsReportedMemberFormulaOperand
+         * @description An operand of a printed member calculation. Original source segment JSON is retained without changing filed values or dimension spelling.
+         */
+        AsReportedMemberFormulaOperand: {
+            /**
+             * @description reported = an XBRL fact of the filing; standardized = another standardized metric; split_factor = a multiplier that puts a reported operand on the split-adjusted basis
+             * @enum {string}
+             */
+            type: "reported" | "split_factor" | "standardized";
+            /** @description Value of the member */
+            value: number;
+            /** @description Execution dates of the splits combined in a split-factor operand. Present only for split_factor. */
+            split_execution_dates?: Array<string>;
+            /** @description The original reported operand ID, including any source qualifier, when the statement writer identified its exact filing. */
+            fact_id?: string;
+            /** @description The filing that supplied this reported operand. Present when the source filing was identified. */
+            accession?: string;
+            /** @description The proved native inline-XBRL element in the operand's own filing. Null when the source filing is known and its element could not be proved; absent when the filing was not identified. */
+            html_tag_id?: null | string;
+            /** @description Financial concept */
+            concept?: null | string;
+            /**
+             * Format: date
+             * @description Start date (YYYY-MM-DD)
+             */
+            start_date?: null | string;
+            /**
+             * Format: date
+             * @description End date (YYYY-MM-DD)
+             */
+            end_date?: null | string;
+            /**
+             * Format: date
+             * @description Instant date (YYYY-MM-DD)
+             */
+            instant_date?: null | string;
+            /**
+             * @description Original source segment JSON: an object, an array of axis/member entries, or null. Free JSON retains both supported historical encodings without a response union.
+             * @example [
+             *       {
+             *         "dimension": "srt:ProductOrServiceAxis",
+             *         "value": "us-gaap:ProductMember"
+             *       },
+             *       {
+             *         "dimension": "ext:RegionAxis",
+             *         "value": "ext:US"
+             *       }
+             *     ]
+             */
+            segment?: unknown;
+            /** @description Fiscal period type */
+            fiscal_period_type?: null | string;
+            /** @description Standardized metric ID */
+            metric_id?: null | string;
+            /** @description Fiscal year */
+            fiscal_year?: null | number;
+            /** @description Fiscal quarter */
+            fiscal_quarter?: null | number;
         };
         /**
          * AsReportedPresentationPeriod
@@ -5445,7 +5627,10 @@ export interface components {
                 };
             };
         };
-        /** AsReportedPresentationNode */
+        /**
+         * AsReportedPresentationNode
+         * @description A statement line. A group header has no value; its child with is_total is the line total. Member lines have dimensions and their own stable key.
+         */
         AsReportedPresentationNode: {
             /** @description Financial concept ID */
             concept: string;
@@ -5463,6 +5648,14 @@ export interface components {
             is_total?: boolean;
             /** @description Nested child facts with facts schema (only present if there are children) */
             children?: Array<components["schemas"]["AsReportedPresentationNode"]>;
+            /** @description Stable line identity across periods: concept for a plain line, concept#group for a header, concept|axis=member;... for a printed member. */
+            key: string;
+            /** @description Present only on a printed member line; all explicit axis/member pairs. */
+            dimensions?: Array<components["schemas"]["Dimension"]>;
+            /** @description On valued nodes, the accession of the fact supplying this displayed value; absent on headers. */
+            accession?: null | string;
+            /** @description On valued nodes, the exact source element for a reported member or the existing anchor for a consolidated value. Null for derived values; absent on headers. */
+            html_tag_id?: null | string;
         };
         /**
          * FinancialVintage
@@ -5874,22 +6067,6 @@ export interface components {
             source_member?: null | string;
             /** @description Present only when follow_links=true: the original derived financial_facts_segmented row identifier, not a raw SEC fact id. Combine with dimensions to distinguish multiple linked targets; never merge components by target and period alone. */
             source_row_id?: string;
-        };
-        /**
-         * Dimension
-         * @description One axis / member pair
-         */
-        Dimension: {
-            /**
-             * @description XBRL axis
-             * @example srt:ProductOrServiceAxis
-             */
-            axis: string;
-            /**
-             * @description XBRL member
-             * @example us-gaap:ProductMember
-             */
-            member: string;
         };
         /**
          * SegmentDetailed
@@ -20753,6 +20930,44 @@ export interface components {
             coverage?: components["schemas"]["MetaCoverage"];
             source?: components["schemas"]["MetaSource"];
         };
+        AlertSubjectResolution: {
+            input: components["schemas"]["AlertSubjectIdentifier"];
+            /** @enum {string} */
+            status: "ambiguous" | "found" | "unknown" | "unverified";
+            subjects: Array<components["schemas"]["AlertSubject"]>;
+        };
+        AlertSubjectIdentifier: {
+            /** @enum {string} */
+            kind: "cik" | "symbol";
+            value: string;
+        };
+        AlertSubject: {
+            key: string;
+            /** @enum {string} */
+            kind: "closed_end_fund" | "commodity" | "crypto" | "etf" | "etn" | "filer" | "stock";
+            symbol: null | string;
+            cik: null | string;
+            name: null | string;
+            logo_url: null | string;
+            exchange: null | string;
+            is_active: boolean;
+            /** @enum {string} */
+            coverage: "covered" | "not_covered" | "unknown";
+            own_registrant: boolean;
+        };
+        AlertSubjectIdentifierInput: {
+            /** @enum {string} */
+            kind: "cik" | "symbol";
+            value: string;
+        };
+        AlertSubjectContext: {
+            /** @enum {string} */
+            type: "beneficial_ownership" | "dividend" | "earnings_call" | "earnings_call_keyword" | "earnings_results" | "event_countdown" | "filing" | "filing_keyword" | "fundamental_metric" | "halt" | "holder_change" | "indicator" | "insider_sale_notice" | "insider_trade" | "ipo_stage" | "macro" | "news" | "news_keyword" | "price" | "price_move" | "price_reminder" | "script" | "volume_spike";
+            event?: string;
+            volume_mode?: string;
+            /** @enum {string} */
+            asset_class?: "commodity" | "crypto" | "stock" | "us_stock";
+        };
         WebSocketSubscribeMacro: {
             /** @enum {string} */
             type: "subscribe";
@@ -21543,6 +21758,11 @@ export interface components {
         /** AlertBatchRequest */
         AlertBatchRequest: {
             items: Array<components["schemas"]["AlertBatchItem"]>;
+        };
+        /** ResolveAlertSubjectsRequest */
+        ResolveAlertSubjectsRequest: {
+            inputs: Array<components["schemas"]["AlertSubjectIdentifierInput"]>;
+            context: components["schemas"]["AlertSubjectContext"];
         };
         AlertFiredWebhookEvent: {
             /**
@@ -22720,196 +22940,62 @@ export interface operations {
                      *       "data": [
                      *         {
                      *           "company": {
-                     *             "cik": "0000320193",
-                     *             "ticker": "AAPL"
+                     *             "cik": "0001850733",
+                     *             "ticker": "FVAV"
                      *           },
                      *           "fiscal_year": 2026,
-                     *           "fiscal_quarter": 4,
-                     *           "period": "annual",
-                     *           "period_start": "2025-09-28",
-                     *           "period_end": "2026-09-26",
+                     *           "fiscal_quarter": 3,
+                     *           "period": "quarterly",
+                     *           "period_start": "2026-07-01",
+                     *           "period_end": "2026-09-30",
                      *           "calendar_year": 2026,
                      *           "calendar_quarter": 3,
-                     *           "currency": "USD",
+                     *           "currency": null,
                      *           "source": {
-                     *             "accession": "0000320193-26-000026",
-                     *             "form": "10-K",
-                     *             "filed_at": "2026-11-03T13:05:15Z",
+                     *             "accession": "0001213900-26-114377",
+                     *             "form": "10-Q",
+                     *             "filed_at": "2026-10-30T20:05:32Z",
                      *             "restated": false,
                      *             "is_preliminary": false
                      *           },
                      *           "statements": {
                      *             "income_statement": {
                      *               "facts": {
-                     *                 "RevenueFromContractWithCustomerExcludingAssessedTax": {
-                     *                   "value": 478834000000,
-                     *                   "derived": false
-                     *                 },
-                     *                 "CostOfGoodsAndServicesSold": {
-                     *                   "value": 245232000000,
-                     *                   "derived": false
-                     *                 },
-                     *                 "GrossProfit": {
-                     *                   "value": 233602000000,
-                     *                   "derived": false
-                     *                 },
-                     *                 "ResearchAndDevelopmentExpense": {
-                     *                   "value": 45765000000,
-                     *                   "derived": false
-                     *                 },
-                     *                 "SellingGeneralAndAdministrativeExpense": {
-                     *                   "value": 29774000000,
-                     *                   "derived": false
-                     *                 },
-                     *                 "OperatingExpenses": {
-                     *                   "value": 75539000000,
-                     *                   "derived": false
-                     *                 },
-                     *                 "OperatingIncomeLoss": {
-                     *                   "value": 158063000000,
-                     *                   "derived": false
-                     *                 },
-                     *                 "NonoperatingIncomeExpense": {
-                     *                   "value": 1174000000,
-                     *                   "derived": false
-                     *                 },
-                     *                 "IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest": {
-                     *                   "value": 159237000000,
-                     *                   "derived": false
-                     *                 },
-                     *                 "IncomeTaxExpenseBenefit": {
-                     *                   "value": 27062000000,
-                     *                   "derived": false
-                     *                 },
                      *                 "NetIncomeLoss": {
-                     *                   "value": 132175000000,
-                     *                   "derived": false
-                     *                 },
-                     *                 "EarningsPerShareBasic": {
-                     *                   "value": 9.01,
-                     *                   "derived": false
-                     *                 },
-                     *                 "EarningsPerShareDiluted": {
-                     *                   "value": 8.98,
-                     *                   "derived": false
-                     *                 },
-                     *                 "WeightedAverageNumberOfSharesOutstandingBasic": {
-                     *                   "value": 14661935000,
-                     *                   "derived": false
-                     *                 },
-                     *                 "WeightedAverageNumberOfDilutedSharesOutstanding": {
-                     *                   "value": 14720306000,
-                     *                   "derived": false
-                     *                 },
-                     *                 "IncomeLossFromContinuingOperationsBeforeIncomeTaxesMinorityInterestAndIncomeLossFromEquityMethodInvestments": {
-                     *                   "value": 159237000000,
-                     *                   "derived": true
-                     *                 }
-                     *               }
-                     *             },
-                     *             "balance_sheet": {
-                     *               "facts": {
-                     *                 "CashAndCashEquivalentsAtCarryingValue": {
-                     *                   "value": 36305000000,
-                     *                   "derived": false
-                     *                 },
-                     *                 "MarketableSecuritiesCurrent": {
-                     *                   "value": 20417000000,
-                     *                   "derived": false
-                     *                 },
-                     *                 "AccountsReceivableNetCurrent": {
-                     *                   "value": 43817000000,
-                     *                   "derived": false
-                     *                 },
-                     *                 "NontradeReceivablesCurrent": {
-                     *                   "value": 39896000000,
-                     *                   "derived": false
-                     *                 },
-                     *                 "InventoryNet": {
-                     *                   "value": 14541000000,
-                     *                   "derived": false
-                     *                 },
-                     *                 "OtherAssetsCurrent": {
-                     *                   "value": 18881000000,
-                     *                   "derived": false
-                     *                 },
-                     *                 "AssetsCurrent": {
-                     *                   "value": 173857000000,
-                     *                   "derived": false
-                     *                 },
-                     *                 "MarketableSecuritiesNoncurrent": {
-                     *                   "value": 80213000000,
-                     *                   "derived": false
-                     *                 },
-                     *                 "PropertyPlantAndEquipmentNet": {
-                     *                   "value": 52084000000,
-                     *                   "derived": false
-                     *                 },
-                     *                 "IntangibleAssetExcludingGoodwillAfterAccumulatedAmortizationNoncurrent": {
-                     *                   "value": 20278000000,
-                     *                   "derived": false
-                     *                 },
-                     *                 "OtherAssetsNoncurrent": {
-                     *                   "value": 78116000000,
-                     *                   "derived": false
-                     *                 },
-                     *                 "AssetsNoncurrent": {
-                     *                   "value": 230691000000,
+                     *                   "value": -211499,
                      *                   "derived": false
                      *                 }
-                     *               }
-                     *             },
-                     *             "cash_flow": {
-                     *               "facts": {
-                     *                 "NetIncomeLoss": {
-                     *                   "value": 132175000000,
-                     *                   "derived": false
+                     *               },
+                     *               "member_facts": [
+                     *                 {
+                     *                   "key": "EarningsPerShareBasic|us-gaap:StatementClassOfStockAxis=fvav:ClassAOrdinarySharesSubjectToPossibleRedemptionMember",
+                     *                   "concept": "EarningsPerShareBasic",
+                     *                   "dimensions": [
+                     *                     {
+                     *                       "axis": "us-gaap:StatementClassOfStockAxis",
+                     *                       "member": "fvav:ClassAOrdinarySharesSubjectToPossibleRedemptionMember"
+                     *                     }
+                     *                   ],
+                     *                   "value": -0.01,
+                     *                   "derived": false,
+                     *                   "label": "Basic net income (loss) per share (in Dollars per share)",
+                     *                   "company_label": "Basic net income (loss) per share, Class A ordinary shares subject to possible redemption"
                      *                 },
-                     *                 "CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents": {
-                     *                   "value": 36305000000,
-                     *                   "derived": false
-                     *                 },
-                     *                 "DepreciationDepletionAndAmortization": {
-                     *                   "value": 13423000000,
-                     *                   "derived": false
-                     *                 },
-                     *                 "ShareBasedCompensation": {
-                     *                   "value": 13789000000,
-                     *                   "derived": false
-                     *                 },
-                     *                 "OtherNoncashIncomeExpense": {
-                     *                   "value": -568000000,
-                     *                   "derived": false
-                     *                 },
-                     *                 "IncreaseDecreaseInAccountsReceivable": {
-                     *                   "value": 3994000000,
-                     *                   "derived": false
-                     *                 },
-                     *                 "IncreaseDecreaseInOtherReceivables": {
-                     *                   "value": 6716000000,
-                     *                   "derived": false
-                     *                 },
-                     *                 "IncreaseDecreaseInInventories": {
-                     *                   "value": 8905000000,
-                     *                   "derived": false
-                     *                 },
-                     *                 "IncreaseDecreaseInOtherOperatingAssets": {
-                     *                   "value": 21117000000,
-                     *                   "derived": false
-                     *                 },
-                     *                 "IncreaseDecreaseInAccountsPayable": {
-                     *                   "value": 12171000000,
-                     *                   "derived": false
-                     *                 },
-                     *                 "IncreaseDecreaseInOtherOperatingLiabilities": {
-                     *                   "value": 13703000000,
-                     *                   "derived": false
-                     *                 },
-                     *                 "NetCashProvidedByUsedInOperatingActivities": {
-                     *                   "value": 145097000000,
-                     *                   "derived": false
+                     *                 {
+                     *                   "key": "EarningsPerShareBasic|us-gaap:StatementClassOfStockAxis=fvav:ClassAAndBOrdinarySharesNotSubjectToRedemptionMember",
+                     *                   "concept": "EarningsPerShareBasic",
+                     *                   "dimensions": [
+                     *                     {
+                     *                       "axis": "us-gaap:StatementClassOfStockAxis",
+                     *                       "member": "fvav:ClassAAndBOrdinarySharesNotSubjectToRedemptionMember"
+                     *                     }
+                     *                   ],
+                     *                   "value": -0.01,
+                     *                   "derived": false,
+                     *                   "label": "Basic net income (loss) per share (in Dollars per share)",
+                     *                   "company_label": "Basic net income (loss) per share, Class A and B ordinary shares not subject to redemption"
                      *                 }
-                     *               }
+                     *               ]
                      *             }
                      *           }
                      *         }
@@ -22917,20 +23003,9 @@ export interface operations {
                      *       "has_more": false,
                      *       "next_cursor": null,
                      *       "meta": {
-                     *         "currency": "USD",
+                     *         "currency": null,
                      *         "basis": "as_reported",
-                     *         "point_in_time": null,
-                     *         "coverage": {
-                     *           "state": "complete",
-                     *           "through": null,
-                     *           "retry_after_s": null
-                     *         },
-                     *         "source": {
-                     *           "dataset_release": "2026q3",
-                     *           "version_id": null,
-                     *           "accession": "0000320193-26-000026",
-                     *           "fetched_at": null
-                     *         }
+                     *         "point_in_time": null
                      *       }
                      *     }
                      */
@@ -23101,693 +23176,82 @@ export interface operations {
                      *       "data": [
                      *         {
                      *           "company": {
-                     *             "cik": "0000320193",
-                     *             "ticker": "AAPL"
+                     *             "cik": "0001850733",
+                     *             "ticker": "FVAV"
                      *           },
                      *           "fiscal_year": 2026,
-                     *           "fiscal_quarter": 4,
-                     *           "period": "annual",
-                     *           "period_start": "2025-09-28",
-                     *           "period_end": "2026-09-26",
+                     *           "fiscal_quarter": 3,
+                     *           "period": "quarterly",
+                     *           "period_start": "2026-07-01",
+                     *           "period_end": "2026-09-30",
                      *           "calendar_year": 2026,
                      *           "calendar_quarter": 3,
-                     *           "currency": "USD",
+                     *           "currency": null,
                      *           "source": {
-                     *             "accession": "0000320193-26-000026",
-                     *             "form": "10-K",
-                     *             "filed_at": "2026-11-03T13:05:15Z",
+                     *             "accession": "0001213900-26-114377",
+                     *             "form": "10-Q",
+                     *             "filed_at": "2026-10-30T20:05:32Z",
                      *             "restated": false,
                      *             "is_preliminary": false
                      *           },
                      *           "statements": {
                      *             "income_statement": {
                      *               "facts": {
-                     *                 "RevenueFromContractWithCustomerExcludingAssessedTax": {
-                     *                   "value": 478834000000,
-                     *                   "derived": false,
-                     *                   "label": "Net sales",
-                     *                   "company_label": "Total net sales",
-                     *                   "decimals": -6,
-                     *                   "formula": null,
-                     *                   "accession": "0000320193-26-000026",
-                     *                   "html_tag_id": "f-76",
-                     *                   "value_as_reported": null,
-                     *                   "split_factor": null,
-                     *                   "original_value": null,
-                     *                   "original_label": null,
-                     *                   "original_filing_date": null,
-                     *                   "original_accession": null
-                     *                 },
-                     *                 "CostOfGoodsAndServicesSold": {
-                     *                   "value": 245232000000,
-                     *                   "derived": false,
-                     *                   "label": "Cost of sales",
-                     *                   "company_label": "Total cost of sales",
-                     *                   "decimals": -6,
-                     *                   "formula": null,
-                     *                   "accession": "0000320193-26-000026",
-                     *                   "html_tag_id": "f-85",
-                     *                   "value_as_reported": null,
-                     *                   "split_factor": null,
-                     *                   "original_value": null,
-                     *                   "original_label": null,
-                     *                   "original_filing_date": null,
-                     *                   "original_accession": null
-                     *                 },
-                     *                 "GrossProfit": {
-                     *                   "value": 233602000000,
-                     *                   "derived": false,
-                     *                   "label": "Gross margin",
-                     *                   "company_label": "Gross margin",
-                     *                   "decimals": -6,
-                     *                   "formula": null,
-                     *                   "accession": "0000320193-26-000026",
-                     *                   "html_tag_id": "f-88",
-                     *                   "value_as_reported": null,
-                     *                   "split_factor": null,
-                     *                   "original_value": null,
-                     *                   "original_label": null,
-                     *                   "original_filing_date": null,
-                     *                   "original_accession": null
-                     *                 },
-                     *                 "ResearchAndDevelopmentExpense": {
-                     *                   "value": 45765000000,
-                     *                   "derived": false,
-                     *                   "label": "Research and development",
-                     *                   "company_label": "Research and development",
-                     *                   "decimals": -6,
-                     *                   "formula": null,
-                     *                   "accession": "0000320193-26-000026",
-                     *                   "html_tag_id": "f-91",
-                     *                   "value_as_reported": null,
-                     *                   "split_factor": null,
-                     *                   "original_value": null,
-                     *                   "original_label": null,
-                     *                   "original_filing_date": null,
-                     *                   "original_accession": null
-                     *                 },
-                     *                 "SellingGeneralAndAdministrativeExpense": {
-                     *                   "value": 29774000000,
-                     *                   "derived": false,
-                     *                   "label": "Selling, general and administrative",
-                     *                   "company_label": "Selling, general and administrative",
-                     *                   "decimals": -6,
-                     *                   "formula": null,
-                     *                   "accession": "0000320193-26-000026",
-                     *                   "html_tag_id": "f-94",
-                     *                   "value_as_reported": null,
-                     *                   "split_factor": null,
-                     *                   "original_value": null,
-                     *                   "original_label": null,
-                     *                   "original_filing_date": null,
-                     *                   "original_accession": null
-                     *                 },
-                     *                 "OperatingExpenses": {
-                     *                   "value": 75539000000,
-                     *                   "derived": false,
-                     *                   "label": "Total operating expenses",
-                     *                   "company_label": "Total operating expenses",
-                     *                   "decimals": -6,
-                     *                   "formula": null,
-                     *                   "accession": "0000320193-26-000026",
-                     *                   "html_tag_id": "f-97",
-                     *                   "value_as_reported": null,
-                     *                   "split_factor": null,
-                     *                   "original_value": null,
-                     *                   "original_label": null,
-                     *                   "original_filing_date": null,
-                     *                   "original_accession": null
-                     *                 },
-                     *                 "OperatingIncomeLoss": {
-                     *                   "value": 158063000000,
-                     *                   "derived": false,
-                     *                   "label": "Operating income",
-                     *                   "company_label": "Operating income",
-                     *                   "decimals": -6,
-                     *                   "formula": null,
-                     *                   "accession": "0000320193-26-000026",
-                     *                   "html_tag_id": "f-100",
-                     *                   "value_as_reported": null,
-                     *                   "split_factor": null,
-                     *                   "original_value": null,
-                     *                   "original_label": null,
-                     *                   "original_filing_date": null,
-                     *                   "original_accession": null
-                     *                 },
-                     *                 "NonoperatingIncomeExpense": {
-                     *                   "value": 1174000000,
-                     *                   "derived": false,
-                     *                   "label": "Other income/(expense), net",
-                     *                   "company_label": "Other income/(expense), net",
-                     *                   "decimals": -6,
-                     *                   "formula": null,
-                     *                   "accession": "0000320193-26-000026",
-                     *                   "html_tag_id": "f-103",
-                     *                   "value_as_reported": null,
-                     *                   "split_factor": null,
-                     *                   "original_value": null,
-                     *                   "original_label": null,
-                     *                   "original_filing_date": null,
-                     *                   "original_accession": null
-                     *                 },
-                     *                 "IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest": {
-                     *                   "value": 159237000000,
-                     *                   "derived": false,
-                     *                   "label": "Income before provision for income taxes",
-                     *                   "company_label": "Income before provision for income taxes",
-                     *                   "decimals": -6,
-                     *                   "formula": null,
-                     *                   "accession": "0000320193-26-000026",
-                     *                   "html_tag_id": "f-106",
-                     *                   "value_as_reported": null,
-                     *                   "split_factor": null,
-                     *                   "original_value": null,
-                     *                   "original_label": null,
-                     *                   "original_filing_date": null,
-                     *                   "original_accession": null
-                     *                 },
-                     *                 "IncomeTaxExpenseBenefit": {
-                     *                   "value": 27062000000,
-                     *                   "derived": false,
-                     *                   "label": "Provision for income taxes",
-                     *                   "company_label": "Provision for income taxes",
-                     *                   "decimals": -6,
-                     *                   "formula": null,
-                     *                   "accession": "0000320193-26-000026",
-                     *                   "html_tag_id": "f-109",
-                     *                   "value_as_reported": null,
-                     *                   "split_factor": null,
-                     *                   "original_value": null,
-                     *                   "original_label": null,
-                     *                   "original_filing_date": null,
-                     *                   "original_accession": null
-                     *                 },
                      *                 "NetIncomeLoss": {
-                     *                   "value": 132175000000,
+                     *                   "value": -211499,
                      *                   "derived": false,
-                     *                   "label": "Net income",
-                     *                   "company_label": "Net income",
-                     *                   "decimals": -6,
+                     *                   "label": "Net income (loss)",
+                     *                   "company_label": "Net income (loss)",
+                     *                   "decimals": 0,
                      *                   "formula": null,
-                     *                   "accession": "0000320193-26-000026",
-                     *                   "html_tag_id": "f-112",
+                     *                   "accession": "0001213900-26-114377",
+                     *                   "html_tag_id": "ixv-4215",
                      *                   "value_as_reported": null,
                      *                   "split_factor": null,
                      *                   "original_value": null,
                      *                   "original_label": null,
                      *                   "original_filing_date": null,
                      *                   "original_accession": null
-                     *                 },
-                     *                 "EarningsPerShareBasic": {
-                     *                   "value": 9.01,
+                     *                 }
+                     *               },
+                     *               "member_facts": [
+                     *                 {
+                     *                   "key": "EarningsPerShareBasic|us-gaap:StatementClassOfStockAxis=fvav:ClassAOrdinarySharesSubjectToPossibleRedemptionMember",
+                     *                   "concept": "EarningsPerShareBasic",
+                     *                   "dimensions": [
+                     *                     {
+                     *                       "axis": "us-gaap:StatementClassOfStockAxis",
+                     *                       "member": "fvav:ClassAOrdinarySharesSubjectToPossibleRedemptionMember"
+                     *                     }
+                     *                   ],
+                     *                   "value": -0.01,
                      *                   "derived": false,
-                     *                   "label": "Basic (in dollars per share)",
-                     *                   "company_label": "Basic",
+                     *                   "label": "Basic net income (loss) per share (in Dollars per share)",
+                     *                   "company_label": "Basic net income (loss) per share, Class A ordinary shares subject to possible redemption",
                      *                   "decimals": 2,
                      *                   "formula": null,
-                     *                   "accession": "0000320193-26-000026",
-                     *                   "html_tag_id": "f-115",
-                     *                   "value_as_reported": null,
-                     *                   "split_factor": null,
-                     *                   "original_value": null,
-                     *                   "original_label": null,
-                     *                   "original_filing_date": null,
-                     *                   "original_accession": null
+                     *                   "accession": "0001213900-26-114377",
+                     *                   "html_tag_id": "ixv-4219"
                      *                 },
-                     *                 "EarningsPerShareDiluted": {
-                     *                   "value": 8.98,
+                     *                 {
+                     *                   "key": "EarningsPerShareBasic|us-gaap:StatementClassOfStockAxis=fvav:ClassAAndBOrdinarySharesNotSubjectToRedemptionMember",
+                     *                   "concept": "EarningsPerShareBasic",
+                     *                   "dimensions": [
+                     *                     {
+                     *                       "axis": "us-gaap:StatementClassOfStockAxis",
+                     *                       "member": "fvav:ClassAAndBOrdinarySharesNotSubjectToRedemptionMember"
+                     *                     }
+                     *                   ],
+                     *                   "value": -0.01,
                      *                   "derived": false,
-                     *                   "label": "Diluted (in dollars per share)",
-                     *                   "company_label": "Diluted",
+                     *                   "label": "Basic net income (loss) per share (in Dollars per share)",
+                     *                   "company_label": "Basic net income (loss) per share, Class A and B ordinary shares not subject to redemption",
                      *                   "decimals": 2,
                      *                   "formula": null,
-                     *                   "accession": "0000320193-26-000026",
-                     *                   "html_tag_id": "f-118",
-                     *                   "value_as_reported": null,
-                     *                   "split_factor": null,
-                     *                   "original_value": null,
-                     *                   "original_label": null,
-                     *                   "original_filing_date": null,
-                     *                   "original_accession": null
-                     *                 },
-                     *                 "WeightedAverageNumberOfSharesOutstandingBasic": {
-                     *                   "value": 14661935000,
-                     *                   "derived": false,
-                     *                   "label": "Basic (in shares)",
-                     *                   "company_label": "Basic",
-                     *                   "decimals": -3,
-                     *                   "formula": null,
-                     *                   "accession": "0000320193-26-000026",
-                     *                   "html_tag_id": "f-121",
-                     *                   "value_as_reported": null,
-                     *                   "split_factor": null,
-                     *                   "original_value": null,
-                     *                   "original_label": null,
-                     *                   "original_filing_date": null,
-                     *                   "original_accession": null
-                     *                 },
-                     *                 "WeightedAverageNumberOfDilutedSharesOutstanding": {
-                     *                   "value": 14720306000,
-                     *                   "derived": false,
-                     *                   "label": "Diluted (in shares)",
-                     *                   "company_label": "Diluted",
-                     *                   "decimals": -3,
-                     *                   "formula": null,
-                     *                   "accession": "0000320193-26-000026",
-                     *                   "html_tag_id": "f-124",
-                     *                   "value_as_reported": null,
-                     *                   "split_factor": null,
-                     *                   "original_value": null,
-                     *                   "original_label": null,
-                     *                   "original_filing_date": null,
-                     *                   "original_accession": null
-                     *                 },
-                     *                 "IncomeLossFromContinuingOperationsBeforeIncomeTaxesMinorityInterestAndIncomeLossFromEquityMethodInvestments": {
-                     *                   "value": 159237000000,
-                     *                   "derived": true,
-                     *                   "label": null,
-                     *                   "company_label": null,
-                     *                   "decimals": null,
-                     *                   "formula": {
-                     *                     "formula_str": "320193|IncomeLossFromContinuingOperationsBeforeIncomeTaxesDomestic|2025-09-28T00:00:00|2026-09-26T00:00:00|-|- + 320193|IncomeLossFromContinuingOperationsBeforeIncomeTaxesForeign|2025-09-28T00:00:00|2026-09-26T00:00:00|-|-",
-                     *                     "members": [
-                     *                       {
-                     *                         "type": "reported",
-                     *                         "value": 63732000000,
-                     *                         "concept": "IncomeLossFromContinuingOperationsBeforeIncomeTaxesDomestic",
-                     *                         "start_date": "2025-09-28",
-                     *                         "end_date": "2026-09-26",
-                     *                         "instant_date": null,
-                     *                         "segment": null,
-                     *                         "fiscal_period_type": null,
-                     *                         "metric_id": null,
-                     *                         "fiscal_year": null,
-                     *                         "fiscal_quarter": null
-                     *                       }
-                     *                     ]
-                     *                   },
-                     *                   "accession": "0000320193-26-000026",
-                     *                   "html_tag_id": null,
-                     *                   "value_as_reported": null,
-                     *                   "split_factor": null,
-                     *                   "original_value": null,
-                     *                   "original_label": null,
-                     *                   "original_filing_date": null,
-                     *                   "original_accession": null
+                     *                   "accession": "0001213900-26-114377",
+                     *                   "html_tag_id": "ixv-4223"
                      *                 }
-                     *               }
-                     *             },
-                     *             "balance_sheet": {
-                     *               "facts": {
-                     *                 "CashAndCashEquivalentsAtCarryingValue": {
-                     *                   "value": 36305000000,
-                     *                   "derived": false,
-                     *                   "label": "Cash and cash equivalents",
-                     *                   "company_label": "Cash and cash equivalents",
-                     *                   "decimals": -6,
-                     *                   "formula": null,
-                     *                   "accession": "0000320193-26-000026",
-                     *                   "html_tag_id": "f-157",
-                     *                   "value_as_reported": null,
-                     *                   "split_factor": null,
-                     *                   "original_value": null,
-                     *                   "original_label": null,
-                     *                   "original_filing_date": null,
-                     *                   "original_accession": null
-                     *                 },
-                     *                 "MarketableSecuritiesCurrent": {
-                     *                   "value": 20417000000,
-                     *                   "derived": false,
-                     *                   "label": "Marketable securities",
-                     *                   "company_label": "Marketable securities",
-                     *                   "decimals": -6,
-                     *                   "formula": null,
-                     *                   "accession": "0000320193-26-000026",
-                     *                   "html_tag_id": "f-159",
-                     *                   "value_as_reported": null,
-                     *                   "split_factor": null,
-                     *                   "original_value": null,
-                     *                   "original_label": null,
-                     *                   "original_filing_date": null,
-                     *                   "original_accession": null
-                     *                 },
-                     *                 "AccountsReceivableNetCurrent": {
-                     *                   "value": 43817000000,
-                     *                   "derived": false,
-                     *                   "label": "Accounts receivable, net",
-                     *                   "company_label": "Accounts receivable, net",
-                     *                   "decimals": -6,
-                     *                   "formula": null,
-                     *                   "accession": "0000320193-26-000026",
-                     *                   "html_tag_id": "f-161",
-                     *                   "value_as_reported": null,
-                     *                   "split_factor": null,
-                     *                   "original_value": null,
-                     *                   "original_label": null,
-                     *                   "original_filing_date": null,
-                     *                   "original_accession": null
-                     *                 },
-                     *                 "NontradeReceivablesCurrent": {
-                     *                   "value": 39896000000,
-                     *                   "derived": false,
-                     *                   "label": "Vendor non-trade receivables",
-                     *                   "company_label": "Vendor non-trade receivables",
-                     *                   "decimals": -6,
-                     *                   "formula": null,
-                     *                   "accession": "0000320193-26-000026",
-                     *                   "html_tag_id": "f-163",
-                     *                   "value_as_reported": null,
-                     *                   "split_factor": null,
-                     *                   "original_value": null,
-                     *                   "original_label": null,
-                     *                   "original_filing_date": null,
-                     *                   "original_accession": null
-                     *                 },
-                     *                 "InventoryNet": {
-                     *                   "value": 14541000000,
-                     *                   "derived": false,
-                     *                   "label": "Inventories",
-                     *                   "company_label": "Inventories",
-                     *                   "decimals": -6,
-                     *                   "formula": null,
-                     *                   "accession": "0000320193-26-000026",
-                     *                   "html_tag_id": "f-165",
-                     *                   "value_as_reported": null,
-                     *                   "split_factor": null,
-                     *                   "original_value": null,
-                     *                   "original_label": null,
-                     *                   "original_filing_date": null,
-                     *                   "original_accession": null
-                     *                 },
-                     *                 "OtherAssetsCurrent": {
-                     *                   "value": 18881000000,
-                     *                   "derived": false,
-                     *                   "label": "Other current assets",
-                     *                   "company_label": "Other current assets",
-                     *                   "decimals": -6,
-                     *                   "formula": null,
-                     *                   "accession": "0000320193-26-000026",
-                     *                   "html_tag_id": "f-167",
-                     *                   "value_as_reported": null,
-                     *                   "split_factor": null,
-                     *                   "original_value": null,
-                     *                   "original_label": null,
-                     *                   "original_filing_date": null,
-                     *                   "original_accession": null
-                     *                 },
-                     *                 "AssetsCurrent": {
-                     *                   "value": 173857000000,
-                     *                   "derived": false,
-                     *                   "label": "Total current assets",
-                     *                   "company_label": "Total current assets",
-                     *                   "decimals": -6,
-                     *                   "formula": null,
-                     *                   "accession": "0000320193-26-000026",
-                     *                   "html_tag_id": "f-169",
-                     *                   "value_as_reported": null,
-                     *                   "split_factor": null,
-                     *                   "original_value": null,
-                     *                   "original_label": null,
-                     *                   "original_filing_date": null,
-                     *                   "original_accession": null
-                     *                 },
-                     *                 "MarketableSecuritiesNoncurrent": {
-                     *                   "value": 80213000000,
-                     *                   "derived": false,
-                     *                   "label": "Marketable securities",
-                     *                   "company_label": "Marketable securities",
-                     *                   "decimals": -6,
-                     *                   "formula": null,
-                     *                   "accession": "0000320193-26-000026",
-                     *                   "html_tag_id": "f-171",
-                     *                   "value_as_reported": null,
-                     *                   "split_factor": null,
-                     *                   "original_value": null,
-                     *                   "original_label": null,
-                     *                   "original_filing_date": null,
-                     *                   "original_accession": null
-                     *                 },
-                     *                 "PropertyPlantAndEquipmentNet": {
-                     *                   "value": 52084000000,
-                     *                   "derived": false,
-                     *                   "label": "Property, plant and equipment, net",
-                     *                   "company_label": "Property, plant and equipment, net",
-                     *                   "decimals": -6,
-                     *                   "formula": null,
-                     *                   "accession": "0000320193-26-000026",
-                     *                   "html_tag_id": "f-173",
-                     *                   "value_as_reported": null,
-                     *                   "split_factor": null,
-                     *                   "original_value": null,
-                     *                   "original_label": null,
-                     *                   "original_filing_date": null,
-                     *                   "original_accession": null
-                     *                 },
-                     *                 "IntangibleAssetExcludingGoodwillAfterAccumulatedAmortizationNoncurrent": {
-                     *                   "value": 20278000000,
-                     *                   "derived": false,
-                     *                   "label": "Non-current portion of intangible assets",
-                     *                   "company_label": "Intangible assets, net",
-                     *                   "decimals": -6,
-                     *                   "formula": null,
-                     *                   "accession": "0000320193-26-000026",
-                     *                   "html_tag_id": "f-175",
-                     *                   "value_as_reported": null,
-                     *                   "split_factor": null,
-                     *                   "original_value": null,
-                     *                   "original_label": null,
-                     *                   "original_filing_date": null,
-                     *                   "original_accession": null
-                     *                 },
-                     *                 "OtherAssetsNoncurrent": {
-                     *                   "value": 78116000000,
-                     *                   "derived": false,
-                     *                   "label": "Other non-current assets",
-                     *                   "company_label": "Other non-current assets",
-                     *                   "decimals": -6,
-                     *                   "formula": null,
-                     *                   "accession": "0000320193-26-000026",
-                     *                   "html_tag_id": "f-177",
-                     *                   "value_as_reported": null,
-                     *                   "split_factor": null,
-                     *                   "original_value": null,
-                     *                   "original_label": null,
-                     *                   "original_filing_date": null,
-                     *                   "original_accession": null
-                     *                 },
-                     *                 "AssetsNoncurrent": {
-                     *                   "value": 230691000000,
-                     *                   "derived": false,
-                     *                   "label": "Total non-current assets",
-                     *                   "company_label": "Total non-current assets",
-                     *                   "decimals": -6,
-                     *                   "formula": null,
-                     *                   "accession": "0000320193-26-000026",
-                     *                   "html_tag_id": "f-179",
-                     *                   "value_as_reported": null,
-                     *                   "split_factor": null,
-                     *                   "original_value": null,
-                     *                   "original_label": null,
-                     *                   "original_filing_date": null,
-                     *                   "original_accession": null
-                     *                 }
-                     *               }
-                     *             },
-                     *             "cash_flow": {
-                     *               "facts": {
-                     *                 "NetIncomeLoss": {
-                     *                   "value": 132175000000,
-                     *                   "derived": false,
-                     *                   "label": "Net income",
-                     *                   "company_label": "Net income",
-                     *                   "decimals": -6,
-                     *                   "formula": null,
-                     *                   "accession": "0000320193-26-000026",
-                     *                   "html_tag_id": "f-112",
-                     *                   "value_as_reported": null,
-                     *                   "split_factor": null,
-                     *                   "original_value": null,
-                     *                   "original_label": null,
-                     *                   "original_filing_date": null,
-                     *                   "original_accession": null
-                     *                 },
-                     *                 "CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents": {
-                     *                   "value": 36305000000,
-                     *                   "derived": false,
-                     *                   "label": "Cash, cash equivalents, and restricted cash and cash equivalents, beginning balances",
-                     *                   "company_label": "Cash, cash equivalents, and restricted cash and cash equivalents",
-                     *                   "decimals": -6,
-                     *                   "formula": null,
-                     *                   "accession": "0000320193-26-000026",
-                     *                   "html_tag_id": "f-355",
-                     *                   "value_as_reported": null,
-                     *                   "split_factor": null,
-                     *                   "original_value": null,
-                     *                   "original_label": null,
-                     *                   "original_filing_date": null,
-                     *                   "original_accession": null
-                     *                 },
-                     *                 "DepreciationDepletionAndAmortization": {
-                     *                   "value": 13423000000,
-                     *                   "derived": false,
-                     *                   "label": "Depreciation and amortization",
-                     *                   "company_label": "Depreciation and amortization",
-                     *                   "decimals": -6,
-                     *                   "formula": null,
-                     *                   "accession": "0000320193-26-000026",
-                     *                   "html_tag_id": "f-280",
-                     *                   "value_as_reported": null,
-                     *                   "split_factor": null,
-                     *                   "original_value": null,
-                     *                   "original_label": null,
-                     *                   "original_filing_date": null,
-                     *                   "original_accession": null
-                     *                 },
-                     *                 "ShareBasedCompensation": {
-                     *                   "value": 13789000000,
-                     *                   "derived": false,
-                     *                   "label": "Share-based compensation expense",
-                     *                   "company_label": "Share-based compensation expense",
-                     *                   "decimals": -6,
-                     *                   "formula": null,
-                     *                   "accession": "0000320193-26-000026",
-                     *                   "html_tag_id": "f-283",
-                     *                   "value_as_reported": null,
-                     *                   "split_factor": null,
-                     *                   "original_value": null,
-                     *                   "original_label": null,
-                     *                   "original_filing_date": null,
-                     *                   "original_accession": null
-                     *                 },
-                     *                 "OtherNoncashIncomeExpense": {
-                     *                   "value": -568000000,
-                     *                   "derived": false,
-                     *                   "label": "Other",
-                     *                   "company_label": "Other",
-                     *                   "decimals": -6,
-                     *                   "formula": null,
-                     *                   "accession": "0000320193-26-000026",
-                     *                   "html_tag_id": "f-286",
-                     *                   "value_as_reported": null,
-                     *                   "split_factor": null,
-                     *                   "original_value": null,
-                     *                   "original_label": null,
-                     *                   "original_filing_date": null,
-                     *                   "original_accession": null
-                     *                 },
-                     *                 "IncreaseDecreaseInAccountsReceivable": {
-                     *                   "value": 3994000000,
-                     *                   "derived": false,
-                     *                   "label": "Accounts receivable, net",
-                     *                   "company_label": "Accounts receivable, net",
-                     *                   "decimals": -6,
-                     *                   "formula": null,
-                     *                   "accession": "0000320193-26-000026",
-                     *                   "html_tag_id": "f-289",
-                     *                   "value_as_reported": null,
-                     *                   "split_factor": null,
-                     *                   "original_value": null,
-                     *                   "original_label": null,
-                     *                   "original_filing_date": null,
-                     *                   "original_accession": null
-                     *                 },
-                     *                 "IncreaseDecreaseInOtherReceivables": {
-                     *                   "value": 6716000000,
-                     *                   "derived": false,
-                     *                   "label": "Vendor non-trade receivables",
-                     *                   "company_label": "Vendor non-trade receivables",
-                     *                   "decimals": -6,
-                     *                   "formula": null,
-                     *                   "accession": "0000320193-26-000026",
-                     *                   "html_tag_id": "f-292",
-                     *                   "value_as_reported": null,
-                     *                   "split_factor": null,
-                     *                   "original_value": null,
-                     *                   "original_label": null,
-                     *                   "original_filing_date": null,
-                     *                   "original_accession": null
-                     *                 },
-                     *                 "IncreaseDecreaseInInventories": {
-                     *                   "value": 8905000000,
-                     *                   "derived": false,
-                     *                   "label": "Inventories",
-                     *                   "company_label": "Inventories",
-                     *                   "decimals": -6,
-                     *                   "formula": null,
-                     *                   "accession": "0000320193-26-000026",
-                     *                   "html_tag_id": "f-295",
-                     *                   "value_as_reported": null,
-                     *                   "split_factor": null,
-                     *                   "original_value": null,
-                     *                   "original_label": null,
-                     *                   "original_filing_date": null,
-                     *                   "original_accession": null
-                     *                 },
-                     *                 "IncreaseDecreaseInOtherOperatingAssets": {
-                     *                   "value": 21117000000,
-                     *                   "derived": false,
-                     *                   "label": "Other current and non-current assets",
-                     *                   "company_label": "Other current and non-current assets",
-                     *                   "decimals": -6,
-                     *                   "formula": null,
-                     *                   "accession": "0000320193-26-000026",
-                     *                   "html_tag_id": "f-298",
-                     *                   "value_as_reported": null,
-                     *                   "split_factor": null,
-                     *                   "original_value": null,
-                     *                   "original_label": null,
-                     *                   "original_filing_date": null,
-                     *                   "original_accession": null
-                     *                 },
-                     *                 "IncreaseDecreaseInAccountsPayable": {
-                     *                   "value": 12171000000,
-                     *                   "derived": false,
-                     *                   "label": "Accounts payable",
-                     *                   "company_label": "Accounts payable",
-                     *                   "decimals": -6,
-                     *                   "formula": null,
-                     *                   "accession": "0000320193-26-000026",
-                     *                   "html_tag_id": "f-301",
-                     *                   "value_as_reported": null,
-                     *                   "split_factor": null,
-                     *                   "original_value": null,
-                     *                   "original_label": null,
-                     *                   "original_filing_date": null,
-                     *                   "original_accession": null
-                     *                 },
-                     *                 "IncreaseDecreaseInOtherOperatingLiabilities": {
-                     *                   "value": 13703000000,
-                     *                   "derived": false,
-                     *                   "label": "Other current and non-current liabilities",
-                     *                   "company_label": "Other current and non-current liabilities",
-                     *                   "decimals": -6,
-                     *                   "formula": null,
-                     *                   "accession": "0000320193-26-000026",
-                     *                   "html_tag_id": "f-304",
-                     *                   "value_as_reported": null,
-                     *                   "split_factor": null,
-                     *                   "original_value": null,
-                     *                   "original_label": null,
-                     *                   "original_filing_date": null,
-                     *                   "original_accession": null
-                     *                 },
-                     *                 "NetCashProvidedByUsedInOperatingActivities": {
-                     *                   "value": 145097000000,
-                     *                   "derived": false,
-                     *                   "label": "Cash generated by operating activities",
-                     *                   "company_label": "Cash generated by operating activities",
-                     *                   "decimals": -6,
-                     *                   "formula": null,
-                     *                   "accession": "0000320193-26-000026",
-                     *                   "html_tag_id": "f-307",
-                     *                   "value_as_reported": null,
-                     *                   "split_factor": null,
-                     *                   "original_value": null,
-                     *                   "original_label": null,
-                     *                   "original_filing_date": null,
-                     *                   "original_accession": null
-                     *                 }
-                     *               }
+                     *               ]
                      *             }
                      *           }
                      *         }
@@ -23795,20 +23259,9 @@ export interface operations {
                      *       "has_more": false,
                      *       "next_cursor": null,
                      *       "meta": {
-                     *         "currency": "USD",
+                     *         "currency": null,
                      *         "basis": "as_reported",
-                     *         "point_in_time": null,
-                     *         "coverage": {
-                     *           "state": "complete",
-                     *           "through": null,
-                     *           "retry_after_s": null
-                     *         },
-                     *         "source": {
-                     *           "dataset_release": "2026q3",
-                     *           "version_id": null,
-                     *           "accession": "0000320193-26-000026",
-                     *           "fetched_at": null
-                     *         }
+                     *         "point_in_time": null
                      *       }
                      *     }
                      */
@@ -23979,21 +23432,21 @@ export interface operations {
                      *       "data": [
                      *         {
                      *           "company": {
-                     *             "cik": "0000320193",
-                     *             "ticker": "AAPL"
+                     *             "cik": "0001850733",
+                     *             "ticker": "FVAV"
                      *           },
                      *           "fiscal_year": 2026,
-                     *           "fiscal_quarter": 4,
-                     *           "period": "annual",
-                     *           "period_start": "2025-09-28",
-                     *           "period_end": "2026-09-26",
+                     *           "fiscal_quarter": 3,
+                     *           "period": "quarterly",
+                     *           "period_start": "2026-07-01",
+                     *           "period_end": "2026-09-30",
                      *           "calendar_year": 2026,
                      *           "calendar_quarter": 3,
-                     *           "currency": "USD",
+                     *           "currency": null,
                      *           "source": {
-                     *             "accession": "0000320193-26-000026",
-                     *             "form": "10-K",
-                     *             "filed_at": "2026-11-03T13:05:15Z",
+                     *             "accession": "0001213900-26-114377",
+                     *             "form": "10-Q",
+                     *             "filed_at": "2026-10-30T20:05:32Z",
                      *             "restated": false,
                      *             "is_preliminary": false
                      *           },
@@ -24001,75 +23454,46 @@ export interface operations {
                      *             "income_statement": {
                      *               "facts": [
                      *                 {
-                     *                   "concept": "RevenueFromContractWithCustomerExcludingAssessedTax",
-                     *                   "label": "Net sales",
-                     *                   "value": 478834000000,
-                     *                   "derived": false,
-                     *                   "company_label": "Total net sales",
-                     *                   "depth": 0,
-                     *                   "is_total": false,
-                     *                   "children": []
-                     *                 }
-                     *               ]
-                     *             },
-                     *             "balance_sheet": {
-                     *               "facts": [
-                     *                 {
-                     *                   "concept": "AssetsAbstract",
-                     *                   "label": "ASSETS:",
+                     *                   "key": "EarningsPerShareBasic#group",
+                     *                   "concept": "EarningsPerShareBasic",
+                     *                   "label": "Basic net income (loss) per share (in Dollars per share)",
                      *                   "depth": 0,
                      *                   "children": [
                      *                     {
-                     *                       "concept": "AssetsCurrentAbstract",
-                     *                       "label": "Current assets:",
-                     *                       "depth": 1,
-                     *                       "children": [
+                     *                       "key": "EarningsPerShareBasic|us-gaap:StatementClassOfStockAxis=fvav:ClassAOrdinarySharesSubjectToPossibleRedemptionMember",
+                     *                       "concept": "EarningsPerShareBasic",
+                     *                       "label": "Basic net income (loss) per share (in Dollars per share)",
+                     *                       "value": -0.01,
+                     *                       "derived": false,
+                     *                       "company_label": "Basic net income (loss) per share, Class A ordinary shares subject to possible redemption",
+                     *                       "dimensions": [
                      *                         {
-                     *                           "concept": "CashAndCashEquivalentsAtCarryingValue",
-                     *                           "label": "Cash and cash equivalents",
-                     *                           "value": 36305000000,
-                     *                           "derived": false,
-                     *                           "company_label": "Cash and cash equivalents",
-                     *                           "depth": 2,
-                     *                           "is_total": false,
-                     *                           "children": []
+                     *                           "axis": "us-gaap:StatementClassOfStockAxis",
+                     *                           "member": "fvav:ClassAOrdinarySharesSubjectToPossibleRedemptionMember"
                      *                         }
                      *                       ],
-                     *                       "value": null,
-                     *                       "derived": false,
-                     *                       "company_label": null,
-                     *                       "is_total": false
-                     *                     }
-                     *                   ],
-                     *                   "value": null,
-                     *                   "derived": false,
-                     *                   "company_label": null,
-                     *                   "is_total": false
-                     *                 }
-                     *               ]
-                     *             },
-                     *             "cash_flow": {
-                     *               "facts": [
-                     *                 {
-                     *                   "concept": "NetCashProvidedByUsedInOperatingActivitiesContinuingOperationsAbstract",
-                     *                   "label": "Operating activities:",
-                     *                   "depth": 0,
-                     *                   "children": [
+                     *                       "accession": "0001213900-26-114377",
+                     *                       "html_tag_id": "ixv-4219",
+                     *                       "depth": 1
+                     *                     },
                      *                     {
-                     *                       "concept": "NetIncomeLoss",
-                     *                       "label": "Net income",
-                     *                       "value": 132175000000,
+                     *                       "key": "EarningsPerShareBasic|us-gaap:StatementClassOfStockAxis=fvav:ClassAAndBOrdinarySharesNotSubjectToRedemptionMember",
+                     *                       "concept": "EarningsPerShareBasic",
+                     *                       "label": "Basic net income (loss) per share (in Dollars per share)",
+                     *                       "value": -0.01,
                      *                       "derived": false,
-                     *                       "company_label": "Net income",
-                     *                       "depth": 1,
-                     *                       "is_total": false,
-                     *                       "children": []
+                     *                       "company_label": "Basic net income (loss) per share, Class A and B ordinary shares not subject to redemption",
+                     *                       "dimensions": [
+                     *                         {
+                     *                           "axis": "us-gaap:StatementClassOfStockAxis",
+                     *                           "member": "fvav:ClassAAndBOrdinarySharesNotSubjectToRedemptionMember"
+                     *                         }
+                     *                       ],
+                     *                       "accession": "0001213900-26-114377",
+                     *                       "html_tag_id": "ixv-4223",
+                     *                       "depth": 1
                      *                     }
-                     *                   ],
-                     *                   "value": null,
-                     *                   "derived": false,
-                     *                   "company_label": null,
-                     *                   "is_total": false
+                     *                   ]
                      *                 }
                      *               ]
                      *             }
@@ -24079,20 +23503,9 @@ export interface operations {
                      *       "has_more": false,
                      *       "next_cursor": null,
                      *       "meta": {
-                     *         "currency": "USD",
+                     *         "currency": null,
                      *         "basis": "as_reported",
-                     *         "point_in_time": null,
-                     *         "coverage": {
-                     *           "state": "complete",
-                     *           "through": null,
-                     *           "retry_after_s": null
-                     *         },
-                     *         "source": {
-                     *           "dataset_release": "2026q3",
-                     *           "version_id": null,
-                     *           "accession": "0000320193-26-000026",
-                     *           "fetched_at": null
-                     *         }
+                     *         "point_in_time": null
                      *       }
                      *     }
                      */
@@ -39119,6 +38532,70 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+            429: components["responses"]["TooManyRequests"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    resolveAlertSubjects: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "inputs": [
+                 *         {
+                 *           "kind": "symbol",
+                 *           "value": "AAPL"
+                 *         }
+                 *       ],
+                 *       "context": {
+                 *         "type": "filing"
+                 *       }
+                 *     }
+                 */
+                "application/json": {
+                    inputs: Array<components["schemas"]["AlertSubjectIdentifierInput"]>;
+                    context: components["schemas"]["AlertSubjectContext"];
+                };
+            };
+        };
+        responses: {
+            /** @description One exact resolution per input */
+            200: {
+                headers: {
+                    "X-Request-Id": components["headers"]["X-Request-Id"];
+                    "X-Credits-Charged": components["headers"]["X-Credits-Charged"];
+                    "X-Credits-Remaining": components["headers"]["X-Credits-Remaining"];
+                    "X-RateLimit-Limit-Second": components["headers"]["X-RateLimit-Limit-Second"];
+                    "X-RateLimit-Remaining-Second": components["headers"]["X-RateLimit-Remaining-Second"];
+                    "X-RateLimit-Limit-Minute": components["headers"]["X-RateLimit-Limit-Minute"];
+                    "X-RateLimit-Remaining-Minute": components["headers"]["X-RateLimit-Remaining-Minute"];
+                    "X-RateLimit-Reset": components["headers"]["X-RateLimit-Reset"];
+                    "RateLimit": components["headers"]["RateLimit"];
+                    "RateLimit-Policy": components["headers"]["RateLimit-Policy"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: Array<components["schemas"]["AlertSubjectResolution"]>;
+                        /** @description Always false; this bounded batch is not paginated */
+                        has_more: boolean;
+                        /** @description Always null */
+                        next_cursor: null | string;
+                        meta: Record<string, never>;
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            402: components["responses"]["PaymentRequired"];
+            403: components["responses"]["Forbidden"];
             429: components["responses"]["TooManyRequests"];
             500: components["responses"]["InternalError"];
             503: components["responses"]["ServiceUnavailable"];

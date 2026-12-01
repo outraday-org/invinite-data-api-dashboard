@@ -403,7 +403,7 @@ export const API_FAMILIES: ReadonlyArray<ApiFamily> = [
         id: "alerts",
         label: "Alerts",
         link: { to: "/alerts" },
-        prefixes: ["/v1/alerts", "/v1/alert-events", "/v1/alert-templates", "/v1/alert-users", "/v1/webhooks", "/v1/scripts", "/v1/me/alert-user-defaults"],
+        prefixes: ["/v1/alerts", "/v1/alert-events", "/v1/alert-subjects", "/v1/alert-templates", "/v1/alert-users", "/v1/webhooks", "/v1/scripts", "/v1/me/alert-user-defaults"],
     },
     {
         description: "Instruments, companies, catalog definitions, market holidays, your account and the API status.",

@@ -18534,6 +18534,30 @@ export const OPERATIONS = {
         summary: "Pause an end user",
         tier: "lite",
     },
+    resolveAlertSubjects: {
+        cli: {
+            action: "resolve-subjects",
+            group: "alerts",
+            positional: null,
+        },
+        credits: 1,
+        docsUrl: "https://data.invinite.com/docs/post--_v1_alert-subjects:resolve",
+        method: "POST",
+        path: "/v1/alert-subjects:resolve",
+        sdk: {
+            body: {
+                model: "ResolveAlertSubjectsRequest",
+                py: "resolve_alert_subjects_request",
+                ts: "resolveAlertSubjectsRequest",
+            },
+            className: "AlertsApi",
+            params: {},
+            py: "resolve_alert_subjects",
+            ts: "resolveAlertSubjects",
+        },
+        summary: "Resolve alert subjects",
+        tier: "free",
+    },
     resumeAlert: {
         cli: {
             action: "resume",
@@ -19972,6 +19996,7 @@ export const OPERATION_IDS_BY_ROUTE: Readonly<Record<string, OperationId>> = {
     "PATCH /v1/alerts/{id}": "updateAlert",
     "PATCH /v1/me/alert-user-defaults": "updateAlertUserDefaults",
     "PATCH /v1/webhooks/{id}": "updateWebhook",
+    "POST /v1/alert-subjects:resolve": "resolveAlertSubjects",
     "POST /v1/alert-users/{external_user_id}:pause": "pauseAlertUser",
     "POST /v1/alert-users/{external_user_id}:resume": "resumeAlertUser",
     "POST /v1/alert-users:batch": "batchAlertUsers",
