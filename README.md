@@ -38,17 +38,12 @@ browser's `localStorage`). Without a key entered in the UI the live player asks 
 
 ## API types
 
-The published dashboard uses Data API 14.1.0 (`data-sdk-v14.1.0`,
-`de71897beca655a42796c5b218917372a0e21aa5`), with typed CAGR explanations and the scoped Financials
-rendering inventory. The previous published pin was 13.4.0 (`data-sdk-v13.4.0`,
-`e5c69dcfb50c9a1958225faf3f4ad4b0983877a3`).
-
-This branch's matched `openapi.json` and `sdk-contract.json` come from the unpublished statement-member
-bundle at `deea85d0fdd9f415c1ff3d3d9a620b765e2b31cb`, exported from API source
-`d10b15449751abcf3394975909e10d9feb639e92` over published Data API 14.1.0.
-The bundle retains the filing inventory and 23 typed alert variants and adds filed member rows to the
-as-reported statements. Copy both artifacts from the same bundle and run `pnpm generate:api` to regenerate
-the API types and operation metadata. Deploy against the published member tag after its API smoke passes.
+`openapi.json` and `sdk-contract.json` come from the published Data API 15.1.0 reference bundle at
+`data-sdk-v15.1.0` (`5deb2bda3b66670758bf182754fd36e90f4f925b`): filed statement member rows in the as-reported
+views (FVAV FY2026 Q3 basic EPS is a member-only group: a header and two share-class members, no total) and
+`resolveAlertSubjects`. The previous pin was 15.0.0 (`data-sdk-v15.0.0`, `680eb6f2ca7cba1f4f12405d448edbe18fa7ecab`).
+When updating the pin, copy both files from the same release and run `pnpm generate:api` to regenerate the API types
+and operation metadata.
 `pnpm-workspace.yaml` records pnpm 11's `allowBuilds` decisions (esbuild's postinstall
 runs, the others are skipped) so `pnpm install` / `pnpm run` do not stop on
 `ERR_PNPM_IGNORED_BUILDS`.
