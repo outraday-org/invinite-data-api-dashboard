@@ -6,12 +6,13 @@ import * as React from "react";
 import { z } from "zod";
 
 import type { DetailFact } from "@/components/sec/ownership-views";
-import type { V2InsiderHolding, V2InsiderHoldingsResponse, V2InsiderSide, V2InsiderTrade, V2InsiderTradeDetail, V2InsiderTradesResponse } from "@/lib/api/types";
+import type { InsiderPositionRecord, InsiderPositionStateFilter, V2InsiderHolding, V2InsiderHoldingsResponse, V2InsiderSide, V2InsiderTrade, V2InsiderTradeDetail, V2InsiderTradesResponse } from "@/lib/api/types";
 
 import { AlertEntryPoints, ENTRY_TYPES } from "@/components/alerts/create-alert-button";
 import { InsiderTradeHistory } from "@/components/charts/insider-trade-history";
-import { OwnershipPie } from "@/components/charts/ownership-pie";
 import { DebouncedInput } from "@/components/navigation/debounced-input";
+import { InsiderPositionSourceDialog, PositionRequestProblem } from "@/components/sec/insider-position-source";
+import { InsiderPositionsView } from "@/components/sec/insider-position-views";
 import { FactGrid, statedFacts } from "@/components/sec/ownership-views";
 import { SecReadinessNotice } from "@/components/sec/sec-readiness-notice";
 import { SecurityLink } from "@/components/sec/security-link";
@@ -24,16 +25,18 @@ import { DayRange } from "@/components/ui/day-range";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { FilterBar, FilterField } from "@/components/ui/filter-bar";
 import { FilterSelect } from "@/components/ui/filter-select";
+import { Notice } from "@/components/ui/notice";
 import { PageHeader } from "@/components/ui/page-header";
 import { Section } from "@/components/ui/section";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Stat, StatGrid } from "@/components/ui/stat";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { useInsiderTrade, useV2InsiderHoldingsInfinite, useV2InsiderTradesInfinite } from "@/lib/api/queries";
+import { useInsiderPositions, useInsiderTrade, useInstrument, useV2InsiderHoldingsInfinite, useV2InsiderTradesInfinite } from "@/lib/api/queries";
 import { formatDay, formatInstant, formatMoney, formatShares } from "@/lib/format";
+import { datasetGateText, instrumentSubject } from "@/lib/instruments";
 import { tickerHead, WRAPPING_TABS_LIST_CLASS } from "@/lib/layout";
 import { ignoredCikTokens, insiderCodeLegend, insiderCodeText, parseCikList, yesNoText as yesNo } from "@/lib/sec/ownership";
-import { insiderDistribution, insiderShareEquivalent } from "@/lib/sec/ownership-distribution";
+import { insiderShareEquivalent } from "@/lib/sec/ownership-distribution";
 import { isV2GenuineEmpty } from "@/lib/sec/readiness";
 import { IN_PLACE, optionalDay, optionalEnum, optionalText, orderedWindow } from "@/lib/url-state";
 
@@ -41,19 +44,29 @@ const KINDS = ["derivative", "non_derivative"] as const;
 
 type Kind = (typeof KINDS)[number];
 
-const TABS = ["trades", "holdings"] as const;
+const TABS = ["trades", "positions", "holdings"] as const;
+
+const POSITION_STATES = ["open", "closed", "all"] as const satisfies ReadonlyArray<InsiderPositionStateFilter>;
+
+const POSITION_STATE_OPTIONS = [
+    { label: "Open positions", value: "open" },
+    { label: "Closed positions", value: "closed" },
+    { label: "Open and closed", value: "all" },
+] satisfies Array<{ label: string; value: InsiderPositionStateFilter }>;
 
 type Tab = (typeof TABS)[number];
 
 /**
- * `?tab=holdings` (default trades), `?owner=<CIK list>` (reporting owners, both tabs), `?kind=derivative|non_derivative`
- * and `?sort=oldest` (both tabs: oldest filed / reported first; default newest); the trades tab's `?side=buy|sell`,
- * `?from=&to=` (filed days), `?tfrom=&tto=` (transaction days) and `?trade=<id>` (the open row detail).
+ * `?tab=positions|holdings` (default trades). `owner` and `kind` apply on all tabs. `positionClass` and
+ * `positionState` apply only to Positions. `sort=oldest` applies only to the historical tabs. Trade-only search
+ * includes `side`, `from`/`to` (filed), `tfrom`/`tto` (traded), and `trade` (open trade detail).
  */
 const insiderSearchSchema = z.object({
     from: optionalDay(),
     kind: optionalEnum(KINDS),
     owner: optionalText(600),
+    positionClass: optionalText(128).refine(value => !value || /^[A-Za-z0-9._:-]+$/.test(value)).catch(undefined),
+    positionState: optionalEnum(POSITION_STATES),
     side: optionalEnum(["buy", "sell"] as const satisfies ReadonlyArray<V2InsiderSide>),
     sort: optionalEnum(["oldest"]),
     tab: optionalEnum(TABS),
@@ -92,7 +105,7 @@ const KIND_OPTIONS: Array<{ label: string; value: Kind | typeof ALL }> = [
 
 const NEWEST = "newest";
 
-const SORT_OPTIONS: Record<Tab, Array<{ label: string; value: "oldest" | typeof NEWEST }>> = {
+const SORT_OPTIONS: Record<Exclude<Tab, "positions">, Array<{ label: string; value: "oldest" | typeof NEWEST }>> = {
     holdings: [
         { label: "Newest reported first", value: NEWEST },
         { label: "Oldest reported first", value: "oldest" },
@@ -446,15 +459,7 @@ export function InsiderHoldingsView({
         <div className="flex flex-col gap-2">
             <SecReadinessNotice coverage={meta?.coverage} />
             <V2MetaLine meta={meta} />
-            {rows.length > 0 && (
-                <OwnershipPie
-                    description="Common shares plus stated potential common shares underlying derivatives (RSUs, options and other awards). Each owner’s latest loaded holding-only reports per instrument and ownership form; not current balances or exercisable shares. Unknown equivalents are excluded. Percentages refer to this loaded total, not shares outstanding."
-                    rows={insiderDistribution(rows)}
-                    title="Insider shares and potential shares"
-                    totalLabel="Shares + potential"
-                    unitLabel="share equivalents"
-                />
-            )}
+            <p className="text-muted-foreground text-xs">Historical reported holding lines. Use Positions for the latest reported balances by position.</p>
             <DataTable
                 columns={INSIDER_HOLDING_COLUMNS}
                 emptyIsGenuine={isV2GenuineEmpty(meta?.coverage)}
@@ -636,6 +641,26 @@ export function insiderHoldingsRequest(ticker: string, search: InsiderSearch) {
     };
 }
 
+/** Positions reads the same company scope policy as holdings, with independent snapshot coverage. */
+const TAB_DATASETS = {
+    holdings: "insider_holdings",
+    positions: "insider_holdings",
+    trades: "insider_trades",
+} as const;
+
+export function insiderPositionsRequest(company: string, search: InsiderSearch, enabled: boolean) {
+    return {
+        company,
+        enabled,
+        includeUnresolved: true,
+        isDerivative: search.kind ? search.kind === "derivative" : undefined,
+        limit: INSIDER_PAGE,
+        owner: ownerParam(search.owner),
+        securityClass: search.positionClass,
+        state: search.positionState,
+    };
+}
+
 function InsiderTradesPage() {
     const { ticker } = Route.useParams();
 
@@ -645,20 +670,62 @@ function InsiderTradesPage() {
 
     const kind = search.kind ?? ALL;
 
+    const { data: instrument, error: instrumentError } = useInstrument(ticker);
+
+    const [selection, setSelection] = React.useState<Parameters<typeof useInsiderPositions>[1]>(null);
+
     const tab: Tab = search.tab ?? "trades";
 
     const navigate = Route.useNavigate();
 
     const onChange = (patch: Partial<InsiderSearch>) => void navigate({ ...IN_PLACE, search: prev => ({ ...prev, ...patch }) });
 
-    // Only the open tab's list is asked (the other hook is idle with an empty company and no owner).
+    const supported = !instrument || instrument.datasets.includes(TAB_DATASETS[tab]);
+
+    const positionsTab = tab === "positions";
+
+    const tradesTab = tab === "trades";
+
+    // The parent layout and this page share the same instrument read. Only the active, supported tab asks for data.
     const tradesRequest = insiderTradesRequest(ticker, search);
 
-    const trades = useV2InsiderTradesInfinite(tab === "trades" ? tradesRequest : { ...tradesRequest, company: "", owner: undefined });
+    const trades = useV2InsiderTradesInfinite(tradesTab && supported ? tradesRequest : { ...tradesRequest, company: "", owner: undefined });
 
     const holdingsRequest = insiderHoldingsRequest(ticker, search);
 
-    const holdings = useV2InsiderHoldingsInfinite(tab === "holdings" ? holdingsRequest : { ...holdingsRequest, company: "", owner: undefined });
+    const holdings = useV2InsiderHoldingsInfinite(tab === "holdings" && supported ? holdingsRequest : { ...holdingsRequest, company: "", owner: undefined });
+
+    const positions = useInsiderPositions(
+        insiderPositionsRequest(instrument ? instrumentSubject(instrument) : ticker, search, positionsTab && supported),
+        positionsTab && supported ? selection : null,
+    );
+
+    const currentSelection = positionsTab && supported && selection && selection.walkKey === positions.walkKey ? selection : null;
+
+    // A changed scope, key or snapshot closes the source dialog, including if the old walk stays cached.
+    if (selection && !currentSelection) setSelection(null);
+
+    const positionRows = React.useMemo(() => positions.data?.pages.flatMap(page => page.data) ?? [], [positions.data]);
+
+    const observationRows = React.useMemo(() => positions.observations.data?.pages.flatMap(page => page.data) ?? [], [positions.observations.data]);
+
+    const onOpenPosition = React.useCallback((record: InsiderPositionRecord) => {
+        if (positions.walkKey) setSelection({ id: record.id, walkKey: positions.walkKey });
+    }, [positions.walkKey]);
+
+    const restartPositions = () => {
+        setSelection(null);
+
+        positions.restart();
+    };
+
+    const classNames = new Map(positions.meta?.summaries.map(summary => [summary.security_class.id, summary.security_class.title]));
+
+    const classOptions = [{ label: "All share classes", value: "" }, ...Array.from(classNames, ([value, label]) => ({ label, value }))];
+
+    if (search.positionClass && !classNames.has(search.positionClass)) {
+        classOptions.push({ label: `Selected class (${search.positionClass})`, value: search.positionClass });
+    }
 
     const pages = React.useMemo(() => trades.data?.pages ?? [], [trades.data]);
 
@@ -671,24 +738,46 @@ function InsiderTradesPage() {
 
     const onOpen = React.useCallback((trade: V2InsiderTrade) => void navigate({ ...IN_PLACE, search: prev => ({ ...prev, trade: trade.id }) }), [navigate]);
 
-    const tradesTab = tab === "trades";
+    const positionFilters = { positionClass: undefined, positionState: undefined };
 
-    // Each day range counts once; the trade-only filters count on the trades tab only.
-    const activeCount = [search.owner, search.kind, search.sort, ...(tradesTab ? [search.side, from || to, tfrom || tto] : [])].filter(Boolean).length;
+    const historyOrder = { sort: undefined };
 
-    const onReset = () => onChange({ from: undefined, kind: undefined, owner: undefined, side: undefined, sort: undefined, tfrom: undefined, to: undefined, tto: undefined });
+    const tradeFilters = { from: undefined, side: undefined, tfrom: undefined, to: undefined, tto: undefined };
+
+    const activeCount = [
+        search.owner,
+        search.kind,
+        ...(positionsTab ? [search.positionClass, search.positionState && search.positionState !== "open"] : [search.sort]),
+        ...(tradesTab ? [search.side, from || to, tfrom || tto] : []),
+    ].filter(Boolean).length;
+
+    const onReset = () => onChange({
+        kind: undefined,
+        owner: undefined,
+        ...(positionsTab ? positionFilters : historyOrder),
+        ...(tradesTab ? tradeFilters : {}),
+    });
 
     return (
         <div className="flex flex-col gap-6">
             <PageHeader
                 actions={<AlertEntryPoints symbol={ticker} types={ENTRY_TYPES.insiders} />}
-                description="Insider transactions and holdings from Forms 3, 4 and 5. A traded-day filter leaves out lines without a transaction date (the realtime feed's)."
+                description={tradesTab ? "Insider transactions from Forms 3, 4 and 5. A traded-day filter leaves out lines without a transaction date." : "Insider reports from SEC Forms 3, 4 and 5."}
                 title="Insider trades"
             />
 
-            <Tabs className="gap-4" onValueChange={value => onChange({ tab: value === "holdings" ? "holdings" : undefined, trade: undefined })} value={tab}>
+            <Tabs
+                className="gap-4"
+                onValueChange={value => void navigate({
+                    ...IN_PLACE,
+                    replace: false,
+                    search: prev => ({ ...prev, tab: value === "positions" || value === "holdings" ? value : undefined, trade: undefined }),
+                })}
+                value={tab}
+            >
                 <TabsList aria-label="Insider data" className={WRAPPING_TABS_LIST_CLASS} variant="line">
                     <TabsTrigger value="trades">Trades</TabsTrigger>
+                    <TabsTrigger value="positions">Positions</TabsTrigger>
                     <TabsTrigger value="holdings">Holdings</TabsTrigger>
                 </TabsList>
 
@@ -728,9 +817,21 @@ function InsiderTradesPage() {
                     <FilterField label="Kind">
                         {id => <FilterSelect aria-label="Line kind" className="w-full" id={id} onValueChange={value => onChange({ kind: value === ALL ? undefined : value })} options={KIND_OPTIONS} value={kind} />}
                     </FilterField>
-                    <FilterField label="Order">
-                        {id => <FilterSelect aria-label="Order" className="w-full" id={id} onValueChange={value => onChange({ sort: value === NEWEST ? undefined : value })} options={SORT_OPTIONS[tab]} value={search.sort ?? NEWEST} />}
-                    </FilterField>
+                    {tab !== "positions" && (
+                        <FilterField label="Order">
+                            {id => <FilterSelect aria-label="Order" className="w-full" id={id} onValueChange={value => onChange({ sort: value === NEWEST ? undefined : value })} options={SORT_OPTIONS[tab]} value={search.sort ?? NEWEST} />}
+                        </FilterField>
+                    )}
+                    {positionsTab && (
+                        <>
+                            <FilterField label="Share class">
+                                {id => <FilterSelect aria-label="Share class" className="w-full" id={id} onValueChange={value => onChange({ positionClass: value || undefined })} options={classOptions} value={search.positionClass ?? ""} />}
+                            </FilterField>
+                            <FilterField label="Position state">
+                                {id => <FilterSelect aria-label="Position state" className="w-full" id={id} onValueChange={value => onChange({ positionState: value === "open" ? undefined : value })} options={POSITION_STATE_OPTIONS} value={search.positionState ?? "open"} />}
+                            </FilterField>
+                        </>
+                    )}
                 </FilterBar>
 
                 {search.owner && !ownerParam(search.owner) && <div className="text-muted-foreground text-xs">No CIK in this list: every insider is shown</div>}
@@ -741,33 +842,98 @@ function InsiderTradesPage() {
                     </div>
                 )}
 
-                <TabsContent value="trades">
-                    <InsiderTradesView
-                        error={trades.error}
-                        hasNextPage={trades.hasNextPage}
-                        isFetchingNextPage={trades.isFetchingNextPage}
-                        isLoading={trades.isLoading}
-                        onLoadMore={() => trades.fetchNextPage()}
-                        onOpen={onOpen}
-                        pages={pages}
-                        symbol={ticker}
+                {!supported && (
+                    <Notice
+                        badge="Not served"
+                        title={positionsTab ? `Insider positions are not served for ${instrument.symbol}` : datasetGateText(instrument, TAB_DATASETS[tab])}
                     />
-                </TabsContent>
+                )}
 
-                <TabsContent value="holdings">
-                    <InsiderHoldingsView
-                        error={holdings.error}
-                        hasNextPage={holdings.hasNextPage}
-                        isFetchingNextPage={holdings.isFetchingNextPage}
-                        isLoading={holdings.isLoading}
-                        onLoadMore={() => holdings.fetchNextPage()}
-                        pages={holdingPages}
-                        symbol={ticker}
-                    />
-                </TabsContent>
+                {tradesTab && supported && (
+                    <TabsContent value="trades">
+                        <InsiderTradesView
+                            error={trades.error}
+                            hasNextPage={trades.hasNextPage}
+                            isFetchingNextPage={trades.isFetchingNextPage}
+                            isLoading={trades.isLoading}
+                            onLoadMore={() => trades.fetchNextPage()}
+                            onOpen={onOpen}
+                            pages={pages}
+                            symbol={ticker}
+                        />
+                    </TabsContent>
+                )}
+
+                {positionsTab && supported && (
+                    <TabsContent className="flex flex-col gap-4" value="positions">
+                        {!instrument && instrumentError && <Notice title="Instrument availability could not be verified" />}
+                        {positions.errorState && (
+                            <PositionRequestProblem
+                                error={positions.error}
+                                onRestart={restartPositions}
+                                operationId="listInsiderPositions"
+                                state={positions.errorState}
+                                title={positions.meta ? "Could not load more positions" : "Could not load positions"}
+                            />
+                        )}
+                        {positions.meta && positions.errorState?.kind !== "restart_required" && (
+                            <div>
+                                <Button onClick={restartPositions} size="sm" type="button" variant="outline">Refresh positions</Button>
+                            </div>
+                        )}
+                        {(positions.meta || positions.isLoading) && (
+                            <InsiderPositionsView
+                                classFilter={search.positionClass}
+                                coverage={positions.coverage}
+                                hasNextPage={positions.hasNextPage && positions.errorState?.kind !== "restart_required"}
+                                isFetchingNextPage={positions.isFetchingNextPage}
+                                isGenuineEmpty={positions.isGenuineEmpty && positions.meta?.unresolved_count === 0}
+                                isLoading={positions.isLoading}
+                                meta={positions.meta}
+                                onLoadMore={() => positions.fetchNextPage()}
+                                onOpen={onOpenPosition}
+                                rows={positionRows}
+                            />
+                        )}
+                        {currentSelection && (
+                            <InsiderPositionSourceDialog
+                                detail={positions.detail}
+                                observationRows={{
+                                    error: positions.observations.error,
+                                    errorState: positions.observations.errorState,
+                                    hasData: !!positions.observations.data,
+                                    hasNextPage: positions.observations.hasNextPage,
+                                    isFetchingNextPage: positions.observations.isFetchingNextPage,
+                                    isLoading: positions.observations.isLoading,
+                                    onLoadMore: () => positions.observations.fetchNextPage(),
+                                    rows: observationRows,
+                                }}
+                                observationsEnabled={!!currentSelection.observationsEnabled}
+                                onClose={() => setSelection(null)}
+                                onEnableObservations={() => setSelection({ ...currentSelection, observationsEnabled: true })}
+                                onRestart={restartPositions}
+                                open
+                            />
+                        )}
+                    </TabsContent>
+                )}
+
+                {tab === "holdings" && supported && (
+                    <TabsContent value="holdings">
+                        <InsiderHoldingsView
+                            error={holdings.error}
+                            hasNextPage={holdings.hasNextPage}
+                            isFetchingNextPage={holdings.isFetchingNextPage}
+                            isLoading={holdings.isLoading}
+                            onLoadMore={() => holdings.fetchNextPage()}
+                            pages={holdingPages}
+                            symbol={ticker}
+                        />
+                    </TabsContent>
+                )}
             </Tabs>
 
-            <InsiderTradeDialog id={search.trade ?? null} onClose={() => onChange({ trade: undefined })} row={openRow} ticker={ticker} />
+            <InsiderTradeDialog id={tradesTab && supported ? search.trade ?? null : null} onClose={() => onChange({ trade: undefined })} row={openRow} ticker={ticker} />
         </div>
     );
 }

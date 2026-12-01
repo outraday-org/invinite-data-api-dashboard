@@ -13141,6 +13141,37 @@ export const OPERATIONS = {
         summary: "Get a fund",
         tier: "lite",
     },
+    getInsiderPosition: {
+        cli: {
+            action: "position",
+            group: "insider-trades",
+            positional: "id",
+        },
+        credits: 1,
+        docsUrl: "https://data.invinite.com/docs/get--_v1_insider-positions_{id}",
+        method: "GET",
+        path: "/v1/insider-positions/{id}",
+        sdk: {
+            body: null,
+            className: "InsiderTradesApi",
+            params: {
+                id: {
+                    kind: "string",
+                    py: "id",
+                    ts: "id",
+                },
+                snapshot: {
+                    kind: "string",
+                    py: "snapshot",
+                    ts: "snapshot",
+                },
+            },
+            py: "get_insider_position",
+            ts: "getInsiderPosition",
+        },
+        summary: "Get a reported position or unresolved issue",
+        tier: "standard",
+    },
     getInsiderTrade: {
         cli: {
             action: "get",
@@ -16491,6 +16522,113 @@ export const OPERATIONS = {
             ts: "listInsiderHoldings",
         },
         summary: "List insider holdings",
+        tier: "standard",
+    },
+    listInsiderPositionObservations: {
+        cli: {
+            action: "position-observations",
+            group: "insider-trades",
+            positional: "id",
+        },
+        credits: 1,
+        docsUrl: "https://data.invinite.com/docs/get--_v1_insider-positions_{id}_observations",
+        method: "GET",
+        path: "/v1/insider-positions/{id}/observations",
+        sdk: {
+            body: null,
+            className: "InsiderTradesApi",
+            params: {
+                cursor: {
+                    kind: "string",
+                    py: "cursor",
+                    ts: "cursor",
+                },
+                id: {
+                    kind: "string",
+                    py: "id",
+                    ts: "id",
+                },
+                limit: {
+                    kind: "number",
+                    py: "limit",
+                    ts: "limit",
+                },
+                snapshot: {
+                    kind: "string",
+                    py: "snapshot",
+                    ts: "snapshot",
+                },
+            },
+            py: "list_insider_position_observations",
+            ts: "listInsiderPositionObservations",
+        },
+        summary: "List retained position observations",
+        tier: "standard",
+    },
+    listInsiderPositions: {
+        cli: {
+            action: "positions",
+            group: "insider-trades",
+            positional: "company",
+        },
+        credits: 1,
+        docsUrl: "https://data.invinite.com/docs/get--_v1_insider-positions",
+        method: "GET",
+        path: "/v1/insider-positions",
+        sdk: {
+            body: null,
+            className: "InsiderTradesApi",
+            params: {
+                company: {
+                    kind: "string",
+                    py: "company",
+                    ts: "company",
+                },
+                cursor: {
+                    kind: "string",
+                    py: "cursor",
+                    ts: "cursor",
+                },
+                include_unresolved: {
+                    kind: "boolean",
+                    py: "include_unresolved",
+                    ts: "includeUnresolved",
+                },
+                is_derivative: {
+                    kind: "boolean",
+                    py: "is_derivative",
+                    ts: "isDerivative",
+                },
+                limit: {
+                    kind: "number",
+                    py: "limit",
+                    ts: "limit",
+                },
+                owner: {
+                    kind: "string",
+                    py: "owner",
+                    ts: "owner",
+                },
+                security_class: {
+                    kind: "string",
+                    py: "security_class",
+                    ts: "securityClass",
+                },
+                snapshot: {
+                    kind: "string",
+                    py: "snapshot",
+                    ts: "snapshot",
+                },
+                state: {
+                    kind: "string",
+                    py: "state",
+                    ts: "state",
+                },
+            },
+            py: "list_insider_positions",
+            ts: "listInsiderPositions",
+        },
+        summary: "List latest reported insider positions",
         tier: "standard",
     },
     listInsiderSaleNotices: {
@@ -20071,6 +20209,9 @@ export const OPERATION_IDS_BY_ROUTE: Readonly<Record<string, OperationId>> = {
     "GET /v1/holder-changes": "listHolderChanges",
     "GET /v1/holders": "listHolders",
     "GET /v1/insider-holdings": "listInsiderHoldings",
+    "GET /v1/insider-positions": "listInsiderPositions",
+    "GET /v1/insider-positions/{id}": "getInsiderPosition",
+    "GET /v1/insider-positions/{id}/observations": "listInsiderPositionObservations",
     "GET /v1/insider-sale-notices": "listInsiderSaleNotices",
     "GET /v1/insider-trades": "listInsiderTrades",
     "GET /v1/insider-trades/{id}": "getInsiderTrade",
