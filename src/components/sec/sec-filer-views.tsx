@@ -688,7 +688,7 @@ export function SecPortfolioView({
     onMore: () => void;
     pages: ReadonlyArray<V2FilerHoldingsResponse>;
 }) {
-    if (error && pages.length === 0) return <SecReadinessNotice error={error} title="Failed to load the 13F portfolio" />;
+    if (error && pages.length === 0) return <SecReadinessNotice error={error} operationId="listFilerHoldings" title="Failed to load the 13F portfolio" />;
 
     const first = pages.at(0);
 
@@ -722,7 +722,7 @@ export function SecPortfolioView({
                 rows={rows}
                 toolbarMeta={first && <V2MetaLine hideCoverageState={coverage?.state !== "complete"} meta={{ ...first.meta, coverage }} />}
             />
-            {error ? <SecReadinessNotice error={error} title="Failed to load more positions" /> : null}
+            {error ? <SecReadinessNotice error={error} operationId="listFilerHoldings" title="Failed to load more positions" /> : null}
         </section>
     );
 }

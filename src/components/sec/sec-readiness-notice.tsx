@@ -16,6 +16,8 @@ function SecStateNotice({ operationId, state, tierTitle, title, titles }: { oper
             return <Notice badge="Invalid request" title={state.message} />;
         case "error":
             return <ErrorState error={state.error} title={title} />;
+        case "manager_not_covered":
+            return <Notice badge="Not covered" title="13F data unavailable">{state.message}</Notice>;
         case "readiness": {
             const text = READINESS_TEXT[state.status];
 
@@ -63,7 +65,9 @@ export function SecReadinessNotice({
     title?: string;
     titles?: SecStateTitles;
 }) {
-    const reportedState = error ? secErrorState(error) : v2CoverageState(coverage);
+    const managerQuarter = operationId === "listFilerHoldings" || operationId === "listFilerHoldingChanges";
+
+    const reportedState = error ? secErrorState(error, managerQuarter ? "manager-quarter" : undefined) : v2CoverageState(coverage);
 
     if (!reportedState) return null;
 
@@ -72,7 +76,11 @@ export function SecReadinessNotice({
         : reportedState;
 
     const stateTitles = researchView
-        ? { partial: RESEARCH_PARTIAL_TEXT[researchView], pending: "13F coverage is not ready for this quarter.", ...titles }
+        ? {
+                partial: RESEARCH_PARTIAL_TEXT[researchView],
+                pending: researchView === "portfolio" ? "The portfolio is not yet available for this quarter." : "13F coverage is not ready for this quarter.",
+                ...titles,
+            }
         : titles;
 
     return <SecStateNotice operationId={operationId} state={state} tierTitle={tierTitle} title={title} titles={stateTitles} />;

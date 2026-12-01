@@ -7,13 +7,17 @@ import { toast } from "sonner";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { FILING_FACTS } from "@/lib/sec/filing-detail-fixtures";
+import http from "@/lib/sec/fixtures/manager-availability-http.json";
 import { V2_FILING_10K, V2_FILING_SEARCH, V2_FILINGS, V2_HOLDERS_13F, V2_HOLDERS_OVERVIEW, V2_HOLDERS_PENDING, V2_INSIDER_TRADES, V2_IPOS, V2_LATEST_FILINGS } from "@/lib/sec/v2-fixtures";
 import { useApiKeyStore } from "@/lib/stores/api-key-store";
+
+import type { V2FilerHoldingChangesResponse, V2FilerHoldingsResponse } from "./types";
 
 import { ApiRequestError } from "./errors";
 import {
     LATEST_FILINGS_PAGE,
     refetchWhileCoveragePending,
+    useFilerHoldingChangesInfinite,
     useFilerHoldingsInfinite,
     useHolderChangesInfinite,
     useHoldersInfinite,
@@ -28,6 +32,7 @@ import {
     useV2IposInfinite,
 } from "./queries";
 import {
+    getFilerHoldingChanges,
     getFilerHoldings,
     getHolderChanges,
     getHolders,
@@ -42,6 +47,7 @@ import {
 } from "./server-functions";
 
 vi.mock("./server-functions", () => ({
+    getFilerHoldingChanges: vi.fn(),
     getFilerHoldings: vi.fn(),
     getHolderChanges: vi.fn(),
     getHolders: vi.fn(),
@@ -246,6 +252,71 @@ describe("holders, holder changes and a manager's portfolio", () => {
         expect(getFilerHoldings).toHaveBeenCalledTimes(1);
 
         expect(getFilerHoldings).toHaveBeenCalledWith({ data: { apiKey: "test-key", cik: "102909", cursor: undefined, periodEnd: "2026-09-30" } });
+    });
+
+    it("manager quarter reads issue one request each after 31 seconds, while the security read polls", async () => {
+        vi.useFakeTimers();
+
+        try {
+            const cik = "1067983";
+
+            const periodEnd = "2026-09-30";
+
+            const portfolioPage = http.nullPeriodWait.portfolioPending.body as V2FilerHoldingsResponse;
+
+            const changesPage = http.nullPeriodWait.changesCurrentPending.body as V2FilerHoldingChangesResponse;
+
+            vi.mocked(getFilerHoldings).mockResolvedValue(portfolioPage);
+
+            // Exercise the current partial reply and a pending reply so the manager Changes policy is proven
+            // independently of the current status chosen for a one-sided comparison.
+            vi.mocked(getFilerHoldingChanges)
+                .mockResolvedValueOnce(changesPage)
+                .mockResolvedValue({ ...changesPage, meta: { ...changesPage.meta, coverage: { state: "pending" } } });
+
+            vi.mocked(getHolderChanges).mockResolvedValue({
+                data: [],
+                has_more: false,
+                meta: { coverage: { state: "pending" } },
+                next_cursor: null,
+            });
+
+            const { result, unmount } = renderHook(() => ({
+                changes: useFilerHoldingChangesInfinite({ cik, periodEnd }),
+                pendingChanges: useFilerHoldingChangesInfinite({ cik, periodEnd: "2026-06-30" }),
+                portfolio: useFilerHoldingsInfinite({ cik, periodEnd }),
+                security: useHolderChangesInfinite({ periodEnd, symbol: "AAPL" }),
+            }), { wrapper });
+
+            await act(async () => vi.advanceTimersByTimeAsync(1));
+
+            expect(result.current.portfolio.data?.pages[0].meta.coverage?.state).toBe("pending");
+
+            expect(result.current.changes.data?.pages[0].meta.coverage?.state).toBe("partial");
+
+            expect(result.current.pendingChanges.data?.pages[0].meta.coverage?.state).toBe("pending");
+
+            expect(getFilerHoldings).toHaveBeenCalledWith({ data: { apiKey: "test-key", cik, cursor: undefined, periodEnd } });
+
+            expect(getFilerHoldingChanges).toHaveBeenCalledWith({ data: { apiKey: "test-key", cik, cursor: undefined, periodEnd } });
+
+            expect(getHolderChanges).toHaveBeenCalledTimes(1);
+
+            await act(async () => vi.advanceTimersByTimeAsync(31_000));
+
+            expect(getFilerHoldings).toHaveBeenCalledTimes(1);
+
+            expect(getFilerHoldingChanges).toHaveBeenCalledTimes(2);
+
+            expect(getHolderChanges).toHaveBeenCalledTimes(2);
+
+            expect(toast.error).not.toHaveBeenCalled();
+
+            unmount();
+        }
+        finally {
+            vi.useRealTimers();
+        }
     });
 
     it("a pending first page is asked again every 30 s; partial / complete are not", () => {

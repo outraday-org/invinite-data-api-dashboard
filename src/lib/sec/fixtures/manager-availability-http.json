@@ -1,0 +1,321 @@
+{
+  "nullPeriodWait": {
+    "portfolioPending": {
+      "status": 200,
+      "body": {
+        "data": [],
+        "has_more": false,
+        "next_cursor": null,
+        "meta": {
+          "coverage": {
+            "state": "pending"
+          },
+          "pinned_at": "2026-10-01T00:00:00Z",
+          "counting": "One row per manager and position as that manager reported it in its effective 13F snapshot (amendments applied); rows are never summed across managers"
+        }
+      }
+    },
+    "changesCurrentPending": {
+      "status": 200,
+      "body": {
+        "data": [],
+        "has_more": false,
+        "next_cursor": null,
+        "meta": {
+          "coverage": {
+            "state": "partial"
+          }
+        }
+      }
+    },
+    "changesPriorPending": {
+      "status": 200,
+      "body": {
+        "data": [],
+        "has_more": false,
+        "next_cursor": null,
+        "meta": {
+          "coverage": {
+            "state": "partial"
+          }
+        }
+      }
+    }
+  },
+  "holdings": {
+    "quarterUnavailable": {
+      "status": 200,
+      "body": {
+        "data": [],
+        "has_more": false,
+        "next_cursor": null,
+        "meta": {
+          "coverage": {
+            "state": "partial"
+          },
+          "pinned_at": null,
+          "counting": null
+        }
+      }
+    },
+    "failed": {
+      "status": 200,
+      "body": {
+        "data": [],
+        "has_more": false,
+        "next_cursor": null,
+        "meta": {
+          "coverage": {
+            "state": "partial"
+          },
+          "pinned_at": null,
+          "counting": null
+        }
+      }
+    },
+    "completeEmpty": {
+      "status": 200,
+      "body": {
+        "data": [],
+        "has_more": false,
+        "next_cursor": null,
+        "meta": {
+          "coverage": {
+            "state": "complete"
+          },
+          "pinned_at": null,
+          "counting": null
+        }
+      }
+    },
+    "unknownIdentity": {
+      "status": 404,
+      "body": {
+        "type": "https://data.invinite.com/docs/errors#not_covered",
+        "title": "Not covered",
+        "status": 404,
+        "detail": "Filer 0001067983 is not in the SEC registry.",
+        "code": "not_covered",
+        "remedy": "Search for the instrument with GET /v1/instruments?q=…, or read what is served for it with GET /v1/instruments/{symbol}.",
+        "request_id": "<request-id>",
+        "docs_url": "https://data.invinite.com/docs/errors#not_covered"
+      }
+    },
+    "legacyUnknown": {
+      "status": 404,
+      "body": {
+        "type": "https://data.invinite.com/docs/errors#not_covered",
+        "title": "Not covered",
+        "status": 404,
+        "detail": "The requested 13F data is unavailable for Filer 0001067983.",
+        "code": "not_covered",
+        "remedy": "Check the manager CIK and reporting period.",
+        "request_id": "<request-id>",
+        "docs_url": "https://data.invinite.com/docs/errors#not_covered"
+      }
+    },
+    "legacyUnspecified": {
+      "status": 404,
+      "body": {
+        "type": "https://data.invinite.com/docs/errors#not_covered",
+        "title": "Not covered",
+        "status": 404,
+        "detail": "The requested 13F data is unavailable for Filer 0001067983.",
+        "code": "not_covered",
+        "remedy": "Check the manager CIK and reporting period.",
+        "request_id": "<request-id>",
+        "docs_url": "https://data.invinite.com/docs/errors#not_covered"
+      }
+    },
+    "excluded": {
+      "status": 403,
+      "body": {
+        "type": "https://data.invinite.com/docs/errors#excluded",
+        "title": "Excluded",
+        "status": 403,
+        "detail": "Filer 0001067983 is excluded from the store.",
+        "code": "excluded",
+        "remedy": "Use other content; this item is not available under your licence.",
+        "request_id": "<request-id>",
+        "docs_url": "https://data.invinite.com/docs/errors#excluded"
+      }
+    },
+    "upstreamOutage": {
+      "status": 503,
+      "retryAfter": "5",
+      "body": {
+        "type": "https://data.invinite.com/docs/errors#unavailable",
+        "title": "Service unavailable",
+        "status": 503,
+        "detail": "The SEC document store is unavailable; retry.",
+        "code": "unavailable",
+        "remedy": "Retry after the number of seconds in Retry-After.",
+        "request_id": "<request-id>",
+        "docs_url": "https://data.invinite.com/docs/errors#unavailable"
+      }
+    },
+    "upstreamAuthFailure": {
+      "status": 503,
+      "retryAfter": "5",
+      "body": {
+        "type": "https://data.invinite.com/docs/errors#unavailable",
+        "title": "Service unavailable",
+        "status": 503,
+        "detail": "The SEC document store is unavailable; retry.",
+        "code": "unavailable",
+        "remedy": "Retry after the number of seconds in Retry-After.",
+        "request_id": "<request-id>",
+        "docs_url": "https://data.invinite.com/docs/errors#unavailable"
+      }
+    },
+    "upstreamUntyped404": {
+      "status": 503,
+      "retryAfter": "5",
+      "body": {
+        "type": "https://data.invinite.com/docs/errors#unavailable",
+        "title": "Service unavailable",
+        "status": 503,
+        "detail": "The SEC document store is unavailable; retry.",
+        "code": "unavailable",
+        "remedy": "Retry after the number of seconds in Retry-After.",
+        "request_id": "<request-id>",
+        "docs_url": "https://data.invinite.com/docs/errors#unavailable"
+      }
+    }
+  },
+  "holdingChanges": {
+    "quarterUnavailable": {
+      "status": 200,
+      "body": {
+        "data": [],
+        "has_more": false,
+        "next_cursor": null,
+        "meta": {
+          "coverage": {
+            "state": "partial"
+          }
+        }
+      }
+    },
+    "failed": {
+      "status": 200,
+      "body": {
+        "data": [],
+        "has_more": false,
+        "next_cursor": null,
+        "meta": {
+          "coverage": {
+            "state": "partial"
+          }
+        }
+      }
+    },
+    "completeEmpty": {
+      "status": 200,
+      "body": {
+        "data": [],
+        "has_more": false,
+        "next_cursor": null,
+        "meta": {
+          "coverage": {
+            "state": "complete"
+          }
+        }
+      }
+    },
+    "unknownIdentity": {
+      "status": 404,
+      "body": {
+        "type": "https://data.invinite.com/docs/errors#not_covered",
+        "title": "Not covered",
+        "status": 404,
+        "detail": "Filer 0001067983 is not in the SEC registry.",
+        "code": "not_covered",
+        "remedy": "Search for the instrument with GET /v1/instruments?q=…, or read what is served for it with GET /v1/instruments/{symbol}.",
+        "request_id": "<request-id>",
+        "docs_url": "https://data.invinite.com/docs/errors#not_covered"
+      }
+    },
+    "legacyUnknown": {
+      "status": 404,
+      "body": {
+        "type": "https://data.invinite.com/docs/errors#not_covered",
+        "title": "Not covered",
+        "status": 404,
+        "detail": "The requested 13F data is unavailable for Filer 0001067983.",
+        "code": "not_covered",
+        "remedy": "Check the manager CIK and reporting period.",
+        "request_id": "<request-id>",
+        "docs_url": "https://data.invinite.com/docs/errors#not_covered"
+      }
+    },
+    "legacyUnspecified": {
+      "status": 404,
+      "body": {
+        "type": "https://data.invinite.com/docs/errors#not_covered",
+        "title": "Not covered",
+        "status": 404,
+        "detail": "The requested 13F data is unavailable for Filer 0001067983.",
+        "code": "not_covered",
+        "remedy": "Check the manager CIK and reporting period.",
+        "request_id": "<request-id>",
+        "docs_url": "https://data.invinite.com/docs/errors#not_covered"
+      }
+    },
+    "excluded": {
+      "status": 403,
+      "body": {
+        "type": "https://data.invinite.com/docs/errors#excluded",
+        "title": "Excluded",
+        "status": 403,
+        "detail": "Filer 0001067983 is excluded from the store.",
+        "code": "excluded",
+        "remedy": "Use other content; this item is not available under your licence.",
+        "request_id": "<request-id>",
+        "docs_url": "https://data.invinite.com/docs/errors#excluded"
+      }
+    },
+    "upstreamOutage": {
+      "status": 503,
+      "retryAfter": "5",
+      "body": {
+        "type": "https://data.invinite.com/docs/errors#unavailable",
+        "title": "Service unavailable",
+        "status": 503,
+        "detail": "The SEC document store is unavailable; retry.",
+        "code": "unavailable",
+        "remedy": "Retry after the number of seconds in Retry-After.",
+        "request_id": "<request-id>",
+        "docs_url": "https://data.invinite.com/docs/errors#unavailable"
+      }
+    },
+    "upstreamAuthFailure": {
+      "status": 503,
+      "retryAfter": "5",
+      "body": {
+        "type": "https://data.invinite.com/docs/errors#unavailable",
+        "title": "Service unavailable",
+        "status": 503,
+        "detail": "The SEC document store is unavailable; retry.",
+        "code": "unavailable",
+        "remedy": "Retry after the number of seconds in Retry-After.",
+        "request_id": "<request-id>",
+        "docs_url": "https://data.invinite.com/docs/errors#unavailable"
+      }
+    },
+    "upstreamUntyped404": {
+      "status": 503,
+      "retryAfter": "5",
+      "body": {
+        "type": "https://data.invinite.com/docs/errors#unavailable",
+        "title": "Service unavailable",
+        "status": 503,
+        "detail": "The SEC document store is unavailable; retry.",
+        "code": "unavailable",
+        "remedy": "Retry after the number of seconds in Retry-After.",
+        "request_id": "<request-id>",
+        "docs_url": "https://data.invinite.com/docs/errors#unavailable"
+      }
+    }
+  }
+}
