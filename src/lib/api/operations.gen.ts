@@ -17433,6 +17433,57 @@ export const OPERATIONS = {
         summary: "List standardized metrics",
         tier: "free",
     },
+    listMetricsMatrix: {
+        cli: {
+            action: "matrix",
+            group: "metrics",
+            positional: "company",
+        },
+        credits: 1,
+        docsUrl: "https://data.invinite.com/docs/get--_v1_metrics_matrix",
+        method: "GET",
+        path: "/v1/metrics/matrix",
+        sdk: {
+            body: null,
+            className: "MetricsApi",
+            params: {
+                basis: {
+                    kind: "string",
+                    py: "basis",
+                    ts: "basis",
+                },
+                company: {
+                    kind: "string",
+                    py: "company",
+                    ts: "company",
+                },
+                cursor: {
+                    kind: "string",
+                    py: "cursor",
+                    ts: "cursor",
+                },
+                fields: {
+                    kind: "string",
+                    py: "fields",
+                    ts: "fields",
+                },
+                limit: {
+                    kind: "number",
+                    py: "limit",
+                    ts: "limit",
+                },
+                metrics: {
+                    kind: "string",
+                    py: "metrics",
+                    ts: "metrics",
+                },
+            },
+            py: "list_metrics_matrix",
+            ts: "listMetricsMatrix",
+        },
+        summary: "Compare companies by metrics",
+        tier: "pro",
+    },
     listNews: {
         cli: {
             action: "list",
@@ -17945,6 +17996,42 @@ export const OPERATIONS = {
         },
         summary: "List ratios",
         tier: "lite",
+    },
+    listScreenFields: {
+        cli: {
+            action: "screen-fields",
+            group: "catalog",
+            positional: null,
+        },
+        credits: 1,
+        docsUrl: "https://data.invinite.com/docs/get--_v1_catalog_screen-fields",
+        method: "GET",
+        path: "/v1/catalog/screen-fields",
+        sdk: {
+            body: null,
+            className: "ScreenApi",
+            params: {
+                cursor: {
+                    kind: "string",
+                    py: "cursor",
+                    ts: "cursor",
+                },
+                fields: {
+                    kind: "string",
+                    py: "fields",
+                    ts: "fields",
+                },
+                limit: {
+                    kind: "number",
+                    py: "limit",
+                    ts: "limit",
+                },
+            },
+            py: "list_screen_fields",
+            ts: "listScreenFields",
+        },
+        summary: "List supported screen fields",
+        tier: "free",
     },
     listScripts: {
         cli: {
@@ -18534,6 +18621,30 @@ export const OPERATIONS = {
         summary: "Pause an end user",
         tier: "lite",
     },
+    resolveAlertSubjects: {
+        cli: {
+            action: "resolve-subjects",
+            group: "alerts",
+            positional: null,
+        },
+        credits: 1,
+        docsUrl: "https://data.invinite.com/docs/post--_v1_alert-subjects:resolve",
+        method: "POST",
+        path: "/v1/alert-subjects:resolve",
+        sdk: {
+            body: {
+                model: "ResolveAlertSubjectsRequest",
+                py: "resolve_alert_subjects_request",
+                ts: "resolveAlertSubjectsRequest",
+            },
+            className: "AlertsApi",
+            params: {},
+            py: "resolve_alert_subjects",
+            ts: "resolveAlertSubjects",
+        },
+        summary: "Resolve alert subjects",
+        tier: "free",
+    },
     resumeAlert: {
         cli: {
             action: "resume",
@@ -18611,6 +18722,46 @@ export const OPERATIONS = {
         },
         summary: "Rotate a webhook's secret",
         tier: "lite",
+    },
+    screenCompanies: {
+        cli: {
+            action: "list",
+            group: "screen",
+            positional: null,
+        },
+        credits: 5,
+        docsUrl: "https://data.invinite.com/docs/post--_v1_screen",
+        method: "POST",
+        path: "/v1/screen",
+        sdk: {
+            body: {
+                model: "ScreenCompaniesRequest",
+                py: "screen_companies_request",
+                ts: "screenCompaniesRequest",
+            },
+            className: "ScreenApi",
+            params: {
+                cursor: {
+                    kind: "string",
+                    py: "cursor",
+                    ts: "cursor",
+                },
+                fields: {
+                    kind: "string",
+                    py: "fields",
+                    ts: "fields",
+                },
+                limit: {
+                    kind: "number",
+                    py: "limit",
+                    ts: "limit",
+                },
+            },
+            py: "screen_companies",
+            ts: "screenCompanies",
+        },
+        summary: "Screen operating companies",
+        tier: "pro",
     },
     searchFilings: {
         cli: {
@@ -19866,6 +20017,7 @@ export const OPERATION_IDS_BY_ROUTE: Readonly<Record<string, OperationId>> = {
     "GET /v1/catalog/mapping-rules": "listMappingRules",
     "GET /v1/catalog/metrics": "listMetricCatalog",
     "GET /v1/catalog/news-kinds": "listNewsKindCatalog",
+    "GET /v1/catalog/screen-fields": "listScreenFields",
     "GET /v1/catalog/sections": "listSectionCatalog",
     "GET /v1/catalog/sectors": "listSectorCatalog",
     "GET /v1/companies": "listCompanies",
@@ -19945,6 +20097,7 @@ export const OPERATION_IDS_BY_ROUTE: Readonly<Record<string, OperationId>> = {
     "GET /v1/me/usage": "getMyUsage",
     "GET /v1/metrics/cagr": "listCagr",
     "GET /v1/metrics/growth": "listGrowth",
+    "GET /v1/metrics/matrix": "listMetricsMatrix",
     "GET /v1/metrics/ratios": "listRatios",
     "GET /v1/news": "listNews",
     "GET /v1/news/{id}": "getNewsItem",
@@ -19972,6 +20125,7 @@ export const OPERATION_IDS_BY_ROUTE: Readonly<Record<string, OperationId>> = {
     "PATCH /v1/alerts/{id}": "updateAlert",
     "PATCH /v1/me/alert-user-defaults": "updateAlertUserDefaults",
     "PATCH /v1/webhooks/{id}": "updateWebhook",
+    "POST /v1/alert-subjects:resolve": "resolveAlertSubjects",
     "POST /v1/alert-users/{external_user_id}:pause": "pauseAlertUser",
     "POST /v1/alert-users/{external_user_id}:resume": "resumeAlertUser",
     "POST /v1/alert-users:batch": "batchAlertUsers",
@@ -19981,6 +20135,7 @@ export const OPERATION_IDS_BY_ROUTE: Readonly<Record<string, OperationId>> = {
     "POST /v1/alerts/{id}:test": "testAlert",
     "POST /v1/alerts:batch": "batchAlerts",
     "POST /v1/bulk/exports": "createBulkExport",
+    "POST /v1/screen": "screenCompanies",
     "POST /v1/scripts": "createScript",
     "POST /v1/scripts/{id}/versions": "createScriptVersion",
     "POST /v1/webhooks": "createWebhook",

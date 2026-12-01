@@ -1,0 +1,434 @@
+/** Screen, Matrix and field catalog using the account-scoped server adapter. */
+import type { ColumnDef } from "@tanstack/react-table";
+import type { ReactNode } from "react";
+
+import { useQuery } from "@tanstack/react-query";
+import { useState } from "react";
+
+import type { KeysetPager } from "@/lib/keyset-pager";
+import type { ScreenBasis, ScreenDraft, ScreenField, ScreenFilterDraft, ScreenOperator } from "@/lib/screen/screen-state";
+
+import { Button } from "@/components/ui/button";
+import { DataTable } from "@/components/ui/data-table";
+import { DropdownMultiSelect } from "@/components/ui/dropdown-select";
+import { FilterBar, FilterField } from "@/components/ui/filter-bar";
+import { FilterSelect } from "@/components/ui/filter-select";
+import { Input } from "@/components/ui/input";
+import { KeysetPagerNav } from "@/components/ui/keyset-pager";
+import { PageHeader } from "@/components/ui/page-header";
+import { RequestErrorState } from "@/components/ui/request-error-state";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { DASH, formatDay, formatNumber } from "@/lib/format";
+import { pageNumber, previousPage } from "@/lib/keyset-pager";
+import { advanceScreenPage, buildScreenBody, buildScreenMatrixQuery, editScreenFilter, loadScreenFields, screenDraftForBasis, screenFieldChoices, screenFilterInput, screenPage } from "@/lib/screen/screen-state";
+
+type Tab = "catalog" | "matrix" | "screen";
+type Selection = Parameters<typeof screenPage>[0];
+type Company = { cik: string; ticker: null | string };
+type ResultRow = {
+    basis: ScreenBasis;
+    company: Company;
+    currency: null | string;
+    period_end: null | string;
+    values: Record<string, number | undefined>;
+};
+type ScreenAdapter = {
+    catalog: Parameters<typeof loadScreenFields>[0];
+    request: (input: ReturnType<typeof screenPage>["request"]) => Promise<{ data: Array<ResultRow>; next_cursor: null | string }>;
+};
+
+const bases: Array<{ label: string; value: ScreenBasis }> = [
+    { label: "TTM", value: "ttm" },
+    { label: "Annual", value: "annual" },
+    { label: "Quarterly", value: "quarterly" },
+];
+
+const operatorNames: Record<ScreenOperator, string> = {
+    between: "Between",
+    eq: "Equals",
+    gt: "Greater than",
+    gte: "At least",
+    in: "In list",
+    is_null: "Missing",
+    lt: "Less than",
+    lte: "At most",
+    ne: "Does not equal",
+    not_in: "Not in list",
+    not_null: "Present",
+};
+
+const fieldOption = ({ key }: ScreenField) => ({ label: key, value: key });
+
+const catalogColumns: Array<ColumnDef<ScreenField>> = [
+    { accessorKey: "key", header: "Field" },
+    { accessorKey: "kind", header: "Kind" },
+    { cell: ({ row }) => row.original.unit ?? DASH, header: "Unit", id: "unit" },
+    { cell: ({ row }) => row.original.supported_bases.join(", "), header: "Bases", id: "bases" },
+    { cell: ({ row }) => row.original.operators.map(op => operatorNames[op]).join(", "), header: "Operators", id: "operators" },
+];
+
+function Condition({
+    fields, filter, index, onChange, onRemove,
+}: {
+    fields: ReadonlyArray<ScreenField>;
+    filter: ScreenFilterDraft;
+    index: number;
+    onChange: (next: ScreenFilterDraft) => void;
+    onRemove: () => void;
+}) {
+    const label = `Filter ${index + 1}`;
+
+    const field = fields.find(candidate => candidate.key === filter.field);
+
+    const input = field ? screenFilterInput(field, filter.operator) : null;
+
+    const list = input === "number-list" || input === "text-list";
+
+    const edit = (nextField: ScreenField, operator: ScreenOperator) => {
+        const next = editScreenFilter(filter, nextField, operator);
+
+        if (next) onChange(next);
+    };
+
+    return (
+        <FilterBar label={label}>
+            <FilterField label={`${label} field`}>
+                {id => (
+                    <FilterSelect
+                        aria-label={`${label} field`}
+                        className="w-full"
+                        id={id}
+                        onValueChange={(key) => {
+                            const chosen = fields.find(candidate => candidate.key === key);
+
+                            if (chosen?.operators[0]) edit(chosen, chosen.operators[0]);
+                        }}
+                        options={fields.map(fieldOption)}
+                        value={filter.field}
+                    />
+                )}
+            </FilterField>
+            {field
+                ? (
+                        <FilterField label={`${label} operator`}>
+                            {id => (
+                                <FilterSelect
+                                    aria-label={`${label} operator`}
+                                    className="w-full"
+                                    id={id}
+                                    onValueChange={operator => edit(field, operator)}
+                                    options={field.operators.map(op => ({ label: operatorNames[op], value: op }))}
+                                    value={filter.operator}
+                                />
+                            )}
+                        </FilterField>
+                    )
+                : null}
+            {input === "range"
+                ? (
+                        <>
+                            <FilterField label={`${label} minimum`}>
+                                {id => <Input id={id} inputMode="decimal" onChange={event => onChange({ ...filter, values: [event.target.value, filter.values[1] ?? ""] })} value={filter.values[0] ?? ""} />}
+                            </FilterField>
+                            <FilterField label={`${label} maximum`}>
+                                {id => <Input id={id} inputMode="decimal" onChange={event => onChange({ ...filter, values: [filter.values[0] ?? "", event.target.value] })} value={filter.values[1] ?? ""} />}
+                            </FilterField>
+                        </>
+                    )
+                : input && input !== "none"
+                    ? (
+                            <FilterField label={`${label} ${list ? "values (comma separated)" : "value"}`}>
+                                {id => (
+                                    <Input
+                                        id={id}
+                                        inputMode={input === "number" ? "decimal" : "text"}
+                                        onChange={event => onChange({ ...filter, values: list ? event.target.value.split(",") : [event.target.value] })}
+                                        value={list ? filter.values.join(",") : filter.values[0] ?? ""}
+                                    />
+                                )}
+                            </FilterField>
+                        )
+                    : null}
+            <FilterBar.Trailing>
+                <Button onClick={onRemove} type="button" variant="outline">{`Remove filter ${index + 1}`}</Button>
+            </FilterBar.Trailing>
+        </FilterBar>
+    );
+}
+
+function resultColumns(
+    selected: ReadonlyArray<string>,
+    catalog: ReadonlyArray<ScreenField>,
+    companyLink: (company: Company) => ReactNode,
+): Array<ColumnDef<ResultRow>> {
+    return [
+        { cell: ({ row }) => companyLink(row.original.company), header: "Company", id: "company" },
+        { cell: ({ row }) => formatDay(row.original.period_end), header: "Period end", id: "period_end" },
+        { accessorKey: "basis", header: "Basis" },
+        { cell: ({ row }) => row.original.currency ?? DASH, header: "Currency", id: "currency" },
+        ...selected.map<ColumnDef<ResultRow>>((key) => {
+            const unit = catalog.find(field => field.key === key)?.unit;
+
+            return {
+                cell: ({ row }) => formatNumber(row.original.values[key]),
+                header: unit ? `${key} (${unit})` : key,
+                id: key,
+            };
+        }),
+    ];
+}
+
+export function ScreenView({
+    accountRevision = 0, adapter, companyLink, initialCompanies = "", initialDraft, initialTab = "screen", pageSize = 20,
+}: {
+    adapter: ScreenAdapter;
+    companyLink: (company: Company) => ReactNode;
+    initialDraft: ScreenDraft;
+    initialCompanies?: string;
+    initialTab?: Tab;
+    pageSize?: number;
+    accountRevision?: number;
+}) {
+    const [tab, setTab] = useState<Tab>(initialTab);
+
+    const [draft, setDraft] = useState(initialDraft);
+
+    const [companies, setCompanies] = useState(initialCompanies);
+
+    const [matrixMetrics, setMatrixMetrics] = useState(initialDraft.columns);
+
+    const [selection, setSelection] = useState<Selection>();
+
+    const [pager, setPager] = useState<KeysetPager>();
+
+    const [formError, setFormError] = useState<string>();
+
+    const catalogQuery = useQuery({
+        queryFn: () => loadScreenFields(adapter.catalog),
+        queryKey: ["screen-field-catalog", accountRevision],
+        retry: false,
+        staleTime: Infinity,
+    });
+
+    const catalog = catalogQuery.data ?? [];
+
+    const choices = screenFieldChoices(catalog, draft.basis);
+
+    const page = selection ? screenPage(selection, pageSize, accountRevision, pager) : null;
+
+    const result = useQuery({
+        enabled: page !== null,
+        queryFn: () => {
+            if (!page) throw new Error("Select a Screen or Matrix request.");
+
+            return adapter.request(page.request);
+        },
+        queryKey: ["screen-request", ...(page?.queryKey ?? [])],
+        refetchOnReconnect: false,
+        refetchOnWindowFocus: false,
+        retry: false,
+    });
+
+    const resetResults = () => {
+        setSelection(undefined);
+
+        setPager(undefined);
+
+        setFormError(undefined);
+    };
+
+    const editDraft = (next: ScreenDraft) => {
+        setDraft(next);
+
+        resetResults();
+    };
+
+    const changeBasis = (basis: ScreenBasis) => {
+        const fields = screenFieldChoices(catalog, basis).columns;
+
+        setMatrixMetrics(previous => previous.filter(key => fields.some(field => field.key === key)));
+
+        editDraft(screenDraftForBasis(draft, basis, catalog));
+    };
+
+    const run = () => {
+        const commit = (next: Selection) => {
+            if (page?.cursor === null && page.key === screenPage(next, pageSize, accountRevision).key) {
+                void result.refetch();
+
+                return;
+            }
+
+            resetResults();
+
+            setSelection(next);
+        };
+
+        const refuse = (message: string) => {
+            resetResults();
+
+            setFormError(message);
+        };
+
+        if (tab === "screen") {
+            const next = buildScreenBody(draft, catalog);
+
+            if (next.ok) commit({ body: next.value, operation: "screenCompanies" });
+            else refuse(next.message);
+        }
+        else {
+            const next = buildScreenMatrixQuery(draft.basis, companies.split(","), matrixMetrics, catalog);
+
+            if (next.ok) commit({ operation: "listMetricsMatrix", query: next.value });
+            else refuse(next.message);
+        }
+    };
+
+    const failure = (error: unknown) => (
+        <RequestErrorState
+            error={error}
+            notFound={{ title: "No coverage for these companies" }}
+            tier={{ title: "Screen and Matrix require PRO" }}
+            title="Screen request failed"
+        />
+    );
+
+    const selected = selection?.operation === "screenCompanies" ? selection.body.columns : selection?.query.metrics.split(",") ?? [];
+
+    const nextCursor = result.data?.next_cursor ?? null;
+
+    return (
+        <section className="flex flex-col gap-4">
+            <PageHeader description="Filter prepared company metrics or compare named companies." title="Company screen" />
+            <Tabs
+                onValueChange={(value) => {
+                    if (value === "screen" || value === "matrix" || value === "catalog") {
+                        setTab(value);
+
+                        resetResults();
+                    }
+                }}
+                value={tab}
+            >
+                <TabsList>
+                    <TabsTrigger value="screen">Screen</TabsTrigger>
+                    <TabsTrigger value="matrix">Matrix</TabsTrigger>
+                    <TabsTrigger value="catalog">Catalog</TabsTrigger>
+                </TabsList>
+                <TabsContent className="flex flex-col gap-4" value={tab}>
+                    {catalogQuery.isError ? failure(catalogQuery.error) : null}
+                    {catalogQuery.isLoading ? <p role="status">Loading Screen fields…</p> : null}
+                    {catalogQuery.isSuccess && tab === "catalog"
+                        ? (
+                                <DataTable columns={catalogColumns} emptyText="No Screen fields available." getRowId={field => field.key} isLoading={false} rows={catalog} />
+                            )
+                        : null}
+                    {catalogQuery.isSuccess && tab !== "catalog"
+                        ? (
+                                <>
+                                    <FilterBar>
+                                        <FilterField label="Basis">
+                                            {id => <FilterSelect aria-label="Basis" className="w-full" id={id} onValueChange={changeBasis} options={bases} value={draft.basis} />}
+                                        </FilterField>
+                                        {tab === "matrix"
+                                            ? (
+                                                    <FilterField label="Companies (comma separated)">
+                                                        {id => (
+                                                            <Input
+                                                                id={id}
+                                                                onChange={(event) => {
+                                                                    setCompanies(event.target.value);
+
+                                                                    resetResults();
+                                                                }}
+                                                                value={companies}
+                                                            />
+                                                        )}
+                                                    </FilterField>
+                                                )
+                                            : null}
+                                        <FilterField label={tab === "screen" ? "Columns" : "Metrics"}>
+                                            {id => (
+                                                <DropdownMultiSelect
+                                                    aria-label={tab === "screen" ? "Columns" : "Metrics"}
+                                                    className="w-full"
+                                                    id={id}
+                                                    onValueChange={(keys) => {
+                                                        if (tab === "screen") editDraft({ ...draft, columns: keys });
+                                                        else {
+                                                            setMatrixMetrics(keys);
+
+                                                            resetResults();
+                                                        }
+                                                    }}
+                                                    options={choices.columns.map(fieldOption)}
+                                                    placeholder={tab === "screen" ? "Choose columns" : "Choose metrics"}
+                                                    value={tab === "screen" ? draft.columns : matrixMetrics}
+                                                />
+                                            )}
+                                        </FilterField>
+                                    </FilterBar>
+                                    {tab === "screen"
+                                        ? (
+                                                <>
+                                                    {draft.filters.map((filter, index) => (
+                                                        <Condition
+                                                            fields={choices.filters}
+                                                            filter={filter}
+                                                            index={index}
+                                                            key={index}
+                                                            onChange={next => editDraft({ ...draft, filters: draft.filters.map((row, at) => at === index ? next : row) })}
+                                                            onRemove={() => editDraft({ ...draft, filters: draft.filters.filter((_, at) => at !== index) })}
+                                                        />
+                                                    ))}
+                                                    <Button
+                                                        disabled={draft.filters.length >= 20 || choices.filters.length === 0}
+                                                        onClick={() => {
+                                                            const field = choices.filters[0];
+
+                                                            if (field.operators[0]) {
+                                                                const next = editScreenFilter(null, field, field.operators[0]);
+
+                                                                if (next) editDraft({ ...draft, filters: [...draft.filters, next] });
+                                                            }
+                                                        }}
+                                                        type="button"
+                                                        variant="outline"
+                                                    >
+                                                        Add filter
+                                                    </Button>
+                                                </>
+                                            )
+                                        : null}
+                                    <div><Button onClick={run} type="button">{tab === "screen" ? "Run screen" : "Run matrix"}</Button></div>
+                                    {formError ? <p role="alert">{formError}</p> : null}
+                                    {page
+                                        ? (
+                                                <>
+                                                    <DataTable
+                                                        columns={resultColumns(selected, catalog, companyLink)}
+                                                        emptyText="No companies match this request."
+                                                        errorState={result.isError ? failure(result.error) : null}
+                                                        getRowId={row => row.company.cik}
+                                                        isLoading={result.isLoading}
+                                                        rows={result.data?.data ?? []}
+                                                    />
+                                                    <KeysetPagerNav
+                                                        hasNext={nextCursor !== null && !page.pager.stack.includes(nextCursor)}
+                                                        isFetching={result.isFetching}
+                                                        label="Company result pages"
+                                                        onNext={() => setPager(advanceScreenPage(page.pager, page, nextCursor))}
+                                                        onPrevious={() => setPager(previousPage(page.pager))}
+                                                        page={pageNumber(page.pager)}
+                                                    />
+                                                </>
+                                            )
+                                        : null}
+                                </>
+                            )
+                        : null}
+                </TabsContent>
+            </Tabs>
+        </section>
+    );
+}
