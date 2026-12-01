@@ -1131,6 +1131,31 @@ Legacy numbers retain unknown explanations; unavailable outcomes remain numeric 
 `connectNulls=false` to the shared chart dialog; other pages keep interpolation behavior. Source fact IDs are IDs,
 not invented links. Expanded/unexpanded query keys and cursors stay separate; ordinary API errors remain page states.
 
+### 13F period ranges (Data API 15.3)
+
+Backend `tasks/13f-history-and-ranges/` task 4 (rehearsal on the 15.3.0 candidate, see the pin). The four 13F
+operations take `period_end.gte` / `.lte` (calendar quarter ends, ≤ 40 quarters, 13F managers only; misuse is a 400
+`invalid_parameter`): rows of every quarter, newest first, each row's quarter in `as_of` (changes `as_of` /
+`prior_as_of`), and `meta.periods` (`V2MetaPeriod` / `V2MetaPeriodPair`, availability `complete`, `complete_empty`,
+`partial`, `pending`, `excluded`, `quarter_unavailable`). URL state `?from=<quarter end>&to=<quarter end>` (`to`
+absent = the latest due quarter, nothing sent), read by `quarterRangeOf` (`src/lib/sec/source.ts`: quarter ends only,
+a swapped pair put in order, the newest 40 kept); old `?period=` URLs keep their one quarter. Holders: a "Quarters"
+select (One quarter / Quarter range) on the 13F and changes tabs only (the overview, N-PORT and issuer files have no
+range); the 13F range shows no share pie (it would add quarters up) and a "Changes" cell per holder opening that
+manager's change history in this security (`?tab=changes&filer=<cik>` + the same range: ONE call); with a range the
+changes tab follows one manager (the first of `?filer=`, said under the bar) and hides "Compared with". `/sec/$cik`:
+the portfolio's "Quarters" select and "Load the last year" (a range of four quarters); the range portfolio adds the
+row's quarter end and its own EDGAR filing (`RANGE_PORTFOLIO_COLUMNS`), the position changes follow the same range.
+Every quarter (pair) that is not complete gets its own notice (`QuarterRangeNotices` in `sec-readiness-notice.tsx` on
+`periodNotices` / `periodPairNotices` of `readiness.ts`, read by `rangePeriodsOf` without a cast; `SecListFrame` and
+`SecPortfolioView` render it): never a blank gap; a pair with an unavailable, pending or excluded side is "comparison
+unavailable" and names no buys or sells, a partial side "comparison may be incomplete". A range page can hold fewer
+rows than asked while `has_more` is true: "Load more" follows the cursor. Hooks take `range` (`QuarterRange`,
+`queries.ts`: it replaces `periodEnd` / `priorPeriodEnd`, its own query-key part); server functions send
+`period_end.gte` / `.lte` and refuse a range with `periodEnd` / `priorPeriodEnd`, another source or several filers.
+Fixtures `V2_HOLDERS_13F_RANGE`, `V2_FILER_HOLDINGS_RANGE`, `V2_HOLDER_CHANGES_RANGE`; tests `sec-v2-pages`, `sec-filer`,
+`source.test.ts`; browser replay: backend `tasks/13f-history-and-ranges/evidence/4-*`.
+
 ### Research coverage (Data API 14.2)
 
 Coverage and overview sections use `V2MetaCoverage` and `V2HolderSection` from the root generated schema. The

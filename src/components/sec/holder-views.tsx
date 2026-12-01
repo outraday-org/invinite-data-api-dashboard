@@ -240,20 +240,41 @@ function issuerFileNote(meta: undefined | V2HoldersResponse["meta"]): string {
     return `Daily, from the issuer holdings files of ${funds == null ? "the ETFs in scope" : `${formatNumberEn(funds)} ETFs`} — not every ETF. The Funds (N-PORT) tab lists the funds known from their N-PORT reports.`;
 }
 
-/** The full list of ONE source (`/v1/holders?symbol=&source=`), by cursor. */
-export function HoldersList({ exportScope, source, state }: { exportScope?: string; source: V2HolderSource; state: ListState<V2HoldersResponse> }) {
+/**
+ * The full list of ONE source (`/v1/holders?symbol=&source=`), by cursor. `range` = a 13F quarter range (Data API 15.3):
+ * the holders of every quarter, newest quarter first (the As of column is the row's quarter), each quarter that is not
+ * complete named by its own notice; no share pie (it would add up several quarters). `historyLink` = a cell opening a
+ * manager's change history.
+ */
+export function HoldersList({
+    exportScope,
+    historyLink,
+    range = false,
+    source,
+    state,
+}: {
+    exportScope?: string;
+    historyLink?: (cik: string) => React.ReactNode;
+    range?: boolean;
+    source: V2HolderSource;
+    state: ListState<V2HoldersResponse>;
+}) {
     const meta = state.pages.at(0)?.meta;
 
     const reason = holderReasonText(meta?.reason, source);
 
     const note = source === "issuer_file" ? [issuerFileNote(meta), reason].filter(Boolean).join(" ") : reason;
 
+    const columns = React.useMemo(() => (historyLink
+        ? [...HOLDER_COLUMNS[source], { cell: ({ row }) => (row.original.holder.cik ? historyLink(row.original.holder.cik) : "—"), header: "Changes", id: "history" } satisfies ColumnDef<V2Holder>]
+        : HOLDER_COLUMNS[source]), [historyLink, source]);
+
     return (
         <div>
-            {state.pages.some(page => page.data.length > 0) && <HolderPie rows={state.pages.flatMap(page => page.data)} />}
+            {!range && state.pages.some(page => page.data.length > 0) && <HolderPie rows={state.pages.flatMap(page => page.data)} />}
             <SecListFrame<V2Holder>
-                columns={HOLDER_COLUMNS[source]}
-                emptyText={EMPTY_TEXT[source]}
+                columns={columns}
+                emptyText={range ? "No institutional holders reported in these quarters." : EMPTY_TEXT[source]}
                 errorTitle={`Failed to load the ${HOLDER_SOURCE_LABELS[source]} holders`}
                 exportConfig={exportScope ? { dataset: `holders-${source}`, scope: exportScope } : undefined}
                 note={note && <div className="text-muted-foreground text-xs" data-testid="holders-note">{note}</div>}

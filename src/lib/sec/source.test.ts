@@ -6,11 +6,14 @@ import {
     blocksLeadingTo,
     citationText,
     isAccessionParam,
+    isQuarterEnd,
     latest13fPeriodEnd,
+    MAX_RANGE_QUARTERS,
     metaSourceParts,
     pageLabel,
     printedLabelsTrusted,
     quarterPickerOptions,
+    quarterRangeOf,
     recentQuarterEnds,
     scalarEntries,
     secUrlOf,
@@ -231,5 +234,24 @@ describe("13F period picker", () => {
         expect(quarterPickerOptions("2026-09-30", 2, "2020-12-31").at(-1)).toEqual({ label: "Quarter ending Dec 31, 2020", value: "2020-12-31" });
 
         expect(quarterPickerOptions("2026-09-30", 2, "2026-06-30")).toHaveLength(2);
+    });
+});
+
+describe("13F quarter range (`?from=&to=`, Data API 15.3)", () => {
+    it("reads quarter ends only, puts a swapped pair in order, leaves an open upper bound to the server and keeps at most 40 quarters", () => {
+        expect(isQuarterEnd("2026-06-30")).toBe(true);
+
+        expect(isQuarterEnd("2026-06-29")).toBe(false);
+
+        // One quarter (old URLs): no range.
+        expect(quarterRangeOf(undefined, undefined, "2026-09-30")).toBeNull();
+
+        expect(quarterRangeOf("2026-05-31", undefined, "2026-09-30")).toBeNull();
+
+        expect(quarterRangeOf("2025-12-31", undefined, "2026-09-30")).toEqual({ from: "2025-12-31", quarters: 4 });
+
+        expect(quarterRangeOf("2026-06-30", "2025-12-31", "2026-09-30")).toEqual({ from: "2025-12-31", quarters: 3, to: "2026-06-30" });
+
+        expect(quarterRangeOf("2001-03-31", "2026-06-30", "2026-09-30")).toEqual({ from: "2016-09-30", quarters: MAX_RANGE_QUARTERS, to: "2026-06-30" });
     });
 });

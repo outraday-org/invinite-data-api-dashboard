@@ -366,3 +366,32 @@ export function recentQuarterEnds(latest: string, count: number): Array<string> 
         return end.toISOString().slice(0, 10);
     });
 }
+
+/** The longest 13F quarter range the API serves (`period_end.gte` / `.lte`, Data API 15.3). */
+export const MAX_RANGE_QUARTERS = 40;
+
+/** A calendar quarter end (`YYYY-03-31`, `-06-30`, `-09-30`, `-12-31`). */
+export function isQuarterEnd(day: string) {
+    return /^\d{4}-(03-31|06-30|09-30|12-31)$/.test(day);
+}
+
+const quarterIndex = (day: string) => Number(day.slice(0, 4)) * 4 + Number(day.slice(5, 7)) / 3 - 1;
+
+/**
+ * The URL's quarter range (`?from=&to=`, Holders and `/sec/$cik`) as the request's range, or null for one quarter: only
+ * calendar quarter ends; a swapped pair is put in order; an open `to` is the latest due quarter (`latest`, nothing
+ * sent); more than 40 quarters keeps the newest 40 (the API's bound) — `quarters` counts what is asked.
+ */
+export function quarterRangeOf(from: string | undefined, to: string | undefined, latest: string): null | { from: string; quarters: number; to?: string } {
+    if (!from || !isQuarterEnd(from) || (to && !isQuarterEnd(to))) return null;
+
+    const upper = to ?? latest;
+
+    const [low, high] = from <= upper ? [from, upper] : [upper, from];
+
+    const count = quarterIndex(high) - quarterIndex(low) + 1;
+
+    const lower = count > MAX_RANGE_QUARTERS ? recentQuarterEnds(high, MAX_RANGE_QUARTERS).at(-1) ?? low : low;
+
+    return { from: lower, quarters: Math.min(count, MAX_RANGE_QUARTERS), ...(to || from > upper ? { to: high } : {}) };
+}

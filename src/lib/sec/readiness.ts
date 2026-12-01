@@ -5,7 +5,7 @@
  * 503 `unavailable` (`V2_PROBLEM_STATUS`), 400 refusals and 409 / 413; the REST plan gate is 403 `plan_required`.
  * None of these is an empty result: "no results" is only a complete answer (and, for search, complete coverage).
  */
-import type { SecReadinessStatus, SecSearchCoverage, V2MetaCoverage } from "@/lib/api/types";
+import type { SecReadinessStatus, SecSearchCoverage, V2MetaCoverage, V2MetaPeriod, V2MetaPeriodPair, V2PeriodAvailability } from "@/lib/api/types";
 
 import { ApiRequestError, isTierError } from "@/lib/api/errors";
 import { formatDay } from "@/lib/format";
@@ -214,4 +214,108 @@ export function isSearchGenuineEmpty(
     index: null | Pick<SecSearchCoverage, "completeness"> | undefined,
 ) {
     return isV2GenuineEmpty(coverage) && index?.completeness === "complete";
+}
+
+/**
+ * A 13F range quarter (Data API 15.3 `meta.periods`, `period_end.gte` / `.lte`) as a notice: null when the quarter
+ * is complete (its rows are what the store holds; `complete_empty` = the manager reported no position), else the
+ * readiness state with words of its own. A quarter the store does not hold is named, never a silent gap in a history.
+ */
+export const PERIOD_AVAILABILITY_TEXT: Record<Exclude<V2PeriodAvailability, "complete" | "complete_empty">, { message: string; status: SecReadinessStatus; title: string }> = {
+    excluded: { message: "This quarter is outside the SEC store's coverage.", status: "excluded", title: "excluded" },
+    partial: { message: "Some filings of this quarter may be missing.", status: "partial", title: "partly available" },
+    pending: { message: "The quarter's filings are still being processed; no rows come from it yet.", status: "pending", title: "still processing" },
+    quarter_unavailable: {
+        message: "The store holds no 13F data for this quarter; no rows come from it. A gap is no evidence of a sale or of an empty portfolio.",
+        status: "not_ready",
+        title: "unavailable",
+    },
+};
+
+const isCompleteAvailability = (availability: V2PeriodAvailability) => availability === "complete" || availability === "complete_empty";
+
+/** One range notice: the quarter (or pair) it names and its state; complete quarters have none. */
+export type PeriodNotice = { key: string; state: SecState; title: string };
+
+/** The notices of a holders / holdings range: one per quarter that is not complete, newest first. */
+export function periodNotices(periods: null | ReadonlyArray<V2MetaPeriod> | undefined): Array<PeriodNotice> {
+    return (periods ?? []).flatMap((period) => {
+        if (isCompleteAvailability(period.availability)) return [];
+
+        const text = PERIOD_AVAILABILITY_TEXT[period.availability];
+
+        return [{
+            key: period.period_end,
+            state: { kind: "readiness", message: text.message, reason: null, status: text.status },
+            title: `Quarter ending ${formatDay(period.period_end)}: ${text.title}`,
+        }];
+    });
+}
+
+/**
+ * The notices of a change history: one per compared pair with a side that is not complete. A pair with an unavailable,
+ * pending or excluded side is "comparison unavailable" (it yields no buys or sells); a pair with a partial side may
+ * be incomplete.
+ */
+export function periodPairNotices(periods: null | ReadonlyArray<V2MetaPeriodPair> | undefined): Array<PeriodNotice> {
+    return (periods ?? []).flatMap((pair) => {
+        const sides: Array<[string, V2PeriodAvailability]> = [[pair.period_end, pair.availability], [pair.prior_period_end, pair.prior_availability]];
+
+        const open = sides.filter(([, availability]) => !isCompleteAvailability(availability));
+
+        if (open.length === 0) return [];
+
+        const missing = open.some(([, availability]) => availability !== "partial");
+
+        const detail = open
+            .map(([quarter, availability]) => `${formatDay(quarter)} ${PERIOD_AVAILABILITY_TEXT[availability as keyof typeof PERIOD_AVAILABILITY_TEXT].title}`)
+            .join("; ");
+
+        return [{
+            key: `${pair.period_end}/${pair.prior_period_end}`,
+            state: {
+                kind: "readiness",
+                message: missing
+                    ? `${detail}. Without both quarters no change can be proven: this pair lists no buys or sells.`
+                    : `${detail}. Changes of this pair may be incomplete.`,
+                reason: null,
+                status: missing ? "not_ready" : "partial",
+            },
+            title: `${formatDay(pair.period_end)} vs ${formatDay(pair.prior_period_end)}: ${missing ? "comparison unavailable" : "comparison may be incomplete"}`,
+        }];
+    });
+}
+
+const AVAILABILITIES: ReadonlySet<string> = new Set(["complete", "complete_empty", "excluded", "partial", "pending", "quarter_unavailable"]);
+
+const isAvailability = (value: unknown): value is V2PeriodAvailability => typeof value === "string" && AVAILABILITIES.has(value);
+
+const isDay = (value: unknown): value is string => typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value);
+
+/**
+ * A list page's `meta.periods` (a 13F range answer, Data API 15.3) read without a cast: quarters (holders, holdings) or
+ * compared pairs (changes); null without a range. An entry of an unknown shape is left out, an unknown availability
+ * reads `partial` (never claims completeness).
+ */
+export function rangePeriodsOf(meta: unknown): null | { pairs: Array<V2MetaPeriodPair>; periods?: undefined } | { pairs?: undefined; periods: Array<V2MetaPeriod> } {
+    const raw = typeof meta === "object" && meta !== null ? (meta as { periods?: unknown }).periods : undefined;
+
+    if (!Array.isArray(raw)) return null;
+
+    const entries = raw.filter((entry): entry is Record<string, unknown> => typeof entry === "object" && entry !== null && isDay((entry as { period_end?: unknown }).period_end));
+
+    const availability = (value: unknown): V2PeriodAvailability => (isAvailability(value) ? value : "partial");
+
+    if (entries.some(entry => isDay(entry.prior_period_end))) {
+        return {
+            pairs: entries.filter(entry => isDay(entry.prior_period_end)).map(entry => ({
+                availability: availability(entry.availability),
+                period_end: entry.period_end as string,
+                prior_availability: availability(entry.prior_availability),
+                prior_period_end: entry.prior_period_end as string,
+            })),
+        };
+    }
+
+    return { periods: entries.map(entry => ({ availability: availability(entry.availability), period_end: entry.period_end as string })) };
 }

@@ -30,22 +30,35 @@ import { titleHead } from "@/lib/layout";
 import { FILER_ANCHORS, FILER_FILINGS_PAGE, isManagerFiler } from "@/lib/navigation";
 import { recentFiler, useRecordRecent } from "@/lib/recents";
 import { changeTypesParam, INSTRUMENT_OPTIONS, parseChangeTypes } from "@/lib/sec/ownership";
-import { latest13fPeriodEnd, QUARTER_PICKER_COUNT, quarterPickerOptions } from "@/lib/sec/source";
+import { latest13fPeriodEnd, QUARTER_PICKER_COUNT, quarterPickerOptions, quarterRangeOf, recentQuarterEnds } from "@/lib/sec/source";
 import { IN_PLACE, optionalAccession, optionalDay, optionalEnum, optionalFlag, optionalText } from "@/lib/url-state";
 
 /**
  * `?form=` (the filings' form filter), `?period=<quarter end>` (the 13F portfolio, asked once set), `?instruments=all`
  * (the portfolio incl. options and principal amounts), `?changes=true` (the position changes, asked once set) with
- * `?ctypes=new,added`, `?docs=<accession>`.
+ * `?ctypes=new,added`, `?docs=<accession>`. A 13F quarter range (Data API 15.3, additive; old URLs keep their one
+ * quarter): `?from=<quarter end>` (`&to=<quarter end>`, default the latest due quarter) = the portfolio over time and
+ * the changes of every quarter pair, newest first.
  */
 const filerSearchSchema = z.object({
     changes: optionalFlag(),
     ctypes: optionalText(60),
     docs: optionalAccession(),
     form: optionalText(20),
+    from: optionalDay(),
     instruments: optionalEnum(["all"]),
     period: optionalDay(),
+    to: optionalDay(),
 });
+
+/** The quarter mode of the portfolio: one quarter (`?period=`) or a range (`?from=&to=`). */
+const MODE_OPTIONS = [{ label: "One quarter", value: "quarter" }, { label: "Quarter range", value: "range" }];
+
+/** A new range starts one year back (four quarters), within the loaded 13F history. */
+const DEFAULT_RANGE_QUARTERS = 4;
+
+/** The "To quarter" picker's server-default entry (nothing sent). */
+const LATEST = "latest";
 
 /**
  * One SEC filer by CIK — outside `$ticker` on purpose: a pre-IPO issuer, a SPAC or a 13F manager without an exchange
@@ -89,12 +102,23 @@ function SecFilerPage() {
     // The newest quarter whose 13F reports are due, taken once per mount (the picker's first entry).
     const [latestQuarter] = React.useState(() => latest13fPeriodEnd(new Date()));
 
+    // A quarter range (`?from=&to=`): the portfolio and the changes of every quarter of it, newest first.
+    const range = quarterRangeOf(search.from, search.to, latestQuarter);
+
+    const requestRange = range ? { from: range.from, to: range.to } : undefined;
+
     const filer = useV2Filer(cik, V2_FILER_EXPANDS);
 
     const filings = useV2FilingsInfinite({ form: form ? [form] : undefined, limit: FILER_FILINGS_PAGE, symbol: cik });
 
-    // Idle (no CIK) until a quarter is picked.
-    const portfolio = useFilerHoldingsInfinite({ cik: period ? cik : "", instruments: search.instruments, limit: PORTFOLIO_PAGE, periodEnd: period ?? undefined });
+    // Idle (no CIK) until a quarter or a range is picked.
+    const portfolio = useFilerHoldingsInfinite({
+        cik: period || range ? cik : "",
+        instruments: search.instruments,
+        limit: PORTFOLIO_PAGE,
+        periodEnd: period ?? undefined,
+        range: requestRange,
+    });
 
     const changeTypes = parseChangeTypes(search.ctypes) ?? [];
 
@@ -103,6 +127,7 @@ function SecFilerPage() {
         cik: search.changes ? cik : "",
         limit: CHANGES_PAGE,
         periodEnd: period ?? undefined,
+        range: requestRange,
         type: changeTypes.length > 0 ? changeTypes : undefined,
     });
 
@@ -133,21 +158,59 @@ function SecFilerPage() {
         );
     }
 
-    const portfolioFilters = period
+    const setMode = (value: string) => onChange(value === "range"
+        ? { from: recentQuarterEnds(latestQuarter, DEFAULT_RANGE_QUARTERS).at(-1), to: undefined }
+        : { from: undefined, period: period ?? latestQuarter, to: undefined });
+
+    const portfolioFilters = period || range
         ? (
-                <FilterBar activeCount={search.instruments ? 1 : 0} onReset={() => onChange({ instruments: undefined })}>
-                    <FilterField label="Quarter">
-                        {id => (
-                            <FilterSelect
-                                aria-label="13F quarter"
-                                className="w-full"
-                                id={id}
-                                onValueChange={value => onChange({ period: value })}
-                                options={quarterPickerOptions(latestQuarter, QUARTER_PICKER_COUNT, period)}
-                                value={period}
-                            />
-                        )}
+                <FilterBar activeCount={(search.instruments ? 1 : 0) + (range ? 1 : 0)} onReset={() => onChange({ from: undefined, instruments: undefined, to: undefined })}>
+                    <FilterField label="Quarters">
+                        {id => <FilterSelect aria-label="Quarter mode" className="w-full" id={id} onValueChange={setMode} options={MODE_OPTIONS} value={range ? "range" : "quarter"} />}
                     </FilterField>
+                    {range
+                        ? (
+                                <>
+                                    <FilterField label="From quarter">
+                                        {id => (
+                                            <FilterSelect
+                                                aria-label="From quarter"
+                                                className="w-full"
+                                                id={id}
+                                                onValueChange={value => onChange({ from: value })}
+                                                options={quarterPickerOptions(latestQuarter, QUARTER_PICKER_COUNT, range.from)}
+                                                value={range.from}
+                                            />
+                                        )}
+                                    </FilterField>
+                                    <FilterField label="To quarter">
+                                        {id => (
+                                            <FilterSelect
+                                                aria-label="To quarter"
+                                                className="w-full"
+                                                id={id}
+                                                onValueChange={value => onChange({ to: value === LATEST ? undefined : value })}
+                                                options={[{ label: "Latest due quarter", value: LATEST }, ...quarterPickerOptions(latestQuarter, QUARTER_PICKER_COUNT, range.to ?? null)]}
+                                                value={range.to ?? LATEST}
+                                            />
+                                        )}
+                                    </FilterField>
+                                </>
+                            )
+                        : (
+                                <FilterField label="Quarter">
+                                    {id => (
+                                        <FilterSelect
+                                            aria-label="13F quarter"
+                                            className="w-full"
+                                            id={id}
+                                            onValueChange={value => onChange({ period: value })}
+                                            options={quarterPickerOptions(latestQuarter, QUARTER_PICKER_COUNT, period)}
+                                            value={period ?? latestQuarter}
+                                        />
+                                    )}
+                                </FilterField>
+                            )}
                     <FilterField label="Instruments">
                         {id => (
                             <FilterSelect
@@ -198,18 +261,25 @@ function SecFilerPage() {
             {isManager && (
                 <>
                     <Section
-                        actions={!period && (
-                            <Button onClick={() => onChange({ period: latestQuarter })} size="sm" type="button" variant="outline">
-                                Load the latest quarter
-                            </Button>
+                        actions={!period && !range && (
+                            <div className="flex flex-wrap gap-2">
+                                <Button onClick={() => onChange({ period: latestQuarter })} size="sm" type="button" variant="outline">
+                                    Load the latest quarter
+                                </Button>
+                                <Button onClick={() => setMode("range")} size="sm" type="button" variant="outline">
+                                    Load the last year
+                                </Button>
+                            </div>
                         )}
                         className="scroll-mt-20"
-                        description={period ? undefined : "The positions of one quarter's 13F report, asked on a click."}
+                        description={period || range
+                            ? (range ? `${range.quarters} quarters, newest first: each row's quarter end beside the security.` : undefined)
+                            : "The positions of one quarter's 13F report, or of a range of quarters, asked on a click."}
                         id={FILER_ANCHORS.portfolio}
                         title="13F portfolio"
                     >
                         {portfolioFilters}
-                        {period && (
+                        {(period || range) && (
                             <SecPortfolioView
                                 error={portfolio.error}
                                 exportScope={`cik-${cik}`}
@@ -218,6 +288,7 @@ function SecFilerPage() {
                                 isLoading={portfolio.isLoading}
                                 onMore={() => void portfolio.fetchNextPage()}
                                 pages={portfolio.data?.pages ?? []}
+                                range={range !== null}
                             />
                         )}
                     </Section>
@@ -229,7 +300,9 @@ function SecFilerPage() {
                             </Button>
                         )}
                         description={search.changes
-                            ? (period ? `Quarter ending ${formatDay(period)} vs the one before` : "The latest due quarter vs the one before")
+                            ? (range
+                                    ? `Every quarter from ${formatDay(range.from)} to ${range.to ? formatDay(range.to) : "the latest due one"} vs the one before, newest first`
+                                    : period ? `Quarter ending ${formatDay(period)} vs the one before` : "The latest due quarter vs the one before")
                             : "What the manager bought, added, trimmed and sold against the quarter before, asked on a click."}
                         title="Position changes"
                     >

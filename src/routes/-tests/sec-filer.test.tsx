@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import type * as React from "react";
 
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { V2FilerHoldingChangesResponse, V2FilerHoldingsResponse, V2FilerResponse } from "@/lib/api/types";
@@ -21,7 +21,7 @@ import {
 } from "@/components/sec/sec-filer-views";
 import { ApiRequestError, fromSerialized, throwApiError } from "@/lib/api/errors";
 import http from "@/lib/sec/fixtures/manager-availability-http.json";
-import { V2_FILER_HOLDINGS, V2_FILERS, V2_FILING_PRE_IPO, V2_FILINGS, V2_OFFERINGS } from "@/lib/sec/v2-fixtures";
+import { V2_FILER_HOLDINGS, V2_FILER_HOLDINGS_RANGE, V2_FILERS, V2_FILING_PRE_IPO, V2_FILINGS, V2_OFFERINGS } from "@/lib/sec/v2-fixtures";
 
 vi.mock("@tanstack/react-router", () => ({
     Link: ({ children, params, to }: { children: React.ReactNode; params: Record<string, string>; to: string }) => (
@@ -426,6 +426,27 @@ describe("SecPortfolioView (`/v1/filers/{cik}/holdings`)", () => {
     const view = (props: Partial<Parameters<typeof SecPortfolioView>[0]>) => (
         <SecPortfolioView error={null} hasNextPage={false} isFetchingNextPage={false} isLoading={false} onMore={() => undefined} pages={[]} {...props} />
     );
+
+    it("a quarter range: each row's quarter end and its own filing, a notice per quarter that is not complete, no single-filing line", () => {
+        render(view({ pages: [V2_FILER_HOLDINGS_RANGE], range: true }));
+
+        expect(screen.getByRole("columnheader", { name: "Quarter end" })).toBeInTheDocument();
+
+        expect(screen.getByText("Sep 30, 2026")).toBeInTheDocument();
+
+        expect(screen.getByText("Jun 30, 2026")).toBeInTheDocument();
+
+        expect(screen.getAllByRole("link", { name: "EDGAR" })).toHaveLength(2);
+
+        expect(screen.queryByTestId("portfolio-filing")).toBeNull();
+
+        const notices = screen.getByTestId("quarter-range-notices");
+
+        // A complete-empty quarter is complete: the manager reported no position. Only the unavailable one is named.
+        expect(within(notices).queryByText(/Mar 31, 2026/)).toBeNull();
+
+        expect(within(notices).getByText("Quarter ending Dec 31, 2025: unavailable")).toBeInTheDocument();
+    });
 
     it("lists the positions with the page's provenance, the quarter's 13F filing once, discretion and voting; 'Load more' while a cursor remains", () => {
         const onMore = vi.fn();

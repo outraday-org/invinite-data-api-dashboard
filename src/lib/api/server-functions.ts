@@ -1192,6 +1192,19 @@ const holderSourceSchema = z.enum(["13f", "nport", "issuer_file"] as const satis
 
 const holdersInstrumentsSchema = z.enum(["shares", "all"] as const satisfies ReadonlyArray<V2HoldersInstruments>);
 
+/**
+ * A 13F quarter range (Data API 15.3, `period_end.gte` / `.lte`: calendar quarter ends, ≤ 40 quarters, 13F managers
+ * only; the API refuses any misuse as 400 `invalid_parameter`): every quarter of the range, newest first, and
+ * `meta.periods`. Never together with `periodEnd` / `priorPeriodEnd`.
+ */
+const quarterRangeFields = {
+    periodEndGte: z.iso.date().optional(),
+    periodEndLte: z.iso.date().optional(),
+};
+
+const hasQuarterRange = (data: { periodEndGte?: string; periodEndLte?: string }) =>
+    data.periodEndGte !== undefined || data.periodEndLte !== undefined;
+
 const holderChangeTypeSchema = z.enum(["new", "added", "reduced", "sold_out", "unchanged"] as const satisfies ReadonlyArray<V2HolderChangeType>);
 
 /**
@@ -1206,11 +1219,12 @@ export const getHolders = createServerFn({ method: "POST" })
         instruments: holdersInstrumentsSchema.optional(),
         limit: holdersLimitSchema,
         periodEnd: z.iso.date().optional(),
+        ...quarterRangeFields,
         source: holderSourceSchema.optional(),
         symbol: symbolSchema,
-    }))
+    }).refine(data => !hasQuarterRange(data) || (data.source === "13f" && !data.periodEnd), "a quarter range reads 13F managers only (source 13f, no periodEnd)"))
     .handler(async ({ data }): Promise<V2HoldersResponse> => {
-        const { apiKey, cursor, instruments, limit, periodEnd, source, symbol } = data;
+        const { apiKey, cursor, instruments, limit, periodEnd, periodEndGte, periodEndLte, source, symbol } = data;
 
         const { data: res, error, response } = await createApiClient(apiKey).GET("/v1/holders", {
             params: {
@@ -1218,7 +1232,9 @@ export const getHolders = createServerFn({ method: "POST" })
                     cursor,
                     instruments,
                     limit,
-                    period_end: source === "issuer_file" ? undefined : periodEnd,
+                    "period_end": source === "issuer_file" ? undefined : periodEnd,
+                    "period_end.gte": periodEndGte,
+                    "period_end.lte": periodEndLte,
                     source,
                     symbol,
                 }),
@@ -1241,23 +1257,26 @@ export const getHolderChanges = createServerFn({ method: "POST" })
         filer: z.array(cikSchema).min(1).max(50).optional(),
         limit: holdersLimitSchema,
         periodEnd: z.iso.date().optional(),
+        ...quarterRangeFields,
         priorPeriodEnd: z.iso.date().optional(),
         symbol: symbolSchema,
         type: z.array(holderChangeTypeSchema).optional(),
-    }))
+    }).refine(data => !hasQuarterRange(data) || (!data.periodEnd && !data.priorPeriodEnd && (data.filer?.length ?? 0) <= 1), "a quarter range takes no periodEnd / priorPeriodEnd and at most one filer"))
     .handler(async ({ data }): Promise<V2HolderChangesResponse> => {
-        const { apiKey, cursor, filer, limit, periodEnd, priorPeriodEnd, symbol, type } = data;
+        const { apiKey, cursor, filer, limit, periodEnd, periodEndGte, periodEndLte, priorPeriodEnd, symbol, type } = data;
 
         const { data: res, error, response } = await createApiClient(apiKey).GET("/v1/holder-changes", {
             params: {
                 query: v2Query({
                     cursor,
-                    filer: v2Expand(filer),
+                    "filer": v2Expand(filer),
                     limit,
-                    period_end: periodEnd,
-                    prior_period_end: priorPeriodEnd,
+                    "period_end": periodEnd,
+                    "period_end.gte": periodEndGte,
+                    "period_end.lte": periodEndLte,
+                    "prior_period_end": priorPeriodEnd,
                     symbol,
-                    type: v2Expand(type),
+                    "type": v2Expand(type),
                 }),
             },
         });
@@ -1276,12 +1295,16 @@ export const getFilerHoldings = createServerFn({ method: "POST" })
         instruments: holdersInstrumentsSchema.optional(),
         limit: holdersLimitSchema,
         periodEnd: z.iso.date().optional(),
-    }))
+        ...quarterRangeFields,
+    }).refine(data => !hasQuarterRange(data) || !data.periodEnd, "a quarter range takes no periodEnd"))
     .handler(async ({ data }): Promise<V2FilerHoldingsResponse> => {
-        const { apiKey, cik, cursor, instruments, limit, periodEnd } = data;
+        const { apiKey, cik, cursor, instruments, limit, periodEnd, periodEndGte, periodEndLte } = data;
 
         const { data: res, error, response } = await createApiClient(apiKey).GET("/v1/filers/{cik}/holdings", {
-            params: { path: { cik }, query: v2Query({ cursor, instruments, limit, period_end: periodEnd }) },
+            params: {
+                path: { cik },
+                query: v2Query({ cursor, instruments, limit, "period_end": periodEnd, "period_end.gte": periodEndGte, "period_end.lte": periodEndLte }),
+            },
         });
 
         if (error) throwApiError(error, response);
@@ -2458,16 +2481,25 @@ export const getFilerHoldingChanges = createServerFn({ method: "POST" })
         cursor: cursorSchema,
         limit: holdersLimitSchema,
         periodEnd: z.iso.date().optional(),
+        ...quarterRangeFields,
         priorPeriodEnd: z.iso.date().optional(),
         type: z.array(holderChangeTypeSchema).optional(),
-    }))
+    }).refine(data => !hasQuarterRange(data) || (!data.periodEnd && !data.priorPeriodEnd), "a quarter range takes no periodEnd / priorPeriodEnd"))
     .handler(async ({ data }): Promise<V2FilerHoldingChangesResponse> => {
-        const { apiKey, cik, cursor, limit, periodEnd, priorPeriodEnd, type } = data;
+        const { apiKey, cik, cursor, limit, periodEnd, periodEndGte, periodEndLte, priorPeriodEnd, type } = data;
 
         const { data: res, error, response } = await createApiClient(apiKey).GET("/v1/filers/{cik}/holding-changes", {
             params: {
                 path: { cik },
-                query: v2Query({ cursor, limit, period_end: periodEnd, prior_period_end: priorPeriodEnd, type: v2Expand(type) }),
+                query: v2Query({
+                    cursor,
+                    limit,
+                    "period_end": periodEnd,
+                    "period_end.gte": periodEndGte,
+                    "period_end.lte": periodEndLte,
+                    "prior_period_end": priorPeriodEnd,
+                    "type": v2Expand(type),
+                }),
             },
         });
 

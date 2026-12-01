@@ -54,6 +54,11 @@ export type V2HoldersInstruments = NonNullable<ApiQuery<"/v1/holders">["instrume
 export type V2HolderChangesResponse = ApiResponse<"/v1/holder-changes", "get">;
 export type V2HolderChange = V2HolderChangesResponse["data"][number];
 export type V2HolderChangeType = V2HolderChange["type"];
+/** One quarter of a 13F range (`period_end.gte` / `.lte`, Data API 15.3): `meta.periods[]` of holders / holdings. */
+export type V2MetaPeriod = NonNullable<V2HoldersResponse["meta"]["periods"]>[number];
+/** One compared quarter pair of a 13F range: `meta.periods[]` of the change lists. */
+export type V2MetaPeriodPair = NonNullable<V2HolderChangesResponse["meta"]["periods"]>[number];
+export type V2PeriodAvailability = V2MetaPeriod["availability"];
 /** A 13F manager's portfolio (the same `Holder` row). */
 export type V2FilerHoldingsResponse = ApiResponse<"/v1/filers/{cik}/holdings", "get">;
 
