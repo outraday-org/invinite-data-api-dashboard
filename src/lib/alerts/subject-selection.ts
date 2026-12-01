@@ -79,11 +79,12 @@ const SINGLE_TYPES = new Set([
 
 const ASSET_CLASS_TYPES = new Set(["indicator", "price", "price_move", "price_reminder", "script", "volume_spike"]);
 
-export const alertSubjectUsesAssetClass = (context: AlertSubjectContext): boolean => ASSET_CLASS_TYPES.has(context.type);
+export const alertSubjectUsesAssetClass = (context: AlertSubjectContext): boolean =>
+    ASSET_CLASS_TYPES.has(context.type);
 /** Exact resolution keeps the API's stock-first automatic mode and excludes spot assets for company/filing rules. */
 export const alertSubjectResolutionContext = (context: AlertSubjectContext): AlertSubjectContext => ({
     ...context,
-    assetClass: alertSubjectUsesAssetClass(context) ? context.assetClass ?? "auto" : "us_stock",
+    assetClass: alertSubjectUsesAssetClass(context) ? (context.assetClass ?? "auto") : "us_stock",
 });
 
 const COVERAGE_TYPES = new Set(["earnings_results", "filing_keyword", "fundamental_metric", "insider_trade"]);
