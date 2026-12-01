@@ -31330,7 +31330,7 @@ export interface operations {
                  */
                 "prior_period_end"?: string;
                 /**
-                 * @description 13F change history: the oldest current quarter of a range (a calendar quarter end; default the upper bound minus 39 quarters). Each quarter of the range is compared with the quarter before it; the rows of every pair come newest pair first and meta.periods lists each pair's availability. At most 40 quarters; not with period_end or prior_period_end. Each page is billed as one call: the store holds about 8 quarters of 13F history today, so keep the range within them to avoid pages of unavailable quarters.
+                 * @description 13F change history: the oldest current quarter of a range (a calendar quarter end; default the upper bound minus 39 quarters). Each quarter of the range is compared with the quarter before it; the rows of every pair come newest pair first and meta.periods lists each pair's availability. At most 40 quarters; not with period_end or prior_period_end. Each page is billed as one call: 13F history is still being loaded (to 8 quarters), and a quarter not loaded yet reads quarter_unavailable, so keep the range to the quarters you need.
                  * @example 2026-06-30
                  */
                 "period_end.gte"?: string;
@@ -31476,7 +31476,7 @@ export interface operations {
                  */
                 "period_end"?: string;
                 /**
-                 * @description 13F history: the oldest quarter end of a range (a calendar quarter end; default the upper bound minus 39 quarters). With a range the rows of every quarter come newest quarter first and meta.periods lists each quarter's availability. At most 40 quarters; not with period_end. Each page is billed as one call: the store holds about 8 quarters of 13F history today, so keep the range within them to avoid pages of unavailable quarters.
+                 * @description 13F history: the oldest quarter end of a range (a calendar quarter end; default the upper bound minus 39 quarters). With a range the rows of every quarter come newest quarter first and meta.periods lists each quarter's availability. At most 40 quarters; not with period_end. Each page is billed as one call: 13F history is still being loaded (to 8 quarters), and a quarter not loaded yet reads quarter_unavailable, so keep the range to the quarters you need.
                  * @example 2026-06-30
                  */
                 "period_end.gte"?: string;
@@ -33634,7 +33634,7 @@ export interface operations {
                  */
                 "prior_period_end"?: string;
                 /**
-                 * @description With a range `filer` takes one CIK. 13F change history: the oldest current quarter of a range (a calendar quarter end; default the upper bound minus 39 quarters). Each quarter of the range is compared with the quarter before it; the rows of every pair come newest pair first and meta.periods lists each pair's availability. At most 40 quarters; not with period_end or prior_period_end. Each page is billed as one call: the store holds about 8 quarters of 13F history today, so keep the range within them to avoid pages of unavailable quarters.
+                 * @description With a range `filer` takes one CIK. 13F change history: the oldest current quarter of a range (a calendar quarter end; default the upper bound minus 39 quarters). Each quarter of the range is compared with the quarter before it; the rows of every pair come newest pair first and meta.periods lists each pair's availability. At most 40 quarters; not with period_end or prior_period_end. Each page is billed as one call: 13F history is still being loaded (to 8 quarters), and a quarter not loaded yet reads quarter_unavailable, so keep the range to the quarters you need.
                  * @example 2026-06-30
                  */
                 "period_end.gte"?: string;
@@ -33784,7 +33784,7 @@ export interface operations {
                  */
                 "period_end"?: string;
                 /**
-                 * @description 13F only: give source=13f with a range. 13F history: the oldest quarter end of a range (a calendar quarter end; default the upper bound minus 39 quarters). With a range the rows of every quarter come newest quarter first and meta.periods lists each quarter's availability. At most 40 quarters; not with period_end. Each page is billed as one call: the store holds about 8 quarters of 13F history today, so keep the range within them to avoid pages of unavailable quarters.
+                 * @description 13F only: give source=13f with a range. 13F history: the oldest quarter end of a range (a calendar quarter end; default the upper bound minus 39 quarters). With a range the rows of every quarter come newest quarter first and meta.periods lists each quarter's availability. At most 40 quarters; not with period_end. Each page is billed as one call: 13F history is still being loaded (to 8 quarters), and a quarter not loaded yet reads quarter_unavailable, so keep the range to the quarters you need.
                  * @example 2026-06-30
                  */
                 "period_end.gte"?: string;
