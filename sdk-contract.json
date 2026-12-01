@@ -116,6 +116,10 @@
       "name": "MetricsApi",
       "pythonModule": "metrics_api"
     },
+    "Screen": {
+      "name": "ScreenApi",
+      "pythonModule": "screen_api"
+    },
     "Filings": {
       "name": "FilingsApi",
       "pythonModule": "filings_api"
@@ -1878,6 +1882,56 @@
       "className": "FinancialsApi",
       "tsMethod": "getFact",
       "pyMethod": "get_fact"
+    },
+    "screenCompanies": {
+      "label": "POST /v1/screen",
+      "operationId": "screenCompanies",
+      "tag": "Screen",
+      "params": [
+        "fields",
+        "limit",
+        "cursor"
+      ],
+      "hasBody": true,
+      "className": "ScreenApi",
+      "tsMethod": "screenCompanies",
+      "pyMethod": "screen_companies",
+      "body": {
+        "tsName": "screenCompaniesRequest",
+        "pyName": "screen_companies_request",
+        "model": "ScreenCompaniesRequest"
+      }
+    },
+    "listMetricsMatrix": {
+      "label": "GET /v1/metrics/matrix",
+      "operationId": "listMetricsMatrix",
+      "tag": "Metrics",
+      "params": [
+        "company",
+        "metrics",
+        "basis",
+        "fields",
+        "limit",
+        "cursor"
+      ],
+      "hasBody": false,
+      "className": "MetricsApi",
+      "tsMethod": "listMetricsMatrix",
+      "pyMethod": "list_metrics_matrix"
+    },
+    "listScreenFields": {
+      "label": "GET /v1/catalog/screen-fields",
+      "operationId": "listScreenFields",
+      "tag": "Screen",
+      "params": [
+        "fields",
+        "limit",
+        "cursor"
+      ],
+      "hasBody": false,
+      "className": "ScreenApi",
+      "tsMethod": "listScreenFields",
+      "pyMethod": "list_screen_fields"
     },
     "listFilings": {
       "label": "GET /v1/filings",
@@ -3834,6 +3888,7 @@
       "ListMarketHolidays200Response",
       "ListMeta",
       "ListMetricCatalog200Response",
+      "ListMetricsMatrix200Response",
       "ListNews200Response",
       "ListNewsKindCatalog200Response",
       "ListNonGaapMetrics200Response",
@@ -3843,6 +3898,7 @@
       "ListPeople200Response",
       "ListQa200Response",
       "ListRatios200Response",
+      "ListScreenFields200Response",
       "ListScriptVersions200Response",
       "ListScripts200Response",
       "ListSectionCatalog200Response",
@@ -3882,6 +3938,7 @@
       "MetaCoverage",
       "MetaSource",
       "MetricCatalogEntry",
+      "MetricsMatrixRow",
       "NewsAlert",
       "NewsAlertBatchWriteItem",
       "NewsAlertCondition",
@@ -3974,6 +4031,14 @@
       "ResolveAlertSubjects200Response",
       "ResolveAlertSubjectsRequest",
       "ReviewChain",
+      "ScreenCompanies200Response",
+      "ScreenCompanies200ResponseMeta",
+      "ScreenCompanies200ResponseMetaUniverse",
+      "ScreenCompaniesRequest",
+      "ScreenCompanyRow",
+      "ScreenFieldEntry",
+      "ScreenFilter",
+      "ScreenFilterValue",
       "Script",
       "ScriptAlert",
       "ScriptAlertBatchWriteItem",
@@ -4564,6 +4629,7 @@
       "ListMarketHolidays200Response",
       "ListMeta",
       "ListMetricCatalog200Response",
+      "ListMetricsMatrix200Response",
       "ListNews200Response",
       "ListNewsKindCatalog200Response",
       "ListNonGaapMetrics200Response",
@@ -4573,6 +4639,7 @@
       "ListPeople200Response",
       "ListQa200Response",
       "ListRatios200Response",
+      "ListScreenFields200Response",
       "ListScriptVersions200Response",
       "ListScripts200Response",
       "ListSectionCatalog200Response",
@@ -4612,6 +4679,7 @@
       "MetaCoverage",
       "MetaSource",
       "MetricCatalogEntry",
+      "MetricsMatrixRow",
       "NewsAlert",
       "NewsAlertBatchWriteItem",
       "NewsAlertCondition",
@@ -4704,6 +4772,14 @@
       "ResolveAlertSubjects200Response",
       "ResolveAlertSubjectsRequest",
       "ReviewChain",
+      "ScreenCompanies200Response",
+      "ScreenCompanies200ResponseMeta",
+      "ScreenCompanies200ResponseMetaUniverse",
+      "ScreenCompaniesRequest",
+      "ScreenCompanyRow",
+      "ScreenFieldEntry",
+      "ScreenFilter",
+      "ScreenFilterValue",
       "Script",
       "ScriptAlert",
       "ScriptAlertBatchWriteItem",
@@ -4824,9 +4900,9 @@
   "provenance": {
     "repository": "https://github.com/outraday-org/invinite-data-api",
     "version": "1.0.0",
-    "specSha256": "f789d9845a4406c5b1c5a3bc5f8ff34beca461b4d78322e508f0165d8a1160f3",
+    "specSha256": "0d95fcbf465f5231c3d8c19a43c87283a0aa8fc234926876a4bbe21402113eb2",
     "sourceHashes": {
-      "openapi.json": "f789d9845a4406c5b1c5a3bc5f8ff34beca461b4d78322e508f0165d8a1160f3",
+      "openapi.json": "0d95fcbf465f5231c3d8c19a43c87283a0aa8fc234926876a4bbe21402113eb2",
       "openapitools.json": "0350a3db0a0a0adf49a7c7cdefe7eff466964480780e911b197763d202db1390",
       "package.json": "62dc9c98a97e546c4f2b86c7b579e545567de5ce5bab81cba28b3847e4574fc5",
       "scripts/check-data-sdk-names.ts": "0c0b3da0a1f4350532162dac83069a5c1f6f7e7859e6bae7f9b0d7cc4dbe140d",
@@ -4854,7 +4930,7 @@
       "sdks/data/templates/typescript/pagination.mustache": "190dc450794bc089117af5b5c2f7b2ff707dc2bf6175e49465c393cdba89b395",
       "sdks/data/templates/typescript/webhooks.mustache": "ccac959040569b6b0077e4f0d2ea12faeba39059576588ddd6f0bffda21274da"
     },
-    "revision": "95b08dc7d49902a20c3c80f08ca3c41239cca7d5",
-    "fingerprint": "482e275c4cb35872367f0d8df026d7e59414cee0c6b55934ae0c08d338738c85"
+    "revision": "3d6a1698fe7179612a7a3d35a083022471a49213",
+    "fingerprint": "bc69073434af62172c42bc02b70d23d6b334bdccd20e6e97a4457da0577729c5"
   }
 }

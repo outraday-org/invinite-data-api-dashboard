@@ -120,12 +120,17 @@ describe("landing page (with a valid key)", () => {
             "/ipo-calendar",
             "/us-macro/inflation",
             "/alerts",
+            "/screen",
             "/catalog",
         ]);
 
         const counts = within(screen.getByTestId("api-families")).getAllByTestId("family-count").map(count => count.textContent);
 
-        expect(counts).toEqual(API_FAMILIES.map(family => `${API_FAMILY_OPERATIONS[family.id].length} operations`));
+        expect(counts).toEqual(API_FAMILIES.map((family) => {
+            const count = API_FAMILY_OPERATIONS[family.id].length;
+
+            return `${count} ${count === 1 ? "operation" : "operations"}`;
+        }));
     });
 
     it("loading lists show skeleton rows, not text", () => {

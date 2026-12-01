@@ -522,6 +522,10 @@ function CatalogPage() {
                 description="The reference lists behind the Data API: what each standardized metric means and how it is mapped from filed concepts, the sections of each SEC form, the forms, event types, investor-document kinds, exchanges, sectors, KPIs, alert types, news vocabulary, halt reasons and dividend types."
                 title="Catalog"
             />
+            <Link className="self-start text-sm underline" search={{ tab: "catalog" }} to="/screen">
+                Screen fields
+            </Link>
+
             <Tabs
                 // A tab change keeps the text filter but drops the other tab's API filters.
                 onValueChange={value => onChange({ form: undefined, group: undefined, metric: undefined, sector: undefined, statement: undefined, tab: value === "metrics" ? undefined : value as CatalogTab })}

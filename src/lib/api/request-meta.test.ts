@@ -61,6 +61,42 @@ describe("curlOf / cliOf", () => {
         expect(cliOf(meta({ operationId: "unknown" }))).toBeNull();
     });
 
+    it("keeps query flags and shell-quotes the recorded redacted JSON body", () => {
+        const recorded = requestMetaOf({
+            body: { headers: { "X-Api-Key": "test-secret-value" }, label: "O'Reilly" },
+            method: "POST",
+            schemaPath: "/v1/alerts",
+            url: "https://api.test/v1/alerts?validate_only=true",
+        });
+
+        expect(cliOf(recorded)).toBe(
+            String.raw`invd alerts create --validate-only --body '{"headers":{"X-Api-Key":"[redacted]"},"label":"O'\''Reilly"}'`,
+        );
+
+        expect(cliOf(recorded)).not.toContain("test-secret-value");
+
+        expect(cliOf({ ...recorded, query: { validate_only: "false" } })).toContain(" --no-validate-only --body ");
+    });
+
+    it("copies the registered Screen POST with its cursor, limit, and quoted body", () => {
+        const recorded = requestMetaOf({
+            body: { filters: [{ field: "sector", op: "eq", value: "Investor's example" }] },
+            method: "POST",
+            schemaPath: "/v1/screen",
+            url: "https://api.test/v1/screen?limit=2&cursor=next",
+        });
+
+        const cli = cliOf(recorded);
+
+        expect(cli).toMatch(/^invd screen /);
+
+        expect(cli).toContain("--cursor next");
+
+        expect(cli).toContain("--limit 2");
+
+        expect(cli).toContain(String.raw`--body '{"filters":[{"field":"sector","op":"eq","value":"Investor'\''s example"}]}'`);
+    });
+
     it("a colon-verb operation keeps its positional id (`/v1/webhooks/{id}:rotate-secret`)", () => {
         expect(cliOf(meta({ method: "POST", operationId: "rotateWebhookSecret", path: "/v1/webhooks/whk_1:rotate-secret", query: {} }))).toBe("invd webhooks rotate-secret whk_1");
 

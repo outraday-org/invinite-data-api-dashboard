@@ -15,6 +15,7 @@ import {
     DatabaseIcon,
     FactoryIcon,
     FileTextIcon,
+    FilterIcon,
     FolderOpenIcon,
     HandCoinsIcon,
     HardHatIcon,
@@ -90,6 +91,8 @@ const HOLIDAYS_NAV: NavPage = { description: "US exchange holidays and early clo
 
 const INSTRUMENTS_NAV: NavPage = { description: "Every exchange-traded US symbol: stocks, ETFs, closed-end funds, ETNs.", icon: ListIcon, keywords: ["instruments", "stocks", "symbols", "tickers", "etn", "etns", "browse"], label: "Instruments", to: "/instruments" };
 
+const SCREEN_NAV: NavPage = { description: "Filter prepared company metrics and compare named companies.", icon: FilterIcon, keywords: ["screen", "screener", "matrix", "metrics"], label: "Company screen", to: "/screen" };
+
 const FUNDS_NAV: NavPage = { description: "Every listed ETF and closed-end fund with net assets.", icon: LayersIcon, keywords: ["funds", "etf", "etfs", "closed-end", "holdings"], label: "Funds", to: "/funds" };
 
 const INSTITUTIONS_NAV: NavPage = { description: "13F investment managers and their portfolios.", icon: LandmarkIcon, keywords: ["institutions", "managers", "13f", "holders", "filers"], label: "Institutions", to: "/institutions" };
@@ -118,6 +121,7 @@ export const MARKET_NAV: ReadonlyArray<NavPage> = [HOME_NAV, CALENDAR_NAV, LIVE_
 /** Browse pages. */
 export const BROWSE_NAV: ReadonlyArray<NavPage> = [
     INSTRUMENTS_NAV,
+    SCREEN_NAV,
     FUNDS_NAV,
     INSTITUTIONS_NAV,
     OWNERSHIP_FILINGS_NAV,
@@ -137,7 +141,7 @@ export type NavGroup = { defaultOpen: boolean; id: string; label: string; pages:
 /** The sidebar's groups: every page of `MARKET_NAV` and `BROWSE_NAV` in exactly one (`navigation.test.ts`). */
 export const NAV_GROUPS: ReadonlyArray<NavGroup> = [
     { defaultOpen: true, id: "market", label: "Market", pages: [HOME_NAV, CALENDAR_NAV, LIVE_CALLS_NAV, IPOS_NAV, HOLIDAYS_NAV] },
-    { defaultOpen: true, id: "securities", label: "Securities", pages: [INSTRUMENTS_NAV, FUNDS_NAV, INSTITUTIONS_NAV, OWNERSHIP_FILINGS_NAV, PEOPLE_NAV] },
+    { defaultOpen: true, id: "securities", label: "Securities", pages: [INSTRUMENTS_NAV, SCREEN_NAV, FUNDS_NAV, INSTITUTIONS_NAV, OWNERSHIP_FILINGS_NAV, PEOPLE_NAV] },
     { defaultOpen: false, id: "filings", label: "Filings", pages: [FILINGS_NAV, OFFERINGS_NAV, DATASETS_NAV] },
     { defaultOpen: false, id: "research", label: "News & search", pages: [NEWS_FEED_NAV, TRANSCRIPT_SEARCH_NAV] },
     { defaultOpen: false, id: "macro", label: "US macro", pages: MACRO_NAV },
@@ -404,6 +408,13 @@ export const API_FAMILIES: ReadonlyArray<ApiFamily> = [
         label: "Alerts",
         link: { to: "/alerts" },
         prefixes: ["/v1/alerts", "/v1/alert-events", "/v1/alert-subjects", "/v1/alert-templates", "/v1/alert-users", "/v1/webhooks", "/v1/scripts", "/v1/me/alert-user-defaults"],
+    },
+    {
+        description: "Filter companies by prepared financial metrics.",
+        id: "screen",
+        label: "Screen",
+        link: { to: "/screen" },
+        prefixes: ["/v1/screen"],
     },
     {
         description: "Instruments, companies, catalog definitions, market holidays, your account and the API status.",

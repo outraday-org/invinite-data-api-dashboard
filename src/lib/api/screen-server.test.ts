@@ -1,0 +1,116 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import type { RequestMeta } from "./request-meta";
+
+const mocks = vi.hoisted(() => ({ request: new Request("https://dashboard.test/rpc") }));
+
+vi.mock("@tanstack/react-start/server", () => ({ getRequest: () => mocks.request }));
+
+vi.mock("../env", () => ({ env: { INVINITE_DATA_API_URL: "https://api.example.test" } }));
+
+vi.mock("@tanstack/react-start", () => {
+    const builder = (validator?: { parse: (data: unknown) => unknown }) => ({
+        handler: (handler: (request: { data: unknown }) => unknown) =>
+            (request: { data: unknown }) => Promise.resolve().then(() => handler({ data: validator ? validator.parse(request.data) : request.data })),
+        inputValidator: (next: { parse: (data: unknown) => unknown }) => builder(next),
+    });
+
+    return { createServerFn: () => builder() };
+});
+
+const { recordApiRequests } = await import("./client.server");
+
+const { getScreenFieldPage, getScreenMatrixPage, getScreenPage } = await import("./server-functions-screen");
+
+const body = {
+    basis: "ttm" as const,
+    columns: ["is_total_revenue"],
+    filters: [
+        { field: "sector", op: "eq" as const, value: "Investor's example" },
+        { field: "sic", op: "eq" as const, value: "0010" },
+        { field: "is_total_revenue", op: "is_null" as const },
+    ],
+};
+
+const page = { data: [], has_more: false, meta: {}, next_cursor: null };
+
+afterEach(() => {
+    vi.unstubAllGlobals();
+});
+
+describe("Screen server transport", () => {
+    it("keeps both page bodies identical and records a second-page cursor separately", async () => {
+        const requests: Array<Request> = [];
+
+        vi.stubGlobal("fetch", (request: Request) => {
+            requests.push(request.clone());
+
+            return Promise.resolve(Response.json(page, { headers: { "X-Credits-Charged": "5" } }));
+        });
+
+        const recorded: Array<RequestMeta> = [];
+
+        await recordApiRequests(recorded, async () => {
+            await getScreenPage({ data: { apiKey: "test-screen-key", body, query: { limit: 2 } } });
+
+            await getScreenPage({ data: { apiKey: "test-screen-key", body, query: { cursor: "next", limit: 2 } } });
+        });
+
+        expect(requests.map(request => request.method)).toEqual(["POST", "POST"]);
+
+        expect(requests.map(request => new URL(request.url).pathname)).toEqual(["/v1/screen", "/v1/screen"]);
+
+        expect(requests.map(request => new URL(request.url).searchParams.get("cursor"))).toEqual([null, "next"]);
+
+        expect(await Promise.all(requests.map(request => request.json()))).toEqual([body, body]);
+
+        expect(requests[0]?.headers.get("Authorization")).toBe("Bearer test-screen-key");
+
+        expect(recorded).toHaveLength(2);
+
+        expect(recorded.map(request => request.body)).toEqual([body, body]);
+
+        expect(JSON.stringify(recorded)).not.toContain("test-screen-key");
+    });
+
+    it("forwards the Matrix and catalog queries through the server client", async () => {
+        const actual: Array<string> = [];
+
+        vi.stubGlobal("fetch", (request: Request) => {
+            const url = new URL(request.url);
+
+            actual.push(request.method + " " + url.pathname + "?" + url.searchParams.toString());
+
+            return Promise.resolve(Response.json(page));
+        });
+
+        await getScreenMatrixPage({ data: { apiKey: "test-key", query: { basis: "annual", company: "AAPL,AMD", limit: 2, metrics: "is_total_revenue" } } });
+
+        await getScreenFieldPage({ data: { apiKey: "test-key", query: { cursor: "catalog-page-2", limit: 200 } } });
+
+        expect(actual).toEqual([
+            "GET /v1/metrics/matrix?basis=annual&company=AAPL%2CAMD&metrics=is_total_revenue&limit=2",
+            "GET /v1/catalog/screen-fields?cursor=catalog-page-2&limit=200",
+        ]);
+    });
+
+    it.each([[403, "plan_required"], [503, "unavailable"]] as const)("preserves API problem %s", async (status, code) => {
+        vi.stubGlobal("fetch", () => Promise.resolve(Response.json({
+            code, detail: "Fixture problem", title: "Screen problem", type: "about:blank",
+        }, { status })));
+
+        await expect(getScreenPage({ data: { apiKey: "test-key", body, query: {} } })).rejects.toMatchObject({ code, status });
+    });
+
+    it("rejects a cursor put in the POST body without fetching", async () => {
+        const fetch = vi.fn();
+
+        vi.stubGlobal("fetch", fetch);
+
+        const invalid = { ...body, cursor: "wrong-location" };
+
+        await expect(getScreenPage({ data: { apiKey: "test-key", body: invalid, query: {} } })).rejects.toThrow();
+
+        expect(fetch).not.toHaveBeenCalled();
+    });
+});

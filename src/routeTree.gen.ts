@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as TranscriptSearchRouteImport } from './routes/transcript-search'
 import { Route as StatusRouteImport } from './routes/status'
+import { Route as ScreenRouteImport } from './routes/screen'
 import { Route as OwnershipFilingsRouteImport } from './routes/ownership-filings'
 import { Route as NewsFeedRouteImport } from './routes/news-feed'
 import { Route as MarketHolidaysRouteImport } from './routes/market-holidays'
@@ -80,6 +81,11 @@ const TranscriptSearchRoute = TranscriptSearchRouteImport.update({
 const StatusRoute = StatusRouteImport.update({
   id: '/status',
   path: '/status',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ScreenRoute = ScreenRouteImport.update({
+  id: '/screen',
+  path: '/screen',
   getParentRoute: () => rootRouteImport,
 } as any)
 const OwnershipFilingsRoute = OwnershipFilingsRouteImport.update({
@@ -412,6 +418,7 @@ export interface FileRoutesByFullPath {
   '/market-holidays': typeof MarketHolidaysRoute
   '/news-feed': typeof NewsFeedRoute
   '/ownership-filings': typeof OwnershipFilingsRoute
+  '/screen': typeof ScreenRoute
   '/status': typeof StatusRoute
   '/transcript-search': typeof TranscriptSearchRoute
   '/alerts/$id': typeof AlertsIdRoute
@@ -474,6 +481,7 @@ export interface FileRoutesByTo {
   '/market-holidays': typeof MarketHolidaysRoute
   '/news-feed': typeof NewsFeedRoute
   '/ownership-filings': typeof OwnershipFilingsRoute
+  '/screen': typeof ScreenRoute
   '/status': typeof StatusRoute
   '/transcript-search': typeof TranscriptSearchRoute
   '/alerts/$id': typeof AlertsIdRoute
@@ -539,6 +547,7 @@ export interface FileRoutesById {
   '/market-holidays': typeof MarketHolidaysRoute
   '/news-feed': typeof NewsFeedRoute
   '/ownership-filings': typeof OwnershipFilingsRoute
+  '/screen': typeof ScreenRoute
   '/status': typeof StatusRoute
   '/transcript-search': typeof TranscriptSearchRoute
   '/alerts/$id': typeof AlertsIdRoute
@@ -605,6 +614,7 @@ export interface FileRouteTypes {
     | '/market-holidays'
     | '/news-feed'
     | '/ownership-filings'
+    | '/screen'
     | '/status'
     | '/transcript-search'
     | '/alerts/$id'
@@ -667,6 +677,7 @@ export interface FileRouteTypes {
     | '/market-holidays'
     | '/news-feed'
     | '/ownership-filings'
+    | '/screen'
     | '/status'
     | '/transcript-search'
     | '/alerts/$id'
@@ -731,6 +742,7 @@ export interface FileRouteTypes {
     | '/market-holidays'
     | '/news-feed'
     | '/ownership-filings'
+    | '/screen'
     | '/status'
     | '/transcript-search'
     | '/alerts/$id'
@@ -796,6 +808,7 @@ export interface RootRouteChildren {
   MarketHolidaysRoute: typeof MarketHolidaysRoute
   NewsFeedRoute: typeof NewsFeedRoute
   OwnershipFilingsRoute: typeof OwnershipFilingsRoute
+  ScreenRoute: typeof ScreenRoute
   StatusRoute: typeof StatusRoute
   TranscriptSearchRoute: typeof TranscriptSearchRoute
   FilingsAccessionRoute: typeof FilingsAccessionRoute
@@ -826,6 +839,13 @@ declare module '@tanstack/react-router' {
       path: '/status'
       fullPath: '/status'
       preLoaderRoute: typeof StatusRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/screen': {
+      id: '/screen'
+      path: '/screen'
+      fullPath: '/screen'
+      preLoaderRoute: typeof ScreenRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/ownership-filings': {
@@ -1353,6 +1373,7 @@ const rootRouteChildren: RootRouteChildren = {
   MarketHolidaysRoute: MarketHolidaysRoute,
   NewsFeedRoute: NewsFeedRoute,
   OwnershipFilingsRoute: OwnershipFilingsRoute,
+  ScreenRoute: ScreenRoute,
   StatusRoute: StatusRoute,
   TranscriptSearchRoute: TranscriptSearchRoute,
   FilingsAccessionRoute: FilingsAccessionRoute,

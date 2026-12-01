@@ -900,6 +900,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/catalog/screen-fields": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List supported screen fields
+         * @description List the fields the company screen and metrics matrix can select, with their supported operators, bases and units.
+         *
+         *     Percent fields use percentage points. A field marked as projection-only or filter-only cannot be used for other operations unless its entry permits them.
+         */
+        get: operations["listScreenFields"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/catalog/sections": {
         parameters: {
             query?: never;
@@ -2766,6 +2788,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/metrics/matrix": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Compare companies by metrics
+         * @description Compare selected metrics across named companies using one common period basis.
+         *
+         *     Growth and CAGR are percentage points, and a covered company remains in the result when some requested values are missing. A company with no prepared period for that basis is excluded.
+         */
+        get: operations["listMetricsMatrix"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/metrics/ratios": {
         parameters: {
             query?: never;
@@ -2992,6 +3036,28 @@ export interface paths {
         get: operations["getPerson"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/screen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Screen operating companies
+         * @description List operating companies that match prepared annual, trailing-twelve-month or single-quarter financial filters.
+         *
+         *     Combine one to twenty filters. Values use the units from GET /v1/catalog/screen-fields: 10% growth is 10 here. Annual growth supports YoY only; TTM and quarterly QoQ compare with the same basis one quarter earlier. Submit the same body with the next cursor in the query.
+         */
+        post: operations["screenCompanies"];
         delete?: never;
         options?: never;
         head?: never;
@@ -20930,6 +20996,54 @@ export interface components {
             coverage?: components["schemas"]["MetaCoverage"];
             source?: components["schemas"]["MetaSource"];
         };
+        /** ScreenCompanyRow */
+        ScreenCompanyRow: {
+            company: components["schemas"]["CompanyRef"];
+            /** @enum {string} */
+            basis: "annual" | "quarterly" | "ttm";
+            /** Format: date */
+            period_end: string;
+            currency: null | string;
+            has_preliminary: boolean;
+            values: {
+                [key: string]: number;
+            };
+            name: null | string;
+            exchange: string;
+            sector: null | string;
+            industry: null | string;
+        };
+        /** ScreenFilter */
+        ScreenFilter: {
+            field: string;
+            /** @enum {string} */
+            op: "between" | "eq" | "gt" | "gte" | "in" | "is_null" | "lt" | "lte" | "ne" | "not_in" | "not_null";
+            value?: Array<number> | Array<string> | number | string;
+        };
+        /** MetricsMatrixRow */
+        MetricsMatrixRow: {
+            company: components["schemas"]["CompanyRef"];
+            /** @enum {string} */
+            basis: "annual" | "quarterly" | "ttm";
+            /** Format: date */
+            period_end: string;
+            currency: null | string;
+            has_preliminary: boolean;
+            values: {
+                [key: string]: number;
+            };
+        };
+        /** ScreenFieldEntry */
+        ScreenFieldEntry: {
+            key: string;
+            /** @enum {string} */
+            kind: "cagr" | "flow" | "growth" | "identity" | "ratio" | "stock";
+            unit: null | string;
+            supported_bases: Array<"annual" | "quarterly" | "ttm">;
+            operators: Array<"between" | "eq" | "gt" | "gte" | "in" | "is_null" | "lt" | "lte" | "ne" | "not_in" | "not_null">;
+            projectable: boolean;
+            sortable: boolean;
+        };
         AlertSubjectResolution: {
             input: components["schemas"]["AlertSubjectIdentifier"];
             /** @enum {string} */
@@ -36039,6 +36153,124 @@ export interface operations {
             503: components["responses"]["ServiceUnavailable"];
         };
     };
+    listMetricsMatrix: {
+        parameters: {
+            query: {
+                /**
+                 * @description Ticker (`AAPL`) or CIK of a company (all digits, any padding); a comma list of 1–50 reads several companies in one request (R2). A fund is not a company (GET /v1/funds): an ETF, closed-end fund or ETN answers one 404 `not_covered` naming what is served for it (`datasets` of GET /v1/instruments/{symbol}); a listed closed-end fund is served where its type has the family (earnings events, IPOs, Form D offerings, beneficial ownership filings). In a mixed list the served subjects answer. Required. A delisted company’s eligible history is named in its instrument’s `datasets`; use its CIK, or its unambiguous ticker when no listed instrument holds it today. A ticker held by several historical registrants answers 404 `not_covered` naming the identities to use; a former ticker of a listed registrant names its current ticker.
+                 * @example AAPL
+                 */
+                company: string;
+                /**
+                 * @description One to thirty metric keys separated by commas.
+                 * @example is_total_revenue,ratio_gross_margin_pct
+                 */
+                metrics: string;
+                /**
+                 * @description Select the annual, TTM or single-quarter prepared period.
+                 * @example ttm
+                 */
+                basis?: "annual" | "quarterly" | "ttm";
+                /**
+                 * @description Comma list of root-level fields to keep (R7)
+                 * @example fiscal_year,period_end
+                 */
+                fields?: string;
+                /**
+                 * @description Rows per page (default 25, max 200)
+                 * @example 25
+                 */
+                limit?: number;
+                /**
+                 * @description Opaque `next_cursor` of the previous page; reuse it with the SAME filters (changed filters → 400 cursor_mismatch)
+                 * @example eyJ2IjoyfQ
+                 */
+                cursor?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A page of rows */
+            200: {
+                headers: {
+                    "X-Request-Id": components["headers"]["X-Request-Id"];
+                    "ETag": components["headers"]["ETag"];
+                    "Cache-Control": components["headers"]["Cache-Control"];
+                    "X-Credits-Charged": components["headers"]["X-Credits-Charged"];
+                    "X-Credits-Remaining": components["headers"]["X-Credits-Remaining"];
+                    "X-RateLimit-Limit-Second": components["headers"]["X-RateLimit-Limit-Second"];
+                    "X-RateLimit-Remaining-Second": components["headers"]["X-RateLimit-Remaining-Second"];
+                    "X-RateLimit-Limit-Minute": components["headers"]["X-RateLimit-Limit-Minute"];
+                    "X-RateLimit-Remaining-Minute": components["headers"]["X-RateLimit-Remaining-Minute"];
+                    "X-RateLimit-Reset": components["headers"]["X-RateLimit-Reset"];
+                    "RateLimit": components["headers"]["RateLimit"];
+                    "RateLimit-Policy": components["headers"]["RateLimit-Policy"];
+                    "Link": components["headers"]["Link"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": [
+                     *         {
+                     *           "company": {
+                     *             "cik": "0000320193",
+                     *             "ticker": "AAPL"
+                     *           },
+                     *           "basis": "ttm",
+                     *           "period_end": "2026-09-26",
+                     *           "currency": "USD",
+                     *           "has_preliminary": false,
+                     *           "values": {
+                     *             "is_total_revenue": 478834000000,
+                     *             "ratio_gross_margin_pct": 48.79
+                     *           }
+                     *         }
+                     *       ],
+                     *       "has_more": false,
+                     *       "next_cursor": null,
+                     *       "meta": {
+                     *         "coverage": {
+                     *           "state": "complete"
+                     *         },
+                     *         "source": {
+                     *           "dataset_release": null,
+                     *           "version_id": null,
+                     *           "accession": null,
+                     *           "fetched_at": null
+                     *         }
+                     *       }
+                     *     }
+                     */
+                    "application/json": {
+                        /** @description The rows of this page */
+                        data: Array<components["schemas"]["MetricsMatrixRow"]>;
+                        /** @description true when a next page exists */
+                        has_more: boolean;
+                        /** @description Opaque cursor of the next page; null on the last page */
+                        next_cursor: null | string;
+                        /** @description Page metadata */
+                        meta: {
+                            coverage?: components["schemas"]["MetaCoverage"];
+                            source?: components["schemas"]["MetaSource"];
+                        };
+                    };
+                };
+            };
+            304: components["responses"]["NotModified"];
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            402: components["responses"]["PaymentRequired"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
     listNews: {
         parameters: {
             query?: {
@@ -37212,6 +37444,107 @@ export interface operations {
             402: components["responses"]["PaymentRequired"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    listScreenFields: {
+        parameters: {
+            query?: {
+                /**
+                 * @description Comma list of root-level fields to keep (R7)
+                 * @example fiscal_year,period_end
+                 */
+                fields?: string;
+                /**
+                 * @description Rows per page (default 25, max 200)
+                 * @example 25
+                 */
+                limit?: number;
+                /**
+                 * @description Opaque `next_cursor` of the previous page; reuse it with the SAME filters (changed filters → 400 cursor_mismatch)
+                 * @example eyJ2IjoyfQ
+                 */
+                cursor?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A page of rows */
+            200: {
+                headers: {
+                    "X-Request-Id": components["headers"]["X-Request-Id"];
+                    "ETag": components["headers"]["ETag"];
+                    "Cache-Control": components["headers"]["Cache-Control"];
+                    "X-Credits-Charged": components["headers"]["X-Credits-Charged"];
+                    "X-Credits-Remaining": components["headers"]["X-Credits-Remaining"];
+                    "X-RateLimit-Limit-Second": components["headers"]["X-RateLimit-Limit-Second"];
+                    "X-RateLimit-Remaining-Second": components["headers"]["X-RateLimit-Remaining-Second"];
+                    "X-RateLimit-Limit-Minute": components["headers"]["X-RateLimit-Limit-Minute"];
+                    "X-RateLimit-Remaining-Minute": components["headers"]["X-RateLimit-Remaining-Minute"];
+                    "X-RateLimit-Reset": components["headers"]["X-RateLimit-Reset"];
+                    "RateLimit": components["headers"]["RateLimit"];
+                    "RateLimit-Policy": components["headers"]["RateLimit-Policy"];
+                    "Link": components["headers"]["Link"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": [
+                     *         {
+                     *           "key": "bs_accounts_and_financing_receivable_current",
+                     *           "kind": "stock",
+                     *           "unit": "usd",
+                     *           "operators": [
+                     *             "eq"
+                     *           ],
+                     *           "projectable": true,
+                     *           "sortable": true,
+                     *           "supported_bases": [
+                     *             "ttm"
+                     *           ]
+                     *         }
+                     *       ],
+                     *       "has_more": true,
+                     *       "next_cursor": "eyJ2IjoyLCJhZnRlciI6WyJic19kZWJ0X2xvbmdfdGVybV9hbmRfc2hvcnRfdGVybV9jb21iaW5lZCJdLCJmIjoiMzgwZWE3NWRkZjRkZTEyNyJ9",
+                     *       "meta": {
+                     *         "coverage": {
+                     *           "state": "complete"
+                     *         },
+                     *         "source": {
+                     *           "dataset_release": null,
+                     *           "version_id": null,
+                     *           "accession": null,
+                     *           "fetched_at": null
+                     *         }
+                     *       }
+                     *     }
+                     */
+                    "application/json": {
+                        /** @description The rows of this page */
+                        data: Array<components["schemas"]["ScreenFieldEntry"]>;
+                        /** @description true when a next page exists */
+                        has_more: boolean;
+                        /** @description Opaque cursor of the next page; null on the last page */
+                        next_cursor: null | string;
+                        /** @description Page metadata */
+                        meta: {
+                            coverage?: components["schemas"]["MetaCoverage"];
+                            source?: components["schemas"]["MetaSource"];
+                        };
+                    };
+                };
+            };
+            304: components["responses"]["NotModified"];
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            402: components["responses"]["PaymentRequired"];
+            403: components["responses"]["Forbidden"];
             429: components["responses"]["TooManyRequests"];
             500: components["responses"]["InternalError"];
             503: components["responses"]["ServiceUnavailable"];
@@ -38734,6 +39067,166 @@ export interface operations {
             503: components["responses"]["ServiceUnavailable"];
         };
     };
+    screenCompanies: {
+        parameters: {
+            query?: {
+                /**
+                 * @description Comma list of root-level fields to keep (R7)
+                 * @example fiscal_year,period_end
+                 */
+                fields?: string;
+                /**
+                 * @description Rows per page (default 25, max 200)
+                 * @example 25
+                 */
+                limit?: number;
+                /**
+                 * @description Opaque `next_cursor` of the previous page; reuse it with the SAME filters (changed filters → 400 cursor_mismatch)
+                 * @example eyJ2IjoyfQ
+                 */
+                cursor?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "basis": "ttm",
+                 *       "filters": [
+                 *         {
+                 *           "field": "sector",
+                 *           "op": "in",
+                 *           "value": [
+                 *             "Technology"
+                 *           ]
+                 *         },
+                 *         {
+                 *           "field": "ratio_gross_margin_pct",
+                 *           "op": "gte",
+                 *           "value": 40
+                 *         },
+                 *         {
+                 *           "field": "growth_total_revenue:yoy",
+                 *           "op": "gt",
+                 *           "value": 10
+                 *         }
+                 *       ],
+                 *       "columns": [
+                 *         "is_total_revenue",
+                 *         "ratio_gross_margin_pct"
+                 *       ],
+                 *       "sort": "-is_total_revenue"
+                 *     }
+                 */
+                "application/json": {
+                    /**
+                     * @default ttm
+                     * @enum {string}
+                     */
+                    basis?: "annual" | "quarterly" | "ttm";
+                    filters: Array<components["schemas"]["ScreenFilter"]>;
+                    columns?: Array<string>;
+                    /** @description CIK or numeric field. Prefix with - for descending. Missing values always sort last. */
+                    sort?: string;
+                    /** @default false */
+                    include_delisted?: boolean;
+                    /** @default 18 */
+                    max_period_age_months?: number;
+                };
+            };
+        };
+        responses: {
+            /** @description A page of rows */
+            200: {
+                headers: {
+                    "X-Request-Id": components["headers"]["X-Request-Id"];
+                    "Cache-Control": components["headers"]["Cache-Control"];
+                    "X-Credits-Charged": components["headers"]["X-Credits-Charged"];
+                    "X-Credits-Remaining": components["headers"]["X-Credits-Remaining"];
+                    "X-RateLimit-Limit-Second": components["headers"]["X-RateLimit-Limit-Second"];
+                    "X-RateLimit-Remaining-Second": components["headers"]["X-RateLimit-Remaining-Second"];
+                    "X-RateLimit-Limit-Minute": components["headers"]["X-RateLimit-Limit-Minute"];
+                    "X-RateLimit-Remaining-Minute": components["headers"]["X-RateLimit-Remaining-Minute"];
+                    "X-RateLimit-Reset": components["headers"]["X-RateLimit-Reset"];
+                    "RateLimit": components["headers"]["RateLimit"];
+                    "RateLimit-Policy": components["headers"]["RateLimit-Policy"];
+                    "Link": components["headers"]["Link"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": [
+                     *         {
+                     *           "company": {
+                     *             "cik": "0000320193",
+                     *             "ticker": "AAPL"
+                     *           },
+                     *           "basis": "ttm",
+                     *           "name": "Apple Inc.",
+                     *           "sector": "Technology",
+                     *           "values": {
+                     *             "is_total_revenue": 478834000000,
+                     *             "ratio_gross_margin_pct": 48.79
+                     *           },
+                     *           "currency": "USD",
+                     *           "exchange": "NASDAQ",
+                     *           "industry": "Electronic Computers",
+                     *           "period_end": "2026-09-26",
+                     *           "has_preliminary": false
+                     *         }
+                     *       ],
+                     *       "has_more": true,
+                     *       "next_cursor": "eyJ2IjoyLCJhZnRlciI6WzAsIjQ3MTA5ODAwMDAwMC4wIiwiMTY1MjA0NCJdLCJmIjoiNjQzNzdjMDMwNThmZTM4YiJ9",
+                     *       "meta": {
+                     *         "universe": {
+                     *           "rows": 47,
+                     *           "as_of": "2026-12-01"
+                     *         },
+                     *         "coverage": {
+                     *           "state": "complete"
+                     *         },
+                     *         "source": {
+                     *           "dataset_release": null,
+                     *           "version_id": null,
+                     *           "accession": null,
+                     *           "fetched_at": null
+                     *         }
+                     *       }
+                     *     }
+                     */
+                    "application/json": {
+                        /** @description The rows of this page */
+                        data: Array<components["schemas"]["ScreenCompanyRow"]>;
+                        /** @description true when a next page exists */
+                        has_more: boolean;
+                        /** @description Opaque cursor of the next page; null on the last page */
+                        next_cursor: null | string;
+                        /** @description Page metadata */
+                        meta: {
+                            coverage?: components["schemas"]["MetaCoverage"];
+                            source?: components["schemas"]["MetaSource"];
+                            universe: {
+                                rows: number;
+                                /** Format: date */
+                                as_of: string;
+                            };
+                        };
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            402: components["responses"]["PaymentRequired"];
+            403: components["responses"]["Forbidden"];
+            429: components["responses"]["TooManyRequests"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
     searchFilings: {
         parameters: {
             query: {
@@ -39451,7 +39944,7 @@ export interface operations {
                              * @description Product family
                              * @enum {string}
                              */
-                            family: "alerts" | "bulk_data" | "company" | "earnings_calls" | "financials" | "insider_trades" | "institutional_ownership" | "ipos" | "market" | "metadata" | "news" | "ownership_forms" | "sec_filings";
+                            family: "alerts" | "bulk_data" | "company" | "earnings_calls" | "financials" | "insider_trades" | "institutional_ownership" | "ipos" | "market" | "metadata" | "news" | "ownership_forms" | "screen" | "sec_filings";
                             /**
                              * @description Over the last 24 hours; too little traffic to judge reads as operational
                              * @enum {string}
@@ -39470,7 +39963,7 @@ export interface operations {
                              * @description Docs group of the v2 API
                              * @enum {string}
                              */
-                            group: "alert_events" | "alert_users" | "alerts" | "bulk_data" | "calendar" | "call_analytics" | "catalog" | "companies" | "corporate_actions" | "events" | "filings" | "financials" | "funds" | "guidance" | "holdings" | "insider_trades" | "instruments" | "investor_documents" | "macro" | "metrics" | "news" | "offerings" | "ownership" | "scripts" | "transcripts" | "webhooks";
+                            group: "alert_events" | "alert_users" | "alerts" | "bulk_data" | "calendar" | "call_analytics" | "catalog" | "companies" | "corporate_actions" | "events" | "filings" | "financials" | "funds" | "guidance" | "holdings" | "insider_trades" | "instruments" | "investor_documents" | "macro" | "metrics" | "news" | "offerings" | "ownership" | "screen" | "scripts" | "transcripts" | "webhooks";
                             /** @description Docs group title (e.g. Insider trades) */
                             name: string;
                             /**
@@ -39682,7 +40175,7 @@ export interface operations {
                              * @description Product family
                              * @enum {string}
                              */
-                            family: "account" | "alerts" | "bulk_data" | "company" | "earnings_calls" | "financials" | "insider_trades" | "institutional_ownership" | "ipos" | "market" | "metadata" | "news" | "ownership_forms" | "sec_filings" | "websocket";
+                            family: "account" | "alerts" | "bulk_data" | "company" | "earnings_calls" | "financials" | "insider_trades" | "institutional_ownership" | "ipos" | "market" | "metadata" | "news" | "ownership_forms" | "screen" | "sec_filings" | "websocket";
                             routes: Array<{
                                 /** @description Fastify route pattern; `#` = WebSocket channel */
                                 route: string;

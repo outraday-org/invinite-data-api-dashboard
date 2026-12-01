@@ -298,9 +298,19 @@ export function cliOf(meta: RequestMeta): null | string {
     for (const [name, value] of Object.entries(values)) {
         if (name === positional) continue;
 
+        const flag = cliFlag(name);
+
+        if (operation.sdk?.params[name]?.kind === "boolean" && (value === "true" || value === "false")) {
+            words.push(value === "true" ? flag : `--no-${flag.slice(2)}`);
+
+            continue;
+        }
+
         // A path parameter that is not the positional one has no flag spelling; the CLI asks for it as a flag of its name.
-        words.push(cliFlag(name), shellWord(asText(value)));
+        words.push(flag, shellWord(asText(value)));
     }
+
+    if (meta.body !== undefined) words.push("--body", shellWord(JSON.stringify(meta.body)));
 
     return words.join(" ");
 }
