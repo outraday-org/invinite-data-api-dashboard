@@ -45,10 +45,10 @@ function coverageRows(markdown: string): Array<{ id: string; page: string; reque
 const rows = coverageRows(readFileSync(resolve(ROOT, "CLAUDE.md"), "utf8"));
 
 describe("CLAUDE.md operation coverage table", () => {
-    it("lists every operation id of openapi.json exactly once (157 HTTP + WS streamEvents = 158)", () => {
+    it("lists every operation id of openapi.json exactly once (160 HTTP + WS streamEvents = 161)", () => {
         const ids = rows.map(row => row.id);
 
-        expect(specOperations).toHaveLength(158);
+        expect(specOperations).toHaveLength(161);
 
         expect(ids.filter((id, index) => ids.indexOf(id) !== index)).toEqual([]);
 

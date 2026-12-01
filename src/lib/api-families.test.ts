@@ -57,6 +57,14 @@ describe("API_FAMILIES (the landing page's coverage list)", () => {
         expect(operationIds).not.toContain("streamEvents");
     });
 
+    it("counts the three Positions operations under Ownership", () => {
+        expect(API_FAMILY_OPERATIONS.ownership).toHaveLength(12);
+
+        expect(API_FAMILY_OPERATIONS.ownership.filter(id => OPERATIONS[id].path.startsWith("/v1/insider-positions"))).toEqual([
+            "getInsiderPosition", "listInsiderPositionObservations", "listInsiderPositions",
+        ]);
+    });
+
     it("ids are unique", () => {
         expect(new Set(API_FAMILIES.map(family => family.id)).size).toBe(API_FAMILIES.length);
     });

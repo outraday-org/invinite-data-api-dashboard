@@ -514,6 +514,10 @@
       "tsName": "includeSuperseded",
       "pyName": "include_superseded"
     },
+    "include_unresolved": {
+      "tsName": "includeUnresolved",
+      "pyName": "include_unresolved"
+    },
     "industry": {
       "tsName": "industry",
       "pyName": "industry"
@@ -778,6 +782,10 @@
       "tsName": "sector",
       "pyName": "sector"
     },
+    "security_class": {
+      "tsName": "securityClass",
+      "pyName": "security_class"
+    },
     "segment": {
       "tsName": "segment",
       "pyName": "segment"
@@ -794,6 +802,10 @@
       "tsName": "side",
       "pyName": "side"
     },
+    "snapshot": {
+      "tsName": "snapshot",
+      "pyName": "snapshot"
+    },
     "sort": {
       "tsName": "sort",
       "pyName": "sort"
@@ -809,6 +821,10 @@
     "stage": {
       "tsName": "stage",
       "pyName": "stage"
+    },
+    "state": {
+      "tsName": "state",
+      "pyName": "state"
     },
     "statement": {
       "tsName": "statement",
@@ -2349,6 +2365,54 @@
       "tsMethod": "listInsiderHoldings",
       "pyMethod": "list_insider_holdings"
     },
+    "listInsiderPositions": {
+      "label": "GET /v1/insider-positions",
+      "operationId": "listInsiderPositions",
+      "tag": "Insider trades",
+      "params": [
+        "company",
+        "owner",
+        "is_derivative",
+        "security_class",
+        "state",
+        "include_unresolved",
+        "limit",
+        "cursor",
+        "snapshot"
+      ],
+      "hasBody": false,
+      "className": "InsiderTradesApi",
+      "tsMethod": "listInsiderPositions",
+      "pyMethod": "list_insider_positions"
+    },
+    "getInsiderPosition": {
+      "label": "GET /v1/insider-positions/{id}",
+      "operationId": "getInsiderPosition",
+      "tag": "Insider trades",
+      "params": [
+        "snapshot",
+        "id"
+      ],
+      "hasBody": false,
+      "className": "InsiderTradesApi",
+      "tsMethod": "getInsiderPosition",
+      "pyMethod": "get_insider_position"
+    },
+    "listInsiderPositionObservations": {
+      "label": "GET /v1/insider-positions/{id}/observations",
+      "operationId": "listInsiderPositionObservations",
+      "tag": "Insider trades",
+      "params": [
+        "snapshot",
+        "limit",
+        "cursor",
+        "id"
+      ],
+      "hasBody": false,
+      "className": "InsiderTradesApi",
+      "tsMethod": "listInsiderPositionObservations",
+      "pyMethod": "list_insider_position_observations"
+    },
     "listBeneficialOwnershipFilings": {
       "label": "GET /v1/beneficial-ownership",
       "operationId": "listBeneficialOwnershipFilings",
@@ -3765,7 +3829,26 @@
       "IndicatorResolved",
       "IndicatorResolvedThreshold",
       "IndicatorTemplateRef",
+      "InsiderDerivativeTerms",
+      "InsiderFieldEvidence",
       "InsiderHolding",
+      "InsiderOwnerContribution",
+      "InsiderOwnershipAccount",
+      "InsiderPositionDetail",
+      "InsiderPositionExclusion",
+      "InsiderPositionLineage",
+      "InsiderPositionList",
+      "InsiderPositionMeta",
+      "InsiderPositionObservation",
+      "InsiderPositionObservationList",
+      "InsiderPositionParty",
+      "InsiderPositionReadiness",
+      "InsiderPositionReason",
+      "InsiderPositionRecord",
+      "InsiderPositionSource",
+      "InsiderPositionSummary",
+      "InsiderQuantityTotals",
+      "InsiderResolvedPosition",
       "InsiderSaleNotice",
       "InsiderSaleNoticeAcquisition",
       "InsiderSaleNoticeAlert",
@@ -3780,6 +3863,8 @@
       "InsiderSaleNoticeFireDetails",
       "InsiderSaleNoticeSale",
       "InsiderSaleNoticeSecurity",
+      "InsiderSecurityClass",
+      "InsiderStockEquivalent",
       "InsiderTrade",
       "InsiderTradeAlert",
       "InsiderTradeAlertBatchWriteItem",
@@ -3792,6 +3877,8 @@
       "InsiderTradeFireDetails",
       "InsiderTradeFireDetailsTransaction",
       "InsiderTradeFootnote",
+      "InsiderUnresolvedPosition",
+      "InsiderVestingEvent",
       "Instrument",
       "InstrumentCompany",
       "InstrumentFund",
@@ -4506,7 +4593,26 @@
       "IndicatorResolved",
       "IndicatorResolvedThreshold",
       "IndicatorTemplateRef",
+      "InsiderDerivativeTerms",
+      "InsiderFieldEvidence",
       "InsiderHolding",
+      "InsiderOwnerContribution",
+      "InsiderOwnershipAccount",
+      "InsiderPositionDetail",
+      "InsiderPositionExclusion",
+      "InsiderPositionLineage",
+      "InsiderPositionList",
+      "InsiderPositionMeta",
+      "InsiderPositionObservation",
+      "InsiderPositionObservationList",
+      "InsiderPositionParty",
+      "InsiderPositionReadiness",
+      "InsiderPositionReason",
+      "InsiderPositionRecord",
+      "InsiderPositionSource",
+      "InsiderPositionSummary",
+      "InsiderQuantityTotals",
+      "InsiderResolvedPosition",
       "InsiderSaleNotice",
       "InsiderSaleNoticeAcquisition",
       "InsiderSaleNoticeAlert",
@@ -4521,6 +4627,8 @@
       "InsiderSaleNoticeFireDetails",
       "InsiderSaleNoticeSale",
       "InsiderSaleNoticeSecurity",
+      "InsiderSecurityClass",
+      "InsiderStockEquivalent",
       "InsiderTrade",
       "InsiderTradeAlert",
       "InsiderTradeAlertBatchWriteItem",
@@ -4533,6 +4641,8 @@
       "InsiderTradeFireDetails",
       "InsiderTradeFireDetailsTransaction",
       "InsiderTradeFootnote",
+      "InsiderUnresolvedPosition",
+      "InsiderVestingEvent",
       "Instrument",
       "InstrumentCompany",
       "InstrumentFund",
@@ -4900,22 +5010,22 @@
   "provenance": {
     "repository": "https://github.com/outraday-org/invinite-data-api",
     "version": "1.0.0",
-    "specSha256": "0d95fcbf465f5231c3d8c19a43c87283a0aa8fc234926876a4bbe21402113eb2",
+    "specSha256": "e93223dd0c0050afe312b164b554462657a999463289bb6fe3280befaf332ab7",
     "sourceHashes": {
-      "openapi.json": "0d95fcbf465f5231c3d8c19a43c87283a0aa8fc234926876a4bbe21402113eb2",
+      "openapi.json": "e93223dd0c0050afe312b164b554462657a999463289bb6fe3280befaf332ab7",
       "openapitools.json": "0350a3db0a0a0adf49a7c7cdefe7eff466964480780e911b197763d202db1390",
       "package.json": "62dc9c98a97e546c4f2b86c7b579e545567de5ce5bab81cba28b3847e4574fc5",
       "scripts/check-data-sdk-names.ts": "0c0b3da0a1f4350532162dac83069a5c1f6f7e7859e6bae7f9b0d7cc4dbe140d",
-      "scripts/prepare-data-sdk-spec.mjs": "ce54e3fc0393a4710380c5a543aa27f0638767776a8517025ab3a63b9f6dd7b0",
+      "scripts/prepare-data-sdk-spec.mjs": "c4980e45f5e86668fc9761dd3bf44d348035710be1c9f3f210f2982b7f6c4815",
       "scripts/reference-artifacts.ts": "0ef8e67cb5454a3f50f43de77b0be1aebb7897164ddf3f5288b58dc7d0f47255",
       "sdks/data/config/python.json": "5f159580d73ec98fd6e622b8763dd96705956c15635f784407795166ee63e44d",
       "sdks/data/config/typescript.json": "54a4f8e0fd1d561da6c763b1d96e666aa5f21fdbad0afc7a37a1be89acf15347",
-      "sdks/data/readme/python.md": "7b6150812ab76fe4b1b7d708cd9ba1db3a0ae66341db0c8a8a43b891c604f2c2",
-      "sdks/data/readme/typescript.md": "2336ef9f6664e15cae488a46a6927ab1c04942119a3d2a76807951dd110adcda",
+      "sdks/data/readme/python.md": "686ca1684847a7171535f7009da899b07e4adcb9a34495dbb3914cd10483638f",
+      "sdks/data/readme/typescript.md": "5ebdb5182e0b0e266de0d8bfcf6e819ec5c84119ffbc3d4477a9e3c204ccf867",
       "sdks/data/sdk-naming.ts": "76bcc0b4c1e5a35d5bf6098f7ab0fa0aea4e56a2bcca5f2be68a911d8d90b6eb",
       "sdks/data/templates/python/errors.mustache": "d5ec344532b707b5d4d7984af7cf80c0c16f04506b4e5771a1c31ab28d2ed576",
       "sdks/data/templates/python/model_enum.mustache": "47451800505362f2e36b2c12710dc0d8b6071a01fbbe7147b60da39b09fe4b59",
-      "sdks/data/templates/python/model_generic.mustache": "014952193522cbfc81a8ca639c4db9fbf76eafa0f285b3db9e3463af3b42df9a",
+      "sdks/data/templates/python/model_generic.mustache": "b726383d3c200bc4ddee333369f724511d943cf438060040558f2a754de1f3c5",
       "sdks/data/templates/python/pagination.mustache": "e21118ace1b19e5a8d6252e1024cf7c75829a93260c1f8fd1ff36e8688263c01",
       "sdks/data/templates/python/partial_api.mustache": "ba3051a8d8784b8c91eaed8284924781d0e9cb635de12a8265b67161f584cbec",
       "sdks/data/templates/python/webhooks.mustache": "83b60ad17d10219112c30b010e316b56d5ffffcde812fdc28ef1606764acf2f4",
@@ -4924,13 +5034,13 @@
       "sdks/data/templates/typescript/index.mustache": "c4055118478eac00c8631c4cfb50d32be5e8270b850f119b29371c4c2806e3e0",
       "sdks/data/templates/typescript/modelEnum.mustache": "b6d8257c82a11de671c9b2dd7e7f3ab7e59f44ba8946cbbc6c9b72f04897dc2c",
       "sdks/data/templates/typescript/modelEnumInterfaces.mustache": "c67ea7cb04fb62c71a0c2fbf2993db74b9362ce07838503377f3009e941e90d4",
-      "sdks/data/templates/typescript/modelGeneric.mustache": "4fe7802f897ed9fd2587769674cf842206c7625d970850428b4a491de21d093a",
-      "sdks/data/templates/typescript/modelGenericInterfaces.mustache": "436a052bd9e1571a3677852df24b2938b68020bebd6be0f76eea9f3bab42591a",
+      "sdks/data/templates/typescript/modelGeneric.mustache": "eec348d8418903c20c802553c8b5a0f8966e98fc38d58d5b5697d182d094a586",
+      "sdks/data/templates/typescript/modelGenericInterfaces.mustache": "68d013c28334576c769799ec7a9e32cbb780346dc9382a1cc878494d3bdc70bb",
       "sdks/data/templates/typescript/modelOneOf.mustache": "a02cc44aedbc514dc2e63f28632eecf1e6c13ca538546a27c2be6fb7f5c40ca1",
       "sdks/data/templates/typescript/pagination.mustache": "190dc450794bc089117af5b5c2f7b2ff707dc2bf6175e49465c393cdba89b395",
       "sdks/data/templates/typescript/webhooks.mustache": "ccac959040569b6b0077e4f0d2ea12faeba39059576588ddd6f0bffda21274da"
     },
-    "revision": "3d6a1698fe7179612a7a3d35a083022471a49213",
-    "fingerprint": "bc69073434af62172c42bc02b70d23d6b334bdccd20e6e97a4457da0577729c5"
+    "revision": "bdb280e72f82e67d8ebaa2db9041f1f8353de852",
+    "fingerprint": "06fb0eafd0a482f5ccd2bbb43942fa7a8aab8322c90151c6cd7a41501c9b3613"
   }
 }
