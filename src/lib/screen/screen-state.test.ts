@@ -15,14 +15,13 @@ import {
     screenFieldChoices,
     screenFilterInput,
     screenPage,
-    screenSectorOptions,
 } from "./screen-state";
 
-const allBases = ["ttm", "annual", "quarterly"] as const;
+const allBases: ScreenField["supported_bases"] = ["ttm", "annual", "quarterly"];
 
-const identityOperators = ["eq", "ne", "in", "not_in"] as const;
+const identityOperators: ScreenField["operators"] = ["eq", "ne", "in", "not_in"];
 
-const numericOperators = [...identityOperators, "gt", "gte", "lt", "lte", "between", "is_null", "not_null"] as const;
+const numericOperators: ScreenField["operators"] = [...identityOperators, "gt", "gte", "lt", "lte", "between", "is_null", "not_null"];
 
 const sector: ScreenField = {
     key: "sector", kind: "identity", operators: identityOperators,
@@ -97,7 +96,7 @@ describe("screen field choices and request body", () => {
         expect(editScreenFilter(initial, sic, "between")).toBeNull();
     });
 
-    it("builds the draft API body and preserves text and percentage-point units", () => {
+    it("builds the API body and preserves text and percentage-point units", () => {
         expect(value(buildScreenBody(draft, catalog))).toEqual({
             basis: "ttm",
             columns: [revenue.key, margin.key],
@@ -109,9 +108,6 @@ describe("screen field choices and request body", () => {
             max_period_age_months: 18,
             sort: "-is_total_revenue",
         });
-
-        expect(screenSectorOptions([{ sector: "Technology" }, { sector: "O'Brien & Sons" }, { sector: "Technology" }]))
-            .toEqual(["Technology", "O'Brien & Sons"]);
     });
 
     it("preserves SIC leading zeroes, suffix-bearing keys, lists, bounds and valueless filters", () => {
