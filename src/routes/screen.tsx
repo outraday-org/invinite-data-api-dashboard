@@ -18,10 +18,13 @@ const initialDraft: ScreenDraft = {
     sort: "-is_total_revenue",
 };
 
+// Keep a valid query on redirect so Netlify cannot restore the invalid tab.
+export const screenSearchSchema = z.object({ tab: z.enum(["catalog", "matrix", "screen"]).optional().catch("screen") });
+
 export const Route = createFileRoute("/screen")({
     component: ScreenPage,
     head: () => titleHead("Company screen"),
-    validateSearch: z.object({ tab: z.enum(["catalog", "matrix", "screen"]).optional().catch(undefined) }),
+    validateSearch: screenSearchSchema,
 });
 
 function ScreenPage() {

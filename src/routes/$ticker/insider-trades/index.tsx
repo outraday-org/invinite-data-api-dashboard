@@ -648,11 +648,11 @@ const TAB_DATASETS = {
     trades: "insider_trades",
 } as const;
 
-export function insiderPositionsRequest(company: string, search: InsiderSearch, enabled: boolean) {
+export function insiderPositionsRequest(company: string, search: InsiderSearch, enabled: boolean, includeUnresolved = false) {
     return {
         company,
         enabled,
-        includeUnresolved: true,
+        includeUnresolved,
         isDerivative: search.kind ? search.kind === "derivative" : undefined,
         limit: INSIDER_PAGE,
         owner: ownerParam(search.owner),
@@ -673,6 +673,8 @@ function InsiderTradesPage() {
     const { data: instrument, error: instrumentError } = useInstrument(ticker);
 
     const [selection, setSelection] = React.useState<Parameters<typeof useInsiderPositions>[1]>(null);
+
+    const [showIssues, setShowIssues] = React.useState(false);
 
     const tab: Tab = search.tab ?? "trades";
 
@@ -696,7 +698,7 @@ function InsiderTradesPage() {
     const holdings = useV2InsiderHoldingsInfinite(tab === "holdings" && supported ? holdingsRequest : { ...holdingsRequest, company: "", owner: undefined });
 
     const positions = useInsiderPositions(
-        insiderPositionsRequest(instrument ? instrumentSubject(instrument) : ticker, search, positionsTab && supported),
+        insiderPositionsRequest(instrument ? instrumentSubject(instrument) : ticker, search, positionsTab && supported, showIssues),
         positionsTab && supported ? selection : null,
     );
 
@@ -704,6 +706,11 @@ function InsiderTradesPage() {
 
     // A changed scope, key or snapshot closes the source dialog, including if the old walk stays cached.
     if (selection && !currentSelection) setSelection(null);
+
+    const noResolvedPositions = positions.meta?.resolved_count === 0
+        && !positions.meta.readiness.pending_rebuild
+        && positions.meta.readiness.status !== "pending"
+        && !positions.errorState;
 
     const positionRows = React.useMemo(() => positions.data?.pages.flatMap(page => page.data) ?? [], [positions.data]);
 
@@ -883,16 +890,18 @@ function InsiderTradesPage() {
                         )}
                         {(positions.meta || positions.isLoading) && (
                             <InsiderPositionsView
-                                classFilter={search.positionClass}
                                 coverage={positions.coverage}
                                 hasNextPage={positions.hasNextPage && positions.errorState?.kind !== "restart_required"}
                                 isFetchingNextPage={positions.isFetchingNextPage}
-                                isGenuineEmpty={positions.isGenuineEmpty && positions.meta?.unresolved_count === 0}
+                                isGenuineEmpty={positions.isGenuineEmpty || (!showIssues && noResolvedPositions)}
                                 isLoading={positions.isLoading}
                                 meta={positions.meta}
                                 onLoadMore={() => positions.fetchNextPage()}
                                 onOpen={onOpenPosition}
+                                onToggleIssues={() => setShowIssues(value => !value)}
                                 rows={positionRows}
+                                showIssues={showIssues}
+                                singleOwner={ownerParam(search.owner)?.split(",").length === 1}
                             />
                         )}
                         {currentSelection && (
