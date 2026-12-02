@@ -710,7 +710,6 @@ function InsiderTradesPage() {
     const noResolvedPositions = positions.meta?.resolved_count === 0
         && !positions.meta.readiness.pending_rebuild
         && positions.meta.readiness.status !== "pending"
-        && !positions.coverage
         && !positions.errorState;
 
     const positionRows = React.useMemo(() => positions.data?.pages.flatMap(page => page.data) ?? [], [positions.data]);
