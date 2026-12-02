@@ -2,7 +2,7 @@ import type { ColumnDef } from "@tanstack/react-table";
 
 import { useMemo, useState } from "react";
 
-import type { InsiderPositionRecord, InsiderPositionsResponse, InsiderPositionSummary, InsiderResolvedPosition, InsiderUnresolvedPosition } from "@/lib/api/types";
+import type { InsiderPositionRecord, InsiderPositionsResponse, InsiderResolvedPosition, InsiderUnresolvedPosition } from "@/lib/api/types";
 import type { SecState } from "@/lib/sec/readiness";
 
 import { OwnershipPie } from "@/components/charts/ownership-pie";
@@ -13,10 +13,11 @@ import { DataTable } from "@/components/ui/data-table";
 import { Notice } from "@/components/ui/notice";
 import { Section } from "@/components/ui/section";
 import { formatDay } from "@/lib/format";
+import { loadedPositionClasses, loadedPositionDistribution } from "@/lib/sec/insider-position-distribution";
 
 type PositionMeta = InsiderPositionsResponse["meta"];
 
-const CHART_TITLE = "Reported shares and potential shares, including targets";
+const CHART_TITLE = "Reported share distribution";
 
 export function exactQuantity(value: null | string) {
     if (value === null) return "Unknown";
@@ -165,70 +166,33 @@ function positionColumns(onOpen: (row: InsiderPositionRecord) => void): Array<Co
     ];
 }
 
-function chartSlice(id: string, name: string, totals: InsiderPositionSummary["totals"]) {
-    return {
-        id,
-        name,
-        parts: { potential: exactQuantity(totals.potential_stock), stock: exactQuantity(totals.stock), target: exactQuantity(totals.performance_target), total: exactQuantity(totals.combined) },
-        value: Number(totals.combined),
-    };
-}
+function PositionChart({ rows }: { rows: ReadonlyArray<InsiderResolvedPosition> }) {
+    const classes = loadedPositionClasses(rows);
 
-function PositionExclusions({ exclusions, label }: { exclusions: PositionMeta["exclusions"]; label: string }) {
-    if (exclusions.length === 0) return null;
+    const [selectedClass, setSelectedClass] = useState("");
+
+    const securityClass = classes.find(([id]) => id === selectedClass)?.[0] ?? classes[0]?.[0];
+
+    const { slices, total } = loadedPositionDistribution(rows, securityClass);
 
     return (
-        <div className="text-muted-foreground space-y-1 text-xs">
-            <p className="text-foreground font-medium">{label}</p>
-            <ul className="flex flex-wrap gap-x-4 gap-y-1 tabular-nums">
-                {exclusions.map(exclusion => (
-                    <li key={exclusion.reason}>
-                        {positionReason(exclusion.reason)}
-                        {" "}
-                        (
-                        {exclusion.position_count.toLocaleString("en-US")}
-                        )
-                    </li>
-                ))}
-            </ul>
-        </div>
-    );
-}
-
-const ownerKey = (cik: string) => cik.replace(/^0+(?=\d)/, "");
-
-const chartKey = (summary: InsiderPositionSummary) => JSON.stringify([summary.issuer.cik, summary.security_class.id, summary.security_class.share_basis]);
-
-function chartLabel(summary: InsiderPositionSummary) {
-    const { share_basis, title } = summary.security_class;
-
-    const day = share_basis?.match(/\d{4}-\d{2}-\d{2}$/)?.[0];
-
-    return day ? `${title} · Basis as of ${formatDay(day)}` : title;
-}
-
-function PositionChart({ names, summary }: { names: ReadonlyMap<string, string>; summary: InsiderPositionSummary }) {
-    const slices = summary.owners.map(({ owner, totals }) =>
-        chartSlice(owner.cik, owner.name ?? names.get(ownerKey(owner.cik)) ?? "Insider name unavailable", totals));
-
-    if (summary.other_owners.person_count > 0) {
-        slices.push(chartSlice("other-owners", `Other owners (${summary.other_owners.person_count.toLocaleString("en-US")})`, summary.other_owners));
-    }
-
-    return (
-        <div className="min-w-0 space-y-2">
-            <p className="text-muted-foreground text-xs">
-                {chartLabel(summary)}
-            </p>
+        <div className="min-w-0 space-y-3">
+            {classes.length > 1 && (
+                <label className="flex flex-wrap items-center gap-2 text-sm">
+                    Chart share class
+                    <select className="bg-background rounded-md border px-2 py-1" onChange={event => setSelectedClass(event.target.value)} value={securityClass}>
+                        {classes.map(([id, value]) => <option key={id} value={id}>{value.title}</option>)}
+                    </select>
+                </label>
+            )}
             <OwnershipPie
-                description="Percentages show each owner’s share of the chart total. Beneficial interests can overlap. Potential shares depend on award terms and may never be delivered."
-                rows={slices}
-                scope={{ label: "this reporting basis", total: exactQuantity(summary.totals.combined) }}
+                description="Percentages are based on the comparable share equivalents in the loaded table rows. Positions can have different reporting dates, and beneficial interests can overlap. Potential shares, including targets, may never be delivered."
+                rows={slices.map(slice => ({ ...slice, parts: { potential: exactQuantity(slice.parts.potential), stock: exactQuantity(slice.parts.stock), target: exactQuantity(slice.parts.target), total: exactQuantity(slice.parts.total) } }))}
+                scope={{ label: "the loaded positions", total: exactQuantity(total) }}
                 title={CHART_TITLE}
-                totalLabel="Total on this basis"
+                totalLabel="Loaded shares"
                 unitLabel="chartable shares"
             />
-            <PositionExclusions exclusions={summary.exclusions} label="Excluded from this class summary" />
         </div>
     );
 }
@@ -296,45 +260,12 @@ export function InsiderPositionsView({
 
     const coverageUnknown = coverage?.kind === "readiness" && coverage.status === "unknown";
 
-    const [selectedChart, setSelectedChart] = useState("");
-
-    const chartSummaries = meta?.summaries.filter(summary => summary.totals.position_count > 0) ?? [];
-
-    const chartSummary = chartSummaries.find(summary => chartKey(summary) === selectedChart)
-        ?? chartSummaries.reduce<InsiderPositionSummary | undefined>((best, summary) =>
-            !best || summary.totals.person_count > best.totals.person_count ? summary : best, undefined);
-
-    const ownerNames = new Map(rows.flatMap(({ owner }) => owner.name ? [[ownerKey(owner.cik), owner.name] as const] : []));
-
     return (
         <div className="flex min-w-0 flex-col gap-5">
             {meta && (coverageUnknown
                 ? <Notice badge="Unknown" title="Filing coverage could not be verified" tone="warn">These results may be incomplete.</Notice>
                 : <PositionCoverage readiness={meta.readiness} singleOwner={singleOwner} />)}
-            {meta && !showIssues && (chartSummary
-                ? (
-                        <div className="space-y-3">
-                            {chartSummaries.length > 1 && (
-                                <label className="flex flex-wrap items-center gap-2 text-sm">
-                                    Reporting basis
-                                    <select className="bg-background rounded-md border px-2 py-1" onChange={event => setSelectedChart(event.target.value)} value={chartKey(chartSummary)}>
-                                        {chartSummaries.map(summary => <option key={chartKey(summary)} value={chartKey(summary)}>{chartLabel(summary)}</option>)}
-                                    </select>
-                                </label>
-                            )}
-                            <PositionChart names={ownerNames} summary={chartSummary} />
-                            <PositionExclusions exclusions={meta.exclusions} label="Excluded across the full filter" />
-                        </div>
-                    )
-                : (
-                        <Section title="Ownership chart">
-                            <p className="text-muted-foreground text-sm">
-                                {meta.resolved_count > 0 && meta.summaries.length === 0
-                                    ? "Select an insider or share class to see an ownership chart."
-                                    : "No comparable shares are available for this chart."}
-                            </p>
-                        </Section>
-                    ))}
+            {meta && !showIssues && <PositionChart rows={resolved} />}
             {!showIssues && (
                 <Section title="Latest reported positions">
                     <DataTable
