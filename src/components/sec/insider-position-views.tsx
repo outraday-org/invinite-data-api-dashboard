@@ -296,8 +296,6 @@ export function InsiderPositionsView({
 
     const coverageUnknown = coverage?.kind === "readiness" && coverage.status === "unknown";
 
-    const [showChart, setShowChart] = useState(false);
-
     const [selectedChart, setSelectedChart] = useState("");
 
     const chartSummaries = meta?.summaries.filter(summary => summary.totals.position_count > 0) ?? [];
@@ -313,6 +311,30 @@ export function InsiderPositionsView({
             {meta && (coverageUnknown
                 ? <Notice badge="Unknown" title="Filing coverage could not be verified" tone="warn">These results may be incomplete.</Notice>
                 : <PositionCoverage readiness={meta.readiness} singleOwner={singleOwner} />)}
+            {meta && !showIssues && (chartSummary
+                ? (
+                        <div className="space-y-3">
+                            {chartSummaries.length > 1 && (
+                                <label className="flex flex-wrap items-center gap-2 text-sm">
+                                    Reporting basis
+                                    <select className="bg-background rounded-md border px-2 py-1" onChange={event => setSelectedChart(event.target.value)} value={chartKey(chartSummary)}>
+                                        {chartSummaries.map(summary => <option key={chartKey(summary)} value={chartKey(summary)}>{chartLabel(summary)}</option>)}
+                                    </select>
+                                </label>
+                            )}
+                            <PositionChart names={ownerNames} summary={chartSummary} />
+                            <PositionExclusions exclusions={meta.exclusions} label="Excluded across the full filter" />
+                        </div>
+                    )
+                : (
+                        <Section title="Ownership chart">
+                            <p className="text-muted-foreground text-sm">
+                                {meta.resolved_count > 0 && meta.summaries.length === 0
+                                    ? "Select an insider or share class to see an ownership chart."
+                                    : "No comparable shares are available for this chart."}
+                            </p>
+                        </Section>
+                    ))}
             {!showIssues && (
                 <Section title="Latest reported positions">
                     <DataTable
@@ -335,27 +357,6 @@ export function InsiderPositionsView({
                     <Button aria-expanded={showIssues} onClick={onToggleIssues} size="sm" type="button" variant="outline">
                         {showIssues ? "Back to positions" : `Review ${meta.unresolved_count.toLocaleString("en-US")} unresolved matches`}
                     </Button>
-                </div>
-            )}
-            {meta && !showIssues && chartSummary && (
-                <div className="space-y-3">
-                    <Button aria-expanded={showChart} onClick={() => setShowChart(value => !value)} size="sm" type="button" variant="outline">
-                        {showChart ? "Hide ownership chart" : "Show ownership chart"}
-                    </Button>
-                    {showChart && (
-                        <div className="space-y-3">
-                            {chartSummaries.length > 1 && (
-                                <label className="flex flex-wrap items-center gap-2 text-sm">
-                                    Reporting basis
-                                    <select className="bg-background rounded-md border px-2 py-1" onChange={event => setSelectedChart(event.target.value)} value={chartKey(chartSummary)}>
-                                        {chartSummaries.map(summary => <option key={chartKey(summary)} value={chartKey(summary)}>{chartLabel(summary)}</option>)}
-                                    </select>
-                                </label>
-                            )}
-                            <PositionChart names={ownerNames} summary={chartSummary} />
-                            <PositionExclusions exclusions={meta.exclusions} label="Excluded across the full filter" />
-                        </div>
-                    )}
                 </div>
             )}
             {meta && showIssues && (
