@@ -17,7 +17,7 @@ vi.mock("@tanstack/react-start", () => {
     return { createServerFn: () => builder() };
 });
 
-const { financialFilingsInputSchema, getFinancialFilings, getV2Segments, getV2SegmentsDetailed } = await import("./server-functions");
+const { financialFilingsInputSchema, getFinancialFilings, getV2Cagr, getV2Growth, getV2Ratios, getV2Segments, getV2SegmentsDetailed } = await import("./server-functions");
 
 describe("segment server query forwarding", () => {
     it.each(["standard", "detailed"])("%s sends the exact wire parameters without losing them at validation", async (view) => {
@@ -38,6 +38,26 @@ describe("segment server query forwarding", () => {
                 segment_id: "seg_operating_income_business_segment,seg_total_assets_business_segment",
             }) },
         });
+    });
+});
+
+describe("Historical period validation", () => {
+    it.each([
+        { call: getV2Ratios, path: "/v1/metrics/ratios" },
+        { call: getV2Growth, path: "/v1/metrics/growth" },
+        { call: getV2Cagr, path: "/v1/metrics/cagr" },
+        { call: getV2Segments, path: "/v1/segments" },
+        { call: getV2SegmentsDetailed, path: "/v1/segments/detailed" },
+    ])("$path rejects mutually exclusive selectors and invalid calendar days", async ({ call }) => {
+        mocks.get.mockClear();
+
+        const input = { apiKey: "test-key", company: "AAPL", period: "annual" as const };
+
+        await expect(async () => call({ data: { ...input, asOf: "2026-04-02", filing: "0000320193-26-000052" } })).rejects.toThrow("Choose an as-of date or a filing accession.");
+
+        await expect(async () => call({ data: { ...input, asOf: "2026-02-29" } })).rejects.toThrow();
+
+        expect(mocks.get).not.toHaveBeenCalled();
     });
 });
 

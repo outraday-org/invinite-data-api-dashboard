@@ -1,5 +1,6 @@
 import * as React from "react";
 
+import type { PointInTime } from "@/lib/api/financial-history";
 import type { AsReportedPageScope } from "@/lib/api/queries";
 import type { V2StatementPeriod } from "@/lib/api/types";
 import type { StatementColumn, StatementLine } from "@/lib/financials/statements";
@@ -10,6 +11,7 @@ import { ChartRowButton, MetricChartDialog } from "@/components/metric-chart/met
 import { useChartSelection } from "@/components/metric-chart/use-chart-selection";
 import { MetricCatalogLink } from "@/components/reference/metric-catalog-link";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { exportHistory, pointInTimeLabel } from "@/lib/financials/history-display";
 import { statementExportRows } from "@/lib/financials/statements";
 import { PERIOD_CELL, STATEMENT_LABEL_CELL, STICKY_FIRST_CELL } from "@/lib/layout";
 import { cn, formatNumberEnCompact, formatPercentCompact } from "@/lib/utils";
@@ -46,11 +48,12 @@ function cellTitle(cell: NonNullable<StatementLine["values"][number]>) {
  * whose lines are filed concepts): a filed value is a button that opens its "Filed values" (`/v1/financials/vintages`
  * for the concept and the column's period); a period whose values are preliminary carries its badge.
  */
-export function FinancialsFlatTable({ cik = null, columns, filedValues = false, lines, reportedScope, rows }: {
+export function FinancialsFlatTable({ cik = null, columns, filedValues = false, lines, pointInTime, reportedScope, rows }: {
     cik?: null | string;
     columns: Array<StatementColumn>;
     filedValues?: boolean;
     lines: Array<StatementLine>;
+    pointInTime?: null | PointInTime;
     reportedScope?: AsReportedPageScope;
     rows?: ReadonlyArray<V2StatementPeriod>;
 }) {
@@ -62,12 +65,16 @@ export function FinancialsFlatTable({ cik = null, columns, filedValues = false, 
 
     const [filed, setFiled] = React.useState<null | { open: boolean; target: FiledValuesDialogTarget }>(null);
 
-    const exportRows = React.useMemo(() => filedValues ? statementExportRows(lines, columns) : [], [columns, filedValues, lines]);
+    const selection = exportHistory(pointInTime);
+
+    const canExport = filedValues || selection !== undefined;
+
+    const exportRows = React.useMemo(() => canExport ? statementExportRows(lines, columns) : [], [canExport, columns, lines]);
 
     return (
         <>
-            <PeriodTableFrame actions={filedValues && (
-                <ExportMenu config={{ dataset: reportedScope?.statement ?? "as-reported", scope: reportedScope?.company ?? cik ?? "financials" }} failed={false} hasNextPage={false} isFetchingNextPage={false} rows={exportRows} />
+            <PeriodTableFrame actions={canExport && (
+                <ExportMenu config={{ dataset: reportedScope?.statement ?? (filedValues ? "as-reported" : "standardized"), scope: reportedScope?.company ?? cik ?? "financials", selection }} failed={false} hasNextPage={false} isFetchingNextPage={false} rows={exportRows} />
             )}
             >
                 <Table>
@@ -153,6 +160,7 @@ export function FinancialsFlatTable({ cik = null, columns, filedValues = false, 
             </PeriodTableFrame>
             <MetricChartDialog
                 data={selected ? columns.map((column, index) => ({ period: column.label, value: selected.values[index]?.value })) : []}
+                description={pointInTimeLabel(pointInTime)}
                 formatValue={selected ? formatterOf(selected.id) : undefined}
                 metricLabel={selected?.label ?? ""}
                 onOpenChange={(open) => {

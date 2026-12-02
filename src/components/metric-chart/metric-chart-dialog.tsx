@@ -11,7 +11,7 @@ import {
     YAxis,
 } from "recharts";
 
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { SegmentedButtons } from "@/components/ui/segmented-buttons";
 import { ROW_ACTION_REVEAL_CLASS } from "@/lib/layout";
 import { cn, formatNumberEnCompact } from "@/lib/utils";
@@ -25,6 +25,7 @@ type MetricChartDialogProps = {
     connectNulls?: boolean;
     /** The points in the table's column order (newest period first); the chart reads oldest → newest. */
     data: Array<MetricChartDataPoint>;
+    description?: string;
     formatValue?: (value: number) => string;
     metricLabel: string;
     onOpenChange: (open: boolean) => void;
@@ -66,6 +67,7 @@ export function ChartRowButton({ label, onOpen }: { label: string; onOpen: () =>
 export function MetricChartDialog({
     connectNulls = true,
     data,
+    description,
     formatValue,
     metricLabel,
     onOpenChange,
@@ -103,6 +105,7 @@ export function MetricChartDialog({
             <DialogContent className="sm:max-w-4xl">
                 <DialogHeader>
                     <DialogTitle>{metricLabel}</DialogTitle>
+                    {description && <DialogDescription>{description}</DialogDescription>}
                 </DialogHeader>
                 <SegmentedButtons
                     aria-label="Chart type"

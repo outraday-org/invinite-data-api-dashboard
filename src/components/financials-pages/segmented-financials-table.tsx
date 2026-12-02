@@ -1,3 +1,6 @@
+import type { ReactNode } from "react";
+
+import type { PointInTime } from "@/lib/api/financial-history";
 import type { SegmentLine } from "@/lib/financials/statements";
 
 import { PeriodTableFrame } from "@/components/financial-metrics/metrics-list-body";
@@ -5,6 +8,7 @@ import { ChartRowButton, MetricChartDialog } from "@/components/metric-chart/met
 import { useChartSelection } from "@/components/metric-chart/use-chart-selection";
 import { MetricCatalogLink } from "@/components/reference/metric-catalog-link";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { derivedSourceText, pointInTimeLabel } from "@/lib/financials/history-display";
 import { PERIOD_CELL, STATEMENT_LABEL_CELL, STICKY_FIRST_CELL } from "@/lib/layout";
 import { cn, formatMetricId, formatNumberEnCompact, formatSegmentId } from "@/lib/utils";
 
@@ -23,7 +27,12 @@ function chartLabel(row: SegmentLine): string {
 }
 
 /** One line per metric, target, source member and currency; periods are newest first. */
-export function SegmentedFinancialsTable({ periodLabels, rows: lines }: { periodLabels: Array<string>; rows: Array<SegmentLine> }) {
+export function SegmentedFinancialsTable({ actions, periodLabels, pointInTime, rows: lines }: {
+    actions?: ReactNode;
+    periodLabels: Array<string>;
+    pointInTime?: null | PointInTime;
+    rows: Array<SegmentLine>;
+}) {
     // Zero is a reported value too; do not hide a source component merely because every loaded value is zero.
     const rows = lines;
 
@@ -31,7 +40,7 @@ export function SegmentedFinancialsTable({ periodLabels, rows: lines }: { period
 
     return (
         <>
-            <PeriodTableFrame>
+            <PeriodTableFrame actions={actions}>
                 <Table>
                     <TableHeader>
                         <TableRow>
@@ -71,7 +80,7 @@ export function SegmentedFinancialsTable({ periodLabels, rows: lines }: { period
                                     const val = row.values[label];
 
                                     return (
-                                        <TableCell className={PERIOD_CELL} key={`${row.key}:${label}`}>
+                                        <TableCell className={PERIOD_CELL} key={`${row.key}:${label}`} title={derivedSourceText(row.sources?.[label])}>
                                             <span className="tabular-nums" title={row.sourceRows[label] ? `Derived source row: ${row.sourceRows[label]}` : undefined}>
                                                 {val === undefined
                                                     ? "—"
@@ -92,6 +101,7 @@ export function SegmentedFinancialsTable({ periodLabels, rows: lines }: { period
                             value: selectedRow.values[period],
                         }))
                     : []}
+                description={pointInTimeLabel(pointInTime)}
                 formatValue={formatNumberEnCompact}
                 metricLabel={selectedRow
                     ? chartLabel(selectedRow)

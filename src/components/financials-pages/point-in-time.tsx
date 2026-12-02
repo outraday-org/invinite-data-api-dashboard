@@ -1,6 +1,7 @@
 import * as React from "react";
 
-import type { FinancialFilingBasis, FinancialFilingPeriod, FinancialFilingsResponse, StatementType, V2StatementsResponse } from "@/lib/api/types";
+import type { PointInTime, PointInTimeSelection } from "@/lib/api/financial-history";
+import type { FinancialFilingBasis, FinancialFilingPeriod, FinancialFilingsResponse, StatementType } from "@/lib/api/types";
 
 import { Button } from "@/components/ui/button";
 import { tierLabel, usePlanAllows } from "@/components/ui/credit-hint";
@@ -11,11 +12,10 @@ import { FilterField } from "@/components/ui/filter-bar";
 import { Input } from "@/components/ui/input";
 import { Notice } from "@/components/ui/notice";
 import { fromSerialized, isTierError } from "@/lib/api/errors";
+import { filingAccession } from "@/lib/api/financial-history";
 import { useFinancialStatementFilings } from "@/lib/api/queries";
+import { pointInTimeLabel } from "@/lib/financials/history-display";
 import { formatDay } from "@/lib/format";
-
-/** `meta.point_in_time` of a statement page: the selector it was answered for (null = the current renderings). */
-export type PointInTime = NonNullable<V2StatementsResponse["meta"]["point_in_time"]>;
 
 const LATEST = "latest";
 
@@ -41,7 +41,7 @@ export function filingChoices(pages: ReadonlyArray<FinancialFilingsResponse>): A
 }
 
 /** Both tabs share one inventory reader; selected filing and date/year/value choices never define membership. */
-export function CompanyPointInTimeControls({ basis, company, period, statement, ...props }: Omit<React.ComponentProps<typeof PointInTimeControls>, "choices" | "filingsLoading"> & {
+export function CompanyPointInTimeControls({ basis, company, period, statement, ...props }: Omit<React.ComponentProps<typeof PointInTimeControls>, "choices" | "directAccession" | "filingsLoading"> & {
     company: string;
     basis: FinancialFilingBasis;
     statement: StatementType;
@@ -177,20 +177,57 @@ function RenderingPicker({ choices, disabled, filing, id, onChange }: {
     );
 }
 
-/** The URL patch of a point-in-time change: an as-of day and a pinned filing exclude each other. */
-export type PointInTimePatch = { asOf?: string; filing?: string };
+function AccessionEntry({ filing, id, onChange }: { filing?: string; id: string; onChange: (accession: string) => void }) {
+    const [draft, setDraft] = React.useState(filing ?? "");
+
+    const [invalid, setInvalid] = React.useState(false);
+
+    return (
+        <form
+            className="flex flex-col gap-1"
+            onSubmit={(event) => {
+                event.preventDefault();
+
+                const parsed = filingAccession.safeParse(draft);
+
+                setInvalid(!parsed.success);
+
+                if (parsed.success) onChange(parsed.data);
+            }}
+        >
+            <div className="flex gap-2">
+                <Input
+                    aria-describedby={invalid ? `${id}-error` : undefined}
+                    aria-invalid={invalid}
+                    id={id}
+                    maxLength={24}
+                    onChange={(event) => {
+                        setDraft(event.target.value);
+
+                        setInvalid(false);
+                    }}
+                    placeholder="SEC accession"
+                    value={draft}
+                />
+                <Button type="submit" variant="outline">Apply filing</Button>
+            </div>
+            {invalid && <p className="text-xs text-destructive" id={`${id}-error`} role="alert">Enter a valid SEC accession.</p>}
+        </form>
+    );
+}
 
 /**
- * The point-in-time pickers of the statement tabs (`as_of`, `filing`; ratios and growth have neither): "As of" = the
+ * The point-in-time controls for Financials: "As of" = the
  * newest rendering of each period filed on or before that day; "From filing" = the rendering of one filing. Picking one
  * clears the other. Two labelled `FilterField`s of the tab's `FilterBar` (the "when" row).
  */
-export function PointInTimeControls({ asOf, choices, filing, filingsLoading = false, onChange }: {
+export function PointInTimeControls({ asOf, choices = [], directAccession = false, filing, filingsLoading = false, onChange }: {
     asOf: string | undefined;
-    choices: ReadonlyArray<FilingChoice>;
+    choices?: ReadonlyArray<FilingChoice>;
+    directAccession?: boolean;
     filingsLoading?: boolean;
     filing: string | undefined;
-    onChange: (patch: PointInTimePatch) => void;
+    onChange: (patch: PointInTimeSelection) => void;
 }) {
     return (
         <>
@@ -201,41 +238,47 @@ export function PointInTimeControls({ asOf, choices, filing, filingsLoading = fa
                         className="w-full"
                         id={id}
                         onValueCommit={value => onChange({ asOf: value || undefined, filing: undefined })}
-                        title="As filed on or before this day"
+                        title="As filed on or before this New York day"
                         value={asOf ?? ""}
                     />
                 )}
             </FilterField>
             <FilterField label="From filing">
-                {id => (
-                    <RenderingPicker
-                        choices={choices}
-                        disabled={filingsLoading === true && !filing && choices.length === 0}
-                        filing={filing}
-                        id={id}
-                        onChange={value => onChange({ asOf: undefined, filing: value === LATEST ? undefined : value })}
-                    />
-                )}
+                {id => directAccession
+                    ? <AccessionEntry filing={filing} id={id} key={`${asOf ?? ""}:${filing ?? ""}`} onChange={value => onChange({ asOf: undefined, filing: value })} />
+                    : (
+                            <RenderingPicker
+                                choices={choices}
+                                disabled={filingsLoading === true && !filing && choices.length === 0}
+                                filing={filing}
+                                id={id}
+                                onChange={value => onChange({ asOf: undefined, filing: value === LATEST ? undefined : value })}
+                            />
+                        )}
             </FilterField>
         </>
     );
 }
 
 /** The banner of a point-in-time answer (`meta.point_in_time`), with the way back to the current renderings. */
-export function PointInTimeBanner({ onClear, pointInTime }: { onClear: () => void; pointInTime: null | PointInTime | undefined }) {
-    if (!pointInTime) return null;
+export function PointInTimeBanner({ onClear, pointInTime, selection }: {
+    onClear: () => void;
+    pointInTime: null | PointInTime | undefined;
+    selection?: PointInTimeSelection;
+}) {
+    const conflict = selection?.asOf && selection.filing;
 
-    let title: string;
+    const label = conflict
+        ? "Choose an as-of date or a filing accession"
+        : pointInTimeLabel(pointInTime ?? { as_of: selection?.asOf ?? null, filing: selection?.filing ?? null });
 
-    if (pointInTime.filing) title = `Point in time: as rendered by filing ${pointInTime.filing}`;
-    else if (pointInTime.as_of) title = `Point in time: as filed on or before ${formatDay(pointInTime.as_of)}`;
-    else return null;
+    if (!label) return null;
 
     return (
         <div data-testid="point-in-time-banner">
-            <Notice badge="Point in time" title={title}>
+            <Notice badge="Point in time" title={`Point in time: ${label[0].toLowerCase()}${label.slice(1)}`}>
                 <div className="flex flex-wrap items-center gap-3">
-                    <span>Values as they were known then; later restatements are not applied.</span>
+                    {pointInTime && <span>Values known at this cutoff, calculated using current rules and the current split basis.</span>}
                     <Button onClick={onClear} size="sm" variant="outline">Back to current</Button>
                 </div>
             </Notice>

@@ -8,6 +8,7 @@ import { PageContainer } from "@/components/ui/page-container";
 import { getScreenFieldPage, getScreenMatrixPage, getScreenPage } from "@/lib/api/server-functions-screen";
 import { titleHead } from "@/lib/layout";
 import { useApiKeyStore } from "@/lib/stores/api-key-store";
+import { IN_PLACE, optionalDay } from "@/lib/url-state";
 
 const initialDraft: ScreenDraft = {
     basis: "ttm",
@@ -21,11 +22,13 @@ const initialDraft: ScreenDraft = {
 export const Route = createFileRoute("/screen")({
     component: ScreenPage,
     head: () => titleHead("Company screen"),
-    validateSearch: z.object({ tab: z.enum(["catalog", "matrix", "screen"]).optional().catch(undefined) }),
+    validateSearch: z.object({ asOf: optionalDay(), tab: z.enum(["catalog", "matrix", "screen"]).optional().catch(undefined) }),
 });
 
 function ScreenPage() {
-    const { tab } = Route.useSearch();
+    const { asOf, tab } = Route.useSearch();
+
+    const navigate = Route.useNavigate();
 
     const apiKey = useApiKeyStore(state => state.apiKey) ?? undefined;
 
@@ -45,13 +48,16 @@ function ScreenPage() {
                                     ? getScreenPage({ data: { apiKey, body: input.body, query: input.query } })
                                     : getScreenMatrixPage({ data: { apiKey, query: input.query } }),
                             }}
+                            asOf={asOf}
                             companyLink={company => company.ticker
                                 ? <Link params={{ ticker: company.ticker }} to="/$ticker">{company.ticker}</Link>
                                 : company.cik}
                             initialCompanies="AAPL,AMD"
                             initialDraft={initialDraft}
-                            initialTab={tab}
-                            key={String(accountRevision) + "/" + (tab ?? "screen")}
+                            key={accountRevision}
+                            onAsOfChange={day => void navigate({ ...IN_PLACE, search: prev => ({ ...prev, asOf: day }) })}
+                            onTabChange={value => void navigate({ ...IN_PLACE, search: prev => ({ ...prev, tab: value === "screen" ? undefined : value }) })}
+                            tab={tab ?? "screen"}
                         />
                     )
                 : <p role="status">Loading account…</p>}

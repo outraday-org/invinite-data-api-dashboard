@@ -1257,7 +1257,7 @@ missing, duplicate or unknown id: a new operation of the spec needs its row (pag
 | `getTranscriptDiff` | `GET /v1/events/{event_id}/transcript-diff` | call page · Transcript tab (Compare) |
 | `getTranscriptText` | `GET /v1/events/{event_id}/transcript-text` | call page · Transcript tab (Sections / Plain text) |
 | `listAnnouncements` | `GET /v1/announcements` | `/$ticker/news` (item panel, by news item); `/$ticker/news?view=announcements` (Announcements tab, `?company=`) |
-| `listCagr` | `GET /v1/metrics/cagr` | `/$ticker/financials?view=cagr` |
+| `listCagr` | `GET /v1/metrics/cagr` | `/$ticker/financials?view=cagr` (date or filing, with calculation outcomes) |
 | `listDividends` | `GET /v1/dividends` | `/$ticker/dividends` (O7 group 7: `?from=&to=` → `ex_date.gte` / `.lte`, `?sort=` ex-date / pay date) |
 | `listEvents` | `GET /v1/events` | `/`; `/earnings-calendar`; `/live-calls`; `/$ticker` (overview); `/$ticker/earnings-calls`; `/$ticker/documents`; sidebar (live count); call page (live session); `/$ticker/news` "Filter by call" (on click); call page · Metrics & diff (`prior` picker, on open; O7 group 5) |
 | `listFactPlaces` | `GET /v1/fact-places` | "Explain this number" → Show in filing (`fact=`; O7 group 4); `/filings/$accession` Documents → Fact places (`document_version=`; O7 group 3) |
@@ -1269,7 +1269,7 @@ missing, duplicate or unknown id: a new operation of the spec needs its row (pag
 | `listFundPositions` | `GET /v1/funds/{fund}/holdings` | `/$ticker/holdings`; `/$ticker` (fund overview) |
 | `listFundWeights` | `GET /v1/funds/{fund}/weights` | `/$ticker/holdings` (`dimension=`, weight sum) |
 | `listFunds` | `GET /v1/funds` | `/funds` |
-| `listGrowth` | `GET /v1/metrics/growth` | `/$ticker/financials?view=growth` |
+| `listGrowth` | `GET /v1/metrics/growth` | `/$ticker/financials?view=growth` (date or filing) |
 | `listGuidance` | `GET /v1/guidance` | call page · Guidance tab (+ history dialog; a statement without a number shows `statement_text` + `qualifier`; source/citation evidence remains in the API but is hidden in the ordinary table) |
 | `listHolderChanges` | `GET /v1/holder-changes` | `/$ticker/holders?tab=changes` (`type`, `filer`, `prior_period_end`) |
 | `listHolders` | `GET /v1/holders` | `/$ticker/holders` (`instruments=` on the overview / 13F) |
@@ -1292,12 +1292,12 @@ missing, duplicate or unknown id: a new operation of the spec needs its row (pag
 | `listParticipants` | `GET /v1/participants` | call page · Participants tab, Transcript / Q&A (images), Search this call, live transcript (`event=`); `/people/$personId` (`person=`) |
 | `listPeople` | `GET /v1/people` | `/people`; top-bar search (People group) |
 | `listQa` | `GET /v1/events/{event_id}/qa` | call page · Q&A tab |
-| `screenCompanies` | `POST /v1/screen` | `/screen` Screen tab |
-| `listMetricsMatrix` | `GET /v1/metrics/matrix` | `/screen?tab=matrix` |
+| `screenCompanies` | `POST /v1/screen` | `/screen` Screen tab (as-of date in the POST body) |
+| `listMetricsMatrix` | `GET /v1/metrics/matrix` | `/screen?tab=matrix` (as-of date in the query) |
 | `listScreenFields` | `GET /v1/catalog/screen-fields` | `/screen?tab=catalog` (linked from `/catalog`) |
-| `listRatios` | `GET /v1/metrics/ratios` | `/$ticker/financials?view=ratios` |
-| `listSegments` | `GET /v1/segments` | `/$ticker/financials?view=segments` |
-| `listSegmentsDetailed` | `GET /v1/segments/detailed` | `/$ticker/financials?view=segments&layout=detailed` (O7 group 4; metric / axis sent) |
+| `listRatios` | `GET /v1/metrics/ratios` | `/$ticker/financials?view=ratios` (date or filing) |
+| `listSegments` | `GET /v1/segments` | `/$ticker/financials?view=segments` (date or filing) |
+| `listSegmentsDetailed` | `GET /v1/segments/detailed` | `/$ticker/financials?view=segments&layout=detailed` (O7 group 4; metric / axis sent) (date or filing) |
 | `listSplits` | `GET /v1/splits` | `/$ticker/stock-splits` |
 | `listTranscriptVersions` | `GET /v1/events/{event_id}/transcript-versions` | call page · Transcript tab (version select) |
 | `searchFilings` | `GET /v1/search/filings` | SEC filing search (`/$ticker/documents`); `/$ticker/filings` "Search text" (stocks and funds); `/filings` "Search every filer" (no `symbol`; O7 group 3) |
@@ -1411,6 +1411,21 @@ on blur and clears filing. Rendering reads include comparison periods/derived va
 The exact14.1 OpenAPI+SDK pair was imported together from the publisher's immutable bundle; generated schema and
 operation metadata remain consumer projections. Combined metadata cleanup and final rollout evidence are recorded
 by the existing release owner, not implied by source preparation alone.
+
+### Financials and screening history
+
+Financials shares the `asOf` and `filing` URL filters across all six tabs. The statement tabs use the rendering
+inventory above. Ratios, Growth, CAGR and both Segments layouts accept a direct SEC accession because a derived
+rendering can have its own filing history. Either selection clears the other. The requests, cursor pages, cache keys
+and charts keep that scope. A response must echo the selector before its rows are displayed. Historical metric rows
+also carry the rendering filing, which is distinct from the original source fact in detailed segments. Loaded-table
+exports carry the selection, and the request inspector records the upstream selectors as sent.
+
+Screen and Matrix share the date in `/screen?asOf=YYYY-MM-DD`. Run starts an explicit request. Screen sends
+`as_of` in the POST body and checks `meta.universe.as_of`. Matrix sends it in the GET query and checks
+`meta.point_in_time`. Changing the date or mode resets pagination. Historical results show incomplete coverage and
+which company identities the API could resolve at filing. Screen uses a retained company roster, which may omit
+companies that traded on the selected date.
 
 ### Alert subject selection
 

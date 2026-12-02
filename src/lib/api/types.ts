@@ -279,16 +279,35 @@ export type V2StandardizedPresentationResponse = ApiResponse<"/v1/financials/sta
 export type V2AsReportedResponse = ApiResponse<"/v1/financials/as-reported", "get">;
 export type V2AsReportedDetailedResponse = SecJson<ApiResponse<"/v1/financials/as-reported/detailed", "get">>;
 export type V2AsReportedPresentationResponse = ApiResponse<"/v1/financials/as-reported/presentation", "get">;
-export type V2RatiosResponse = ApiResponse<"/v1/metrics/ratios", "get">;
-export type V2GrowthResponse = ApiResponse<"/v1/metrics/growth", "get">;
+/** Additive history fields while the released producer contract is pending adoption. */
+export type DerivedFilingSource = Pick<V2FilingSource, "accession" | "filed_at" | "is_preliminary"> & { form: null | string };
+type DerivedHistoryResponse<T extends { data: Array<object>; meta: object }> = Omit<T, "data" | "meta"> & {
+    data: Array<T["data"][number] & { source?: DerivedFilingSource }>;
+    meta: Pick<V2StatementsResponse["meta"], "point_in_time"> & T["meta"];
+};
+
+export type V2RatiosResponse = DerivedHistoryResponse<ApiResponse<"/v1/metrics/ratios", "get">>;
+export type V2GrowthResponse = DerivedHistoryResponse<ApiResponse<"/v1/metrics/growth", "get">>;
 /** Official published response; runtime activation follows its generated contract capability. */
-export type V2CagrResponse = ApiResponse<"/v1/metrics/cagr", "get">;
+export type V2CagrResponse = DerivedHistoryResponse<ApiResponse<"/v1/metrics/cagr", "get">>;
 export type V2CagrCalculation = NonNullable<V2CagrResponse["data"][number]["calculations"]>[string];
 export type V2CagrExpansion = NonNullable<ApiQuery<"/v1/metrics/cagr">["expand"]>;
-export type V2SegmentsResponse = ApiResponse<"/v1/segments", "get">;
-export type V2SegmentsDetailedResponse = ApiResponse<"/v1/segments/detailed", "get">;
+export type V2SegmentsResponse = DerivedHistoryResponse<ApiResponse<"/v1/segments", "get">>;
+export type V2SegmentsDetailedResponse = DerivedHistoryResponse<ApiResponse<"/v1/segments/detailed", "get">>;
 /** The mapping rule, operands and source facts are free JSON in the spec: narrowed to `JsonValue`. */
 export type V2FactResponse = SecJson<ApiResponse<"/v1/facts/{fact_id}", "get">>;
+
+/** Additive history fields while the released producer contract is pending adoption. */
+type ScreenHistoryResponse<T extends { data: Array<object> }> = Omit<T, "data"> & {
+    data: Array<T["data"][number] & { identity_as_of?: "current" | "filing" }>;
+};
+
+export type ScreenCompaniesResponse = ScreenHistoryResponse<ApiResponse<"/v1/screen", "post">>;
+type CurrentMetricsMatrixResponse = ScreenHistoryResponse<ApiResponse<"/v1/metrics/matrix", "get">>;
+
+export type ScreenMatrixResponse = Omit<CurrentMetricsMatrixResponse, "meta"> & {
+    meta: CurrentMetricsMatrixResponse["meta"] & Pick<V2StatementsResponse["meta"], "point_in_time">;
+};
 
 /** `standardized` | `as-reported` (the path segment of the statement operations). */
 export type V2FinancialsBasis = "as-reported" | "standardized";

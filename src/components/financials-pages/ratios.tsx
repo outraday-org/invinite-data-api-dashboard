@@ -4,20 +4,23 @@ import type { MetricsTableRow } from "@/components/financial-metrics/financial-m
 import type { MetricsListState } from "@/components/financial-metrics/metrics-list-body";
 import type { V2RatioCategory, V2RatioPeriod, V2RatiosResponse } from "@/lib/api/types";
 
+import { ExportMenu } from "@/components/api/export-menu";
 import { FinancialMetricsTable } from "@/components/financial-metrics/financial-metrics-table";
 import { MetricsListBody } from "@/components/financial-metrics/metrics-list-body";
 import { PeriodTypeButtons } from "@/components/financials-presentation/period-type-buttons";
 import { FilterField } from "@/components/ui/filter-bar";
 import { FilterSelect } from "@/components/ui/filter-select";
 import { useV2RatiosInfinite } from "@/lib/api/queries";
+import { exportHistory } from "@/lib/financials/history-display";
 import { periodLabel, periodLabels } from "@/lib/financials/statements";
 import { formatMetricId, formatNumberEnCompact } from "@/lib/utils";
 
 import type { FinancialsTabProps } from "./financials-frame";
 
-import { financialsFilterCount, FinancialsFrame, FISCAL_YEAR_FILTER } from "./financials-frame";
+import { FINANCIAL_HISTORY_FILTERS, financialsFilterCount, FinancialsFrame } from "./financials-frame";
 import { useFinancialsSearch } from "./financials-search";
 import { FiscalYearRange } from "./fiscal-year-range";
+import { PointInTimeBanner, PointInTimeControls } from "./point-in-time";
 
 /** Periods per page of `/v1/metrics/ratios` (one row per period). */
 const RATIOS_PAGE = 8;
@@ -60,6 +63,7 @@ export function ratioRows(periods: ReadonlyArray<V2RatioPeriod>): Array<MetricsT
                         key,
                         label: formatCategoryLabel(category),
                         metricId,
+                        sources: {},
                         values: {},
                     };
 
@@ -67,6 +71,8 @@ export function ratioRows(periods: ReadonlyArray<V2RatioPeriod>): Array<MetricsT
                 }
 
                 row.values[label] = value;
+
+                if (row.sources && period.source) row.sources[label] = period.source;
             }
         }
     }
@@ -82,6 +88,18 @@ export function RatiosView({ pages, ...state }: MetricsListState & { pages: Read
 
     const rows = React.useMemo(() => ratioRows(periods), [periods]);
 
+    const pointInTime = pages.at(0)?.meta.point_in_time;
+
+    const actions = (
+        <ExportMenu
+            config={{ dataset: "ratios", scope: periods.at(0)?.company.ticker ?? "financials", selection: exportHistory(pointInTime) }}
+            failed={Boolean(state.error)}
+            hasNextPage={false}
+            isFetchingNextPage={false}
+            rows={periods}
+        />
+    );
+
     return (
         <MetricsListBody
             coverage={pages.at(0)?.meta.coverage}
@@ -91,7 +109,7 @@ export function RatiosView({ pages, ...state }: MetricsListState & { pages: Read
             state={state}
             title="Failed to load ratio financials"
         >
-            <FinancialMetricsTable groupLabel="Metric" labelHeader="Category" periodLabels={labels} rows={rows} />
+            <FinancialMetricsTable actions={actions} groupLabel="Metric" labelHeader="Category" periodLabels={labels} pointInTime={pointInTime} rows={rows} />
         </MetricsListBody>
     );
 }
@@ -106,8 +124,10 @@ export function RatiosFinancials({ tabs, ticker }: FinancialsTabProps) {
 
     // `/v1/metrics/ratios?company=<ticker>&period=<type>[&category=<one>]`, newest first.
     const { data, error, fetchNextPage, hasNextPage, isFetchingNextPage, isLoading } = useV2RatiosInfinite({
+        asOf: search.asOf,
         category: category === ALL ? undefined : [category],
         company: ticker,
+        filing: search.filing,
         fiscalYearGte: search.fyFrom,
         fiscalYearLte: search.fyTo,
         limit: RATIOS_PAGE,
@@ -116,14 +136,17 @@ export function RatiosFinancials({ tabs, ticker }: FinancialsTabProps) {
 
     return (
         <FinancialsFrame
-            activeCount={financialsFilterCount(search, [FISCAL_YEAR_FILTER])}
+            activeCount={financialsFilterCount(search, FINANCIAL_HISTORY_FILTERS)}
             description="Financial ratios grouped by category."
             filters={(
-                <FilterField label="Fiscal years">
-                    <FiscalYearRange from={search.fyFrom} onChange={update} to={search.fyTo} />
-                </FilterField>
+                <>
+                    <FilterField label="Fiscal years">
+                        <FiscalYearRange from={search.fyFrom} onChange={update} to={search.fyTo} />
+                    </FilterField>
+                    <PointInTimeControls asOf={search.asOf} directAccession filing={search.filing} onChange={update} />
+                </>
             )}
-            onReset={() => update({ fyFrom: undefined, fyTo: undefined })}
+            onReset={() => update({ asOf: undefined, filing: undefined, fyFrom: undefined, fyTo: undefined })}
             tabs={tabs}
             what={(
                 <>
@@ -132,6 +155,7 @@ export function RatiosFinancials({ tabs, ticker }: FinancialsTabProps) {
                 </>
             )}
         >
+            <PointInTimeBanner onClear={() => update({ asOf: undefined, filing: undefined })} pointInTime={data?.pages.at(0)?.meta.point_in_time} selection={search} />
             <RatiosView
                 error={error}
                 hasNextPage={hasNextPage}

@@ -10,6 +10,7 @@ import { MetricCatalogLink } from "@/components/reference/metric-catalog-link";
 import { DataTable } from "@/components/ui/data-table";
 import { Notice } from "@/components/ui/notice";
 import { edgarFolderUrl } from "@/lib/earnings/edgar";
+import { derivedSourceText, exportHistory } from "@/lib/financials/history-display";
 import { dimensionsText, periodLabel, segmentFactKey, xbrlNameText } from "@/lib/financials/statements";
 import { isV2GenuineEmpty } from "@/lib/sec/readiness";
 import { formatMetricId, formatNumberEn, formatSegmentId } from "@/lib/utils";
@@ -58,7 +59,7 @@ export function withAll(options: ReadonlyArray<SegmentFilterOption>, label: stri
     return [{ label, value: ALL }, ...options];
 }
 
-function columns(onOpenFiling: (accession: string) => void): Array<ColumnDef<SegmentDetailedRow>> {
+function columns(onOpenFiling: (accession: string) => void, historical: boolean): Array<ColumnDef<SegmentDetailedRow>> {
     return [
         { cell: ({ row }) => periodLabel(row.original), header: "Period", id: "period" },
         {
@@ -121,6 +122,19 @@ function columns(onOpenFiling: (accession: string) => void): Array<ColumnDef<Seg
             header: "As filed",
             id: "html_label",
         },
+        ...(historical
+            ? [{
+                    cell: ({ row }: { row: { original: SegmentDetailedRow } }) => {
+                        const source = row.original.source;
+
+                        return source
+                            ? <button className="font-medium underline-offset-4 hover:underline" onClick={() => onOpenFiling(source.accession)} title={derivedSourceText(source)} type="button">{source.accession}</button>
+                            : "—";
+                    },
+                    header: "Rendering filing",
+                    id: "rendering_accession",
+                }]
+            : []),
         {
             cell: ({ row }) => {
                 const { accession, company, html_tag_id: tagId } = row.original;
@@ -222,7 +236,11 @@ export function SegmentsDetailedView({ onOpenFiling, pages, segmentId, ticker, .
         return [...unique.values()].sort((a, b) => Number(a.member_role === "reconciling") - Number(b.member_role === "reconciling"));
     }, [pages, segmentId]);
 
-    const tableColumns = React.useMemo(() => columns(onOpenFiling), [onOpenFiling]);
+    const pointInTime = pages.at(0)?.meta.point_in_time;
+
+    const historical = Boolean(pointInTime?.as_of || pointInTime?.filing);
+
+    const tableColumns = React.useMemo(() => columns(onOpenFiling, historical), [historical, onOpenFiling]);
 
     if (state.error && pages.length === 0) {
         return <FinancialsStateNotice error={state.error} pendingTitle={METRICS_PENDING_TITLE} title="Failed to load detailed segments" />;
@@ -239,7 +257,7 @@ export function SegmentsDetailedView({ onOpenFiling, pages, segmentId, ticker, .
                 emptyIsGenuine={isV2GenuineEmpty(coverage)}
                 emptyText={segmentId === ALL ? "No segment facts." : "No loaded rows for this segment."}
                 errorState={state.error ? <FinancialsStateNotice error={state.error} pendingTitle={METRICS_PENDING_TITLE} title="Failed to load more segment facts" /> : null}
-                exportConfig={{ dataset: "segments-detailed", scope: ticker }}
+                exportConfig={{ dataset: "segments-detailed", scope: ticker, selection: exportHistory(pointInTime) }}
                 getRowId={segmentFactKey}
                 groupOf={rows.some(row => row.member_role === "reconciling")
                     ? row => row.member_role === "reconciling" ? "Reconciling items" : "Segment values"
