@@ -335,7 +335,9 @@ it("distinguishes partial all-unresolved, pending, genuine empty, auth, plan, ou
 
     const unresolved = { ...second, data: [issue], meta: { ...meta, resolved_count: 0, summaries: [] } };
 
-    mocks.positions.mockReturnValue(positionsAnswer([unresolved], { isGenuineEmpty: true }));
+    mocks.positions.mockReturnValue(positionsAnswer([unresolved], {
+        coverage: { kind: "readiness", message: null, reason: null, status: "partial" },
+    }));
 
     const { rerender } = render(<Page />);
 
