@@ -122,7 +122,7 @@ it("defaults to Trades, visits Positions and Holdings lazily and keeps unrelated
     rerender(<Page />);
 
     expect(mocks.positions).toHaveBeenLastCalledWith({
-        company: "AAPL", enabled: true, includeUnresolved: true, isDerivative: true, limit: 50, owner: "123456",
+        company: "AAPL", enabled: true, includeUnresolved: false, isDerivative: true, limit: 50, owner: "123456",
         securityClass: undefined, state: undefined,
     }, null);
 
@@ -178,9 +178,11 @@ it("keeps a whole-filter owner legend and exact target components invariant acro
 
     const { rerender } = render(<Page />);
 
-    const distribution = within(chart()).getByRole("list", { name: /full filter/i });
+    fireEvent.click(screen.getByRole("button", { name: "Show ownership chart" }));
 
-    expect(chart().compareDocumentPosition(screen.getByRole("table")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const distribution = within(chart()).getByRole("list", { name: /reporting basis/i });
+
+    expect(screen.getByRole("table").compareDocumentPosition(chart()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 
     expect(within(distribution).getAllByText("Example Insider")).toHaveLength(1);
 
@@ -190,11 +192,11 @@ it("keeps a whole-filter owner legend and exact target components invariant acro
 
     expect(within(distribution).getAllByText(/other owners/i)).toHaveLength(1);
 
-    expect(within(distribution).getByText("122,482.125 chartable shares across the full filter")).toBeInTheDocument();
+    expect(within(distribution).getByText("122,482.125 chartable shares across this reporting basis")).toBeInTheDocument();
 
     expect(within(distribution).queryByText("Unresolved Insider")).toBeNull();
 
-    expect(screen.getByText("Matching issues are excluded from position totals.", { exact: false })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /review .* unresolved matches/i })).toBeInTheDocument();
 
     expect(screen.getByText("Overlapping beneficial ownership (2)")).toBeInTheDocument();
 
@@ -252,9 +254,17 @@ it("uses API-provided class options and requests a new filter without summing di
 
     const { rerender } = render(<Page />);
 
-    expect(screen.getByText("Choose a share class to show its owner chart")).toBeInTheDocument();
+    expect(screen.queryByRole("figure")).toBeNull();
 
-    expect(screen.queryByTestId("ownership-pie")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Show ownership chart" }));
+
+    const basis = screen.getByRole("combobox", { name: "Reporting basis" });
+
+    expect(within(basis).getAllByRole("option")).toHaveLength(2);
+
+    fireEvent.change(basis, { target: { value: (within(basis).getAllByRole("option")[1] as HTMLOptionElement).value } });
+
+    expect(screen.getAllByRole("figure")).toHaveLength(1);
 
     fireEvent.click(screen.getByRole("button", { name: "Share class" }));
 
@@ -321,7 +331,7 @@ it("loads pinned evidence on demand and closes it on scope change or restart", (
 });
 
 it("distinguishes partial all-unresolved, pending, genuine empty, auth, plan, outage and restart", () => {
-    mocks.search = { tab: "positions" };
+    mocks.search = { owner: "0000123456", tab: "positions" };
 
     const unresolved = { ...second, data: [issue], meta: { ...meta, resolved_count: 0, summaries: [] } };
 
@@ -331,9 +341,29 @@ it("distinguishes partial all-unresolved, pending, genuine empty, auth, plan, ou
 
     expect(screen.getByText("Filing history is incomplete")).toBeInTheDocument();
 
-    expect(screen.getByText("Only unresolved matches are available for this filter.")).toBeInTheDocument();
+    expect(screen.getByText("No positions match these filters.")).toBeInTheDocument();
 
-    expect(screen.queryByText("No positions match these filters.")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /review .* unresolved matches/i }));
+
+    expect(mocks.positions).toHaveBeenLastCalledWith(expect.objectContaining({ includeUnresolved: true }), null);
+
+    expect(screen.getByText("Unresolved Insider")).toBeInTheDocument();
+
+    mocks.positions.mockReturnValue(positionsAnswer([{
+        ...unresolved,
+        meta: {
+            ...unresolved.meta,
+            readiness: { ...meta.readiness, missing_history: false, status: "partial" },
+        },
+    }]));
+
+    rerender(<Page />);
+
+    expect(screen.queryByText("Filing history is incomplete")).not.toBeInTheDocument();
+
+    expect(screen.getByText("Unresolved Insider")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Back to positions" }));
 
     const empty = { ...unresolved, data: [], meta: { ...unresolved.meta, unresolved_count: 0 } };
 
@@ -395,7 +425,9 @@ it.each([
 
     render(<Page />);
 
-    const distribution = within(chart()).getByRole("list", { name: /full filter/i });
+    fireEvent.click(screen.getByRole("button", { name: "Show ownership chart" }));
+
+    const distribution = within(chart()).getByRole("list", { name: /reporting basis/i });
 
     expect(chart().querySelector(".recharts-wrapper")).toBeNull();
 
@@ -405,9 +437,25 @@ it.each([
 
     expect(within(distribution).queryByText("100%")).toBeNull();
 
-    expect(within(distribution).getByText(/chartable shares across the full filter/i).textContent.replaceAll(",", "")).toContain(quantity);
+    expect(within(distribution).getByText(/chartable shares across this reporting basis/i).textContent.replaceAll(",", "")).toContain(quantity);
 
     const breakdown = within(distribution).getByLabelText("Share breakdown for Example Insider").closest("details")!;
 
     expect(breakdown.textContent.replaceAll(",", "")).toContain(quantity);
+});
+
+it("uses the position name when a summary owner has only a CIK", () => {
+    mocks.search = { tab: "positions" };
+
+    const unnamed = { ...summary, owners: [{ ...summary.owners[0], owner: { ...summary.owners[0].owner, cik: "123456", name: null } }] };
+
+    mocks.positions.mockReturnValue(positionsAnswer([{ ...first, meta: { ...meta, summaries: [unnamed] } }]));
+
+    render(<Page />);
+
+    expect(screen.getByText("Filing coverage varies by insider.")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Show ownership chart" }));
+
+    expect(within(chart()).getByText("Example Insider")).toBeInTheDocument();
 });
