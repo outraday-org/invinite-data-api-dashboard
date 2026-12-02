@@ -39,10 +39,10 @@ browser's `localStorage`). Without a key entered in the UI the live player asks 
 
 ## API types
 
-`openapi.json` and `sdk-contract.json` use the Data API 15.4.0 candidate for rehearsal (invinite-data-api PR #120 at
-`d5575c61efe0bb6091d55ac6bf4ef9607fe2b9cd`). It adds 13F period ranges (`period_end.gte` / `.lte`, `meta.periods`)
-on the four 13F operations. The published 15.3.0 base (`d14dff20de71f7dc9e05bb15b25131c95d13dc53`) added
-the three Insider Positions reads. Repin both files to `data-sdk-v15.4.0` before merging. Earlier, the files came from the
+`openapi.json` and `sdk-contract.json` are the published Data API 15.4.0 reference bundle (`data-sdk-v15.4.0`, API
+`48e0745849f78f05fb026a77e6e0497fec51503b`, Fly v247). It adds 13F period ranges (`period_end.gte` / `.lte`,
+`meta.periods`) on the four 13F operations. The previous pin was 15.3.0 (`data-sdk-v15.3.0`,
+`d14dff20de71f7dc9e05bb15b25131c95d13dc53`, the three Insider Positions reads). Earlier, the files came from the
 published Data API 15.1.0 reference bundle at
 `data-sdk-v15.1.0` (`5deb2bda3b66670758bf182754fd36e90f4f925b`): filed statement member rows in the as-reported
 views (FVAV FY2026 Q3 basic EPS is a member-only group: a header and two share-class members, no total) and
