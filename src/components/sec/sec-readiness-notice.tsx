@@ -1,11 +1,20 @@
 import type { OperationId } from "@/lib/api/operations.gen";
-import type { SecReadinessStatus, V2MetaCoverage } from "@/lib/api/types";
+import type { SecReadinessStatus, V2MetaCoverage, V2MetaPeriod, V2MetaPeriodPair } from "@/lib/api/types";
 import type { ResearchCoverageView, SecState } from "@/lib/sec/readiness";
 
 import { tierLabel } from "@/components/ui/credit-hint";
 import { ErrorState } from "@/components/ui/error-state";
 import { Notice } from "@/components/ui/notice";
-import { READINESS_TEXT, reasonText, RESEARCH_COMPARISON_TEXT, RESEARCH_PARTIAL_TEXT, secErrorState, v2CoverageState } from "@/lib/sec/readiness";
+import {
+    periodNotices,
+    periodPairNotices,
+    READINESS_TEXT,
+    reasonText,
+    RESEARCH_COMPARISON_TEXT,
+    RESEARCH_PARTIAL_TEXT,
+    secErrorState,
+    v2CoverageState,
+} from "@/lib/sec/readiness";
 
 /** Per-view words for a state (e.g. search's 503 not_ready = "SEC filing search is not switched on yet"). */
 export type SecStateTitles = Partial<Record<SecReadinessStatus, string>>;
@@ -84,4 +93,23 @@ export function SecReadinessNotice({
         : titles;
 
     return <SecStateNotice operationId={operationId} state={state} tierTitle={tierTitle} title={title} titles={stateTitles} />;
+}
+
+/**
+ * The quarters of a 13F range (Data API 15.4 `meta.periods`) that are not complete: one notice per quarter (holders,
+ * holdings) or per compared pair (changes, "comparison unavailable" when a side is missing), each in the state's own
+ * notice — never a blank gap in the history. Renders nothing without a range or when every quarter is complete.
+ */
+export function QuarterRangeNotices({ pairs, periods }: { pairs?: null | ReadonlyArray<V2MetaPeriodPair>; periods?: null | ReadonlyArray<V2MetaPeriod> }) {
+    const notices = pairs ? periodPairNotices(pairs) : periodNotices(periods);
+
+    if (notices.length === 0) return null;
+
+    return (
+        <div className="flex flex-col gap-2" data-testid="quarter-range-notices">
+            {notices.map(notice => (
+                <SecStateNotice key={notice.key} state={notice.state} title={notice.title} titles={{ [notice.state.kind === "readiness" ? notice.state.status : "ready"]: notice.title }} />
+            ))}
+        </div>
+    );
 }

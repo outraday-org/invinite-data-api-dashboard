@@ -30,14 +30,14 @@ import { ApiRequestError, isTierError } from "@/lib/api/errors";
 import { formerTickerText } from "@/lib/api/v2";
 import { fiscalYearEndText, formatDay, formatMoneyCompact } from "@/lib/format";
 import { netAssetsScopeText } from "@/lib/sec/fund";
-import { combinedCoverage, isV2GenuineEmpty, researchCoverage } from "@/lib/sec/readiness";
+import { combinedCoverage, isV2GenuineEmpty, rangePeriodsOf, researchCoverage } from "@/lib/sec/readiness";
 import { listOf, reviewStatusOf, scalarEntries } from "@/lib/sec/source";
 import { formatFractionPercentCompact, formatNumberEn } from "@/lib/utils";
 
 import type { SecPanelTarget } from "./sec-source-panel";
 
 import { discretionText, FilingLink, HeldSecurityCell, sharesTypeText, votingText } from "./holder-views";
-import { SecReadinessNotice } from "./sec-readiness-notice";
+import { QuarterRangeNotices, SecReadinessNotice } from "./sec-readiness-notice";
 import { filerCikParam } from "./security-link";
 import { V2MetaLine } from "./v2-meta-line";
 
@@ -666,6 +666,17 @@ const PORTFOLIO_COLUMNS: Array<ColumnDef<V2Holder>> = [
 ];
 
 /**
+ * A quarter range's portfolio (Data API 15.4): the positions of every quarter, newest quarter first; the quarter end
+ * and the row's own 13F filing follow the security, so a position reads as a series down the table.
+ */
+const RANGE_PORTFOLIO_COLUMNS: Array<ColumnDef<V2Holder>> = [
+    PORTFOLIO_COLUMNS[0],
+    { cell: ({ row }) => formatDay(row.original.as_of), header: "Quarter end", id: "as_of" },
+    ...PORTFOLIO_COLUMNS.slice(1),
+    { cell: ({ row }) => <FilingLink url={row.original.filing_url} />, header: "Filing", id: "filing_url" },
+];
+
+/**
  * A 13F manager's portfolio for one quarter (pure, `GET /v1/filers/{cik}/holdings?period_end=`, the `Holder` row): the provenance line
  * (`meta.coverage`, `pinned_at`, `counting`), the quarter's 13F filing (EDGAR) once, the positions by dollar value with
  * their investment discretion and voting authority, "Load more" by cursor, export.
@@ -678,6 +689,7 @@ export function SecPortfolioView({
     isLoading,
     onMore,
     pages,
+    range = false,
 }: {
     error: unknown;
     /** The export's file-name scope (the manager's CIK). */
@@ -687,6 +699,8 @@ export function SecPortfolioView({
     isLoading: boolean;
     onMore: () => void;
     pages: ReadonlyArray<V2FilerHoldingsResponse>;
+    /** A quarter range (Data API 15.4): the positions of every quarter, newest first; each row's quarter is its As of. */
+    range?: boolean;
 }) {
     if (error && pages.length === 0) return <SecReadinessNotice error={error} operationId="listFilerHoldings" title="Failed to load the 13F portfolio" />;
 
@@ -696,12 +710,15 @@ export function SecPortfolioView({
 
     const rows = pages.flatMap(page => page.data);
 
-    // One 13F report per quarter: its filing is the same on every row.
-    const filing = rows.find(row => row.filing_url);
+    // One 13F report per quarter: its filing is the same on every row (a range spans several: each row links its own).
+    const filing = range ? undefined : rows.find(row => row.filing_url);
+
+    const periods = rangePeriodsOf(first?.meta);
 
     return (
         <section aria-label="13F portfolio" className="flex flex-col gap-2">
             <SecReadinessNotice coverage={coverage} researchView="portfolio" />
+            {periods && <QuarterRangeNotices {...periods} />}
             {filing && (
                 <div className="text-muted-foreground flex flex-wrap items-center gap-2 text-xs" data-testid="portfolio-filing">
                     <span>{`13F filed ${formatDay(filing.filing_date)}`}</span>
@@ -710,9 +727,9 @@ export function SecPortfolioView({
                 </div>
             )}
             <DataTable
-                columns={PORTFOLIO_COLUMNS}
+                columns={range ? RANGE_PORTFOLIO_COLUMNS : PORTFOLIO_COLUMNS}
                 emptyIsGenuine={isV2GenuineEmpty(coverage)}
-                emptyText="The manager reported no positions for this quarter."
+                emptyText={range ? "The manager reported no positions in these quarters." : "The manager reported no positions for this quarter."}
                 exportConfig={exportScope ? { dataset: "13f-portfolio", scope: exportScope } : undefined}
                 hasNextPage={hasNextPage}
                 isFetchingNextPage={isFetchingNextPage}

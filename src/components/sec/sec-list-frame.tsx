@@ -7,10 +7,10 @@ import type { OperationId } from "@/lib/api/operations.gen";
 import type { V2MetaCoverage } from "@/lib/api/types";
 import type { ResearchCoverageView } from "@/lib/sec/readiness";
 
-import { SecReadinessNotice } from "@/components/sec/sec-readiness-notice";
+import { QuarterRangeNotices, SecReadinessNotice } from "@/components/sec/sec-readiness-notice";
 import { V2MetaLine } from "@/components/sec/v2-meta-line";
 import { DataTable } from "@/components/ui/data-table";
-import { combinedCoverage, isV2GenuineEmpty, researchCoverage } from "@/lib/sec/readiness";
+import { combinedCoverage, isV2GenuineEmpty, rangePeriodsOf, researchCoverage } from "@/lib/sec/readiness";
 
 /** A v2 SEC list page: rows in `data`, `meta.coverage` and (holders) `counting` / `pinned_at`. */
 export type SecListPage<TRow> = { data: Array<TRow>; meta: Record<string, unknown> & { coverage?: V2MetaCoverage } };
@@ -53,9 +53,13 @@ export function SecListFrame<TRow>({
 
     const coverage = researchView ? researchCoverage(reportedCoverage) : reportedCoverage;
 
+    // A 13F range answer (Data API 15.4): every quarter (pair) that is not complete has its own notice.
+    const range = rangePeriodsOf(meta);
+
     return (
         <div className="flex flex-col gap-2">
             <SecReadinessNotice coverage={coverage} researchView={researchView} />
+            {range && <QuarterRangeNotices {...range} />}
             {note}
             <DataTable
                 columns={columns}

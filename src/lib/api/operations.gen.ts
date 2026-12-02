@@ -15403,37 +15403,47 @@ export const OPERATIONS = {
             body: null,
             className: "HoldersApi",
             params: {
-                cik: {
+                "cik": {
                     kind: "string",
                     py: "cik",
                     ts: "cik",
                 },
-                cursor: {
+                "cursor": {
                     kind: "string",
                     py: "cursor",
                     ts: "cursor",
                 },
-                fields: {
+                "fields": {
                     kind: "string",
                     py: "fields",
                     ts: "fields",
                 },
-                limit: {
+                "limit": {
                     kind: "number",
                     py: "limit",
                     ts: "limit",
                 },
-                period_end: {
+                "period_end": {
                     kind: "date",
                     py: "period_end",
                     ts: "periodEnd",
                 },
-                prior_period_end: {
+                "period_end.gte": {
+                    kind: "date",
+                    py: "period_end_gte",
+                    ts: "periodEndGte",
+                },
+                "period_end.lte": {
+                    kind: "date",
+                    py: "period_end_lte",
+                    ts: "periodEndLte",
+                },
+                "prior_period_end": {
                     kind: "date",
                     py: "prior_period_end",
                     ts: "priorPeriodEnd",
                 },
-                type: {
+                "type": {
                     kind: "string",
                     py: "type",
                     ts: "type",
@@ -15459,37 +15469,47 @@ export const OPERATIONS = {
             body: null,
             className: "HoldersApi",
             params: {
-                cik: {
+                "cik": {
                     kind: "string",
                     py: "cik",
                     ts: "cik",
                 },
-                cursor: {
+                "cursor": {
                     kind: "string",
                     py: "cursor",
                     ts: "cursor",
                 },
-                fields: {
+                "fields": {
                     kind: "string",
                     py: "fields",
                     ts: "fields",
                 },
-                instruments: {
+                "instruments": {
                     kind: "string",
                     py: "instruments",
                     ts: "instruments",
                 },
-                limit: {
+                "limit": {
                     kind: "number",
                     py: "limit",
                     ts: "limit",
                 },
-                period_end: {
+                "period_end": {
                     kind: "date",
                     py: "period_end",
                     ts: "periodEnd",
                 },
-                sort: {
+                "period_end.gte": {
+                    kind: "date",
+                    py: "period_end_gte",
+                    ts: "periodEndGte",
+                },
+                "period_end.lte": {
+                    kind: "date",
+                    py: "period_end_lte",
+                    ts: "periodEndLte",
+                },
+                "sort": {
                     kind: "string",
                     py: "sort",
                     ts: "sort",
@@ -16340,42 +16360,52 @@ export const OPERATIONS = {
             body: null,
             className: "HoldersApi",
             params: {
-                cursor: {
+                "cursor": {
                     kind: "string",
                     py: "cursor",
                     ts: "cursor",
                 },
-                fields: {
+                "fields": {
                     kind: "string",
                     py: "fields",
                     ts: "fields",
                 },
-                filer: {
+                "filer": {
                     kind: "string",
                     py: "filer",
                     ts: "filer",
                 },
-                limit: {
+                "limit": {
                     kind: "number",
                     py: "limit",
                     ts: "limit",
                 },
-                period_end: {
+                "period_end": {
                     kind: "date",
                     py: "period_end",
                     ts: "periodEnd",
                 },
-                prior_period_end: {
+                "period_end.gte": {
+                    kind: "date",
+                    py: "period_end_gte",
+                    ts: "periodEndGte",
+                },
+                "period_end.lte": {
+                    kind: "date",
+                    py: "period_end_lte",
+                    ts: "periodEndLte",
+                },
+                "prior_period_end": {
                     kind: "date",
                     py: "prior_period_end",
                     ts: "priorPeriodEnd",
                 },
-                symbol: {
+                "symbol": {
                     kind: "string",
                     py: "symbol",
                     ts: "symbol",
                 },
-                type: {
+                "type": {
                     kind: "string",
                     py: "type",
                     ts: "type",
@@ -16401,42 +16431,52 @@ export const OPERATIONS = {
             body: null,
             className: "HoldersApi",
             params: {
-                cursor: {
+                "cursor": {
                     kind: "string",
                     py: "cursor",
                     ts: "cursor",
                 },
-                fields: {
+                "fields": {
                     kind: "string",
                     py: "fields",
                     ts: "fields",
                 },
-                instruments: {
+                "instruments": {
                     kind: "string",
                     py: "instruments",
                     ts: "instruments",
                 },
-                limit: {
+                "limit": {
                     kind: "number",
                     py: "limit",
                     ts: "limit",
                 },
-                period_end: {
+                "period_end": {
                     kind: "date",
                     py: "period_end",
                     ts: "periodEnd",
                 },
-                sort: {
+                "period_end.gte": {
+                    kind: "date",
+                    py: "period_end_gte",
+                    ts: "periodEndGte",
+                },
+                "period_end.lte": {
+                    kind: "date",
+                    py: "period_end_lte",
+                    ts: "periodEndLte",
+                },
+                "sort": {
                     kind: "string",
                     py: "sort",
                     ts: "sort",
                 },
-                source: {
+                "source": {
                     kind: "string",
                     py: "source",
                     ts: "source",
                 },
-                symbol: {
+                "symbol": {
                     kind: "string",
                     py: "symbol",
                     ts: "symbol",

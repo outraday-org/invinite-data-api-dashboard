@@ -1099,3 +1099,65 @@ export const V2_INSIDER_SALE_NOTICES: V2InsiderSaleNoticesResponse = {
     meta: { coverage: { state: "complete", through: "2025-10-03" }, coverage_start: "2023-04-13", pinned_at: "2025-10-04T00:00:00Z" },
     next_cursor: null,
 };
+
+/**
+ * 13F quarter ranges (Data API 15.4, `period_end.gte` / `.lte`, shapes of invinite-data-api PR #120 and the backend
+ * task 2 HTTP captures): rows newest quarter first, each with its own `as_of`; `meta.periods` names every quarter.
+ */
+export const V2_HOLDERS_13F_RANGE: V2HoldersResponse = {
+    data: [
+        V2_HOLDERS_13F.data[0],
+        { ...V2_HOLDERS_13F.data[0], as_of: "2026-06-30", filing_date: "2026-08-14", shares: 1_385_000_000, value_usd: 380_000_000_000 },
+    ],
+    has_more: true,
+    meta: {
+        ...V2_HOLDERS_13F.meta,
+        coverage: { state: "partial" },
+        periods: [
+            { availability: "complete", period_end: "2026-09-30" },
+            { availability: "complete", period_end: "2026-06-30" },
+            { availability: "quarter_unavailable", period_end: "2026-03-31" },
+            { availability: "pending", period_end: "2025-12-31" },
+        ],
+    },
+    next_cursor: "r2",
+};
+
+/** A manager's portfolio over a range: one quarter complete-empty, one unavailable. */
+export const V2_FILER_HOLDINGS_RANGE: V2FilerHoldingsResponse = {
+    data: [
+        V2_FILER_HOLDINGS.data[0],
+        { ...V2_FILER_HOLDINGS.data[0], as_of: "2026-06-30", filing_date: "2026-08-14", filing_url: "https://www.sec.gov/Archives/edgar/data/102909/000010290926000099/0000102909-26-000099-index.htm" },
+    ],
+    has_more: false,
+    meta: {
+        ...V2_FILER_HOLDINGS.meta,
+        coverage: { state: "partial" },
+        periods: [
+            { availability: "complete", period_end: "2026-09-30" },
+            { availability: "complete", period_end: "2026-06-30" },
+            { availability: "complete_empty", period_end: "2026-03-31" },
+            { availability: "quarter_unavailable", period_end: "2025-12-31" },
+        ],
+    },
+    next_cursor: null,
+};
+
+/**
+ * A position's change history: the newest pair compared, the next pair has an unavailable prior side (no row from it:
+ * the API never invents a buy or a sale), the oldest a partial current side.
+ */
+export const V2_HOLDER_CHANGES_RANGE: V2HolderChangesResponse = {
+    data: [V2_HOLDER_CHANGES.data[0]],
+    has_more: true,
+    meta: {
+        coverage: { state: "partial" },
+        periods: [
+            { availability: "complete", period_end: "2026-09-30", prior_availability: "complete", prior_period_end: "2026-06-30" },
+            { availability: "complete", period_end: "2026-06-30", prior_availability: "quarter_unavailable", prior_period_end: "2026-03-31" },
+            { availability: "partial", period_end: "2026-03-31", prior_availability: "complete", prior_period_end: "2025-12-31" },
+        ],
+    },
+    // A range page may hold fewer rows than asked while another page follows.
+    next_cursor: "p2",
+};

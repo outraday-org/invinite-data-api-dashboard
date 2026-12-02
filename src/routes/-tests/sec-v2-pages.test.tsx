@@ -8,7 +8,9 @@ import { formatDay } from "@/lib/format";
 import {
     V2_FILER_HOLDING_CHANGES,
     V2_HOLDER_CHANGES,
+    V2_HOLDER_CHANGES_RANGE,
     V2_HOLDERS_13F,
+    V2_HOLDERS_13F_RANGE,
     V2_HOLDERS_ISSUER_FILE,
     V2_HOLDERS_NPORT,
     V2_HOLDERS_OVERVIEW,
@@ -142,6 +144,61 @@ describe("Holders, one source (`/v1/holders?source=`)", () => {
         render(<HoldersList source="nport" state={{ ...list, error: problem(404, "not_covered", "Holders of SQQQ cannot be told apart from its trust's other funds yet"), pages: [] }} />);
 
         expect(screen.getByText("Not known to the SEC store")).toBeInTheDocument();
+    });
+});
+
+describe("13F quarter ranges (Data API 15.4, `period_end.gte` / `.lte`)", () => {
+    it("holders over time: rows newest quarter first with their quarter, one notice per quarter that is not complete, no pie", () => {
+        render(<HoldersList historyLink={cik => <a href={`#history-${cik}`}>History</a>} range source="13f" state={{ ...list, error: null, hasNextPage: true, pages: [V2_HOLDERS_13F_RANGE] }} />);
+
+        // Several quarters would be added up: no share pie in a range.
+        expect(screen.queryByRole("figure", { name: "Reported share distribution" })).toBeNull();
+
+        const rows = screen.getAllByRole("row").slice(1);
+
+        expect(within(rows[0]).getByText(formatDay("2026-09-30"))).toBeInTheDocument();
+
+        expect(within(rows[1]).getByText(formatDay("2026-06-30"))).toBeInTheDocument();
+
+        const notices = screen.getByTestId("quarter-range-notices");
+
+        // Complete quarters have no notice; a missing one is named, never a blank gap.
+        expect(within(notices).queryByText(new RegExp(formatDay("2026-09-30")))).toBeNull();
+
+        expect(within(notices).getByText(`Quarter ending ${formatDay("2026-03-31")}: unavailable`)).toBeInTheDocument();
+
+        expect(within(notices).getByText(/A gap is no evidence of a sale/)).toBeInTheDocument();
+
+        expect(within(notices).getByText(`Quarter ending ${formatDay("2025-12-31")}: still processing`)).toBeInTheDocument();
+
+        // The drill-in: a holder row opens its change history.
+        expect(screen.getAllByRole("link", { name: "History" })[0]).toHaveAttribute("href", "#history-0000102909");
+
+        // A short page with more to come keeps "Load more".
+        expect(screen.getByRole("button", { name: /Load more/ })).toBeInTheDocument();
+    });
+
+    it("a change history: a pair with a missing side is 'comparison unavailable' with no buys or sells, a partial side may be incomplete", () => {
+        render(<HolderChangesList state={{ ...list, error: null, hasNextPage: true, pages: [V2_HOLDER_CHANGES_RANGE] }} />);
+
+        const notices = screen.getByTestId("quarter-range-notices");
+
+        expect(within(notices).getByText(`${formatDay("2026-06-30")} vs ${formatDay("2026-03-31")}: comparison unavailable`)).toBeInTheDocument();
+
+        expect(within(notices).getByText(/this pair lists no buys or sells/)).toBeInTheDocument();
+
+        expect(within(notices).getByText(`${formatDay("2026-03-31")} vs ${formatDay("2025-12-31")}: comparison may be incomplete`)).toBeInTheDocument();
+
+        expect(within(notices).queryByText(new RegExp(`${formatDay("2026-09-30")} vs`))).toBeNull();
+
+        // The rows name their own pair.
+        expect(screen.getByText(formatDay("2026-09-30"))).toBeInTheDocument();
+    });
+
+    it("one-quarter answers render no range notices (unchanged)", () => {
+        render(<HolderChangesList state={{ ...list, error: null, pages: [V2_HOLDER_CHANGES] }} />);
+
+        expect(screen.queryByTestId("quarter-range-notices")).toBeNull();
     });
 });
 

@@ -1472,11 +1472,41 @@ export function useV2DocumentFigure(target: null | { blockId: string; versionId:
     });
 }
 
+/**
+ * A 13F quarter range (Data API 15.4, `period_end.gte` / `.lte`; quarter ends, ≤ 40 quarters): every quarter of the
+ * range, newest first, with `meta.periods`; replaces `periodEnd` (and `priorPeriodEnd` on changes). 13F only.
+ */
+export type QuarterRange = { from?: string; to?: string };
+
+/** The range's request fields (nothing without a range: the one-quarter request stays byte for byte). */
+const rangeInput = (range: QuarterRange | undefined) =>
+    range && (range.from || range.to) ? { periodEndGte: range.from || undefined, periodEndLte: range.to || undefined } : {};
+
+/**
+ * An input with its range turned into the request fields: a range replaces `periodEnd` / `priorPeriodEnd` (the API
+ * refuses both together).
+ */
+function withoutRange<T extends { periodEnd?: string; priorPeriodEnd?: string; range?: QuarterRange }>(input: T) {
+    const { range, ...rest } = input;
+
+    return rangeKey(range) ? { ...rest, periodEnd: undefined, priorPeriodEnd: undefined, ...rangeInput(range) } : rest;
+}
+
+/** A one-quarter day as the query key names it: "" when absent or replaced by a range (what `withoutRange` sends). */
+function sentDay(input: { periodEnd?: string; priorPeriodEnd?: string; range?: QuarterRange }, field: "periodEnd" | "priorPeriodEnd") {
+    return rangeKey(input.range) ? "" : (input[field] ?? "");
+}
+
+/** The range's query-key part ("" without one). */
+const rangeKey = (range: QuarterRange | undefined) => (range && (range.from || range.to) ? `${range.from ?? ""}..${range.to ?? ""}` : "");
+
 export type HoldersInput = {
     instruments?: V2HoldersInstruments;
     limit?: number;
     /** 13F quarter end / N-PORT "latest report on or before" (`YYYY-MM-DD`); omitted = the server's default; never sent with `issuer_file`. */
     periodEnd?: string;
+    /** 13F only (with `source` "13f"): a quarter range instead of `periodEnd`. */
+    range?: QuarterRange;
     /** One source's full list by cursor; omitted = the overview of all three (`meta.sections`, no cursor). */
     source?: V2HolderSource;
     /** ONE instrument: a stock's ticker or CIK, a fund's ticker or fund key; "" = idle. */
@@ -1485,7 +1515,9 @@ export type HoldersInput = {
 
 /** Who holds one instrument (`GET /v1/holders`): one source by cursor, or the overview (one page, `has_more` false). */
 export function useHoldersInfinite(input: HoldersInput) {
-    const periodEnd = input.source === "issuer_file" ? undefined : input.periodEnd;
+    const range = input.source === "13f" ? input.range : undefined;
+
+    const periodEnd = input.source === "issuer_file" || rangeKey(range) ? undefined : input.periodEnd;
 
     return useEarningsInfinite<V2HoldersResponse>({
         enabled: input.symbol.trim().length > 0,
@@ -1497,11 +1529,12 @@ export function useHoldersInfinite(input: HoldersInput) {
                 instruments: input.instruments,
                 limit: input.limit,
                 periodEnd,
+                ...rangeInput(range),
                 source: input.source,
                 symbol: input.symbol,
             },
         }),
-        queryKey: ["v2", "holders", input.symbol, input.source ?? "overview", periodEnd ?? "", input.instruments ?? "", input.limit ?? ""],
+        queryKey: ["v2", "holders", input.symbol, input.source ?? "overview", periodEnd ?? "", input.instruments ?? "", input.limit ?? "", rangeKey(range)],
         refetchInterval: refetchWhileCoveragePending,
         staleTime: SEC_STALE_MS,
     });
@@ -1514,6 +1547,8 @@ export type HolderChangesInput = {
     periodEnd?: string;
     /** The quarter compared against (default the previous one). */
     priorPeriodEnd?: string;
+    /** A change history: every quarter of the range against the quarter before it (no `periodEnd` / `priorPeriodEnd`, ≤ 1 filer). */
+    range?: QuarterRange;
     symbol: string;
     /** Omitted = every change but `unchanged`. */
     type?: Array<V2HolderChangeType>;
@@ -1524,20 +1559,21 @@ export function useHolderChangesInfinite(input: HolderChangesInput) {
     return useEarningsInfinite<V2HolderChangesResponse>({
         enabled: input.symbol.trim().length > 0,
         errorMessage: null,
-        fetchPage: (cursor, apiKey) => getHolderChanges({ data: { ...input, apiKey, cursor: cursor ?? undefined } }),
-        queryKey: ["v2", "holder-changes", input.symbol, input.periodEnd ?? "", input.limit ?? "", key(input.type), key(input.filer), input.priorPeriodEnd ?? ""],
+        fetchPage: (cursor, apiKey) => getHolderChanges({ data: { ...withoutRange(input), apiKey, cursor: cursor ?? undefined } }),
+        // The key names what is sent: a range drops `periodEnd` / `priorPeriodEnd`.
+        queryKey: ["v2", "holder-changes", input.symbol, sentDay(input, "periodEnd"), input.limit ?? "", key(input.type), key(input.filer), sentDay(input, "priorPeriodEnd"), rangeKey(input.range)],
         refetchInterval: refetchWhileCoveragePending,
         staleTime: SEC_STALE_MS,
     });
 }
 
 /** A 13F manager's portfolio by cursor (`GET /v1/filers/{cik}/holdings`); idle for "" (asked on a click). */
-export function useFilerHoldingsInfinite(input: { cik: string; instruments?: V2HoldersInstruments; limit?: number; periodEnd?: string }) {
+export function useFilerHoldingsInfinite(input: { cik: string; instruments?: V2HoldersInstruments; limit?: number; periodEnd?: string; range?: QuarterRange }) {
     return useEarningsInfinite<V2FilerHoldingsResponse>({
         enabled: input.cik.length > 0,
         errorMessage: null,
-        fetchPage: (cursor, apiKey) => getFilerHoldings({ data: { ...input, apiKey, cursor: cursor ?? undefined } }),
-        queryKey: ["v2", "filer-holdings", input.cik, input.periodEnd ?? "", input.limit ?? "", input.instruments ?? ""],
+        fetchPage: (cursor, apiKey) => getFilerHoldings({ data: { ...withoutRange(input), apiKey, cursor: cursor ?? undefined } }),
+        queryKey: ["v2", "filer-holdings", input.cik, sentDay(input, "periodEnd"), input.limit ?? "", input.instruments ?? "", rangeKey(input.range)],
         staleTime: SEC_STALE_MS,
     });
 }
@@ -3181,6 +3217,8 @@ export type FilerHoldingChangesInput = {
     limit?: number;
     periodEnd?: string;
     priorPeriodEnd?: string;
+    /** A change history: every quarter of the range against the quarter before it (no `periodEnd` / `priorPeriodEnd`). */
+    range?: QuarterRange;
     /** Omitted = every change but `unchanged`. */
     type?: Array<V2HolderChangeType>;
 };
@@ -3190,8 +3228,8 @@ export function useFilerHoldingChangesInfinite(input: FilerHoldingChangesInput) 
     return useEarningsInfinite<V2FilerHoldingChangesResponse>({
         enabled: input.cik.length > 0,
         errorMessage: null,
-        fetchPage: (cursor, apiKey) => getFilerHoldingChanges({ data: { ...input, apiKey, cursor: cursor ?? undefined } }),
-        queryKey: ["v2", "filer-holding-changes", input.cik, input.periodEnd ?? "", input.priorPeriodEnd ?? "", key(input.type), input.limit ?? ""],
+        fetchPage: (cursor, apiKey) => getFilerHoldingChanges({ data: { ...withoutRange(input), apiKey, cursor: cursor ?? undefined } }),
+        queryKey: ["v2", "filer-holding-changes", input.cik, sentDay(input, "periodEnd"), sentDay(input, "priorPeriodEnd"), key(input.type), input.limit ?? "", rangeKey(input.range)],
         staleTime: SEC_STALE_MS,
     });
 }

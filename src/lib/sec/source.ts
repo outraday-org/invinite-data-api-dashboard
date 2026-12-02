@@ -366,3 +366,69 @@ export function recentQuarterEnds(latest: string, count: number): Array<string> 
         return end.toISOString().slice(0, 10);
     });
 }
+
+/** The longest 13F quarter range the API serves (`period_end.gte` / `.lte`, Data API 15.4). */
+export const MAX_RANGE_QUARTERS = 40;
+
+/** A calendar quarter end (`YYYY-03-31`, `-06-30`, `-09-30`, `-12-31`). */
+export function isQuarterEnd(day: string) {
+    return /^\d{4}-(03-31|06-30|09-30|12-31)$/.test(day);
+}
+
+const quarterIndex = (day: string) => Number(day.slice(0, 4)) * 4 + Number(day.slice(5, 7)) / 3 - 1;
+
+/** A parsed quarter range: what is asked, and the note a page shows when the URL asked for something else. */
+export type QuarterRangeState = { from: string; notice: null | string; quarters: number; to?: string };
+
+/**
+ * The URL's quarter range (`?from=&to=`, Holders and `/sec/$cik`) as the request's range, or null for one quarter (no
+ * `from`, or a `from` that is no quarter end: `quarterRangeIgnored` names it). Only calendar quarter ends; a swapped
+ * pair is put in order; an open `to` is the latest due quarter (`latest`, nothing sent); a `to` that is no quarter end
+ * is read as open, and more than 40 quarters keeps the newest 40 (the API's bound) — both say so in `notice`, never
+ * silently. `quarters` counts what is asked.
+ */
+export function quarterRangeOf(from: string | undefined, to: string | undefined, latest: string): null | QuarterRangeState {
+    if (!from || !isQuarterEnd(from)) return null;
+
+    const badTo = to !== undefined && !isQuarterEnd(to);
+
+    const validTo = badTo ? undefined : to;
+
+    const upper = validTo ?? latest;
+
+    const [low, high] = from <= upper ? [from, upper] : [upper, from];
+
+    const count = quarterIndex(high) - quarterIndex(low) + 1;
+
+    const cut = count > MAX_RANGE_QUARTERS;
+
+    const lower = cut ? recentQuarterEnds(high, MAX_RANGE_QUARTERS).at(-1) ?? low : low;
+
+    const notices = [
+        badTo ? `${formatDay(to)} is not a quarter end: the range runs to the latest due quarter.` : null,
+        cut ? `A range covers at most ${MAX_RANGE_QUARTERS} quarters: the newest ${MAX_RANGE_QUARTERS} are shown, from ${formatDay(lower)}.` : null,
+    ].filter((text): text is string => text !== null);
+
+    return {
+        from: lower,
+        notice: notices.length > 0 ? notices.join(" ") : null,
+        quarters: Math.min(count, MAX_RANGE_QUARTERS),
+        ...(validTo || from > upper ? { to: high } : {}),
+    };
+}
+
+/** The note of a `?from=` that is no quarter end (the page then reads one quarter); null otherwise. */
+export function quarterRangeIgnored(from: string | undefined): null | string {
+    return from && !isQuarterEnd(from) ? `${formatDay(from)} is not a quarter end: one quarter is shown. Pick the range's quarters again.` : null;
+}
+
+/**
+ * The URL patch of the quarter mode select (Holders, `/sec/$cik`): a range starts `startQuarters` back from `latest` and
+ * clears the one-quarter `?period=` (and Holders' `?prior=`), so the URL and the query key name one scope; one quarter
+ * clears the range and keeps (or sets) `?period=`.
+ */
+export function quarterModePatch(mode: string, latest: string, startQuarters: number, period?: string) {
+    return mode === "range"
+        ? { from: recentQuarterEnds(latest, startQuarters).at(-1), period: undefined, prior: undefined, to: undefined }
+        : { from: undefined, to: undefined, ...(period === undefined ? {} : { period }) };
+}
