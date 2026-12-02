@@ -48,7 +48,7 @@ function ShareComponents({ parts }: { parts: AuthoritativeParts }) {
 export function OwnershipPie({ description, rows, scope, title, totalLabel = "Loaded shares", unitLabel = "shares" }: {
     description: string;
     rows: ReadonlyArray<PieSlice>;
-    scope?: { total: string };
+    scope?: { label?: string; total: string };
     title: string;
     totalLabel?: string;
     unitLabel?: string;
@@ -132,7 +132,7 @@ export function OwnershipPie({ description, rows, scope, title, totalLabel = "Lo
                                     </ResponsiveContainer>
                                 </div>
                             )}
-                            <ul aria-label={scope ? "Share distribution over the full filter" : "Share distribution"} className="flex min-w-0 flex-col gap-3.5 text-xs">
+                            <ul aria-label={scope ? `Share distribution over ${scope.label ?? "the full filter"}` : "Share distribution"} className="flex min-w-0 flex-col gap-3.5 text-xs">
                                 {slices.map(slice => (
                                     <li className="min-w-0" key={slice.id}>
                                         <div className="flex min-w-0 items-baseline gap-3">
@@ -162,13 +162,13 @@ export function OwnershipPie({ description, rows, scope, title, totalLabel = "Lo
                                     </li>
                                 ))}
                                 <li className="text-muted-foreground flex justify-between gap-3 border-t pt-2.5 tabular-nums">
-                                    <span className={showPie ? undefined : "min-w-0 wrap-anywhere"}>{scope ? `${scope.total} ${unitLabel} across the full filter` : `${formatShares(total)} loaded ${unitLabel}`}</span>
+                                    <span className={showPie ? undefined : "min-w-0 wrap-anywhere"}>{scope ? `${scope.total} ${unitLabel} across ${scope.label ?? "the full filter"}` : `${formatShares(total)} loaded ${unitLabel}`}</span>
                                     {showPie && <span>100%</span>}
                                 </li>
                             </ul>
                         </div>
                     )
-                : <p className="text-muted-foreground py-4 text-xs">{scope ? "No comparable positive shares in the full filter." : "No comparable positive share holdings in the loaded rows."}</p>}
+                : <p className="text-muted-foreground py-4 text-xs">{scope ? `No comparable positive shares in ${scope.label ?? "the full filter"}.` : "No comparable positive share holdings in the loaded rows."}</p>}
             <p className="text-muted-foreground max-w-[90ch] text-xs leading-relaxed">{description}</p>
         </figure>
     );
