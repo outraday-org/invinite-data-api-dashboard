@@ -335,6 +335,20 @@ it("distinguishes partial all-unresolved, pending, genuine empty, auth, plan, ou
 
     expect(screen.queryByText("No positions match these filters.")).toBeNull();
 
+    mocks.positions.mockReturnValue(positionsAnswer([{
+        ...unresolved,
+        meta: {
+            ...unresolved.meta,
+            readiness: { ...meta.readiness, missing_history: false, status: "partial" },
+        },
+    }]));
+
+    rerender(<Page />);
+
+    expect(screen.queryByText("Filing history is incomplete")).not.toBeInTheDocument();
+
+    expect(screen.getByText("Only unresolved matches are available for this filter.")).toBeInTheDocument();
+
     const empty = { ...unresolved, data: [], meta: { ...unresolved.meta, unresolved_count: 0 } };
 
     mocks.positions.mockReturnValue(positionsAnswer([{ ...empty, meta: { ...empty.meta, readiness: { ...meta.readiness, pending_rebuild: true, status: "pending" } } }]));

@@ -231,7 +231,7 @@ function PositionCoverage({ readiness }: Pick<PositionMeta, "readiness">) {
             {(readiness.status === "pending" || readiness.pending_rebuild) && (
                 <Notice badge="Pending" title="Position records are being rebuilt" tone="warn">Previously reported positions can be out of date.</Notice>
             )}
-            {(readiness.status === "partial" || readiness.missing_history) && (
+            {readiness.missing_history && (
                 <Notice badge="Partial" title="Filing history is incomplete" tone="warn">The latest reported positions shown here may omit earlier filings or open positions.</Notice>
             )}
             {readiness.last_report_date && (
