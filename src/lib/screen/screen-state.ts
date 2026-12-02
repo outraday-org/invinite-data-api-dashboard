@@ -1,28 +1,15 @@
+import type { components, operations } from "../api/schema";
 import type { KeysetPager } from "../keyset-pager";
 
 import { firstPage, nextPage, pageCursor, pagerFor } from "../keyset-pager";
 
-/** Temporary structural types for draft API 111. Use the generated operation types once published. */
-export type ScreenBasis = "annual" | "quarterly" | "ttm";
-export type ScreenOperator = "between" | "eq" | "gt" | "gte" | "in" | "is_null" | "lt" | "lte" | "ne" | "not_in" | "not_null";
+export type ScreenField = components["schemas"]["ScreenFieldEntry"];
+type ScreenFilter = components["schemas"]["ScreenFilter"];
 
-export type ScreenField = {
-    key: string;
-    kind: "cagr" | "flow" | "growth" | "identity" | "ratio" | "stock";
-    operators: ReadonlyArray<ScreenOperator>;
-    projectable: boolean;
-    sortable: boolean;
-    supported_bases: ReadonlyArray<ScreenBasis>;
-    unit: null | string;
-};
+export type ScreenBasis = ScreenField["supported_bases"][number];
+export type ScreenOperator = ScreenFilter["op"];
 
 export type ScreenFilterDraft = { field: string; operator: ScreenOperator; values: ReadonlyArray<string> };
-
-type ScreenFilter
-    = | { field: string; op: "between"; value: [number, number] }
-        | { field: string; op: "eq" | "gt" | "gte" | "lt" | "lte" | "ne"; value: number | string }
-        | { field: string; op: "in" | "not_in"; value: Array<number> | Array<string> }
-        | { field: string; op: "is_null" | "not_null" };
 
 export type ScreenDraft = {
     basis: ScreenBasis;
@@ -33,14 +20,9 @@ export type ScreenDraft = {
     sort: string;
 };
 
-export type ScreenBody = {
-    basis: ScreenBasis;
-    columns: Array<string>;
-    filters: Array<ScreenFilter>;
-    include_delisted: boolean;
-    max_period_age_months: number;
-    sort: string;
-};
+type ScreenOperationBody = operations["screenCompanies"]["requestBody"]["content"]["application/json"];
+
+export type ScreenBody = Required<Pick<ScreenOperationBody, "columns">> & ScreenOperationBody;
 
 type Selection<T> = { message: string; ok: false } | { ok: true; value: T };
 
@@ -240,10 +222,6 @@ export async function loadScreenFields(fetchPage: (query: PageParameters) => Pro
     } while (cursor !== null);
 
     return [...fields.values()];
-}
-
-export function screenSectorOptions(rows: ReadonlyArray<{ sector: string }>) {
-    return [...new Set(rows.map(row => row.sector))];
 }
 
 type ScreenSelection
