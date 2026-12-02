@@ -52,7 +52,7 @@ const Page = Route.options.component as React.ComponentType;
 
 const validate = Route.options.validateSearch as { parse: (search: unknown) => Parameters<typeof insiderPositionsRequest>[1] };
 
-const chart = () => screen.getByRole("figure", { name: /reported shares and potential shares/i });
+const chart = () => screen.getByRole("figure", { name: /reported share distribution/i });
 
 const positionMeta = (pages: Array<InsiderPositionsResponse>) => pages.at(0)?.meta ?? null;
 
@@ -173,12 +173,12 @@ it("accepts independent Positions deep links, validates class/state, and shows d
     expect(mocks.trade).toHaveBeenLastCalledWith("");
 });
 
-it("keeps a whole-filter owner legend and exact target components invariant across pagination", () => {
+it("charts the loaded positions and updates the exact share breakdown as rows load", () => {
     mocks.search = { tab: "positions" };
 
     const { rerender } = render(<Page />);
 
-    const distribution = within(chart()).getByRole("list", { name: /reporting basis/i });
+    const distribution = within(chart()).getByRole("list", { name: /loaded positions/i });
 
     expect(chart().compareDocumentPosition(screen.getByRole("table")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 
@@ -186,37 +186,15 @@ it("keeps a whole-filter owner legend and exact target components invariant acro
 
     expect(within(distribution).getAllByText("Example Insider")).toHaveLength(1);
 
-    expect(within(distribution).getByText("Full-filter owner 6")).toBeInTheDocument();
+    expect(within(distribution).queryByText("Full-filter owner 6")).not.toBeInTheDocument();
 
-    expect(within(distribution).getByText("Other owners (2)")).toBeInTheDocument();
+    expect(within(distribution).getByText("43,901.000 chartable shares across the loaded positions")).toBeInTheDocument();
 
-    expect(within(distribution).getAllByText(/other owners/i)).toHaveLength(1);
-
-    expect(within(distribution).getByText("122,482.125 chartable shares across this reporting basis")).toBeInTheDocument();
-
-    expect(within(distribution).queryByText("Unresolved Insider")).toBeNull();
+    expect(within(distribution).queryByText("Unresolved Insider")).not.toBeInTheDocument();
 
     expect(screen.getByRole("button", { name: /review .* unresolved matches/i })).toBeInTheDocument();
 
-    expect(screen.getByText("Overlapping beneficial ownership (2)")).toBeInTheDocument();
-
-    expect(screen.getByText("Ambiguous grant match (1)")).toBeInTheDocument();
-
-    const breakdown = within(distribution).getByLabelText("Share breakdown for Example Insider").closest("details")!;
-
-    fireEvent.click(within(breakdown).getByLabelText("Share breakdown for Example Insider"));
-
-    expect(breakdown).toHaveTextContent("Actual shares34,155.125");
-
-    expect(breakdown).toHaveTextContent("Other potential shares43,901.000");
-
-    expect(breakdown).toHaveTextContent("Performance target shares43,901.000");
-
-    expect(breakdown).toHaveTextContent("Combined chartable total121,957.125");
-
     expect(mocks.positions).toHaveBeenLastCalledWith(expect.anything(), null);
-
-    const legend = distribution.textContent;
 
     fireEvent.click(screen.getByRole("button", { name: "Load more" }));
 
@@ -226,7 +204,13 @@ it("keeps a whole-filter owner legend and exact target components invariant acro
 
     rerender(<Page />);
 
-    expect(distribution.textContent).toBe(legend);
+    expect(within(distribution).getByText("87,802.000 chartable shares across the loaded positions")).toBeInTheDocument();
+
+    const breakdown = within(distribution).getByLabelText("Share breakdown for Example Insider").closest("details")!;
+
+    expect(breakdown).toHaveTextContent("Other potential shares43,901.000");
+
+    expect(breakdown).toHaveTextContent("Performance target shares43,901.000");
 
     const rows = within(screen.getByRole("table")).getAllByRole("row").slice(1);
 
@@ -250,19 +234,29 @@ it("uses API-provided class options and requests a new filter without summing di
 
     const classB = { ...summary, security_class: { ...summary.security_class, id: "class-b", title: "Class B shares" } };
 
-    mocks.positions.mockReturnValue(positionsAnswer([{ ...first, meta: { ...meta, summaries: [summary, classB] } }]));
+    const classBPosition = {
+        ...targetGrant,
+        owner: { ...targetGrant.owner, cik: "200", name: "Class B Insider" },
+        stock_equivalent: { ...targetGrant.stock_equivalent, security_class: classB.security_class },
+    };
+
+    mocks.positions.mockReturnValue(positionsAnswer([{ ...first, data: [...first.data, classBPosition], meta: { ...meta, summaries: [summary, classB] } }]));
 
     const { rerender } = render(<Page />);
 
     expect(screen.getAllByRole("figure")).toHaveLength(1);
 
-    const basis = screen.getByRole("combobox", { name: "Reporting basis" });
+    const basis = screen.getByRole("combobox", { name: "Chart share class" });
 
     expect(within(basis).getAllByRole("option")).toHaveLength(2);
 
-    fireEvent.change(basis, { target: { value: (within(basis).getAllByRole("option")[1] as HTMLOptionElement).value } });
+    fireEvent.change(basis, { target: { value: "class-b" } });
 
     expect(screen.getAllByRole("figure")).toHaveLength(1);
+
+    expect(within(chart()).getByText("Class B Insider")).toBeInTheDocument();
+
+    expect(within(chart()).queryByText("Example Insider")).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Share class" }));
 
@@ -413,50 +407,70 @@ it.each([
 ])("stays exact and hides all chart geometry for %s", (_case, quantity) => {
     mocks.search = { tab: "positions" };
 
-    const totals = { ...summary.owners[0].totals, combined: quantity, stock: quantity };
+    const unsafe = { ...targetGrant, stock_equivalent: { ...targetGrant.stock_equivalent, quantity } };
 
-    const unsafe = {
-        ...summary,
-        owners: [{ ...summary.owners[0], totals }],
-        totals,
-    };
-
-    mocks.positions.mockReturnValue(positionsAnswer([{ ...first, meta: { ...meta, summaries: [unsafe] } }]));
+    mocks.positions.mockReturnValue(positionsAnswer([{ ...first, data: [unsafe] }]));
 
     render(<Page />);
 
-    const distribution = within(chart()).getByRole("list", { name: /reporting basis/i });
+    const distribution = within(chart()).getByRole("list", { name: /loaded positions/i });
 
     expect(chart().querySelector(".recharts-wrapper")).toBeNull();
 
     expect(within(chart()).getByText(/cannot represent these amounts at a safe precision/i)).toBeInTheDocument();
 
-    expect(within(distribution).getByText("Other owners (2)")).toBeInTheDocument();
-
     expect(within(distribution).queryByText("100%")).toBeNull();
 
-    expect(within(distribution).getByText(/chartable shares across this reporting basis/i).textContent.replaceAll(",", "")).toContain(quantity);
+    expect(within(distribution).getByText(/chartable shares across the loaded positions/i).textContent.replaceAll(",", "")).toContain(quantity);
 
     const breakdown = within(distribution).getByLabelText("Share breakdown for Example Insider").closest("details")!;
 
     expect(breakdown.textContent.replaceAll(",", "")).toContain(quantity);
 });
 
-it("keeps the chart area above the positions when summary data is omitted", () => {
+it("charts loaded amounts when summaries are omitted and groups smaller contributions", () => {
     mocks.search = { tab: "positions" };
 
-    mocks.positions.mockReturnValue(positionsAnswer([{ ...first, meta: { ...meta, summaries: [] } }]));
+    const data = Array.from({ length: 7 }, (_, index) => {
+        const id = `loaded-${index}`;
+
+        return {
+            ...targetGrant,
+            id,
+            owner: { ...targetGrant.owner, cik: String(100 + index), name: `Loaded insider ${index}` },
+            position_id: id,
+            stock_equivalent: { ...targetGrant.stock_equivalent, quantity: String(7 - index) },
+        };
+    });
+
+    const unknown = {
+        ...targetGrant,
+        id: "unknown-position",
+        owner: { ...targetGrant.owner, cik: "888", name: "Insider without a comparable amount" },
+        position_id: "unknown-position",
+        stock_equivalent: { ...targetGrant.stock_equivalent, status: "unknown" as const },
+    };
+
+    mocks.positions.mockReturnValue(positionsAnswer([{ ...first, data: [...data, unknown], meta: { ...meta, summaries: [] } }]));
 
     render(<Page />);
 
-    const message = screen.getByText("Select an insider or share class to see an ownership chart.");
+    expect(chart().compareDocumentPosition(screen.getByRole("table")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 
-    expect(message.compareDocumentPosition(screen.getByRole("table")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(within(chart()).getByText("Loaded insider 0")).toBeInTheDocument();
 
-    expect(screen.queryByRole("figure")).not.toBeInTheDocument();
+    expect(within(chart()).queryByText("Loaded insider 6")).not.toBeInTheDocument();
+
+    expect(within(chart()).queryByText(unknown.owner.name)).not.toBeInTheDocument();
+
+    expect(within(screen.getByRole("table")).getByText(unknown.owner.name)).toBeInTheDocument();
+
+    expect(within(chart()).getByText("Other loaded positions")).toBeInTheDocument();
+
+    expect(within(chart()).getByText("28 chartable shares across the loaded positions")).toBeInTheDocument();
 });
 
-it("uses the position name when a summary owner has only a CIK", () => {
+it("uses the name directly from the position row", () => {
     mocks.search = { tab: "positions" };
 
     const unnamed = { ...summary, owners: [{ ...summary.owners[0], owner: { ...summary.owners[0].owner, cik: "123456", name: null } }] };
