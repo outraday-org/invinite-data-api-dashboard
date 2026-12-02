@@ -178,11 +178,11 @@ it("keeps a whole-filter owner legend and exact target components invariant acro
 
     const { rerender } = render(<Page />);
 
-    fireEvent.click(screen.getByRole("button", { name: "Show ownership chart" }));
-
     const distribution = within(chart()).getByRole("list", { name: /reporting basis/i });
 
-    expect(screen.getByRole("table").compareDocumentPosition(chart()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(chart().compareDocumentPosition(screen.getByRole("table")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+
+    expect(screen.queryByRole("button", { name: /(?:show|hide) ownership chart/i })).not.toBeInTheDocument();
 
     expect(within(distribution).getAllByText("Example Insider")).toHaveLength(1);
 
@@ -254,9 +254,7 @@ it("uses API-provided class options and requests a new filter without summing di
 
     const { rerender } = render(<Page />);
 
-    expect(screen.queryByRole("figure")).toBeNull();
-
-    fireEvent.click(screen.getByRole("button", { name: "Show ownership chart" }));
+    expect(screen.getAllByRole("figure")).toHaveLength(1);
 
     const basis = screen.getByRole("combobox", { name: "Reporting basis" });
 
@@ -427,8 +425,6 @@ it.each([
 
     render(<Page />);
 
-    fireEvent.click(screen.getByRole("button", { name: "Show ownership chart" }));
-
     const distribution = within(chart()).getByRole("list", { name: /reporting basis/i });
 
     expect(chart().querySelector(".recharts-wrapper")).toBeNull();
@@ -446,6 +442,20 @@ it.each([
     expect(breakdown.textContent.replaceAll(",", "")).toContain(quantity);
 });
 
+it("keeps the chart area above the positions when summary data is omitted", () => {
+    mocks.search = { tab: "positions" };
+
+    mocks.positions.mockReturnValue(positionsAnswer([{ ...first, meta: { ...meta, summaries: [] } }]));
+
+    render(<Page />);
+
+    const message = screen.getByText("Select an insider or share class to see an ownership chart.");
+
+    expect(message.compareDocumentPosition(screen.getByRole("table")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+
+    expect(screen.queryByRole("figure")).not.toBeInTheDocument();
+});
+
 it("uses the position name when a summary owner has only a CIK", () => {
     mocks.search = { tab: "positions" };
 
@@ -456,8 +466,6 @@ it("uses the position name when a summary owner has only a CIK", () => {
     render(<Page />);
 
     expect(screen.getByText("Filing coverage varies by insider.")).toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole("button", { name: "Show ownership chart" }));
 
     expect(within(chart()).getByText("Example Insider")).toBeInTheDocument();
 });
