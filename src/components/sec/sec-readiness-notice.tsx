@@ -96,7 +96,7 @@ export function SecReadinessNotice({
 }
 
 /**
- * The quarters of a 13F range (Data API 15.3 `meta.periods`) that are not complete: one notice per quarter (holders,
+ * The quarters of a 13F range (Data API 15.4 `meta.periods`) that are not complete: one notice per quarter (holders,
  * holdings) or per compared pair (changes, "comparison unavailable" when a side is missing), each in the state's own
  * notice — never a blank gap in the history. Renders nothing without a range or when every quarter is complete.
  */

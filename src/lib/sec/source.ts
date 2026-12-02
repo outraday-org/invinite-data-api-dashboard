@@ -367,7 +367,7 @@ export function recentQuarterEnds(latest: string, count: number): Array<string> 
     });
 }
 
-/** The longest 13F quarter range the API serves (`period_end.gte` / `.lte`, Data API 15.3). */
+/** The longest 13F quarter range the API serves (`period_end.gte` / `.lte`, Data API 15.4). */
 export const MAX_RANGE_QUARTERS = 40;
 
 /** A calendar quarter end (`YYYY-03-31`, `-06-30`, `-09-30`, `-12-31`). */

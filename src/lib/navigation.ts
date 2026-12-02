@@ -372,7 +372,7 @@ export const API_FAMILIES: ReadonlyArray<ApiFamily> = [
         id: "ownership",
         label: "Ownership",
         link: { to: "/institutions" },
-        prefixes: ["/v1/holders", "/v1/holder-changes", "/v1/insider-trades", "/v1/insider-holdings", "/v1/filers/{cik}/holdings", "/v1/filers/{cik}/holding-changes", "/v1/beneficial-ownership", "/v1/insider-sale-notices"],
+        prefixes: ["/v1/holders", "/v1/holder-changes", "/v1/insider-trades", "/v1/insider-holdings", "/v1/insider-positions", "/v1/filers/{cik}/holdings", "/v1/filers/{cik}/holding-changes", "/v1/beneficial-ownership", "/v1/insider-sale-notices"],
     },
     {
         description: "ETFs and closed-end funds with net assets, positions and weights.",

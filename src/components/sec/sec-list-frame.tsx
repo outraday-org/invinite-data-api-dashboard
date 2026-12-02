@@ -53,7 +53,7 @@ export function SecListFrame<TRow>({
 
     const coverage = researchView ? researchCoverage(reportedCoverage) : reportedCoverage;
 
-    // A 13F range answer (Data API 15.3): every quarter (pair) that is not complete has its own notice.
+    // A 13F range answer (Data API 15.4): every quarter (pair) that is not complete has its own notice.
     const range = rangePeriodsOf(meta);
 
     return (

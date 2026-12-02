@@ -241,7 +241,7 @@ function issuerFileNote(meta: undefined | V2HoldersResponse["meta"]): string {
 }
 
 /**
- * The full list of ONE source (`/v1/holders?symbol=&source=`), by cursor. `range` = a 13F quarter range (Data API 15.3):
+ * The full list of ONE source (`/v1/holders?symbol=&source=`), by cursor. `range` = a 13F quarter range (Data API 15.4):
  * the holders of every quarter, newest quarter first (the As of column is the row's quarter), each quarter that is not
  * complete named by its own notice; no share pie (it would add up several quarters). `historyLink` = a cell opening a
  * manager's change history.

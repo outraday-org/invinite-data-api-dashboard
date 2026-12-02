@@ -6,6 +6,7 @@ import { toast } from "sonner";
 
 import type { AssetGroupCategory } from "@/lib/earnings/documents";
 import type { ValueLookup } from "@/lib/financials/value-ref";
+import type { SecState } from "@/lib/sec/readiness";
 
 import { deniedAvailability } from "@/lib/earnings/event-availability";
 import { LIVE_MEMBERSHIP_MAX_AGE_MS } from "@/lib/earnings/live-membership";
@@ -13,6 +14,7 @@ import { sourceInScope } from "@/lib/financials/value-ref";
 import { isSymbolParam } from "@/lib/instruments";
 import { marketWindowAnchor, marketWindowBounds, marketWindowProblem, newsSearchWindowProblem } from "@/lib/news/market-window";
 import { isOpenExport } from "@/lib/sec/bulk";
+import { secErrorState, v2CoverageState } from "@/lib/sec/readiness";
 import { useApiKeyStore } from "@/lib/stores/api-key-store";
 
 import type { BulkFilesQuery } from "./bulk-requests";
@@ -37,6 +39,11 @@ import type {
     FinancialFilingPeriod,
     FinancialFilingsResponse,
     FiscalPeriodType,
+    InsiderPositionDetailResponse,
+    InsiderPositionListFilters,
+    InsiderPositionObservationsResponse,
+    InsiderPositionsResponse,
+    InsiderPositionStateFilter,
     Script,
     ScriptsListResponse,
     ScriptVersionsResponse,
@@ -196,7 +203,7 @@ import type {
     WebhooksListResponse,
 } from "./types";
 
-import { ApiRequestError, errorDescription, isUnauthorized, rethrowApiError, retrySearchTimeoutOnce, retryUnlessApiError, SEARCH_RETRY_DELAY_MS } from "./errors";
+import { ApiRequestError, errorDescription, fromSerialized, isUnauthorized, rethrowApiError, retrySearchTimeoutOnce, retryUnlessApiError, SEARCH_RETRY_DELAY_MS } from "./errors";
 import { fileRequests, requestsOf } from "./request-meta";
 import {
     getAlertTypeCatalog,
@@ -221,6 +228,7 @@ import {
     getHaltReasonCatalog,
     getHolderChanges,
     getHolders,
+    getInsiderPosition,
     getInsiderTrade,
     getInstrument,
     getInstruments,
@@ -303,6 +311,8 @@ import {
     getV2TranscriptSearch,
     getV2TranscriptText,
     getV2TranscriptVersions,
+    listInsiderPositionObservations,
+    listInsiderPositions,
 } from "./server-functions";
 import { getAlertUser, getAlertUserDefaults, listAlertUsers } from "./server-functions-alert-users";
 import {
@@ -1463,7 +1473,7 @@ export function useV2DocumentFigure(target: null | { blockId: string; versionId:
 }
 
 /**
- * A 13F quarter range (Data API 15.3, `period_end.gte` / `.lte`; quarter ends, ≤ 40 quarters): every quarter of the
+ * A 13F quarter range (Data API 15.4, `period_end.gte` / `.lte`; quarter ends, ≤ 40 quarters): every quarter of the
  * range, newest first, with `meta.periods`; replaces `periodEnd` (and `priorPeriodEnd` on changes). 13F only.
  */
 export type QuarterRange = { from?: string; to?: string };
@@ -1590,6 +1600,255 @@ export function useFundWeightsInfinite(input: { asOf?: string; dimension?: strin
         refetchInterval: refetchWhileCoveragePending,
         staleTime: SEC_STALE_MS,
     });
+}
+
+export type InsiderPositionsInput = Pick<InsiderPositionListFilters, "company" | "limit" | "owner"> & {
+    enabled: boolean;
+    includeUnresolved?: InsiderPositionListFilters["include_unresolved"];
+    isDerivative?: InsiderPositionListFilters["is_derivative"];
+    securityClass?: InsiderPositionListFilters["security_class"];
+    state?: InsiderPositionStateFilter;
+};
+
+export type InsiderPositionSelection = {
+    id: string;
+    observationLimit?: number;
+    observationsEnabled?: boolean;
+    walkKey: string;
+};
+
+function isPositionsRestart(error: unknown): error is ApiRequestError {
+    return error instanceof ApiRequestError && error.status === 409 && error.code === "restart_required";
+}
+
+function positionsErrorState(error: unknown): null | SecState {
+    if (!error) return null;
+
+    // Other conflicts keep their actual problem. Only the specific Positions response retires a walk.
+    if (error instanceof ApiRequestError && (error.status === 409 || error.code === "restart_required") && !isPositionsRestart(error)) {
+        return { error, kind: "error" };
+    }
+
+    return secErrorState(error);
+}
+
+function positionsCoverage(readiness: InsiderPositionsResponse["meta"]["readiness"] | undefined): null | SecState {
+    if (readiness?.status === "pending") return v2CoverageState({ state: "pending" });
+
+    if (readiness?.status === "partial" || readiness?.missing_history || readiness?.pending_rebuild) {
+        return v2CoverageState({ state: "partial" });
+    }
+
+    return readiness?.status === "ready" ? null : { kind: "readiness", message: null, reason: null, status: "unknown" };
+}
+
+function retireOnPositionsFailure(error: unknown, signal: AbortSignal, retire: (error: ApiRequestError) => void): never {
+    const revived = fromSerialized(error);
+
+    if (isPositionsRestart(revived) && !signal.aborted) retire(revived);
+
+    throw revived ?? error;
+}
+
+type PositionsPageParam = { cursor: string; snapshot: string };
+
+type PositionsPage = Pick<InsiderPositionsResponse, "has_more" | "next_cursor">;
+
+function usePositionsPages<T extends PositionsPage>(options: {
+    enabled: boolean;
+    load: (page: null | PositionsPageParam, signal: AbortSignal) => Promise<T>;
+    queryKey: ReadonlyArray<unknown>;
+    snapshotOf: (first: T) => string;
+    retire: (error: ApiRequestError) => void;
+    refetchInterval?: (query: { state: { data?: InfiniteData<T, null | PositionsPageParam>; error: Error | null } }) => false | number;
+}) {
+    return useInfiniteQuery<T, Error, InfiniteData<T, null | PositionsPageParam>, ReadonlyArray<unknown>, null | PositionsPageParam>({
+        enabled: options.enabled,
+        getNextPageParam: (last, pages, _lastParam, pageParams) => {
+            const cursor = last.next_cursor;
+
+            // Both the list and its drilldowns keep the originating pin. A renewed signature can differ.
+            const snapshot = options.snapshotOf(pages[0]);
+
+            if (last.has_more && cursor && snapshot && !pageParams.some(page => page?.cursor === cursor)) {
+                return { cursor, snapshot };
+            }
+
+            return undefined;
+        },
+        initialPageParam: null,
+        queryFn: ({ pageParam, signal }) => options.load(pageParam, signal)
+            .catch(error => retireOnPositionsFailure(error, signal, options.retire)),
+        queryKey: options.queryKey,
+        refetchInterval: options.refetchInterval,
+        refetchOnReconnect: false,
+        refetchOnWindowFocus: false,
+        retry: retryUnlessApiError,
+        retryOnMount: false,
+        staleTime: Infinity,
+    });
+}
+
+type PinnedPositionInput = {
+    apiKey?: string;
+    id: string;
+    queryKey: ReadonlyArray<unknown>;
+    snapshot: null | string;
+    retire: (error: ApiRequestError) => void;
+};
+
+function useInsiderPosition({ apiKey, id, queryKey, retire, snapshot }: PinnedPositionInput) {
+    return useQuery<InsiderPositionDetailResponse>({
+        enabled: Boolean(id && snapshot),
+        queryFn: ({ signal }) => getInsiderPosition({ data: { apiKey, id, snapshot: snapshot ?? undefined }, signal })
+            .catch(error => retireOnPositionsFailure(error, signal, retire)),
+        queryKey: [...queryKey, "detail", snapshot, id],
+        refetchOnReconnect: false,
+        refetchOnWindowFocus: false,
+        retry: retryUnlessApiError,
+        retryOnMount: false,
+        staleTime: Infinity,
+    });
+}
+
+function useInsiderPositionObservations({ apiKey, enabled, id, limit, queryKey, retire, snapshot }: PinnedPositionInput & {
+    enabled: boolean;
+    limit?: number;
+}) {
+    return usePositionsPages<InsiderPositionObservationsResponse>({
+        enabled: enabled && Boolean(id && snapshot),
+        load: (page, signal) => listInsiderPositionObservations({
+            data: { apiKey, cursor: page?.cursor, id, limit, snapshot: snapshot ?? undefined },
+            signal,
+        }),
+        queryKey: [...queryKey, "observations", snapshot, id, limit ?? 25],
+        retire,
+        snapshotOf: () => snapshot ?? "",
+    });
+}
+
+const POSITIONS_QUERY_KEY = ["v2", "insider-positions"] as const;
+
+/** One active Positions walk, with the full-filter summary and every open drilldown on the same origin pin. */
+export function useInsiderPositions(input: InsiderPositionsInput, selection?: InsiderPositionSelection | null) {
+    const { apiKey, apiKeyUpdatedAt, hasHydrated } = useApiKey();
+
+    const client = useQueryClient();
+
+    const { enabled, ...filters } = input;
+
+    // Only the presence of the opt-in matters for cache isolation. Explicit false still reaches the API.
+    const scope = JSON.stringify([
+        filters.company, filters.owner, filters.isDerivative, filters.securityClass, filters.state ?? "open",
+        filters.includeUnresolved ?? false, filters.limit ?? 25, apiKeyUpdatedAt,
+    ]);
+
+    const queryKey = [...POSITIONS_QUERY_KEY, scope];
+
+    const [retired, setRetired] = React.useState<null | { error: ApiRequestError; scope: string }>(null);
+
+    const [restartVersion, setRestartVersion] = React.useState(0);
+
+    const blocked = retired?.scope === scope ? retired.error : null;
+
+    const active = hasHydrated && enabled && Boolean(filters.company?.trim() || filters.owner?.trim());
+
+    const retire = (error: ApiRequestError) => setRetired({ error, scope });
+
+    const list = usePositionsPages<InsiderPositionsResponse>({
+        enabled: active && !blocked,
+        load: (page, signal) => listInsiderPositions({ data: { ...filters, apiKey: apiKey ?? undefined, ...page }, signal }),
+        queryKey: [...queryKey, "list"],
+        refetchInterval: ({ state }) => {
+            const pages = state.data?.pages;
+
+            const first = pages?.at(0);
+
+            // Retry incomplete preparation, without rewalking already loaded pages or polling after an error.
+            if (state.error || pages?.length !== 1 || first?.data.length !== 0 || first.has_more) return false;
+
+            const coverage = positionsCoverage(first.meta.readiness);
+
+            return coverage?.kind === "readiness" && coverage.status === "pending" ? SEC_PENDING_REFETCH_MS : false;
+        },
+        retire,
+        snapshotOf: first => first.meta.snapshot,
+    });
+
+    const listExpired = isPositionsRestart(list.error) ? list.error : null;
+
+    const first = active && !blocked && !listExpired ? list.data?.pages.at(0) : undefined;
+
+    const snapshot = first?.meta.snapshot ?? null;
+
+    const walkKey = snapshot ? JSON.stringify([...queryKey, snapshot, restartVersion]) : null;
+
+    const selected = selection?.walkKey === walkKey ? selection : null;
+
+    const resource = { apiKey: apiKey ?? undefined, id: selected?.id ?? "", queryKey, retire, snapshot };
+
+    const detail = useInsiderPosition(resource);
+
+    const observations = useInsiderPositionObservations({
+        ...resource,
+        enabled: Boolean(selected?.observationsEnabled) && !isPositionsRestart(detail.error),
+        limit: selected?.observationLimit,
+    });
+
+    const restartError = blocked ?? listExpired
+        ?? (isPositionsRestart(detail.error) ? detail.error : null)
+        ?? (isPositionsRestart(observations.error) ? observations.error : null);
+
+    React.useEffect(() => {
+        if (blocked) {
+            // All observers are disabled before their pages and cached drilldowns are reset together.
+            void client.resetQueries({ queryKey: [...POSITIONS_QUERY_KEY, scope] });
+        }
+    }, [blocked, client, scope]);
+
+    function restart() {
+        if (!active) return;
+
+        setRestartVersion(version => version + 1);
+
+        if (blocked) {
+            setRetired(null);
+        }
+        else {
+            // A manual fresh start removes old drilldown caches and resets the list to its first query.
+            client.removeQueries({ predicate: query => query.queryKey[queryKey.length] !== "list", queryKey });
+
+            void client.resetQueries({ queryKey: [...queryKey, "list"] });
+        }
+    }
+
+    const current = active && !restartError;
+
+    const meta = current ? first?.meta ?? null : null;
+
+    const coverage = meta ? positionsCoverage(meta.readiness) : null;
+
+    const listError = active ? restartError ?? list.error : null;
+
+    return {
+        ...list,
+        coverage,
+        data: current ? list.data ?? null : null,
+        detail: { ...detail, data: current ? detail.data ?? null : null, errorState: positionsErrorState(detail.error) },
+        error: listError,
+        errorState: positionsErrorState(listError),
+        hasNextPage: current && list.hasNextPage,
+        isGenuineEmpty: Boolean(meta && meta.unresolved_count === 0 && !coverage && !listError && first?.data.length === 0 && !first.has_more),
+        meta,
+        observations: {
+            ...observations,
+            data: current && selected?.observationsEnabled ? observations.data ?? null : null,
+            errorState: selected?.observationsEnabled ? positionsErrorState(observations.error) : null,
+            hasNextPage: current && Boolean(selected?.observationsEnabled) && observations.hasNextPage,
+        },
+        restart,
+        walkKey: current ? walkKey : null,
+    };
 }
 
 export type V2InsiderTradesInput = {

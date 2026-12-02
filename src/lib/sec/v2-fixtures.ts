@@ -1101,7 +1101,7 @@ export const V2_INSIDER_SALE_NOTICES: V2InsiderSaleNoticesResponse = {
 };
 
 /**
- * 13F quarter ranges (Data API 15.3, `period_end.gte` / `.lte`, shapes of invinite-data-api PR #120 and the backend
+ * 13F quarter ranges (Data API 15.4, `period_end.gte` / `.lte`, shapes of invinite-data-api PR #120 and the backend
  * task 2 HTTP captures): rows newest quarter first, each with its own `as_of`; `meta.periods` names every quarter.
  */
 export const V2_HOLDERS_13F_RANGE: V2HoldersResponse = {

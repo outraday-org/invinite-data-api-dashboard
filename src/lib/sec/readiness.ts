@@ -217,7 +217,7 @@ export function isSearchGenuineEmpty(
 }
 
 /**
- * A 13F range quarter (Data API 15.3 `meta.periods`, `period_end.gte` / `.lte`) as a notice: null when the quarter
+ * A 13F range quarter (Data API 15.4 `meta.periods`, `period_end.gte` / `.lte`) as a notice: null when the quarter
  * is complete (its rows are what the store holds; `complete_empty` = the manager reported no position), else the
  * readiness state with words of its own. A quarter the store does not hold is named, never a silent gap in a history.
  */
@@ -293,7 +293,7 @@ const isAvailability = (value: unknown): value is V2PeriodAvailability => typeof
 const isDay = (value: unknown): value is string => typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value);
 
 /**
- * A list page's `meta.periods` (a 13F range answer, Data API 15.3) read without a cast: quarters (holders, holdings) or
+ * A list page's `meta.periods` (a 13F range answer, Data API 15.4) read without a cast: quarters (holders, holdings) or
  * compared pairs (changes); null without a range. An entry of an unknown shape is left out, an unknown availability
  * reads `partial` (never claims completeness).
  */

@@ -147,7 +147,7 @@ describe("Holders, one source (`/v1/holders?source=`)", () => {
     });
 });
 
-describe("13F quarter ranges (Data API 15.3, `period_end.gte` / `.lte`)", () => {
+describe("13F quarter ranges (Data API 15.4, `period_end.gte` / `.lte`)", () => {
     it("holders over time: rows newest quarter first with their quarter, one notice per quarter that is not complete, no pie", () => {
         render(<HoldersList historyLink={cik => <a href={`#history-${cik}`}>History</a>} range source="13f" state={{ ...list, error: null, hasNextPage: true, pages: [V2_HOLDERS_13F_RANGE] }} />);
 
@@ -453,11 +453,9 @@ describe("Insider holdings and the owner filter (Data API 11.2)", () => {
     it("holdings: as of, insider, role, security with the derivative marker, held, ownership, exercise price, form", () => {
         render(<InsiderHoldingsView {...list} error={null} hasNextPage pages={[V2_INSIDER_HOLDINGS]} />);
 
-        const chart = screen.getByRole("figure", { name: "Insider shares and potential shares" });
+        expect(screen.queryByTestId("ownership-pie")).toBeNull();
 
-        expect(chart.compareDocumentPosition(screen.getByRole("table")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-
-        expect(within(chart).getByText("Levinson Arthur D")).toBeInTheDocument();
+        expect(screen.getByText(/historical reported holding lines/i)).toBeInTheDocument();
 
         const cook = within(screen.getByRole("table")).getByText("Cook Timothy D").closest("tr")!;
 
@@ -484,7 +482,7 @@ describe("Insider holdings and the owner filter (Data API 11.2)", () => {
         expect(screen.getByRole("button", { name: /load more/i })).toBeInTheDocument();
     });
 
-    it("holdings: RSUs with no stated unit balance show their potential shares in Held and in the pie", () => {
+    it("holdings: RSUs with no stated unit balance show their potential shares in Held", () => {
         const rsu = { ...V2_INSIDER_HOLDINGS.data[1], security_title: "Restricted Stock Unit", shares_owned: null, underlying_shares: 1500 };
 
         render(<InsiderHoldingsView {...list} error={null} pages={[{ ...V2_INSIDER_HOLDINGS, data: [rsu] }]} />);
@@ -497,7 +495,7 @@ describe("Insider holdings and the owner filter (Data API 11.2)", () => {
 
         expect(within(row).queryByText(/derivative units/)).toBeNull();
 
-        expect(within(screen.getByRole("figure")).getByText("Levinson Arthur D")).toBeInTheDocument();
+        expect(screen.queryByTestId("ownership-pie")).toBeNull();
     });
 
     it("holdings: an unknown equivalent preserves the original held units without inventing shares", () => {
@@ -513,7 +511,7 @@ describe("Insider holdings and the owner filter (Data API 11.2)", () => {
 
         expect(within(row).queryByText("potential shares")).toBeNull();
 
-        expect(within(screen.getByRole("figure")).queryByText("Levinson Arthur D")).toBeNull();
+        expect(screen.queryByTestId("ownership-pie")).toBeNull();
     });
 
     it("holdings: options show the underlying quantity independently of units and retain a stated zero", () => {

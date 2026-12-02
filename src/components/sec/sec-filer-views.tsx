@@ -666,7 +666,7 @@ const PORTFOLIO_COLUMNS: Array<ColumnDef<V2Holder>> = [
 ];
 
 /**
- * A quarter range's portfolio (Data API 15.3): the positions of every quarter, newest quarter first; the quarter end
+ * A quarter range's portfolio (Data API 15.4): the positions of every quarter, newest quarter first; the quarter end
  * and the row's own 13F filing follow the security, so a position reads as a series down the table.
  */
 const RANGE_PORTFOLIO_COLUMNS: Array<ColumnDef<V2Holder>> = [
@@ -699,7 +699,7 @@ export function SecPortfolioView({
     isLoading: boolean;
     onMore: () => void;
     pages: ReadonlyArray<V2FilerHoldingsResponse>;
-    /** A quarter range (Data API 15.3): the positions of every quarter, newest first; each row's quarter is its As of. */
+    /** A quarter range (Data API 15.4): the positions of every quarter, newest first; each row's quarter is its As of. */
     range?: boolean;
 }) {
     if (error && pages.length === 0) return <SecReadinessNotice error={error} operationId="listFilerHoldings" title="Failed to load the 13F portfolio" />;

@@ -2194,6 +2194,74 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/insider-positions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List latest reported insider positions
+         * @description List the latest reported insider positions and summaries for the entire query.
+         *
+         *     Supply company, owner, or both to intersect the two filters. These positions reflect the latest reported evidence and can lag later changes. A filter spanning more than 20 summary scopes must be narrowed.
+         *
+         *     Use the returned snapshot for drilldown. If the pin expires, start again without a cursor or snapshot.
+         */
+        get: operations["listInsiderPositions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/insider-positions/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get a reported position or unresolved issue
+         * @description Get one latest reported insider position or unresolved issue.
+         *
+         *     Pass the snapshot from the list to select the same reported evidence and membership. If the pin expires, start the list again without a cursor or snapshot.
+         */
+        get: operations["getInsiderPosition"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/insider-positions/{id}/observations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List retained position observations
+         * @description List the retained source observations for a position or unresolved issue.
+         *
+         *     Pass the snapshot from the list to keep detail and observations on the same publication. If the pin expires, start the list again without a cursor or snapshot.
+         */
+        get: operations["listInsiderPositionObservations"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/insider-sale-notices": {
         parameters: {
             query?: never;
@@ -3621,6 +3689,15 @@ export interface components {
                 [name: string]: unknown;
             };
             content?: never;
+        };
+        /** @description Snapshot expired or no longer retained. Start list without cursor or snapshot. */
+        PositionsRestartRequired: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/problem+json": components["schemas"]["Problem"];
+            };
         };
         /** @description Internal Server Error - Server error occurred */
         InternalServerError: {
@@ -7645,6 +7722,238 @@ export interface components {
              */
             source: "edgar" | "f345" | "sec_api";
         };
+        InsiderPositionList: {
+            data: Array<components["schemas"]["InsiderPositionRecord"]>;
+            has_more: boolean;
+            next_cursor: null | string;
+            meta: components["schemas"]["InsiderPositionMeta"];
+        };
+        InsiderPositionRecord: components["schemas"]["InsiderResolvedPosition"] | components["schemas"]["InsiderUnresolvedPosition"];
+        InsiderResolvedPosition: {
+            id: string;
+            position_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            resolution_status: "resolved";
+            issuer: components["schemas"]["InsiderPositionParty"];
+            owner: components["schemas"]["InsiderPositionParty"];
+            security_class: components["schemas"]["InsiderSecurityClass"];
+            account: components["schemas"]["InsiderOwnershipAccount"];
+            is_derivative: boolean;
+            terms: components["schemas"]["InsiderDerivativeTerms"] | null;
+            /** @enum {string} */
+            state: "closed" | "open";
+            quantity: components["schemas"]["InsiderDecimal"] | null;
+            unit: null | string;
+            /** @enum {string|null} */
+            quantity_basis: "reported" | "target" | null;
+            /** Format: date */
+            effective_date: null | string;
+            /** Format: date */
+            report_date: null | string;
+            /** Format: date-time */
+            filed_at: null | string;
+            /** Format: date-time */
+            accepted_at: null | string;
+            stock_equivalent: components["schemas"]["InsiderStockEquivalent"];
+            sources: Array<components["schemas"]["InsiderPositionSource"]>;
+        };
+        InsiderPositionParty: {
+            cik: string;
+            name: null | string;
+            symbol: null | string;
+        };
+        InsiderSecurityClass: {
+            id: string;
+            title: string;
+            underlying_class_id: null | string;
+            share_basis: null | string;
+        };
+        InsiderOwnershipAccount: {
+            id: string;
+            /** @enum {string|null} */
+            direct_indirect: "D" | "I" | null;
+            description: null | string;
+            /** @enum {string} */
+            status: "proved" | "unknown";
+        };
+        InsiderDerivativeTerms: {
+            /** Format: date */
+            grant_date: null | string;
+            /** Format: date */
+            exercise_date: null | string;
+            /** Format: date */
+            expiration_date: null | string;
+            exercise_price: components["schemas"]["InsiderDecimal"] | null;
+            vesting: Array<components["schemas"]["InsiderVestingEvent"]>;
+            /** Format: date */
+            performance_start: null | string;
+            /** Format: date */
+            performance_end: null | string;
+            performance_condition: null | string;
+            minimum_multiplier: components["schemas"]["InsiderDecimal"] | null;
+            maximum_multiplier: components["schemas"]["InsiderDecimal"] | null;
+            conversion_ratio: components["schemas"]["InsiderDecimal"] | null;
+            /** @enum {string} */
+            exposure: "cash_settled" | "long_delivery" | "put" | "short_obligation" | "unknown";
+            /** @enum {string} */
+            settlement: "cash" | "mixed" | "stock" | "unknown";
+        };
+        InsiderDecimal: string;
+        InsiderVestingEvent: {
+            /** Format: date */
+            date: string;
+            fraction: components["schemas"]["InsiderDecimal"] | null;
+            quantity: components["schemas"]["InsiderDecimal"] | null;
+        };
+        InsiderStockEquivalent: {
+            /** @enum {string} */
+            status: "eligible" | "ineligible" | "unknown";
+            quantity: components["schemas"]["InsiderDecimal"] | null;
+            security_class: components["schemas"]["InsiderSecurityClass"] | null;
+            /** @enum {string|null} */
+            quantity_basis: "reported" | "target" | null;
+            /** Format: date */
+            reporting_basis_date: null | string;
+            reasons: Array<components["schemas"]["InsiderPositionReason"]>;
+            sources: Array<components["schemas"]["InsiderPositionSource"]>;
+        };
+        /** @enum {string} */
+        InsiderPositionReason: "ambiguous_grant" | "conflicting_correction" | "expired_instrument" | "legacy_field_attachment_unknown" | "missing_conversion" | "missing_source_history" | "ownership_overlap" | "same_day_order_unknown" | "source_incomplete" | "unproven_security_class" | "unproven_split_basis" | "unsupported_exposure";
+        InsiderPositionSource: {
+            accession: string;
+            checksum: string;
+            /** Format: uri */
+            document_url: null | string;
+            locator: null | string;
+            /** Format: date */
+            report_date: null | string;
+            /** Format: date-time */
+            filed_at: null | string;
+            /** Format: date-time */
+            accepted_at: null | string;
+            evidence: Array<components["schemas"]["InsiderFieldEvidence"]>;
+        };
+        InsiderFieldEvidence: {
+            /** @enum {string} */
+            attachment: "field" | "row";
+            field_path: null | string;
+            footnote_id: null | string;
+            text: null | string;
+            source_row_key: null | string;
+            document_ordinal: null | number;
+        };
+        InsiderUnresolvedPosition: {
+            id: string;
+            /** @enum {string|null} */
+            position_id: null;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            resolution_status: "unresolved";
+            issuer: components["schemas"]["InsiderPositionParty"];
+            owner: components["schemas"]["InsiderPositionParty"];
+            security_class: components["schemas"]["InsiderSecurityClass"] | null;
+            reason_codes: Array<components["schemas"]["InsiderPositionReason"]>;
+            message: string;
+            candidate_position_ids: Array<string>;
+            observation_ids: Array<string>;
+            sources: Array<components["schemas"]["InsiderPositionSource"]>;
+        };
+        InsiderPositionMeta: {
+            snapshot: string;
+            /** Format: date-time */
+            snapshot_expires_at: string;
+            readiness: components["schemas"]["InsiderPositionReadiness"];
+            resolved_count: number;
+            unresolved_count: number;
+            summaries: Array<components["schemas"]["InsiderPositionSummary"]>;
+            /** @description Full-filter exclusions by reason, including positions without a compatible summary class. */
+            exclusions: Array<components["schemas"]["InsiderPositionExclusion"]>;
+        };
+        InsiderPositionReadiness: {
+            /** @enum {string} */
+            status: "partial" | "pending" | "ready";
+            /** Format: date */
+            coverage_start: null | string;
+            /** Format: date */
+            coverage_end: null | string;
+            missing_history: boolean;
+            pending_rebuild: boolean;
+            /** Format: date */
+            last_report_date: null | string;
+            /** Format: date-time */
+            published_at: null | string;
+        };
+        InsiderPositionSummary: {
+            issuer: components["schemas"]["InsiderPositionParty"];
+            security_class: components["schemas"]["InsiderSecurityClass"];
+            totals: components["schemas"]["InsiderQuantityTotals"];
+            owners: Array<components["schemas"]["InsiderOwnerContribution"]>;
+            other_owners: components["schemas"]["InsiderQuantityTotals"];
+            exclusions: Array<components["schemas"]["InsiderPositionExclusion"]>;
+        };
+        InsiderQuantityTotals: {
+            stock: components["schemas"]["InsiderDecimal"];
+            potential_stock: components["schemas"]["InsiderDecimal"];
+            performance_target: components["schemas"]["InsiderDecimal"];
+            combined: components["schemas"]["InsiderDecimal"];
+            person_count: number;
+            position_count: number;
+        };
+        InsiderOwnerContribution: {
+            owner: components["schemas"]["InsiderPositionParty"];
+            totals: components["schemas"]["InsiderQuantityTotals"];
+        };
+        InsiderPositionExclusion: {
+            reason: components["schemas"]["InsiderPositionReason"];
+            position_count: number;
+        };
+        InsiderPositionDetail: {
+            data: components["schemas"]["InsiderPositionRecord"];
+            lineage: Array<components["schemas"]["InsiderPositionLineage"]>;
+            meta: components["schemas"]["InsiderPositionMeta"];
+        };
+        InsiderPositionLineage: {
+            from_id: string;
+            to_ids: Array<string>;
+            /** @enum {string} */
+            relationship: "corrected_to" | "merged_into" | "resolved_into" | "split_into";
+            sources: Array<components["schemas"]["InsiderPositionSource"]>;
+        };
+        InsiderPositionObservationList: {
+            data: Array<components["schemas"]["InsiderPositionObservation"]>;
+            has_more: boolean;
+            next_cursor: null | string;
+            meta: components["schemas"]["InsiderPositionMeta"];
+        };
+        InsiderPositionObservation: {
+            id: string;
+            position_id: null | string;
+            unresolved_group_id: null | string;
+            /** @enum {string} */
+            kind: "closing_balance" | "holding_snapshot" | "movement";
+            issuer: components["schemas"]["InsiderPositionParty"];
+            owner: components["schemas"]["InsiderPositionParty"];
+            quantity: components["schemas"]["InsiderDecimal"] | null;
+            underlying_quantity: components["schemas"]["InsiderDecimal"] | null;
+            /** @enum {string|null} */
+            quantity_basis: "reported" | "target" | null;
+            unit: null | string;
+            /** Format: date */
+            effective_date: null | string;
+            /** Format: date */
+            report_date: null | string;
+            /** Format: date-time */
+            filed_at: null | string;
+            /** Format: date-time */
+            accepted_at: null | string;
+            supersedes_observation_ids: Array<string>;
+            source: components["schemas"]["InsiderPositionSource"];
+        };
         /**
          * BeneficialOwnershipFiling
          * @description One Schedule 13D (activist) or 13G (passive) filing on a class of a listed company, with every reporting person of its cover pages
@@ -9489,7 +9798,7 @@ export interface components {
              * @example invalid_parameter
              * @enum {string}
              */
-            code: "alert_user_limit_reached" | "alert_user_paused" | "conflict" | "cursor_mismatch" | "excluded" | "forbidden" | "idempotency_in_flight" | "insufficient_credits" | "internal" | "invalid_parameter" | "not_covered" | "not_found" | "plan_required" | "rate_limited" | "unauthorized" | "unavailable" | "unknown_parameter";
+            code: "alert_user_limit_reached" | "alert_user_paused" | "conflict" | "cursor_mismatch" | "excluded" | "forbidden" | "idempotency_in_flight" | "insufficient_credits" | "internal" | "invalid_parameter" | "not_covered" | "not_found" | "plan_required" | "rate_limited" | "restart_required" | "unauthorized" | "unavailable" | "unknown_parameter";
             /**
              * @description The query parameter the problem is about
              * @example limit
@@ -25131,6 +25440,183 @@ export interface operations {
             503: components["responses"]["ServiceUnavailable"];
         };
     };
+    getInsiderPosition: {
+        parameters: {
+            query?: {
+                /**
+                 * @description Same pin as originating list.
+                 * @example opaque-signed-snapshot
+                 */
+                snapshot?: string;
+            };
+            header?: never;
+            path: {
+                /** @example opaque-position-id */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A coherent Positions response. */
+            200: {
+                headers: {
+                    "X-Request-Id": components["headers"]["X-Request-Id"];
+                    "Cache-Control": components["headers"]["Cache-Control"];
+                    "X-Credits-Charged": components["headers"]["X-Credits-Charged"];
+                    "X-Credits-Remaining": components["headers"]["X-Credits-Remaining"];
+                    "X-RateLimit-Limit-Second": components["headers"]["X-RateLimit-Limit-Second"];
+                    "X-RateLimit-Remaining-Second": components["headers"]["X-RateLimit-Remaining-Second"];
+                    "X-RateLimit-Limit-Minute": components["headers"]["X-RateLimit-Limit-Minute"];
+                    "X-RateLimit-Remaining-Minute": components["headers"]["X-RateLimit-Remaining-Minute"];
+                    "X-RateLimit-Reset": components["headers"]["X-RateLimit-Reset"];
+                    "RateLimit": components["headers"]["RateLimit"];
+                    "RateLimit-Policy": components["headers"]["RateLimit-Policy"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "id": "9a65a51b-e5da-481a-b627-54517ecac676",
+                     *         "issuer": {
+                     *           "name": null,
+                     *           "symbol": "CAT",
+                     *           "cik": "0000018230"
+                     *         },
+                     *         "owner": {
+                     *           "name": "Creed Joseph E",
+                     *           "symbol": null,
+                     *           "cik": "0001739859"
+                     *         },
+                     *         "sources": [
+                     *           {
+                     *             "accession": "0000018230-21-000254",
+                     *             "checksum": "c3b4ceb6a0935a2882a2b716da7479a56245c9e64081cf2cd389c7961327c030",
+                     *             "document_url": null,
+                     *             "locator": "f345:0000018230-21-000254:nonderiv_trans:25228b8ff240dc3bd8b4:0:1739859:closing_balance",
+                     *             "report_date": "2021-11-01",
+                     *             "filed_at": null,
+                     *             "accepted_at": null,
+                     *             "evidence": []
+                     *           }
+                     *         ],
+                     *         "position_id": "9a65a51b-e5da-481a-b627-54517ecac676",
+                     *         "resolution_status": "resolved",
+                     *         "is_derivative": false,
+                     *         "state": "closed",
+                     *         "unit": "shares",
+                     *         "quantity_basis": "reported",
+                     *         "effective_date": "2021-11-01",
+                     *         "report_date": "2021-11-01",
+                     *         "filed_at": null,
+                     *         "accepted_at": null,
+                     *         "security_class": {
+                     *           "id": "common",
+                     *           "title": "Common Stock",
+                     *           "underlying_class_id": "common",
+                     *           "share_basis": "reported:18230:common:2021-11-01"
+                     *         },
+                     *         "account": {
+                     *           "id": "direct",
+                     *           "direct_indirect": "D",
+                     *           "description": null,
+                     *           "status": "proved"
+                     *         },
+                     *         "terms": null,
+                     *         "quantity": "0",
+                     *         "stock_equivalent": {
+                     *           "status": "eligible",
+                     *           "quantity_basis": "reported",
+                     *           "reporting_basis_date": "2021-11-01",
+                     *           "quantity": "0",
+                     *           "security_class": {
+                     *             "id": "common",
+                     *             "title": "common",
+                     *             "underlying_class_id": "common",
+                     *             "share_basis": "reported:18230:common:2021-11-01"
+                     *           },
+                     *           "reasons": [],
+                     *           "sources": [
+                     *             {
+                     *               "accession": "0000018230-21-000254",
+                     *               "checksum": "c3b4ceb6a0935a2882a2b716da7479a56245c9e64081cf2cd389c7961327c030",
+                     *               "document_url": null,
+                     *               "locator": "f345:0000018230-21-000254:nonderiv_trans:25228b8ff240dc3bd8b4:0:1739859:closing_balance",
+                     *               "report_date": "2021-11-01",
+                     *               "filed_at": null,
+                     *               "accepted_at": null,
+                     *               "evidence": []
+                     *             }
+                     *           ]
+                     *         }
+                     *       },
+                     *       "lineage": [],
+                     *       "meta": {
+                     *         "readiness": {
+                     *           "status": "partial",
+                     *           "coverage_start": null,
+                     *           "coverage_end": null,
+                     *           "missing_history": true,
+                     *           "pending_rebuild": false,
+                     *           "last_report_date": "2026-11-25",
+                     *           "published_at": "2026-11-30T21:08:27.344861Z"
+                     *         },
+                     *         "resolved_count": 1,
+                     *         "unresolved_count": 1,
+                     *         "summaries": [
+                     *           {
+                     *             "issuer": {
+                     *               "name": null,
+                     *               "symbol": null,
+                     *               "cik": "0000018230"
+                     *             },
+                     *             "security_class": {
+                     *               "id": "common",
+                     *               "title": "common",
+                     *               "underlying_class_id": "common",
+                     *               "share_basis": "reported:18230:common:2021-11-01"
+                     *             },
+                     *             "totals": {
+                     *               "stock": "0",
+                     *               "potential_stock": "0",
+                     *               "performance_target": "0",
+                     *               "combined": "0",
+                     *               "person_count": 0,
+                     *               "position_count": 0
+                     *             },
+                     *             "owners": [],
+                     *             "other_owners": {
+                     *               "stock": "0",
+                     *               "potential_stock": "0",
+                     *               "performance_target": "0",
+                     *               "combined": "0",
+                     *               "person_count": 0,
+                     *               "position_count": 0
+                     *             },
+                     *             "exclusions": []
+                     *           }
+                     *         ],
+                     *         "exclusions": [],
+                     *         "snapshot": "opaque-signed-snapshot",
+                     *         "snapshot_expires_at": "2026-12-02T20:13:16.000Z"
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["InsiderPositionDetail"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            402: components["responses"]["PaymentRequired"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["PositionsRestartRequired"];
+            429: components["responses"]["TooManyRequests"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
     getInsiderTrade: {
         parameters: {
             query?: {
@@ -34233,6 +34719,718 @@ export interface operations {
             402: components["responses"]["PaymentRequired"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    listInsiderPositionObservations: {
+        parameters: {
+            query?: {
+                /**
+                 * @description Same pin as originating list.
+                 * @example opaque-signed-snapshot
+                 */
+                snapshot?: string;
+                /**
+                 * @description Rows per page (default 25, max 200)
+                 * @example 25
+                 */
+                limit?: number;
+                /**
+                 * @description Route/resource-bound authenticated continuation.
+                 * @example opaque-signed-cursor
+                 */
+                cursor?: string;
+            };
+            header?: never;
+            path: {
+                /** @example opaque-position-id */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A coherent Positions response. */
+            200: {
+                headers: {
+                    "X-Request-Id": components["headers"]["X-Request-Id"];
+                    "Cache-Control": components["headers"]["Cache-Control"];
+                    "X-Credits-Charged": components["headers"]["X-Credits-Charged"];
+                    "X-Credits-Remaining": components["headers"]["X-Credits-Remaining"];
+                    "X-RateLimit-Limit-Second": components["headers"]["X-RateLimit-Limit-Second"];
+                    "X-RateLimit-Remaining-Second": components["headers"]["X-RateLimit-Remaining-Second"];
+                    "X-RateLimit-Limit-Minute": components["headers"]["X-RateLimit-Limit-Minute"];
+                    "X-RateLimit-Remaining-Minute": components["headers"]["X-RateLimit-Remaining-Minute"];
+                    "X-RateLimit-Reset": components["headers"]["X-RateLimit-Reset"];
+                    "RateLimit": components["headers"]["RateLimit"];
+                    "RateLimit-Policy": components["headers"]["RateLimit-Policy"];
+                    "Link": components["headers"]["Link"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": [
+                     *         {
+                     *           "id": "a4078399-0472-5c86-ab8e-ed4edf7d3ddc",
+                     *           "position_id": "9a65a51b-e5da-481a-b627-54517ecac676",
+                     *           "unresolved_group_id": null,
+                     *           "kind": "closing_balance",
+                     *           "quantity_basis": "reported",
+                     *           "unit": "shares",
+                     *           "effective_date": "2021-11-01",
+                     *           "report_date": "2021-11-01",
+                     *           "filed_at": null,
+                     *           "accepted_at": null,
+                     *           "issuer": {
+                     *             "name": null,
+                     *             "symbol": "CAT",
+                     *             "cik": "0000018230"
+                     *           },
+                     *           "owner": {
+                     *             "name": "Creed Joseph E",
+                     *             "symbol": null,
+                     *             "cik": "0001739859"
+                     *           },
+                     *           "quantity": "0",
+                     *           "underlying_quantity": null,
+                     *           "supersedes_observation_ids": [],
+                     *           "source": {
+                     *             "accession": "0000018230-21-000254",
+                     *             "checksum": "c3b4ceb6a0935a2882a2b716da7479a56245c9e64081cf2cd389c7961327c030",
+                     *             "document_url": null,
+                     *             "locator": "f345:0000018230-21-000254:nonderiv_trans:25228b8ff240dc3bd8b4:0:1739859:closing_balance",
+                     *             "report_date": "2021-11-01",
+                     *             "filed_at": null,
+                     *             "accepted_at": null,
+                     *             "evidence": []
+                     *           }
+                     *         },
+                     *         {
+                     *           "id": "e3ca695b-ef60-5fe5-9636-75ac0572d556",
+                     *           "position_id": "9a65a51b-e5da-481a-b627-54517ecac676",
+                     *           "unresolved_group_id": null,
+                     *           "kind": "movement",
+                     *           "quantity_basis": "reported",
+                     *           "unit": "shares",
+                     *           "effective_date": "2021-11-01",
+                     *           "report_date": "2021-11-01",
+                     *           "filed_at": null,
+                     *           "accepted_at": null,
+                     *           "issuer": {
+                     *             "name": null,
+                     *             "symbol": "CAT",
+                     *             "cik": "0000018230"
+                     *           },
+                     *           "owner": {
+                     *             "name": "Creed Joseph E",
+                     *             "symbol": null,
+                     *             "cik": "0001739859"
+                     *           },
+                     *           "quantity": "5038.0",
+                     *           "underlying_quantity": null,
+                     *           "supersedes_observation_ids": [],
+                     *           "source": {
+                     *             "accession": "0000018230-21-000254",
+                     *             "checksum": "c3b4ceb6a0935a2882a2b716da7479a56245c9e64081cf2cd389c7961327c030",
+                     *             "document_url": null,
+                     *             "locator": "f345:0000018230-21-000254:nonderiv_trans:25228b8ff240dc3bd8b4:0:1739859:movement",
+                     *             "report_date": "2021-11-01",
+                     *             "filed_at": null,
+                     *             "accepted_at": null,
+                     *             "evidence": []
+                     *           }
+                     *         }
+                     *       ],
+                     *       "has_more": false,
+                     *       "next_cursor": null,
+                     *       "meta": {
+                     *         "readiness": {
+                     *           "status": "partial",
+                     *           "coverage_start": null,
+                     *           "coverage_end": null,
+                     *           "missing_history": true,
+                     *           "pending_rebuild": false,
+                     *           "last_report_date": "2026-11-25",
+                     *           "published_at": "2026-11-30T21:08:27.344861Z"
+                     *         },
+                     *         "resolved_count": 1,
+                     *         "unresolved_count": 1,
+                     *         "summaries": [
+                     *           {
+                     *             "issuer": {
+                     *               "name": null,
+                     *               "symbol": null,
+                     *               "cik": "0000018230"
+                     *             },
+                     *             "security_class": {
+                     *               "id": "common",
+                     *               "title": "common",
+                     *               "underlying_class_id": "common",
+                     *               "share_basis": "reported:18230:common:2021-11-01"
+                     *             },
+                     *             "totals": {
+                     *               "stock": "0",
+                     *               "potential_stock": "0",
+                     *               "performance_target": "0",
+                     *               "combined": "0",
+                     *               "person_count": 0,
+                     *               "position_count": 0
+                     *             },
+                     *             "owners": [],
+                     *             "other_owners": {
+                     *               "stock": "0",
+                     *               "potential_stock": "0",
+                     *               "performance_target": "0",
+                     *               "combined": "0",
+                     *               "person_count": 0,
+                     *               "position_count": 0
+                     *             },
+                     *             "exclusions": []
+                     *           }
+                     *         ],
+                     *         "exclusions": [],
+                     *         "snapshot": "opaque-signed-snapshot",
+                     *         "snapshot_expires_at": "2026-12-02T20:13:16.000Z"
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["InsiderPositionObservationList"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            402: components["responses"]["PaymentRequired"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["PositionsRestartRequired"];
+            429: components["responses"]["TooManyRequests"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    listInsiderPositions: {
+        parameters: {
+            query?: {
+                /**
+                 * @description Ticker or CIK of an eligible listed company. Separate up to 50 identifiers with commas. The API checks every supplied company and returns 404 if any is ineligible. Supply company, owner, or both.
+                 * @example AAPL
+                 */
+                company?: string;
+                /**
+                 * @description Reporting owner's CIK. Separate up to 50 reporting owners with commas. When company is omitted, the API checks every issuer in the selected snapshot. It returns 403 if any is ineligible. Supply company, owner, or both.
+                 * @example 0001214156
+                 */
+                owner?: string;
+                /**
+                 * @description Filter derivative status; omission means both.
+                 * @example false
+                 */
+                is_derivative?: boolean;
+                /**
+                 * @description Compatible underlying summary class identifier: includes stock and derivative grants backed by that class.
+                 * @example common
+                 */
+                security_class?: string;
+                /**
+                 * @description Reported state; scheduled vesting alone does not close.
+                 * @example open
+                 */
+                state?: "all" | "closed" | "open";
+                /**
+                 * @description Opt in to issue records; never alters totals or unresolved count.
+                 * @example false
+                 */
+                include_unresolved?: boolean;
+                /**
+                 * @description Rows per page (default 25, max 200)
+                 * @example 25
+                 */
+                limit?: number;
+                /**
+                 * @description Authenticated Positions continuation, bound to filters and snapshot.
+                 * @example opaque-signed-cursor
+                 */
+                cursor?: string;
+                /**
+                 * @description Retained snapshot; expired pins require restarting.
+                 * @example opaque-signed-snapshot
+                 */
+                snapshot?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A coherent Positions response. */
+            200: {
+                headers: {
+                    "X-Request-Id": components["headers"]["X-Request-Id"];
+                    "Cache-Control": components["headers"]["Cache-Control"];
+                    "X-Credits-Charged": components["headers"]["X-Credits-Charged"];
+                    "X-Credits-Remaining": components["headers"]["X-Credits-Remaining"];
+                    "X-RateLimit-Limit-Second": components["headers"]["X-RateLimit-Limit-Second"];
+                    "X-RateLimit-Remaining-Second": components["headers"]["X-RateLimit-Remaining-Second"];
+                    "X-RateLimit-Limit-Minute": components["headers"]["X-RateLimit-Limit-Minute"];
+                    "X-RateLimit-Remaining-Minute": components["headers"]["X-RateLimit-Remaining-Minute"];
+                    "X-RateLimit-Reset": components["headers"]["X-RateLimit-Reset"];
+                    "RateLimit": components["headers"]["RateLimit"];
+                    "RateLimit-Policy": components["headers"]["RateLimit-Policy"];
+                    "Link": components["headers"]["Link"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": [
+                     *         {
+                     *           "id": "9a65a51b-e5da-481a-b627-54517ecac676",
+                     *           "issuer": {
+                     *             "name": null,
+                     *             "symbol": "CAT",
+                     *             "cik": "0000018230"
+                     *           },
+                     *           "owner": {
+                     *             "name": "Creed Joseph E",
+                     *             "symbol": null,
+                     *             "cik": "0001739859"
+                     *           },
+                     *           "sources": [
+                     *             {
+                     *               "accession": "0000018230-21-000254",
+                     *               "checksum": "c3b4ceb6a0935a2882a2b716da7479a56245c9e64081cf2cd389c7961327c030",
+                     *               "document_url": null,
+                     *               "locator": "f345:0000018230-21-000254:nonderiv_trans:25228b8ff240dc3bd8b4:0:1739859:closing_balance",
+                     *               "report_date": "2021-11-01",
+                     *               "filed_at": null,
+                     *               "accepted_at": null,
+                     *               "evidence": []
+                     *             }
+                     *           ],
+                     *           "position_id": "9a65a51b-e5da-481a-b627-54517ecac676",
+                     *           "resolution_status": "resolved",
+                     *           "is_derivative": false,
+                     *           "state": "closed",
+                     *           "unit": "shares",
+                     *           "quantity_basis": "reported",
+                     *           "effective_date": "2021-11-01",
+                     *           "report_date": "2021-11-01",
+                     *           "filed_at": null,
+                     *           "accepted_at": null,
+                     *           "security_class": {
+                     *             "id": "common",
+                     *             "title": "Common Stock",
+                     *             "underlying_class_id": "common",
+                     *             "share_basis": "reported:18230:common:2021-11-01"
+                     *           },
+                     *           "account": {
+                     *             "id": "direct",
+                     *             "direct_indirect": "D",
+                     *             "description": null,
+                     *             "status": "proved"
+                     *           },
+                     *           "terms": null,
+                     *           "quantity": "0",
+                     *           "stock_equivalent": {
+                     *             "status": "eligible",
+                     *             "quantity_basis": "reported",
+                     *             "reporting_basis_date": "2021-11-01",
+                     *             "quantity": "0",
+                     *             "security_class": {
+                     *               "id": "common",
+                     *               "title": "common",
+                     *               "underlying_class_id": "common",
+                     *               "share_basis": "reported:18230:common:2021-11-01"
+                     *             },
+                     *             "reasons": [],
+                     *             "sources": [
+                     *               {
+                     *                 "accession": "0000018230-21-000254",
+                     *                 "checksum": "c3b4ceb6a0935a2882a2b716da7479a56245c9e64081cf2cd389c7961327c030",
+                     *                 "document_url": null,
+                     *                 "locator": "f345:0000018230-21-000254:nonderiv_trans:25228b8ff240dc3bd8b4:0:1739859:closing_balance",
+                     *                 "report_date": "2021-11-01",
+                     *                 "filed_at": null,
+                     *                 "accepted_at": null,
+                     *                 "evidence": []
+                     *               }
+                     *             ]
+                     *           }
+                     *         },
+                     *         {
+                     *           "id": "b7f47c4d-3ab7-5a6c-9ae7-8945f8a6e8fe",
+                     *           "issuer": {
+                     *             "name": null,
+                     *             "symbol": "CAT",
+                     *             "cik": "0000018230"
+                     *           },
+                     *           "owner": {
+                     *             "name": "Creed Joseph E",
+                     *             "symbol": null,
+                     *             "cik": "0001739859"
+                     *           },
+                     *           "sources": [
+                     *             {
+                     *               "accession": "0000018230-21-000247",
+                     *               "checksum": "4dd391798275179037441e7aee77e8efd4b2f7da7c27d1003d4869a4a99b4f66",
+                     *               "document_url": null,
+                     *               "locator": "f345:0000018230-21-000247:deriv_trans:ada455293446bf87d0ac:0:1739859:movement",
+                     *               "report_date": "2021-10-26",
+                     *               "filed_at": null,
+                     *               "accepted_at": null,
+                     *               "evidence": [
+                     *                 {
+                     *                   "attachment": "row",
+                     *                   "document_ordinal": null,
+                     *                   "field_path": null,
+                     *                   "footnote_id": "F1",
+                     *                   "source_row_key": "f345:0000018230-21-000247:deriv_trans:ada455293446bf87d0ac:0:1739859:movement",
+                     *                   "text": "Each phantom stock unit under the company's non-qualified deferred compensation plans as reported is generally the economic equivalent of one share of Caterpillar Inc. common stock."
+                     *                 },
+                     *                 {
+                     *                   "attachment": "row",
+                     *                   "document_ordinal": null,
+                     *                   "field_path": null,
+                     *                   "footnote_id": "F2",
+                     *                   "source_row_key": "f345:0000018230-21-000247:deriv_trans:ada455293446bf87d0ac:0:1739859:movement",
+                     *                   "text": "\"This total includes 17 shares that were credited to the reporting person's account under the Supplemental Deferred Compensation Plan (the \"\"Plan\"\") at a price per share of $199.64 and 16 shares that were contributed to the reporting person's account pursuant to the terms of the Plan for no consideration.\""
+                     *                 },
+                     *                 {
+                     *                   "attachment": "row",
+                     *                   "document_ordinal": null,
+                     *                   "field_path": null,
+                     *                   "footnote_id": "F3",
+                     *                   "source_row_key": "f345:0000018230-21-000247:deriv_trans:ada455293446bf87d0ac:0:1739859:movement",
+                     *                   "text": "The phantom stock units are to be settled 100% in cash upon the reporting person's retirement or separation from service."
+                     *                 },
+                     *                 {
+                     *                   "attachment": "row",
+                     *                   "document_ordinal": null,
+                     *                   "field_path": null,
+                     *                   "footnote_id": "F4",
+                     *                   "source_row_key": "f345:0000018230-21-000247:deriv_trans:ada455293446bf87d0ac:0:1739859:movement",
+                     *                   "text": "Includes dividends accrued. Moreover, phantom stock units represent interests in an unfunded unitized company stock fund comprised of stock and cash, and therefore the number of phantom stock units the reporting person is deemed to own may change between any given dates due to differences in the percentages of cash and stock in the unitized fund on those dates."
+                     *                 }
+                     *               ]
+                     *             },
+                     *             {
+                     *               "accession": "0000018230-21-000247",
+                     *               "checksum": "4dd391798275179037441e7aee77e8efd4b2f7da7c27d1003d4869a4a99b4f66",
+                     *               "document_url": null,
+                     *               "locator": "f345:0000018230-21-000247:deriv_trans:ada455293446bf87d0ac:0:1739859:closing_balance",
+                     *               "report_date": "2021-10-26",
+                     *               "filed_at": null,
+                     *               "accepted_at": null,
+                     *               "evidence": [
+                     *                 {
+                     *                   "attachment": "row",
+                     *                   "document_ordinal": null,
+                     *                   "field_path": null,
+                     *                   "footnote_id": "F1",
+                     *                   "source_row_key": "f345:0000018230-21-000247:deriv_trans:ada455293446bf87d0ac:0:1739859:closing_balance",
+                     *                   "text": "Each phantom stock unit under the company's non-qualified deferred compensation plans as reported is generally the economic equivalent of one share of Caterpillar Inc. common stock."
+                     *                 },
+                     *                 {
+                     *                   "attachment": "row",
+                     *                   "document_ordinal": null,
+                     *                   "field_path": null,
+                     *                   "footnote_id": "F2",
+                     *                   "source_row_key": "f345:0000018230-21-000247:deriv_trans:ada455293446bf87d0ac:0:1739859:closing_balance",
+                     *                   "text": "\"This total includes 17 shares that were credited to the reporting person's account under the Supplemental Deferred Compensation Plan (the \"\"Plan\"\") at a price per share of $199.64 and 16 shares that were contributed to the reporting person's account pursuant to the terms of the Plan for no consideration.\""
+                     *                 },
+                     *                 {
+                     *                   "attachment": "row",
+                     *                   "document_ordinal": null,
+                     *                   "field_path": null,
+                     *                   "footnote_id": "F3",
+                     *                   "source_row_key": "f345:0000018230-21-000247:deriv_trans:ada455293446bf87d0ac:0:1739859:closing_balance",
+                     *                   "text": "The phantom stock units are to be settled 100% in cash upon the reporting person's retirement or separation from service."
+                     *                 },
+                     *                 {
+                     *                   "attachment": "row",
+                     *                   "document_ordinal": null,
+                     *                   "field_path": null,
+                     *                   "footnote_id": "F4",
+                     *                   "source_row_key": "f345:0000018230-21-000247:deriv_trans:ada455293446bf87d0ac:0:1739859:closing_balance",
+                     *                   "text": "Includes dividends accrued. Moreover, phantom stock units represent interests in an unfunded unitized company stock fund comprised of stock and cash, and therefore the number of phantom stock units the reporting person is deemed to own may change between any given dates due to differences in the percentages of cash and stock in the unitized fund on those dates."
+                     *                 }
+                     *               ]
+                     *             },
+                     *             {
+                     *               "accession": "0000018230-21-000263",
+                     *               "checksum": "746794d756739a639106d5dd9c4779d2049037b561aabec389d9990c88386f43",
+                     *               "document_url": null,
+                     *               "locator": "f345:0000018230-21-000263:deriv_trans:cc34b4e5db3555f1d531:0:1739859:movement",
+                     *               "report_date": "2021-11-26",
+                     *               "filed_at": null,
+                     *               "accepted_at": null,
+                     *               "evidence": [
+                     *                 {
+                     *                   "attachment": "row",
+                     *                   "document_ordinal": null,
+                     *                   "field_path": null,
+                     *                   "footnote_id": "F1",
+                     *                   "source_row_key": "f345:0000018230-21-000263:deriv_trans:cc34b4e5db3555f1d531:0:1739859:movement",
+                     *                   "text": "Each phantom stock unit under the company's non-qualified deferred compensation plans as reported is generally the economic equivalent of one share of Caterpillar Inc. common stock."
+                     *                 },
+                     *                 {
+                     *                   "attachment": "row",
+                     *                   "document_ordinal": null,
+                     *                   "field_path": null,
+                     *                   "footnote_id": "F2",
+                     *                   "source_row_key": "f345:0000018230-21-000263:deriv_trans:cc34b4e5db3555f1d531:0:1739859:movement",
+                     *                   "text": "\"This total includes 17 shares that were credited to the reporting person's account under the Supplemental Deferred Compensation Plan (the \"\"Plan\"\") at a price per share of $198.73 and 16 shares that were contributed to the reporting person's account pursuant to the terms of the Plan for no consideration.\""
+                     *                 },
+                     *                 {
+                     *                   "attachment": "row",
+                     *                   "document_ordinal": null,
+                     *                   "field_path": null,
+                     *                   "footnote_id": "F3",
+                     *                   "source_row_key": "f345:0000018230-21-000263:deriv_trans:cc34b4e5db3555f1d531:0:1739859:movement",
+                     *                   "text": "The phantom stock units are to be settled 100% in cash upon the reporting person's retirement or separation from service."
+                     *                 },
+                     *                 {
+                     *                   "attachment": "row",
+                     *                   "document_ordinal": null,
+                     *                   "field_path": null,
+                     *                   "footnote_id": "F4",
+                     *                   "source_row_key": "f345:0000018230-21-000263:deriv_trans:cc34b4e5db3555f1d531:0:1739859:movement",
+                     *                   "text": "Includes dividends accrued. Moreover, phantom stock units represent interests in an unfunded unitized company stock fund comprised of stock and cash, and therefore the number of phantom stock units the reporting person is deemed to own may change between any given dates due to differences in the percentages of cash and stock in the unitized fund on those dates."
+                     *                 }
+                     *               ]
+                     *             },
+                     *             {
+                     *               "accession": "0000018230-21-000263",
+                     *               "checksum": "746794d756739a639106d5dd9c4779d2049037b561aabec389d9990c88386f43",
+                     *               "document_url": null,
+                     *               "locator": "f345:0000018230-21-000263:deriv_trans:cc34b4e5db3555f1d531:0:1739859:closing_balance",
+                     *               "report_date": "2021-11-26",
+                     *               "filed_at": null,
+                     *               "accepted_at": null,
+                     *               "evidence": [
+                     *                 {
+                     *                   "attachment": "row",
+                     *                   "document_ordinal": null,
+                     *                   "field_path": null,
+                     *                   "footnote_id": "F1",
+                     *                   "source_row_key": "f345:0000018230-21-000263:deriv_trans:cc34b4e5db3555f1d531:0:1739859:closing_balance",
+                     *                   "text": "Each phantom stock unit under the company's non-qualified deferred compensation plans as reported is generally the economic equivalent of one share of Caterpillar Inc. common stock."
+                     *                 },
+                     *                 {
+                     *                   "attachment": "row",
+                     *                   "document_ordinal": null,
+                     *                   "field_path": null,
+                     *                   "footnote_id": "F2",
+                     *                   "source_row_key": "f345:0000018230-21-000263:deriv_trans:cc34b4e5db3555f1d531:0:1739859:closing_balance",
+                     *                   "text": "\"This total includes 17 shares that were credited to the reporting person's account under the Supplemental Deferred Compensation Plan (the \"\"Plan\"\") at a price per share of $198.73 and 16 shares that were contributed to the reporting person's account pursuant to the terms of the Plan for no consideration.\""
+                     *                 },
+                     *                 {
+                     *                   "attachment": "row",
+                     *                   "document_ordinal": null,
+                     *                   "field_path": null,
+                     *                   "footnote_id": "F3",
+                     *                   "source_row_key": "f345:0000018230-21-000263:deriv_trans:cc34b4e5db3555f1d531:0:1739859:closing_balance",
+                     *                   "text": "The phantom stock units are to be settled 100% in cash upon the reporting person's retirement or separation from service."
+                     *                 },
+                     *                 {
+                     *                   "attachment": "row",
+                     *                   "document_ordinal": null,
+                     *                   "field_path": null,
+                     *                   "footnote_id": "F4",
+                     *                   "source_row_key": "f345:0000018230-21-000263:deriv_trans:cc34b4e5db3555f1d531:0:1739859:closing_balance",
+                     *                   "text": "Includes dividends accrued. Moreover, phantom stock units represent interests in an unfunded unitized company stock fund comprised of stock and cash, and therefore the number of phantom stock units the reporting person is deemed to own may change between any given dates due to differences in the percentages of cash and stock in the unitized fund on those dates."
+                     *                 }
+                     *               ]
+                     *             },
+                     *             {
+                     *               "accession": "0001104659-26-132718",
+                     *               "checksum": "53a8b42c9d3bbe0968a6ef825edb49685bda57330e0e7cd38d593b4988c8c776",
+                     *               "document_url": null,
+                     *               "locator": "deriv_trans:source-occurrence:1:1739859:movement",
+                     *               "report_date": "2026-11-25",
+                     *               "filed_at": "2026-11-30T17:53:44Z",
+                     *               "accepted_at": "2026-11-30T17:53:44Z",
+                     *               "evidence": [
+                     *                 {
+                     *                   "attachment": "field",
+                     *                   "document_ordinal": 1,
+                     *                   "field_path": "/ownershipDocument/derivativeTable/derivativeTransaction/conversionOrExercisePrice",
+                     *                   "footnote_id": "F1",
+                     *                   "source_row_key": "deriv_trans:source-occurrence:1:1739859:movement",
+                     *                   "text": "Each phantom stock unit under the company's non-qualified deferred compensation plan as reported is generally the economic equivalent of one share of Caterpillar Inc. common stock."
+                     *                 },
+                     *                 {
+                     *                   "attachment": "field",
+                     *                   "document_ordinal": 1,
+                     *                   "field_path": "/ownershipDocument/derivativeTable/derivativeTransaction/transactionAmounts/transactionShares",
+                     *                   "footnote_id": "F2",
+                     *                   "source_row_key": "deriv_trans:source-occurrence:1:1739859:movement",
+                     *                   "text": "This total includes 15 shares that were credited to the reporting person's account under the Supplemental Deferred Compensation Plan (\"the Plan\") at a price per share of $543.69 and 14 shares that were contributed to the reporting person's account pursuant to the terms of the Plan for no consideration."
+                     *                 },
+                     *                 {
+                     *                   "attachment": "field",
+                     *                   "document_ordinal": 1,
+                     *                   "field_path": "/ownershipDocument/derivativeTable/derivativeTransaction/exerciseDate",
+                     *                   "footnote_id": "F3",
+                     *                   "source_row_key": "deriv_trans:source-occurrence:1:1739859:movement",
+                     *                   "text": "The phantom stock units are to be settled for 100% in cash upon the reporting person's retirement or separation from service."
+                     *                 },
+                     *                 {
+                     *                   "attachment": "field",
+                     *                   "document_ordinal": 1,
+                     *                   "field_path": "/ownershipDocument/derivativeTable/derivativeTransaction/expirationDate",
+                     *                   "footnote_id": "F3",
+                     *                   "source_row_key": "deriv_trans:source-occurrence:1:1739859:movement",
+                     *                   "text": "The phantom stock units are to be settled for 100% in cash upon the reporting person's retirement or separation from service."
+                     *                 },
+                     *                 {
+                     *                   "attachment": "field",
+                     *                   "document_ordinal": 1,
+                     *                   "field_path": "/ownershipDocument/derivativeTable/derivativeTransaction/postTransactionAmounts/sharesOwnedFollowingTransaction",
+                     *                   "footnote_id": "F4",
+                     *                   "source_row_key": "deriv_trans:source-occurrence:1:1739859:movement",
+                     *                   "text": "Includes adjustments for dividends accrued. Moreover, phantom stock units represent interests in an unfunded unitized company stock fund comprised of stock and cash, and therefore the number of phantom stock units the reporting person is deemed to own may change between any given dates due to differences in the percentages of cash and stock in the unitized fund on those dates."
+                     *                 }
+                     *               ]
+                     *             },
+                     *             {
+                     *               "accession": "0001104659-26-132718",
+                     *               "checksum": "53a8b42c9d3bbe0968a6ef825edb49685bda57330e0e7cd38d593b4988c8c776",
+                     *               "document_url": null,
+                     *               "locator": "deriv_trans:source-occurrence:1:1739859:closing_balance",
+                     *               "report_date": "2026-11-25",
+                     *               "filed_at": "2026-11-30T17:53:44Z",
+                     *               "accepted_at": "2026-11-30T17:53:44Z",
+                     *               "evidence": [
+                     *                 {
+                     *                   "attachment": "field",
+                     *                   "document_ordinal": 1,
+                     *                   "field_path": "/ownershipDocument/derivativeTable/derivativeTransaction/conversionOrExercisePrice",
+                     *                   "footnote_id": "F1",
+                     *                   "source_row_key": "deriv_trans:source-occurrence:1:1739859:closing_balance",
+                     *                   "text": "Each phantom stock unit under the company's non-qualified deferred compensation plan as reported is generally the economic equivalent of one share of Caterpillar Inc. common stock."
+                     *                 },
+                     *                 {
+                     *                   "attachment": "field",
+                     *                   "document_ordinal": 1,
+                     *                   "field_path": "/ownershipDocument/derivativeTable/derivativeTransaction/transactionAmounts/transactionShares",
+                     *                   "footnote_id": "F2",
+                     *                   "source_row_key": "deriv_trans:source-occurrence:1:1739859:closing_balance",
+                     *                   "text": "This total includes 15 shares that were credited to the reporting person's account under the Supplemental Deferred Compensation Plan (\"the Plan\") at a price per share of $543.69 and 14 shares that were contributed to the reporting person's account pursuant to the terms of the Plan for no consideration."
+                     *                 },
+                     *                 {
+                     *                   "attachment": "field",
+                     *                   "document_ordinal": 1,
+                     *                   "field_path": "/ownershipDocument/derivativeTable/derivativeTransaction/exerciseDate",
+                     *                   "footnote_id": "F3",
+                     *                   "source_row_key": "deriv_trans:source-occurrence:1:1739859:closing_balance",
+                     *                   "text": "The phantom stock units are to be settled for 100% in cash upon the reporting person's retirement or separation from service."
+                     *                 },
+                     *                 {
+                     *                   "attachment": "field",
+                     *                   "document_ordinal": 1,
+                     *                   "field_path": "/ownershipDocument/derivativeTable/derivativeTransaction/expirationDate",
+                     *                   "footnote_id": "F3",
+                     *                   "source_row_key": "deriv_trans:source-occurrence:1:1739859:closing_balance",
+                     *                   "text": "The phantom stock units are to be settled for 100% in cash upon the reporting person's retirement or separation from service."
+                     *                 },
+                     *                 {
+                     *                   "attachment": "field",
+                     *                   "document_ordinal": 1,
+                     *                   "field_path": "/ownershipDocument/derivativeTable/derivativeTransaction/postTransactionAmounts/sharesOwnedFollowingTransaction",
+                     *                   "footnote_id": "F4",
+                     *                   "source_row_key": "deriv_trans:source-occurrence:1:1739859:closing_balance",
+                     *                   "text": "Includes adjustments for dividends accrued. Moreover, phantom stock units represent interests in an unfunded unitized company stock fund comprised of stock and cash, and therefore the number of phantom stock units the reporting person is deemed to own may change between any given dates due to differences in the percentages of cash and stock in the unitized fund on those dates."
+                     *                 }
+                     *               ]
+                     *             }
+                     *           ],
+                     *           "position_id": null,
+                     *           "resolution_status": "unresolved",
+                     *           "message": "The retained evidence does not establish a unique economic-position match.",
+                     *           "security_class": null,
+                     *           "reason_codes": [
+                     *             "ambiguous_grant",
+                     *             "legacy_field_attachment_unknown",
+                     *             "unproven_security_class"
+                     *           ],
+                     *           "candidate_position_ids": [],
+                     *           "observation_ids": [
+                     *             "9c6f9fae-63b8-5a7d-af73-896a41a2157b",
+                     *             "4765e61c-7894-5c0e-a8f5-6a1cfb4bde36",
+                     *             "c669208f-b212-5c6d-b476-0e96c95f6a16",
+                     *             "3d91a962-eb7b-5747-8294-ac2e0e0320c0",
+                     *             "6b43aa60-0e90-58ad-b68e-516a62bd0bae",
+                     *             "738abf75-b807-552d-a8ef-19749309e889"
+                     *           ]
+                     *         }
+                     *       ],
+                     *       "has_more": false,
+                     *       "next_cursor": null,
+                     *       "meta": {
+                     *         "readiness": {
+                     *           "status": "partial",
+                     *           "coverage_start": null,
+                     *           "coverage_end": null,
+                     *           "missing_history": true,
+                     *           "pending_rebuild": false,
+                     *           "last_report_date": "2026-11-25",
+                     *           "published_at": "2026-11-30T21:08:27.344861Z"
+                     *         },
+                     *         "resolved_count": 1,
+                     *         "unresolved_count": 1,
+                     *         "summaries": [
+                     *           {
+                     *             "issuer": {
+                     *               "name": null,
+                     *               "symbol": null,
+                     *               "cik": "0000018230"
+                     *             },
+                     *             "security_class": {
+                     *               "id": "common",
+                     *               "title": "common",
+                     *               "underlying_class_id": "common",
+                     *               "share_basis": "reported:18230:common:2021-11-01"
+                     *             },
+                     *             "totals": {
+                     *               "stock": "0",
+                     *               "potential_stock": "0",
+                     *               "performance_target": "0",
+                     *               "combined": "0",
+                     *               "person_count": 0,
+                     *               "position_count": 0
+                     *             },
+                     *             "owners": [],
+                     *             "other_owners": {
+                     *               "stock": "0",
+                     *               "potential_stock": "0",
+                     *               "performance_target": "0",
+                     *               "combined": "0",
+                     *               "person_count": 0,
+                     *               "position_count": 0
+                     *             },
+                     *             "exclusions": []
+                     *           }
+                     *         ],
+                     *         "exclusions": [],
+                     *         "snapshot": "opaque-signed-snapshot",
+                     *         "snapshot_expires_at": "2026-12-02T20:13:16.000Z"
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["InsiderPositionList"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            402: components["responses"]["PaymentRequired"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["PositionsRestartRequired"];
             429: components["responses"]["TooManyRequests"];
             500: components["responses"]["InternalError"];
             503: components["responses"]["ServiceUnavailable"];

@@ -36,7 +36,7 @@ import { IN_PLACE, optionalAccession, optionalDay, optionalEnum, optionalFlag, o
 /**
  * `?form=` (the filings' form filter), `?period=<quarter end>` (the 13F portfolio, asked once set), `?instruments=all`
  * (the portfolio incl. options and principal amounts), `?changes=true` (the position changes, asked once set) with
- * `?ctypes=new,added`, `?docs=<accession>`. A 13F quarter range (Data API 15.3, additive; old URLs keep their one
+ * `?ctypes=new,added`, `?docs=<accession>`. A 13F quarter range (Data API 15.4, additive; old URLs keep their one
  * quarter): `?from=<quarter end>` (`&to=<quarter end>`, default the latest due quarter) = the portfolio over time and
  * the changes of every quarter pair, newest first.
  */

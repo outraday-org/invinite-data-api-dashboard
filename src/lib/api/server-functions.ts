@@ -5,6 +5,10 @@ import { z } from "zod";
 import type {
     CompanyFiscalPeriod,
     FinancialFilingsResponse,
+    InsiderPositionDetailResponse,
+    InsiderPositionObservationsResponse,
+    InsiderPositionsResponse,
+    InsiderPositionStateFilter,
     V2ActiveFilter,
     V2AlertTypeCatalogResponse,
     V2AnnouncementsResponse,
@@ -1193,7 +1197,7 @@ const holderSourceSchema = z.enum(["13f", "nport", "issuer_file"] as const satis
 const holdersInstrumentsSchema = z.enum(["shares", "all"] as const satisfies ReadonlyArray<V2HoldersInstruments>);
 
 /**
- * A 13F quarter range (Data API 15.3, `period_end.gte` / `.lte`: calendar quarter ends, ≤ 40 quarters, 13F managers
+ * A 13F quarter range (Data API 15.4, `period_end.gte` / `.lte`: calendar quarter ends, ≤ 40 quarters, 13F managers
  * only; the API refuses any misuse as 400 `invalid_parameter`): every quarter of the range, newest first, and
  * `meta.periods`. Never together with `periodEnd` / `priorPeriodEnd`.
  */
@@ -1358,6 +1362,9 @@ export const getFundWeights = createServerFn({ method: "POST" })
         return res;
     });
 
+/** 1–50 tickers / CIKs, comma-joined by the caller (`company=`). */
+const companyListSchema = z.string().trim().min(1).max(800).optional();
+
 /** Reporting-owner CIKs (`owner=`, 1–50 CIKs of digits, comma-joined by the caller). */
 const ownerSchema = z.string().trim().regex(/^\d{1,10}(,\d{1,10}){0,49}$/).optional();
 
@@ -1427,6 +1434,81 @@ export const getV2InsiderHoldings = createServerFn({ method: "POST" })
 
         const { data: res, error, response } = await createApiClient(apiKey).GET("/v1/insider-holdings", {
             params: { query: v2Query({ company, cursor, is_derivative: isDerivative, limit, owner, sort }) },
+        });
+
+        if (error) throwApiError(error, response);
+
+        return res;
+    });
+
+const positionIdentifier = z.string().regex(/^[A-Za-z0-9._:-]{1,128}$/);
+
+const positionToken = z.string().max(4096).regex(/^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/);
+
+const positionCursor = cursorSchema.pipe(positionToken.optional());
+
+const positionResourceInput = z.strictObject({
+    apiKey: apiKeySchema,
+    id: positionIdentifier.refine(id => id !== "." && id !== "..", "Invalid Positions resource ID"),
+    snapshot: positionToken.optional(),
+});
+
+export const listInsiderPositions = createServerFn({ method: "POST" })
+    .inputValidator(z.strictObject({
+        apiKey: apiKeySchema,
+        company: companyListSchema.refine((company) => {
+            const subjects = company?.split(",") ?? [];
+
+            return subjects.length <= 50 && subjects.every(subject => subject.trim().length > 0);
+        }, "Use up to 50 nonempty company identifiers"),
+        cursor: positionCursor,
+        includeUnresolved: z.boolean().optional(),
+        isDerivative: z.boolean().optional(),
+        limit: pageLimitSchema,
+        owner: ownerSchema.refine(owner => !owner?.split(",").some(cik => /^0+$/.test(cik)), "Use a positive SEC reporting-owner CIK"),
+        securityClass: positionIdentifier.optional(),
+        snapshot: positionToken.optional(),
+        state: z.enum(["open", "closed", "all"] as const satisfies ReadonlyArray<InsiderPositionStateFilter>).optional(),
+    }).refine(companyOrOwner, "company or owner is required"))
+    .handler(async ({ data }): Promise<InsiderPositionsResponse> => {
+        const { apiKey, company, cursor, includeUnresolved, isDerivative, limit, owner, securityClass, snapshot, state } = data;
+
+        const { data: res, error, response } = await createApiClient(apiKey).GET("/v1/insider-positions", {
+            params: { query: v2Query({
+                company, cursor, include_unresolved: includeUnresolved, is_derivative: isDerivative,
+                limit, owner, security_class: securityClass, snapshot, state,
+            }) },
+            signal: getRequest().signal,
+        });
+
+        if (error) throwApiError(error, response);
+
+        return res;
+    });
+
+export const getInsiderPosition = createServerFn({ method: "POST" })
+    .inputValidator(positionResourceInput)
+    .handler(async ({ data }): Promise<InsiderPositionDetailResponse> => {
+        const { apiKey, id, snapshot } = data;
+
+        const { data: res, error, response } = await createApiClient(apiKey).GET("/v1/insider-positions/{id}", {
+            params: { path: { id }, query: v2Query({ snapshot }) },
+            signal: getRequest().signal,
+        });
+
+        if (error) throwApiError(error, response);
+
+        return res;
+    });
+
+export const listInsiderPositionObservations = createServerFn({ method: "POST" })
+    .inputValidator(positionResourceInput.extend({ cursor: positionCursor, limit: pageLimitSchema }))
+    .handler(async ({ data }): Promise<InsiderPositionObservationsResponse> => {
+        const { apiKey, cursor, id, limit, snapshot } = data;
+
+        const { data: res, error, response } = await createApiClient(apiKey).GET("/v1/insider-positions/{id}/observations", {
+            params: { path: { id }, query: v2Query({ cursor, limit, snapshot }) },
+            signal: getRequest().signal,
         });
 
         if (error) throwApiError(error, response);
@@ -2416,9 +2498,6 @@ export const getOffering = createServerFn({ method: "POST" })
 // Ownership forms (Data API 11.5, tag Ownership; `/ownership-filings`): Schedule 13D / 13G filings and Form 144 notices,
 // newest filed first (`-filed_at`, the one order), 1 credit a page. Each needs a company list or a person list (both =
 // that person's filings on those companies).
-
-/** 1–50 tickers / CIKs, comma-joined by the caller (`company=`). */
-const companyListSchema = z.string().trim().min(1).max(800).optional();
 
 const v2BeneficialOwnershipSchema = z.object({
     apiKey: apiKeySchema,

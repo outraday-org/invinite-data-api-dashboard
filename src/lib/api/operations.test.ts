@@ -16,8 +16,8 @@ const specOperations = Object.entries(spec.paths).flatMap(([path, item]) =>
         .map(([method, operation]) => ({ method: method.toUpperCase(), operation, path })));
 
 describe("operations.gen.ts (pnpm generate:api)", () => {
-    it("has one entry per operation of openapi.json (157)", () => {
-        expect(specOperations).toHaveLength(157);
+    it("has one entry per operation of openapi.json (160)", () => {
+        expect(specOperations).toHaveLength(160);
 
         expect(Object.keys(OPERATIONS)).toHaveLength(specOperations.length);
     });

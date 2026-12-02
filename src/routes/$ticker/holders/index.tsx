@@ -26,7 +26,7 @@ const TABS = ["overview", "13f", "nport", "issuer_file", "changes"] as const;
 /**
  * `?tab=` (default overview), `?period=<quarter end>` (default: the latest due quarter, nothing sent), `?instruments=all`
  * (13F incl. options and principal amounts; default common shares), and the changes tab's `?types=new,added`,
- * `?filer=<CIK list>`, `?prior=<quarter end>`. A 13F quarter range (Data API 15.3, additive; old URLs keep their one
+ * `?filer=<CIK list>`, `?prior=<quarter end>`. A 13F quarter range (Data API 15.4, additive; old URLs keep their one
  * quarter): `?from=<quarter end>` (`&to=<quarter end>`, default the latest due quarter) on the 13F and changes tabs.
  */
 const holdersSearchSchema = z.object({

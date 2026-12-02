@@ -54,7 +54,7 @@ export type V2HoldersInstruments = NonNullable<ApiQuery<"/v1/holders">["instrume
 export type V2HolderChangesResponse = ApiResponse<"/v1/holder-changes", "get">;
 export type V2HolderChange = V2HolderChangesResponse["data"][number];
 export type V2HolderChangeType = V2HolderChange["type"];
-/** One quarter of a 13F range (`period_end.gte` / `.lte`, Data API 15.3): `meta.periods[]` of holders / holdings. */
+/** One quarter of a 13F range (`period_end.gte` / `.lte`, Data API 15.4): `meta.periods[]` of holders / holdings. */
 export type V2MetaPeriod = NonNullable<V2HoldersResponse["meta"]["periods"]>[number];
 /** One compared quarter pair of a 13F range: `meta.periods[]` of the change lists. */
 export type V2MetaPeriodPair = NonNullable<V2HolderChangesResponse["meta"]["periods"]>[number];
@@ -148,6 +148,19 @@ export type V2DocumentFigureResponse = SecJson<ApiResponse<"/v1/document-version
 export type V2InsiderTradesResponse = ApiResponse<"/v1/insider-trades", "get">;
 /** Holding lines of Forms 3 / 4 / 5 (a security held without a transaction; Data API 11.2). */
 export type V2InsiderHoldingsResponse = ApiResponse<"/v1/insider-holdings", "get">;
+
+// Positions quantities and share-equivalent totals retain the API's exact decimal strings.
+export type InsiderPositionsResponse = ApiResponse<"/v1/insider-positions", "get">;
+export type InsiderPositionDetailResponse = ApiResponse<"/v1/insider-positions/{id}", "get">;
+export type InsiderPositionObservationsResponse = ApiResponse<"/v1/insider-positions/{id}/observations", "get">;
+export type InsiderPositionRecord = InsiderPositionsResponse["data"][number];
+export type InsiderResolvedPosition = Extract<InsiderPositionRecord, { resolution_status: "resolved" }>;
+export type InsiderUnresolvedPosition = Extract<InsiderPositionRecord, { resolution_status: "unresolved" }>;
+export type InsiderPositionObservation = InsiderPositionObservationsResponse["data"][number];
+export type InsiderPositionSummary = InsiderPositionsResponse["meta"]["summaries"][number];
+export type InsiderPositionListFilters = Omit<ApiQuery<"/v1/insider-positions">, "cursor" | "snapshot">;
+export type InsiderPositionStateFilter = NonNullable<InsiderPositionListFilters["state"]>;
+
 export type V2IposResponse = ApiResponse<"/v1/ipos", "get">;
 /** Form D private offerings (Data API release 5.7, tag IPOs). */
 export type V2OfferingsResponse = ApiResponse<"/v1/offerings", "get">;

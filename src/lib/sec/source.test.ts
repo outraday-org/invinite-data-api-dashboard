@@ -239,7 +239,7 @@ describe("13F period picker", () => {
     });
 });
 
-describe("13F quarter range (`?from=&to=`, Data API 15.3)", () => {
+describe("13F quarter range (`?from=&to=`, Data API 15.4)", () => {
     it("reads quarter ends only, puts a swapped pair in order and leaves an open upper bound to the server", () => {
         expect(isQuarterEnd("2026-06-30")).toBe(true);
 
