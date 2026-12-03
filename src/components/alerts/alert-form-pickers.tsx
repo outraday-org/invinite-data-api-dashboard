@@ -32,7 +32,9 @@ import {
 import { isRecord } from "@/lib/guards";
 import {
     useDividendTypeNames,
+    useFilingItemNames,
     useHaltReasonNames,
+    useInsiderTransactionCodeNames,
 } from "@/lib/reference/catalog-labels";
 
 /**
@@ -606,20 +608,30 @@ export function ReferenceCodePicker({
     );
 }
 
+/**
+ * The condition fields whose schema enum is a Data API reference catalog: halt `reason_codes`, dividend
+ * `dividend_types`, filing `items` (8-K items) and insider_trade `codes` (Form 4 transaction codes). Each picker loads
+ * only its own catalog, and only while it is mounted.
+ */
+export const CATALOG_CONDITION_FIELDS = ["codes", "dividend_types", "items", "reason_codes"] as const;
+
+export type CatalogConditionField = (typeof CATALOG_CONDITION_FIELDS)[number];
+
+export const isCatalogConditionField = (name: string): name is CatalogConditionField =>
+    (CATALOG_CONDITION_FIELDS as ReadonlyArray<string>).includes(name);
+
 export function CatalogConditionPicker({
     field,
     ...props
 }: Omit<Parameters<typeof ReferenceCodePicker>[0], "labelOf"> & {
-    field: "dividend_types" | "reason_codes";
+    field: CatalogConditionField;
 }) {
-    const dividendName = useDividendTypeNames(field === "dividend_types");
+    const names: Record<CatalogConditionField, (code: string) => string> = {
+        codes: useInsiderTransactionCodeNames(field === "codes"),
+        dividend_types: useDividendTypeNames(field === "dividend_types"),
+        items: useFilingItemNames(field === "items"),
+        reason_codes: useHaltReasonNames(field === "reason_codes"),
+    };
 
-    const haltName = useHaltReasonNames(field === "reason_codes");
-
-    return (
-        <ReferenceCodePicker
-            {...props}
-            labelOf={field === "dividend_types" ? dividendName : haltName}
-        />
-    );
+    return <ReferenceCodePicker {...props} labelOf={names[field]} />;
 }

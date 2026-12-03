@@ -30,6 +30,7 @@ import type {
 import {
     CatalogConditionPicker,
     declaredInputsOf,
+    isCatalogConditionField,
     ScriptInputsFields,
     ScriptVersionPicker,
     WebhookPicker,
@@ -1406,7 +1407,7 @@ export function AlertFormView({
                 />
             );
 
-        if (spec.name === "dividend_types" || spec.name === "reason_codes") {
+        if (isCatalogConditionField(spec.name)) {
             const selected = state.condition[spec.name];
 
             return (

@@ -105,7 +105,7 @@ export function LimitNotice({ error, onLoadQuota, quota }: { error: unknown; onL
                 : (
                         onLoadQuota && (
                             <Button className="mt-2" onClick={onLoadQuota} size="sm" type="button" variant="outline">
-                                Show the quota (1 credit)
+                                Show the quota
                             </Button>
                         )
                     )}

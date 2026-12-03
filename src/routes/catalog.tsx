@@ -13,8 +13,10 @@ import type {
     V2DocumentKindCatalogEntry,
     V2EventTypeCatalogEntry,
     V2ExchangeCatalogEntry,
+    V2FilingItemCatalogEntry,
     V2FormCatalogEntry,
     V2HaltReasonCatalogEntry,
+    V2InsiderTransactionCodeCatalogEntry,
     V2KpiCatalogEntry,
     V2MappingRule,
     V2MetricCatalogEntry,
@@ -26,7 +28,14 @@ import type { CatalogTab } from "@/lib/reference/catalog";
 
 import { MacroCatalog } from "@/components/macro/macro-catalog";
 import { DebouncedInput } from "@/components/navigation/debounced-input";
-import { ALERT_TYPE_CATALOG_COLUMNS, DIVIDEND_TYPE_CATALOG_COLUMNS, HALT_REASON_CATALOG_COLUMNS, NEWS_KIND_CATALOG_COLUMNS } from "@/components/reference/alert-catalog-columns";
+import {
+    ALERT_TYPE_CATALOG_COLUMNS,
+    DIVIDEND_TYPE_CATALOG_COLUMNS,
+    FILING_ITEM_CATALOG_COLUMNS,
+    HALT_REASON_CATALOG_COLUMNS,
+    INSIDER_TRANSACTION_CODE_CATALOG_COLUMNS,
+    NEWS_KIND_CATALOG_COLUMNS,
+} from "@/components/reference/alert-catalog-columns";
 import { SecReadinessNotice } from "@/components/sec/sec-readiness-notice";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -43,8 +52,10 @@ import {
     useDocumentKindCatalogInfinite,
     useEventTypeCatalogInfinite,
     useExchangeCatalogInfinite,
+    useFilingItemCatalogInfinite,
     useFormCatalogInfinite,
     useHaltReasonCatalogInfinite,
+    useInsiderTransactionCodeCatalogInfinite,
     useKpiCatalogInfinite,
     useMappingRulesInfinite,
     useMetricCatalogInfinite,
@@ -317,6 +328,8 @@ export const CATALOG_SPECS = {
     "document-kinds": { columns: DOCUMENT_KIND_COLUMNS, idOf: row => row.kind, noun: "document kinds", operationId: "listDocumentKindCatalog", textsOf: row => [row.label, row.category] } satisfies TableSpec<V2DocumentKindCatalogEntry>,
     "event-types": { columns: EVENT_TYPE_COLUMNS, idOf: row => row.event_type, noun: "event types", operationId: "listEventTypeCatalog", textsOf: row => [row.label, row.description] } satisfies TableSpec<V2EventTypeCatalogEntry>,
     "exchanges": { columns: EXCHANGE_COLUMNS, idOf: row => row.mic, noun: "exchanges", operationId: "listExchangeCatalog", textsOf: row => [row.name] } satisfies TableSpec<V2ExchangeCatalogEntry>,
+    "form4-transaction-codes": { columns: INSIDER_TRANSACTION_CODE_CATALOG_COLUMNS, idOf: row => row.code, noun: "Form 4 codes", operationId: "listInsiderTransactionCodeCatalog", textsOf: row => [row.name, row.group, row.description] } satisfies TableSpec<V2InsiderTransactionCodeCatalogEntry>,
+    "form-8k-items": { columns: FILING_ITEM_CATALOG_COLUMNS, idOf: row => row.code, noun: "8-K items", operationId: "listFilingItemCatalog", textsOf: row => [row.name, row.section, row.description] } satisfies TableSpec<V2FilingItemCatalogEntry>,
     "forms": { columns: FORM_COLUMNS, idOf: row => row.form, noun: "forms", operationId: "listFormCatalog", textsOf: row => [row.description, row.family] } satisfies TableSpec<V2FormCatalogEntry>,
     "halt-reasons": { columns: HALT_REASON_CATALOG_COLUMNS, idOf: row => row.code, noun: "halt reasons", operationId: "listHaltReasonCatalog", textsOf: row => [row.name, row.description, ...row.markets] } satisfies TableSpec<V2HaltReasonCatalogEntry>,
     "kpis": { columns: KPI_COLUMNS, idOf: row => row.kpi_key, noun: "KPIs", operationId: "listKpiCatalog", textsOf: row => [row.label, row.sector, row.unit] } satisfies TableSpec<V2KpiCatalogEntry>,
@@ -410,6 +423,10 @@ function CatalogTabBody({ search }: { search: CatalogSearch }) {
 
     const dividendTypes = useCatalogList(useDividendTypeCatalogInfinite({ enabled: tab === "dividend-types" }), tab === "dividend-types");
 
+    const filingItems = useCatalogList(useFilingItemCatalogInfinite({ enabled: tab === "form-8k-items" }), tab === "form-8k-items");
+
+    const transactionCodes = useCatalogList(useInsiderTransactionCodeCatalogInfinite({ enabled: tab === "form4-transaction-codes" }), tab === "form4-transaction-codes");
+
     const statement = search.statement ? [search.statement] : undefined;
 
     const metrics = useCatalogList(useMetricCatalogInfinite({ enabled: tab === "metrics", statement }), tab === "metrics");
@@ -449,6 +466,8 @@ function CatalogTabBody({ search }: { search: CatalogSearch }) {
         case "document-kinds": return <CatalogTable list={documentKinds} query={search.q} scope={scope} spec={CATALOG_SPECS["document-kinds"]} />;
         case "event-types": return <CatalogTable list={eventTypes} query={search.q} scope={scope} spec={CATALOG_SPECS["event-types"]} />;
         case "exchanges": return <CatalogTable list={exchanges} query={search.q} scope={scope} spec={CATALOG_SPECS.exchanges} />;
+        case "form4-transaction-codes": return <CatalogTable list={transactionCodes} query={search.q} scope={scope} spec={CATALOG_SPECS["form4-transaction-codes"]} />;
+        case "form-8k-items": return <CatalogTable list={filingItems} query={search.q} scope={scope} spec={CATALOG_SPECS["form-8k-items"]} />;
         case "forms": return <CatalogTable list={forms} query={search.q} scope={scope} spec={CATALOG_SPECS.forms} />;
         case "halt-reasons": return <CatalogTable list={haltReasons} query={search.q} scope={scope} spec={CATALOG_SPECS["halt-reasons"]} />;
         case "kpis": return <CatalogTable list={kpis} query={search.q} scope={scope} spec={CATALOG_SPECS.kpis} />;

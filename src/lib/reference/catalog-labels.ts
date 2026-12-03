@@ -2,7 +2,13 @@ import * as React from "react";
 
 import type { V2NewsKindCatalogEntry } from "@/lib/api/types";
 
-import { useDividendTypeCatalogInfinite, useHaltReasonCatalogInfinite, useNewsKindCatalogInfinite } from "@/lib/api/queries";
+import {
+    useDividendTypeCatalogInfinite,
+    useFilingItemCatalogInfinite,
+    useHaltReasonCatalogInfinite,
+    useInsiderTransactionCodeCatalogInfinite,
+    useNewsKindCatalogInfinite,
+} from "@/lib/api/queries";
 import { useAutoLoadPages } from "@/lib/api/use-auto-load-pages";
 
 /** Catalog-backed views keep the stored value visible before a name is available. */
@@ -72,6 +78,24 @@ export function useDividendTypeNames(enabled = true) {
 
 export function useHaltReasonNames(enabled = true) {
     const query = useHaltReasonCatalogInfinite({ enabled });
+
+    useCompleteCatalog(query, enabled);
+
+    return useCodeNames(query.error ? undefined : query.data?.pages);
+}
+
+/** The 8-K item titles (`GET /v1/catalog/form-8k-items`): the alert form's `items` picker and the filings page's filter. */
+export function useFilingItemNames(enabled = true) {
+    const query = useFilingItemCatalogInfinite({ enabled });
+
+    useCompleteCatalog(query, enabled);
+
+    return useCodeNames(query.error ? undefined : query.data?.pages);
+}
+
+/** The Form 4 transaction code names (`GET /v1/catalog/form4-transaction-codes`): the `insider_trade` `codes` picker. */
+export function useInsiderTransactionCodeNames(enabled = true) {
+    const query = useInsiderTransactionCodeCatalogInfinite({ enabled });
 
     useCompleteCatalog(query, enabled);
 

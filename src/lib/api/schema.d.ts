@@ -768,6 +768,50 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/catalog/form4-transaction-codes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Form 4 transaction codes
+         * @description List the SEC Form 4 transaction codes accepted by the codes filter of insider trade alerts, with group and meaning.
+         *
+         *     Rows follow the order of the Form 4 General Instructions. Fired details deliver each transaction with the code its filing states.
+         */
+        get: operations["listInsiderTransactionCodeCatalog"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/catalog/form-8k-items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List 8-K items
+         * @description List the SEC Form 8-K item codes accepted by the items filter of filing alerts, with their section and meaning.
+         *
+         *     Filings before August 2004 used the old one- or two-digit items; fired details deliver them unchanged, and they are not filter values.
+         */
+        get: operations["listFilingItemCatalog"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/catalog/forms": {
         parameters: {
             query?: never;
@@ -10952,7 +10996,7 @@ export interface components {
         };
         /**
          * FilingAlertCondition
-         * @description At most 100 of symbols + ciks in all. Name at least one of ciks, symbols, form_types or form_categories.
+         * @description At most 100 of symbols + ciks in all. Name at least one of ciks, symbols, form_types, form_categories or items. items alone implies the 8-K family (8-K, 8-K12B, 8-K12G3, 8-K15D5, each with its /A). items with form_types or form_categories that exclude every 8-K family form is refused.
          */
         FilingAlertCondition: {
             /** @description Companies by CIK. */
@@ -10965,6 +11009,8 @@ export interface components {
             form_categories?: Array<"annual_report" | "current_report" | "insider_trade" | "other" | "quarterly_report" | "registration">;
             /** @description Also amendments (`/A`). */
             include_amendments?: boolean;
+            /** @description 8-K items (codes of GET /v1/catalog/form-8k-items): an 8-K family filing stating at least one of them. Implies the 8-K family (8-K, 8-K12B, 8-K12G3, 8-K15D5); a filing whose items are not known yet never matches. */
+            items?: Array<string>;
             /**
              * @description `detected` = the moment the SEC publishes it (every filer); `processed` = after our processing.
              * @enum {string}
@@ -13568,6 +13614,7 @@ export interface components {
             /** @description Companies by ticker; a US ETF ticker for the types that take ETFs. */
             symbols?: Array<string>;
             sides?: Array<"buy" | "sell">;
+            /** @description Form 4 transaction codes (codes of GET /v1/catalog/form4-transaction-codes). */
             codes?: Array<string>;
             roles?: Array<"director" | "officer" | "ten_percent_owner">;
             min_value_usd?: number;
@@ -14135,10 +14182,10 @@ export interface components {
          *         "symbols": [
          *           "AAPL"
          *         ],
-         *         "form_types": [
-         *           "8-K"
+         *         "items": [
+         *           "2.02"
          *         ],
-         *         "stage": "detected"
+         *         "stage": "processed"
          *       }
          *     }
          */
@@ -14157,7 +14204,7 @@ export interface components {
         };
         /**
          * FilingAlertConditionInput
-         * @description At most 100 of symbols + ciks in all. Name at least one of ciks, symbols, form_types or form_categories.
+         * @description At most 100 of symbols + ciks in all. Name at least one of ciks, symbols, form_types, form_categories or items. items alone implies the 8-K family (8-K, 8-K12B, 8-K12G3, 8-K15D5, each with its /A). items with form_types or form_categories that exclude every 8-K family form is refused.
          */
         FilingAlertConditionInput: {
             /** @description Companies by CIK. */
@@ -14170,6 +14217,8 @@ export interface components {
             form_categories?: Array<"annual_report" | "current_report" | "insider_trade" | "other" | "quarterly_report" | "registration">;
             /** @description Also amendments (`/A`). */
             include_amendments?: boolean;
+            /** @description 8-K items (codes of GET /v1/catalog/form-8k-items): an 8-K family filing stating at least one of them. Implies the 8-K family (8-K, 8-K12B, 8-K12G3, 8-K15D5); a filing whose items are not known yet never matches. */
+            items?: Array<"1.01" | "1.02" | "1.03" | "1.04" | "1.05" | "2.01" | "2.02" | "2.03" | "2.04" | "2.05" | "2.06" | "3.01" | "3.02" | "3.03" | "4.01" | "4.02" | "5.01" | "5.02" | "5.03" | "5.04" | "5.05" | "5.06" | "5.07" | "5.08" | "6.01" | "6.02" | "6.03" | "6.04" | "6.05" | "6.06" | "7.01" | "8.01" | "9.01">;
             /**
              * @description `detected` = the moment the SEC publishes it (every filer); `processed` = after our processing.
              * @enum {string}
@@ -16481,7 +16530,8 @@ export interface components {
             /** @description Companies by ticker; a US ETF ticker for the types that take ETFs. */
             symbols?: Array<string>;
             sides?: Array<"buy" | "sell">;
-            codes?: Array<string>;
+            /** @description Form 4 transaction codes (codes of GET /v1/catalog/form4-transaction-codes). */
+            codes?: Array<"A" | "C" | "D" | "E" | "F" | "G" | "H" | "I" | "J" | "K" | "L" | "M" | "O" | "P" | "S" | "U" | "V" | "W" | "X" | "Z">;
             roles?: Array<"director" | "officer" | "ten_percent_owner">;
             min_value_usd?: number;
             /**
@@ -17710,26 +17760,33 @@ export interface components {
          *       "reason": {
          *         "details": {
          *           "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019326000123/report.htm",
-         *           "stage": "detected",
-         *           "filed_at": "2026-11-13T23:09:36Z",
-         *           "form_type": "13F-HR",
-         *           "detected_by": "socket",
-         *           "company_name": "Example filer",
+         *           "stage": "processed",
+         *           "filed_at": "2026-10-30T00:00:00Z",
+         *           "form_type": "8-K",
          *           "accession_number": "0000320193-26-000123",
-         *           "period_of_report": "2026-09-30"
+         *           "period_end": "2026-09-27",
+         *           "fiscal_year": 2026,
+         *           "fiscal_quarter": 4,
+         *           "symbols": [
+         *             "AAPL"
+         *           ],
+         *           "items": [
+         *             "2.02",
+         *             "9.01"
+         *           ]
          *         },
-         *         "summary": "Sanitized example filing fire."
+         *         "summary": "AAPL filed a 8-K"
          *       },
          *       "source": {
-         *         "key": "example-filing",
-         *         "kind": "filing.detected"
+         *         "key": "filing:0000320193-26-000123",
+         *         "kind": "filings.new"
          *       },
          *       "subject": {
-         *         "cik": "0001772715",
-         *         "symbol": null
+         *         "cik": "0000320193",
+         *         "symbol": "AAPL"
          *       },
          *       "event_id": "evt_01JD2Q4X7Y8Z9A0B1C2D3E4F5G",
-         *       "fired_at": "2026-11-16T11:06:04.918Z",
+         *       "fired_at": "2026-10-30T20:31:07.000Z",
          *       "alert_type": "filing"
          *     }
          */
@@ -17816,6 +17873,8 @@ export interface components {
             fiscal_quarter?: null | number;
             /** @description All symbols named by a processed filing. */
             symbols?: Array<string>;
+            /** @description The 8-K items the filing states (codes of GET /v1/catalog/form-8k-items; [] = none). Absent when the form states no items or they are not known yet. */
+            items?: Array<string>;
         };
         AlertFireSource: {
             /** @description Source event kind. */
@@ -21333,6 +21392,37 @@ export interface components {
             description: string;
         };
         /**
+         * FilingItemCatalogEntry
+         * @description One SEC Form 8-K item.
+         */
+        FilingItemCatalogEntry: {
+            /** @description Item number, e.g. `2.02`. */
+            code: string;
+            /** @description The Form 8-K section the item belongs to. */
+            section: string;
+            /** @description The item's title in Form 8-K. */
+            name: string;
+            /** @description What a filing stating the item reports. */
+            description: string;
+        };
+        /**
+         * InsiderTransactionCodeCatalogEntry
+         * @description One SEC Form 4 transaction code.
+         */
+        InsiderTransactionCodeCatalogEntry: {
+            /** @description Transaction code letter. */
+            code: string;
+            /** @description Display name. */
+            name: string;
+            /** @description Meaning of the code in the Form 4 General Instructions. */
+            description: string;
+            /**
+             * @description The instructions' code group.
+             * @enum {string}
+             */
+            group: "derivative" | "exempt" | "general" | "other" | "rule_16b3";
+        };
+        /**
          * FinancialFiling
          * @description A stored rendering's own filing metadata; accession is the statement filing selector.
          */
@@ -22474,10 +22564,10 @@ export interface operations {
                  *         "symbols": [
                  *           "AAPL"
                  *         ],
-                 *         "form_types": [
-                 *           "8-K"
+                 *         "items": [
+                 *           "2.02"
                  *         ],
-                 *         "stage": "detected"
+                 *         "stage": "processed"
                  *       },
                  *       "client_reference_id": "watchlist-aapl-8k"
                  *     }
@@ -32565,6 +32655,75 @@ export interface operations {
             503: components["responses"]["ServiceUnavailable"];
         };
     };
+    listFilingItemCatalog: {
+        parameters: {
+            query?: {
+                /**
+                 * @description Comma list of root-level fields to keep (R7)
+                 * @example fiscal_year,period_end
+                 */
+                fields?: string;
+                /**
+                 * @description Rows per page (default 25, max 200)
+                 * @example 25
+                 */
+                limit?: number;
+                /**
+                 * @description Opaque `next_cursor` of the previous page; reuse it with the SAME filters (changed filters → 400 cursor_mismatch)
+                 * @example eyJ2IjoyfQ
+                 */
+                cursor?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A page of rows */
+            200: {
+                headers: {
+                    "X-Request-Id": components["headers"]["X-Request-Id"];
+                    "ETag": components["headers"]["ETag"];
+                    "Cache-Control": components["headers"]["Cache-Control"];
+                    "X-Credits-Charged": components["headers"]["X-Credits-Charged"];
+                    "X-Credits-Remaining": components["headers"]["X-Credits-Remaining"];
+                    "X-RateLimit-Limit-Second": components["headers"]["X-RateLimit-Limit-Second"];
+                    "X-RateLimit-Remaining-Second": components["headers"]["X-RateLimit-Remaining-Second"];
+                    "X-RateLimit-Limit-Minute": components["headers"]["X-RateLimit-Limit-Minute"];
+                    "X-RateLimit-Remaining-Minute": components["headers"]["X-RateLimit-Remaining-Minute"];
+                    "X-RateLimit-Reset": components["headers"]["X-RateLimit-Reset"];
+                    "RateLimit": components["headers"]["RateLimit"];
+                    "RateLimit-Policy": components["headers"]["RateLimit-Policy"];
+                    "Link": components["headers"]["Link"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description The rows of this page */
+                        data: Array<components["schemas"]["FilingItemCatalogEntry"]>;
+                        /** @description true when a next page exists */
+                        has_more: boolean;
+                        /** @description Opaque cursor of the next page; null on the last page */
+                        next_cursor: null | string;
+                        /** @description Page metadata */
+                        meta: {
+                            coverage?: components["schemas"]["MetaCoverage"];
+                            source?: components["schemas"]["MetaSource"];
+                        };
+                    };
+                };
+            };
+            304: components["responses"]["NotModified"];
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            402: components["responses"]["PaymentRequired"];
+            403: components["responses"]["Forbidden"];
+            429: components["responses"]["TooManyRequests"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
     listFilingNotes: {
         parameters: {
             query?: {
@@ -35807,6 +35966,75 @@ export interface operations {
             402: components["responses"]["PaymentRequired"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    listInsiderTransactionCodeCatalog: {
+        parameters: {
+            query?: {
+                /**
+                 * @description Comma list of root-level fields to keep (R7)
+                 * @example fiscal_year,period_end
+                 */
+                fields?: string;
+                /**
+                 * @description Rows per page (default 25, max 200)
+                 * @example 25
+                 */
+                limit?: number;
+                /**
+                 * @description Opaque `next_cursor` of the previous page; reuse it with the SAME filters (changed filters → 400 cursor_mismatch)
+                 * @example eyJ2IjoyfQ
+                 */
+                cursor?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A page of rows */
+            200: {
+                headers: {
+                    "X-Request-Id": components["headers"]["X-Request-Id"];
+                    "ETag": components["headers"]["ETag"];
+                    "Cache-Control": components["headers"]["Cache-Control"];
+                    "X-Credits-Charged": components["headers"]["X-Credits-Charged"];
+                    "X-Credits-Remaining": components["headers"]["X-Credits-Remaining"];
+                    "X-RateLimit-Limit-Second": components["headers"]["X-RateLimit-Limit-Second"];
+                    "X-RateLimit-Remaining-Second": components["headers"]["X-RateLimit-Remaining-Second"];
+                    "X-RateLimit-Limit-Minute": components["headers"]["X-RateLimit-Limit-Minute"];
+                    "X-RateLimit-Remaining-Minute": components["headers"]["X-RateLimit-Remaining-Minute"];
+                    "X-RateLimit-Reset": components["headers"]["X-RateLimit-Reset"];
+                    "RateLimit": components["headers"]["RateLimit"];
+                    "RateLimit-Policy": components["headers"]["RateLimit-Policy"];
+                    "Link": components["headers"]["Link"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description The rows of this page */
+                        data: Array<components["schemas"]["InsiderTransactionCodeCatalogEntry"]>;
+                        /** @description true when a next page exists */
+                        has_more: boolean;
+                        /** @description Opaque cursor of the next page; null on the last page */
+                        next_cursor: null | string;
+                        /** @description Page metadata */
+                        meta: {
+                            coverage?: components["schemas"]["MetaCoverage"];
+                            source?: components["schemas"]["MetaSource"];
+                        };
+                    };
+                };
+            };
+            304: components["responses"]["NotModified"];
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            402: components["responses"]["PaymentRequired"];
+            403: components["responses"]["Forbidden"];
             429: components["responses"]["TooManyRequests"];
             500: components["responses"]["InternalError"];
             503: components["responses"]["ServiceUnavailable"];
@@ -41755,10 +41983,10 @@ export interface operations {
                  *         "symbols": [
                  *           "AAPL"
                  *         ],
-                 *         "form_types": [
-                 *           "8-K"
+                 *         "items": [
+                 *           "2.02"
                  *         ],
-                 *         "stage": "detected"
+                 *         "stage": "processed"
                  *       },
                  *       "version": 1
                  *     }

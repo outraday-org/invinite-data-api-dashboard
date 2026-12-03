@@ -152,7 +152,7 @@ function AlertEventsPage() {
                         {search.live ? "Live: on" : "Live: off"}
                     </Button>
                 )}
-                description="Every fired event of your alerts with its payload (the webhook's data). Each page costs 1 credit; the live stream costs none."
+                description="Every fired event of your alerts with its payload (the webhook's data). Pages and the live stream cost no credits."
                 title="Alert events"
             />
             <FilterBar

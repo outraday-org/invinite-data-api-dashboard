@@ -1,15 +1,15 @@
 import type * as React from "react";
 
-import { DebouncedInput } from "@/components/navigation/debounced-input";
 import { DayRange } from "@/components/ui/day-range";
-import { DropdownSelect } from "@/components/ui/dropdown-select";
+import { DropdownMultiSelect, DropdownSelect } from "@/components/ui/dropdown-select";
 import { FilterBar, FilterBarTrailing, FilterField } from "@/components/ui/filter-bar";
 import { PageHeader } from "@/components/ui/page-header";
 
 /**
  * The filings page header (ui-redesign task 6): the title with the page's primary `actions` (alert entry point, Live)
  * and the facet's count + newest filing date as its meta line; under it one filter bar — form picker
- * (`meta.form_facet`), 8-K items (comma list, sent as `items`), the filed-day range (`filed_at.gte` / `.lte`) — with
+ * (`meta.form_facet`), 8-K items (a multi-select of the catalog's item codes with their titles, `itemLabelOf`; sent as
+ * `items`), the filed-day range (`filed_at.gte` / `.lte`) — with
  * `trailing` ("Search text") at its end and "Reset filters" while `activeCount` > 0.
  */
 export function FilingsHeader({
@@ -19,7 +19,9 @@ export function FilingsHeader({
     facetLine,
     formTypeFilter,
     from,
-    items,
+    itemCodes = [],
+    itemLabelOf = code => code,
+    items = [],
     loadingFormTypes,
     onFormTypeChange,
     onItemsChange,
@@ -36,10 +38,14 @@ export function FilingsHeader({
     facetLine?: null | string;
     formTypeFilter: null | string;
     from?: string;
-    items?: string;
+    /** The 8-K item codes offered (`FORM_8K_ITEM_CODES`); a URL code outside them stays shown and removable. */
+    itemCodes?: ReadonlyArray<string>;
+    /** An item's catalog title; the bare code while the catalog loads or fails. */
+    itemLabelOf?: (code: string) => string;
+    items?: ReadonlyArray<string>;
     loadingFormTypes: boolean;
     onFormTypeChange: (val: null | string) => void;
-    onItemsChange?: (items: string) => void;
+    onItemsChange?: (items: Array<string>) => void;
     onRangeChange?: (patch: { from?: string; to?: string }) => void;
     onReset?: () => void;
     sortDirection: "asc" | "desc";
@@ -73,13 +79,18 @@ export function FilingsHeader({
                 {onItemsChange && (
                     <FilterField label="8-K items">
                         {id => (
-                            <DebouncedInput
+                            <DropdownMultiSelect
                                 aria-label="8-K items"
                                 className="w-full"
                                 id={id}
-                                onCommit={onItemsChange}
-                                placeholder="e.g. 2.02, 9.01"
-                                value={items ?? ""}
+                                onValueChange={onItemsChange}
+                                options={itemCodes.map(code => ({
+                                    label: itemLabelOf(code) === code ? code : `${code} · ${itemLabelOf(code)}`,
+                                    value: code,
+                                }))}
+                                placeholder="All items"
+                                searchable
+                                value={items}
                             />
                         )}
                     </FilterField>

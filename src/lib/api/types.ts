@@ -444,6 +444,12 @@ export type V2HaltReasonCatalogResponse = SecJson<ApiResponse<"/v1/catalog/halt-
 export type V2HaltReasonCatalogEntry = V2HaltReasonCatalogResponse["data"][number];
 export type V2DividendTypeCatalogResponse = SecJson<ApiResponse<"/v1/catalog/dividend-types", "get">>;
 export type V2DividendTypeCatalogEntry = V2DividendTypeCatalogResponse["data"][number];
+/** Data API 15.5: the SEC Form 8-K items a `filing` alert's `items` and `/v1/filings` `items` name. */
+export type V2FilingItemCatalogResponse = SecJson<ApiResponse<"/v1/catalog/form-8k-items", "get">>;
+export type V2FilingItemCatalogEntry = V2FilingItemCatalogResponse["data"][number];
+/** Data API 15.5: the SEC Form 4 transaction codes an `insider_trade` alert's `codes` name. */
+export type V2InsiderTransactionCodeCatalogResponse = SecJson<ApiResponse<"/v1/catalog/form4-transaction-codes", "get">>;
+export type V2InsiderTransactionCodeCatalogEntry = V2InsiderTransactionCodeCatalogResponse["data"][number];
 /** A standardized metric's mapping rule; `rule` is free JSON in the spec (read by guards, `src/lib/reference/catalog.ts`). */
 export type V2MappingRulesResponse = SecJson<ApiResponse<"/v1/catalog/mapping-rules", "get">>;
 export type V2MappingRule = V2MappingRulesResponse["data"][number];

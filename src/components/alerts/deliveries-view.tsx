@@ -109,7 +109,7 @@ export function TestDeliveryNotice({ deliveryId, onDismiss, onRefresh, tracking 
     if (tracking.state === "waiting") {
         return (
             <Notice badge="Test" title={`Test delivery ${deliveryId} sent`}>
-                {`Waiting for its outcome${tracking.delivery ? ` (now ${DELIVERY_STATUS_INFO[tracking.delivery.status].label.toLowerCase()})` : ""}: the log is asked again every ${TEST_POLL_MS / 1000} s for up to ${seconds} s (1 credit per loaded page each time).`}
+                {`Waiting for its outcome${tracking.delivery ? ` (now ${DELIVERY_STATUS_INFO[tracking.delivery.status].label.toLowerCase()})` : ""}: the log is asked again every ${TEST_POLL_MS / 1000} s for up to ${seconds} s (no credits).`}
             </Notice>
         );
     }

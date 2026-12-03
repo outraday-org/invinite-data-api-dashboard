@@ -13,11 +13,13 @@ import { SecFilingSearch } from "@/components/sec/sec-filing-search";
 import { SecReadinessNotice } from "@/components/sec/sec-readiness-notice";
 import { SecSourceDialog } from "@/components/sec/sec-source-panel";
 import { Button } from "@/components/ui/button";
+import { FORM_8K_ITEM_CODES } from "@/lib/alerts/condition-fields";
 import { useCompanyFiscalPeriods, useInstrument, useV2FilingsInfinite } from "@/lib/api/queries";
 import { instrumentSubject } from "@/lib/instruments";
 import { tickerHead } from "@/lib/layout";
 import { liveOn, liveParam, useLiveDefault } from "@/lib/live/live-default";
 import { commaList, hasLiveForm, isFilingOf, mergeLiveRows, toLiveFilingRow } from "@/lib/live/live-filings";
+import { useFilingItemNames } from "@/lib/reference/catalog-labels";
 import { facetSummary, fiscalPeriodIndex, formTypesOfFacet, toFilingListRow } from "@/lib/sec/parity";
 import { isV2GenuineEmpty } from "@/lib/sec/readiness";
 import { IN_PLACE, optionalAccession, optionalDay, optionalEnum, optionalFlag, optionalText } from "@/lib/url-state";
@@ -40,7 +42,7 @@ import { useLiveFilingsFeed } from "./-components/use-live-filings-feed";
  * `?items=`: the router reads a bare `?items=2.02` as the number 2.02 (JSON search values); an 8-K item is written with
  * two decimals, so a number is read back as such (`2.1` → `2.10`).
  */
-const itemsParam = z.preprocess(value => (typeof value === "number" ? value.toFixed(2) : value), z.string().trim().min(1).max(60)).optional().catch(undefined);
+const itemsParam = z.preprocess(value => (typeof value === "number" ? value.toFixed(2) : value), z.string().trim().min(1).max(200)).optional().catch(undefined);
 
 const filingsSearchSchema = z.object({
     block: z.string().regex(/^b\d+$/).optional().catch(undefined),
@@ -91,6 +93,9 @@ function FilingsPage() {
     const sortDirection = search.sort ?? "desc";
 
     const items = commaList(search.items);
+
+    // The item titles of `GET /v1/catalog/form-8k-items` (one-hour reference cache); bare codes while it loads / fails.
+    const itemName = useFilingItemNames();
 
     // `/v1/filings?symbol=<ticker>`, newest filed first by default (`-filed_at`), one page per `next_cursor`.
     const {
@@ -254,10 +259,12 @@ function FilingsPage() {
                 facetLine={facetSummary(facet, formTypeFilter)}
                 formTypeFilter={formTypeFilter}
                 from={search.from}
-                items={search.items}
+                itemCodes={FORM_8K_ITEM_CODES}
+                itemLabelOf={itemName}
+                items={items}
                 loadingFormTypes={loadingPaged && formTypes.length === 0}
                 onFormTypeChange={val => onChange({ form: val === "all" || !val ? undefined : val })}
-                onItemsChange={value => onChange({ items: value.trim() || undefined })}
+                onItemsChange={value => onChange({ items: value.length > 0 ? value.join(",") : undefined })}
                 onRangeChange={patch => onChange(patch)}
                 onReset={() => onChange({ form: undefined, from: undefined, items: undefined, to: undefined })}
                 sortDirection={sortDirection}

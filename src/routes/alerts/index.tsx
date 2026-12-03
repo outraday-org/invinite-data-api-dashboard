@@ -120,7 +120,7 @@ function AlertsListContent({ macroAvailable, search }: { search: AlertsSearch; m
                         New alert
                     </Link>
                 )}
-                description="Your alert rules, oldest first as the API lists them. Every filter is applied by the API. Fires and deliveries cost no credits; each list page costs 1."
+                description="Your alert rules, oldest first as the API lists them. Every filter is applied by the API. Alert management, fires and deliveries cost no credits."
                 meta={quota ? <span data-testid="alerts-quota">{quotaText(quota)}</span> : undefined}
                 title="Alerts"
             />

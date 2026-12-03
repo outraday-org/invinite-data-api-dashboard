@@ -77,7 +77,7 @@ const LIMIT_CODES = new Set([
 const isLimit = (error: unknown) =>
     error instanceof ApiRequestError && LIMIT_CODES.has(error.code);
 
-/** A limit refusal with the quota's numbers, read on request (one `limit=1` list page, 1 credit). */
+/** A limit refusal with the quota's numbers, read on request (one `limit=1` list page, no credits). */
 function LimitWithQuota({ error }: { error: unknown }) {
     const [wantQuota, setWantQuota] = React.useState(false);
 
