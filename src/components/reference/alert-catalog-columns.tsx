@@ -2,7 +2,14 @@ import type { ColumnDef } from "@tanstack/react-table";
 
 import { Link } from "@tanstack/react-router";
 
-import type { V2AlertTypeCatalogEntry, V2DividendTypeCatalogEntry, V2HaltReasonCatalogEntry, V2NewsKindCatalogEntry } from "@/lib/api/types";
+import type {
+    V2AlertTypeCatalogEntry,
+    V2DividendTypeCatalogEntry,
+    V2FilingItemCatalogEntry,
+    V2HaltReasonCatalogEntry,
+    V2InsiderTransactionCodeCatalogEntry,
+    V2NewsKindCatalogEntry,
+} from "@/lib/api/types";
 
 import { ALERT_TYPES } from "@/lib/alerts/labels";
 
@@ -65,5 +72,19 @@ export const HALT_REASON_CATALOG_COLUMNS: Array<ColumnDef<V2HaltReasonCatalogEnt
 export const DIVIDEND_TYPE_CATALOG_COLUMNS: Array<ColumnDef<V2DividendTypeCatalogEntry>> = [
     { accessorKey: "code", header: "Code" },
     { accessorKey: "name", header: "Name" },
+    { accessorKey: "description", cell: ({ row }) => <div className="max-w-xl whitespace-normal">{row.original.description}</div>, header: "Description" },
+];
+
+export const FILING_ITEM_CATALOG_COLUMNS: Array<ColumnDef<V2FilingItemCatalogEntry>> = [
+    { accessorKey: "code", header: "Item" },
+    { accessorKey: "name", cell: ({ row }) => <div className="max-w-72 whitespace-normal">{row.original.name}</div>, header: "Name" },
+    { accessorKey: "section", cell: ({ row }) => <div className="max-w-56 whitespace-normal">{row.original.section}</div>, header: "Section" },
+    { accessorKey: "description", cell: ({ row }) => <div className="max-w-xl whitespace-normal">{row.original.description}</div>, header: "Description" },
+];
+
+export const INSIDER_TRANSACTION_CODE_CATALOG_COLUMNS: Array<ColumnDef<V2InsiderTransactionCodeCatalogEntry>> = [
+    { accessorKey: "code", header: "Code" },
+    { accessorKey: "name", header: "Name" },
+    { accessorKey: "group", header: "Group" },
     { accessorKey: "description", cell: ({ row }) => <div className="max-w-xl whitespace-normal">{row.original.description}</div>, header: "Description" },
 ];

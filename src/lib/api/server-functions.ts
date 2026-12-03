@@ -53,6 +53,7 @@ import type {
     V2FilingDetailResponse,
     V2FilingFactsResponse,
     V2FilingHoldingsResponse,
+    V2FilingItemCatalogResponse,
     V2FilingNotesResponse,
     V2FilingSearchResponse,
     V2FilingsResponse,
@@ -83,6 +84,7 @@ import type {
     V2InsiderTradeDetail,
     V2InsiderTradesResponse,
     V2InsiderTradesSort,
+    V2InsiderTransactionCodeCatalogResponse,
     V2Instrument,
     V2InstrumentsResponse,
     V2InstrumentsSort,
@@ -2388,6 +2390,30 @@ export const getDividendTypeCatalog = createServerFn({ method: "POST" })
         if (error) throwApiError(error, response);
 
         return res as V2DividendTypeCatalogResponse;
+    });
+
+export const getFilingItemCatalog = createServerFn({ method: "POST" })
+    .inputValidator(catalogPageSchema)
+    .handler(async ({ data }): Promise<V2FilingItemCatalogResponse> => {
+        const { data: res, error, response } = await createApiClient(data.apiKey).GET("/v1/catalog/form-8k-items", {
+            params: { query: v2Query({ cursor: data.cursor, limit: data.limit }) },
+        });
+
+        if (error) throwApiError(error, response);
+
+        return res as V2FilingItemCatalogResponse;
+    });
+
+export const getInsiderTransactionCodeCatalog = createServerFn({ method: "POST" })
+    .inputValidator(catalogPageSchema)
+    .handler(async ({ data }): Promise<V2InsiderTransactionCodeCatalogResponse> => {
+        const { data: res, error, response } = await createApiClient(data.apiKey).GET("/v1/catalog/form4-transaction-codes", {
+            params: { query: v2Query({ cursor: data.cursor, limit: data.limit }) },
+        });
+
+        if (error) throwApiError(error, response);
+
+        return res as V2InsiderTransactionCodeCatalogResponse;
     });
 
 /** The standardized metrics' mapping rules (`GET /v1/catalog/mapping-rules`, `statement` / `metric_id` comma lists). */

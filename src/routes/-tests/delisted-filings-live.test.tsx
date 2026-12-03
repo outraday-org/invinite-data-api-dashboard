@@ -32,6 +32,7 @@ vi.mock("@tanstack/react-router", () => ({
 
 vi.mock("@/lib/api/queries", () => ({
     useCompanyFiscalPeriods: () => ({ data: [] }),
+    useFilingItemCatalogInfinite: () => ({ data: undefined, error: null, fetchNextPage: () => undefined, hasNextPage: false, isFetching: false, isFetchNextPageError: false }),
     useInstrument: () => ({ data: state.instrument }),
     useV2FilingsInfinite: () => ({ data: { pages: [V2_FILINGS] }, isLoading: false }),
 }));

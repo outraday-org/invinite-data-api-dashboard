@@ -8,7 +8,7 @@ import { isRecord } from "@/lib/guards";
  */
 
 /** The tabs of `/catalog`, one per `/v1/catalog/*` operation (`?tab=`; absent = metrics). */
-export const CATALOG_TABS = ["metrics", "sections", "forms", "event-types", "document-kinds", "mapping-rules", "exchanges", "sectors", "kpis", "macro", "alert-types", "news-kinds", "halt-reasons", "dividend-types"] as const;
+export const CATALOG_TABS = ["metrics", "sections", "forms", "event-types", "document-kinds", "mapping-rules", "exchanges", "sectors", "kpis", "macro", "alert-types", "news-kinds", "halt-reasons", "dividend-types", "form-8k-items", "form4-transaction-codes"] as const;
 
 export type CatalogTab = (typeof CATALOG_TABS)[number];
 
@@ -18,6 +18,8 @@ export const CATALOG_TAB_LABELS: Record<CatalogTab, string> = {
     "document-kinds": "Document kinds",
     "event-types": "Event types",
     "exchanges": "Exchanges",
+    "form4-transaction-codes": "Form 4 codes",
+    "form-8k-items": "8-K items",
     "forms": "Forms",
     "halt-reasons": "Halt reasons",
     "kpis": "KPIs",

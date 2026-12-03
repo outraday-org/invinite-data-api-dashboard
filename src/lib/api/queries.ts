@@ -99,6 +99,7 @@ import type {
     V2FilingExpand,
     V2FilingFactsResponse,
     V2FilingHoldingsResponse,
+    V2FilingItemCatalogResponse,
     V2FilingNotesResponse,
     V2FilingSearchResponse,
     V2FilingsResponse,
@@ -133,6 +134,7 @@ import type {
     V2InsiderTradeDetail,
     V2InsiderTradesResponse,
     V2InsiderTradesSort,
+    V2InsiderTransactionCodeCatalogResponse,
     V2Instrument,
     V2InstrumentsResponse,
     V2InstrumentsSort,
@@ -218,6 +220,7 @@ import {
     getExchangeCatalog,
     getFilerHoldingChanges,
     getFilerHoldings,
+    getFilingItemCatalog,
     getFinancialFilings,
     getFinancialVintages,
     getFormCatalog,
@@ -230,6 +233,7 @@ import {
     getHolders,
     getInsiderPosition,
     getInsiderTrade,
+    getInsiderTransactionCodeCatalog,
     getInstrument,
     getInstruments,
     getIpo,
@@ -3012,6 +3016,26 @@ export function useDividendTypeCatalogInfinite(input: { enabled: boolean }) {
         errorMessage: null,
         fetchPage: (cursor, apiKey) => getDividendTypeCatalog({ data: { apiKey, cursor: cursor ?? undefined, limit: CATALOG_PAGE_LIMIT } }),
         queryKey: ["v2", "catalog", "dividend-types"],
+        staleTime: REFERENCE_STALE_MS,
+    });
+}
+
+export function useFilingItemCatalogInfinite(input: { enabled: boolean }) {
+    return useEarningsInfinite<V2FilingItemCatalogResponse>({
+        enabled: input.enabled,
+        errorMessage: null,
+        fetchPage: (cursor, apiKey) => getFilingItemCatalog({ data: { apiKey, cursor: cursor ?? undefined, limit: CATALOG_PAGE_LIMIT } }),
+        queryKey: ["v2", "catalog", "form-8k-items"],
+        staleTime: REFERENCE_STALE_MS,
+    });
+}
+
+export function useInsiderTransactionCodeCatalogInfinite(input: { enabled: boolean }) {
+    return useEarningsInfinite<V2InsiderTransactionCodeCatalogResponse>({
+        enabled: input.enabled,
+        errorMessage: null,
+        fetchPage: (cursor, apiKey) => getInsiderTransactionCodeCatalog({ data: { apiKey, cursor: cursor ?? undefined, limit: CATALOG_PAGE_LIMIT } }),
+        queryKey: ["v2", "catalog", "form4-transaction-codes"],
         staleTime: REFERENCE_STALE_MS,
     });
 }

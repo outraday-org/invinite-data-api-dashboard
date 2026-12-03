@@ -137,7 +137,7 @@ describe("/alerts/events (the feed)", () => {
     it("omits absent optional fire details on historical or test events", () => {
         const original = ALERT_TYPE_FIELDS.filing.firedExample;
 
-        const { company_name: _companyName, ...details } = original.reason.details;
+        const { items: _items, ...details } = original.reason.details;
 
         const event = fixtureEvent("evt_historical", {
             payload: { ...original, reason: { ...original.reason, details } },
@@ -155,7 +155,7 @@ describe("/alerts/events (the feed)", () => {
 
         const grid = screen.getByTestId("fired-details");
 
-        expect(within(grid).queryByText("Company name")).toBeNull();
+        expect(within(grid).queryByText("Items")).toBeNull();
 
         expect(within(grid).getByText("Accession number")).toBeInTheDocument();
     });

@@ -16,7 +16,9 @@ import {
     AAPL_FISCAL_PERIODS,
     ALERT_TYPE_CATALOG_FIXTURE,
     DIVIDEND_TYPE_CATALOG_FIXTURE,
+    FILING_ITEM_CATALOG_FIXTURE,
     HALT_REASON_CATALOG_FIXTURE,
+    INSIDER_TRANSACTION_CODE_CATALOG_FIXTURE,
     NEWS_KIND_CATALOG_FIXTURE,
     V2_API_STATUS,
     V2_COMPANIES,
@@ -568,5 +570,19 @@ describe("SDK 13 catalog tabs", () => {
         expect(screen.getByText("Regular cash")).toBeInTheDocument();
 
         expect(screen.getByText("CD")).toBeInTheDocument();
+    });
+
+    it("8-K item and Form 4 code tables: the text filter finds a row by its code, title or meaning", () => {
+        const view = render(<CatalogTable list={{ ...list, rows: FILING_ITEM_CATALOG_FIXTURE.data }} query="2.02" scope="all" spec={CATALOG_SPECS["form-8k-items"]} />);
+
+        expect(screen.getByText("Results of Operations and Financial Condition")).toBeInTheDocument();
+
+        expect(screen.queryByText("Entry into a Material Definitive Agreement")).toBeNull();
+
+        view.unmount();
+
+        render(<CatalogTable list={{ ...list, rows: INSIDER_TRANSACTION_CODE_CATALOG_FIXTURE.data }} query="purchase" scope="all" spec={CATALOG_SPECS["form4-transaction-codes"]} />);
+
+        expect(screen.getByText("Open market or private purchase")).toBeInTheDocument();
     });
 });

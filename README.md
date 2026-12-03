@@ -39,8 +39,13 @@ browser's `localStorage`). Without a key entered in the UI the live player asks 
 
 ## API types
 
-`openapi.json` and `sdk-contract.json` are the published Data API 15.4.0 reference bundle (`data-sdk-v15.4.0`, API
-`48e0745849f78f05fb026a77e6e0497fec51503b`, Fly v247). It adds 13F period ranges (`period_end.gte` / `.lte`,
+`openapi.json` and `sdk-contract.json` are the Data API 15.5.0 CANDIDATE reference bundle (invinite-data-api PR #141,
+`9405d57271bc44e70633b72e1d425dbcf5409073`, live on Fly; repin to `data-sdk-v15.5.0` before merging). It adds the
+`filing` alert's `items` filter (SEC 8-K items), the catalogued Form 4 transaction `codes` of `insider_trade`, and the
+two catalogs behind them (`GET /v1/catalog/form-8k-items`, `GET /v1/catalog/form4-transaction-codes`): the alert form
+picks both from a named dropdown, `/catalog` lists them, and the filings page's 8-K items filter is the same picker.
+The published base is 15.4.0 (`data-sdk-v15.4.0`, API
+`48e0745849f78f05fb026a77e6e0497fec51503b`, Fly v247), which added 13F period ranges (`period_end.gte` / `.lte`,
 `meta.periods`) on the four 13F operations. The previous pin was 15.3.0 (`data-sdk-v15.3.0`,
 `d14dff20de71f7dc9e05bb15b25131c95d13dc53`, the three Insider Positions reads). Earlier, the files came from the
 published Data API 15.1.0 reference bundle at

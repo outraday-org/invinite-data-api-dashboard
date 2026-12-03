@@ -33,6 +33,7 @@ import {
 import { CONDITION_FIELDS } from "@/lib/alerts/condition-fields";
 import { ApiRequestError } from "@/lib/api/errors";
 import { ALERT_TYPE_FIELDS } from "@/lib/api/operations.gen";
+import { FILING_ITEM_CATALOG_FIXTURE, INSIDER_TRANSACTION_CODE_CATALOG_FIXTURE } from "@/lib/reference/reference-fixtures";
 import { useApiKeyStore } from "@/lib/stores/api-key-store";
 
 vi.mock("@/lib/alerts/subject-lookup", () => ({
@@ -119,8 +120,24 @@ vi.mock("@/lib/api/queries", () => ({
         isFetching: false,
         isFetchNextPageError: false,
     }),
+    useFilingItemCatalogInfinite: () => ({
+        data: { pages: [FILING_ITEM_CATALOG_FIXTURE] },
+        error: null,
+        fetchNextPage: vi.fn(),
+        hasNextPage: false,
+        isFetching: false,
+        isFetchNextPageError: false,
+    }),
     useHaltReasonCatalogInfinite: () => ({
         data: null,
+        error: null,
+        fetchNextPage: vi.fn(),
+        hasNextPage: false,
+        isFetching: false,
+        isFetchNextPageError: false,
+    }),
+    useInsiderTransactionCodeCatalogInfinite: () => ({
+        data: { pages: [INSIDER_TRANSACTION_CODE_CATALOG_FIXTURE] },
         error: null,
         fetchNextPage: vi.fn(),
         hasNextPage: false,
@@ -201,6 +218,25 @@ describe("AlertFormView (one form from the field map)", () => {
         expect(container.querySelectorAll("[aria-required=\"true\"]").length).toBeGreaterThanOrEqual(required.length - structuredFields.length);
 
         for (const field of structuredFields) expect(screen.getByRole("group", { description: "Required", name: field.label })).toBeInTheDocument();
+    });
+
+    it.each([
+        { field: "items", label: "8-K items", option: "2.02 · Results of Operations and Financial Condition", type: "filing", value: "2.02" },
+        { field: "codes", label: "Form 4 transaction codes", option: "P · Open market or private purchase", type: "insider_trade", value: "P" },
+    ] as const)("$type $field is a named multi-select over the catalog, the code on the wire", async ({ field, label, option, type, value }) => {
+        const onChange = vi.fn();
+
+        const state = emptyAlertForm(type);
+
+        render(view({ onChange, state }));
+
+        fireEvent.click(screen.getByRole("button", { name: label }));
+
+        fireEvent.click(await screen.findByRole("menuitemcheckbox", { name: option }));
+
+        expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ condition: expect.objectContaining({ [field]: [value] }) }));
+
+        expect(screen.queryByRole("textbox", { name: label })).toBeNull();
     });
 
     it("a type switch drops an incompatible scope and clears stale template inputs", async () => {

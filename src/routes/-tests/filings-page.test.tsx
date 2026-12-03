@@ -243,7 +243,7 @@ describe("filings header (ui-redesign task 6)", () => {
 
         const bar = screen.getByRole("group", { name: "Filters" });
 
-        expect(within(bar).getByLabelText("8-K items").tagName).toBe("INPUT");
+        expect(within(bar).getByRole("button", { name: "8-K items" })).toBeInTheDocument();
 
         expect(within(bar).getByRole("button", { name: "Form type" })).toBeInTheDocument();
 
@@ -255,6 +255,29 @@ describe("filings header (ui-redesign task 6)", () => {
         expect(within(bar).queryByRole("button", { name: "Live" })).toBeNull();
 
         expect(screen.getByText("31 10-K filings, newest filed Nov 3, 2026")).toHaveAttribute("data-slot", "page-header-meta");
+    });
+
+    it("8-K items: a named multi-select of the item codes; a picked code joins the list, a URL code outside stays shown", async () => {
+        const onItemsChange = vi.fn();
+
+        render(header({
+            itemCodes: ["2.02", "5.02", "9.01"],
+            itemLabelOf: code => (code === "2.02" ? "Results of Operations and Financial Condition" : code),
+            items: ["9.01", "7.77"],
+            onItemsChange,
+        }));
+
+        const trigger = screen.getByRole("button", { name: "8-K items" });
+
+        expect(trigger).toHaveAccessibleDescription("2 selected");
+
+        fireEvent.click(trigger);
+
+        fireEvent.click(await screen.findByRole("menuitemcheckbox", { name: "2.02 · Results of Operations and Financial Condition" }));
+
+        expect(onItemsChange).toHaveBeenLastCalledWith(["2.02", "9.01", "7.77"]);
+
+        expect(screen.getByRole("menuitemcheckbox", { name: "7.77" })).toBeInTheDocument();
     });
 
     it("\"Reset filters\" only with an active filter; it calls the page's reset", () => {

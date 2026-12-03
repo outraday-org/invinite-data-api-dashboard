@@ -7,15 +7,17 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ApiRequestError } from "@/lib/api/errors";
 import { useNewsKindCatalogInfinite } from "@/lib/api/queries";
-import { getDividendTypeCatalog, getHaltReasonCatalog, getNewsKindCatalog } from "@/lib/api/server-functions";
+import { getDividendTypeCatalog, getFilingItemCatalog, getHaltReasonCatalog, getInsiderTransactionCodeCatalog, getNewsKindCatalog } from "@/lib/api/server-functions";
 import { useApiKeyStore } from "@/lib/stores/api-key-store";
 
-import { useDividendTypeNames, useHaltReasonNames, useNewsCatalogLabels } from "./catalog-labels";
-import { DIVIDEND_TYPE_CATALOG_FIXTURE, HALT_REASON_CATALOG_FIXTURE, NEWS_KIND_CATALOG_FIXTURE } from "./reference-fixtures";
+import { useDividendTypeNames, useFilingItemNames, useHaltReasonNames, useInsiderTransactionCodeNames, useNewsCatalogLabels } from "./catalog-labels";
+import { DIVIDEND_TYPE_CATALOG_FIXTURE, FILING_ITEM_CATALOG_FIXTURE, HALT_REASON_CATALOG_FIXTURE, INSIDER_TRANSACTION_CODE_CATALOG_FIXTURE, NEWS_KIND_CATALOG_FIXTURE } from "./reference-fixtures";
 
 vi.mock("@/lib/api/server-functions", () => ({
     getDividendTypeCatalog: vi.fn(),
+    getFilingItemCatalog: vi.fn(),
     getHaltReasonCatalog: vi.fn(),
+    getInsiderTransactionCodeCatalog: vi.fn(),
     getNewsKindCatalog: vi.fn(),
 }));
 
@@ -35,6 +37,10 @@ beforeEach(() => {
     vi.mocked(getDividendTypeCatalog).mockReset().mockResolvedValue(DIVIDEND_TYPE_CATALOG_FIXTURE);
 
     vi.mocked(getHaltReasonCatalog).mockReset().mockResolvedValue(HALT_REASON_CATALOG_FIXTURE);
+
+    vi.mocked(getFilingItemCatalog).mockReset().mockResolvedValue(FILING_ITEM_CATALOG_FIXTURE);
+
+    vi.mocked(getInsiderTransactionCodeCatalog).mockReset().mockResolvedValue(INSIDER_TRANSACTION_CODE_CATALOG_FIXTURE);
 
     useApiKeyStore.setState({ apiKey: "catalog-test-key", hasHydrated: true });
 });
@@ -226,5 +232,39 @@ describe("catalog names", () => {
         await waitFor(() => expect(cache.client.getQueryCache().getAll()[0].state.status).toBe("error"));
 
         expect(failure.result.current("CD")).toBe("CD");
+    });
+
+    it("names 8-K items and Form 4 codes; idle while disabled, bare codes while loading or failed", async () => {
+        const disabled = renderHook(() => ({ codes: useInsiderTransactionCodeNames(false), items: useFilingItemNames(false) }), provider());
+
+        expect(disabled.result.current.items("2.02")).toBe("2.02");
+
+        expect(disabled.result.current.codes("P")).toBe("P");
+
+        expect(getFilingItemCatalog).not.toHaveBeenCalled();
+
+        expect(getInsiderTransactionCodeCatalog).not.toHaveBeenCalled();
+
+        cleanup();
+
+        const { result } = renderHook(() => ({ codes: useInsiderTransactionCodeNames(), items: useFilingItemNames() }), provider());
+
+        await waitFor(() => expect(result.current.items("2.02")).toBe("Results of Operations and Financial Condition"));
+
+        await waitFor(() => expect(result.current.codes("P")).toBe("Open market or private purchase"));
+
+        expect(result.current.items("9.99")).toBe("9.99");
+
+        cleanup();
+
+        vi.mocked(getFilingItemCatalog).mockRejectedValue(unavailable());
+
+        const cache = provider();
+
+        const failure = renderHook(() => useFilingItemNames(), cache);
+
+        await waitFor(() => expect(cache.client.getQueryCache().getAll()[0].state.status).toBe("error"));
+
+        expect(failure.result.current("2.02")).toBe("2.02");
     });
 });

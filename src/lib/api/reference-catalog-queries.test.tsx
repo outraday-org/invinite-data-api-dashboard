@@ -9,15 +9,15 @@ import { NEWS_KIND_CATALOG_FIXTURE } from "@/lib/reference/reference-fixtures";
 import { useApiKeyStore } from "@/lib/stores/api-key-store";
 
 import { ApiRequestError } from "./errors";
-import { useAlertTypeCatalogInfinite, useDividendTypeCatalogInfinite, useHaltReasonCatalogInfinite, useNewsKindCatalogInfinite } from "./queries";
-import { getAlertTypeCatalog, getDividendTypeCatalog, getHaltReasonCatalog, getNewsKindCatalog } from "./server-functions";
+import { useAlertTypeCatalogInfinite, useDividendTypeCatalogInfinite, useFilingItemCatalogInfinite, useHaltReasonCatalogInfinite, useInsiderTransactionCodeCatalogInfinite, useNewsKindCatalogInfinite } from "./queries";
+import { getAlertTypeCatalog, getDividendTypeCatalog, getFilingItemCatalog, getHaltReasonCatalog, getInsiderTransactionCodeCatalog, getNewsKindCatalog } from "./server-functions";
 
-vi.mock("./server-functions", () => ({ getAlertTypeCatalog: vi.fn(), getDividendTypeCatalog: vi.fn(), getHaltReasonCatalog: vi.fn(), getNewsKindCatalog: vi.fn() }));
+vi.mock("./server-functions", () => ({ getAlertTypeCatalog: vi.fn(), getDividendTypeCatalog: vi.fn(), getFilingItemCatalog: vi.fn(), getHaltReasonCatalog: vi.fn(), getInsiderTransactionCodeCatalog: vi.fn(), getNewsKindCatalog: vi.fn() }));
 
 const empty = { data: [], has_more: false, meta: {}, next_cursor: null };
 
 beforeEach(() => {
-    for (const fn of [getAlertTypeCatalog, getDividendTypeCatalog, getHaltReasonCatalog, getNewsKindCatalog]) vi.mocked(fn).mockReset().mockResolvedValue(empty);
+    for (const fn of [getAlertTypeCatalog, getDividendTypeCatalog, getFilingItemCatalog, getHaltReasonCatalog, getInsiderTransactionCodeCatalog, getNewsKindCatalog]) vi.mocked(fn).mockReset().mockResolvedValue(empty);
 
     useApiKeyStore.setState({ apiKey: "reference-test-key", hasHydrated: true });
 });
@@ -31,10 +31,10 @@ function provider(client: QueryClient) {
 const clientOf = () => new QueryClient({ defaultOptions: { queries: { retry: false } } });
 
 describe("SDK 13 catalog cache", () => {
-    it("all four reads are idle until their consumers enable them", () => {
-        renderHook(() => [useAlertTypeCatalogInfinite({ enabled: false }), useNewsKindCatalogInfinite({ enabled: false }), useHaltReasonCatalogInfinite({ enabled: false }), useDividendTypeCatalogInfinite({ enabled: false })], { wrapper: provider(clientOf()) });
+    it("all six reads are idle until their consumers enable them", () => {
+        renderHook(() => [useAlertTypeCatalogInfinite({ enabled: false }), useNewsKindCatalogInfinite({ enabled: false }), useHaltReasonCatalogInfinite({ enabled: false }), useDividendTypeCatalogInfinite({ enabled: false }), useFilingItemCatalogInfinite({ enabled: false }), useInsiderTransactionCodeCatalogInfinite({ enabled: false })], { wrapper: provider(clientOf()) });
 
-        for (const fn of [getAlertTypeCatalog, getDividendTypeCatalog, getHaltReasonCatalog, getNewsKindCatalog]) expect(fn).not.toHaveBeenCalled();
+        for (const fn of [getAlertTypeCatalog, getDividendTypeCatalog, getFilingItemCatalog, getHaltReasonCatalog, getInsiderTransactionCodeCatalog, getNewsKindCatalog]) expect(fn).not.toHaveBeenCalled();
     });
 
     it("sends cursor pages and shares the hour-fresh result across observers", async () => {

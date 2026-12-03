@@ -18,6 +18,15 @@ import {
     triggerFieldsFor,
 } from "@/lib/alerts/condition-fields";
 
+// The catalogued pickers (8-K items on a filing form) name codes through the reference cache; bare codes here.
+vi.mock("@/lib/reference/catalog-labels", async importOriginal => ({
+    ...await importOriginal<object>(),
+    useDividendTypeNames: () => (code: string) => code,
+    useFilingItemNames: () => (code: string) => code,
+    useHaltReasonNames: () => (code: string) => code,
+    useInsiderTransactionCodeNames: () => (code: string) => code,
+}));
+
 const specOf = (
     type: AlertType,
     group: "condition" | "trigger",

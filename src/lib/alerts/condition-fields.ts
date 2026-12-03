@@ -72,8 +72,8 @@ export const FIELD_SPECS: Partial<Record<AlertConditionField, Presentation>> = {
         label: "CIKs",
     },
     codes: {
-        help: "Match SEC transaction codes, such as P for a purchase or S for a sale.",
-        label: "SEC transaction codes",
+        help: "Form 4 transaction codes (P purchase, S sale, A grant, M option exercise, …); the same matching transaction must carry one.",
+        label: "Form 4 transaction codes",
     },
     condition: {
         help: "A structured trigger lhs <comparator> rhs at each bar close (instead of a template).",
@@ -145,6 +145,10 @@ export const FIELD_SPECS: Partial<Record<AlertConditionField, Presentation>> = {
     is_spac: {
         help: "Leave unset for either; a yes/no filter requires a known SPAC classification.",
         label: "SPAC",
+    },
+    items: {
+        help: "8-K items the filing states (2.02 results, 5.02 officer changes, …). Implies the 8-K family; a filing whose items are not known yet never matches.",
+        label: "8-K items",
     },
     keywords: {
         help: "Whole-word, case-insensitive keywords (2–50 characters), one per line or comma.",
@@ -432,6 +436,13 @@ export const CONDITION_FIELDS = Object.fromEntries(
         conditionFieldsFor(type as AlertType),
     ]),
 ) as Record<AlertType, ReadonlyArray<ConditionFieldSpec>>;
+
+/**
+ * The SEC Form 8-K item codes, in item order: the `filing` condition's `items` enum (codes of
+ * `GET /v1/catalog/form-8k-items`). The filings page's 8-K items filter offers the same codes, so the two never differ.
+ */
+export const FORM_8K_ITEM_CODES: ReadonlyArray<string>
+    = CONDITION_FIELDS.filing.find(field => field.name === "items")?.options ?? [];
 
 export const TYPE_FIELDS: Record<
     string,
