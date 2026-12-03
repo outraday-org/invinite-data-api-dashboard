@@ -28,16 +28,21 @@ export function CagrCell({ calculation, horizon, metric, period, value }: {
     period: string;
     value: number | undefined;
 }) {
+    if (!calculation || calculation.status === "not_evaluated") {
+        // Nothing evaluated: render as before the calculation feature (plain number or dash), no disclosure.
+        return value === undefined
+            ? <span aria-label={`${metric}, ${period}, ${horizon}-year CAGR: not available`} className="text-muted-foreground">—</span>
+            : <span className="tabular-nums">{formatFractionPercentCompact(value)}</span>;
+    }
+
     const explanation = cagrExplanation(calculation);
 
     const text = value === undefined ? explanation.label : formatFractionPercentCompact(value);
 
-    const endpoints = calculation && calculation.status !== "not_evaluated"
-        ? [
-                { endpoint: calculation.start, name: "Start" },
-                { endpoint: calculation.end, name: "End" },
-            ]
-        : [];
+    const endpoints = [
+        { endpoint: calculation.start, name: "Start" },
+        { endpoint: calculation.end, name: "End" },
+    ];
 
     return (
         <Popover.Root>
@@ -60,33 +65,33 @@ export function CagrCell({ calculation, horizon, metric, period, value }: {
                             {period}
                         </Popover.Title>
                         <Popover.Description className="mt-2">{explanation.reason}</Popover.Description>
-                        {endpoints.length > 0 && (
-                            <dl className="mt-3 space-y-2 text-xs">
-                                {endpoints.map(({ endpoint, name }) => (
-                                    <div key={name}>
-                                        <dt className="font-medium">
-                                            {name}
-                                            {" "}
-                                            · FY
-                                            {endpoint.fiscal_year}
-                                            {" "}
-                                            Q
-                                            {endpoint.fiscal_quarter}
-                                        </dt>
-                                        <dd>
-                                            {endpoint.value === null ? "Value unavailable" : endpoint.value.toLocaleString("en-US", { maximumSignificantDigits: 15 })}
-                                            {endpoint.unit ? ` ${endpoint.unit}` : " · unit unknown"}
+                        <dl className="mt-3 space-y-2 text-xs">
+                            {endpoints.map(({ endpoint, name }) => (
+                                <div key={name}>
+                                    <dt className="font-medium">
+                                        {name}
+                                        {" "}
+                                        · FY
+                                        {endpoint.fiscal_year}
+                                        {" "}
+                                        Q
+                                        {endpoint.fiscal_quarter}
+                                    </dt>
+                                    <dd>
+                                        {endpoint.value === null ? "Value unavailable" : endpoint.value.toLocaleString("en-US", { maximumSignificantDigits: 15 })}
+                                        {endpoint.unit ? ` ${endpoint.unit}` : " · unit unknown"}
+                                    </dd>
+                                    {endpoint.fact_id && (
+                                        <dd className="break-all text-muted-foreground">
+                                            {`Fact ${endpoint.fact_id}`}
                                         </dd>
-                                        {endpoint.fact_id && (
-                                            <dd className="break-all text-muted-foreground">
-                                                {`Fact ${endpoint.fact_id}`}
-                                            </dd>
-                                        )}
-                                    </div>
-                                ))}
-                            </dl>
+                                    )}
+                                </div>
+                            ))}
+                        </dl>
+                        {explanation.label === "N/M" && (
+                            <p className="text-muted-foreground mt-3 text-xs">N/M means CAGR is not meaningful for these inputs. The explanation above gives the reason. It differs from missing input data.</p>
                         )}
-                        <p className="text-muted-foreground mt-3 text-xs">N/M means CAGR is not meaningful for these inputs. The explanation above gives the reason. It differs from missing input data.</p>
                         <Popover.Close className="mt-3 rounded border px-2 py-1 text-xs" type="button">Close</Popover.Close>
                     </Popover.Popup>
                 </Popover.Positioner>
