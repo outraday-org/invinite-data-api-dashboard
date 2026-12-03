@@ -857,7 +857,7 @@ describe("CreateAlertForm", () => {
         ).toBeInTheDocument();
 
         expect(
-            screen.getByRole("button", { name: "Show the quota (1 credit)" }),
+            screen.getByRole("button", { name: "Show the quota" }),
         ).toBeInTheDocument();
     });
 });

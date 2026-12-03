@@ -97,7 +97,7 @@ export const EVENT_PAGES_AUTO = 10;
 
 /**
  * Whether an event list should load its next (newer) page by itself: `shouldLoadNextPage` with fewer than `max` pages
- * loaded — at most `max` billed pages (1 credit each) per view; then "Load more". `useEventList` runs it
+ * loaded — at most `max` pages per view; then "Load more". `useEventList` runs it
  * (`useAutoLoadPages`); the events page reads it to know the list settled.
  */
 export function shouldAutoLoad(state: { hasNextPage: boolean; isFetching: boolean; nextPageFailed: boolean; pageCount: number }, max = EVENT_PAGES_AUTO) {

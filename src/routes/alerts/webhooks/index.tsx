@@ -41,7 +41,7 @@ function WebhooksPage() {
         <div className="flex flex-col gap-4">
             <PageHeader
                 actions={<Button onClick={() => setNew(true)} type="button">New webhook</Button>}
-                description="Alerts are delivered to these webhooks, listed oldest first. Each delivery is signed with the webhook’s secret. Each list page costs 1 credit."
+                description="Alerts are delivered to these webhooks, listed oldest first. Each delivery is signed with the webhook’s secret. Listing them costs no credits."
                 title="Webhooks"
             />
             <WebhooksListView

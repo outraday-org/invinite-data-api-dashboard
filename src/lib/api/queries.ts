@@ -3113,10 +3113,10 @@ export const ALERT_QUERY_KEYS = {
 
 const ALERTS_STALE_MS = 30 * 1000;
 
-/** Alerts per page of `/v1/alerts` (1 credit a page). */
+/** Alerts per page of `/v1/alerts` (0 credits). */
 export const ALERTS_PAGE = 100;
 
-/** Events per page of `/v1/alert-events` (the most the API gives, 1 credit a page). */
+/** Events per page of `/v1/alert-events` (the most the API gives, 0 credits). */
 export const ALERT_EVENTS_PAGE = 200;
 
 /** The filters of `GET /v1/alerts` (7.1 adds `symbol` / `webhookId`); unset = not sent. */
@@ -3140,7 +3140,7 @@ export function useAlertsInfinite(filters: AlertsFilters) {
     });
 }
 
-/** The account's alert quota (`meta.quota` of one `limit=1` page: 1 credit); idle until `enabled` (a quota refusal). */
+/** The account's alert quota (`meta.quota` of one `limit=1` page: 0 credits); idle until `enabled` (a quota refusal). */
 export function useAlertsQuota(enabled: boolean) {
     return useEarningsQuery<AlertsListResponse>({
         enabled,
@@ -3272,7 +3272,7 @@ export const WEBHOOK_QUERY_KEYS = {
     webhook: ["v2", "webhook"],
 } as const;
 
-/** Webhooks per page of `/v1/webhooks` (the most the API gives, 1 credit a page). */
+/** Webhooks per page of `/v1/webhooks` (the most the API gives, 0 credits). */
 export const WEBHOOKS_PAGE = 200;
 
 /** Deliveries per page of `/v1/webhooks/{id}/deliveries`. */
