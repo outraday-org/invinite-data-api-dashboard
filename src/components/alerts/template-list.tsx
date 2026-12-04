@@ -3,15 +3,21 @@ import { Link } from "@tanstack/react-router";
 import type { AlertTemplate } from "@/lib/api/types";
 
 import { AlertsState } from "@/components/alerts/alert-parts";
+import { AlertStructuredDetails } from "@/components/alerts/alert-structured-value";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { schemaMember } from "@/lib/alerts/condition-fields";
 import { defaultText, FIDELITY_MEANING, inputRangeText } from "@/lib/alerts/scripts";
+import { ALERT_TYPE_FIELDS } from "@/lib/api/operations.gen";
+
+/** The published schema of an `indicator` alert's structured condition (the equivalent condition is one). */
+const CONDITION_SCHEMA = schemaMember(ALERT_TYPE_FIELDS.indicator.requestSchema, "properties", "condition", "properties", "condition");
 
 /**
  * The built-in indicator templates (`GET /v1/alert-templates`, pure): title, key and version, what it alerts on, its
- * fidelity with the spec's one-line meaning, every input with its default and bounds, the chartlang source on request,
- * and "Use template" → the alert form pre-filled with type `indicator` and this template.
+ * fidelity with the spec's one-line meaning, every input with its default and bounds, the structured condition that fires
+ * on the same bars (`equivalent_condition`, Data API 16.0) and the chartlang source on request, and "Use template" → the alert form pre-filled with type `indicator` and this template.
  */
 export function TemplateListView({ error, isLoading, templates }: { error: unknown; isLoading: boolean; templates: ReadonlyArray<AlertTemplate> }) {
     if (error && templates.length === 0) return <AlertsState error={error} title="Failed to load the templates" />;
@@ -60,6 +66,12 @@ export function TemplateListView({ error, isLoading, templates }: { error: unkno
                                 </table>
                             )
                         : <p className="text-muted-foreground">No inputs.</p>}
+                    <details>
+                        <summary className="cursor-pointer text-muted-foreground">{`Equivalent structured condition (${template.equivalent_condition.interval})`}</summary>
+                        <div className="mt-2">
+                            <AlertStructuredDetails schema={CONDITION_SCHEMA} value={template.equivalent_condition.condition} />
+                        </div>
+                    </details>
                     <details>
                         <summary className="cursor-pointer text-muted-foreground">{`Source (${template.source_key})`}</summary>
                         <pre className="mt-2 max-h-64 overflow-auto rounded-lg border bg-muted/30 p-2 font-mono text-xs">{template.source}</pre>

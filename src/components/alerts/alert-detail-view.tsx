@@ -3,6 +3,7 @@ import type * as React from "react";
 import { Link } from "@tanstack/react-router";
 
 import type { AlertAction } from "@/components/alerts/use-alert-actions";
+import type { AlertValueNames } from "@/components/alerts/use-alert-value-names";
 import type { FieldSpec } from "@/lib/alerts/condition-fields";
 import type { Alert } from "@/lib/api/types";
 
@@ -23,6 +24,7 @@ import { alertTarget } from "@/lib/alerts/alert-view";
 import {
     FIELD_SPECS,
     presentField,
+    schemaMember,
     triggerFieldsFor,
     WEEKDAY_LABELS,
 } from "@/lib/alerts/condition-fields";
@@ -37,9 +39,24 @@ import { ALERT_TYPE_FIELDS } from "@/lib/api/operations.gen";
 import { formatInstant, formatNumber } from "@/lib/format";
 import { isRecord } from "@/lib/guards";
 
-/** A stored condition / trigger value in words (pure). */
-export function valueText(spec: FieldSpec, value: unknown): React.ReactNode {
+/**
+ * A stored condition / trigger value in words (pure). `nameOf` names one stored code as the form does (a catalog title,
+ * a known value's label, a person, a script version; X29); a code it leaves unchanged keeps the form's own wording.
+ */
+export function valueText(
+    spec: FieldSpec,
+    value: unknown,
+    nameOf?: (code: string) => string,
+    names?: Pick<AlertValueNames, "indicator">,
+    schema?: unknown,
+): React.ReactNode {
     if (value === undefined || value === null) return null;
+
+    const named = (code: string, words: (text: string) => string = text => text) => {
+        const name = nameOf?.(code) ?? code;
+
+        return name === code ? words(code) : name;
+    };
 
     if (spec.kind === "datetime" && typeof value === "string")
         return formatInstant(value);
@@ -55,12 +72,15 @@ export function valueText(spec: FieldSpec, value: unknown): React.ReactNode {
             .join(", ");
 
     if (spec.kind === "json" || spec.kind === "template")
-        return <AlertStructuredDetails value={value} />;
+        return <AlertStructuredDetails names={names} schema={schema} value={value} />;
 
     // An enum value in the form's words ("prior_close" → "prior close"); a list one entry per comma, never the
     // form's newline-joined text (a keyword may hold spaces: two keywords must not read as one phrase).
     if (spec.kind === "enum" && typeof value === "string")
-        return enumWords(value);
+        return named(value, enumWords);
+
+    if (spec.kind === "string" && typeof value === "string")
+        return named(value);
 
     if (
         Array.isArray(value)
@@ -70,7 +90,7 @@ export function valueText(spec: FieldSpec, value: unknown): React.ReactNode {
     ) {
         return value
             .map(item =>
-                spec.kind === "enum-list" ? enumWords(String(item)) : String(item),
+                named(String(item), spec.kind === "enum-list" ? enumWords : undefined),
             )
             .join(", ");
     }
@@ -90,12 +110,18 @@ export function AlertDetailView({
     alert,
     busy,
     children,
+    events,
+    names,
     onAction,
     onEdit,
 }: {
     alert: Alert;
     busy: boolean;
     children?: React.ReactNode;
+    /** This alert's newest events (`listAlertEventsForAlert`, X14), drawn in "Event history" above the log link. */
+    events?: React.ReactNode;
+    /** The form's names of the stored codes (`useAlertValueNames`, X29); absent = the codes as stored. */
+    names?: AlertValueNames;
     onAction: (action: AlertAction) => void;
     onEdit: () => void;
 }) {
@@ -227,7 +253,13 @@ export function AlertDetailView({
                             <DetailRow key={spec.name} label={spec.label}>
                                 {spec.name === "macro_threshold"
                                     ? describeMacroThreshold(condition[spec.name])
-                                    : valueText(spec, condition[spec.name])}
+                                    : valueText(
+                                            spec,
+                                            condition[spec.name],
+                                            names ? code => names.code(spec.name, code) : undefined,
+                                            names,
+                                            schemaMember(ALERT_TYPE_FIELDS[alert.type].requestSchema, "properties", "condition", "properties", spec.name),
+                                        )}
                             </DetailRow>
                         ))}
                     </dl>
@@ -279,8 +311,9 @@ export function AlertDetailView({
                 </div>
             </div>
             <Section title="Event history">
+                {events && <div className="mb-3">{events}</div>}
                 <p className="text-muted-foreground mb-3">
-                    Open this alert’s events in the dedicated event log.
+                    Open this alert’s events in the dedicated event log (filters and live events).
                 </p>
                 <Link
                     className={buttonVariants({ className: "self-start", variant: "outline" })}

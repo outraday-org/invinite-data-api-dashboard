@@ -32,7 +32,31 @@ export type FieldSpec = {
     splitOnCommasOnly?: boolean;
     /** Display-only default from the normalized published schema. */
     defaultValue?: unknown;
+    /**
+     * The manifest's known values of an `open+known` field (label by value): offered by name, any other value the
+     * schema allows still accepted (`known-value-picker`). Absent = not an open+known field.
+     */
+    known?: ReadonlyArray<KnownValue>;
 };
+
+/** A reference catalog that extends an open+known field's known values (paged in the picker while it is open). */
+export type KnownValueCatalog = "forms";
+
+/** The open+known fields whose known values a reference catalog extends (data, not a branch of the resolver). */
+export const KNOWN_VALUE_CATALOGS: Partial<Record<string, KnownValueCatalog>> = { form_types: "forms" };
+
+/** One known value of an `open+known` field (the manifest's `source.known`). */
+export type KnownValue = { label: string; value: string };
+
+/** The known values of a manifest source (`{ known: [...], free: true }`); null for any other source. */
+export function knownValuesOf(source: unknown): null | ReadonlyArray<KnownValue> {
+    if (!isRecord(source) || !Array.isArray(source.known)) return null;
+
+    return source.known.flatMap(entry =>
+        isRecord(entry) && typeof entry.value === "string"
+            ? [{ label: typeof entry.label === "string" ? entry.label : entry.value, value: entry.value }]
+            : []);
+}
 
 type Presentation = Partial<
     Pick<
@@ -363,10 +387,13 @@ export const fieldLabel = (name: string) =>
 
 /** Usable defaults cover newly added schema fields without another applicability table. */
 export function presentField(
-    field: AlertField,
+    field: AlertField & { source?: unknown; vocabulary?: string },
     presentation: Presentation = {},
 ): FieldSpec {
+    const known = field.vocabulary === "open+known" ? knownValuesOf(field.source) : null;
+
     return {
+        ...(known ? { known, splitOnCommasOnly: true } : {}),
         help: field.description,
         kind: field.kind,
         label: fieldLabel(field.name),
@@ -533,7 +560,7 @@ export type FieldInputControl
     = | "checkbox-group"
         | "choice-select"
         | "datetime-input"
-        | "form-type-picker"
+        | "known-value-picker"
         | "multi-select"
         | "number-input"
         | "structured"
@@ -546,7 +573,7 @@ export type FieldInputControl
         | "yes-no-select";
 
 export function fieldInputControl(
-    spec: Pick<FieldSpec, "kind" | "options">,
+    spec: Pick<FieldSpec, "kind" | "known" | "options">,
     fieldKey: string,
 ): FieldInputControl {
     switch (spec.kind) {
@@ -566,7 +593,7 @@ export function fieldInputControl(
             return "structured";
 
         case "string-list":
-            return fieldKey === "condition.form_types" ? "form-type-picker" : "token-input";
+            return spec.known ? "known-value-picker" : "token-input";
 
         case "time-of-day":
             return "time-input";
@@ -586,18 +613,62 @@ export function fieldInputControl(
     }
 }
 
+/**
+ * A published schema node with its `allOf` resolved (G22, invinite alert-surface-parity Task 11): the generator wraps a
+ * described object in a single-element `allOf` (the indicator `condition`, its operands, `filters`, `evaluation`), which
+ * has no `type` or `properties` of its own. The members are merged — properties and `required` unioned, a member's
+ * scalars first — and the wrapper keeps its own `description` / `default`. A node without `allOf` is returned as is.
+ */
+export function schemaNodeOf(schema: unknown): Record<string, unknown> {
+    if (!isRecord(schema)) return {};
+
+    const { allOf, ...wrapper } = schema;
+
+    const members = Array.isArray(allOf) ? allOf.filter(isRecord).map(schemaNodeOf) : [];
+
+    if (members.length === 0) return wrapper;
+
+    const merged: Record<string, unknown> = {};
+
+    const properties: Record<string, unknown> = {};
+
+    const required = new Set<unknown>();
+
+    for (const member of members) {
+        Object.assign(merged, member);
+
+        if (isRecord(member.properties)) Object.assign(properties, member.properties);
+
+        if (Array.isArray(member.required)) for (const key of member.required) required.add(key);
+    }
+
+    return {
+        ...merged,
+        ...(Object.keys(properties).length > 0 ? { properties } : {}),
+        ...(required.size > 0 ? { required: [...required] } : {}),
+        ...wrapper,
+    };
+}
+
 /** A published schema node's `oneOf ?? anyOf` variants (`AlertStructuredValue` picks one by its value). */
 export const schemaVariantsOf = (
     schema: Record<string, unknown>,
 ): Array<Record<string, unknown>> => {
-    const variants = schema.oneOf ?? schema.anyOf;
+    const node = schemaNodeOf(schema);
 
-    return Array.isArray(variants) ? variants.filter(isRecord) : [];
+    const variants = node.oneOf ?? node.anyOf;
+
+    return Array.isArray(variants) ? variants.filter(isRecord).map(schemaNodeOf) : [];
 };
 
 /** `AlertStructuredValue`'s control of one nested node (pure; the component switches on it). */
 export type StructuredControl
-    = | "metric-picker"
+    = | "indicator-params"
+        | "indicator-picker"
+        | "indicator-series-picker"
+        | "metric-picker"
+        | "script-version-picker"
+        | "structured-decimal"
         | "structured-list"
         | "structured-multi-select"
         | "structured-null"
@@ -607,6 +678,49 @@ export type StructuredControl
         | "structured-text"
         | "structured-yes-no"
         | "timezone-picker";
+
+/** The published pattern of a decimal string (`fundamental_metric.rules[].value`): drawn as a number, sent as text. */
+export const DECIMAL_STRING_PATTERN = "^-?\\d+(\\.\\d+)?$";
+
+/**
+ * The members each `kind` of a kind-discriminated object uses, keyed by the schema's `title` (presentation, like
+ * `FIELD_SPECS`; the schema's descriptions say which member is whose). `AlertStructuredValue` shows the chosen kind's
+ * members only and drops the others on a kind change; a kind or a title this table lacks shows every member.
+ */
+export const KIND_MEMBERS: Readonly<Record<string, Readonly<Record<string, ReadonlyArray<string>>>>> = {
+    IndicatorFilterChildInput: {
+        condition: ["kind", "condition"],
+        group: ["kind", "op", "children"],
+    },
+    IndicatorOperandInput: {
+        indicator: ["kind", "indicator_id", "series_key", "params", "label"],
+        price: ["kind", "source"],
+        value: ["kind", "value"],
+        volume: ["kind"],
+    },
+    ScriptSeriesInputInput: {
+        builtin_indicator: ["kind", "indicator_id", "series_key", "params"],
+        ohlc: ["kind", "field"],
+        script_output: ["kind", "node_key", "slot_id"],
+    },
+};
+
+/** The members of `node` (a kind-discriminated object) its current `kind` uses (only `kind` until one is chosen); null = every member. */
+export function kindMembersOf(node: Record<string, unknown>, value: unknown): null | ReadonlyArray<string> {
+    const table = typeof node.title === "string" ? KIND_MEMBERS[node.title] : undefined;
+
+    if (!table) return null;
+
+    const kind = isRecord(value) && typeof value.kind === "string" ? value.kind : undefined;
+
+    if (kind === undefined) return ["kind"];
+
+    return table[kind] ?? null;
+}
+
+/** A kind an operand at `path` may not take: a left operand is never a constant (`value` is "right operand only"). */
+export const omittedKindsAt = (node: Record<string, unknown>, path: string): ReadonlyArray<string> =>
+    node.title === "IndicatorOperandInput" && /(?:^|[.-])lhs$/u.test(path) ? ["value"] : [];
 
 /**
  * `node` = the chosen variant (else the node itself), `hasVariants` = the raw node has non-null variants, `value` = the
@@ -619,6 +733,18 @@ export function structuredControlOf(
     name: string,
 ): StructuredControl {
     if (Array.isArray(node.enum)) return "structured-select";
+
+    // An operand's / series input's indicator, its series and its parameters come from `GET /v1/catalog/indicators`;
+    // a chain node's script version from the account's scripts (G8 / G9).
+    if (/(?:^|[.-])indicator_id$/u.test(name)) return "indicator-picker";
+
+    if (/(?:^|[.-])series_key$/u.test(name)) return "indicator-series-picker";
+
+    if (/(?:^|[.-])params$/u.test(name)) return "indicator-params";
+
+    if (/(?:^|[.-])script_version_id$/u.test(name)) return "script-version-picker";
+
+    if (node.type === "string" && node.pattern === DECIMAL_STRING_PATTERN) return "structured-decimal";
 
     const type
         = typeof node.type === "string"
@@ -693,6 +819,7 @@ export type AlertFieldControl
     = | "catalog-picker"
         | "not-drawn"
         | "person-picker"
+        | "script-alert-ids"
         | "script-inputs"
         | "script-version-picker"
         | "subject-picker"
@@ -708,14 +835,14 @@ const STRUCTURED_CONTAINERS: ReadonlySet<AlertFieldControl> = new Set([
 
 /** One schema step of a manifest path: a property, or `[]` = the list's items (variants searched for the key). */
 function schemaChild(node: Record<string, unknown>, step: string): Record<string, unknown> | undefined {
-    if (step === "[]") return isRecord(node.items) ? node.items : undefined;
+    if (step === "[]") return isRecord(node.items) ? schemaNodeOf(node.items) : undefined;
 
-    const holders = [node, ...schemaVariantsOf(node)];
+    const holders = [schemaNodeOf(node), ...schemaVariantsOf(node)];
 
     for (const holder of holders) {
         const child = isRecord(holder.properties) ? holder.properties[step] : undefined;
 
-        if (isRecord(child)) return child;
+        if (isRecord(child)) return schemaNodeOf(child);
     }
 
     return undefined;
@@ -737,9 +864,9 @@ export function resolveAlertFieldControl(type: AlertType, path: string): AlertFi
 
     if (PRIMARY_SUBJECT_FIELDS.has(spec.name)) return steps.length === 1 ? "subject-picker" : "not-drawn";
 
-    if (type === "macro") return MACRO_CONDITION_CONTROLS[path as keyof typeof MACRO_CONDITION_CONTROLS] ?? "not-drawn";
+    if (type === "macro") return (MACRO_CONDITION_CONTROLS as Partial<Record<string, MacroConditionControl>>)[path] ?? "not-drawn";
 
-    if (spec.kind === "template") return TEMPLATE_CONTROLS[path as keyof typeof TEMPLATE_CONTROLS] ?? "not-drawn";
+    if (spec.kind === "template") return (TEMPLATE_CONTROLS as Partial<Record<string, AlertFieldControl>>)[path] ?? "not-drawn";
 
     if (steps.length === 1) {
         if (isCatalogConditionField(spec.name)) return "catalog-picker";
@@ -749,6 +876,8 @@ export function resolveAlertFieldControl(type: AlertType, path: string): AlertFi
         if (type === "script" && spec.name === "script_version_id") return "script-version-picker";
 
         if (type === "script" && spec.name === "inputs") return "script-inputs";
+
+        if (type === "script" && spec.name === "alert_ids") return "script-alert-ids";
     }
 
     const control = fieldInputControl(spec, `condition.${spec.name}`);
@@ -756,7 +885,7 @@ export function resolveAlertFieldControl(type: AlertType, path: string): AlertFi
     if (control !== "structured") return steps.length === 1 ? control : "not-drawn";
 
     // `AlertStructuredValue` from the field's published schema down to the leaf, as each level draws its child.
-    let node = schemaMember(ALERT_TYPE_FIELDS[type].requestSchema, "properties", "condition", "properties", top);
+    let node: unknown = schemaNodeOf(schemaMember(ALERT_TYPE_FIELDS[type].requestSchema, "properties", "condition", "properties", top));
 
     let drawn: AlertFieldControl = "not-drawn";
 

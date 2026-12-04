@@ -129,6 +129,7 @@ import type {
     V2HoldersInstruments,
     V2HolderSource,
     V2HoldersResponse,
+    V2IndicatorCatalogResponse,
     V2InsiderHoldingsResponse,
     V2InsiderHoldingsSort,
     V2InsiderSaleNoticesResponse,
@@ -233,6 +234,7 @@ import {
     getHaltReasonCatalog,
     getHolderChanges,
     getHolders,
+    getIndicatorCatalog,
     getInsiderPosition,
     getInsiderTrade,
     getInsiderTransactionCodeCatalog,
@@ -3038,6 +3040,17 @@ export function useInsiderTransactionCodeCatalogInfinite(input: { enabled: boole
         errorMessage: null,
         fetchPage: (cursor, apiKey) => getInsiderTransactionCodeCatalog({ data: { apiKey, cursor: cursor ?? undefined, limit: CATALOG_PAGE_LIMIT } }),
         queryKey: ["v2", "catalog", "form4-transaction-codes"],
+        staleTime: REFERENCE_STALE_MS,
+    });
+}
+
+/** The chart indicators of `indicator` alert operands (Data API 16.0): the alert form's operand pickers. */
+export function useIndicatorCatalogInfinite(input: { enabled: boolean }) {
+    return useEarningsInfinite<V2IndicatorCatalogResponse>({
+        enabled: input.enabled,
+        errorMessage: null,
+        fetchPage: (cursor, apiKey) => getIndicatorCatalog({ data: { apiKey, cursor: cursor ?? undefined, limit: CATALOG_PAGE_LIMIT } }),
+        queryKey: ["v2", "catalog", "indicators"],
         staleTime: REFERENCE_STALE_MS,
     });
 }

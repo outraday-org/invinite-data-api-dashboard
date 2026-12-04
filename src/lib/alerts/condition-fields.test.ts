@@ -16,11 +16,18 @@ import {
     ACTIVE_WINDOW_UNITS,
     CONDITION_FIELDS,
     conditionFieldsFor,
+    DECIMAL_STRING_PATTERN,
     FIELD_SPECS,
 
     fieldLabel,
+    kindMembersOf,
+    knownValuesOf,
+    omittedKindsAt,
 
     presentField,
+    schemaMember,
+    schemaNodeOf,
+    structuredControlOf,
     triggerFieldsFor,
     TYPE_FIELDS,
 } from "./condition-fields";
@@ -266,5 +273,78 @@ describe("JSON editor placeholders", () => {
         const [rule] = JSON.parse(ruleField?.placeholder ?? "[]") as Array<{ metric_id: string }>;
 
         expect(isCatalogMetricId(rule.metric_id)).toBe(true);
+    });
+});
+
+describe("schema helpers of the structured editor (invinite alert-surface-parity Task 11)", () => {
+    it("schemaNodeOf: no allOf returns the node; members merge with the wrapper's own description winning", () => {
+        expect(schemaNodeOf({ description: "plain", type: "string" })).toEqual({ description: "plain", type: "string" });
+
+        expect(schemaNodeOf(undefined)).toEqual({});
+
+        expect(schemaNodeOf({
+            allOf: [
+                { description: "member", properties: { a: { type: "string" } }, required: ["a"], title: "First", type: "object" },
+                { allOf: [{ properties: { b: { type: "number" } }, required: ["b", "a"] }] },
+            ],
+            description: "wrapper",
+        })).toEqual({
+            description: "wrapper",
+            properties: { a: { type: "string" }, b: { type: "number" } },
+            required: ["a", "b"],
+            title: "First",
+            type: "object",
+        });
+    });
+
+    it("the indicator condition's operands resolve to objects, never a text box (G22)", () => {
+        const condition = schemaNodeOf(schemaMember(ALERT_TYPE_FIELDS.indicator.requestSchema, "properties", "condition", "properties", "condition"));
+
+        const lhs = schemaNodeOf(schemaMember(condition, "properties", "lhs"));
+
+        expect(lhs.title).toBe("IndicatorOperandInput");
+
+        expect(structuredControlOf(lhs, false, undefined, "condition-lhs")).toBe("structured-object");
+    });
+
+    it("kindMembersOf: the chosen kind's members, only `kind` before a pick, every member for an unknown kind or title", () => {
+        const operand = { title: "IndicatorOperandInput" };
+
+        expect(kindMembersOf(operand, {})).toEqual(["kind"]);
+
+        expect(kindMembersOf(operand, { kind: "price" })).toEqual(["kind", "source"]);
+
+        expect(kindMembersOf(operand, { kind: "future_kind" })).toBeNull();
+
+        expect(kindMembersOf({ title: "SomethingElse" }, { kind: "price" })).toBeNull();
+    });
+
+    it("omittedKindsAt: a left operand never takes a constant; a right operand may", () => {
+        const operand = { title: "IndicatorOperandInput" };
+
+        expect(omittedKindsAt(operand, "lhs")).toEqual(["value"]);
+
+        expect(omittedKindsAt(operand, "filters.children-0.condition.lhs")).toEqual(["value"]);
+
+        expect(omittedKindsAt(operand, "rhs")).toEqual([]);
+    });
+
+    it("structuredControlOf: a decimal-pattern string is the decimal control; named leaves get their pickers", () => {
+        expect(structuredControlOf({ pattern: DECIMAL_STRING_PATTERN, type: "string" }, false, undefined, "rules-0-value")).toBe("structured-decimal");
+
+        expect(structuredControlOf({ type: "string" }, false, undefined, "condition-lhs-indicator_id")).toBe("indicator-picker");
+
+        expect(structuredControlOf({ type: "string" }, false, undefined, "condition-lhs-series_key")).toBe("indicator-series-picker");
+
+        expect(structuredControlOf({ type: "object" }, false, undefined, "condition-lhs-params")).toBe("indicator-params");
+
+        expect(structuredControlOf({ type: "string" }, false, undefined, "condition-nodes-0-script_version_id")).toBe("script-version-picker");
+    });
+
+    it("knownValuesOf: labels by value from a manifest source; any other source names nothing", () => {
+        expect(knownValuesOf({ free: true, known: [{ label: "Former Officer", value: "Former Officer" }, { value: "Trustee" }, 3] }))
+            .toEqual([{ label: "Former Officer", value: "Former Officer" }, { label: "Trustee", value: "Trustee" }]);
+
+        expect(knownValuesOf({ lookup: "indicator" })).toBeNull();
     });
 });

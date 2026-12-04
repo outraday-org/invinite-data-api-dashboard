@@ -39,8 +39,14 @@ browser's `localStorage`). Without a key entered in the UI the live player asks 
 
 ## API types
 
-`openapi.json` and `sdk-contract.json` are the Data API 15.5.0 CANDIDATE reference bundle (invinite-data-api PR #141,
-`9405d57271bc44e70633b72e1d425dbcf5409073`, live on Fly; repin to `data-sdk-v15.5.0` before merging). It adds the
+`openapi.json`, `sdk-contract.json` and `alert-field-manifest.json` are the published Data API 16.0.0 reference bundle
+(`data-sdk-v16.0.0`, `825e56413a9f0dbd534d26df30557d781ada32c6`). For alerts it adds the field manifest (every condition
+field with its vocabulary kind, value source, known values, unit and bounds — the form's `FIELD_SPECS` and the parity
+census read it), `GET /v1/catalog/indicators` (the indicator condition's operand pickers: indicator by name, series keys,
+typed parameters) and seven templates in `GET /v1/alert-templates`, each with its `equivalent_condition` (the template
+list shows it in words). The alert detail page lists the alert's own events (`listAlertEventsForAlert`) and names every
+stored code the form names. Before it, the files were the Data API 15.5.0 CANDIDATE reference bundle (invinite-data-api PR #141,
+`9405d57271bc44e70633b72e1d425dbcf5409073`). It adds the
 `filing` alert's `items` filter (SEC 8-K items), the catalogued Form 4 transaction `codes` of `insider_trade`, and the
 two catalogs behind them (`GET /v1/catalog/form-8k-items`, `GET /v1/catalog/form4-transaction-codes`): the alert form
 picks both from a named dropdown, `/catalog` lists them, and the filings page's 8-K items filter is the same picker.
