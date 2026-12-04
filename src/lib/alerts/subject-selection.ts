@@ -17,7 +17,7 @@ export type AlertSubject = {
 export type AlertSubjectResolution = {
     readonly input: AlertSubjectIdentifier;
     readonly status: "ambiguous" | "found" | "unknown" | "unverified";
-    readonly subjects: ReadonlyArray<AlertSubject>;
+    readonly subjects: readonly AlertSubject[];
 };
 export type AlertSubjectContext = {
     readonly type: string;
@@ -25,73 +25,73 @@ export type AlertSubjectContext = {
     readonly volumeMode?: string;
     readonly assetClass?: string;
 };
-export type AlertSubjectIssue
-    = | "coverage_unknown"
-        | "delisted"
-        | "no_own_registrant"
-        | "not_covered"
-        | "unsupported_type";
+export type AlertSubjectIssue =
+    | "coverage_unknown"
+    | "delisted"
+    | "no_own_registrant"
+    | "not_covered"
+    | "unsupported_type";
 
-const EXCHANGE_TRADED: ReadonlyArray<AlertSubjectKind> = ["stock", "etf", "closed_end_fund", "etn"];
+const EXCHANGE_TRADED: readonly AlertSubjectKind[] = ["stock", "etf", "closed_end_fund", "etn"];
 
-const COMPANIES: ReadonlyArray<AlertSubjectKind> = ["stock", "closed_end_fund"];
+const COMPANIES: readonly AlertSubjectKind[] = ["stock", "closed_end_fund"];
 
-const INSTRUMENTS: ReadonlyArray<AlertSubjectKind> = [...EXCHANGE_TRADED, "crypto", "commodity"];
+const INSTRUMENTS: readonly AlertSubjectKind[] = [...EXCHANGE_TRADED, "crypto", "commodity"];
 
 /** Explicit roster: adding a new API type requires deciding its picker policy. */
-const KINDS_BY_TYPE: Readonly<Record<string, ReadonlyArray<AlertSubjectKind>>> = {
-    beneficial_ownership: EXCHANGE_TRADED,
-    dividend: EXCHANGE_TRADED,
-    earnings_call: COMPANIES,
-    earnings_call_keyword: COMPANIES,
-    earnings_results: COMPANIES,
-    event_countdown: EXCHANGE_TRADED,
+const KINDS_BY_TYPE: Readonly<Record<string, readonly AlertSubjectKind[]>> = {
     filing: [...EXCHANGE_TRADED, "filer"],
     filing_keyword: [...EXCHANGE_TRADED, "filer"],
-    fundamental_metric: COMPANIES,
-    halt: EXCHANGE_TRADED,
-    holder_change: EXCHANGE_TRADED,
-    indicator: INSTRUMENTS,
-    insider_sale_notice: EXCHANGE_TRADED,
-    insider_trade: EXCHANGE_TRADED,
-    ipo_stage: [...EXCHANGE_TRADED, "filer"],
-    macro: [],
     news: COMPANIES,
     news_keyword: COMPANIES,
+    earnings_call: COMPANIES,
+    earnings_call_keyword: COMPANIES,
+    dividend: EXCHANGE_TRADED,
+    halt: EXCHANGE_TRADED,
+    fundamental_metric: COMPANIES,
+    earnings_results: COMPANIES,
+    event_countdown: EXCHANGE_TRADED,
+    insider_trade: EXCHANGE_TRADED,
+    holder_change: EXCHANGE_TRADED,
+    ipo_stage: [...EXCHANGE_TRADED, "filer"],
+    beneficial_ownership: EXCHANGE_TRADED,
+    insider_sale_notice: EXCHANGE_TRADED,
     price: INSTRUMENTS,
     price_move: INSTRUMENTS,
-    price_reminder: INSTRUMENTS,
-    script: INSTRUMENTS,
     volume_spike: INSTRUMENTS,
+    price_reminder: INSTRUMENTS,
+    indicator: INSTRUMENTS,
+    script: INSTRUMENTS,
+    macro: []
 };
 
 const SINGLE_TYPES = new Set([
+    "fundamental_metric",
     "earnings_results",
     "event_countdown",
-    "fundamental_metric",
-    "indicator",
     "price",
     "price_move",
-    "price_reminder",
-    "script",
     "volume_spike",
+    "price_reminder",
+    "indicator",
+    "script"
 ]);
 
-const ASSET_CLASS_TYPES = new Set(["indicator", "price", "price_move", "price_reminder", "script", "volume_spike"]);
+const ASSET_CLASS_TYPES = new Set(["price", "price_move", "volume_spike", "price_reminder", "indicator", "script"]);
 
 export const alertSubjectUsesAssetClass = (context: AlertSubjectContext): boolean =>
     ASSET_CLASS_TYPES.has(context.type);
 /** Exact resolution keeps the API's stock-first automatic mode and excludes spot assets for company/filing rules. */
 export const alertSubjectResolutionContext = (context: AlertSubjectContext): AlertSubjectContext => ({
     ...context,
-    assetClass: alertSubjectUsesAssetClass(context) ? (context.assetClass ?? "auto") : "us_stock",
+    assetClass: alertSubjectUsesAssetClass(context) ? (context.assetClass ?? "auto") : "us_stock"
 });
 
-const COVERAGE_TYPES = new Set(["earnings_results", "filing_keyword", "fundamental_metric", "insider_trade"]);
+const COVERAGE_TYPES = new Set(["insider_trade", "filing_keyword", "fundamental_metric", "earnings_results"]);
 
-const LEGACY_ETF_TYPES = new Set(["beneficial_ownership", "halt", "insider_sale_notice", "insider_trade", "ipo_stage"]);
+const LEGACY_ETF_TYPES = new Set(["halt", "insider_trade", "ipo_stage", "beneficial_ownership", "insider_sale_notice"]);
 
-export const alertSubjectKinds = (context: AlertSubjectContext): ReadonlyArray<AlertSubjectKind> => {
+export const alertSubjectKinds = (context: AlertSubjectContext): readonly AlertSubjectKind[] => {
     if (context.type === "event_countdown" && context.event === "earnings_call") return COMPANIES;
 
     if (context.type === "volume_spike" && context.volumeMode === "session") return EXCHANGE_TRADED;
@@ -100,6 +100,38 @@ export const alertSubjectKinds = (context: AlertSubjectContext): ReadonlyArray<A
 };
 export const alertSubjectLimit = (context: AlertSubjectContext): number =>
     context.type === "macro" ? 0 : SINGLE_TYPES.has(context.type) ? 1 : 100;
+/**
+ * What an EMPTY subject set means: `refused` (name a subject), `market` (every subject the type covers; macro has no
+ * subject at all), or `conditional` — allowed only when one of `whenAnyOf` is set (`filing`: a form or 8-K item
+ * filter), or refused for the `refusedForEvents` and the market otherwise (`earnings_call`: the per-call events need a
+ * named company). Held equal to the condition refinements by `subject-policy.test.ts`.
+ */
+export type AlertEmptySubjectRule =
+    | { readonly rule: "conditional"; readonly refusedForEvents: readonly string[] }
+    | { readonly rule: "conditional"; readonly whenAnyOf: readonly string[] }
+    | { readonly rule: "market" }
+    | { readonly rule: "refused" };
+
+const EMPTY_REFUSED_TYPES = new Set(["filing_keyword", "holder_change"]);
+
+const PER_CALL_EVENTS: readonly string[] = ["guidance_flash", "keyword_hit"];
+
+export const alertEmptySubjectRule = (context: AlertSubjectContext): AlertEmptySubjectRule => {
+    if (context.type === "macro") return { rule: "market" };
+
+    if (SINGLE_TYPES.has(context.type) || EMPTY_REFUSED_TYPES.has(context.type)) return { rule: "refused" };
+
+    if (context.type === "filing")
+        return { rule: "conditional", whenAnyOf: ["form_types", "form_categories", "items"] };
+
+    if (context.type === "earnings_call") {
+        if (context.event === undefined) return { rule: "conditional", refusedForEvents: PER_CALL_EVENTS };
+
+        return PER_CALL_EVENTS.includes(context.event) ? { rule: "refused" } : { rule: "market" };
+    }
+
+    return KINDS_BY_TYPE[context.type] === undefined ? { rule: "refused" } : { rule: "market" };
+};
 export const alertSubjectIssue = (subject: AlertSubject, context: AlertSubjectContext): AlertSubjectIssue | null => {
     if (!alertSubjectKinds(context).includes(subject.kind)) return "unsupported_type";
 
@@ -108,16 +140,16 @@ export const alertSubjectIssue = (subject: AlertSubject, context: AlertSubjectCo
     const exchangeFund = subject.kind === "etf" || subject.kind === "etn";
 
     if (
-        (exchangeFund || subject.kind === "closed_end_fund")
-        && LEGACY_ETF_TYPES.has(context.type)
-        && !subject.ownRegistrant
+        (exchangeFund || subject.kind === "closed_end_fund") &&
+        LEGACY_ETF_TYPES.has(context.type) &&
+        !subject.ownRegistrant
     )
         return "no_own_registrant";
 
     // Symbol-only funds do not enter the API resolver's company coverage list.
-    const coverageExempt
-        = (context.type === "filing_keyword" && exchangeFund)
-            || (subject.kind === "closed_end_fund" && !subject.ownRegistrant);
+    const coverageExempt =
+        (context.type === "filing_keyword" && exchangeFund) ||
+        (subject.kind === "closed_end_fund" && !subject.ownRegistrant);
 
     if (COVERAGE_TYPES.has(context.type) && !coverageExempt) {
         if (subject.coverage === "not_covered") return "not_covered";
@@ -137,11 +169,11 @@ export const normalizeAlertSubjectIdentifier = (input: AlertSubjectIdentifier): 
         input.kind === "cik"
             ? isValidAlertSubjectIdentifier(input)
                 ? input.value
-                        .trim()
-                        .replace(/^0+(?=\d)/u, "")
-                        .padStart(10, "0")
+                      .trim()
+                      .replace(/^0+(?=\d)/u, "")
+                      .padStart(10, "0")
                 : input.value.trim()
-            : input.value.trim().toUpperCase(),
+            : input.value.trim().toUpperCase()
 });
 export const alertSubjectIdentifierKey = (input: AlertSubjectIdentifier): string => {
     const normalized = normalizeAlertSubjectIdentifier(input);
@@ -151,5 +183,5 @@ export const alertSubjectIdentifierKey = (input: AlertSubjectIdentifier): string
 export const alertSubjectIdentifierOfText = (value: string): AlertSubjectIdentifier =>
     normalizeAlertSubjectIdentifier({
         kind: /^\d+$/u.test(value.trim()) ? "cik" : "symbol",
-        value,
+        value
     });

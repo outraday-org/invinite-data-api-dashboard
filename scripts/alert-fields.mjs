@@ -75,8 +75,22 @@ function jsonSchema(spec, raw) {
     return schema.nullable ? { anyOf: [result, { type: "null" }] } : result;
 }
 
-/** Build alert editor metadata exclusively from the published discriminated schemas. */
-export function alertTypeFields(spec) {
+/** The vocabulary facts of one condition field from the pinned Data API alert field manifest. */
+function manifestFacts(manifest, type, name) {
+    const entry = manifest.fields.find(field => field.type === type && field.path === name);
+
+    if (!entry) throw new Error(`alert-field-manifest.json has no ${type}.${name}: adopt it from the same API reference bundle`);
+
+    return { vocabulary: entry.kind, source: entry.source, unit: entry.unit };
+}
+
+/**
+ * Build alert editor metadata exclusively from the published discriminated schemas, with each condition field's
+ * vocabulary kind, value source and unit merged from the pinned `alert-field-manifest.json` (same bundle).
+ */
+export function alertTypeFields(spec, manifest) {
+    if (!Array.isArray(manifest?.fields)) throw new Error("alert-field-manifest.json has no fields");
+
     const create = resolveSchema(spec, spec.paths["/v1/alerts"].post.requestBody.content["application/json"].schema);
 
     const fired = resolveSchema(spec, spec.components.schemas.AlertFiredData);
@@ -93,7 +107,7 @@ export function alertTypeFields(spec) {
         if (request.properties.type.enum?.[0] !== type || !request.example) throw new Error(`Missing ${type} request example or discriminator`);
 
         return [type, {
-            condition: schemaFields(spec, request.properties.condition),
+            condition: schemaFields(spec, request.properties.condition).map(field => ({ ...field, ...manifestFacts(manifest, type, field.name) })),
             trigger: schemaFields(spec, request.properties.trigger),
             firedDetails: schemaFields(spec, reason.properties.details),
             example: request.example,

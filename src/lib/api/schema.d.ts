@@ -856,6 +856,32 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/catalog/indicators": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List indicators for alert conditions
+         * @description List the chart indicators an indicator alert condition can name, with their series keys and parameters.
+         *
+         *     Each row lists every parameter a condition accepts (type, bounds, default and meaning), including ones a chart does not show: offset on donchian and rollingLowest / rollingHighest / rollingOffset on the generic series.
+         *
+         *     Rows with eligible false name what a condition cannot use and why: a second symbol, automatic support / resistance, or a custom script (the script alert type).
+         *
+         *     A condition compares one series with another series or a number and has no arithmetic between operands; use an indicator that computes the quantity instead.
+         */
+        get: operations["listIndicatorCatalog"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/catalog/kpis": {
         parameters: {
             query?: never;
@@ -2151,9 +2177,11 @@ export interface paths {
          * List guidance items
          * @description List forecasts a company gave for its future performance.
          *
-         *     Select a `company` or `event`. Guidance comes from call transcripts and results releases. Where available, citations point to the source and `change_vs_prior` compares the figures with the earlier forecast.
+         *     Select a `company` or `event`. Guidance comes from call transcripts and results releases. Where available, citations point to the source and `change_vs_prior` compares the figures with the earlier forecast for the same metric, period, basis, kind, unit and currency.
          *
-         *     The newest calls appear first. Guidance without a number keeps its statement (`statement_text`, `qualifier`); `qualitative` selects it.
+         *     The newest calls appear first. A point target is served as `midpoint` with `low` and `high` null. Guidance without a number keeps its statement (`statement_text`, `qualifier`); `qualitative` selects numeric or numberless items and `statement_kind` selects outlook, capital-allocation, dividend-declaration or repurchase-authorization statements.
+         *
+         *     `metric` takes canonical keys only; the retired generic `other` answers 400. A cursor from before this major's cutover answers 400 `cursor_mismatch`: start again from the first page.
          */
         get: operations["listGuidance"];
         put?: never;
@@ -9890,7 +9918,7 @@ export interface components {
             id: null | string;
             /** @description Metric as stated */
             metric: null | string;
-            /** @description Normalized metric (guidance/history vocabulary) */
+            /** @description Canonical metric key (`x-guidance-metrics` of `listGuidance`) */
             metric_normalized: null | string;
             /** @description Guided period (e.g. Q1 FY2027, FY2027) */
             period_label: string;
@@ -9962,7 +9990,7 @@ export interface components {
             fiscal_year: null | number;
             /** @description Fiscal quarter of the call */
             fiscal_quarter: null | number;
-            /** @description Difference to the prior call's item for the same metric / period / basis; null = none, or either item has no number */
+            /** @description Difference to the prior call's item for the same company, metric, period, basis, statement kind, unit and currency; null = no visible comparable prior, or either item has no number */
             change_vs_prior: {
                 /** @description low − prior low */
                 low_delta: null | number;
@@ -9978,6 +10006,11 @@ export interface components {
              * @enum {string|null}
              */
             qualifier?: "directional" | "range_unspecified" | "reaffirmed" | "withdrawn" | null;
+            /**
+             * @description What the statement is: `outlook` (a forecast), `capital_allocation_intent` (an intention, not a declaration), `dividend_declared` (a declared dividend, not a payment), `repurchase_authorized` (an authorized buyback, not its execution); null = not resolved
+             * @enum {string|null}
+             */
+            statement_kind: "capital_allocation_intent" | "dividend_declared" | "outlook" | "repurchase_authorized" | null;
             /** @description The results release the item was read from; null for an item from the call only (cited by `sources`) */
             source_url?: null | string;
             /** @description SEC accession number of that release */
@@ -13001,7 +13034,7 @@ export interface components {
          * @description A built-in template (`GET /v1/alert-templates`) and its inputs.
          */
         IndicatorTemplateRef: {
-            /** @description The template key (`rsi-cross`, `macd-signal-cross`, `price-sma-cross`, `ema-cross`) */
+            /** @description The template key (`rsi-cross`, `macd-signal-cross`, `price-sma-cross`, `ema-cross`, `range-high-low`, `bb-squeeze`, `atr-move`; `GET /v1/alert-templates`) */
             key: string;
             /** @description The template version; absent selects the current version. */
             version?: number;
@@ -13035,11 +13068,11 @@ export interface components {
              * @enum {string}
              */
             kind: "indicator" | "price" | "value" | "volume";
-            /** @description indicator: the built-in indicator (`rsi`, `sma`, `ema`, `macd`, `bb`, …; the chart's indicator ids) */
+            /** @description indicator: the built-in indicator's id; `GET /v1/catalog/indicators` lists every id with its series keys and parameters */
             indicator_id?: string;
-            /** @description indicator: which output series (`rsi`, `macd` / `signal` / `histogram`, `upper` / `basis` / `lower`, …) */
+            /** @description indicator: which output series of the indicator; `GET /v1/catalog/indicators` lists each indicator's series keys */
             series_key?: string;
-            /** @description indicator: the indicator's parameters (`length`, `source`, …; absent = its defaults) At most 50 parameters; parameter names are 1–100 characters. */
+            /** @description indicator: the indicator's parameters (absent = its defaults); `GET /v1/catalog/indicators` lists each one with its type, bounds and default At most 50 parameters; parameter names are 1–100 characters. */
             params?: {
                 [key: string]: unknown;
             };
@@ -13326,11 +13359,11 @@ export interface components {
              * @enum {string}
              */
             field?: "close" | "high" | "hl2" | "hlc3" | "hlcc4" | "low" | "ohlc4" | "open";
-            /** @description indicator: the built-in indicator (`rsi`, `sma`, `ema`, `macd`, `bb`, …; the chart's indicator ids) */
+            /** @description indicator: the built-in indicator's id; `GET /v1/catalog/indicators` lists every id with its series keys and parameters */
             indicator_id?: string;
-            /** @description indicator: which output series (`rsi`, `macd` / `signal` / `histogram`, `upper` / `basis` / `lower`, …) */
+            /** @description indicator: which output series of the indicator; `GET /v1/catalog/indicators` lists each indicator's series keys */
             series_key?: string;
-            /** @description indicator: the indicator's parameters (`length`, `source`, …; absent = its defaults) At most 50 parameters; parameter names are 1–100 characters. */
+            /** @description indicator: the indicator's parameters (absent = its defaults); `GET /v1/catalog/indicators` lists each one with its type, bounds and default At most 50 parameters; parameter names are 1–100 characters. */
             params?: {
                 [key: string]: unknown;
             };
@@ -16022,11 +16055,11 @@ export interface components {
              * @enum {string}
              */
             kind: "indicator" | "price" | "value" | "volume";
-            /** @description indicator: the built-in indicator (`rsi`, `sma`, `ema`, `macd`, `bb`, …; the chart's indicator ids) */
+            /** @description indicator: the built-in indicator's id; `GET /v1/catalog/indicators` lists every id with its series keys and parameters */
             indicator_id?: string;
-            /** @description indicator: which output series (`rsi`, `macd` / `signal` / `histogram`, `upper` / `basis` / `lower`, …) */
+            /** @description indicator: which output series of the indicator; `GET /v1/catalog/indicators` lists each indicator's series keys */
             series_key?: string;
-            /** @description indicator: the indicator's parameters (`length`, `source`, …; absent = its defaults) At most 50 parameters; parameter names are 1–100 characters. */
+            /** @description indicator: the indicator's parameters (absent = its defaults); `GET /v1/catalog/indicators` lists each one with its type, bounds and default At most 50 parameters; parameter names are 1–100 characters. */
             params?: {
                 [key: string]: unknown;
             };
@@ -16268,11 +16301,11 @@ export interface components {
              * @enum {string}
              */
             field?: "close" | "high" | "hl2" | "hlc3" | "hlcc4" | "low" | "ohlc4" | "open";
-            /** @description indicator: the built-in indicator (`rsi`, `sma`, `ema`, `macd`, `bb`, …; the chart's indicator ids) */
+            /** @description indicator: the built-in indicator's id; `GET /v1/catalog/indicators` lists every id with its series keys and parameters */
             indicator_id?: string;
-            /** @description indicator: which output series (`rsi`, `macd` / `signal` / `histogram`, `upper` / `basis` / `lower`, …) */
+            /** @description indicator: which output series of the indicator; `GET /v1/catalog/indicators` lists each indicator's series keys */
             series_key?: string;
-            /** @description indicator: the indicator's parameters (`length`, `source`, …; absent = its defaults) At most 50 parameters; parameter names are 1–100 characters. */
+            /** @description indicator: the indicator's parameters (absent = its defaults); `GET /v1/catalog/indicators` lists each one with its type, bounds and default At most 50 parameters; parameter names are 1–100 characters. */
             params?: {
                 [key: string]: unknown;
             };
@@ -20646,6 +20679,15 @@ export interface components {
             inputs: Array<components["schemas"]["AlertTemplateInput"]>;
             /** @description The chartlang source */
             source: string;
+            /** @description The `interval` and `condition` of an `indicator` alert that fires on the same bars as this template with its default inputs */
+            equivalent_condition: {
+                /**
+                 * @description The bar interval the condition means the template on
+                 * @enum {string}
+                 */
+                interval: "1d" | "1h" | "1m" | "1mo" | "1w" | "4h" | "5m" | "15m" | "30m";
+                condition: components["schemas"]["IndicatorCondition"];
+            };
         };
         /**
          * AlertTemplateInput
@@ -21421,6 +21463,49 @@ export interface components {
              * @enum {string}
              */
             group: "derivative" | "exempt" | "general" | "other" | "rule_16b3";
+        };
+        /**
+         * IndicatorCatalogEntry
+         * @description One chart indicator an indicator alert condition operand can name, or one it cannot use.
+         */
+        IndicatorCatalogEntry: {
+            /** @description The indicator_id of an indicator operand. */
+            id: string;
+            /** @description Display name. */
+            name: string;
+            /** @description The indicator family (not_supported for a row a condition cannot use). */
+            group: string;
+            /** @description The series_key values of the indicator's output series. */
+            series_keys: Array<string>;
+            /** @description Every parameter a condition accepts in params. */
+            params: Array<components["schemas"]["IndicatorCatalogParam"]>;
+            /** @description false when a condition cannot use the indicator. */
+            eligible: boolean;
+            /** @description Why a condition cannot use the indicator; null when eligible. */
+            reason: null | string;
+        };
+        /**
+         * IndicatorCatalogParam
+         * @description One parameter an indicator operand accepts in params.
+         */
+        IndicatorCatalogParam: {
+            /** @description The parameter name, as written in params. */
+            name: string;
+            /**
+             * @description The value type.
+             * @enum {string}
+             */
+            type: "boolean" | "integer" | "number" | "number[]" | "source" | "source[]" | "string";
+            /** @description The value used when the parameter is absent: a number, a boolean or a source token; null when absence means off or the value is required. */
+            default: unknown;
+            /** @description The smallest accepted value. */
+            minimum?: number;
+            /** @description The largest accepted value. */
+            maximum?: number;
+            /** @description The accepted values of a source or string parameter. */
+            options?: Array<string>;
+            /** @description What the parameter does. */
+            description: string;
         };
         /**
          * FinancialFiling
@@ -34098,7 +34183,7 @@ export interface operations {
                  */
                 event?: string;
                 /**
-                 * @description Normalized metric, comma list
+                 * @description Canonical metric keys, comma list: a named key (`revenue`, `eps_gaap`, `dividend_per_share`, `other_income_expense_net`, …; `x-guidance-metrics` lists them), `segment:<slug>`, `segment_growth:<slug>` or `other:<slug>`. The generic `other` is retired: it and any malformed key answer 400 `invalid_parameter`
                  * @example revenue
                  */
                 metric?: string;
@@ -34113,10 +34198,15 @@ export interface operations {
                  */
                 basis?: string;
                 /**
-                 * @description `true` = only guidance without a number (a statement), `false` = only numeric guidance; default both
+                 * @description `false` = only items with at least one finite low, high or midpoint (zero and negative values count); `true` = only items without a number: statements and explicit withdrawals; default both
                  * @example false
                  */
                 qualitative?: boolean;
+                /**
+                 * @description Statement kinds, comma list: `outlook`, `capital_allocation_intent`, `dividend_declared`, `repurchase_authorized`, or `unclassified` for items whose kind is not resolved (`statement_kind` null); default all kinds. Any other value answers 400 `invalid_parameter`
+                 * @example outlook,unclassified
+                 */
+                statement_kind?: string;
                 /**
                  * @description Sort field (`-` = descending); the id tiebreaker is always appended. Default `-conference_date`
                  * @example -conference_date
@@ -34200,6 +34290,7 @@ export interface operations {
                      *           ],
                      *           "statement_text": null,
                      *           "qualifier": null,
+                     *           "statement_kind": null,
                      *           "source_url": null,
                      *           "source_accession": null,
                      *           "event_id": "2463cda2-9968-411d-886c-e638d71f34b3",
@@ -34213,10 +34304,7 @@ export interface operations {
                      *       "next_cursor": null,
                      *       "meta": {
                      *         "coverage": {
-                     *           "state": "complete",
-                     *           "through": null,
-                     *           "retry_after_s": null,
-                     *           "reason": "period_not_computed"
+                     *           "state": "complete"
                      *         },
                      *         "source": {
                      *           "dataset_release": null,
@@ -34717,6 +34805,75 @@ export interface operations {
             402: components["responses"]["PaymentRequired"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    listIndicatorCatalog: {
+        parameters: {
+            query?: {
+                /**
+                 * @description Comma list of root-level fields to keep (R7)
+                 * @example fiscal_year,period_end
+                 */
+                fields?: string;
+                /**
+                 * @description Rows per page (default 25, max 200)
+                 * @example 25
+                 */
+                limit?: number;
+                /**
+                 * @description Opaque `next_cursor` of the previous page; reuse it with the SAME filters (changed filters → 400 cursor_mismatch)
+                 * @example eyJ2IjoyfQ
+                 */
+                cursor?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A page of rows */
+            200: {
+                headers: {
+                    "X-Request-Id": components["headers"]["X-Request-Id"];
+                    "ETag": components["headers"]["ETag"];
+                    "Cache-Control": components["headers"]["Cache-Control"];
+                    "X-Credits-Charged": components["headers"]["X-Credits-Charged"];
+                    "X-Credits-Remaining": components["headers"]["X-Credits-Remaining"];
+                    "X-RateLimit-Limit-Second": components["headers"]["X-RateLimit-Limit-Second"];
+                    "X-RateLimit-Remaining-Second": components["headers"]["X-RateLimit-Remaining-Second"];
+                    "X-RateLimit-Limit-Minute": components["headers"]["X-RateLimit-Limit-Minute"];
+                    "X-RateLimit-Remaining-Minute": components["headers"]["X-RateLimit-Remaining-Minute"];
+                    "X-RateLimit-Reset": components["headers"]["X-RateLimit-Reset"];
+                    "RateLimit": components["headers"]["RateLimit"];
+                    "RateLimit-Policy": components["headers"]["RateLimit-Policy"];
+                    "Link": components["headers"]["Link"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description The rows of this page */
+                        data: Array<components["schemas"]["IndicatorCatalogEntry"]>;
+                        /** @description true when a next page exists */
+                        has_more: boolean;
+                        /** @description Opaque cursor of the next page; null on the last page */
+                        next_cursor: null | string;
+                        /** @description Page metadata */
+                        meta: {
+                            coverage?: components["schemas"]["MetaCoverage"];
+                            source?: components["schemas"]["MetaSource"];
+                        };
+                    };
+                };
+            };
+            304: components["responses"]["NotModified"];
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            402: components["responses"]["PaymentRequired"];
+            403: components["responses"]["Forbidden"];
             429: components["responses"]["TooManyRequests"];
             500: components["responses"]["InternalError"];
             503: components["responses"]["ServiceUnavailable"];

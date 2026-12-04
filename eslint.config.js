@@ -19,6 +19,9 @@ export default [
             "**/.netlify/**",
             "**/dist/**",
             "**/node_modules/**",
+            // A byte copy of the Data API's src/alerts/subject-policy.ts, written by its
+            // scripts/sync-alert-subject-policy.mjs, whose --check byte-compares it: a lint autofix here is drift.
+            "src/lib/alerts/subject-selection.ts",
         ],
     },
     ...tanstackConfig,

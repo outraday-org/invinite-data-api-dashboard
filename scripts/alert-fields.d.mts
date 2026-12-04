@@ -12,8 +12,25 @@ export type AlertField<Name extends string = string> = {
     ref?: string;
 };
 
+/** The Data API alert field manifest's vocabulary kind of a condition field (`alert-field-manifest.json`). */
+export type AlertFieldVocabulary = "boolean" | "catalog" | "closed" | "identifier" | "number" | "open" | "open+known" | "structure" | "subject";
+
+export type AlertFieldSource =
+    | { catalog: string; endpoint: string }
+    | { enum: ReadonlyArray<string> }
+    | { known: "iana" | ReadonlyArray<{ value: string; label: string }>; free: true }
+    | { lookup: string; endpoint: string }
+    | null;
+
+/** A condition field: its editor shape plus the manifest's vocabulary, value source and unit. */
+export type AlertConditionFieldSpec<Name extends string = string> = AlertField<Name> & {
+    vocabulary: AlertFieldVocabulary;
+    source: AlertFieldSource;
+    unit: null | string;
+};
+
 export type AlertTypeFields = {
-    condition: ReadonlyArray<AlertField>;
+    condition: ReadonlyArray<AlertConditionFieldSpec>;
     trigger: ReadonlyArray<AlertField>;
     firedDetails: ReadonlyArray<AlertField>;
     example: JsonValue;
@@ -21,10 +38,10 @@ export type AlertTypeFields = {
     requestSchema: Record<string, unknown>;
 };
 
-export function alertTypeFields(spec: unknown): Record<string, AlertTypeFields>;
+export function alertTypeFields(spec: unknown, manifest: unknown): Record<string, AlertTypeFields>;
 
 export type AlertTypeMetadata<T extends AlertType> = {
-    condition: Array<AlertField<AlertConditionField>>;
+    condition: Array<AlertConditionFieldSpec<AlertConditionField>>;
     trigger: Array<AlertField<AlertTriggerField>>;
     firedDetails: Array<AlertField>;
     example: Extract<CreateAlertRequest, { type: T }>;
