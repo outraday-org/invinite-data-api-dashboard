@@ -1124,6 +1124,17 @@ The app origin is NOT an env var: `src/lib/app-url.ts` (`INVINITE_APP_URL` = `ht
 
 ## Data contract ownership
 
+### Alert field manifest (invinite alert-surface-parity task 1)
+
+`alert-field-manifest.json` sits beside `openapi.json` and is copied byte for byte from the Data API's
+`reference/alert-field-manifest.json` of the SAME reference bundle (never hand-edited). `generate-operations.mjs`
+passes it to `scripts/alert-fields.mjs::alertTypeFields`, which merges each condition field's `vocabulary` (the
+manifest's kind: closed · catalog · open+known · open · identifier · number · boolean · structure · subject),
+`source` (enum, catalog endpoint, known values, lookup) and `unit` into `ALERT_TYPE_FIELDS`; a condition field the
+manifest lacks fails the generator. `kind` stays the editor SHAPE (`string-list`, `enum`, …) — a different axis.
+`src/lib/alerts/subject-selection.ts` (+ `.matrix.json`) is the Data API's `subject-policy.ts` byte for byte, including
+`alertEmptySubjectRule`; it is eslint-ignored, because an autofix there is the drift its sync's `--check` reports.
+
 ### Official CAGR explanations (Data API 14.1)
 
 CAGR response, calculation and expansion types derive from the official root `schema.d.ts`, generated from the

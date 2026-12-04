@@ -40,6 +40,10 @@ type Schema = {
     required?: ReadonlyArray<string>;
 };
 
+const manifest: unknown = JSON.parse(
+    readFileSync(join(__dirname, "..", "..", "..", "alert-field-manifest.json"), "utf8"),
+);
+
 const spec = JSON.parse(readFileSync(join(__dirname, "..", "..", "..", "openapi.json"), "utf8")) as {
     components: { schemas: Record<string, Schema> };
 };
@@ -122,8 +126,25 @@ function verifyPresentation(field: FieldSpec, metadata: AlertField) {
 }
 
 describe("per-type alert editor fields", () => {
+    it("carries the manifest's vocabulary on every condition field: known values, identifiers, catalogs", () => {
+        const field = (type: AlertType, name: string) =>
+            ALERT_TYPE_FIELDS[type].condition.find(entry => entry.name === name);
+
+        expect(field("news", "sources")).toMatchObject({ vocabulary: "open+known", source: { free: true } });
+
+        expect(field("insider_sale_notice", "relationships")).toMatchObject({ vocabulary: "open+known" });
+
+        expect(field("insider_trade", "owners")).toMatchObject({ vocabulary: "identifier", source: { lookup: "reporting_owner" } });
+
+        expect(field("filing", "items")).toMatchObject({ vocabulary: "catalog", source: { catalog: "form-8k-items" } });
+
+        for (const type of Object.keys(ALERT_TYPE_FIELDS) as Array<AlertType>) {
+            for (const entry of ALERT_TYPE_FIELDS[type].condition) expect(entry.vocabulary, `${type}.${entry.name}`).toBeTruthy();
+        }
+    });
+
     it("regenerates exactly from the pinned contract, without interpreting descriptions", () => {
-        expect(alertTypeFields(spec)).toEqual(ALERT_TYPE_FIELDS);
+        expect(alertTypeFields(spec, manifest)).toEqual(ALERT_TYPE_FIELDS);
 
         expect(create.discriminator?.propertyName).toBe("type");
 

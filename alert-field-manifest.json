@@ -1,0 +1,3692 @@
+{
+  "schemaVersion": 1,
+  "description": "Every alert condition field with its vocabulary kind, value source, unit and bounds. Subject eligibility and the empty-subject rule are the subject policy (src/alerts/subject-policy.ts), not this file.",
+  "kinds": [
+    "closed",
+    "catalog",
+    "open+known",
+    "open",
+    "identifier",
+    "number",
+    "boolean",
+    "structure",
+    "subject"
+  ],
+  "controlKinds": {
+    "closed": {
+      "controls": [
+        "named_picker"
+      ],
+      "note": "Pick from the enum by name; the code is stored."
+    },
+    "catalog": {
+      "controls": [
+        "named_picker"
+      ],
+      "note": "Pick from the catalog endpoint's rows by name; the code is stored."
+    },
+    "open+known": {
+      "controls": [
+        "combobox_free_entry"
+      ],
+      "note": "Offer the known values, and accept any other value the schema allows."
+    },
+    "open": {
+      "controls": [
+        "free_text"
+      ],
+      "note": "The user's own words."
+    },
+    "identifier": {
+      "controls": [
+        "name_search"
+      ],
+      "note": "Search the lookup by name; the identifier (CIK, id) is stored."
+    },
+    "number": {
+      "controls": [
+        "numeric_with_unit"
+      ],
+      "note": "A number within the bounds, shown with its unit."
+    },
+    "boolean": {
+      "controls": [
+        "check",
+        "tri_state"
+      ],
+      "note": "A check (tri-state when absence means something)."
+    },
+    "structure": {
+      "controls": [
+        "structured_editor"
+      ],
+      "note": "An editor for the object or list; its leaves have their own entries."
+    },
+    "subject": {
+      "controls": [
+        "subject_picker"
+      ],
+      "note": "The alert subject picker (see the subject policy)."
+    }
+  },
+  "lookups": {
+    "issuer": "/v1/alert-subjects:resolve",
+    "reporting_owner": "/v1/insider-trades",
+    "manager": "/v1/holders",
+    "script_version": "/v1/scripts",
+    "indicator": "/v1/catalog/indicators"
+  },
+  "fields": [
+    {
+      "type": "filing",
+      "path": "ciks",
+      "kind": "subject",
+      "cardinality": "many",
+      "max": 100,
+      "required": false,
+      "source": {
+        "lookup": "issuer",
+        "endpoint": "/v1/alert-subjects:resolve"
+      },
+      "unit": null,
+      "bounds": null
+    },
+    {
+      "type": "filing",
+      "path": "symbols",
+      "kind": "subject",
+      "cardinality": "many",
+      "max": 100,
+      "required": false,
+      "source": {
+        "lookup": "issuer",
+        "endpoint": "/v1/alert-subjects:resolve"
+      },
+      "unit": null,
+      "bounds": null
+    },
+    {
+      "type": "filing",
+      "path": "form_types",
+      "cardinality": "many",
+      "max": 50,
+      "required": false,
+      "kind": "open+known",
+      "source": {
+        "known": [
+          {
+            "value": "10-K",
+            "label": "10-K"
+          },
+          {
+            "value": "10-Q",
+            "label": "10-Q"
+          },
+          {
+            "value": "8-K",
+            "label": "8-K"
+          },
+          {
+            "value": "20-F",
+            "label": "20-F"
+          },
+          {
+            "value": "6-K",
+            "label": "6-K"
+          },
+          {
+            "value": "DEF 14A",
+            "label": "DEF 14A"
+          },
+          {
+            "value": "SC 13D",
+            "label": "SC 13D"
+          },
+          {
+            "value": "SC 13G",
+            "label": "SC 13G"
+          },
+          {
+            "value": "424B2",
+            "label": "424B2"
+          },
+          {
+            "value": "424B5",
+            "label": "424B5"
+          },
+          {
+            "value": "S-1",
+            "label": "S-1"
+          },
+          {
+            "value": "S-8",
+            "label": "S-8"
+          },
+          {
+            "value": "144",
+            "label": "144"
+          },
+          {
+            "value": "11-K",
+            "label": "11-K"
+          },
+          {
+            "value": "SD",
+            "label": "SD"
+          }
+        ],
+        "free": true
+      },
+      "unit": null,
+      "bounds": null
+    },
+    {
+      "type": "filing",
+      "path": "form_categories",
+      "cardinality": "many",
+      "max": null,
+      "required": false,
+      "kind": "closed",
+      "source": {
+        "enum": [
+          "annual_report",
+          "quarterly_report",
+          "current_report",
+          "insider_trade",
+          "registration",
+          "other"
+        ]
+      },
+      "unit": null,
+      "bounds": null
+    },
+    {
+      "type": "filing",
+      "path": "include_amendments",
+      "cardinality": "one",
+      "max": null,
+      "required": false,
+      "kind": "boolean",
+      "source": null,
+      "unit": null,
+      "bounds": null
+    },
+    {
+      "type": "filing",
+      "path": "items",
+      "cardinality": "many",
+      "max": 33,
+      "required": false,
+      "kind": "catalog",
+      "source": {
+        "catalog": "form-8k-items",
+        "endpoint": "/v1/catalog/form-8k-items"
+      },
+      "unit": null,
+      "bounds": null
+    },
+    {
+      "type": "filing",
+      "path": "stage",
+      "cardinality": "one",
+      "max": null,
+      "required": false,
+      "kind": "closed",
+      "source": {
+        "enum": [
+          "detected",
+          "processed"
+        ]
+      },
+      "unit": null,
+      "bounds": null
+    },
+    {
+      "type": "filing_keyword",
+      "path": "ciks",
+      "kind": "subject",
+      "cardinality": "many",
+      "max": 100,
+      "required": false,
+      "source": {
+        "lookup": "issuer",
+        "endpoint": "/v1/alert-subjects:resolve"
+      },
+      "unit": null,
+      "bounds": null
+    },
+    {
+      "type": "filing_keyword",
+      "path": "symbols",
+      "kind": "subject",
+      "cardinality": "many",
+      "max": 100,
+      "required": false,
+      "source": {
+        "lookup": "issuer",
+        "endpoint": "/v1/alert-subjects:resolve"
+      },
+      "unit": null,
+      "bounds": null
+    },
+    {
+      "type": "filing_keyword",
+      "path": "form_types",
+      "cardinality": "many",
+      "max": 50,
+      "required": false,
+      "kind": "open+known",
+      "source": {
+        "known": [
+          {
+            "value": "10-K",
+            "label": "10-K"
+          },
+          {
+            "value": "10-Q",
+            "label": "10-Q"
+          },
+          {
+            "value": "8-K",
+            "label": "8-K"
+          },
+          {
+            "value": "20-F",
+            "label": "20-F"
+          },
+          {
+            "value": "6-K",
+            "label": "6-K"
+          },
+          {
+            "value": "DEF 14A",
+            "label": "DEF 14A"
+          },
+          {
+            "value": "SC 13D",
+            "label": "SC 13D"
+          },
+          {
+            "value": "SC 13G",
+            "label": "SC 13G"
+          },
+          {
+            "value": "424B2",
+            "label": "424B2"
+          },
+          {
+            "value": "424B5",
+            "label": "424B5"
+          },
+          {
+            "value": "S-1",
+            "label": "S-1"
+          },
+          {
+            "value": "S-8",
+            "label": "S-8"
+          },
+          {
+            "value": "144",
+            "label": "144"
+          },
+          {
+            "value": "11-K",
+            "label": "11-K"
+          },
+          {
+            "value": "SD",
+            "label": "SD"
+          }
+        ],
+        "free": true
+      },
+      "unit": null,
+      "bounds": null
+    },
+    {
+      "type": "filing_keyword",
+      "path": "keywords",
+      "cardinality": "many",
+      "max": 20,
+      "required": true,
+      "kind": "open",
+      "source": null,
+      "unit": null,
+      "bounds": null,
+      "note": "the user's own words"
+    },
+    {
+      "type": "filing_keyword",
+      "path": "match",
+      "cardinality": "one",
+      "max": null,
+      "required": false,
+      "kind": "closed",
+      "source": {
+        "enum": [
+          "any",
+          "all"
+        ]
+      },
+      "unit": null,
+      "bounds": null
+    },
+    {
+      "type": "filing_keyword",
+      "path": "scope",
+      "cardinality": "one",
+      "max": null,
+      "required": false,
+      "kind": "closed",
+      "source": {
+        "enum": [
+          "full",
+          "risk_factors",
+          "mdna",
+          "legal_proceedings"
+        ]
+      },
+      "unit": null,
+      "bounds": null
+    },
+    {
+      "type": "news",
+      "path": "ciks",
+      "kind": "subject",
+      "cardinality": "many",
+      "max": 100,
+      "required": false,
+      "source": {
+        "lookup": "issuer",
+        "endpoint": "/v1/alert-subjects:resolve"
+      },
+      "unit": null,
+      "bounds": null
+    },
+    {
+      "type": "news",
+      "path": "symbols",
+      "kind": "subject",
+      "cardinality": "many",
+      "max": 100,
+      "required": false,
+      "source": {
+        "lookup": "issuer",
+        "endpoint": "/v1/alert-subjects:resolve"
+      },
+      "unit": null,
+      "bounds": null
+    },
+    {
+      "type": "news",
+      "path": "sources",
+      "cardinality": "many",
+      "max": 20,
+      "required": false,
+      "kind": "open+known",
+      "source": {
+        "known": [
+          {
+            "value": "businesswire",
+            "label": "Business Wire"
+          },
+          {
+            "value": "prnewswire",
+            "label": "PR Newswire"
+          },
+          {
+            "value": "globenewswire",
+            "label": "GlobeNewswire"
+          },
+          {
+            "value": "accesswire",
+            "label": "ACCESS Newswire"
+          },
+          {
+            "value": "edgar",
+            "label": "SEC EDGAR"
+          },
+          {
+            "value": "ir",
+            "label": "Company newsroom"
+          }
+        ],
+        "free": true
+      },
+      "unit": null,
+      "bounds": null
+    },
+    {
+      "type": "news",
+      "path": "kinds",
+      "cardinality": "many",
+      "max": null,
+      "required": false,
+      "kind": "catalog",
+      "source": {
+        "catalog": "news-kinds",
+        "endpoint": "/v1/catalog/news-kinds"
+      },
+      "unit": null,
+      "bounds": null
+    },
+    {
+      "type": "news",
+      "path": "earnings_only",
+      "cardinality": "one",
+      "max": null,
+      "required": false,
+      "kind": "boolean",
+      "source": null,
+      "unit": null,
+      "bounds": null
+    },
+    {
+      "type": "news_keyword",
+      "path": "ciks",
+      "kind": "subject",
+      "cardinality": "many",
+      "max": 100,
+      "required": false,
+      "source": {
+        "lookup": "issuer",
+        "endpoint": "/v1/alert-subjects:resolve"
+      },
+      "unit": null,
+      "bounds": null
+    },
+    {
+      "type": "news_keyword",
+      "path": "symbols",
+      "kind": "subject",
+      "cardinality": "many",
+      "max": 100,
+      "required": false,
+      "source": {
+        "lookup": "issuer",
+        "endpoint": "/v1/alert-subjects:resolve"
+      },
+      "unit": null,
+      "bounds": null
+    },
+    {
+      "type": "news_keyword",
+      "path": "keywords",
+      "cardinality": "many",
+      "max": 20,
+      "required": false,
+      "kind": "open",
+      "source": null,
+      "unit": null,
+      "bounds": null,
+      "note": "the user's own words"
+    },
+    {
+      "type": "news_keyword",
+      "path": "match",
+      "cardinality": "one",
+      "max": null,
+      "required": false,
+      "kind": "closed",
+      "source": {
+        "enum": [
+          "any",
+          "all"
+        ]
+      },
+      "unit": null,
+      "bounds": null
+    },
+    {
+      "type": "news_keyword",
+      "path": "scope",
+      "cardinality": "one",
+      "max": null,
+      "required": false,
+      "kind": "closed",
+      "source": {
+        "enum": [
+          "headline",
+          "headline_and_description"
+        ]
+      },
+      "unit": null,
+      "bounds": null
+    },
+    {
+      "type": "news_keyword",
+      "path": "earnings_only",
+      "cardinality": "one",
+      "max": null,
+      "required": false,
+      "kind": "boolean",
+      "source": null,
+      "unit": null,
+      "bounds": null
+    },
+    {
+      "type": "news_keyword",
+      "path": "sources",
+      "cardinality": "many",
+      "max": 20,
+      "required": false,
+      "kind": "open+known",
+      "source": {
+        "known": [
+          {
+            "value": "businesswire",
+            "label": "Business Wire"
+          },
+          {
+            "value": "prnewswire",
+            "label": "PR Newswire"
+          },
+          {
+            "value": "globenewswire",
+            "label": "GlobeNewswire"
+          },
+          {
+            "value": "accesswire",
+            "label": "ACCESS Newswire"
+          },
+          {
+            "value": "edgar",
+            "label": "SEC EDGAR"
+          },
+          {
+            "value": "ir",
+            "label": "Company newsroom"
+          }
+        ],
+        "free": true
+      },
+      "unit": null,
+      "bounds": null
+    },
+    {
+      "type": "earnings_call",
+      "path": "ciks",
+      "kind": "subject",
+      "cardinality": "many",
+      "max": 100,
+      "required": false,
+      "source": {
+        "lookup": "issuer",
+        "endpoint": "/v1/alert-subjects:resolve"
+      },
+      "unit": null,
+      "bounds": null
+    },
+    {
+      "type": "earnings_call",
+      "path": "symbols",
+      "kind": "subject",
+      "cardinality": "many",
+      "max": 100,
+      "required": false,
+      "source": {
+        "lookup": "issuer",
+        "endpoint": "/v1/alert-subjects:resolve"
+      },
+      "unit": null,
+      "bounds": null
+    },
+    {
+      "type": "earnings_call",
+      "path": "events",
+      "cardinality": "many",
+      "max": null,
+      "required": true,
+      "kind": "closed",
+      "source": {
+        "enum": [
+          "scheduled",
+          "started",
+          "ended",
+          "rescheduled",
+          "transcript_provisional",
+          "transcript_ready",
+          "transcript_corrected",
+          "assets_ready",
+          "documents_updated",
+          "guidance_flash",
+          "keyword_hit"
+        ]
+      },
+      "unit": null,
+      "bounds": null
+    },
+    {
+      "type": "earnings_call",
+      "path": "keywords",
+      "cardinality": "many",
+      "max": 20,
+      "required": false,
+      "kind": "open",
+      "source": null,
+      "unit": null,
+      "bounds": null,
+      "note": "the user's own words"
+    },
+    {
+      "type": "earnings_call_keyword",
+      "path": "ciks",
+      "kind": "subject",
+      "cardinality": "many",
+      "max": 100,
+      "required": false,
+      "source": {
+        "lookup": "issuer",
+        "endpoint": "/v1/alert-subjects:resolve"
+      },
+      "unit": null,
+      "bounds": null
+    },
+    {
+      "type": "earnings_call_keyword",
+      "path": "symbols",
+      "kind": "subject",
+      "cardinality": "many",
+      "max": 100,
+      "required": false,
+      "source": {
+        "lookup": "issuer",
+        "endpoint": "/v1/alert-subjects:resolve"
+      },
+      "unit": null,
+      "bounds": null
+    },
+    {
+      "type": "earnings_call_keyword",
+      "path": "keywords",
+      "cardinality": "many",
+      "max": 20,
+      "required": true,
+      "kind": "open",
+      "source": null,
+      "unit": null,
+      "bounds": null,
+      "note": "the user's own words"
+    },
+    {
+      "type": "earnings_call_keyword",
+      "path": "match",
+      "cardinality": "one",
+      "max": null,
+      "required": false,
+      "kind": "closed",
+      "source": {
+        "enum": [
+          "any",
+          "all"
+        ]
+      },
+      "unit": null,
+      "bounds": null
+    },
+    {
+      "type": "earnings_call_keyword",
+      "path": "scope",
+      "cardinality": "one",
+      "max": null,
+      "required": false,
+      "kind": "closed",
+      "source": {
+        "enum": [
+          "full",
+          "prepared",
+          "qna"
+        ]
+      },
+      "unit": null,
+      "bounds": null
+    },
+    {
+      "type": "earnings_call_keyword",
+      "path": "speaker_roles",
+      "cardinality": "many",
+      "max": null,
+      "required": false,
+      "kind": "closed",
+      "source": {
+        "enum": [
+          "management",
+          "analyst"
+        ]
+      },
+      "unit": null,
+      "bounds": null
+    },
+    {
+      "type": "earnings_call_keyword",
+      "path": "min_mentions",
+      "cardinality": "one",
+      "max": null,
+      "required": false,
+      "kind": "number",
+      "source": null,
+      "unit": "mentions",
+      "bounds": {
+        "minimum": 1,
+        "maximum": 1000,
+        "integer": true
+      }
+    },
+    {
+      "type": "earnings_call_keyword",
+      "path": "mention_delta_rule",
+      "kind": "structure",
+      "cardinality": "one",
+      "max": null,
+      "required": false,
+      "source": null,
+      "unit": null,
+      "bounds": null
+    },
+    {
+      "type": "earnings_call_keyword",
+      "path": "mention_delta_rule.direction",
+      "cardinality": "one",
+      "max": null,
+      "required": true,
+      "kind": "closed",
+      "source": {
+        "enum": [
+          "up",
+          "down",
+          "either"
+        ]
+      },
+      "unit": null,
+      "bounds": null
+    },
+    {
+      "type": "earnings_call_keyword",
+      "path": "mention_delta_rule.min_delta",
+      "cardinality": "one",
+      "max": null,
+      "required": true,
+      "kind": "number",
+      "source": null,
+      "unit": "mentions",
+      "bounds": {
+        "minimum": 1,
+        "maximum": 1000,
+        "integer": true
+      }
+    },
+    {
+      "type": "dividend",
+      "path": "ciks",
+      "kind": "subject",
+      "cardinality": "many",
+      "max": 100,
+      "required": false,
+      "source": {
+        "lookup": "issuer",
+        "endpoint": "/v1/alert-subjects:resolve"
+      },
+      "unit": null,
+      "bounds": null
+    },
+    {
+      "type": "dividend",
+      "path": "symbols",
+      "kind": "subject",
+      "cardinality": "many",
+      "max": 100,
+      "required": false,
+      "source": {
+        "lookup": "issuer",
+        "endpoint": "/v1/alert-subjects:resolve"
+      },
+      "unit": null,
+      "bounds": null
+    },
+    {
+      "type": "dividend",
+      "path": "kinds",
+      "cardinality": "many",
+      "max": null,
+      "required": true,
+      "kind": "closed",
+      "source": {
+        "enum": [
+          "declared",
+          "ex_date",
+          "payment"
+        ]
+      },
+      "unit": null,
+      "bounds": null
+    },
+    {
+      "type": "dividend",
+      "path": "amount_change",
+      "kind": "structure",
+      "cardinality": "one",
+      "max": null,
+      "required": false,
+      "source": null,
+      "unit": null,
+      "bounds": null
+    },
+    {
+      "type": "dividend",
+      "path": "amount_change.direction",
+      "cardinality": "one",
+      "max": null,
+      "required": true,
+      "kind": "closed",
+      "source": {
+        "enum": [
+          "raise",
+          "cut",
+          "any"
+        ]
+      },
+      "unit": null,
+      "bounds": null
+    },
+    {
+      "type": "dividend",
+      "path": "amount_change.min_pct",
+      "cardinality": "one",
+      "max": null,
+      "required": true,
+      "kind": "number",
+      "source": null,
+      "unit": "%",
+      "bounds": {
+        "minimum": 0,
+        "maximum": 1000
+      }
+    },
+    {
+      "type": "dividend",
+      "path": "dividend_types",
+      "cardinality": "many",
+      "max": 20,
+      "required": false,
+      "kind": "catalog",
+      "source": {
+        "catalog": "dividend-types",
+        "endpoint": "/v1/catalog/dividend-types"
+      },
+      "unit": null,
+      "bounds": null
+    },
+    {
+      "type": "dividend",
+      "path": "yield_rule",
+      "kind": "structure",
+      "cardinality": "one",
+      "max": null,
+      "required": false,
+      "source": null,
+      "unit": null,
+      "bounds": null
+    },
+    {
+      "type": "dividend",
+      "path": "yield_rule.comparator",
+      "cardinality": "one",
+      "max": null,
+      "required": true,
+      "kind": "closed",
+      "source": {
+        "enum": [
+          "above",
+          "below"
+        ]
+      },
+      "unit": null,
+      "bounds": null
+    },
+    {
+      "type": "dividend",
+      "path": "yield_rule.pct",
+      "cardinality": "one",
+      "max": null,
+      "required": true,
+      "kind": "number",
+      "source": null,
+      "unit": "%",
+      "bounds": {
+        "minimum": 0,
+        "maximum": 1000
+      }
+    },
+    {
+      "type": "halt",
+      "path": "ciks",
+      "kind": "subject",
+      "cardinality": "many",
+      "max": 100,
+      "required": false,
+      "source": {
+        "lookup": "issuer",
+        "endpoint": "/v1/alert-subjects:resolve"
+      },
+      "unit": null,
+      "bounds": null
+    },
+    {
+      "type": "halt",
+      "path": "symbols",
+      "kind": "subject",
+      "cardinality": "many",
+      "max": 100,
+      "required": false,
+      "source": {
+        "lookup": "issuer",
+        "endpoint": "/v1/alert-subjects:resolve"
+      },
+      "unit": null,
+      "bounds": null
+    },
+    {
+      "type": "halt",
+      "path": "statuses",
+      "cardinality": "many",
+      "max": null,
+      "required": false,
+      "kind": "closed",
+      "source": {
+        "enum": [
+          "halted",
+          "resumed"
+        ]
+      },
+      "unit": null,
+      "bounds": null
+    },
+    {
+      "type": "halt",
+      "path": "reason_codes",
+      "cardinality": "many",
+      "max": 50,
+      "required": false,
+      "kind": "catalog",
+      "source": {
+        "catalog": "halt-reasons",
+        "endpoint": "/v1/catalog/halt-reasons"
+      },
+      "unit": null,
+      "bounds": null
+    },
+    {
+      "type": "fundamental_metric",
+      "path": "cik",
+      "kind": "subject",
+      "cardinality": "one",
+      "max": 1,
+      "required": false,
+      "source": {
+        "lookup": "issuer",
+        "endpoint": "/v1/alert-subjects:resolve"
+      },
+      "unit": null,
+      "bounds": null
+    },
+    {
+      "type": "fundamental_metric",
+      "path": "symbol",
+      "kind": "subject",
+      "cardinality": "one",
+      "max": 1,
+      "required": false,
+      "source": {
+        "lookup": "issuer",
+        "endpoint": "/v1/alert-subjects:resolve"
+      },
+      "unit": null,
+      "bounds": null
+    },
+    {
+      "type": "fundamental_metric",
+      "path": "rules",
+      "kind": "structure",
+      "cardinality": "many",
+      "max": 5,
+      "required": true,
+      "source": null,
+      "unit": null,
+      "bounds": null
+    },
+    {
+      "type": "fundamental_metric",
+      "path": "rules[].metric_id",
+      "cardinality": "one",
+      "max": null,
+      "required": true,
+      "kind": "catalog",
+      "source": {
+        "catalog": "metrics",
+        "endpoint": "/v1/catalog/metrics"
+      },
+      "unit": null,
+      "bounds": null
+    },
+    {
+      "type": "fundamental_metric",
+      "path": "rules[].period_type",
+      "cardinality": "one",
+      "max": null,
+      "required": true,
+      "kind": "closed",
+      "source": {
+        "enum": [
+          "annual",
+          "quarterly"
+        ]
+      },
+      "unit": null,
+      "bounds": null
+    },
+    {
+      "type": "fundamental_metric",
+      "path": "rules[].operator",
+      "cardinality": "one",
+      "max": null,
+      "required": true,
+      "kind": "closed",
+      "source": {
+        "enum": [
+          "gt",
+          "lt",
+          "equals",
+          "not_equals"
+        ]
+      },
+      "unit": null,
+      "bounds": null
+    },
+    {
+      "type": "fundamental_metric",
+      "path": "rules[].value",
+      "cardinality": "one",
+      "max": null,
+      "required": true,
+      "kind": "number",
+      "source": null,
+      "unit": "the metric's unit",
+      "bounds": null,
+      "note": "a decimal string, compared in the metric's own unit"
+    },
+    {
+      "type": "earnings_results",
+      "path": "cik",
+      "kind": "subject",
+      "cardinality": "one",
+      "max": 1,
+      "required": false,
+      "source": {
+        "lookup": "issuer",
+        "endpoint": "/v1/alert-subjects:resolve"
+      },
+      "unit": null,
+      "bounds": null
+    },
+    {
+      "type": "earnings_results",
+      "path": "symbol",
+      "kind": "subject",
+      "cardinality": "one",
+      "max": 1,
+      "required": false,
+      "source": {
+        "lookup": "issuer",
+        "endpoint": "/v1/alert-subjects:resolve"
+      },
+      "unit": null,
+      "bounds": null
+    },
+    {
+      "type": "earnings_results",
+      "path": "report_kinds",
+      "cardinality": "many",
+      "max": null,
+      "required": true,
+      "kind": "closed",
+      "source": {
+        "enum": [
+          "preliminary",
+          "final"
+        ]
+      },
+      "unit": null,
+      "bounds": null
+    },
+    {
+      "type": "earnings_results",
+      "path": "yoy_rules",
+      "kind": "structure",
+      "cardinality": "many",
+      "max": 2,
+      "required": false,
+      "source": null,
+      "unit": null,
+      "bounds": null
+    },
+    {
+      "type": "earnings_results",
+      "path": "yoy_rules[].metric",
+      "cardinality": "one",
+      "max": null,
+      "required": true,
+      "kind": "closed",
+      "source": {
+        "enum": [
+          "eps",
+          "revenue"
+        ]
+      },
+      "unit": null,
+      "bounds": null
+    },
+    {
+      "type": "earnings_results",
+      "path": "yoy_rules[].comparator",
+      "cardinality": "one",
+      "max": null,
+      "required": true,
+      "kind": "closed",
+      "source": {
+        "enum": [
+          "above",
+          "below"
+        ]
+      },
+      "unit": null,
+      "bounds": null
+    },
+    {
+      "type": "earnings_results",
+      "path": "yoy_rules[].pct",
+      "cardinality": "one",
+      "max": null,
+      "required": true,
+      "kind": "number",
+      "source": null,
+      "unit": "%",
+      "bounds": {
+        "minimum": -1000,
+        "maximum": 1000
+      }
+    },
+    {
+      "type": "event_countdown",
+      "path": "cik",
+      "kind": "subject",
+      "cardinality": "one",
+      "max": 1,
+      "required": false,
+      "source": {
+        "lookup": "issuer",
+        "endpoint": "/v1/alert-subjects:resolve"
+      },
+      "unit": null,
+      "bounds": null
+    },
+    {
+      "type": "event_countdown",
+      "path": "symbol",
+      "kind": "subject",
+      "cardinality": "one",
+      "max": 1,
+      "required": false,
+      "source": {
+        "lookup": "issuer",
+        "endpoint": "/v1/alert-subjects:resolve"
+      },
+      "unit": null,
+      "bounds": null
+    },
+    {
+      "type": "event_countdown",
+      "path": "event",
+      "cardinality": "one",
+      "max": null,
+      "required": true,
+      "kind": "closed",
+      "source": {
+        "enum": [
+          "earnings_call",
+          "ex_dividend",
+          "dividend_payment"
+        ]
+      },
+      "unit": null,
+      "bounds": null
+    },
+    {
+      "type": "event_countdown",
+      "path": "days_before",
+      "cardinality": "one",
+      "max": null,
+      "required": true,
+      "kind": "number",
+      "source": null,
+      "unit": "days",
+      "bounds": {
+        "minimum": 0,
+        "maximum": 90,
+        "integer": true
+      }
+    },
+    {
+      "type": "event_countdown",
+      "path": "offsets_days",
+      "cardinality": "many",
+      "max": 10,
+      "required": false,
+      "kind": "number",
+      "source": null,
+      "unit": "days",
+      "bounds": {
+        "minimum": 0,
+        "maximum": 90,
+        "integer": true
+      }
+    },
+    {
+      "type": "event_countdown",
+      "path": "minutes_before",
+      "cardinality": "one",
+      "max": null,
+      "required": false,
+      "kind": "number",
+      "source": null,
+      "unit": "minutes",
+      "bounds": {
+        "minimum": 1,
+        "maximum": 1440,
+        "integer": true
+      }
+    },
+    {
+      "type": "event_countdown",
+      "path": "time_of_day_minutes",
+      "cardinality": "one",
+      "max": null,
+      "required": false,
+      "kind": "number",
+      "source": null,
+      "unit": "minutes after midnight",
+      "bounds": {
+        "minimum": 0,
+        "maximum": 1439,
+        "integer": true
+      }
+    },
+    {
+      "type": "event_countdown",
+      "path": "timezone",
+      "cardinality": "one",
+      "max": null,
+      "required": false,
+      "kind": "open+known",
+      "source": {
+        "known": "iana",
+        "free": true
+      },
+      "unit": null,
+      "bounds": null
+    },
+    {
+      "type": "event_countdown",
+      "path": "notify_on_date_change",
+      "cardinality": "one",
+      "max": null,
+      "required": false,
+      "kind": "boolean",
+      "source": null,
+      "unit": null,
+      "bounds": null
+    },
+    {
+      "type": "price",
+      "path": "symbol",
+      "kind": "subject",
+      "cardinality": "one",
+      "max": 1,
+      "required": true,
+      "source": {
+        "lookup": "issuer",
+        "endpoint": "/v1/alert-subjects:resolve"
+      },
+      "unit": null,
+      "bounds": null
+    },
+    {
+      "type": "price",
+      "path": "asset_class",
+      "cardinality": "one",
+      "max": null,
+      "required": false,
+      "kind": "closed",
+      "source": {
+        "enum": [
+          "us_stock",
+          "crypto",
+          "commodity"
+        ]
+      },
+      "unit": null,
+      "bounds": null
+    },
+    {
+      "type": "price",
+      "path": "operator",
+      "cardinality": "one",
+      "max": null,
+      "required": true,
+      "kind": "closed",
+      "source": {
+        "enum": [
+          "crosses_above",
+          "crosses_below",
+          "crosses",
+          "above",
+          "below"
+        ]
+      },
+      "unit": null,
+      "bounds": null
+    },
+    {
+      "type": "price",
+      "path": "level",
+      "cardinality": "one",
+      "max": null,
+      "required": true,
+      "kind": "number",
+      "source": null,
+      "unit": "price",
+      "bounds": {
+        "minimum": 0
+      }
+    },
+    {
+      "type": "price_move",
+      "path": "symbol",
+      "kind": "subject",
+      "cardinality": "one",
+      "max": 1,
+      "required": true,
+      "source": {
+        "lookup": "issuer",
+        "endpoint": "/v1/alert-subjects:resolve"
+      },
+      "unit": null,
+      "bounds": null
+    },
+    {
+      "type": "price_move",
+      "path": "asset_class",
+      "cardinality": "one",
+      "max": null,
+      "required": false,
+      "kind": "closed",
+      "source": {
+        "enum": [
+          "us_stock",
+          "crypto",
+          "commodity"
+        ]
+      },
+      "unit": null,
+      "bounds": null
+    },
+    {
+      "type": "price_move",
+      "path": "direction",
+      "cardinality": "one",
+      "max": null,
+      "required": true,
+      "kind": "closed",
+      "source": {
+        "enum": [
+          "up",
+          "down",
+          "both"
+        ]
+      },
+      "unit": null,
+      "bounds": null
+    },
+    {
+      "type": "price_move",
+      "path": "pct",
+      "cardinality": "one",
+      "max": null,
+      "required": true,
+      "kind": "number",
+      "source": null,
+      "unit": "%",
+      "bounds": {
+        "minimum": 0.1,
+        "maximum": 1000
+      }
+    },
+    {
+      "type": "price_move",
+      "path": "baseline",
+      "cardinality": "one",
+      "max": null,
+      "required": true,
+      "kind": "closed",
+      "source": {
+        "enum": [
+          "prior_close",
+          "intraday_open",
+          "session_high",
+          "session_low",
+          "gap_open"
+        ]
+      },
+      "unit": null,
+      "bounds": null
+    },
+    {
+      "type": "price_move",
+      "path": "window_minutes",
+      "cardinality": "one",
+      "max": null,
+      "required": false,
+      "kind": "number",
+      "source": null,
+      "unit": "minutes",
+      "bounds": {
+        "minimum": 1,
+        "maximum": 1440,
+        "integer": true
+      }
+    },
+    {
+      "type": "volume_spike",
+      "path": "symbol",
+      "kind": "subject",
+      "cardinality": "one",
+      "max": 1,
+      "required": true,
+      "source": {
+        "lookup": "issuer",
+        "endpoint": "/v1/alert-subjects:resolve"
+      },
+      "unit": null,
+      "bounds": null
+    },
+    {
+      "type": "volume_spike",
+      "path": "asset_class",
+      "cardinality": "one",
+      "max": null,
+      "required": false,
+      "kind": "closed",
+      "source": {
+        "enum": [
+          "us_stock",
+          "crypto",
+          "commodity"
+        ]
+      },
+      "unit": null,
+      "bounds": null
+    },
+    {
+      "type": "volume_spike",
+      "path": "mode",
+      "cardinality": "one",
+      "max": null,
+      "required": true,
+      "kind": "closed",
+      "source": {
+        "enum": [
+          "relative",
+          "absolute",
+          "session"
+        ]
+      },
+      "unit": null,
+      "bounds": null
+    },
+    {
+      "type": "volume_spike",
+      "path": "interval",
+      "cardinality": "one",
+      "max": null,
+      "required": false,
+      "kind": "closed",
+      "source": {
+        "enum": [
+          "1m",
+          "5m",
+          "15m",
+          "30m",
+          "1h",
+          "1d",
+          "1w",
+          "1mo"
+        ]
+      },
+      "unit": null,
+      "bounds": null
+    },
+    {
+      "type": "volume_spike",
+      "path": "multiple",
+      "cardinality": "one",
+      "max": null,
+      "required": false,
+      "kind": "number",
+      "source": null,
+      "unit": "×",
+      "bounds": {
+        "minimum": 1.1,
+        "maximum": 100
+      }
+    },
+    {
+      "type": "volume_spike",
+      "path": "threshold",
+      "cardinality": "one",
+      "max": null,
+      "required": false,
+      "kind": "number",
+      "source": null,
+      "unit": "shares",
+      "bounds": {
+        "minimum": 0
+      }
+    },
+    {
+      "type": "volume_spike",
+      "path": "lookback_bars",
+      "cardinality": "one",
+      "max": null,
+      "required": false,
+      "kind": "number",
+      "source": null,
+      "unit": "bars",
+      "bounds": {
+        "minimum": 2,
+        "maximum": 200,
+        "integer": true
+      }
+    },
+    {
+      "type": "volume_spike",
+      "path": "baseline_mode",
+      "cardinality": "one",
+      "max": null,
+      "required": false,
+      "kind": "closed",
+      "source": {
+        "enum": [
+          "flat_mean",
+          "rvol_slot",
+          "median"
+        ]
+      },
+      "unit": null,
+      "bounds": null
+    },
+    {
+      "type": "volume_spike",
+      "path": "price_direction",
+      "cardinality": "one",
+      "max": null,
+      "required": false,
+      "kind": "closed",
+      "source": {
+        "enum": [
+          "up",
+          "down",
+          "any"
+        ]
+      },
+      "unit": null,
+      "bounds": null
+    },
+    {
+      "type": "price_reminder",
+      "path": "symbol",
+      "kind": "subject",
+      "cardinality": "one",
+      "max": 1,
+      "required": true,
+      "source": {
+        "lookup": "issuer",
+        "endpoint": "/v1/alert-subjects:resolve"
+      },
+      "unit": null,
+      "bounds": null
+    },
+    {
+      "type": "price_reminder",
+      "path": "asset_class",
+      "cardinality": "one",
+      "max": null,
+      "required": false,
+      "kind": "closed",
+      "source": {
+        "enum": [
+          "us_stock",
+          "crypto",
+          "commodity"
+        ]
+      },
+      "unit": null,
+      "bounds": null
+    },
+    {
+      "type": "price_reminder",
+      "path": "frequency",
+      "cardinality": "one",
+      "max": null,
+      "required": true,
+      "kind": "closed",
+      "source": {
+        "enum": [
+          "once",
+          "hourly",
+          "daily",
+          "weekly"
+        ]
+      },
+      "unit": null,
+      "bounds": null
+    },
+    {
+      "type": "price_reminder",
+      "path": "at",
+      "cardinality": "one",
+      "max": null,
+      "required": false,
+      "kind": "open",
+      "source": null,
+      "unit": null,
+      "bounds": null,
+      "note": "an ISO 8601 instant (date-time) for a once reminder"
+    },
+    {
+      "type": "price_reminder",
+      "path": "time_of_day_minutes",
+      "cardinality": "one",
+      "max": null,
+      "required": false,
+      "kind": "number",
+      "source": null,
+      "unit": "minutes after midnight",
+      "bounds": {
+        "minimum": 0,
+        "maximum": 1439,
+        "integer": true
+      }
+    },
+    {
+      "type": "price_reminder",
+      "path": "weekday",
+      "cardinality": "one",
+      "max": null,
+      "required": false,
+      "kind": "number",
+      "source": null,
+      "unit": "weekday (0 = Sunday)",
+      "bounds": {
+        "minimum": 0,
+        "maximum": 6,
+        "integer": true
+      }
+    },
+    {
+      "type": "price_reminder",
+      "path": "days",
+      "cardinality": "many",
+      "max": 7,
+      "required": false,
+      "kind": "number",
+      "source": null,
+      "unit": "weekday (0 = Sunday)",
+      "bounds": {
+        "minimum": 0,
+        "maximum": 6,
+        "integer": true
+      }
+    },
+    {
+      "type": "price_reminder",
+      "path": "timezone",
+      "cardinality": "one",
+      "max": null,
+      "required": false,
+      "kind": "open+known",
+      "source": {
+        "known": "iana",
+        "free": true
+      },
+      "unit": null,
+      "bounds": null
+    },
+    {
+      "type": "indicator",
+      "path": "symbol",
+      "kind": "subject",
+      "cardinality": "one",
+      "max": 1,
+      "required": true,
+      "source": {
+        "lookup": "issuer",
+        "endpoint": "/v1/alert-subjects:resolve"
+      },
+      "unit": null,
+      "bounds": null
+    },
+    {
+      "type": "indicator",
+      "path": "asset_class",
+      "cardinality": "one",
+      "max": null,
+      "required": false,
+      "kind": "closed",
+      "source": {
+        "enum": [
+          "us_stock",
+          "crypto",
+          "commodity"
+        ]
+      },
+      "unit": null,
+      "bounds": null
+    },
+    {
+      "type": "indicator",
+      "path": "interval",
+      "cardinality": "one",
+      "max": null,
+      "required": true,
+      "kind": "closed",
+      "source": {
+        "enum": [
+          "1m",
+          "5m",
+          "15m",
+          "30m",
+          "1h",
+          "4h",
+          "1d",
+          "1w",
+          "1mo"
+        ]
+      },
+      "unit": null,
+      "bounds": null
+    },
+    {
+      "type": "indicator",
+      "path": "template",
+      "kind": "structure",
+      "cardinality": "one",
+      "max": null,
+      "required": false,
+      "source": null,
+      "unit": null,
+      "bounds": null
+    },
+    {
+      "type": "indicator",
+      "path": "template.key",
+      "cardinality": "one",
+      "max": null,
+      "required": true,
+      "kind": "catalog",
+      "source": {
+        "catalog": "alert-templates",
+        "endpoint": "/v1/alert-templates"
+      },
+      "unit": null,
+      "bounds": null
+    },
+    {
+      "type": "indicator",
+      "path": "template.version",
+      "cardinality": "one",
+      "max": null,
+      "required": false,
+      "kind": "number",
+      "source": null,
+      "unit": "version",
+      "bounds": {
+        "minimum": 1,
+        "maximum": 9007199254740991,
+        "integer": true
+      }
+    },
+    {
+      "type": "indicator",
+      "path": "template.inputs",
+      "kind": "structure",
+      "cardinality": "one",
+      "max": null,
+      "required": false,
+      "source": null,
+      "unit": null,
+      "bounds": null
+    },
+    {
+      "type": "indicator",
+      "path": "condition",
+      "kind": "structure",
+      "cardinality": "one",
+      "max": null,
+      "required": false,
+      "source": null,
+      "unit": null,
+      "bounds": null
+    },
+    {
+      "type": "indicator",
+      "path": "condition.lhs",
+      "kind": "structure",
+      "cardinality": "one",
+      "max": null,
+      "required": true,
+      "source": null,
+      "unit": null,
+      "bounds": null
+    },
+    {
+      "type": "indicator",
+      "path": "condition.lhs.kind",
+      "cardinality": "one",
+      "max": null,
+      "required": true,
+      "kind": "closed",
+      "source": {
+        "enum": [
+          "indicator",
+          "price",
+          "volume",
+          "value"
+        ]
+      },
+      "unit": null,
+      "bounds": null
+    },
+    {
+      "type": "indicator",
+      "path": "condition.lhs.indicator_id",
+      "cardinality": "one",
+      "max": null,
+      "required": false,
+      "kind": "identifier",
+      "source": {
+        "lookup": "indicator",
+        "endpoint": "/v1/catalog/indicators"
+      },
+      "unit": null,
+      "bounds": null
+    },
+    {
+      "type": "indicator",
+      "path": "condition.lhs.series_key",
+      "cardinality": "one",
+      "max": null,
+      "required": false,
+      "kind": "identifier",
+      "source": {
+        "lookup": "indicator",
+        "endpoint": "/v1/catalog/indicators"
+      },
+      "unit": null,
+      "bounds": null
+    },
+    {
+      "type": "indicator",
+      "path": "condition.lhs.params",
+      "kind": "structure",
+      "cardinality": "one",
+      "max": null,
+      "required": false,
+      "source": null,
+      "unit": null,
+      "bounds": null
+    },
+    {
+      "type": "indicator",
+      "path": "condition.lhs.label",
+      "cardinality": "one",
+      "max": null,
+      "required": false,
+      "kind": "open",
+      "source": null,
+      "unit": null,
+      "bounds": null,
+      "note": "a display label the caller chooses; never evaluated"
+    },
+    {
+      "type": "indicator",
+      "path": "condition.lhs.source",
+      "cardinality": "one",
+      "max": null,
+      "required": false,
+      "kind": "closed",
+      "source": {
+        "enum": [
+          "open",
+          "high",
+          "low",
+          "close",
+          "last"
+        ]
+      },
+      "unit": null,
+      "bounds": null
+    },
+    {
+      "type": "indicator",
+      "path": "condition.lhs.value",
+      "cardinality": "one",
+      "max": null,
+      "required": false,
+      "kind": "number",
+      "source": null,
+      "unit": "the other operand's unit",
+      "bounds": null
+    },
+    {
+      "type": "indicator",
+      "path": "condition.comparator",
+      "cardinality": "one",
+      "max": null,
+      "required": true,
+      "kind": "closed",
+      "source": {
+        "enum": [
+          "crossing",
+          "crossing_up",
+          "crossing_down",
+          "entering",
+          "exiting"
+        ]
+      },
+      "unit": null,
+      "bounds": null
+    },
+    {
+      "type": "indicator",
+      "path": "condition.rhs",
+      "kind": "structure",
+      "cardinality": "one",
+      "max": null,
+      "required": true,
+      "source": null,
+      "unit": null,
+      "bounds": null
+    },
+    {
+      "type": "indicator",
+      "path": "condition.rhs.kind",
+      "cardinality": "one",
+      "max": null,
+      "required": true,
+      "kind": "closed",
+      "source": {
+        "enum": [
+          "indicator",
+          "price",
+          "volume",
+          "value"
+        ]
+      },
+      "unit": null,
+      "bounds": null
+    },
+    {
+      "type": "indicator",
+      "path": "condition.rhs.indicator_id",
+      "cardinality": "one",
+      "max": null,
+      "required": false,
+      "kind": "identifier",
+      "source": {
+        "lookup": "indicator",
+        "endpoint": "/v1/catalog/indicators"
+      },
+      "unit": null,
+      "bounds": null
+    },
+    {
+      "type": "indicator",
+      "path": "condition.rhs.series_key",
+      "cardinality": "one",
+      "max": null,
+      "required": false,
+      "kind": "identifier",
+      "source": {
+        "lookup": "indicator",
+        "endpoint": "/v1/catalog/indicators"
+      },
+      "unit": null,
+      "bounds": null
+    },
+    {
+      "type": "indicator",
+      "path": "condition.rhs.params",
+      "kind": "structure",
+      "cardinality": "one",
+      "max": null,
+      "required": false,
+      "source": null,
+      "unit": null,
+      "bounds": null
+    },
+    {
+      "type": "indicator",
+      "path": "condition.rhs.label",
+      "cardinality": "one",
+      "max": null,
+      "required": false,
+      "kind": "open",
+      "source": null,
+      "unit": null,
+      "bounds": null,
+      "note": "a display label the caller chooses; never evaluated"
+    },
+    {
+      "type": "indicator",
+      "path": "condition.rhs.source",
+      "cardinality": "one",
+      "max": null,
+      "required": false,
+      "kind": "closed",
+      "source": {
+        "enum": [
+          "open",
+          "high",
+          "low",
+          "close",
+          "last"
+        ]
+      },
+      "unit": null,
+      "bounds": null
+    },
+    {
+      "type": "indicator",
+      "path": "condition.rhs.value",
+      "cardinality": "one",
+      "max": null,
+      "required": false,
+      "kind": "number",
+      "source": null,
+      "unit": "the other operand's unit",
+      "bounds": null
+    },
+    {
+      "type": "indicator",
+      "path": "filters",
+      "kind": "structure",
+      "cardinality": "one",
+      "max": null,
+      "required": false,
+      "source": null,
+      "unit": null,
+      "bounds": null
+    },
+    {
+      "type": "indicator",
+      "path": "filters.op",
+      "cardinality": "one",
+      "max": null,
+      "required": true,
+      "kind": "closed",
+      "source": {
+        "enum": [
+          "and",
+          "or"
+        ]
+      },
+      "unit": null,
+      "bounds": null
+    },
+    {
+      "type": "indicator",
+      "path": "filters.children",
+      "kind": "structure",
+      "cardinality": "many",
+      "max": 8,
+      "required": true,
+      "source": null,
+      "unit": null,
+      "bounds": null
+    },
+    {
+      "type": "indicator",
+      "path": "filters.children[].kind",
+      "cardinality": "one",
+      "max": null,
+      "required": true,
+      "kind": "closed",
+      "source": {
+        "enum": [
+          "condition",
+          "group"
+        ]
+      },
+      "unit": null,
+      "bounds": null
+    },
+    {
+      "type": "indicator",
+      "path": "filters.children[].condition",
+      "kind": "structure",
+      "cardinality": "one",
+      "max": null,
+      "required": false,
+      "source": null,
+      "unit": null,
+      "bounds": null
+    },
+    {
+      "type": "indicator",
+      "path": "filters.children[].condition.lhs",
+      "kind": "structure",
+      "cardinality": "one",
+      "max": null,
+      "required": true,
+      "source": null,
+      "unit": null,
+      "bounds": null
+    },
+    {
+      "type": "indicator",
+      "path": "filters.children[].condition.lhs.kind",
+      "cardinality": "one",
+      "max": null,
+      "required": true,
+      "kind": "closed",
+      "source": {
+        "enum": [
+          "indicator",
+          "price",
+          "volume",
+          "value"
+        ]
+      },
+      "unit": null,
+      "bounds": null
+    },
+    {
+      "type": "indicator",
+      "path": "filters.children[].condition.lhs.indicator_id",
+      "cardinality": "one",
+      "max": null,
+      "required": false,
+      "kind": "identifier",
+      "source": {
+        "lookup": "indicator",
+        "endpoint": "/v1/catalog/indicators"
+      },
+      "unit": null,
+      "bounds": null
+    },
+    {
+      "type": "indicator",
+      "path": "filters.children[].condition.lhs.series_key",
+      "cardinality": "one",
+      "max": null,
+      "required": false,
+      "kind": "identifier",
+      "source": {
+        "lookup": "indicator",
+        "endpoint": "/v1/catalog/indicators"
+      },
+      "unit": null,
+      "bounds": null
+    },
+    {
+      "type": "indicator",
+      "path": "filters.children[].condition.lhs.params",
+      "kind": "structure",
+      "cardinality": "one",
+      "max": null,
+      "required": false,
+      "source": null,
+      "unit": null,
+      "bounds": null
+    },
+    {
+      "type": "indicator",
+      "path": "filters.children[].condition.lhs.label",
+      "cardinality": "one",
+      "max": null,
+      "required": false,
+      "kind": "open",
+      "source": null,
+      "unit": null,
+      "bounds": null,
+      "note": "a display label the caller chooses; never evaluated"
+    },
+    {
+      "type": "indicator",
+      "path": "filters.children[].condition.lhs.source",
+      "cardinality": "one",
+      "max": null,
+      "required": false,
+      "kind": "closed",
+      "source": {
+        "enum": [
+          "open",
+          "high",
+          "low",
+          "close",
+          "last"
+        ]
+      },
+      "unit": null,
+      "bounds": null
+    },
+    {
+      "type": "indicator",
+      "path": "filters.children[].condition.lhs.value",
+      "cardinality": "one",
+      "max": null,
+      "required": false,
+      "kind": "number",
+      "source": null,
+      "unit": "the other operand's unit",
+      "bounds": null
+    },
+    {
+      "type": "indicator",
+      "path": "filters.children[].condition.comparator",
+      "cardinality": "one",
+      "max": null,
+      "required": true,
+      "kind": "closed",
+      "source": {
+        "enum": [
+          "greater_than",
+          "less_than",
+          "greater_than_or_equal",
+          "less_than_or_equal"
+        ]
+      },
+      "unit": null,
+      "bounds": null
+    },
+    {
+      "type": "indicator",
+      "path": "filters.children[].condition.rhs",
+      "kind": "structure",
+      "cardinality": "one",
+      "max": null,
+      "required": true,
+      "source": null,
+      "unit": null,
+      "bounds": null
+    },
+    {
+      "type": "indicator",
+      "path": "filters.children[].condition.rhs.kind",
+      "cardinality": "one",
+      "max": null,
+      "required": true,
+      "kind": "closed",
+      "source": {
+        "enum": [
+          "indicator",
+          "price",
+          "volume",
+          "value"
+        ]
+      },
+      "unit": null,
+      "bounds": null
+    },
+    {
+      "type": "indicator",
+      "path": "filters.children[].condition.rhs.indicator_id",
+      "cardinality": "one",
+      "max": null,
+      "required": false,
+      "kind": "identifier",
+      "source": {
+        "lookup": "indicator",
+        "endpoint": "/v1/catalog/indicators"
+      },
+      "unit": null,
+      "bounds": null
+    },
+    {
+      "type": "indicator",
+      "path": "filters.children[].condition.rhs.series_key",
+      "cardinality": "one",
+      "max": null,
+      "required": false,
+      "kind": "identifier",
+      "source": {
+        "lookup": "indicator",
+        "endpoint": "/v1/catalog/indicators"
+      },
+      "unit": null,
+      "bounds": null
+    },
+    {
+      "type": "indicator",
+      "path": "filters.children[].condition.rhs.params",
+      "kind": "structure",
+      "cardinality": "one",
+      "max": null,
+      "required": false,
+      "source": null,
+      "unit": null,
+      "bounds": null
+    },
+    {
+      "type": "indicator",
+      "path": "filters.children[].condition.rhs.label",
+      "cardinality": "one",
+      "max": null,
+      "required": false,
+      "kind": "open",
+      "source": null,
+      "unit": null,
+      "bounds": null,
+      "note": "a display label the caller chooses; never evaluated"
+    },
+    {
+      "type": "indicator",
+      "path": "filters.children[].condition.rhs.source",
+      "cardinality": "one",
+      "max": null,
+      "required": false,
+      "kind": "closed",
+      "source": {
+        "enum": [
+          "open",
+          "high",
+          "low",
+          "close",
+          "last"
+        ]
+      },
+      "unit": null,
+      "bounds": null
+    },
+    {
+      "type": "indicator",
+      "path": "filters.children[].condition.rhs.value",
+      "cardinality": "one",
+      "max": null,
+      "required": false,
+      "kind": "number",
+      "source": null,
+      "unit": "the other operand's unit",
+      "bounds": null
+    },
+    {
+      "type": "indicator",
+      "path": "filters.children[].condition.interval",
+      "cardinality": "one",
+      "max": null,
+      "required": false,
+      "kind": "closed",
+      "source": {
+        "enum": [
+          "1m",
+          "5m",
+          "15m",
+          "30m",
+          "1h",
+          "4h",
+          "1d",
+          "1w",
+          "1mo"
+        ]
+      },
+      "unit": null,
+      "bounds": null
+    },
+    {
+      "type": "indicator",
+      "path": "filters.children[].op",
+      "cardinality": "one",
+      "max": null,
+      "required": false,
+      "kind": "closed",
+      "source": {
+        "enum": [
+          "and",
+          "or"
+        ]
+      },
+      "unit": null,
+      "bounds": null
+    },
+    {
+      "type": "indicator",
+      "path": "filters.children[].children",
+      "kind": "structure",
+      "cardinality": "many",
+      "max": 8,
+      "required": false,
+      "source": null,
+      "unit": null,
+      "bounds": null
+    },
+    {
+      "type": "indicator",
+      "path": "filters.children[].children[].kind",
+      "cardinality": "one",
+      "max": null,
+      "required": true,
+      "kind": "closed",
+      "source": {
+        "enum": [
+          "condition"
+        ]
+      },
+      "unit": null,
+      "bounds": null
+    },
+    {
+      "type": "indicator",
+      "path": "filters.children[].children[].condition",
+      "kind": "structure",
+      "cardinality": "one",
+      "max": null,
+      "required": true,
+      "source": null,
+      "unit": null,
+      "bounds": null
+    },
+    {
+      "type": "indicator",
+      "path": "filters.children[].children[].condition.lhs",
+      "kind": "structure",
+      "cardinality": "one",
+      "max": null,
+      "required": true,
+      "source": null,
+      "unit": null,
+      "bounds": null
+    },
+    {
+      "type": "indicator",
+      "path": "filters.children[].children[].condition.lhs.kind",
+      "cardinality": "one",
+      "max": null,
+      "required": true,
+      "kind": "closed",
+      "source": {
+        "enum": [
+          "indicator",
+          "price",
+          "volume",
+          "value"
+        ]
+      },
+      "unit": null,
+      "bounds": null
+    },
+    {
+      "type": "indicator",
+      "path": "filters.children[].children[].condition.lhs.indicator_id",
+      "cardinality": "one",
+      "max": null,
+      "required": false,
+      "kind": "identifier",
+      "source": {
+        "lookup": "indicator",
+        "endpoint": "/v1/catalog/indicators"
+      },
+      "unit": null,
+      "bounds": null
+    },
+    {
+      "type": "indicator",
+      "path": "filters.children[].children[].condition.lhs.series_key",
+      "cardinality": "one",
+      "max": null,
+      "required": false,
+      "kind": "identifier",
+      "source": {
+        "lookup": "indicator",
+        "endpoint": "/v1/catalog/indicators"
+      },
+      "unit": null,
+      "bounds": null
+    },
+    {
+      "type": "indicator",
+      "path": "filters.children[].children[].condition.lhs.params",
+      "kind": "structure",
+      "cardinality": "one",
+      "max": null,
+      "required": false,
+      "source": null,
+      "unit": null,
+      "bounds": null
+    },
+    {
+      "type": "indicator",
+      "path": "filters.children[].children[].condition.lhs.label",
+      "cardinality": "one",
+      "max": null,
+      "required": false,
+      "kind": "open",
+      "source": null,
+      "unit": null,
+      "bounds": null,
+      "note": "a display label the caller chooses; never evaluated"
+    },
+    {
+      "type": "indicator",
+      "path": "filters.children[].children[].condition.lhs.source",
+      "cardinality": "one",
+      "max": null,
+      "required": false,
+      "kind": "closed",
+      "source": {
+        "enum": [
+          "open",
+          "high",
+          "low",
+          "close",
+          "last"
+        ]
+      },
+      "unit": null,
+      "bounds": null
+    },
+    {
+      "type": "indicator",
+      "path": "filters.children[].children[].condition.lhs.value",
+      "cardinality": "one",
+      "max": null,
+      "required": false,
+      "kind": "number",
+      "source": null,
+      "unit": "the other operand's unit",
+      "bounds": null
+    },
+    {
+      "type": "indicator",
+      "path": "filters.children[].children[].condition.comparator",
+      "cardinality": "one",
+      "max": null,
+      "required": true,
+      "kind": "closed",
+      "source": {
+        "enum": [
+          "greater_than",
+          "less_than",
+          "greater_than_or_equal",
+          "less_than_or_equal"
+        ]
+      },
+      "unit": null,
+      "bounds": null
+    },
+    {
+      "type": "indicator",
+      "path": "filters.children[].children[].condition.rhs",
+      "kind": "structure",
+      "cardinality": "one",
+      "max": null,
+      "required": true,
+      "source": null,
+      "unit": null,
+      "bounds": null
+    },
+    {
+      "type": "indicator",
+      "path": "filters.children[].children[].condition.rhs.kind",
+      "cardinality": "one",
+      "max": null,
+      "required": true,
+      "kind": "closed",
+      "source": {
+        "enum": [
+          "indicator",
+          "price",
+          "volume",
+          "value"
+        ]
+      },
+      "unit": null,
+      "bounds": null
+    },
+    {
+      "type": "indicator",
+      "path": "filters.children[].children[].condition.rhs.indicator_id",
+      "cardinality": "one",
+      "max": null,
+      "required": false,
+      "kind": "identifier",
+      "source": {
+        "lookup": "indicator",
+        "endpoint": "/v1/catalog/indicators"
+      },
+      "unit": null,
+      "bounds": null
+    },
+    {
+      "type": "indicator",
+      "path": "filters.children[].children[].condition.rhs.series_key",
+      "cardinality": "one",
+      "max": null,
+      "required": false,
+      "kind": "identifier",
+      "source": {
+        "lookup": "indicator",
+        "endpoint": "/v1/catalog/indicators"
+      },
+      "unit": null,
+      "bounds": null
+    },
+    {
+      "type": "indicator",
+      "path": "filters.children[].children[].condition.rhs.params",
+      "kind": "structure",
+      "cardinality": "one",
+      "max": null,
+      "required": false,
+      "source": null,
+      "unit": null,
+      "bounds": null
+    },
+    {
+      "type": "indicator",
+      "path": "filters.children[].children[].condition.rhs.label",
+      "cardinality": "one",
+      "max": null,
+      "required": false,
+      "kind": "open",
+      "source": null,
+      "unit": null,
+      "bounds": null,
+      "note": "a display label the caller chooses; never evaluated"
+    },
+    {
+      "type": "indicator",
+      "path": "filters.children[].children[].condition.rhs.source",
+      "cardinality": "one",
+      "max": null,
+      "required": false,
+      "kind": "closed",
+      "source": {
+        "enum": [
+          "open",
+          "high",
+          "low",
+          "close",
+          "last"
+        ]
+      },
+      "unit": null,
+      "bounds": null
+    },
+    {
+      "type": "indicator",
+      "path": "filters.children[].children[].condition.rhs.value",
+      "cardinality": "one",
+      "max": null,
+      "required": false,
+      "kind": "number",
+      "source": null,
+      "unit": "the other operand's unit",
+      "bounds": null
+    },
+    {
+      "type": "indicator",
+      "path": "filters.children[].children[].condition.interval",
+      "cardinality": "one",
+      "max": null,
+      "required": false,
+      "kind": "closed",
+      "source": {
+        "enum": [
+          "1m",
+          "5m",
+          "15m",
+          "30m",
+          "1h",
+          "4h",
+          "1d",
+          "1w",
+          "1mo"
+        ]
+      },
+      "unit": null,
+      "bounds": null
+    },
+    {
+      "type": "indicator",
+      "path": "frequency",
+      "cardinality": "one",
+      "max": null,
+      "required": false,
+      "kind": "closed",
+      "source": {
+        "enum": [
+          "once",
+          "once_per_bar",
+          "once_per_bar_close",
+          "every_time"
+        ]
+      },
+      "unit": null,
+      "bounds": null
+    },
+    {
+      "type": "indicator",
+      "path": "evaluation",
+      "kind": "structure",
+      "cardinality": "one",
+      "max": null,
+      "required": false,
+      "source": null,
+      "unit": null,
+      "bounds": null
+    },
+    {
+      "type": "indicator",
+      "path": "evaluation.kind",
+      "cardinality": "one",
+      "max": null,
+      "required": true,
+      "kind": "closed",
+      "source": {
+        "enum": [
+          "bar_close",
+          "pre_close"
+        ]
+      },
+      "unit": null,
+      "bounds": null
+    },
+    {
+      "type": "indicator",
+      "path": "evaluation.offset_minutes",
+      "cardinality": "one",
+      "max": null,
+      "required": false,
+      "kind": "number",
+      "source": null,
+      "unit": "minutes",
+      "bounds": {
+        "minimum": 1,
+        "maximum": 720,
+        "integer": true
+      }
+    },
+    {
+      "type": "indicator",
+      "path": "evaluation.exchange",
+      "cardinality": "one",
+      "max": null,
+      "required": false,
+      "kind": "closed",
+      "source": {
+        "enum": [
+          "NYSE",
+          "NASDAQ",
+          "AMEX",
+          "NYSEARCA",
+          "NYSEMKT",
+          "BATS",
+          "CBOE"
+        ]
+      },
+      "unit": null,
+      "bounds": null
+    },
+    {
+      "type": "script",
+      "path": "script_version_id",
+      "cardinality": "one",
+      "max": null,
+      "required": true,
+      "kind": "identifier",
+      "source": {
+        "lookup": "script_version",
+        "endpoint": "/v1/scripts"
+      },
+      "unit": null,
+      "bounds": null
+    },
+    {
+      "type": "script",
+      "path": "symbol",
+      "kind": "subject",
+      "cardinality": "one",
+      "max": 1,
+      "required": true,
+      "source": {
+        "lookup": "issuer",
+        "endpoint": "/v1/alert-subjects:resolve"
+      },
+      "unit": null,
+      "bounds": null
+    },
+    {
+      "type": "script",
+      "path": "asset_class",
+      "cardinality": "one",
+      "max": null,
+      "required": false,
+      "kind": "closed",
+      "source": {
+        "enum": [
+          "us_stock",
+          "crypto",
+          "commodity"
+        ]
+      },
+      "unit": null,
+      "bounds": null
+    },
+    {
+      "type": "script",
+      "path": "interval",
+      "cardinality": "one",
+      "max": null,
+      "required": true,
+      "kind": "closed",
+      "source": {
+        "enum": [
+          "1m",
+          "5m",
+          "15m",
+          "30m",
+          "1h",
+          "4h",
+          "1d",
+          "1w",
+          "1mo"
+        ]
+      },
+      "unit": null,
+      "bounds": null
+    },
+    {
+      "type": "script",
+      "path": "inputs",
+      "kind": "structure",
+      "cardinality": "one",
+      "max": null,
+      "required": false,
+      "source": null,
+      "unit": null,
+      "bounds": null
+    },
+    {
+      "type": "script",
+      "path": "series_inputs",
+      "kind": "structure",
+      "cardinality": "one",
+      "max": null,
+      "required": false,
+      "source": null,
+      "unit": null,
+      "bounds": null
+    },
+    {
+      "type": "script",
+      "path": "nodes",
+      "kind": "structure",
+      "cardinality": "many",
+      "max": 4,
+      "required": false,
+      "source": null,
+      "unit": null,
+      "bounds": null
+    },
+    {
+      "type": "script",
+      "path": "nodes[].node_key",
+      "cardinality": "one",
+      "max": null,
+      "required": true,
+      "kind": "open",
+      "source": null,
+      "unit": null,
+      "bounds": null,
+      "note": "a key the caller chooses to name the node"
+    },
+    {
+      "type": "script",
+      "path": "nodes[].script_version_id",
+      "cardinality": "one",
+      "max": null,
+      "required": true,
+      "kind": "identifier",
+      "source": {
+        "lookup": "script_version",
+        "endpoint": "/v1/scripts"
+      },
+      "unit": null,
+      "bounds": null
+    },
+    {
+      "type": "script",
+      "path": "nodes[].inputs",
+      "kind": "structure",
+      "cardinality": "one",
+      "max": null,
+      "required": false,
+      "source": null,
+      "unit": null,
+      "bounds": null
+    },
+    {
+      "type": "script",
+      "path": "nodes[].series_inputs",
+      "kind": "structure",
+      "cardinality": "one",
+      "max": null,
+      "required": false,
+      "source": null,
+      "unit": null,
+      "bounds": null
+    },
+    {
+      "type": "script",
+      "path": "alert_ids",
+      "cardinality": "many",
+      "max": 50,
+      "required": false,
+      "kind": "identifier",
+      "source": {
+        "lookup": "script_version",
+        "endpoint": "/v1/scripts"
+      },
+      "unit": null,
+      "bounds": null
+    },
+    {
+      "type": "script",
+      "path": "frequency",
+      "cardinality": "one",
+      "max": null,
+      "required": false,
+      "kind": "closed",
+      "source": {
+        "enum": [
+          "once",
+          "once_per_bar",
+          "once_per_bar_close",
+          "every_time"
+        ]
+      },
+      "unit": null,
+      "bounds": null
+    },
+    {
+      "type": "script",
+      "path": "evaluation",
+      "kind": "structure",
+      "cardinality": "one",
+      "max": null,
+      "required": false,
+      "source": null,
+      "unit": null,
+      "bounds": null
+    },
+    {
+      "type": "script",
+      "path": "evaluation.kind",
+      "cardinality": "one",
+      "max": null,
+      "required": true,
+      "kind": "closed",
+      "source": {
+        "enum": [
+          "bar_close",
+          "pre_close"
+        ]
+      },
+      "unit": null,
+      "bounds": null
+    },
+    {
+      "type": "script",
+      "path": "evaluation.offset_minutes",
+      "cardinality": "one",
+      "max": null,
+      "required": false,
+      "kind": "number",
+      "source": null,
+      "unit": "minutes",
+      "bounds": {
+        "minimum": 1,
+        "maximum": 720,
+        "integer": true
+      }
+    },
+    {
+      "type": "script",
+      "path": "evaluation.exchange",
+      "cardinality": "one",
+      "max": null,
+      "required": false,
+      "kind": "closed",
+      "source": {
+        "enum": [
+          "NYSE",
+          "NASDAQ",
+          "AMEX",
+          "NYSEARCA",
+          "NYSEMKT",
+          "BATS",
+          "CBOE"
+        ]
+      },
+      "unit": null,
+      "bounds": null
+    },
+    {
+      "type": "macro",
+      "path": "macro_events",
+      "cardinality": "many",
+      "max": 2,
+      "required": true,
+      "kind": "closed",
+      "source": {
+        "enum": [
+          "macro.released",
+          "macro.revised"
+        ]
+      },
+      "unit": null,
+      "bounds": null
+    },
+    {
+      "type": "macro",
+      "path": "macro_families",
+      "cardinality": "many",
+      "max": 4,
+      "required": false,
+      "kind": "closed",
+      "source": {
+        "enum": [
+          "inflation",
+          "gdp",
+          "labor",
+          "yield_curve"
+        ]
+      },
+      "unit": null,
+      "bounds": null
+    },
+    {
+      "type": "macro",
+      "path": "macro_series_ids",
+      "cardinality": "many",
+      "max": 64,
+      "required": false,
+      "kind": "catalog",
+      "source": {
+        "catalog": "macro-series",
+        "endpoint": "/v1/macro/series"
+      },
+      "unit": null,
+      "bounds": null
+    },
+    {
+      "type": "macro",
+      "path": "macro_threshold",
+      "kind": "structure",
+      "cardinality": "one",
+      "max": null,
+      "required": false,
+      "source": null,
+      "unit": null,
+      "bounds": null
+    },
+    {
+      "type": "macro",
+      "path": "macro_threshold.series_id",
+      "cardinality": "one",
+      "max": null,
+      "required": true,
+      "kind": "catalog",
+      "source": {
+        "catalog": "macro-series",
+        "endpoint": "/v1/macro/series"
+      },
+      "unit": null,
+      "bounds": null
+    },
+    {
+      "type": "macro",
+      "path": "macro_threshold.field",
+      "cardinality": "one",
+      "max": null,
+      "required": true,
+      "kind": "closed",
+      "source": {
+        "enum": [
+          "value",
+          "change_1m_pct",
+          "change_12m_pct",
+          "change_prior",
+          "change_year",
+          "change_year_pct"
+        ]
+      },
+      "unit": null,
+      "bounds": null
+    },
+    {
+      "type": "macro",
+      "path": "macro_threshold.operator",
+      "cardinality": "one",
+      "max": null,
+      "required": true,
+      "kind": "closed",
+      "source": {
+        "enum": [
+          "gt",
+          "gte",
+          "lt",
+          "lte"
+        ]
+      },
+      "unit": null,
+      "bounds": null
+    },
+    {
+      "type": "macro",
+      "path": "macro_threshold.value",
+      "cardinality": "one",
+      "max": null,
+      "required": true,
+      "kind": "number",
+      "source": null,
+      "unit": "the series field's unit (GET /v1/macro/series)",
+      "bounds": null
+    },
+    {
+      "type": "insider_trade",
+      "path": "ciks",
+      "kind": "subject",
+      "cardinality": "many",
+      "max": 100,
+      "required": false,
+      "source": {
+        "lookup": "issuer",
+        "endpoint": "/v1/alert-subjects:resolve"
+      },
+      "unit": null,
+      "bounds": null
+    },
+    {
+      "type": "insider_trade",
+      "path": "symbols",
+      "kind": "subject",
+      "cardinality": "many",
+      "max": 100,
+      "required": false,
+      "source": {
+        "lookup": "issuer",
+        "endpoint": "/v1/alert-subjects:resolve"
+      },
+      "unit": null,
+      "bounds": null
+    },
+    {
+      "type": "insider_trade",
+      "path": "sides",
+      "cardinality": "many",
+      "max": 2,
+      "required": false,
+      "kind": "closed",
+      "source": {
+        "enum": [
+          "buy",
+          "sell"
+        ]
+      },
+      "unit": null,
+      "bounds": null
+    },
+    {
+      "type": "insider_trade",
+      "path": "codes",
+      "cardinality": "many",
+      "max": 50,
+      "required": false,
+      "kind": "catalog",
+      "source": {
+        "catalog": "form4-transaction-codes",
+        "endpoint": "/v1/catalog/form4-transaction-codes"
+      },
+      "unit": null,
+      "bounds": null
+    },
+    {
+      "type": "insider_trade",
+      "path": "roles",
+      "cardinality": "many",
+      "max": 3,
+      "required": false,
+      "kind": "closed",
+      "source": {
+        "enum": [
+          "director",
+          "officer",
+          "ten_percent_owner"
+        ]
+      },
+      "unit": null,
+      "bounds": null
+    },
+    {
+      "type": "insider_trade",
+      "path": "min_value_usd",
+      "cardinality": "one",
+      "max": null,
+      "required": false,
+      "kind": "number",
+      "source": null,
+      "unit": "USD",
+      "bounds": {
+        "minimum": 0
+      }
+    },
+    {
+      "type": "insider_trade",
+      "path": "include_derivatives",
+      "cardinality": "one",
+      "max": null,
+      "required": false,
+      "kind": "boolean",
+      "source": null,
+      "unit": null,
+      "bounds": null
+    },
+    {
+      "type": "insider_trade",
+      "path": "owners",
+      "cardinality": "many",
+      "max": 100,
+      "required": false,
+      "kind": "identifier",
+      "source": {
+        "lookup": "reporting_owner",
+        "endpoint": "/v1/insider-trades"
+      },
+      "unit": null,
+      "bounds": null
+    },
+    {
+      "type": "holder_change",
+      "path": "ciks",
+      "kind": "subject",
+      "cardinality": "many",
+      "max": 100,
+      "required": false,
+      "source": {
+        "lookup": "issuer",
+        "endpoint": "/v1/alert-subjects:resolve"
+      },
+      "unit": null,
+      "bounds": null
+    },
+    {
+      "type": "holder_change",
+      "path": "symbols",
+      "kind": "subject",
+      "cardinality": "many",
+      "max": 100,
+      "required": false,
+      "source": {
+        "lookup": "issuer",
+        "endpoint": "/v1/alert-subjects:resolve"
+      },
+      "unit": null,
+      "bounds": null
+    },
+    {
+      "type": "holder_change",
+      "path": "managers",
+      "cardinality": "many",
+      "max": 100,
+      "required": false,
+      "kind": "identifier",
+      "source": {
+        "lookup": "manager",
+        "endpoint": "/v1/holders"
+      },
+      "unit": null,
+      "bounds": null
+    },
+    {
+      "type": "holder_change",
+      "path": "kinds",
+      "cardinality": "many",
+      "max": 4,
+      "required": false,
+      "kind": "closed",
+      "source": {
+        "enum": [
+          "new",
+          "increased",
+          "decreased",
+          "sold_out"
+        ]
+      },
+      "unit": null,
+      "bounds": null
+    },
+    {
+      "type": "holder_change",
+      "path": "min_value_usd",
+      "cardinality": "one",
+      "max": null,
+      "required": false,
+      "kind": "number",
+      "source": null,
+      "unit": "USD",
+      "bounds": {
+        "minimum": 0
+      }
+    },
+    {
+      "type": "holder_change",
+      "path": "min_change_pct",
+      "cardinality": "one",
+      "max": null,
+      "required": false,
+      "kind": "number",
+      "source": null,
+      "unit": "%",
+      "bounds": {
+        "minimum": 0
+      }
+    },
+    {
+      "type": "ipo_stage",
+      "path": "ciks",
+      "kind": "subject",
+      "cardinality": "many",
+      "max": 100,
+      "required": false,
+      "source": {
+        "lookup": "issuer",
+        "endpoint": "/v1/alert-subjects:resolve"
+      },
+      "unit": null,
+      "bounds": null
+    },
+    {
+      "type": "ipo_stage",
+      "path": "symbols",
+      "kind": "subject",
+      "cardinality": "many",
+      "max": 100,
+      "required": false,
+      "source": {
+        "lookup": "issuer",
+        "endpoint": "/v1/alert-subjects:resolve"
+      },
+      "unit": null,
+      "bounds": null
+    },
+    {
+      "type": "ipo_stage",
+      "path": "stages",
+      "cardinality": "many",
+      "max": 7,
+      "required": false,
+      "kind": "closed",
+      "source": {
+        "enum": [
+          "draft",
+          "registered",
+          "price_range",
+          "exchange_approved",
+          "effective",
+          "priced",
+          "withdrawn"
+        ]
+      },
+      "unit": null,
+      "bounds": null
+    },
+    {
+      "type": "ipo_stage",
+      "path": "is_spac",
+      "cardinality": "one",
+      "max": null,
+      "required": false,
+      "kind": "boolean",
+      "source": null,
+      "unit": null,
+      "bounds": null
+    },
+    {
+      "type": "beneficial_ownership",
+      "path": "ciks",
+      "kind": "subject",
+      "cardinality": "many",
+      "max": 100,
+      "required": false,
+      "source": {
+        "lookup": "issuer",
+        "endpoint": "/v1/alert-subjects:resolve"
+      },
+      "unit": null,
+      "bounds": null
+    },
+    {
+      "type": "beneficial_ownership",
+      "path": "symbols",
+      "kind": "subject",
+      "cardinality": "many",
+      "max": 100,
+      "required": false,
+      "source": {
+        "lookup": "issuer",
+        "endpoint": "/v1/alert-subjects:resolve"
+      },
+      "unit": null,
+      "bounds": null
+    },
+    {
+      "type": "beneficial_ownership",
+      "path": "schedule",
+      "cardinality": "one",
+      "max": null,
+      "required": false,
+      "kind": "closed",
+      "source": {
+        "enum": [
+          "13D",
+          "13G"
+        ]
+      },
+      "unit": null,
+      "bounds": null
+    },
+    {
+      "type": "beneficial_ownership",
+      "path": "include_amendments",
+      "cardinality": "one",
+      "max": null,
+      "required": false,
+      "kind": "boolean",
+      "source": null,
+      "unit": null,
+      "bounds": null
+    },
+    {
+      "type": "beneficial_ownership",
+      "path": "min_percent_of_class",
+      "cardinality": "one",
+      "max": null,
+      "required": false,
+      "kind": "number",
+      "source": null,
+      "unit": "%",
+      "bounds": {
+        "minimum": 0,
+        "maximum": 100
+      }
+    },
+    {
+      "type": "beneficial_ownership",
+      "path": "crossing",
+      "cardinality": "one",
+      "max": null,
+      "required": false,
+      "kind": "closed",
+      "source": {
+        "enum": [
+          "up",
+          "down"
+        ]
+      },
+      "unit": null,
+      "bounds": null
+    },
+    {
+      "type": "insider_sale_notice",
+      "path": "ciks",
+      "kind": "subject",
+      "cardinality": "many",
+      "max": 100,
+      "required": false,
+      "source": {
+        "lookup": "issuer",
+        "endpoint": "/v1/alert-subjects:resolve"
+      },
+      "unit": null,
+      "bounds": null
+    },
+    {
+      "type": "insider_sale_notice",
+      "path": "symbols",
+      "kind": "subject",
+      "cardinality": "many",
+      "max": 100,
+      "required": false,
+      "source": {
+        "lookup": "issuer",
+        "endpoint": "/v1/alert-subjects:resolve"
+      },
+      "unit": null,
+      "bounds": null
+    },
+    {
+      "type": "insider_sale_notice",
+      "path": "min_market_value_usd",
+      "cardinality": "one",
+      "max": null,
+      "required": false,
+      "kind": "number",
+      "source": null,
+      "unit": "USD",
+      "bounds": {
+        "minimum": 0
+      }
+    },
+    {
+      "type": "insider_sale_notice",
+      "path": "relationships",
+      "cardinality": "many",
+      "max": 50,
+      "required": false,
+      "kind": "open+known",
+      "source": {
+        "known": [
+          {
+            "value": "Officer",
+            "label": "Officer"
+          },
+          {
+            "value": "Director",
+            "label": "Director"
+          },
+          {
+            "value": "10% Stockholder",
+            "label": "10% Stockholder"
+          },
+          {
+            "value": "Affiliate",
+            "label": "Affiliate"
+          },
+          {
+            "value": "Former Officer",
+            "label": "Former Officer"
+          },
+          {
+            "value": "May be deemed affiliate",
+            "label": "May be deemed affiliate"
+          },
+          {
+            "value": "Member of immediate family of any of the foregoing",
+            "label": "Member of immediate family of any of the foregoing"
+          },
+          {
+            "value": "Shareholder",
+            "label": "Shareholder"
+          }
+        ],
+        "free": true
+      },
+      "unit": null,
+      "bounds": null
+    }
+  ],
+  "provenance": {
+    "repository": "https://github.com/outraday-org/invinite-data-api",
+    "version": "1.0.0",
+    "specSha256": "0095618b642bd0a3d5111f52997eb0ec694a61fd46f95602ca6c460d627617e9",
+    "sourceHashes": {
+      "openapi.json": "0095618b642bd0a3d5111f52997eb0ec694a61fd46f95602ca6c460d627617e9",
+      "package.json": "7cc4fbc0510e8c3879924180b120c39be7090443354782db24e04aa30325a805",
+      "scripts/alert-field-manifest.ts": "fd668bab3fab2621e1e4607a00ca22d11db995233ee81e5b38a006dbd562ebd8",
+      "scripts/export-reference.ts": "26f24c50375f8ed197aafadb0fddc08164bd6381fbf1ede897f8513030c5f2ae",
+      "scripts/generate-alert-contract.ts": "c40b85d3e34cddcaff89f60b33285d0553801330dfa59ccff07455304ffa8d37",
+      "scripts/reference-artifacts.ts": "0ef8e67cb5454a3f50f43de77b0be1aebb7897164ddf3f5288b58dc7d0f47255",
+      "src/alerts/catalogs/dividendTypes.ts": "1876a4d15c7d4111c567be333bee3f5c34ad0293326168a326c240c1b3d8a6cb",
+      "src/alerts/catalogs/eightKItems.ts": "fe3093cd08561d44f4713d0a793fbf600effed9b8251f8c286b6e75762317410",
+      "src/alerts/catalogs/form4TransactionCodes.ts": "1b1fbe56cc67b8b287ced57194c5100e10195f612d0806c16bb5fee43e7c438e",
+      "src/alerts/catalogs/haltReasons.ts": "165f57408052ec35efe084c58231ed4c3d10e8e44ac2dc5987e546c6d0d27c6f",
+      "src/alerts/catalogs/unknownCodes.ts": "481eed5503a185f55935068203ae40780845f212c77e75391cc0f47b6dfd138e",
+      "src/alerts/conditions/common.ts": "bd19165ac01156c7a3d83a444137d1646ea7165f35f0acc414d976b755a5d852",
+      "src/alerts/conditions/dividend.ts": "5f396c8d50f15bda82326560de2866afec2798b106c117e7567f082a8f2faa31",
+      "src/alerts/conditions/earningsCall.ts": "3e3fea2de355b1e94b278acee40941b9c9e03a65f58fc98016891a8a43ed23f1",
+      "src/alerts/conditions/earningsCallKeyword.ts": "358bcfbf2a5b27160a437eec5d6c8edb8b1aa32e9b3359de36bb7522e6585f90",
+      "src/alerts/conditions/earningsResults.ts": "2a71ef279f638b09e1c8a03a6abf9f7705856b818e99d63973ed548fc7b0b36e",
+      "src/alerts/conditions/evaluation.ts": "ec9b5ec219865492781ab2e9a8fa0b6b099f4913f9a9afb94167c584d81dfb2f",
+      "src/alerts/conditions/eventCountdown.ts": "7d48a7aaa7ca09635e916833d45c8aa4a438988632658ceaa6ebcc6ead3d825c",
+      "src/alerts/conditions/filing.ts": "c1796df0fc6ec1d74edc6a67ab85d7c3752ef476aee21a0793825a2ef949445f",
+      "src/alerts/conditions/filingEvents.ts": "c185bfa7ebf572fe285ce5dac26404818bd6b3d20900cccff6215e3a58f43cdb",
+      "src/alerts/conditions/filingKeyword.ts": "56ca6a2f8168517c396601f2fd98ebeb28d4881c5612b0f423ce225dd6bf8b12",
+      "src/alerts/conditions/fundamentalMetric.ts": "6c67ef3fd571736c9b604149b2ec42bc4db4a15b28b8271ef96e0fbca7e2d60f",
+      "src/alerts/conditions/halt.ts": "544339e6577b9be103433282a5a983ea03ab8523b62081429ce8e2c1b54b79b4",
+      "src/alerts/conditions/index.ts": "9152354ed28d355acf519fe4eb6e5ca144ef5c3e97dd03bc34fc713d80ddee8b",
+      "src/alerts/conditions/indicator.ts": "acf24071a46ad91703c91cd56c686afe06f81effefe7392dfd14318a9e0c5119",
+      "src/alerts/conditions/macro.ts": "25b1ac959f87d6f3bf2b3290c8851f4f6ab44a7139a3427d7a5fa5d3c7182a06",
+      "src/alerts/conditions/news.ts": "ce503cd21c0cfb4d69fe4eb587562a9c320ab6505712ec3cac368fad548e8c9c",
+      "src/alerts/conditions/newsKeyword.ts": "4ba3657885987308041c1fd483bab0ce7ece5075d05cba29fd5ec035ebec8303",
+      "src/alerts/conditions/price.ts": "6535c6d2216c00057ace9e5b7327d475fbf7c1481b9f0ee814481f27f76b9e34",
+      "src/alerts/conditions/script.ts": "bef0fb4bfd28277d92290e48f28f0a2e1184581e5f32c57a37ebf2891be5f2fc",
+      "src/alerts/fieldManifestFacts.ts": "b86ff6f4dbccb79d7fe3469bd312aae8d8ecb9f5a32603f0b73b75a32084cbf5",
+      "src/alerts/types.ts": "6b9e5a2d42e55294971ca3bb5423256af187011e5e1fd98e5648cf26e39abe9f",
+      "src/lib/macro/catalog.ts": "2130d3a030bd3d5f1fc5bc6099a2fc35942f68033ad98058620d30177f7e9be8",
+      "src/lib/news/constants.ts": "f071269c4d6e3a97f2247dd2694d26227dc4a571d3933938bc79af18022ef7f3"
+    },
+    "revision": "334d36ba00927819ebac45b78c84eb66af47590c",
+    "fingerprint": "286b00cce0dadde7f8c4a0303b56fbfab63a3da30a5489b5d6b3825a7d62735a"
+  }
+}

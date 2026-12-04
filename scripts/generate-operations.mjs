@@ -24,6 +24,17 @@ const spec = JSON.parse(readFileSync(resolve(root, "openapi.json"), "utf8"));
  */
 const sdkContract = JSON.parse(readFileSync(resolve(root, "sdk-contract.json"), "utf8"));
 
+/**
+ * The Data API alert field manifest (`reference/alert-field-manifest.json` of the same API reference bundle, copied byte
+ * for byte): each condition field's vocabulary kind, value source and unit, merged into `ALERT_TYPE_FIELDS`. A field the
+ * manifest lacks fails the generator (`alert-fields.mjs`), so a stale pin cannot pass silently.
+ */
+const alertFieldManifest = JSON.parse(readFileSync(resolve(root, "alert-field-manifest.json"), "utf8"));
+
+if (alertFieldManifest.provenance?.repository !== "https://github.com/outraday-org/invinite-data-api") {
+    throw new Error("alert-field-manifest.json is not the Data API's reference export");
+}
+
 if (sdkContract.provenance?.specSha256 && sdkContract.provenance.specSha256 !== createHash("sha256").update(readFileSync(resolve(root, "openapi.json"))).digest("hex")) {
     throw new Error("sdk-contract.json was exported for another openapi.json: adopt both from the same API reference bundle");
 }
@@ -228,7 +239,7 @@ import type { WebhookEntry, WebhookSchema } from "../../../scripts/webhooks.mjs"
 import type { AlertTypeMetadata } from "../../../scripts/alert-fields.mjs";
 import type { AlertType } from "./types";
 
-export const ALERT_TYPE_FIELDS = ${JSON.stringify(sortDeep(alertTypeFields(spec)), null, 4)} satisfies { [T in AlertType]: AlertTypeMetadata<T> };
+export const ALERT_TYPE_FIELDS = ${JSON.stringify(sortDeep(alertTypeFields(spec, alertFieldManifest)), null, 4)} satisfies { [T in AlertType]: AlertTypeMetadata<T> };
 
 export type OperationMethod = "DELETE" | "GET" | "PATCH" | "POST" | "PUT";
 
