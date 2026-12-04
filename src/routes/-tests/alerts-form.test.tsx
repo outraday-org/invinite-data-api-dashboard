@@ -105,6 +105,7 @@ vi.mock("@/lib/api/queries", () => ({
         templates: ["t"],
     },
     ALERT_USER_QUERY_KEYS: { defaults: ["d"], users: ["u"] }, // A4's pickers: no webhook / script on the mocked account.
+    useAlertPersonOptions: () => ({ data: null, error: null, isLoading: false }),
     useAlertsQuota: () => ({ data: null }),
     useAlertTemplates: () => ({
         data: TEMPLATES_FIXTURE,
@@ -237,6 +238,19 @@ describe("AlertFormView (one form from the field map)", () => {
         expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ condition: expect.objectContaining({ [field]: [value] }) }));
 
         expect(screen.queryByRole("textbox", { name: label })).toBeNull();
+    });
+
+    it.each([
+        { label: "Insiders", note: "Pick a company first to choose its insiders", type: "insider_trade" },
+        { label: "Fund managers", note: "Pick a company first to choose its fund managers", type: "holder_change" },
+    ] as const)("$type asks for a company before its $label, and takes no typed CIK", ({ label, note, type }) => {
+        render(view({ state: emptyAlertForm(type) }));
+
+        expect(screen.getByText(note)).toBeInTheDocument();
+
+        expect(screen.queryByRole("textbox", { name: label })).toBeNull();
+
+        expect(screen.queryByText(/CIKs$/u)).toBeNull();
     });
 
     it("a type switch drops an incompatible scope and clears stale template inputs", async () => {
