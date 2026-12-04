@@ -1,6 +1,7 @@
 import * as React from "react";
 
 import type { AlertFormState } from "@/lib/alerts/alert-form";
+import type { CatalogConditionField } from "@/lib/alerts/condition-fields";
 import type { DeclaredInput } from "@/lib/alerts/scripts";
 import type {
     JsonValue,
@@ -607,18 +608,6 @@ export function ReferenceCodePicker({
         />
     );
 }
-
-/**
- * The condition fields whose schema enum is a Data API reference catalog: halt `reason_codes`, dividend
- * `dividend_types`, filing `items` (8-K items) and insider_trade `codes` (Form 4 transaction codes). Each picker loads
- * only its own catalog, and only while it is mounted.
- */
-export const CATALOG_CONDITION_FIELDS = ["codes", "dividend_types", "items", "reason_codes"] as const;
-
-export type CatalogConditionField = (typeof CATALOG_CONDITION_FIELDS)[number];
-
-export const isCatalogConditionField = (name: string): name is CatalogConditionField =>
-    (CATALOG_CONDITION_FIELDS as ReadonlyArray<string>).includes(name);
 
 export function CatalogConditionPicker({
     field,

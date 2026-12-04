@@ -9,25 +9,18 @@ import {
     DropdownSelect,
 } from "@/components/ui/dropdown-select";
 import { Input } from "@/components/ui/input";
-import { fieldLabel } from "@/lib/alerts/condition-fields";
+import {
+    fieldLabel,
+    schemaMember,
+    schemaVariantsOf,
+    structuredControlOf,
+} from "@/lib/alerts/condition-fields";
 import { effectiveAlertDefault } from "@/lib/alerts/effective-defaults";
 import { enumWords } from "@/lib/alerts/labels";
 import { isRecord } from "@/lib/guards";
 
 import { AlertMetricPicker } from "./alert-metric-picker";
 import { AlertTimeZonePicker } from "./alert-time-zone-picker";
-
-/** Published schema objects remain local generated data; no separate roster of nested settings. */
-export function schemaMember(
-    schema: unknown,
-    ...path: ReadonlyArray<string>
-): unknown {
-    let member = schema;
-
-    for (const key of path) member = isRecord(member) ? member[key] : undefined;
-
-    return member;
-}
 
 export function structuredTextValue(text: string): JsonValue | undefined {
     try {
@@ -38,18 +31,10 @@ export function structuredTextValue(text: string): JsonValue | undefined {
     }
 }
 
-const variantsOf = (
-    schema: Record<string, unknown>,
-): Array<Record<string, unknown>> => {
-    const variants = schema.oneOf ?? schema.anyOf;
-
-    return Array.isArray(variants) ? variants.filter(isRecord) : [];
-};
-
 function initialValue(schema: unknown): JsonValue {
     const node = isRecord(schema) ? schema : {};
 
-    const variant = variantsOf(node).find(
+    const variant = schemaVariantsOf(node).find(
         candidate => candidate.type !== "null",
     );
 
@@ -111,7 +96,7 @@ export function AlertStructuredValue({
 
     const raw = isRecord(schema) ? schema : {};
 
-    const variants = variantsOf(raw).filter(
+    const variants = schemaVariantsOf(raw).filter(
         candidate => candidate.type !== "null",
     );
 
@@ -164,23 +149,12 @@ export function AlertStructuredValue({
         ? "Automatic (stock first, then crypto)"
         : "Any";
 
-    const options = Array.isArray(node.enum) ? node.enum : null;
+    const options = Array.isArray(node.enum) ? node.enum : [];
 
-    const type
-        = typeof node.type === "string"
-            ? node.type
-            : Array.isArray(value)
-                ? "array"
-                : value === null
-                    ? "null"
-                    : typeof value === "object"
-                        || node.properties
-                        || node.additionalProperties
-                        || variants.length > 0
-                        ? "object"
-                        : typeof value;
+    // The one decision of which control a node gets (`condition-fields.ts`; the parity census grades it).
+    const control = structuredControlOf(node, variants.length > 0, value, id);
 
-    if (options)
+    if (control === "structured-select")
         return (
             <DropdownSelect
                 aria-label={label}
@@ -218,7 +192,7 @@ export function AlertStructuredValue({
             />
         );
 
-    if (type === "object") {
+    if (control === "structured-object") {
         const declared = isRecord(node.properties) ? node.properties : {};
 
         const properties = {
@@ -400,63 +374,61 @@ export function AlertStructuredValue({
         );
     }
 
-    if (type === "array") {
+    if (control === "structured-multi-select" || control === "structured-list") {
         const entries = Array.isArray(value) ? value : [];
 
         const enumItems
             = isRecord(node.items) && Array.isArray(node.items.enum)
                 ? node.items.enum
-                : null;
+                : [];
 
-        if (enumItems) {
+        if (control === "structured-multi-select") {
             const declared = enumItems.filter(
                 (entry: unknown): entry is boolean | null | number | string =>
                     entry === null
                     || ["boolean", "number", "string"].includes(typeof entry),
             );
 
-            if (declared.length === enumItems.length) {
-                const keyOf = (entry: JsonValue): string =>
-                    `${typeof entry}:${JSON.stringify(entry)}`;
+            const keyOf = (entry: JsonValue): string =>
+                `${typeof entry}:${JSON.stringify(entry)}`;
 
-                const choices = [
-                    ...new Map(
-                        [...declared, ...entries].map(entry => [
-                            keyOf(entry),
-                            {
-                                label: enumWords(String(entry)),
-                                original: entry,
-                                value: keyOf(entry),
-                            },
-                        ]),
-                    ).values(),
-                ];
+            const choices = [
+                ...new Map(
+                    [...declared, ...entries].map(entry => [
+                        keyOf(entry),
+                        {
+                            label: enumWords(String(entry)),
+                            original: entry,
+                            value: keyOf(entry),
+                        },
+                    ]),
+                ).values(),
+            ];
 
-                const byKey = new Map(
-                    choices.map(choice => [choice.value, choice.original]),
-                );
+            const byKey = new Map(
+                choices.map(choice => [choice.value, choice.original]),
+            );
 
-                return (
-                    <DropdownMultiSelect
-                        aria-label={label}
-                        className="w-fit max-w-full self-start"
-                        id={id}
-                        onValueChange={next =>
-                            onChange(
-                                next
-                                    .map(key => byKey.get(key))
-                                    .filter(
-                                        (entry): entry is JsonValue =>
-                                            entry !== undefined,
-                                    ),
-                            )}
-                        options={choices}
-                        placeholder="Choose values"
-                        searchable={choices.length > 8}
-                        value={entries.map(keyOf)}
-                    />
-                );
-            }
+            return (
+                <DropdownMultiSelect
+                    aria-label={label}
+                    className="w-fit max-w-full self-start"
+                    id={id}
+                    onValueChange={next =>
+                        onChange(
+                            next
+                                .map(key => byKey.get(key))
+                                .filter(
+                                    (entry): entry is JsonValue =>
+                                        entry !== undefined,
+                                ),
+                        )}
+                    options={choices}
+                    placeholder="Choose values"
+                    searchable={choices.length > 8}
+                    value={entries.map(keyOf)}
+                />
+            );
         }
 
         return (
@@ -537,7 +509,7 @@ export function AlertStructuredValue({
         );
     }
 
-    if (type === "boolean")
+    if (control === "structured-yes-no")
         return (
             <DropdownSelect
                 aria-label={label}
@@ -571,12 +543,12 @@ export function AlertStructuredValue({
             />
         );
 
-    if (type === "null")
+    if (control === "structured-null")
         return <span className="text-muted-foreground">No value</span>;
 
-    const numeric = type === "number" || type === "integer";
+    const numeric = control === "structured-number";
 
-    if (/(?:^|[.-])metric_id$/u.test(id))
+    if (control === "metric-picker")
         return (
             <AlertMetricPicker
                 id={id}
@@ -586,7 +558,7 @@ export function AlertStructuredValue({
             />
         );
 
-    if (/(?:^|[.-])timezone$/u.test(id))
+    if (control === "timezone-picker")
         return (
             <AlertTimeZonePicker
                 effectiveDefault={
@@ -619,7 +591,7 @@ export function AlertStructuredValue({
                     ? String(fallback)
                     : undefined
             }
-            step={type === "integer" ? 1 : "any"}
+            step={node.type === "integer" ? 1 : "any"}
             type={numeric ? "number" : "text"}
             value={
                 typeof value === "string" || typeof value === "number"

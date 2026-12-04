@@ -30,14 +30,12 @@ import type {
 import {
     CatalogConditionPicker,
     declaredInputsOf,
-    isCatalogConditionField,
     ScriptInputsFields,
     ScriptVersionPicker,
     WebhookPicker,
 } from "@/components/alerts/alert-form-pickers";
 import {
     AlertStructuredValue,
-    schemaMember,
     structuredTextValue,
 } from "@/components/alerts/alert-structured-value";
 import { AlertUserPicker } from "@/components/alerts/alert-user-picker";
@@ -57,8 +55,13 @@ import {
     ACTIVE_WINDOW_DAYS,
     ACTIVE_WINDOW_UNITS,
     CONDITION_FIELDS,
+    fieldInputControl,
     fieldLabel,
     INDICATOR_STRUCTURED_FIELDS,
+    isCatalogConditionField,
+    isMacroConditionControl,
+    resolveAlertFieldControl,
+    schemaMember,
     triggerFieldsFor,
     WEEKDAY_LABELS,
 } from "@/lib/alerts/condition-fields";
@@ -477,8 +480,8 @@ export function FieldInput({
 
     let input: React.ReactNode;
 
-    switch (spec.kind) {
-        case "boolean": {
+    switch (fieldInputControl(spec, fieldKey)) {
+        case "yes-no-select": {
             input = (
                 <ChoiceSelect
                     disabled={sessionInapplicable && text === ""}
@@ -505,7 +508,7 @@ export function FieldInput({
             break;
         }
 
-        case "datetime": {
+        case "datetime-input": {
             input = (
                 <Input
                     aria-describedby={helpId}
@@ -522,7 +525,7 @@ export function FieldInput({
             break;
         }
 
-        case "enum": {
+        case "choice-select": {
             input = (
                 <ChoiceSelect
                     disabled={sessionInapplicable && text === ""}
@@ -546,27 +549,27 @@ export function FieldInput({
             break;
         }
 
-        case "enum-list": {
-            if ((spec.options?.length ?? 0) > 8) {
-                input = (
-                    <DropdownMultiSelect
-                        aria-describedby={`${helpId}${error ? ` ${id}-error` : ""}`}
-                        aria-invalid={invalid}
-                        aria-label={spec.label}
-                        aria-required={dynamicallyRequired}
-                        className="w-fit max-w-full self-start"
-                        id={id}
-                        onValueChange={onChange}
-                        options={optionList(spec.options)}
-                        placeholder="Choose values"
-                        searchable
-                        value={picked}
-                    />
-                );
+        case "multi-select": {
+            input = (
+                <DropdownMultiSelect
+                    aria-describedby={`${helpId}${error ? ` ${id}-error` : ""}`}
+                    aria-invalid={invalid}
+                    aria-label={spec.label}
+                    aria-required={dynamicallyRequired}
+                    className="w-fit max-w-full self-start"
+                    id={id}
+                    onValueChange={onChange}
+                    options={optionList(spec.options)}
+                    placeholder="Choose values"
+                    searchable
+                    value={picked}
+                />
+            );
 
-                break;
-            }
+            break;
+        }
 
+        case "checkbox-group": {
             input = (
                 <CheckboxGroup
                     label={spec.label}
@@ -580,7 +583,7 @@ export function FieldInput({
             break;
         }
 
-        case "json": {
+        case "structured": {
             const requiredId = dynamicallyRequired ? `${id}-required` : undefined;
 
             input = (
@@ -606,22 +609,22 @@ export function FieldInput({
             break;
         }
 
-        case "string-list": {
-            if (fieldKey === "condition.form_types") {
-                input = (
-                    <AlertFormTypePicker
-                        describedBy={`${helpId}${error ? ` ${id}-error` : ""}`}
-                        id={id}
-                        invalid={invalid}
-                        onChange={onChange}
-                        required={dynamicallyRequired}
-                        value={text}
-                    />
-                );
+        case "form-type-picker": {
+            input = (
+                <AlertFormTypePicker
+                    describedBy={`${helpId}${error ? ` ${id}-error` : ""}`}
+                    id={id}
+                    invalid={invalid}
+                    onChange={onChange}
+                    required={dynamicallyRequired}
+                    value={text}
+                />
+            );
 
-                break;
-            }
+            break;
+        }
 
+        case "token-input": {
             // The chips read and write the very text the model splits (`alert-form.ts` unchanged): a new line between
             // keywords (they may hold spaces), ", " elsewhere — as `fieldText` writes a stored list.
             input = (
@@ -647,7 +650,7 @@ export function FieldInput({
             break;
         }
 
-        case "time-of-day": {
+        case "time-input": {
             input = (
                 <Input
                     aria-describedby={helpId}
@@ -668,7 +671,7 @@ export function FieldInput({
             break;
         }
 
-        case "weekday": {
+        case "weekday-select": {
             input = (
                 <ChoiceSelect
                     disabled={sessionInapplicable && text === ""}
@@ -692,7 +695,7 @@ export function FieldInput({
             break;
         }
 
-        case "weekday-list": {
+        case "weekday-checkboxes": {
             input = (
                 <CheckboxGroup
                     label={spec.label}
@@ -706,27 +709,28 @@ export function FieldInput({
             break;
         }
 
+        case "timezone-picker": {
+            input = (
+                <AlertTimeZonePicker
+                    aria-describedby={helpId}
+                    aria-invalid={invalid}
+                    effectiveDefault={
+                        typeof projectedDefault === "string"
+                            ? projectedDefault
+                            : undefined
+                    }
+                    id={id}
+                    onChange={onChange}
+                    required={dynamicallyRequired}
+                    value={text}
+                />
+            );
+
+            break;
+        }
+
+        // "number-input" | "text-input"
         default: {
-            if (fieldKey.endsWith(".timezone")) {
-                input = (
-                    <AlertTimeZonePicker
-                        aria-describedby={helpId}
-                        aria-invalid={invalid}
-                        effectiveDefault={
-                            typeof projectedDefault === "string"
-                                ? projectedDefault
-                                : undefined
-                        }
-                        id={id}
-                        onChange={onChange}
-                        required={dynamicallyRequired}
-                        value={text}
-                    />
-                );
-
-                break;
-            }
-
             input = (
                 <Input
                     aria-describedby={helpId}
@@ -1395,8 +1399,11 @@ export function AlertFormView({
 
     const busy = pending.check || pending.submit;
 
+    // Each field's editor comes from the one resolver the parity census grades (`resolveAlertFieldControl`).
     const conditionField = (spec: ConditionFieldSpec) => {
-        if (spec.kind === "template")
+        const control = resolveAlertFieldControl(state.type, spec.name);
+
+        if (control === "template-picker")
             return (
                 <TemplatePicker
                     errors={errors}
@@ -1407,7 +1414,7 @@ export function AlertFormView({
                 />
             );
 
-        if (isCatalogConditionField(spec.name)) {
+        if (control === "catalog-picker" && isCatalogConditionField(spec.name)) {
             const selected = state.condition[spec.name];
 
             return (
@@ -1446,7 +1453,7 @@ export function AlertFormView({
             set({ condition: { ...state.condition, [spec.name]: value } });
 
         // A4: the script version from the account's scripts, its declared inputs as fields.
-        if (spec.name === "script_version_id" && scriptOptions) {
+        if (control === "script-version-picker" && scriptOptions) {
             return (
                 <FieldShell
                     error={errors["condition.script_version_id"]}
@@ -1469,7 +1476,7 @@ export function AlertFormView({
         }
 
         const declared
-            = spec.name === "inputs"
+            = control === "script-inputs"
                 ? declaredInputsOf(
                         scriptOptions,
                         typeof state.condition.script_version_id === "string"
@@ -1525,11 +1532,20 @@ export function AlertFormView({
         );
     };
 
-    const mainFields = fields.filter(
+    // The macro fields are drawn together by `MacroConditionFields` (their resolved controls say so).
+    const macroEditor = fields.some(spec =>
+        isMacroConditionControl(resolveAlertFieldControl(state.type, spec.name)),
+    );
+
+    const ownFields = fields.filter(
+        spec => !isMacroConditionControl(resolveAlertFieldControl(state.type, spec.name)),
+    );
+
+    const mainFields = ownFields.filter(
         spec => !MORE_CONDITION_FIELDS.has(spec.name),
     );
 
-    const moreFields = fields.filter(spec =>
+    const moreFields = ownFields.filter(spec =>
         MORE_CONDITION_FIELDS.has(spec.name),
     );
 
@@ -1708,17 +1724,16 @@ export function AlertFormView({
                             </div>
                         )}
                         <div className={FIELD_GRID_CLASS}>
-                            {state.type === "macro" && (
+                            {macroEditor && (
                                 <MacroConditionFields
                                     condition={state.condition}
                                     errors={errors}
                                     onChange={condition => set({ condition })}
                                 />
                             )}
-                            {state.type !== "macro"
-                                && mainFields.map(conditionField)}
+                            {mainFields.map(conditionField)}
                         </div>
-                        {state.type !== "macro" && moreFields.length > 0 && (
+                        {moreFields.length > 0 && (
                             <Disclosure
                                 forceOpen={errorUnder(
                                     errors,
