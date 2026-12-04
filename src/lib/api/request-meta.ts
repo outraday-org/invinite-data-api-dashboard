@@ -322,34 +322,51 @@ export type Plan = V2Plan;
  * The route tier an account plan ranks as (Data API 17.0): `free` ranks as PRO (the Free trial, minus the routes
  * `freeExcluded` names), `payg` as LITE; every other plan as itself.
  */
-export function planRank(plan: Plan): OperationTier {
+function planRank(plan: Plan): OperationTier {
     if (plan === "free") return "pro";
 
     return plan === "payg" ? "lite" : plan;
 }
 
 /**
- * The routes the Free trial does not reach although their tier ranks at or below PRO — the API's `FREE_EXCLUDED_ROUTES`
- * (live audio, every `/v1/webhooks` route) plus the `/v1/stream` socket and its channels (FREE holds 0 connections).
+ * The OpenAPI paths the API's `FREE_EXCLUDED_ROUTES` names, read off the pinned spec as the API reads its contract:
+ * live audio (`getLiveAudio`) and every operation of the Webhooks tag (its SDK class, `WebhooksApi`).
+ */
+export const FREE_EXCLUDED_PATHS: ReadonlySet<string> = new Set(
+    Object.entries(OPERATIONS)
+        .filter(([operationId, operation]) => operationId === "getLiveAudio" || operation.sdk?.className === "WebhooksApi")
+        .map(([, operation]) => operation.path),
+);
+
+/**
+ * A licensing route (the API's Fastify pattern) as its OpenAPI path: `:id(<regex>)::verb` → `{id}:verb`,
+ * `/alerts::batch` → `/alerts:batch`, `:event_id` → `{event_id}`. An OpenAPI path comes back unchanged.
+ */
+function openApiPathOf(route: string): string {
+    return route
+        .replace(/\/:(\w+)\([^()]*\)::([a-z-]+)$/u, "/{$1}:$2")
+        .replace(/\/([a-z][a-z0-9-]*)::([a-z][a-z-]*)$/u, "/$1:$2")
+        .replace(/\/:(\w+)/gu, "/{$1}");
+}
+
+/**
+ * Whether the Free trial leaves out a route although its tier ranks at or below PRO: `FREE_EXCLUDED_PATHS`, plus the
+ * `/v1/stream` socket and its channels (FREE holds 0 connections; the API's `/v1/me.allowed_families` drops it too).
  * Takes an OpenAPI path (`{event_id}`) or a licensing route (`:event_id`, `#channel`).
  */
 export function freeExcluded(path: string): boolean {
-    return /^\/v1\/events\/[^/]+\/live-audio$/.test(path) || /^\/v1\/webhooks(?:[/:]|$)/.test(path) || /^\/v1\/stream(?:#|$)/.test(path);
+    return /^\/v1\/stream(?:#|$)/u.test(path) || FREE_EXCLUDED_PATHS.has(openApiPathOf(path));
 }
 
 /**
  * Whether a plan reaches an operation of `tier` at `path` (the API's `hasApiEndpointAccess` mirrored: the spec's plan
- * order through `planRank`, and FREE's exclusions when a path is known; null tier = every plan).
+ * order through `planRank`, and FREE's exclusions; null tier = every plan). The path is required: without it FREE
+ * would read as reaching live audio and webhooks.
  */
-export function planReaches(plan: Plan, tier: null | OperationTier, path?: string): boolean {
-    if (plan === "free" && path !== undefined && freeExcluded(path)) return false;
+export function planReaches(plan: Plan, tier: null | OperationTier, path: string): boolean {
+    if (plan === "free" && freeExcluded(path)) return false;
 
     if (!tier) return true;
 
     return PLAN_ORDER.indexOf(planRank(plan)) >= PLAN_ORDER.indexOf(tier);
-}
-
-/** Whether a plan may call an operation of `tier`, without a path (FREE's route exclusions are not applied). */
-export function planAllows(plan: Plan, tier: null | OperationTier): boolean {
-    return planReaches(plan, tier);
 }

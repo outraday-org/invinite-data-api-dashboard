@@ -151,7 +151,7 @@ if (!streamTier) throw new Error(`${stream.operationId}: ws /v1/stream has no x-
 
 /**
  * The route tiers in access order: `/v1/me`'s plans (the spec's enum order) that some operation's `x-tier` names. An
- * account plan no route requires (`payg`, credits without a plan) is not a rung of the ladder; `planAllows` ranks it.
+ * account plan no route requires (`payg`, credits without a plan) is not a rung of the ladder; `planReaches` (`request-meta.ts`) ranks it.
  */
 const usedTiers = new Set([...Object.values(operations).map(operation => operation.tier), streamTier]);
 
