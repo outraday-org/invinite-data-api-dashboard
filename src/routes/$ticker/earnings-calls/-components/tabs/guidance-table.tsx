@@ -13,8 +13,13 @@ import {
     DIRECTION_STYLES,
     formatGuidanceRange,
     formatGuidanceValue,
-    metricLabel,
+    guidanceCanonicalNote,
+    guidanceComparison,
+    guidanceHistoryMetric,
+    guidanceMetricLabel,
     PERIOD_KIND_LABELS,
+    STATEMENT_KIND_HINTS,
+    statementKindLabel,
 } from "@/lib/earnings/labels";
 import { cn } from "@/lib/utils";
 
@@ -24,8 +29,8 @@ import { MediaState, NO_TRANSCRIPT_TITLE, Notice } from "../media-state";
 
 export const EXTRACTIONS_PAGE_LIMIT = 50;
 
-export function DirectionChip({ direction }: { direction: V2GuidanceItem["direction"] }) {
-    const style = DIRECTION_STYLES[direction];
+export function DirectionChip({ item }: { item: V2GuidanceItem }) {
+    const style = DIRECTION_STYLES[guidanceComparison(item)];
 
     return <Badge className={style.className} variant="outline">{style.label}</Badge>;
 }
@@ -68,13 +73,24 @@ export function GuidanceValue({ item }: { item: V2GuidanceItem }) {
     );
 }
 
-function GuidanceRow({ item, onMetricClick }: { item: V2GuidanceItem; onMetricClick: (item: V2GuidanceItem) => void }) {
-    const label = item.metric?.trim() || metricLabel(item.metric_normalized);
+/** What the statement is: an outlook, an intention, a declared dividend or an authorized repurchase; null stays unclassified. */
+export function StatementKindBadge({ kind }: { kind: V2GuidanceItem["statement_kind"] }) {
+    return (
+        <Badge className={kind ? undefined : "text-muted-foreground"} title={kind ? STATEMENT_KIND_HINTS[kind] : "The statement type is not resolved."} variant="outline">
+            {statementKindLabel(kind)}
+        </Badge>
+    );
+}
+
+function GuidanceRow({ item, onMetricClick, showBasis, showKind }: { item: V2GuidanceItem; onMetricClick: (item: V2GuidanceItem) => void; showBasis: boolean; showKind: boolean }) {
+    const label = guidanceMetricLabel(item);
+
+    const note = guidanceCanonicalNote(item);
 
     return (
         <TableRow>
             <TableCell>
-                {item.metric_normalized
+                {guidanceHistoryMetric(item)
                     ? (
                             <button
                                 className="inline-flex items-center gap-1 text-left hover:underline"
@@ -87,7 +103,9 @@ function GuidanceRow({ item, onMetricClick }: { item: V2GuidanceItem; onMetricCl
                             </button>
                         )
                     : label}
+                {note && <div className="text-muted-foreground text-xs">{note}</div>}
             </TableCell>
+            {showKind && <TableCell><StatementKindBadge kind={item.statement_kind} /></TableCell>}
             <TableCell>
                 <div className="flex flex-col">
                     <span>{item.period_label}</span>
@@ -97,8 +115,8 @@ function GuidanceRow({ item, onMetricClick }: { item: V2GuidanceItem; onMetricCl
             <TableCell className={cn(isQualitativeGuidance(item) && "whitespace-normal")}>
                 <GuidanceValue item={item} />
             </TableCell>
-            <TableCell>{BASIS_LABELS[item.basis]}</TableCell>
-            <TableCell><DirectionChip direction={item.direction} /></TableCell>
+            {showBasis && <TableCell>{item.basis === "unknown" ? "Unknown" : BASIS_LABELS[item.basis]}</TableCell>}
+            <TableCell><DirectionChip item={item} /></TableCell>
         </TableRow>
     );
 }
@@ -113,11 +131,17 @@ export function GuidanceTable({
         error,
         fetchNextPage,
         hasNextPage,
+        invalidCursor,
         isFetchingNextPage,
         isLoading,
     } = useV2GuidanceInfinite({ event: eventId, limit: EXTRACTIONS_PAGE_LIMIT });
 
     const items = data?.pages.flatMap(page => page.data) ?? [];
+
+    const showBasis = items.some(item => item.basis !== "unknown");
+
+    // A Type column only where it tells something: any statement besides a plain outlook.
+    const showKind = items.some(item => item.statement_kind !== "outlook");
 
     if (error) return <MediaState error={error} notFound={NO_TRANSCRIPT_TITLE} operationId="listGuidance" title="Failed to load guidance" />;
 
@@ -125,17 +149,18 @@ export function GuidanceTable({
         <div className="flex flex-col gap-2">
             {isLoading
                 ? <Skeleton className="h-40 w-full" />
-                : items.length === 0 && !hasNextPage
+                : items.length === 0 && !hasNextPage && !invalidCursor
                     ? <Notice title="No guidance extracted" />
                     : (
                             <Table>
                                 <TableHeader>
                                     <TableRow>
                                         <TableHead>Metric</TableHead>
+                                        {showKind && <TableHead>Type</TableHead>}
                                         <TableHead>Period</TableHead>
                                         <TableHead>Outlook</TableHead>
-                                        <TableHead>Basis</TableHead>
-                                        <TableHead>Direction</TableHead>
+                                        {showBasis && <TableHead>Basis</TableHead>}
+                                        <TableHead>Comparison</TableHead>
                                     </TableRow>
                                 </TableHeader>
                                 <TableBody>
@@ -148,12 +173,16 @@ export function GuidanceTable({
                                                 item={item}
                                                 key={rowKey}
                                                 onMetricClick={onMetricClick}
+                                                showBasis={showBasis}
+                                                showKind={showKind}
                                             />
                                         );
                                     })}
                                 </TableBody>
                             </Table>
                         )}
+
+            {invalidCursor && <Notice title="Guidance pagination stopped before all rows loaded" />}
 
             <LoadMoreButton
                 hasNextPage={Boolean(hasNextPage)}

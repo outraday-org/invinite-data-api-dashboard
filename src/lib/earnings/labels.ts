@@ -79,6 +79,122 @@ export function metricLabel(normalized: null | string) {
     return METRIC_LABELS[normalized] ?? sentenceCase(normalized);
 }
 
+/** Display names of the Guidance catalog (`x-guidance-metrics`; proved equal by `guidance-contract.test.ts`). KPI labels stay with `metricLabel`. */
+export const GUIDANCE_METRIC_LABELS: Record<string, string> = {
+    capex: "Capital expenditures",
+    capex_growth: "Capital expenditure growth",
+    capex_pct_revenue: "Capital expenditures as a percentage of revenue",
+    dividend_per_share: "Dividend per share",
+    ebitda: "EBITDA",
+    ebitda_growth: "EBITDA growth",
+    ebitda_margin: "EBITDA margin",
+    eps_gaap: "GAAP earnings per share",
+    eps_gaap_growth: "GAAP earnings per share growth",
+    eps_non_gaap: "Non-GAAP earnings per share",
+    eps_non_gaap_growth: "Non-GAAP earnings per share growth",
+    fcf: "Free cash flow",
+    fcf_conversion: "Free cash flow conversion",
+    fcf_growth: "Free cash flow growth",
+    fcf_margin: "Free cash flow margin",
+    gross_margin: "Gross margin",
+    net_income: "Net income",
+    net_income_growth: "Net income growth",
+    operating_income: "Operating income",
+    operating_income_growth: "Operating income growth",
+    operating_margin: "Operating margin",
+    opex: "Operating expenses",
+    opex_growth: "Operating expense growth",
+    opex_pct_revenue: "Operating expenses as a percentage of revenue",
+    other_income_expense_net: "Other income and expense, net",
+    revenue: "Revenue",
+    revenue_growth: "Revenue growth",
+    share_count: "Share count",
+    tax_rate: "Tax rate",
+};
+
+const UNRESOLVED_METRIC = /^other:unresolved:[a-f0-9]{32}$/;
+
+const CUSTOM_METRIC = /^other:([a-z0-9]+(?:-[a-z0-9]+)*)(?:--[a-f0-9]{24})?$/;
+
+/** Words of a catalog slug, never its collision hash: "ipad-mac" → "Ipad mac". */
+const slugWords = (slug: string) => sentenceCase(slug.replaceAll("-", " "));
+
+/** An internal key, not a name: a catalog key, `<family>:<slug>`, or the retired generic `other`. */
+const isInternalMetricKey = (text: string) =>
+    text.toLowerCase() === "other" || text in GUIDANCE_METRIC_LABELS || /^[a-z0-9_]+:[a-z0-9:_-]+$/.test(text);
+
+/** The canonical key's name: known keys by catalog label, "Services growth" for `segment_growth:services`, a custom key by its slug. */
+export function guidanceCanonicalLabel(normalized: null | string): null | string {
+    if (!normalized) return null;
+
+    if (normalized in GUIDANCE_METRIC_LABELS) return GUIDANCE_METRIC_LABELS[normalized];
+
+    if (UNRESOLVED_METRIC.test(normalized)) return null;
+
+    const [family, ...rest] = normalized.split(":");
+
+    const slug = rest.join(":");
+
+    if (family === "segment_growth" && slug) return `${slugWords(slug)} growth`;
+
+    if (family === "segment" && slug) return `Segment: ${slug.replaceAll("-", " ")}`;
+
+    const custom = CUSTOM_METRIC.exec(normalized);
+
+    return custom ? slugWords(custom[1]) : null;
+}
+
+/**
+ * The Guidance row's name: the metric as stated first, else the canonical name. A stated text that is only an internal
+ * key (`other`, `dividend_per_share`, `other:x`) yields the canonical name; no bare slug or generic "Other" shows.
+ */
+export function guidanceMetricLabel(item: Pick<V2GuidanceItem, "metric" | "metric_normalized">): string {
+    const stated = item.metric?.trim();
+
+    const canonical = guidanceCanonicalLabel(item.metric_normalized);
+
+    if (stated && !isInternalMetricKey(stated)) return stated;
+
+    return canonical ?? "Unnamed metric";
+}
+
+/** The canonical name beside a stated one that does not already say it ("OINE" → "Other income and expense, net"). */
+export function guidanceCanonicalNote(item: Pick<V2GuidanceItem, "metric" | "metric_normalized">): null | string {
+    const stated = item.metric?.trim();
+
+    const canonical = guidanceCanonicalLabel(item.metric_normalized);
+
+    if (!stated || !canonical || isInternalMetricKey(stated)) return null;
+
+    return stated.toLowerCase().includes(canonical.toLowerCase()) || canonical.toLowerCase().includes(stated.toLowerCase()) ? null : canonical;
+}
+
+/** A history exists for a canonical key only; an event-local unresolved identity gains no cross-event history. */
+export const guidanceHistoryMetric = (item: Pick<V2GuidanceItem, "metric_normalized">): null | string =>
+    item.metric_normalized && !UNRESOLVED_METRIC.test(item.metric_normalized) && item.metric_normalized !== "other"
+        ? item.metric_normalized
+        : null;
+
+/** What a statement is. A declaration is not a payment; null = not resolved (never assumed outlook or intention). */
+export const STATEMENT_KIND_LABELS: Record<NonNullable<V2GuidanceItem["statement_kind"]>, string> = {
+    capital_allocation_intent: "Capital allocation intention",
+    dividend_declared: "Declared dividend",
+    outlook: "Outlook",
+    repurchase_authorized: "Authorized repurchase",
+};
+
+export const STATEMENT_KIND_HINTS: Record<NonNullable<V2GuidanceItem["statement_kind"]>, string> = {
+    capital_allocation_intent: "An intention stated by the company, not a declaration or a commitment.",
+    dividend_declared: "A declared dividend, not a payment.",
+    outlook: "A forecast.",
+    repurchase_authorized: "An authorized buyback, not its execution.",
+};
+
+export const UNCLASSIFIED_KIND_LABEL = "Unclassified";
+
+export const statementKindLabel = (kind: V2GuidanceItem["statement_kind"]) =>
+    kind ? STATEMENT_KIND_LABELS[kind] : UNCLASSIFIED_KIND_LABEL;
+
 /** Units a KPI's stated value shows by a symbol ("$8.2 billion", "42%"), and the unit's words when it does not. */
 const UNIT_SYMBOLS: Partial<Record<string, { symbol: string; words: string }>> = { pct: { symbol: "%", words: "%" }, usd: { symbol: "$", words: "USD" } };
 
@@ -96,13 +212,23 @@ export function kpiUnitSuffix(valueText: string, unit: null | string): null | st
     return valueText.includes(known.symbol) ? null : known.words;
 }
 
-/** Direction chip: label + colour classes (the Badge variants have no green / amber). */
+/** A numeric comparison needs at least one pair of comparable values from the API. */
+export function guidanceComparison(item: Pick<V2GuidanceItem, "change_vs_prior" | "direction">): Direction {
+    if (item.direction === "withdrawn") return "withdrawn";
+
+    const change = item.change_vs_prior;
+
+    if (!change || Object.values(change).every(delta => delta === null)) return "unknown";
+
+    return item.direction;
+}
+
 export const DIRECTION_STYLES: Record<Direction, { className: string; label: string }> = {
-    lowered: { className: "bg-red-500/15 text-red-700 dark:text-red-400", label: "Lowered" },
+    lowered: { className: "bg-muted text-muted-foreground", label: "Lowered" },
     maintained: { className: "bg-muted text-muted-foreground", label: "Maintained" },
-    new: { className: "bg-sky-500/15 text-sky-700 dark:text-sky-400", label: "New" },
-    raised: { className: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-400", label: "Raised" },
-    unknown: { className: "border-border text-muted-foreground", label: "Unknown" },
+    new: { className: "border-border text-muted-foreground", label: "No comparison" },
+    raised: { className: "bg-muted text-muted-foreground", label: "Raised" },
+    unknown: { className: "border-border text-muted-foreground", label: "No comparison" },
     withdrawn: { className: "bg-amber-500/15 text-amber-700 dark:text-amber-400", label: "Withdrawn" },
 };
 

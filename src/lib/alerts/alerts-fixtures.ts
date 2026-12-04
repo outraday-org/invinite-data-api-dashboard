@@ -162,6 +162,14 @@ export const EVENTS_PAGE_FIXTURE: AlertEventsResponse = { data: [EVENT_OLD, EVEN
 
 export const TEMPLATE_RSI: AlertTemplate = {
     description: "RSI crosses a level.",
+    equivalent_condition: {
+        condition: {
+            comparator: "crossing_up",
+            lhs: { indicator_id: "rsi", kind: "indicator", series_key: "rsi" },
+            rhs: { kind: "value", value: 30 },
+        },
+        interval: "1d",
+    },
     fidelity: "lossy",
     inputs: [
         { default: 14, kind: "int", max: 200, min: 2, name: "length", title: "Length" },

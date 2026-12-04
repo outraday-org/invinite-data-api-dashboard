@@ -17,6 +17,7 @@ import { HistorySlides, VerifiedHistoricalSlides } from "@/routes/$ticker/earnin
 
 import type { ApiRequestError } from "./errors";
 
+import { GUIDANCE_CONTRACT_STAMP } from "./guidance-contract";
 import { useV2Event, useV2EventsInfinite, useV2GuidanceInfinite, useV2InvestorDocument, useV2LiveAudio, useV2LiveEvents, useV2QaInfinite, useV2Slides } from "./queries";
 import { getV2Event, getV2Events, getV2Guidance, getV2InvestorDocument, getV2LiveAudio, getV2Qa, getV2Slides } from "./server-functions";
 
@@ -398,13 +399,17 @@ describe("per-event hooks", () => {
 
         expect(idle.result.current.fetchStatus).toBe("idle");
 
-        const { result } = renderHook(() => useV2Event(EVENT_ID), { wrapper });
+        const { result, unmount } = renderHook(() => useV2Event(EVENT_ID), { wrapper });
 
         await waitFor(() => expect(result.current.data).not.toBeNull());
 
         expect(getV2Event).toHaveBeenCalledTimes(1);
 
         expect(getV2Event).toHaveBeenLastCalledWith({ data: { apiKey: "test-key", eventId: EVENT_ID, expand: ["calendar", "observations"] } });
+
+        idle.unmount();
+
+        unmount();
     });
 
     it("pages the Q&A by cursor with its scores; a 404 (no transcript) is a quiet page state", async () => {
@@ -438,11 +443,198 @@ describe("per-event hooks", () => {
 
         const input = { basis: "gaap" as const, company: "NVDA", limit: 200, metric: "revenue", periodKind: "quarter" as const, sort: "-conference_date" as const };
 
-        const { result } = renderHook(() => useV2GuidanceInfinite(input), { wrapper });
+        const { result, unmount } = renderHook(() => useV2GuidanceInfinite(input), { wrapper });
 
         await waitFor(() => expect(result.current.data).not.toBeNull());
 
-        expect(getV2Guidance).toHaveBeenLastCalledWith({ data: { ...input, apiKey: "test-key", cursor: undefined } });
+        expect(getV2Guidance).toHaveBeenLastCalledWith({ data: { ...input, apiKey: "test-key", cursor: undefined }, signal: expect.any(AbortSignal) });
+
+        unmount();
+    });
+
+    it("aborts pending Guidance pages when the request key changes and starts with a fresh cursor", async () => {
+        const first = { data: [], has_more: true, meta: {}, next_cursor: "old-page" };
+
+        const nextAccount = { data: [], has_more: false, meta: {}, next_cursor: null };
+
+        let releaseOldPage: (() => void) | undefined;
+
+        vi.mocked(getV2Guidance)
+            .mockResolvedValueOnce(first)
+            .mockImplementationOnce(() => new Promise((resolve) => {
+                releaseOldPage = () => resolve(first);
+            }))
+            .mockResolvedValueOnce(nextAccount);
+
+        const { result, unmount } = renderHook(() => useV2GuidanceInfinite({ company: "NVDA", limit: 200 }), { wrapper });
+
+        await waitFor(() => expect(result.current.hasNextPage).toBe(true));
+
+        let pending: Promise<unknown> | undefined;
+
+        act(() => {
+            pending = result.current.fetchNextPage();
+        });
+
+        const old = vi.mocked(getV2Guidance).mock.lastCall?.[0];
+
+        expect(old?.data.cursor).toBe("old-page");
+
+        act(() => useApiKeyStore.setState(state => ({
+            apiKey: "replacement-key",
+            apiKeyUpdatedAt: state.apiKeyUpdatedAt + 1,
+        })));
+
+        await waitFor(() => expect(result.current.data?.pages).toEqual([nextAccount]));
+
+        expect(old?.signal?.aborted).toBe(true);
+
+        expect(getV2Guidance).toHaveBeenLastCalledWith({
+            data: { apiKey: "replacement-key", company: "NVDA", cursor: undefined, limit: 200 },
+            signal: expect.any(AbortSignal),
+        });
+
+        await act(async () => {
+            releaseOldPage?.();
+
+            await pending;
+        });
+
+        expect(result.current.data?.pages).toEqual([nextAccount]);
+
+        unmount();
+    });
+
+    function withClient(client: QueryClient) {
+        return function ClientWrapper({ children }: { children: React.ReactNode }) {
+            return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
+        };
+    }
+
+    it("asks the exact statement kind, null as unclassified, and keeps kinds in separate cache entries", async () => {
+        const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+
+        vi.mocked(getV2Guidance).mockResolvedValue({ data: [], has_more: false, meta: {}, next_cursor: null });
+
+        const { rerender, result, unmount } = renderHook(
+            ({ statementKind }: { statementKind: "dividend_declared" | "unclassified" }) => useV2GuidanceInfinite({ company: "AAPL", limit: 200, metric: "dividend_per_share", statementKind }),
+            { initialProps: { statementKind: "unclassified" as const }, wrapper: withClient(client) },
+        );
+
+        await waitFor(() => expect(result.current.data).not.toBeNull());
+
+        expect(vi.mocked(getV2Guidance).mock.lastCall?.[0].data.statementKind).toBe("unclassified");
+
+        rerender({ statementKind: "dividend_declared" as never });
+
+        await waitFor(() => expect(getV2Guidance).toHaveBeenCalledTimes(2));
+
+        expect(vi.mocked(getV2Guidance).mock.lastCall?.[0].data).toMatchObject({ cursor: undefined, statementKind: "dividend_declared" });
+
+        const keys = client.getQueryCache().findAll({ queryKey: ["v2", "guidance"] }).map(query => query.queryKey);
+
+        expect(keys).toHaveLength(2);
+
+        expect(new Set(keys.map(key => key[2]))).toEqual(new Set([GUIDANCE_CONTRACT_STAMP]));
+
+        unmount();
+    });
+
+    it("cancels a pending page of a stale kind instead of appending it to the next kind", async () => {
+        const next = { data: [], has_more: false, meta: {}, next_cursor: null };
+
+        const first = { data: [], has_more: true, meta: {}, next_cursor: "page-2" };
+
+        vi.mocked(getV2Guidance)
+            .mockResolvedValueOnce(first)
+            .mockImplementationOnce(() => new Promise(() => undefined))
+            .mockResolvedValueOnce(next);
+
+        const { rerender, result, unmount } = renderHook(
+            ({ statementKind }: { statementKind: "outlook" | "unclassified" }) => useV2GuidanceInfinite({ company: "AAPL", limit: 200, metric: "revenue", statementKind }),
+            { initialProps: { statementKind: "unclassified" as const }, wrapper },
+        );
+
+        await waitFor(() => expect(result.current.hasNextPage).toBe(true));
+
+        act(() => {
+            void result.current.fetchNextPage();
+        });
+
+        const stale = vi.mocked(getV2Guidance).mock.lastCall?.[0];
+
+        expect(stale?.data.cursor).toBe("page-2");
+
+        rerender({ statementKind: "outlook" as never });
+
+        await waitFor(() => expect(result.current.data?.pages).toEqual([next]));
+
+        expect(stale?.signal?.aborted).toBe(true);
+
+        expect(vi.mocked(getV2Guidance).mock.lastCall?.[0].data).toMatchObject({ cursor: undefined, statementKind: "outlook" });
+
+        unmount();
+    });
+
+    it("drops Guidance cached under an older contract, with its pending page, and leaves other caches", async () => {
+        const client = new QueryClient({ defaultOptions: { queries: { gcTime: Number.POSITIVE_INFINITY, retry: false } } });
+
+        const oldGuidance = { data: [{ id: "old" }], has_more: true, meta: {}, next_cursor: "old-cursor" };
+
+        client.setQueryData(["v2", "guidance", "v15:0:old", "", "AAPL", "revenue", "", "", "", "-conference_date", 200, "0"], { pageParams: [null], pages: [oldGuidance] });
+
+        client.setQueryData(["v2", "guidance", "", "AAPL", "revenue", "", "", "-conference_date", 200, "0"], { pageParams: [null], pages: [oldGuidance] });
+
+        client.setQueryData(["v2", "kpis", "evt", 50, "0"], { pageParams: [null], pages: [{ data: [] }] });
+
+        const pending = client.fetchQuery({
+            queryFn: ({ signal }) => new Promise((_resolve, reject) => signal.addEventListener("abort", () => reject(new Error("aborted")))),
+            queryKey: ["v2", "guidance", "v15:0:old", "pending"],
+        });
+
+        void pending.catch(() => undefined);
+
+        const current = { data: [], has_more: false, meta: {}, next_cursor: null };
+
+        vi.mocked(getV2Guidance).mockResolvedValue(current);
+
+        const { result, unmount } = renderHook(() => useV2GuidanceInfinite({ company: "AAPL", limit: 200, metric: "revenue" }), { wrapper: withClient(client) });
+
+        await waitFor(() => expect(result.current.data?.pages).toEqual([current]));
+
+        const guidance = client.getQueryCache().findAll({ queryKey: ["v2", "guidance"] }).map(query => query.queryKey[2]);
+
+        expect(guidance).toEqual([GUIDANCE_CONTRACT_STAMP]);
+
+        expect(getV2Guidance).toHaveBeenCalledOnce();
+
+        expect(vi.mocked(getV2Guidance).mock.lastCall?.[0].data.cursor).toBeUndefined();
+
+        expect(client.getQueryData(["v2", "kpis", "evt", 50, "0"])).toBeDefined();
+
+        unmount();
+    });
+
+    it("stops a repeated Guidance cursor and records the incomplete state", async () => {
+        const first = { data: [], has_more: true, meta: {}, next_cursor: "repeat" };
+
+        vi.mocked(getV2Guidance).mockResolvedValue(first);
+
+        const { result, unmount } = renderHook(() => useV2GuidanceInfinite({ company: "NVDA", limit: 200 }), { wrapper });
+
+        await waitFor(() => expect(result.current.hasNextPage).toBe(true));
+
+        await act(() => result.current.fetchNextPage());
+
+        await waitFor(() => expect(result.current.invalidCursor).toBe(true));
+
+        expect(result.current.hasNextPage).toBe(false);
+
+        expect(result.current.data?.pages).toHaveLength(2);
+
+        expect(getV2Guidance).toHaveBeenCalledTimes(2);
+
+        unmount();
     });
 
     it("asks a document's per-page text with expand=pages only when asked", async () => {

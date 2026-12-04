@@ -197,13 +197,13 @@ describe("GuidanceTable financial presentation", () => {
 
         render(<GuidanceTable eventId="9655a5db-8968-40be-8c79-7cd1a8aed8e9" onMetricClick={onMetricClick} />);
 
-        expect(screen.getAllByRole("columnheader").map(header => header.textContent)).toEqual(["Metric", "Period", "Outlook", "Basis", "Direction"]);
+        expect(screen.getAllByRole("columnheader").map(header => header.textContent)).toEqual(["Metric", "Period", "Outlook", "Comparison"]);
 
         expect(screen.getByText(item.statement_text ?? "")).toBeInTheDocument();
 
         expect(screen.getByText("Q1 FY2027")).toBeInTheDocument();
 
-        expect(screen.getByText("Maintained")).toBeInTheDocument();
+        expect(screen.getByText("No comparison")).toBeInTheDocument();
 
         expect(screen.queryByRole("button", { name: "Needs review" })).toBeNull();
 
@@ -222,6 +222,96 @@ describe("GuidanceTable financial presentation", () => {
         expect(item.sources?.[0].sentence).toBe("Hidden source evidence remains accessible.");
 
         expect(screen.queryByText("Hidden source evidence remains accessible.")).toBeNull();
+    });
+
+    it("shows the mixed Apple sample under specific names, kinds and honest comparisons", () => {
+        const base = { ...GUIDANCE_POINT_VALUES[0], direction: "new" as const };
+
+        const rows = [
+            GUIDANCE_POINT_VALUES[0],
+            GUIDANCE_POINT_VALUES[1],
+            GUIDANCE_POINT_VALUES[2],
+            { ...base, high: 9, id: "services", low: 8, metric: "Services growth", metric_normalized: "segment_growth:services", midpoint: null, unit: "pct" },
+            { ...base, high: 10, id: "total", low: 7, metric: "Total net sales growth", metric_normalized: "revenue_growth", midpoint: null, unit: "pct" },
+            { ...base, id: "custom-a", metric: "Greater China mix", metric_normalized: "other:greater-china-mix", midpoint: 19, unit: "pct" },
+            { ...base, id: "custom-b", metric: "Greater China mix", metric_normalized: "other:greater-china-mix--0123456789abcdef01234567", midpoint: 21, unit: "pct" },
+            { ...base, id: "unresolved", metric: null, metric_normalized: "other:unresolved:0123456789abcdef0123456789abcdef", midpoint: 5, statement_kind: null, unit: "pct" },
+            { ...base, id: "buyback", metric: "Share repurchase authorization", metric_normalized: "other:share-repurchase", midpoint: 110e9, statement_kind: "repurchase_authorized", unit: "usd" },
+            { ...base, id: "intent", metric: "Net cash neutral", metric_normalized: "other:net-cash-neutral", midpoint: null, qualifier: "directional", statement_kind: "capital_allocation_intent", statement_text: "We aim to reach net cash neutral over time.", unit: null },
+        ] as Array<(typeof GUIDANCE_POINT_VALUES)[number]>;
+
+        vi.mocked(useV2GuidanceInfinite).mockReturnValue({
+            data: { pages: [{ data: rows }] },
+            error: null,
+            fetchNextPage: vi.fn(),
+            hasNextPage: false,
+            isFetchingNextPage: false,
+            isLoading: false,
+        } as unknown as ReturnType<typeof useV2GuidanceInfinite>);
+
+        const onMetricClick = vi.fn();
+
+        render(<GuidanceTable eventId="aapl-call" onMetricClick={onMetricClick} />);
+
+        expect(screen.getAllByRole("columnheader").map(header => header.textContent)).toEqual(["Metric", "Type", "Period", "Outlook", "Comparison"]);
+
+        for (const value of ["17%", "$0.27", "$300M", "8% – 9%", "7% – 10%", "$110B"]) {
+            expect(screen.getByText(value)).toBeInTheDocument();
+        }
+
+        expect(screen.getByText("Other income and expense, net")).toBeInTheDocument();
+
+        expect(screen.getByText("Declared dividend")).toHaveAttribute("title", "A declared dividend, not a payment.");
+
+        expect(screen.getByText("Authorized repurchase")).toBeInTheDocument();
+
+        expect(screen.getByText("Capital allocation intention")).toBeInTheDocument();
+
+        expect(screen.getAllByText("Unclassified")).toHaveLength(1);
+
+        expect(screen.queryByText(/^Other$/)).toBeNull();
+
+        expect(screen.queryByText("New")).toBeNull();
+
+        expect(screen.getAllByText("No comparison").length).toBeGreaterThan(0);
+
+        expect(screen.getByText("Unnamed metric")).toBeInTheDocument();
+
+        // The unresolved identity offers no cross-event history; the two custom metrics click through separately.
+        expect(screen.queryByRole("button", { name: "Unnamed metric" })).toBeNull();
+
+        const [first, second] = screen.getAllByRole("button", { name: "Greater China mix" });
+
+        fireEvent.click(first);
+
+        fireEvent.click(second);
+
+        expect(onMetricClick.mock.calls.map(([item]) => item.metric_normalized)).toEqual(["other:greater-china-mix", "other:greater-china-mix--0123456789abcdef01234567"]);
+    });
+
+    it("omits the Type column for plain outlooks and shows a lone unclassified row as unclassified", () => {
+        const answer = (data: Array<unknown>) => vi.mocked(useV2GuidanceInfinite).mockReturnValue({
+            data: { pages: [{ data }] },
+            error: null,
+            fetchNextPage: vi.fn(),
+            hasNextPage: false,
+            isFetchingNextPage: false,
+            isLoading: false,
+        } as unknown as ReturnType<typeof useV2GuidanceInfinite>);
+
+        answer([QUALITATIVE_GUIDANCE]);
+
+        const { rerender } = render(<GuidanceTable eventId="e" onMetricClick={vi.fn()} />);
+
+        expect(screen.queryByRole("columnheader", { name: "Type" })).toBeNull();
+
+        answer([{ ...QUALITATIVE_GUIDANCE, statement_kind: null }]);
+
+        rerender(<GuidanceTable eventId="e" onMetricClick={vi.fn()} />);
+
+        expect(screen.getByText("Unclassified")).toBeInTheDocument();
+
+        expect(screen.queryByText("Outlook", { selector: "span" })).toBeNull();
     });
 
     it("renders all point values across pages under their source labels", () => {

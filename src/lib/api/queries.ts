@@ -1,4 +1,4 @@
-import type { InfiniteData, UseQueryOptions } from "@tanstack/react-query";
+import type { InfiniteData, QueryClient, UseQueryOptions } from "@tanstack/react-query";
 
 import { keepPreviousData, useInfiniteQuery, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import * as React from "react";
@@ -18,6 +18,7 @@ import { secErrorState, v2CoverageState } from "@/lib/sec/readiness";
 import { useApiKeyStore } from "@/lib/stores/api-key-store";
 
 import type { BulkFilesQuery } from "./bulk-requests";
+import type { GuidanceKindFilter } from "./guidance-contract";
 import type {
     Alert,
     AlertEvent,
@@ -206,6 +207,7 @@ import type {
 } from "./types";
 
 import { ApiRequestError, errorDescription, fromSerialized, isUnauthorized, rethrowApiError, retrySearchTimeoutOnce, retryUnlessApiError, SEARCH_RETRY_DELAY_MS } from "./errors";
+import { GUIDANCE_CONTRACT_STAMP, GUIDANCE_KEY_ROOT } from "./guidance-contract";
 import { fileRequests, requestsOf } from "./request-meta";
 import {
     getAlertTypeCatalog,
@@ -1023,28 +1025,62 @@ export type V2GuidanceInput = {
     metric?: string;
     periodKind?: V2GuidancePeriodKind;
     sort?: "-conference_date" | "conference_date";
+    /** The exact server-side kind; `unclassified` = a null `statement_kind`. Omitted = every kind. */
+    statementKind?: GuidanceKindFilter;
 };
+
+/** Drops (and cancels) the Guidance entries of any other contract stamp; other caches stay. */
+export function removeStaleGuidanceQueries(client: QueryClient) {
+    const stale = {
+        predicate: (query: { queryKey: ReadonlyArray<unknown> }) =>
+            query.queryKey[0] === GUIDANCE_KEY_ROOT[0] && query.queryKey[1] === GUIDANCE_KEY_ROOT[1]
+            && query.queryKey[2] !== GUIDANCE_CONTRACT_STAMP,
+    };
+
+    void client.cancelQueries(stale);
+
+    client.removeQueries(stale);
+}
+
+function hasInvalidGuidanceCursor(last: V2GuidanceResponse, pages: Array<V2GuidanceResponse>) {
+    const next = last.next_cursor;
+
+    return last.has_more !== Boolean(next) || Boolean(next && pages.slice(0, -1).some(page => page.next_cursor === next));
+}
 
 /** Guidance items of one event or one company (a metric's history); the API default served population. */
 export function useV2GuidanceInfinite(input: V2GuidanceInput) {
-    return useEarningsInfinite<V2GuidanceResponse>({
+    const client = useQueryClient();
+
+    React.useEffect(() => removeStaleGuidanceQueries(client), [client]);
+
+    const result = useEarningsInfinite<V2GuidanceResponse>({
+        cancelable: true,
         enabled: Boolean(input.event || input.company?.trim()),
         errorMessage: "Failed to load guidance",
-        fetchPage: (cursor, apiKey) => getV2Guidance({ data: { ...input, apiKey, cursor: cursor ?? undefined } }),
+        fetchPage: (cursor, apiKey, signal) => getV2Guidance({ data: { ...input, apiKey, cursor: cursor ?? undefined }, signal }),
+        getNextPageParam: (last, pages) => hasInvalidGuidanceCursor(last, pages) ? undefined : last.next_cursor,
         queryKey: [
-            "v2",
-            "guidance",
+            ...GUIDANCE_KEY_ROOT,
+            GUIDANCE_CONTRACT_STAMP,
             input.event ?? "",
             input.company ?? "",
             input.metric ?? "",
             input.periodKind ?? "",
             input.basis ?? "",
+            input.statementKind ?? "",
             input.sort ?? "",
             input.limit,
         ],
         quietStatuses: [404],
         staleTime: EARNINGS_EVENT_STALE_MS,
     });
+
+    const pages = result.data?.pages ?? [];
+
+    const last = pages.at(-1);
+
+    return { ...result, invalidCursor: last ? hasInvalidGuidanceCursor(last, pages) : false };
 }
 
 export function useV2KpisInfinite(input: { eventId: string; limit: number }) {
