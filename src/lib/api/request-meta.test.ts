@@ -5,7 +5,7 @@ import { TIER_BADGE_LABELS } from "@/components/ui/credit-hint";
 import type { RequestMeta } from "./request-meta";
 
 import { OPERATIONS, PLAN_ORDER, STREAM_TIER } from "./operations.gen";
-import { cliOf, curlOf, fileRequests, freeExcluded, planAllows, planRank, planReaches, REDACTED, redactSecrets, requestMetaOf, requestsOf, shareWithRequests } from "./request-meta";
+import { cliOf, curlOf, fileRequests, FREE_EXCLUDED_PATHS, freeExcluded, planReaches, REDACTED, redactSecrets, requestMetaOf, requestsOf, shareWithRequests } from "./request-meta";
 
 const meta = (patch: Partial<RequestMeta> = {}): RequestMeta => ({
     credits: 1,
@@ -126,27 +126,31 @@ describe("the browser registry", () => {
     });
 });
 
-describe("planAllows", () => {
+describe("planReaches", () => {
+    /** Whether `plan` reaches the pinned spec's operation (its `x-tier` and path). */
+    const reaches = (plan: Parameters<typeof planReaches>[0], operation: keyof typeof OPERATIONS) =>
+        planReaches(plan, OPERATIONS[operation].tier, OPERATIONS[operation].path);
+
     it("follows the spec's plan order", () => {
-        expect(planAllows("free", "enterprise")).toBe(false);
+        expect(planReaches("free", "enterprise", "/v1/datasets")).toBe(false);
 
-        expect(planAllows("lite", "standard")).toBe(false);
+        expect(planReaches("lite", "standard", "/v1/segments")).toBe(false);
 
-        expect(planAllows("standard", "standard")).toBe(true);
+        expect(planReaches("standard", "standard", "/v1/segments")).toBe(true);
 
-        expect(planAllows("enterprise", "pro")).toBe(true);
+        expect(planReaches("enterprise", "pro", "/v1/kpis")).toBe(true);
 
-        expect(planAllows("free", null)).toBe(true);
+        expect(planReaches("free", null, "/v1/me")).toBe(true);
     });
 
     it("Data API 9.0: a PRO plan is refused an ENTERPRISE operation, LITE reaches a LITE one", () => {
-        expect(planAllows("pro", OPERATIONS.listDatasets.tier)).toBe(false);
+        expect(reaches("pro", "listDatasets")).toBe(false);
 
-        expect(planAllows("enterprise", OPERATIONS.listDatasets.tier)).toBe(true);
+        expect(reaches("enterprise", "listDatasets")).toBe(true);
 
-        expect(planAllows("lite", OPERATIONS.getStandardizedFinancials.tier)).toBe(true);
+        expect(reaches("lite", "getStandardizedFinancials")).toBe(true);
 
-        expect(planAllows("standard", OPERATIONS.listKpis.tier)).toBe(false);
+        expect(reaches("standard", "listKpis")).toBe(false);
     });
 
     it("Data API 17.0: filings are LITE, the transcript is PRO; pay as you go ranks as LITE", () => {
@@ -154,43 +158,42 @@ describe("planAllows", () => {
 
         expect(OPERATIONS.getTranscript.tier).toBe("pro");
 
-        expect(planAllows("lite", OPERATIONS.listFilings.tier)).toBe(true);
+        expect(reaches("lite", "listFilings")).toBe(true);
 
-        expect(planAllows("standard", OPERATIONS.getTranscript.tier)).toBe(false);
+        expect(reaches("standard", "getTranscript")).toBe(false);
 
-        expect(planRank("payg")).toBe("lite");
+        expect(reaches("payg", "listFilings")).toBe(true);
 
-        expect(planAllows("payg", OPERATIONS.listFilings.tier)).toBe(true);
+        expect(reaches("payg", "getStandardizedFinancials")).toBe(true);
 
-        expect(planAllows("payg", OPERATIONS.getStandardizedFinancials.tier)).toBe(true);
+        expect(reaches("payg", "listSegments")).toBe(false);
 
-        expect(planAllows("payg", OPERATIONS.listSegments.tier)).toBe(false);
+        expect(reaches("payg", "getTranscript")).toBe(false);
 
-        expect(planAllows("payg", OPERATIONS.getTranscript.tier)).toBe(false);
+        expect(reaches("payg", "listKpis")).toBe(false);
 
-        expect(planAllows("payg", OPERATIONS.listKpis.tier)).toBe(false);
+        expect(reaches("payg", "listDatasets")).toBe(false);
 
-        expect(planAllows("payg", OPERATIONS.listDatasets.tier)).toBe(false);
+        // Pay as you go is never refused by path: what LITE reaches, it reaches (webhooks included).
+        expect(reaches("payg", "listWebhooks")).toBe(true);
     });
 
     it("Data API 17.0: the Free trial reaches what PRO reaches except live audio, webhooks, the stream and ENTERPRISE", () => {
-        const reaches = (operation: keyof typeof OPERATIONS) => planReaches("free", OPERATIONS[operation].tier, OPERATIONS[operation].path);
+        expect(reaches("free", "getTranscript")).toBe(true);
 
-        expect(planRank("free")).toBe("pro");
+        expect(reaches("free", "getAudio")).toBe(true);
 
-        expect(reaches("getTranscript")).toBe(true);
+        expect(reaches("free", "listKpis")).toBe(true);
 
-        expect(reaches("listKpis")).toBe(true);
+        expect(reaches("free", "listSegments")).toBe(true);
 
-        expect(reaches("listSegments")).toBe(true);
+        expect(reaches("free", "getLiveAudio")).toBe(false);
 
-        expect(reaches("getLiveAudio")).toBe(false);
+        expect(reaches("free", "listWebhooks")).toBe(false);
 
-        expect(reaches("listWebhooks")).toBe(false);
+        expect(reaches("free", "rotateWebhookSecret")).toBe(false);
 
-        expect(reaches("rotateWebhookSecret")).toBe(false);
-
-        expect(reaches("listDatasets")).toBe(false);
+        expect(reaches("free", "listDatasets")).toBe(false);
 
         expect(planReaches("free", STREAM_TIER, "/v1/stream")).toBe(false);
 
@@ -199,12 +202,31 @@ describe("planAllows", () => {
 
         expect(freeExcluded("/v1/webhooks/:id(^[A-Za-z0-9_-]+)::test")).toBe(true);
 
+        expect(freeExcluded("/v1/webhooks/:id(^[A-Za-z0-9_-]+)::rotate-secret")).toBe(true);
+
+        expect(freeExcluded("/v1/webhooks/:id/deliveries")).toBe(true);
+
         expect(freeExcluded("/v1/stream#news")).toBe(true);
 
         expect(freeExcluded("/v1/events/:event_id/transcript")).toBe(false);
 
+        expect(freeExcluded("/v1/events/:event_id/audio")).toBe(false);
+
+        expect(freeExcluded("/v1/alerts::batch")).toBe(false);
+
         // A paid plan is never refused by path: PRO reaches live audio.
-        expect(planReaches("pro", OPERATIONS.getLiveAudio.tier, OPERATIONS.getLiveAudio.path)).toBe(true);
+        expect(reaches("pro", "getLiveAudio")).toBe(true);
+    });
+
+    it("the excluded set is derived from the spec: live audio and the five webhook paths, as the API's FREE_EXCLUDED_ROUTES", () => {
+        expect([...FREE_EXCLUDED_PATHS].sort()).toEqual([
+            "/v1/events/{event_id}/live-audio",
+            "/v1/webhooks",
+            "/v1/webhooks/{id}",
+            "/v1/webhooks/{id}/deliveries",
+            "/v1/webhooks/{id}:rotate-secret",
+            "/v1/webhooks/{id}:test",
+        ]);
     });
 
     it("every x-tier of the pinned spec is a plan with a badge label; the stream is PRO", () => {
