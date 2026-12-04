@@ -12,7 +12,7 @@ import { useApiKeyStore } from "@/lib/stores/api-key-store";
 type FormChoice = V2FormCatalogResponse["data"][number];
 
 /** Values of an open+known list may contain spaces (form names, relationships): only commas and newlines separate them. */
-export const knownValuesIn = (text: string): Array<string> => [
+const knownValuesIn = (text: string): Array<string> => [
     ...new Set(
         text
             .split(/[,\n]/u)

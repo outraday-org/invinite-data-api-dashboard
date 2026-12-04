@@ -9,6 +9,7 @@ import {
     diagnosticsByLine,
     diagnosticsSummary,
     inputRangeText,
+    manifestAlertLabels,
     manifestInputs,
     SCRIPT_DESCRIPTION_MAX,
     SCRIPT_NAME_MAX,
@@ -101,5 +102,19 @@ describe("versions", () => {
         expect(alertIdsInDetail("The script is used by alert alt_9")).toEqual(["alt_9"]);
 
         expect(alertIdsInDetail("conflict")).toEqual([]);
+    });
+});
+
+describe("manifestAlertLabels (invinite alert-surface-parity Task 11, G9)", () => {
+    it("titles a version's alert conditions from a list or a map; an untitled or unknown shape names nothing", () => {
+        expect([...manifestAlertLabels({ alertConditions: [{ id: "up", title: "Crosses up" }, { id: "down" }, { message: "no id" }] })])
+            .toEqual([["up", "Crosses up"]]);
+
+        expect([...manifestAlertLabels({ alertConditions: { down: { name: "Crosses down" }, blank: { title: "  " } } })])
+            .toEqual([["down", "Crosses down"]]);
+
+        expect(manifestAlertLabels({ alertConditions: "free text" }).size).toBe(0);
+
+        expect(manifestAlertLabels(null).size).toBe(0);
     });
 });

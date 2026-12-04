@@ -15,6 +15,8 @@ const controls = vi.hoisted(() => ({
     error: null as Error | null,
     eventPages: [] as Array<unknown>,
     events: vi.fn(),
+    eventsError: null as Error | null,
+    eventsLoading: false,
     navigate: vi.fn(),
     read: vi.fn(),
     run: vi.fn(),
@@ -44,7 +46,7 @@ vi.mock("@/lib/api/queries", async () => {
         useAlertEventsForAlertInfinite: (id: string) => {
             controls.events(id);
 
-            return { data: { pageParams: [null], pages: controls.eventPages }, error: null, fetchNextPage: vi.fn(), hasNextPage: false, isFetching: false, isFetchingNextPage: false, isFetchNextPageError: false, isLoading: false };
+            return { data: controls.eventsLoading || controls.eventsError ? null : { pageParams: [null], pages: controls.eventPages }, error: controls.eventsError, fetchNextPage: vi.fn(), hasNextPage: false, isFetching: controls.eventsLoading, isFetchingNextPage: false, isFetchNextPageError: false, isLoading: controls.eventsLoading };
         },
         useAlertPersonOptions: () => ({ data: null, error: null, isLoading: false }),
         useDividendTypeCatalogInfinite: () => catalog(null),
@@ -65,6 +67,10 @@ beforeEach(() => {
     useApiKeyStore.setState({ apiKeyUpdatedAt: 0 });
 
     controls.error = null;
+
+    controls.eventsError = null;
+
+    controls.eventsLoading = false;
 
     controls.alert = ALERT_PRICE;
 
@@ -98,6 +104,28 @@ describe("standalone alert parity", () => {
         render(<Page />);
 
         expect(within(screen.getByTestId("alert-events")).getAllByRole("listitem")).toHaveLength(1);
+    });
+
+    it("detail's event list draws a list-shaped skeleton while loading and an error line on failure, keeping the log link", () => {
+        controls.eventsLoading = true;
+
+        render(<Page />);
+
+        expect(screen.getByTestId("events-loading")).toBeInTheDocument();
+
+        cleanup();
+
+        controls.eventsLoading = false;
+
+        controls.eventsError = new Error("events down");
+
+        render(<Page />);
+
+        expect(screen.getByText("Failed to load the events")).toBeInTheDocument();
+
+        expect(screen.queryByText("No events yet.")).toBeNull();
+
+        expect(screen.getByRole("link", { name: "View event log" })).toBeInTheDocument();
     });
 
     it("detail names the stored codes the form names (X29): catalog titles, known values, indicator and enum leaves", () => {
