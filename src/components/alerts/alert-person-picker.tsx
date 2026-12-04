@@ -124,15 +124,14 @@ export function AlertPersonPicker({
             </div>
         );
 
+    // The chosen chips stay while the choices load: a stored pick never vanishes behind the skeleton.
     if (query.isLoading)
         return (
-            <div
-                aria-label={`Loading ${words.label.toLowerCase()}`}
-                className="flex flex-col gap-1.5"
-                data-testid={`person-picker-${field}`}
-                role="status"
-            >
-                {[0, 1, 2].map(row => <Skeleton className="h-5 w-56 max-w-full" key={row} />)}
+            <div className="flex flex-col gap-2" data-testid={`person-picker-${field}`}>
+                <div aria-label={`Loading ${words.label.toLowerCase()}`} className="flex flex-col gap-1.5" role="status">
+                    {[0, 1, 2].map(row => <Skeleton className="h-5 w-56 max-w-full" key={row} />)}
+                </div>
+                {chips}
             </div>
         );
 
