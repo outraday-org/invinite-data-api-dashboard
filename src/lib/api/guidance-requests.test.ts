@@ -1,10 +1,12 @@
 import { describe, expect, it, vi } from "vitest";
 
-const mocks = vi.hoisted(() => ({ get: vi.fn() }));
+const mocks = vi.hoisted(() => ({ get: vi.fn(), request: new Request("https://dashboard.example.test/_serverFn") }));
 
 vi.mock("../env", () => ({ env: { INVINITE_DATA_API_URL: "https://api.example.test" } }));
 
 vi.mock("./client.server", () => ({ createApiClient: () => ({ GET: mocks.get }) }));
+
+vi.mock("@tanstack/react-start/server", () => ({ getRequest: () => mocks.request }));
 
 vi.mock("@tanstack/react-start", () => {
     const builder = (validator?: { parse: (data: unknown) => unknown }) => ({
@@ -27,7 +29,7 @@ describe("Guidance request compatibility", () => {
 
         const result = await getV2Guidance({ data: { apiKey: "test-key", ...scope, basis: "gaap", cursor: "cursor-1", limit: 20, metric: "revenue", periodKind: "quarter", sort: "-conference_date" } });
 
-        expect(mocks.get).toHaveBeenLastCalledWith("/v1/guidance", { params: { query: { ...scope, basis: "gaap", cursor: "cursor-1", limit: 20, metric: "revenue", period_kind: "quarter", sort: "-conference_date" } } });
+        expect(mocks.get).toHaveBeenLastCalledWith("/v1/guidance", { params: { query: { ...scope, basis: "gaap", cursor: "cursor-1", limit: 20, metric: "revenue", period_kind: "quarter", sort: "-conference_date" } }, signal: mocks.request.signal });
 
         expect(result).toBe(response);
 

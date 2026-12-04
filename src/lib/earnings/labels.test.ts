@@ -2,9 +2,14 @@ import { describe, expect, it } from "vitest";
 
 import {
     callTimeSourceLabel,
+    DIRECTION_STYLES,
     formatGuidanceRange,
     formatGuidanceValue,
     formatSigned,
+    guidanceCanonicalNote,
+    guidanceComparison,
+    guidanceHistoryMetric,
+    guidanceMetricLabel,
     highlightSpans,
     highlightTerms,
     kpiUnitSuffix,
@@ -15,6 +20,8 @@ import {
     percent,
     pressReleaseOriginLabel,
     roleGroup,
+    STATEMENT_KIND_HINTS,
+    statementKindLabel,
 } from "./labels";
 
 describe("highlightTerms", () => {
@@ -215,5 +222,69 @@ describe("KPI labels (UI walk F064)", () => {
         expect(kpiUnitSuffix("1.2 million", "shares")).toBe("shares");
 
         expect(kpiUnitSuffix("12", null)).toBeNull();
+    });
+});
+
+describe("Guidance names and kinds (Data API 16)", () => {
+    const named = (metric: null | string, normalized: null | string) => guidanceMetricLabel({ metric, metric_normalized: normalized });
+
+    it("names Services growth, dividend per share and OINE without bare slugs or a generic Other", () => {
+        expect(named(null, "segment_growth:services")).toBe("Services growth");
+
+        expect(named("segment_growth:services", "segment_growth:services")).toBe("Services growth");
+
+        expect(named(null, "dividend_per_share")).toBe("Dividend per share");
+
+        expect(named("dividend_per_share", "dividend_per_share")).toBe("Dividend per share");
+
+        expect(named("other", "other_income_expense_net")).toBe("Other income and expense, net");
+
+        expect(named(null, "other:inventory-adjustment--0123456789abcdef01234567")).toBe("Inventory adjustment");
+
+        expect(named(null, "other:unresolved:0123456789abcdef0123456789abcdef")).toBe("Unnamed metric");
+    });
+
+    it("keeps the metric as stated first and adds the canonical name only where it says more", () => {
+        expect(named("Services revenue growth", "segment_growth:services")).toBe("Services revenue growth");
+
+        expect(guidanceCanonicalNote({ metric: "OINE", metric_normalized: "other_income_expense_net" })).toBe("Other income and expense, net");
+
+        expect(guidanceCanonicalNote({ metric: "cash dividend per share", metric_normalized: "dividend_per_share" })).toBeNull();
+
+        expect(guidanceCanonicalNote({ metric: "other", metric_normalized: "other_income_expense_net" })).toBeNull();
+    });
+
+    it("offers history for canonical keys only, never for an event-local unresolved identity", () => {
+        expect(guidanceHistoryMetric({ metric_normalized: "other:tax-benefit--0123456789abcdef01234567" })).toBe("other:tax-benefit--0123456789abcdef01234567");
+
+        expect(guidanceHistoryMetric({ metric_normalized: "other:unresolved:0123456789abcdef0123456789abcdef" })).toBeNull();
+
+        expect(guidanceHistoryMetric({ metric_normalized: null })).toBeNull();
+    });
+
+    it("labels the four kinds, keeps a null kind unclassified and a declaration apart from a payment", () => {
+        expect(statementKindLabel("outlook")).toBe("Outlook");
+
+        expect(statementKindLabel("capital_allocation_intent")).toBe("Capital allocation intention");
+
+        expect(statementKindLabel("dividend_declared")).toBe("Declared dividend");
+
+        expect(statementKindLabel("repurchase_authorized")).toBe("Authorized repurchase");
+
+        expect(statementKindLabel(null)).toBe("Unclassified");
+
+        expect(STATEMENT_KIND_HINTS.dividend_declared).toMatch(/not a payment/);
+    });
+
+    it("never reads a missing comparison as New and does not colour a lowered figure as bad", () => {
+        expect(DIRECTION_STYLES.new.label).toBe("No comparison");
+
+        expect(guidanceComparison({ change_vs_prior: null, direction: "raised" })).toBe("unknown");
+
+        expect(guidanceComparison({ change_vs_prior: { high_delta: 1, low_delta: null, midpoint_delta: null }, direction: "raised" })).toBe("raised");
+
+        expect(guidanceComparison({ change_vs_prior: null, direction: "withdrawn" })).toBe("withdrawn");
+
+        expect(DIRECTION_STYLES.lowered.className).not.toMatch(/red/);
     });
 });

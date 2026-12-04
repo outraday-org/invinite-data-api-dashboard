@@ -157,6 +157,7 @@ import { OFFERING_ID_PATTERN } from "../sec/ownership";
 import { cagrCalculationsSupported } from "./cagr-capability";
 import { createApiClient } from "./client.server";
 import { throwApiError } from "./errors";
+import { GUIDANCE_KIND_FILTERS } from "./guidance-contract";
 import { apiKeySchema, cursorSchema, pageLimitSchema } from "./server-schemas";
 import {
     V2_COMPANY_EXPANDS,
@@ -923,16 +924,18 @@ const v2GuidanceSchema = z.object({
     metric: z.string().trim().min(1).optional(),
     periodKind: z.enum(["quarter", "fiscal_year", "half", "other"] as const satisfies ReadonlyArray<V2GuidancePeriodKind>).optional(),
     sort: z.enum(["conference_date", "-conference_date"]).optional(),
+    statementKind: z.enum(GUIDANCE_KIND_FILTERS).optional(),
 });
 
 /** `GET /v1/guidance` (`company` or `event`), using the API default served population. */
 export const getV2Guidance = createServerFn({ method: "POST" })
     .inputValidator(v2GuidanceSchema)
     .handler(async ({ data }): Promise<V2GuidanceResponse> => {
-        const { apiKey, basis, company, cursor, event, limit, metric, periodKind, sort } = data;
+        const { apiKey, basis, company, cursor, event, limit, metric, periodKind, sort, statementKind } = data;
 
         const { data: res, error, response } = await createApiClient(apiKey).GET("/v1/guidance", {
-            params: { query: v2Query({ basis, company, cursor, event, limit, metric, period_kind: periodKind, sort }) },
+            params: { query: v2Query({ basis, company, cursor, event, limit, metric, period_kind: periodKind, sort, statement_kind: statementKind }) },
+            signal: getRequest().signal,
         });
 
         if (error) throwApiError(error, response);

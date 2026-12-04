@@ -830,6 +830,10 @@
       "tsName": "statement",
       "pyName": "statement"
     },
+    "statement_kind": {
+      "tsName": "statementKind",
+      "pyName": "statement_kind"
+    },
     "status": {
       "tsName": "status",
       "pyName": "status"
@@ -1259,6 +1263,20 @@
       "className": "CatalogApi",
       "tsMethod": "listInsiderTransactionCodeCatalog",
       "pyMethod": "list_insider_transaction_code_catalog"
+    },
+    "listIndicatorCatalog": {
+      "label": "GET /v1/catalog/indicators",
+      "operationId": "listIndicatorCatalog",
+      "tag": "Catalog",
+      "params": [
+        "fields",
+        "limit",
+        "cursor"
+      ],
+      "hasBody": false,
+      "className": "CatalogApi",
+      "tsMethod": "listIndicatorCatalog",
+      "pyMethod": "list_indicator_catalog"
     },
     "listMetricCatalog": {
       "label": "GET /v1/catalog/metrics",
@@ -2808,6 +2826,7 @@
         "period_kind",
         "basis",
         "qualitative",
+        "statement_kind",
         "sort",
         "fields",
         "limit",
@@ -3540,6 +3559,7 @@
       "AlertSubjectIdentifierInput",
       "AlertSubjectResolution",
       "AlertTemplate",
+      "AlertTemplateEquivalentCondition",
       "AlertTemplateInput",
       "AlertTestAccepted",
       "AlertTriggerUpdateInput",
@@ -3850,6 +3870,8 @@
       "IndicatorAlertFiredDataReason",
       "IndicatorAlertTrigger",
       "IndicatorAlertTriggerInput",
+      "IndicatorCatalogEntry",
+      "IndicatorCatalogParam",
       "IndicatorCondition",
       "IndicatorConditionInput",
       "IndicatorFilterChild",
@@ -3997,6 +4019,7 @@
       "ListHolders200Response",
       "ListHolders200ResponseMeta",
       "ListHolders200ResponseMetaSectionsInner",
+      "ListIndicatorCatalog200Response",
       "ListInsiderHoldings200Response",
       "ListInsiderSaleNotices200Response",
       "ListInsiderTrades200Response",
@@ -4311,6 +4334,7 @@
       "AlertSubjectIdentifierInput",
       "AlertSubjectResolution",
       "AlertTemplate",
+      "AlertTemplateEquivalentCondition",
       "AlertTemplateInput",
       "AlertTestAccepted",
       "AlertTriggerUpdateInput",
@@ -4621,6 +4645,8 @@
       "IndicatorAlertFiredDataReason",
       "IndicatorAlertTrigger",
       "IndicatorAlertTriggerInput",
+      "IndicatorCatalogEntry",
+      "IndicatorCatalogParam",
       "IndicatorCondition",
       "IndicatorConditionInput",
       "IndicatorFilterChild",
@@ -4768,6 +4794,7 @@
       "ListHolders200Response",
       "ListHolders200ResponseMeta",
       "ListHolders200ResponseMetaSectionsInner",
+      "ListIndicatorCatalog200Response",
       "ListInsiderHoldings200Response",
       "ListInsiderSaleNotices200Response",
       "ListInsiderTrades200Response",
@@ -5060,18 +5087,18 @@
   "provenance": {
     "repository": "https://github.com/outraday-org/invinite-data-api",
     "version": "1.0.0",
-    "specSha256": "69993090d4e29dee421cc24291270687ea4639ac35a41a1a890ff2461c358428",
+    "specSha256": "319df4c3dec01fa70bbca68b385e56ab8e16d562c21addde2594f203d2caa605",
     "sourceHashes": {
-      "openapi.json": "69993090d4e29dee421cc24291270687ea4639ac35a41a1a890ff2461c358428",
+      "openapi.json": "319df4c3dec01fa70bbca68b385e56ab8e16d562c21addde2594f203d2caa605",
       "openapitools.json": "0350a3db0a0a0adf49a7c7cdefe7eff466964480780e911b197763d202db1390",
-      "package.json": "62dc9c98a97e546c4f2b86c7b579e545567de5ce5bab81cba28b3847e4574fc5",
+      "package.json": "7cc4fbc0510e8c3879924180b120c39be7090443354782db24e04aa30325a805",
       "scripts/check-data-sdk-names.ts": "0c0b3da0a1f4350532162dac83069a5c1f6f7e7859e6bae7f9b0d7cc4dbe140d",
       "scripts/prepare-data-sdk-spec.mjs": "c4980e45f5e86668fc9761dd3bf44d348035710be1c9f3f210f2982b7f6c4815",
       "scripts/reference-artifacts.ts": "0ef8e67cb5454a3f50f43de77b0be1aebb7897164ddf3f5288b58dc7d0f47255",
-      "sdks/data/config/python.json": "5f159580d73ec98fd6e622b8763dd96705956c15635f784407795166ee63e44d",
-      "sdks/data/config/typescript.json": "54a4f8e0fd1d561da6c763b1d96e666aa5f21fdbad0afc7a37a1be89acf15347",
-      "sdks/data/readme/python.md": "686ca1684847a7171535f7009da899b07e4adcb9a34495dbb3914cd10483638f",
-      "sdks/data/readme/typescript.md": "5ebdb5182e0b0e266de0d8bfcf6e819ec5c84119ffbc3d4477a9e3c204ccf867",
+      "sdks/data/config/python.json": "fed36a3094789078d95c1682395ca5a87700240aa7a17976ae32c1b9fa5330d5",
+      "sdks/data/config/typescript.json": "7e17071c5d639ebaca68871bf92e2d79abf77458ad6ad0d5caf9758ec1c8e313",
+      "sdks/data/readme/python.md": "23cc644ff533204d41200b3fefc4dd6009e59f00da2738f32a7a2182afdd1952",
+      "sdks/data/readme/typescript.md": "8f7ff0be19fb983e5167d25a55ae627dcf4f23ef8df0a387dde3bbf3c845485b",
       "sdks/data/sdk-naming.ts": "76bcc0b4c1e5a35d5bf6098f7ab0fa0aea4e56a2bcca5f2be68a911d8d90b6eb",
       "sdks/data/templates/python/errors.mustache": "d5ec344532b707b5d4d7984af7cf80c0c16f04506b4e5771a1c31ab28d2ed576",
       "sdks/data/templates/python/model_enum.mustache": "47451800505362f2e36b2c12710dc0d8b6071a01fbbe7147b60da39b09fe4b59",
@@ -5090,7 +5117,7 @@
       "sdks/data/templates/typescript/pagination.mustache": "190dc450794bc089117af5b5c2f7b2ff707dc2bf6175e49465c393cdba89b395",
       "sdks/data/templates/typescript/webhooks.mustache": "ccac959040569b6b0077e4f0d2ea12faeba39059576588ddd6f0bffda21274da"
     },
-    "revision": "efee4f20b7fcf28fe8bec003d06f09d56798c69c",
-    "fingerprint": "5f29d16e1af50c463947c7f59361908a90bc59f586c1d3a1801abf64a2c2463d"
+    "revision": "91aa18b40ee3ae7d4d992e584c8ab88cc45eac32",
+    "fingerprint": "6e39fd62b08e51ee696e9792fe17a48baf997cf0a39a427fcf7216452bb2da1b"
   }
 }

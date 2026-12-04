@@ -1,6 +1,8 @@
 import * as React from "react";
 
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { guidanceHistoryMetric, guidanceMetricLabel } from "@/lib/earnings/labels";
+import { useApiKeyStore } from "@/lib/stores/api-key-store";
 
 import type { CallTabProps } from "../call-tabs";
 import type { GuidanceHistoryTarget } from "./guidance-history-panel";
@@ -20,7 +22,13 @@ type Kind = "guidance" | "kpi";
 export function GuidanceTab({ event, eventId, historicalTicker }: CallTabProps) {
     const [kind, setKind] = React.useState<Kind>("guidance");
 
-    const [history, setHistory] = React.useState<GuidanceHistoryTarget | null>(null);
+    const keyStamp = useApiKeyStore(state => state.apiKeyUpdatedAt);
+
+    const [history, setHistory] = React.useState<null | { eventId: string; keyStamp: number; target: GuidanceHistoryTarget }>(null);
+
+    const visibleHistory = history?.eventId === eventId && history.keyStamp === keyStamp ? history.target : null;
+
+    if (history && !visibleHistory) setHistory(null);
 
     const [kpiHistory, setKpiHistory] = React.useState<null | string>(null);
 
@@ -37,17 +45,26 @@ export function GuidanceTab({ event, eventId, historicalTicker }: CallTabProps) 
                 ? (
                         <GuidanceTable
                             eventId={eventId}
-                            // Only a normalized metric has a history (the table offers no click otherwise).
-                            onMetricClick={item => item.metric_normalized && setHistory({
-                                basis: item.basis,
-                                metric: item.metric_normalized,
-                                periodKind: item.period_kind,
+                            // Only a canonical metric has a history (the table offers no click otherwise).
+                            onMetricClick={item => guidanceHistoryMetric(item) && setHistory({
+                                eventId,
+                                keyStamp,
+                                target: {
+                                    basis: item.basis,
+                                    currency: item.currency,
+                                    label: guidanceMetricLabel(item),
+                                    metric: guidanceHistoryMetric(item) ?? "",
+                                    periodKind: item.period_kind,
+                                    periodLabel: item.period_label,
+                                    statementKind: item.statement_kind,
+                                    unit: item.unit,
+                                },
                             })}
                         />
                     )
                 : <KpiTable eventId={eventId} onMetricClick={setKpiHistory} />}
 
-            <GuidanceHistoryPanel company={event.cik} historicalTicker={historicalTicker} onClose={() => setHistory(null)} target={history} />
+            <GuidanceHistoryPanel company={event.cik} historicalTicker={historicalTicker} onClose={() => setHistory(null)} target={visibleHistory} />
             <KpiHistoryPanel company={event.cik} historicalTicker={historicalTicker} metric={kpiHistory} onClose={() => setKpiHistory(null)} />
         </div>
     );
