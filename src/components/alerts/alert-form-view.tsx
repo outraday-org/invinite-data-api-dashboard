@@ -51,6 +51,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { TokenInput } from "@/components/ui/token-input";
 import { subjectErrorsOf, switchAlertType } from "@/lib/alerts/alert-form";
 import { alertFormSummaryCard } from "@/lib/alerts/alert-form-summary";
+import { personIssuersOf } from "@/lib/alerts/alert-person-options";
 import {
     ACTIVE_WINDOW_DAYS,
     ACTIVE_WINDOW_UNITS,
@@ -60,6 +61,7 @@ import {
     INDICATOR_STRUCTURED_FIELDS,
     isCatalogConditionField,
     isMacroConditionControl,
+    personPickerFieldOf,
     resolveAlertFieldControl,
     schemaMember,
     triggerFieldsFor,
@@ -83,6 +85,7 @@ import { ALERT_TYPE_FIELDS } from "@/lib/api/operations.gen";
 import { cn } from "@/lib/utils";
 
 import { AlertFormTypePicker } from "./alert-form-type-picker";
+import { AlertPersonPicker } from "./alert-person-picker";
 import { AlertSubjectPicker } from "./alert-subject-picker";
 import { AlertTimeZonePicker } from "./alert-time-zone-picker";
 import { MacroConditionFields } from "./macro-condition-fields";
@@ -1451,6 +1454,39 @@ export function AlertFormView({
 
         const setText = (value: string) =>
             set({ condition: { ...state.condition, [spec.name]: value } });
+
+        // Task 4: the selected companies' insiders / 13F managers by name; their CIKs are stored, none is typed.
+        const personField = control === "person-picker" ? personPickerFieldOf(state.type, spec.name) : null;
+
+        if (personField) {
+            const id = fieldId(`condition.${spec.name}`);
+
+            const error = errors[`condition.${spec.name}`];
+
+            return (
+                <FieldShell
+                    error={error}
+                    help={spec.help}
+                    htmlFor={id}
+                    key={spec.name}
+                    label={spec.label}
+                    required={spec.required}
+                    wide
+                >
+                    <AlertPersonPicker
+                        describedBy={`${id}-help${error ? ` ${id}-error` : ""}`}
+                        field={personField}
+                        id={id}
+                        invalid={Boolean(error)}
+                        issuers={personIssuersOf(subjects, personField)}
+                        maxItems={spec.maxItems}
+                        onChange={setText}
+                        required={spec.required}
+                        value={text}
+                    />
+                </FieldShell>
+            );
+        }
 
         // A4: the script version from the account's scripts, its declared inputs as fields.
         if (control === "script-version-picker" && scriptOptions) {

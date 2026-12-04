@@ -11,6 +11,7 @@ export type AlertSurfaceVerdict
         | { owed: { reason: string; task: number } };
 
 export const DASHBOARD_FIELD_VERDICTS: Readonly<Record<string, AlertSurfaceVerdict>> = {
+    "fundamental_metric.rules[].value": { owed: { reason: "a rule's threshold (a decimal string on the wire) is a plain text box, with no numeric field or unit", task: 11 } },
     // G8 / G22: the single-element `allOf` around the condition and its operands has no `type`, so
     // `AlertStructuredValue` draws one text input for the whole object (operand pickers are owed too). Leaves inherit.
     "indicator.condition": { owed: { reason: "G8 / G22: the `allOf`-wrapped condition is drawn as one text input; no operand pickers", task: 11 } },
@@ -18,10 +19,6 @@ export const DASHBOARD_FIELD_VERDICTS: Readonly<Record<string, AlertSurfaceVerdi
     "indicator.evaluation": { owed: { reason: "G22: the `allOf`-wrapped evaluation is drawn as one text input", task: 11 } },
     "indicator.filters": { owed: { reason: "G8 / G22: the `allOf`-wrapped filters are drawn as one text input", task: 11 } },
     "indicator.template.version": { byDesign: "the form binds a template by key; an absent version is the template's current one (the API default)" },
-    // G1: owners and managers are typed as CIK chips; Task 4 adds the person picker over /v1/insider-trades and /v1/holders.
-    "insider_trade.owners": { owed: { reason: "G1: reporting persons are typed as CIK chips, not searched by name", task: 4 } },
-    "holder_change.managers": { owed: { reason: "G1: 13F managers are typed as CIK chips, not searched by name", task: 4 } },
-    "fundamental_metric.rules[].value": { owed: { reason: "a rule's threshold (a decimal string on the wire) is a plain text box, with no numeric field or unit", task: 11 } },
     // G10: free chips with no known values; Task 11 routes every open+known field to one known-value picker.
     "insider_sale_notice.relationships": { owed: { reason: "G10: free chips without the manifest's known relationships", task: 11 } },
     "news.sources": { owed: { reason: "G10: free chips without the manifest's known news sources", task: 11 } },

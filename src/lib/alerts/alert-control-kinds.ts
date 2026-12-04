@@ -101,6 +101,8 @@ export const CONTROL_CLASS_OF_EDITOR: Record<AlertFieldControl, AlertControlClas
     "multi-select": "named_picker",
     "not-drawn": null,
     "number-input": "numeric_with_unit",
+    // The selected issuers' insiders / 13F managers picked by name; their CIKs are stored. No typed CIK.
+    "person-picker": "name_search",
     "script-inputs": "structured_editor",
     // A script picked by name, then one of its compiled versions; the version id is stored.
     "script-version-picker": "name_search",

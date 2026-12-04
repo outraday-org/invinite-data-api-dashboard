@@ -7,9 +7,10 @@ import type {
 import { ALERT_TYPE_FIELDS } from "@/lib/api/operations.gen";
 import { isRecord } from "@/lib/guards";
 
-import { PRIMARY_SUBJECT_FIELDS } from "./subject-selection-state";
-
 import type { AlertField } from "../../../scripts/alert-fields.mjs";
+import type { AlertPersonField } from "./alert-person-options";
+
+import { PRIMARY_SUBJECT_FIELDS } from "./subject-selection-state";
 
 export type FieldKind
     = | "template"
@@ -183,8 +184,8 @@ export const FIELD_SPECS: Partial<Record<AlertConditionField, Presentation>> = {
         label: "Numeric threshold",
     },
     managers: {
-        help: "13F filing managers by CIK (1–10 digits, at most 100).",
-        label: "Manager CIKs",
+        help: "Only these 13F managers of the selected companies, picked by name (at most 100).",
+        label: "Fund managers",
     },
     match: { help: "Any or all keywords (default any).", label: "Match" },
     mention_delta_rule: {
@@ -242,8 +243,8 @@ export const FIELD_SPECS: Partial<Record<AlertConditionField, Presentation>> = {
         label: "Operator",
     },
     owners: {
-        help: "Reporting persons by CIK (1–10 digits, at most 100).",
-        label: "Owner CIKs",
+        help: "Only these reporting persons of the selected companies, picked by name (at most 100).",
+        label: "Insiders",
     },
     pct: { help: "The move in percent of the baseline.", label: "Move (%)" },
     price_direction: {
@@ -511,6 +512,22 @@ export type CatalogConditionField = (typeof CATALOG_CONDITION_FIELDS)[number];
 export const isCatalogConditionField = (name: string): name is CatalogConditionField =>
     (CATALOG_CONDITION_FIELDS as ReadonlyArray<string>).includes(name);
 
+/**
+ * The identifier fields a person picks by NAME among the selected issuers' filers (`AlertPersonPicker`, invinite
+ * alert-surface-parity Task 4): an insider alert's reporting owners and a holder change's 13F managers.
+ */
+const PERSON_PICKER_FIELDS: Partial<Record<AlertType, AlertPersonField>> = {
+    holder_change: "managers",
+    insider_trade: "owners",
+};
+
+/** The person picker's field of `type`'s condition field `name`, else null. */
+export const personPickerFieldOf = (type: AlertType, name: string): AlertPersonField | null => {
+    const field = PERSON_PICKER_FIELDS[type];
+
+    return field === name ? field : null;
+};
+
 /** `FieldInput`'s editor of one scalar / list / structured field (pure; `FieldInput` switches on it). */
 export type FieldInputControl
     = | "checkbox-group"
@@ -673,12 +690,13 @@ const TEMPLATE_CONTROLS = {
 
 /** The dashboard's editor of one condition field, top level or a nested leaf; `not-drawn` = the form draws nothing. */
 export type AlertFieldControl
-    = | (typeof TEMPLATE_CONTROLS)[keyof typeof TEMPLATE_CONTROLS]
-        | "catalog-picker"
+    = | "catalog-picker"
         | "not-drawn"
+        | "person-picker"
         | "script-inputs"
         | "script-version-picker"
         | "subject-picker"
+        | (typeof TEMPLATE_CONTROLS)[keyof typeof TEMPLATE_CONTROLS]
         | Exclude<FieldInputControl, "structured">
         | MacroConditionControl
         | StructuredControl;
@@ -725,6 +743,8 @@ export function resolveAlertFieldControl(type: AlertType, path: string): AlertFi
 
     if (steps.length === 1) {
         if (isCatalogConditionField(spec.name)) return "catalog-picker";
+
+        if (personPickerFieldOf(type, spec.name)) return "person-picker";
 
         if (type === "script" && spec.name === "script_version_id") return "script-version-picker";
 

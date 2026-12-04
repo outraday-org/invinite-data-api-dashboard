@@ -4,10 +4,12 @@ import { keepPreviousData, useInfiniteQuery, useQueries, useQuery, useQueryClien
 import * as React from "react";
 import { toast } from "sonner";
 
+import type { AlertPersonField, AlertPersonFold } from "@/lib/alerts/alert-person-options";
 import type { AssetGroupCategory } from "@/lib/earnings/documents";
 import type { ValueLookup } from "@/lib/financials/value-ref";
 import type { SecState } from "@/lib/sec/readiness";
 
+import { INSIDER_TRADES_CAP, MANAGERS_CAP, managersOfHolders, mergePeople, ownersOfTrades } from "@/lib/alerts/alert-person-options";
 import { deniedAvailability } from "@/lib/earnings/event-availability";
 import { LIVE_MEMBERSHIP_MAX_AGE_MS } from "@/lib/earnings/live-membership";
 import { sourceInScope } from "@/lib/financials/value-ref";
@@ -3427,5 +3429,44 @@ export function useSymbolAlertCount(symbol: string, enabled: boolean) {
         load: apiKey => listAlerts({ data: { apiKey, limit: ALERTS_PAGE, symbol } }),
         queryKey: [...ALERT_QUERY_KEYS.list, "symbol-count", symbol],
         staleTime: 5 * 60 * 1000,
+    });
+}
+
+/**
+ * The person picker's choices (invinite alert-surface-parity Task 4): per selected issuer, the distinct reporting
+ * owners of its newest `INSIDER_TRADES_CAP` insider trades (`owners`) or the 13F managers of its largest
+ * `MANAGERS_CAP` positions (`managers`), merged. One request per issuer; an issuer the family does not cover (404)
+ * contributes nobody, any other refusal fails the list. Reference data: cached for an hour, idle without an issuer.
+ */
+export function useAlertPersonOptions(input: { enabled: boolean; field: AlertPersonField; issuers: ReadonlyArray<string> }) {
+    const { field, issuers } = input;
+
+    const nobodyWhenNotCovered = (error: unknown) => {
+        const revived = fromSerialized(error);
+
+        if (revived?.status === 404) return null;
+
+        throw error;
+    };
+
+    return useEarningsQuery<AlertPersonFold>({
+        enabled: input.enabled && issuers.length > 0,
+        errorMessage: null,
+        load: async (apiKey) => {
+            const reads = await Promise.all(issuers.map(issuer => field === "owners"
+                ? getV2InsiderTrades({ data: { apiKey, company: issuer, limit: INSIDER_TRADES_CAP, sort: "-filed_at" } })
+                        .then(page => ({ capped: page.has_more, people: ownersOfTrades(page.data) }), nobodyWhenNotCovered)
+                : getHolders({ data: { apiKey, limit: MANAGERS_CAP, source: "13f", symbol: issuer } })
+                        .then(page => ({ capped: page.has_more, people: managersOfHolders(page.data) }), nobodyWhenNotCovered)));
+
+            const answered = reads.filter(read => read !== null);
+
+            return {
+                capped: answered.some(read => read.capped),
+                people: mergePeople(answered.map(read => read.people)),
+            };
+        },
+        queryKey: ["v2", "alert-person-options", field, ...issuers],
+        staleTime: REFERENCE_STALE_MS,
     });
 }
