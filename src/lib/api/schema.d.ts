@@ -9870,7 +9870,7 @@ export interface components {
              * @example invalid_parameter
              * @enum {string}
              */
-            code: "alert_user_limit_reached" | "alert_user_paused" | "conflict" | "cursor_mismatch" | "excluded" | "forbidden" | "idempotency_in_flight" | "insufficient_credits" | "internal" | "invalid_parameter" | "not_covered" | "not_found" | "plan_required" | "rate_limited" | "restart_required" | "unauthorized" | "unavailable" | "unknown_parameter";
+            code: "alert_user_limit_reached" | "alert_user_paused" | "conflict" | "cursor_mismatch" | "excluded" | "forbidden" | "free_ip_credits_exhausted" | "free_ip_rate_limited" | "idempotency_in_flight" | "insufficient_credits" | "internal" | "invalid_parameter" | "not_covered" | "not_found" | "plan_required" | "rate_limited" | "restart_required" | "unauthorized" | "unavailable" | "unknown_parameter";
             /**
              * @description The query parameter the problem is about
              * @example limit
@@ -26666,9 +26666,9 @@ export interface operations {
                      *         "requests_per_minute": 1000
                      *       },
                      *       "credits": {
-                     *         "included": 4000000,
+                     *         "included": 10000000,
                      *         "used": 63,
-                     *         "remaining": 3999937,
+                     *         "remaining": 9999937,
                      *         "resets_at": "2027-01-01T00:00:00.000Z",
                      *         "prepaid_balance_usd": 0
                      *       },
@@ -26757,7 +26757,7 @@ export interface operations {
                      *       "window_days": 30,
                      *       "period": {
                      *         "tier": "pro",
-                     *         "included_credits": 4000000,
+                     *         "included_credits": 10000000,
                      *         "used_credits": 271017,
                      *         "resets_at": "2026-11-28T12:43:10.000Z",
                      *         "prepaid_balance_usd": 0

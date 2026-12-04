@@ -7,7 +7,7 @@ import { liveOn, liveParam, planStreams } from "./live-default";
 const me = (plan: V2Me["plan"]) => ({ plan }) as V2Me;
 
 describe("planStreams", () => {
-    it("is true from the stream's tier, false below it, for pay-as-you-go and an unknown plan", () => {
+    it("is true from the stream's tier, false below it, for the Free trial, pay-as-you-go and an unknown plan", () => {
         expect(planStreams(me("pro"))).toBe(true);
 
         expect(planStreams(me("enterprise"))).toBe(true);
@@ -15,6 +15,10 @@ describe("planStreams", () => {
         expect(planStreams(me("standard"))).toBe(false);
 
         expect(planStreams(me("payg"))).toBe(false);
+
+        expect(planStreams(me("free"))).toBe(false);
+
+        expect(planStreams(me("lite"))).toBe(false);
 
         expect(planStreams(null)).toBe(false);
     });

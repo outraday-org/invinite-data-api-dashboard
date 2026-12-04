@@ -319,16 +319,37 @@ export function cliOf(meta: RequestMeta): null | string {
 export type Plan = V2Plan;
 
 /**
- * The route tier an account plan ranks as. `payg` reaches what PRO reaches (Data API 10.0); the few PRO routes it is
- * refused (live data) are the API's 403 to say, never a local list.
+ * The route tier an account plan ranks as (Data API 17.0): `free` ranks as PRO (the Free trial, minus the routes
+ * `freeExcluded` names), `payg` as LITE; every other plan as itself.
  */
 export function planRank(plan: Plan): OperationTier {
-    return plan === "payg" ? "pro" : plan;
+    if (plan === "free") return "pro";
+
+    return plan === "payg" ? "lite" : plan;
 }
 
-/** Whether a plan may call an operation of `tier` (the spec's plan order; null tier = every plan). */
-export function planAllows(plan: Plan, tier: null | OperationTier): boolean {
+/**
+ * The routes the Free trial does not reach although their tier ranks at or below PRO — the API's `FREE_EXCLUDED_ROUTES`
+ * (live audio, every `/v1/webhooks` route) plus the `/v1/stream` socket and its channels (FREE holds 0 connections).
+ * Takes an OpenAPI path (`{event_id}`) or a licensing route (`:event_id`, `#channel`).
+ */
+export function freeExcluded(path: string): boolean {
+    return /^\/v1\/events\/[^/]+\/live-audio$/.test(path) || /^\/v1\/webhooks(?:[/:]|$)/.test(path) || /^\/v1\/stream(?:#|$)/.test(path);
+}
+
+/**
+ * Whether a plan reaches an operation of `tier` at `path` (the API's `hasApiEndpointAccess` mirrored: the spec's plan
+ * order through `planRank`, and FREE's exclusions when a path is known; null tier = every plan).
+ */
+export function planReaches(plan: Plan, tier: null | OperationTier, path?: string): boolean {
+    if (plan === "free" && path !== undefined && freeExcluded(path)) return false;
+
     if (!tier) return true;
 
     return PLAN_ORDER.indexOf(planRank(plan)) >= PLAN_ORDER.indexOf(tier);
+}
+
+/** Whether a plan may call an operation of `tier`, without a path (FREE's route exclusions are not applied). */
+export function planAllows(plan: Plan, tier: null | OperationTier): boolean {
+    return planReaches(plan, tier);
 }

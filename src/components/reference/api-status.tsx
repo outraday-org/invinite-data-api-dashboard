@@ -9,9 +9,8 @@ import { ErrorState } from "@/components/ui/error-state";
 import { Section } from "@/components/ui/section";
 import { Skeleton } from "@/components/ui/skeleton";
 import { PLAN_LABELS } from "@/lib/account";
-import { PLAN_ORDER } from "@/lib/api/operations.gen";
 import { useApiLicensing, useApiStatus } from "@/lib/api/queries";
-import { planRank } from "@/lib/api/request-meta";
+import { planReaches } from "@/lib/api/request-meta";
 import { DASH, formatInstant, formatNumber } from "@/lib/format";
 import { LICENSING_PAGE_URL, STATUS_PAGE_URL } from "@/lib/public-hosts";
 import { useOverallStatus } from "@/lib/reference/public-status";
@@ -190,13 +189,11 @@ const RIGHT_LABELS: Record<V2LicensingRight, string> = {
     train: "Model training",
 };
 
-/** Per family: its routes and how many of them a plan reaches (a route's `tier` at or below the plan; pure). */
+/** Per family: its routes and how many of them a plan reaches (`planReaches` per route: tier and FREE's exclusions; pure). */
 export function familyReach(families: ReadonlyArray<Family>, plan: V2Plan) {
-    const rank = PLAN_ORDER.indexOf(planRank(plan));
-
     return families.map(family => ({
         family: family.family,
-        reachable: family.routes.filter(route => PLAN_ORDER.indexOf(route.tier) <= rank).length,
+        reachable: family.routes.filter(route => planReaches(plan, route.tier, route.route)).length,
         total: family.routes.length,
     }));
 }
@@ -214,8 +211,8 @@ const REACH_COLUMNS: Array<ColumnDef<ReachRow>> = [
 
 /** The licensing section of `/account` (pure): what the caller's plan may do with the data, and its routes per family. */
 export function LicensingView({ licensing, plan }: { licensing: V2Licensing; plan: V2Plan }) {
-    // A pay-as-you-go account (credits without a plan) holds the FREE column's rights: evaluation only.
-    const rights = licensing.tiers[plan === "payg" ? "free" : plan];
+    // A pay-as-you-go account (credits without a plan) holds the LITE column's rights: internal use (Data API 17.0).
+    const rights = licensing.tiers[plan === "payg" ? "lite" : plan];
 
     const notes: Partial<Record<string, string>> = licensing.notes;
 

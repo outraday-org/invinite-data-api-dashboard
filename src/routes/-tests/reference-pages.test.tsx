@@ -333,9 +333,10 @@ describe("status widget (`/status`, `/status/licensing`)", () => {
         expect(familyReach(V2_LICENSING.families, "standard")).toEqual([
             { family: "company", reachable: 2, total: 2 },
             { family: "financials", reachable: 1, total: 2 },
+            { family: "earnings_calls", reachable: 0, total: 2 },
+            { family: "alerts", reachable: 2, total: 2 },
+            { family: "websocket", reachable: 0, total: 1 },
         ]);
-
-        expect(familyReach(V2_LICENSING.families, "free")[1]).toMatchObject({ reachable: 0 });
     });
 
     it.each([true, false, undefined] as const)("licensing preserves terms without displaying counsel workflow (%s)", (signedOff) => {
@@ -381,7 +382,7 @@ describe("status widget (`/status`, `/status/licensing`)", () => {
     });
 });
 
-describe("licensing below STANDARD (Data API 10.0)", () => {
+describe("licensing below STANDARD (Data API 17.0)", () => {
     it("LITE is internal use: no right of the matrix", () => {
         render(<LicensingView licensing={V2_LICENSING} plan="lite" />);
 
@@ -390,18 +391,33 @@ describe("licensing below STANDARD (Data API 10.0)", () => {
         expect(rights.getByText("Display").closest("li")).toHaveTextContent("Not on your plan");
     });
 
-    it("pay as you go reads the FREE column (evaluation) and reaches the routes PRO reaches", () => {
-        render(<LicensingView licensing={V2_LICENSING} plan="payg" />);
+    it("pay as you go reads the LITE column (internal use) and reaches the routes LITE reaches", () => {
+        // A LITE column that differs from FREE's proves which one is read (the policy's two rows are equal today).
+        const liteDisplays = { ...V2_LICENSING, tiers: { ...V2_LICENSING.tiers, lite: { ...V2_LICENSING.tiers.lite, display: true } } };
+
+        render(<LicensingView licensing={liteDisplays} plan="payg" />);
 
         const rights = within(screen.getByTestId("licensing-rights"));
 
-        expect(rights.getByText("Display").closest("li")).toHaveTextContent("Not on your plan");
+        expect(rights.getByText("Display").closest("li")).toHaveTextContent("Allowed");
 
         expect(screen.getByText("Pay as you go plan")).toBeInTheDocument();
 
-        expect(familyReach(V2_LICENSING.families, "payg")).toEqual(familyReach(V2_LICENSING.families, "pro"));
+        expect(familyReach(V2_LICENSING.families, "payg")).toEqual(familyReach(V2_LICENSING.families, "lite"));
 
-        expect(familyReach(V2_LICENSING.families, "payg")[1]).toMatchObject({ reachable: 2, total: 2 });
+        expect(familyReach(V2_LICENSING.families, "payg")[1]).toMatchObject({ reachable: 0, total: 2 });
+    });
+
+    it("the Free trial reaches what PRO reaches except live audio, webhooks and the stream", () => {
+        expect(familyReach(V2_LICENSING.families, "free")).toEqual([
+            { family: "company", reachable: 2, total: 2 },
+            { family: "financials", reachable: 2, total: 2 },
+            { family: "earnings_calls", reachable: 1, total: 2 },
+            { family: "alerts", reachable: 0, total: 2 },
+            { family: "websocket", reachable: 0, total: 1 },
+        ]);
+
+        expect(familyReach(V2_LICENSING.families, "pro")[2]).toMatchObject({ reachable: 2, total: 2 });
     });
 });
 

@@ -160,11 +160,29 @@ export const V2_LICENSING: V2Licensing = {
                 { license: "redistribute", route: "/v1/financials/as-reported/detailed", tier: "pro" },
             ],
         },
+        {
+            family: "earnings_calls",
+            routes: [
+                { license: "display", route: "/v1/events/:event_id/transcript", tier: "pro" },
+                { license: "display", route: "/v1/events/:event_id/live-audio", tier: "pro" },
+            ],
+        },
+        {
+            family: "alerts",
+            routes: [
+                { license: "display", route: "/v1/webhooks", tier: "lite" },
+                { license: "display", route: "/v1/webhooks/:id(^[A-Za-z0-9_-]+)::test", tier: "lite" },
+            ],
+        },
+        {
+            family: "websocket",
+            routes: [{ license: "display", route: "/v1/stream#news", tier: "pro" }],
+        },
     ],
     notes: {
         audio: "Audio files carry a forensic watermark that identifies the recording.",
-        display: "Show the data to the licensee's own users, with attribution; from STANDARD. LITE is internal use.",
-        internal_use: "Every paid plan may use the data inside the licensee's own organisation. Nothing is shown or passed to third parties below STANDARD.",
+        display: "Show the data to the licensee's own users, with attribution; from STANDARD. LITE and pay-as-you-go credits are internal use.",
+        internal_use: "Every paid plan and pay-as-you-go credits may use the data inside the licensee's own organisation. Nothing is shown or passed to third parties below STANDARD.",
         news: "News text is Invinite's own summary.",
         pdf_documents: "Branded PDFs are permanent URLs.",
         rag: "Use the text as retrieval context in a customer-facing product.",
@@ -173,7 +191,7 @@ export const V2_LICENSING: V2Licensing = {
         sec_data: "Figures and filings originate from SEC EDGAR.",
         train: "Model training is an Enterprise right, granted in the contract.",
     },
-    policy_version: "2026-11-draft-2",
+    policy_version: "2026-12-draft-3",
     resale: "Invinite data may never be resold.",
     rights: ["display", "redistribute", "rag", "train", "audio", "redistribute_api", "resell"],
     tiers: {

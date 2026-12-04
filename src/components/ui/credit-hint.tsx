@@ -7,7 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { OPERATIONS } from "@/lib/api/operations.gen";
 import { useMe } from "@/lib/api/queries";
-import { planAllows } from "@/lib/api/request-meta";
+import { planReaches } from "@/lib/api/request-meta";
 import { formatNumber } from "@/lib/format";
 
 /** The plan names a badge shows (the operation's `x-tier`; every member of the generated `PLAN_ORDER`). */
@@ -60,32 +60,45 @@ export function CreditHint({ children, operationId, render, unit }: {
 }
 
 /**
- * Whether the key's plan includes an operation (`useMe()`'s plan vs its `x-tier`); null while the plan is unknown.
- * A page that defaults to a higher-tier view uses it to start below the plan instead of asking for a refusal.
+ * Whether the key's plan reaches an operation (`useMe()`'s plan vs its `x-tier` and path, `planReaches`); null while
+ * the plan is unknown. A page that defaults to a higher-tier view uses it to start below the plan instead of asking
+ * for a refusal.
  */
 export function usePlanAllows(operationId: OperationId): boolean | null {
     const { data: me } = useMe();
 
-    return me ? planAllows(me.plan, OPERATIONS[operationId].tier) : null;
+    const operation = OPERATIONS[operationId];
+
+    return me ? planReaches(me.plan, operation.tier, operation.path) : null;
 }
 
-function PlanBadgeForPlan({ tier }: { tier: OperationTier }) {
+function PlanBadgeForPlan({ operationId, tier }: { operationId: OperationId; tier: OperationTier }) {
     const { data: me } = useMe();
 
     // Unknown plan (no answer yet): no badge rather than a wrong one.
-    if (!me || planAllows(me.plan, tier)) return null;
+    if (!me) return null;
+
+    const label = TIER_BADGE_LABELS[tier];
+
+    if (planReaches(me.plan, tier, OPERATIONS[operationId].path)) {
+        // A FREE key reaches it as the trial; beyond the trial it needs the paid plan the operation names.
+        return me.plan === "free"
+            ? <Badge className="ml-1" title={`Part of the Free trial; needs the ${label} plan beyond it`} variant="outline">Free trial</Badge>
+            : null;
+    }
 
     return (
-        <Badge className="ml-1" title={`Needs the ${TIER_BADGE_LABELS[tier]} plan`} variant="outline">
-            {TIER_BADGE_LABELS[tier]}
+        <Badge className="ml-1" title={`Needs the ${label} plan`} variant="outline">
+            {label}
         </Badge>
     );
 }
 
 /**
- * The plan badge (LITE / STANDARD / PRO / ENTERPRISE) of a control whose operation the key's plan does not include, shown BEFORE any request
- * (`useMe()`'s plan against the operation's `x-tier`, in the spec's plan order). Nothing when the plan includes it,
- * while the plan is unknown, or outside a query client (pure view tests).
+ * The plan badge of a billed control, shown BEFORE any request (`useMe()`'s plan against the operation's `x-tier` and
+ * path, `planReaches`): the paid plan (LITE / STANDARD / PRO / ENTERPRISE) when the key's plan does not reach it,
+ * "Free trial" for a FREE key on an operation the trial reaches. Nothing for a FREE-tier operation, when the plan
+ * includes it, while the plan is unknown, or outside a query client (pure view tests).
  */
 export function PlanBadge({ operationId }: { operationId: OperationId }) {
     const client = React.useContext(QueryClientContext);
@@ -94,5 +107,5 @@ export function PlanBadge({ operationId }: { operationId: OperationId }) {
 
     if (!client || !tier || tier === "free") return null;
 
-    return <PlanBadgeForPlan tier={tier} />;
+    return <PlanBadgeForPlan operationId={operationId} tier={tier} />;
 }

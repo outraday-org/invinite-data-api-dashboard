@@ -2,15 +2,15 @@ import type { V2Me } from "@/lib/api/types";
 
 import { STREAM_TIER } from "@/lib/api/operations.gen";
 import { useKeyState } from "@/lib/api/queries";
-import { planAllows } from "@/lib/api/request-meta";
+import { planReaches } from "@/lib/api/request-meta";
 import { useApiKeyStore } from "@/lib/stores/api-key-store";
 
 /**
- * Whether a plan reaches the `/v1/stream` socket: the stream's `x-tier` (`STREAM_TIER`), never a standalone
- * pay-as-you-go account (credits without a plan reach what PRO reaches EXCEPT live data). Unknown plan = no.
+ * Whether a plan reaches the `/v1/stream` socket: the stream's `x-tier` (`STREAM_TIER`) at its path, so neither the
+ * Free trial (excluded by path; 0 connections) nor pay as you go (ranks LITE) opens one. Unknown plan = no.
  */
 export function planStreams(me: null | undefined | V2Me): boolean {
-    return Boolean(me && me.plan !== "payg" && planAllows(me.plan, STREAM_TIER));
+    return Boolean(me && planReaches(me.plan, STREAM_TIER, "/v1/stream"));
 }
 
 /**
