@@ -450,6 +450,10 @@ export type V2FilingItemCatalogEntry = V2FilingItemCatalogResponse["data"][numbe
 /** Data API 15.5: the SEC Form 4 transaction codes an `insider_trade` alert's `codes` name. */
 export type V2InsiderTransactionCodeCatalogResponse = SecJson<ApiResponse<"/v1/catalog/form4-transaction-codes", "get">>;
 export type V2InsiderTransactionCodeCatalogEntry = V2InsiderTransactionCodeCatalogResponse["data"][number];
+/** Data API 16.0: the chart indicators an `indicator` alert operand (and a script series input) can name. */
+export type V2IndicatorCatalogResponse = SecJson<ApiResponse<"/v1/catalog/indicators", "get">>;
+export type V2IndicatorCatalogEntry = V2IndicatorCatalogResponse["data"][number];
+export type V2IndicatorCatalogParam = V2IndicatorCatalogEntry["params"][number];
 /** A standardized metric's mapping rule; `rule` is free JSON in the spec (read by guards, `src/lib/reference/catalog.ts`). */
 export type V2MappingRulesResponse = SecJson<ApiResponse<"/v1/catalog/mapping-rules", "get">>;
 export type V2MappingRule = V2MappingRulesResponse["data"][number];

@@ -8,10 +8,10 @@ import {
 import * as React from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { AlertFormTypePicker } from "@/components/alerts/alert-form-type-picker";
 import { AlertMetricPicker } from "@/components/alerts/alert-metric-picker";
 import { AlertStructuredValue } from "@/components/alerts/alert-structured-value";
 import { AlertTimeZonePicker } from "@/components/alerts/alert-time-zone-picker";
+import { KnownValuePicker } from "@/components/alerts/known-value-picker";
 import { emptyAlertForm, toCreateBody } from "@/lib/alerts/alert-form";
 import { enumWords } from "@/lib/alerts/labels";
 
@@ -141,7 +141,7 @@ function Forms({ initial = "CUSTOM OLD" }: { initial?: string }) {
 
     return (
         <>
-            <AlertFormTypePicker id="forms" onChange={setValue} value={value} />
+            <KnownValuePicker catalog="forms" id="forms" known={[]} label="Form types" onChange={setValue} value={value} />
             <output aria-label="Wire forms">
                 {JSON.stringify(
                     toCreateBody({

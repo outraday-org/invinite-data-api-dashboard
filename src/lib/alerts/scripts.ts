@@ -92,6 +92,30 @@ export function manifestInputs(manifest: JsonValue | null): Array<DeclaredInput>
     });
 }
 
+const titleOf = (descriptor: Record<string, JsonValue>): string | undefined =>
+    [descriptor.title, descriptor.name, descriptor.label, descriptor.message, descriptor.description]
+        .find((text): text is string => typeof text === "string" && text.trim() !== "");
+
+/**
+ * The titles of a version's alert conditions (the compiler's free `manifest.alertConditions`, read through guards: a
+ * list of `{ id, title | name | message }` or a map by id), by id. An unknown shape names nothing.
+ */
+export function manifestAlertLabels(manifest: JsonValue | null): Map<string, string> {
+    const conditions = isRecord<JsonValue>(manifest) ? manifest.alertConditions : undefined;
+
+    const entries: Array<[string, Record<string, JsonValue>]> = Array.isArray(conditions)
+        ? conditions.flatMap(entry => isRecord<JsonValue>(entry) && typeof entry.id === "string" ? [[entry.id, entry] as [string, Record<string, JsonValue>]] : [])
+        : isRecord<JsonValue>(conditions)
+            ? Object.entries(conditions).flatMap(([id, entry]) => isRecord<JsonValue>(entry) ? [[id, entry] as [string, Record<string, JsonValue>]] : [])
+            : [];
+
+    return new Map(entries.flatMap(([id, descriptor]) => {
+        const title = titleOf(descriptor);
+
+        return title ? [[id, title] as const] : [];
+    }));
+}
+
 /** A declared / template input's bounds or options in words ("1–200", "≥ 2", "up, down"); "" without. */
 export function inputRangeText(input: { max?: number; min?: number; options?: ReadonlyArray<string> }) {
     if (input.options && input.options.length > 0) return input.options.join(", ");

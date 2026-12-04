@@ -200,6 +200,13 @@ describe("templates tab (`GET /v1/alert-templates`)", () => {
 
         expect(screen.getByRole("link", { name: "Use template" })).toHaveAttribute("href", `/alerts/new?template=${TEMPLATE_RSI.key}&type=indicator`);
 
-        expect(screen.getByText(TEMPLATE_RSI.inputs[0].title)).toBeInTheDocument();
+        expect(within(screen.getByRole("table")).getByText(TEMPLATE_RSI.inputs[0].title)).toBeInTheDocument();
+
+        // The API's equivalent structured condition, in the form's words (Data API 16.0).
+        const equivalent = screen.getByText(`Equivalent structured condition (${TEMPLATE_RSI.equivalent_condition.interval})`).closest("details");
+
+        expect(equivalent).not.toBeNull();
+
+        expect(within(equivalent!).getByText("crossing up")).toBeInTheDocument();
     });
 });

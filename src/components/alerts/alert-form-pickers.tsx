@@ -21,6 +21,7 @@ import { Input } from "@/components/ui/input";
 import {
     defaultText,
     inputRangeText,
+    manifestAlertLabels,
     manifestInputs,
     versionsNewestFirst,
 } from "@/lib/alerts/scripts";
@@ -363,14 +364,102 @@ export function ScriptVersionPicker({
     );
 }
 
-/** The declared inputs of the picked version (none = no picker data or no manifest). */
+/**
+ * A chain node's script version (`condition.nodes[].script_version_id`, G9): the same script-then-version picker over its
+ * own `useScriptOptions` (the scripts list is one cached query; each node reads its own script's versions).
+ */
+export function NodeScriptVersionPicker({
+    id,
+    onChange,
+    required,
+    value,
+}: {
+    id: string;
+    onChange: (versionId: string) => void;
+    required?: boolean;
+    value: string;
+}) {
+    const options = useScriptOptions(true, value);
+
+    return <ScriptVersionPicker id={id} onChange={onChange} options={options} required={required} value={value} />;
+}
+
+/**
+ * The declared inputs of the picked version that `condition.inputs` sets (none = no picker data or no manifest). An
+ * `externalSeries` input is bound through `series_inputs` instead, so it is not offered here.
+ */
 export function declaredInputsOf(
     options: ScriptOptions | undefined,
     versionId: string,
 ): Array<DeclaredInput> {
     const version = options?.versions.find(item => item.id === versionId);
 
-    return version ? manifestInputs(version.manifest) : [];
+    return version ? manifestInputs(version.manifest).filter(input => input.kind !== "externalSeries") : [];
+}
+
+/**
+ * The picked version's alert condition ids (`ScriptVersion.alert_ids`) with their titles from its manifest
+ * (`manifestAlertLabels`); null = no version picked or not loaded.
+ */
+export function versionAlertIdsOf(
+    options: ScriptOptions | undefined,
+    versionId: string,
+): null | ReadonlyArray<{ id: string; label: string }> {
+    const version = options?.versions.find(item => item.id === versionId);
+
+    if (!version) return null;
+
+    const labels = manifestAlertLabels(version.manifest);
+
+    return version.alert_ids.map(alertId => ({ id: alertId, label: labels.get(alertId) ?? alertId }));
+}
+
+/**
+ * `condition.alert_ids` of a `script` alert (G9): a checklist of the picked version's alert ids by title; empty = all.
+ * A stored id the version does not list stays checked and removable. No version loaded: the ids stay as stored chips.
+ */
+export function ScriptAlertIdsPicker({
+    choices,
+    id,
+    label,
+    onChange,
+    value,
+}: {
+    choices: null | ReadonlyArray<{ id: string; label: string }>;
+    id: string;
+    label: string;
+    onChange: (text: string) => void;
+    value: string;
+}) {
+    const picked = [...new Set(value.split(/[\s,]+/u).filter(Boolean))];
+
+    if (choices === null)
+        return (
+            <p className="text-muted-foreground" id={id}>
+                {picked.length > 0 ? `${picked.join(", ")} (pick the script version to choose by name)` : "Pick a script version to choose its alerts; empty = all."}
+            </p>
+        );
+
+    if (choices.length === 0 && picked.length === 0)
+        return <p className="text-muted-foreground" id={id}>This version declares no alert ids: every alert of the script fires.</p>;
+
+    const named = new Map(choices.map(choice => [choice.id, choice.label]));
+
+    return (
+        <DropdownMultiSelect
+            aria-label={label}
+            className="w-fit max-w-full self-start"
+            id={id}
+            onValueChange={next => onChange(next.join(", "))}
+            options={[
+                ...choices.map(choice => ({ label: choice.label === choice.id ? choice.id : `${choice.label} (${choice.id})`, value: choice.id })),
+                ...picked.filter(alertId => !named.has(alertId)).map(alertId => ({ label: `${alertId} (not in this version)`, value: alertId })),
+            ]}
+            placeholder="All alerts of the script"
+            searchable={choices.length > 8}
+            value={picked}
+        />
+    );
 }
 
 /** The `inputs` JSON text as an object (anything else = empty; pure). */

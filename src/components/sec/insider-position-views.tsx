@@ -10,6 +10,7 @@ import { SecurityLink } from "@/components/sec/security-link";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { DataTable } from "@/components/ui/data-table";
+import { DropdownSelect } from "@/components/ui/dropdown-select";
 import { Notice } from "@/components/ui/notice";
 import { Section } from "@/components/ui/section";
 import { formatDay } from "@/lib/format";
@@ -178,12 +179,10 @@ function PositionChart({ rows }: { rows: ReadonlyArray<InsiderResolvedPosition> 
     return (
         <div className="min-w-0 space-y-3">
             {classes.length > 1 && (
-                <label className="flex flex-wrap items-center gap-2 text-sm">
+                <div className="flex flex-wrap items-center gap-2 text-sm">
                     Chart share class
-                    <select className="bg-background rounded-md border px-2 py-1" onChange={event => setSelectedClass(event.target.value)} value={securityClass}>
-                        {classes.map(([id, value]) => <option key={id} value={id}>{value.title}</option>)}
-                    </select>
-                </label>
+                    <DropdownSelect aria-label="Chart share class" className="w-fit max-w-full" onValueChange={setSelectedClass} options={classes.map(([id, value]) => ({ label: value.title, value: id }))} value={securityClass} />
+                </div>
             )}
             <OwnershipPie
                 description="Percentages are based on the comparable share equivalents in the loaded table rows. Positions can have different reporting dates, and beneficial interests can overlap. Potential shares, including targets, may never be delivered."

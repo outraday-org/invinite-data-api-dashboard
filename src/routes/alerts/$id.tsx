@@ -2,15 +2,20 @@ import { createFileRoute, notFound } from "@tanstack/react-router";
 import * as React from "react";
 import { z } from "zod";
 
+import type { Alert } from "@/lib/api/types";
+
 import { AlertDetailView } from "@/components/alerts/alert-detail-view";
 import { EditAlertForm } from "@/components/alerts/alert-editor";
+import { AlertEventsView } from "@/components/alerts/alert-events-view";
 import { AlertsState } from "@/components/alerts/alert-parts";
 import { useAlertActions } from "@/components/alerts/use-alert-actions";
+import { useAlertValueNames } from "@/components/alerts/use-alert-value-names";
+import { useEventList } from "@/components/alerts/use-event-list";
 import { PageHeader } from "@/components/ui/page-header";
 import { Skeleton } from "@/components/ui/skeleton";
 import { fromAlert } from "@/lib/alerts/alert-form";
 import { alertTypeLabel } from "@/lib/alerts/labels";
-import { useAlert } from "@/lib/api/queries";
+import { useAlert, useAlertEventsForAlertInfinite } from "@/lib/api/queries";
 import { titleHead } from "@/lib/layout";
 import { useApiKeyStore } from "@/lib/stores/api-key-store";
 import { IN_PLACE, optionalFlag } from "@/lib/url-state";
@@ -27,7 +32,8 @@ export const Route = createFileRoute("/alerts/$id")({
 });
 
 /**
- * One alert (`GET /v1/alerts/{id}`): summary, status/actions, labelled configuration and a filtered event-log link;
+ * One alert (`GET /v1/alerts/{id}`): summary, status/actions, labelled configuration (stored codes named as the form
+ * names them), its newest events (`GET /v1/alerts/{id}/events`) and a filtered event-log link;
  * "Duplicate"; `?edit=true` = the form in place (`updateAlert` with `version`).
  */
 function AlertPage() {
@@ -84,9 +90,27 @@ function AlertPageContent({ scope }: { scope: number }) {
                         />
                     )
                 : (
-                        <AlertDetailView alert={loaded} busy={actions.busy.has(loaded.id)} onAction={action => actions.request(action, [loaded])} onEdit={() => setEdit(true)}></AlertDetailView>
+                        <AlertDetail alert={loaded} busy={actions.busy.has(loaded.id)} onAction={action => actions.request(action, [loaded])} onEdit={() => setEdit(true)} />
                     )}
             {actions.dialog}
         </div>
+    );
+}
+
+/** The detail with its connected parts: the stored codes' names (X29) and this alert's events, newest first (X14). */
+function AlertDetail({ alert, ...props }: Omit<React.ComponentProps<typeof AlertDetailView>, "events" | "names"> & { alert: Alert }) {
+    const names = useAlertValueNames(alert);
+
+    const query = useAlertEventsForAlertInfinite(alert.id);
+
+    const list = useEventList(query);
+
+    return (
+        <AlertDetailView
+            {...props}
+            alert={alert}
+            events={<AlertEventsView emptyText="No events yet." events={list.events} liveIds={new Set()} loadedNote={list.note} operationId="listAlertEventsForAlert" state={list.state} />}
+            names={names}
+        />
     );
 }

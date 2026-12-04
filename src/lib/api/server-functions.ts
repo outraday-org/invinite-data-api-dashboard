@@ -77,6 +77,7 @@ import type {
     V2HoldersInstruments,
     V2HolderSource,
     V2HoldersResponse,
+    V2IndicatorCatalogResponse,
     V2InsiderHoldingsResponse,
     V2InsiderHoldingsSort,
     V2InsiderSaleNoticesResponse,
@@ -2414,6 +2415,19 @@ export const getInsiderTransactionCodeCatalog = createServerFn({ method: "POST" 
         if (error) throwApiError(error, response);
 
         return res as V2InsiderTransactionCodeCatalogResponse;
+    });
+
+/** The indicators an `indicator` alert operand can name (`GET /v1/catalog/indicators`, Data API 16.0). */
+export const getIndicatorCatalog = createServerFn({ method: "POST" })
+    .inputValidator(catalogPageSchema)
+    .handler(async ({ data }): Promise<V2IndicatorCatalogResponse> => {
+        const { data: res, error, response } = await createApiClient(data.apiKey).GET("/v1/catalog/indicators", {
+            params: { query: v2Query({ cursor: data.cursor, limit: data.limit }) },
+        });
+
+        if (error) throwApiError(error, response);
+
+        return res as V2IndicatorCatalogResponse;
     });
 
 /** The standardized metrics' mapping rules (`GET /v1/catalog/mapping-rules`, `statement` / `metric_id` comma lists). */

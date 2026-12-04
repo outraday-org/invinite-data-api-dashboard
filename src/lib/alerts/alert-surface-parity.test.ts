@@ -5,11 +5,11 @@ import { afterAll, describe, expect, it } from "vitest";
 
 import type { AlertType } from "@/lib/api/types";
 
+import { ALERT_TYPE_FIELDS } from "@/lib/api/operations.gen";
+
 import type { AlertFieldManifest, AlertManifestField } from "./alert-control-kinds";
 import type { CapabilityVerdict } from "./alert-surface-capabilities";
 import type { AlertSurfaceVerdict } from "./alert-surface-fields";
-
-import { ALERT_TYPE_FIELDS } from "@/lib/api/operations.gen";
 
 import {
     CONTROL_CLASS_OF_EDITOR,
@@ -81,9 +81,9 @@ function fieldCensus(
     for (const field of ordered) {
         const key = keyOf(field);
 
-        const own = roster[key];
+        const own = Object.hasOwn(roster, key) ? roster[key] : undefined;
 
-        if (own) {
+        if (own !== undefined) {
             verdicts.set(key, own);
 
             continue;
@@ -99,7 +99,7 @@ function fieldCensus(
             continue;
         }
 
-        const editor = ALERT_TYPE_FIELDS[field.type as AlertType] ? resolve(field.type as AlertType, field.path) : "not-drawn";
+        const editor = Object.hasOwn(ALERT_TYPE_FIELDS, field.type) ? resolve(field.type as AlertType, field.path) : "not-drawn";
 
         const control = CONTROL_CLASS_OF_EDITOR[editor];
 
@@ -180,7 +180,7 @@ function capabilityFailures(roster: Readonly<Record<string, CapabilityVerdict>>,
     const rows = new Set<string>(CAPABILITY_ROWS);
 
     for (const row of CAPABILITY_ROWS)
-        if (!roster[row]) failures.push(`capability \`${row}\` has no verdict on surface \`D\`; add a door pin or a \`byDesign\` reason.`);
+        if (!Object.hasOwn(roster, row)) failures.push(`capability \`${row}\` has no verdict on surface \`D\`; add a door pin or a \`byDesign\` reason.`);
 
     for (const [row, verdict] of Object.entries(roster)) {
         if (!rows.has(row)) failures.push(`capability \`${row}\` is not a matrix row; delete it.`);
@@ -252,8 +252,34 @@ describe("alert surface parity — surface D fields", () => {
 
         expect(census.verdicts.get("fundamental_metric.rules[].metric_id")).toEqual({ offered: { control: "named_picker" } });
 
-        // A leaf under an owed ancestor inherits it.
-        expect(census.verdicts.get("indicator.condition.lhs.indicator_id")).toEqual(DASHBOARD_FIELD_VERDICTS["indicator.condition"]);
+        expect(census.verdicts.get("fundamental_metric.rules[].value")).toEqual({ offered: { control: "numeric_with_unit" } });
+
+        // Task 11 (G8 / G22): the `allOf`-wrapped indicator condition, its operands and filters are structured editors
+        // whose leaves are graded on their own controls — the indicator and its series by name from the catalog.
+        for (const path of ["condition", "condition.lhs", "filters", "filters.children[].condition.rhs", "evaluation", "condition.lhs.params"])
+            expect(census.verdicts.get(`indicator.${path}`), path).toEqual({ offered: { control: "structured_editor" } });
+
+        for (const path of ["condition.lhs.indicator_id", "condition.rhs.series_key", "filters.children[].children[].condition.lhs.indicator_id"])
+            expect(census.verdicts.get(`indicator.${path}`), path).toEqual({ offered: { control: "name_search" } });
+
+        expect(census.verdicts.get("indicator.condition.comparator")).toEqual({ offered: { control: "named_picker" } });
+
+        // G9: a chain node's version and the script's alert ids by name; the series inputs a structured editor.
+        expect(census.verdicts.get("script.nodes[].script_version_id")).toEqual({ offered: { control: "name_search" } });
+
+        expect(census.verdicts.get("script.alert_ids")).toEqual({ offered: { control: "name_search" } });
+
+        expect(census.verdicts.get("script.series_inputs")).toEqual({ offered: { control: "structured_editor" } });
+
+        // G10: the open+known lists offer their known values with free entry.
+        for (const key of ["news.sources", "news_keyword.sources", "insider_sale_notice.relationships", "filing.form_types"])
+            expect(census.verdicts.get(key), key).toEqual({ offered: { control: "combobox_free_entry" } });
+    });
+
+    it("has no owed row: Task 11 was the last task on surface D", () => {
+        expect(Object.entries(DASHBOARD_FIELD_VERDICTS).filter(([, verdict]) => "owed" in verdict)).toEqual([]);
+
+        expect(Object.entries(DASHBOARD_CAPABILITIES).filter(([, verdict]) => "owed" in verdict)).toEqual([]);
     });
 
     it("planted: a new manifest field reds the census with the fix in its message", () => {
@@ -268,10 +294,10 @@ describe("alert surface parity — surface D fields", () => {
     });
 
     it("planted: removing a roster row reds the census", () => {
-        const { "news.sources": _removed, ...roster } = DASHBOARD_FIELD_VERDICTS;
+        const { "price_reminder.weekday": _removed, ...roster } = DASHBOARD_FIELD_VERDICTS;
 
         expect(fieldCensus(manifest, roster).failures).toEqual([
-            expect.stringContaining("`news.sources` (kind `open+known`) is drawn on surface `D` with `token-input` (control `free_text`), which is not legal for kind `open+known`"),
+            expect.stringContaining("`price_reminder.weekday` (kind `number`) is drawn on surface `D` with `weekday-select` (control `named_picker`), which is not legal for kind `number`"),
         ]);
 
         const { "indicator.template.version": _version, ...withoutVersion } = DASHBOARD_FIELD_VERDICTS;
@@ -284,11 +310,11 @@ describe("alert surface parity — surface D fields", () => {
     it("planted: a stale row (its field gone from the manifest) reds the census", () => {
         const planted: AlertFieldManifest = {
             ...manifest,
-            fields: manifest.fields.filter(field => keyOf(field) !== "news.sources"),
+            fields: manifest.fields.filter(field => keyOf(field) !== "price_reminder.days"),
         };
 
         expect(fieldCensus(planted, DASHBOARD_FIELD_VERDICTS).failures).toEqual([
-            "`news.sources` has a row on surface `D` but no field in the manifest; delete the stale row.",
+            "`price_reminder.days` has a row on surface `D` but no field in the manifest; delete the stale row.",
         ]);
     });
 

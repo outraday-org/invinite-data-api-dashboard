@@ -11,7 +11,10 @@ import {
 import { Input } from "@/components/ui/input";
 import {
     fieldLabel,
+    kindMembersOf,
+    omittedKindsAt,
     schemaMember,
+    schemaNodeOf,
     schemaVariantsOf,
     structuredControlOf,
 } from "@/lib/alerts/condition-fields";
@@ -19,6 +22,8 @@ import { effectiveAlertDefault } from "@/lib/alerts/effective-defaults";
 import { enumWords } from "@/lib/alerts/labels";
 import { isRecord } from "@/lib/guards";
 
+import { NodeScriptVersionPicker } from "./alert-form-pickers";
+import { IndicatorParamsEditor, IndicatorPicker, IndicatorSeriesPicker } from "./alert-indicator-pickers";
 import { AlertMetricPicker } from "./alert-metric-picker";
 import { AlertTimeZonePicker } from "./alert-time-zone-picker";
 
@@ -32,7 +37,7 @@ export function structuredTextValue(text: string): JsonValue | undefined {
 }
 
 function initialValue(schema: unknown): JsonValue {
-    const node = isRecord(schema) ? schema : {};
+    const node = schemaNodeOf(schema);
 
     const variant = schemaVariantsOf(node).find(
         candidate => candidate.type !== "null",
@@ -72,12 +77,16 @@ function initialValue(schema: unknown): JsonValue {
 export function AlertStructuredValue({
     alertType = "filing",
     context = {},
+    generic = false,
     id,
     label,
+    omitOptions = [],
     onChange,
+    onPickIndicator,
     path = "",
     required = false,
     schema,
+    siblings = {},
     value,
 }: {
     id: string;
@@ -85,16 +94,24 @@ export function AlertStructuredValue({
     path?: string;
     required?: boolean;
     context?: AlertDefaultContext;
+    /** Draw this node by its schema alone (no named picker): an indicator's params before the catalog names them. */
+    generic?: boolean;
     label: string;
+    /** Enum values this node may not take here (a left operand is never a constant). */
+    omitOptions?: ReadonlyArray<string>;
     onChange: (value: JsonValue | undefined) => void;
+    /** An `indicator_id` leaf: the parent operand takes the pick (and resets its series and parameters). */
+    onPickIndicator?: (id: string | undefined, seriesKeys: ReadonlyArray<string>) => void;
     schema: unknown;
+    /** The parent object's value (a series key / params leaf reads its operand's `indicator_id`). */
+    siblings?: Readonly<Record<string, JsonValue>>;
     value: JsonValue | undefined;
 }) {
     const [name, setName] = React.useState("");
 
     const [kind, setKind] = React.useState("string");
 
-    const raw = isRecord(schema) ? schema : {};
+    const raw = schemaNodeOf(schema);
 
     const variants = schemaVariantsOf(raw).filter(
         candidate => candidate.type !== "null",
@@ -149,10 +166,93 @@ export function AlertStructuredValue({
         ? "Automatic (stock first, then crypto)"
         : "Any";
 
-    const options = Array.isArray(node.enum) ? node.enum : [];
+    const options = Array.isArray(node.enum)
+        ? node.enum.filter(entry => !omitOptions.includes(String(entry)))
+        : [];
 
     // The one decision of which control a node gets (`condition-fields.ts`; the parity census grades it).
-    const control = structuredControlOf(node, variants.length > 0, value, id);
+    const control = structuredControlOf(node, variants.length > 0, value, generic ? "" : id);
+
+    const indicatorId = typeof siblings.indicator_id === "string" ? siblings.indicator_id : "";
+
+    if (control === "indicator-picker")
+        return (
+            <IndicatorPicker
+                id={id}
+                label={label}
+                onPick={(picked, entry) =>
+                    onPickIndicator
+                        ? onPickIndicator(picked, entry?.series_keys ?? [])
+                        : onChange(picked)}
+                required={required}
+                value={typeof value === "string" ? value : ""}
+            />
+        );
+
+    if (control === "indicator-series-picker")
+        return (
+            <IndicatorSeriesPicker
+                id={id}
+                indicatorId={indicatorId}
+                label={label}
+                onChange={onChange}
+                required={required}
+                value={typeof value === "string" ? value : ""}
+            />
+        );
+
+    if (control === "indicator-params")
+        return (
+            <IndicatorParamsEditor
+                fallback={(
+                    <AlertStructuredValue
+                        alertType={alertType}
+                        context={context}
+                        generic
+                        id={id}
+                        label={label}
+                        onChange={onChange}
+                        path={path}
+                        required={required}
+                        schema={schema}
+                        value={value}
+                    />
+                )}
+                id={id}
+                indicatorId={indicatorId}
+                label={label}
+                onChange={onChange}
+                value={value}
+            />
+        );
+
+    if (control === "script-version-picker")
+        return (
+            <NodeScriptVersionPicker
+                id={id}
+                onChange={next => onChange(next || undefined)}
+                required={required}
+                value={typeof value === "string" ? value : ""}
+            />
+        );
+
+    if (control === "structured-decimal")
+        return (
+            <div className="flex flex-wrap items-center gap-2">
+                <Input
+                    aria-label={label}
+                    className="w-40"
+                    id={id}
+                    inputMode="decimal"
+                    onChange={event =>
+                        onChange(event.target.value.trim() === "" ? undefined : event.target.value.trim())}
+                    pattern={typeof node.pattern === "string" ? node.pattern : undefined}
+                    placeholder="0"
+                    value={typeof value === "string" || typeof value === "number" ? String(value) : ""}
+                />
+                <span className="text-muted-foreground text-xs">in the metric&apos;s unit</span>
+            </div>
+        );
 
     if (control === "structured-select")
         return (
@@ -195,11 +295,15 @@ export function AlertStructuredValue({
     if (control === "structured-object") {
         const declared = isRecord(node.properties) ? node.properties : {};
 
-        const properties = {
+        // A map whose values have one published schema (`series_inputs` → `ScriptSeriesInputInput`) draws every entry
+        // with it, and adds an entry by its key alone; a free map (`inputs`) keeps the value-type choice.
+        const entrySchema = isRecord(node.additionalProperties) ? node.additionalProperties : undefined;
+
+        const allProperties: Record<string, unknown> = {
             ...Object.fromEntries(
                 Object.entries(object).map(([key, entry]) => [
                     key,
-                    {
+                    entrySchema ?? {
                         type: Array.isArray(entry)
                             ? "array"
                             : entry === null
@@ -209,6 +313,34 @@ export function AlertStructuredValue({
                 ]),
             ),
             ...declared,
+        };
+
+        // A kind-discriminated object shows the chosen kind's members (`KIND_MEMBERS`); a kind change drops the rest.
+        const members = kindMembersOf(node, object);
+
+        const properties = members
+            ? Object.fromEntries(Object.entries(allProperties).filter(([key]) => members.includes(key)))
+            : allProperties;
+
+        const setMember = (key: string, next: JsonValue | undefined) => {
+            const updated = { ...object };
+
+            if (next === undefined) delete updated[key];
+            else updated[key] = next;
+
+            const kept = key === "kind" ? kindMembersOf(node, updated) : null;
+
+            onChange(kept ? Object.fromEntries(Object.entries(updated).filter(([member]) => kept.includes(member))) : updated);
+        };
+
+        const pickIndicator = (picked: string | undefined, seriesKeys: ReadonlyArray<string>) => {
+            const { indicator_id: _id, params: _params, series_key: _series, ...rest } = object;
+
+            onChange({
+                ...rest,
+                ...(picked ? { indicator_id: picked } : {}),
+                ...(picked && seriesKeys.length === 1 ? { series_key: seriesKeys[0] } : {}),
+            });
         };
 
         return (
@@ -299,21 +431,16 @@ export function AlertStructuredValue({
                                         context={context}
                                         id={`${id}-${key}`}
                                         label={fieldLabel(key)}
-                                        onChange={(next) => {
-                                            const updated = { ...object };
-
-                                            if (next === undefined)
-                                                delete updated[key];
-                                            else updated[key] = next;
-
-                                            onChange(updated);
-                                        }}
+                                        omitOptions={key === "kind" ? omittedKindsAt(node, path) : undefined}
+                                        onChange={next => setMember(key, next)}
+                                        onPickIndicator={key === "indicator_id" ? pickIndicator : undefined}
                                         path={path ? `${path}.${key}` : key}
                                         required={
                                             Array.isArray(node.required)
                                             && node.required.includes(key)
                                         }
                                         schema={child}
+                                        siblings={object}
                                         value={object[key]}
                                     />
                                 </div>
@@ -329,22 +456,24 @@ export function AlertStructuredValue({
                                     placeholder="Field name"
                                     value={name}
                                 />
-                                <DropdownSelect
-                                    aria-label={`${label} value type`}
-                                    onValueChange={setKind}
-                                    options={[
-                                        "string",
-                                        "number",
-                                        "boolean",
-                                        "null",
-                                        "object",
-                                        "array",
-                                    ].map(entry => ({
-                                        label: fieldLabel(entry),
-                                        value: entry,
-                                    }))}
-                                    value={kind}
-                                />
+                                {!entrySchema && (
+                                    <DropdownSelect
+                                        aria-label={`${label} value type`}
+                                        onValueChange={setKind}
+                                        options={[
+                                            "string",
+                                            "number",
+                                            "boolean",
+                                            "null",
+                                            "object",
+                                            "array",
+                                        ].map(entry => ({
+                                            label: fieldLabel(entry),
+                                            value: entry,
+                                        }))}
+                                        value={kind}
+                                    />
+                                )}
                                 <Button
                                     disabled={
                                         !name.trim()
@@ -353,9 +482,9 @@ export function AlertStructuredValue({
                                     onClick={() => {
                                         onChange({
                                             ...object,
-                                            [name.trim()]: initialValue({
-                                                type: kind,
-                                            }),
+                                            [name.trim()]: initialValue(
+                                                entrySchema ?? { type: kind },
+                                            ),
                                         });
 
                                         setName("");
@@ -602,11 +731,37 @@ export function AlertStructuredValue({
     );
 }
 
-/** Stored nested settings in labelled rows; user-provided strings remain verbatim. */
+/** The published schema of one member of a stored object (a declared property, else the map's entry schema). */
+function memberSchemaOf(schema: unknown, key: string): unknown {
+    const node = schemaNodeOf(schema);
+
+    const holders = [node, ...schemaVariantsOf(node)];
+
+    for (const holder of holders) {
+        const child = isRecord(holder.properties) ? holder.properties[key] : undefined;
+
+        if (child !== undefined) return child;
+    }
+
+    return isRecord(node.additionalProperties) ? node.additionalProperties : undefined;
+}
+
+/**
+ * Stored nested settings in labelled rows; user-provided strings remain verbatim. With the published `schema`, an enum
+ * leaf reads in the form's words (`crossing_up` → "crossing up") and an `indicator_id` by its catalog name (`names`), as
+ * the form shows them (X29).
+ */
 export function AlertStructuredDetails({
+    field,
+    names,
+    schema,
     value,
     verbatimKeys = false,
 }: {
+    /** The member this value is (`indicator_id` is named through `names`). */
+    field?: string;
+    names?: { indicator: (id: string) => string };
+    schema?: unknown;
     value: unknown;
     verbatimKeys?: boolean;
 }) {
@@ -623,6 +778,8 @@ export function AlertStructuredDetails({
                         {value.map((entry, index) => (
                             <li className="min-w-0" key={index}>
                                 <AlertStructuredDetails
+                                    names={names}
+                                    schema={schema === undefined ? undefined : schemaNodeOf(schema).items}
                                     value={entry}
                                     verbatimKeys={verbatimKeys}
                                 />
@@ -644,6 +801,9 @@ export function AlertStructuredDetails({
                         </dt>
                         <dd className="min-w-0 break-words">
                             <AlertStructuredDetails
+                                field={key}
+                                names={names}
+                                schema={schema === undefined ? undefined : memberSchemaOf(schema, key)}
                                 value={entry}
                                 verbatimKeys={verbatimKeys}
                             />
@@ -653,13 +813,17 @@ export function AlertStructuredDetails({
             </dl>
         );
 
-    return (
-        <span className="break-words">
-            {typeof value === "boolean"
-                ? value
-                    ? "Yes"
-                    : "No"
-                : String(value)}
-        </span>
-    );
+    const node = schema === undefined ? {} : schemaNodeOf(schema);
+
+    const text = typeof value === "boolean"
+        ? value
+            ? "Yes"
+            : "No"
+        : typeof value === "string" && field === "indicator_id" && names
+            ? names.indicator(value)
+            : typeof value === "string" && Array.isArray(node.enum)
+                ? enumWords(value)
+                : String(value);
+
+    return <span className="break-words">{text}</span>;
 }

@@ -1,11 +1,12 @@
 import * as React from "react";
 
-import type { V2NewsKindCatalogEntry } from "@/lib/api/types";
+import type { V2IndicatorCatalogEntry, V2NewsKindCatalogEntry } from "@/lib/api/types";
 
 import {
     useDividendTypeCatalogInfinite,
     useFilingItemCatalogInfinite,
     useHaltReasonCatalogInfinite,
+    useIndicatorCatalogInfinite,
     useInsiderTransactionCodeCatalogInfinite,
     useNewsKindCatalogInfinite,
 } from "@/lib/api/queries";
@@ -100,4 +101,44 @@ export function useInsiderTransactionCodeNames(enabled = true) {
     useCompleteCatalog(query, enabled);
 
     return useCodeNames(query.error ? undefined : query.data?.pages);
+}
+
+export type IndicatorCatalog = {
+    /** The rows a condition can use (`eligible`), in the API's order; an ineligible indicator is never offered. */
+    entries: ReadonlyArray<V2IndicatorCatalogEntry>;
+    error: unknown;
+    /** Every page is in (no cursor left, no failed page). */
+    complete: boolean;
+    isLoading: boolean;
+    /** The entry of an indicator id (eligible or not: a stored ineligible id is still named). */
+    entryOf: (id: string) => undefined | V2IndicatorCatalogEntry;
+    /** An indicator id by name; the id itself until the catalog names it. */
+    nameOf: (id: string) => string;
+};
+
+/**
+ * The chart indicators of `GET /v1/catalog/indicators` (Data API 16.0) — the alert form's operand pickers and the alert
+ * detail's names: the same hour-cached reference query, following every cursor page while enabled.
+ */
+export function useIndicatorCatalog(enabled = true): IndicatorCatalog {
+    const query = useIndicatorCatalogInfinite({ enabled });
+
+    useCompleteCatalog(query, enabled);
+
+    const { data, error, hasNextPage, isLoading } = query;
+
+    return React.useMemo(() => {
+        const rows = error ? [] : data?.pages.flatMap(page => page.data) ?? [];
+
+        const byId = new Map(rows.map(row => [row.id, row] as const));
+
+        return {
+            complete: !error && !hasNextPage && rows.length > 0,
+            entries: rows.filter(row => row.eligible),
+            entryOf: (id: string) => byId.get(id),
+            error,
+            isLoading,
+            nameOf: (id: string) => byId.get(id)?.name || id,
+        };
+    }, [data, error, hasNextPage, isLoading]);
 }

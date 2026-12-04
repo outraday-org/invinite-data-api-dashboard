@@ -246,11 +246,11 @@ it("uses API-provided class options and requests a new filter without summing di
 
     expect(screen.getAllByRole("figure")).toHaveLength(1);
 
-    const basis = screen.getByRole("combobox", { name: "Chart share class" });
+    fireEvent.click(screen.getByRole("button", { name: "Chart share class" }));
 
-    expect(within(basis).getAllByRole("option")).toHaveLength(2);
+    expect(within(screen.getByRole("menu")).getAllByRole("menuitemradio")).toHaveLength(2);
 
-    fireEvent.change(basis, { target: { value: "class-b" } });
+    fireEvent.click(screen.getByRole("menuitemradio", { name: "Class B shares" }));
 
     expect(screen.getAllByRole("figure")).toHaveLength(1);
 

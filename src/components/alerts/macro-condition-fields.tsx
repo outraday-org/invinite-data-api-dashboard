@@ -3,7 +3,7 @@ import type { AlertFormState, FieldErrors } from "@/lib/alerts/alert-form";
 import { Button } from "@/components/ui/button";
 import { DropdownMultiSelect, DropdownSelect } from "@/components/ui/dropdown-select";
 import { Input } from "@/components/ui/input";
-import { familyLabels, isMacroSeries, MACRO_EVENTS, MACRO_FAMILIES, MACRO_METRIC_LABELS, MACRO_OPERATOR_LABELS, readMacroThreshold, thresholdFields } from "@/lib/alerts/macro-condition";
+import { familyLabels, isMacroSeries, MACRO_EVENTS, MACRO_FAMILIES, MACRO_METRIC_LABELS, MACRO_OPERATOR_LABELS, macroEventLabel, macroSeriesLabel, readMacroThreshold, thresholdFields } from "@/lib/alerts/macro-condition";
 import { ALERT_TYPE_FIELDS, MACRO_ALERT_SERIES } from "@/lib/api/operations.gen";
 
 type Condition = AlertFormState["condition"];
@@ -13,8 +13,6 @@ const eventsRequired = ALERT_TYPE_FIELDS.macro.condition.find(field => field.nam
 const ids = Object.keys(MACRO_ALERT_SERIES).filter(isMacroSeries);
 
 const choices = (value: unknown): Array<string> => Array.isArray(value) ? value.filter((item): item is string => typeof item === "string") : [];
-
-const seriesLabel = (id: keyof typeof MACRO_ALERT_SERIES) => `${MACRO_ALERT_SERIES[id].label} (${id})`;
 
 const toggle = (items: Array<string>, id: string) => items.includes(id) ? items.filter(v => v !== id) : [...items, id];
 
@@ -53,7 +51,7 @@ export function MacroConditionFields({ condition, errors, onChange}: { condition
                 {MACRO_EVENTS.map(kind => (
                     <label className="flex items-center gap-2" key={kind}>
                         <input aria-required={eventsRequired} checked={events.includes(kind)} onChange={() => onChange({ ...condition, macro_events: toggle(events, kind) })} type="checkbox" />
-                        {kind === "macro.released" ? "Releases" : "Revisions"}
+                        {macroEventLabel(kind)}
                     </label>
                 ))}
             </fieldset>
@@ -72,7 +70,7 @@ export function MacroConditionFields({ condition, errors, onChange}: { condition
                     aria-label="Series and tenors"
                     className="w-full"
                     onValueChange={next => changeScope(families, next)}
-                    options={admitted.map(id => ({ label: seriesLabel(id), value: id }))}
+                    options={admitted.map(id => ({ label: macroSeriesLabel(id), value: id }))}
                     placeholder="All series in the chosen families"
                     value={selected}
                 />
@@ -88,7 +86,7 @@ export function MacroConditionFields({ condition, errors, onChange}: { condition
                                     aria-label="Threshold series"
                                     className="w-full"
                                     onValueChange={(value) => { if (isMacroSeries(value))setThreshold({ ...threshold, field: "value", series_id: value, value: "" }); }}
-                                    options={candidates.map(id => ({ label: seriesLabel(id), value: id }))}
+                                    options={candidates.map(id => ({ label: macroSeriesLabel(id), value: id }))}
                                     value={threshold.series_id}
                                 />
                             </div>

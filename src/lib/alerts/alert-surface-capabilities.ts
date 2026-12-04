@@ -49,6 +49,7 @@ export type CapabilityRow = (typeof CAPABILITY_ROWS)[number];
 export type CapabilityVerdict = AlertSurfaceVerdict | { offered: { pin: string } };
 
 export const DASHBOARD_CAPABILITIES: Record<CapabilityRow, CapabilityVerdict> = {
+    FIRE: { byDesign: "a D alert fires to the customer's webhook, not Invinite's ingress; Task 13 compares its stored condition with the main app's mirror" },
     // Subjects and scope.
     S1: { offered: { pin: "src/components/alerts/alert-subject-picker.tsx::alertSubjectLimit(context) > 1" } },
     // The picker is required only where the type's schema requires a subject; an empty set is the market.
@@ -69,7 +70,7 @@ export const DASHBOARD_CAPABILITIES: Record<CapabilityRow, CapabilityVerdict> = 
     X11: { offered: { pin: "src/components/alerts/use-webhook-actions.tsx::useApiMutation(\"rotateWebhookSecret\"" } },
     X12: { offered: { pin: "src/components/alerts/webhook-form-view.tsx::set({ bodyTemplate: event.target.value })" } },
     X13: { offered: { pin: "src/routes/alerts/webhooks/$id.tsx::useWebhookDeliveriesInfinite(" } },
-    X14: { owed: { reason: "the detail page only links to /alerts/events?alert_id=; `useAlertEventsForAlertInfinite` has no caller", task: 11 } },
+    X14: { offered: { pin: "src/routes/alerts/$id.tsx::useAlertEventsForAlertInfinite(alert.id)" } },
     X15: { offered: { pin: "src/routes/alerts/events.tsx::useLiveAlerts(" } },
     X16: { offered: { pin: "src/components/alerts/alert-form-view.tsx::triggerFieldsFor(state.type)" } },
     X17: { offered: { pin: "src/components/alerts/alert-form-view.tsx::<ActiveWindowFields" } },
@@ -84,8 +85,6 @@ export const DASHBOARD_CAPABILITIES: Record<CapabilityRow, CapabilityVerdict> = 
     X26: { byDesign: "owner decision deferred: no product AI on the customer surfaces (README)" },
     X27: { byDesign: "the customer surfaces deliver to webhooks; there is no automation builder to hand a condition to" },
     X28: { offered: { pin: "src/routes/alerts/route.tsx::plansAlerts(me)" } },
-    // Audited 2026-12-04: the detail page prints catalog codes (8-K items, Form 4 codes, dividend types, halt reasons)
-    // and the macro events / families / series as stored codes, where the form names them.
-    X29: { owed: { reason: "the detail view prints catalog and macro codes raw (`valueText` → `enumWords`) where the form names them", task: 11 } },
-    FIRE: { byDesign: "a D alert fires to the customer's webhook, not Invinite's ingress; Task 13 compares its stored condition with the main app's mirror" },
+    // The detail names every stored code the form names: catalog titles, macro labels, known values, people, indicators.
+    X29: { offered: { pin: "src/routes/alerts/$id.tsx::useAlertValueNames(alert)" } },
 };

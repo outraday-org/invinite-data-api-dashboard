@@ -30,8 +30,10 @@ import type {
 import {
     CatalogConditionPicker,
     declaredInputsOf,
+    ScriptAlertIdsPicker,
     ScriptInputsFields,
     ScriptVersionPicker,
+    versionAlertIdsOf,
     WebhookPicker,
 } from "@/components/alerts/alert-form-pickers";
 import {
@@ -61,6 +63,7 @@ import {
     INDICATOR_STRUCTURED_FIELDS,
     isCatalogConditionField,
     isMacroConditionControl,
+    KNOWN_VALUE_CATALOGS,
     personPickerFieldOf,
     resolveAlertFieldControl,
     schemaMember,
@@ -84,10 +87,10 @@ import {
 import { ALERT_TYPE_FIELDS } from "@/lib/api/operations.gen";
 import { cn } from "@/lib/utils";
 
-import { AlertFormTypePicker } from "./alert-form-type-picker";
 import { AlertPersonPicker } from "./alert-person-picker";
 import { AlertSubjectPicker } from "./alert-subject-picker";
 import { AlertTimeZonePicker } from "./alert-time-zone-picker";
+import { KnownValuePicker } from "./known-value-picker";
 import { MacroConditionFields } from "./macro-condition-fields";
 
 /** The select's value for "not set" (a select item needs a non-empty value). */
@@ -484,7 +487,21 @@ export function FieldInput({
     let input: React.ReactNode;
 
     switch (fieldInputControl(spec, fieldKey)) {
-        case "yes-no-select": {
+        case "checkbox-group": {
+            input = (
+                <CheckboxGroup
+                    label={spec.label}
+                    onChange={onChange}
+                    options={optionList(spec.options)}
+                    required={dynamicallyRequired}
+                    value={picked}
+                />
+            );
+
+            break;
+        }
+
+        case "choice-select": {
             input = (
                 <ChoiceSelect
                     disabled={sessionInapplicable && text === ""}
@@ -492,10 +509,7 @@ export function FieldInput({
                     id={id}
                     label={spec.label}
                     onChange={onChange}
-                    options={[
-                        { label: "Yes", value: "true" },
-                        { label: "No", value: "false" },
-                    ]}
+                    options={optionList(spec.options)}
                     required={dynamicallyRequired}
                     unsetLabel={
                         sessionInapplicable
@@ -528,23 +542,17 @@ export function FieldInput({
             break;
         }
 
-        case "choice-select": {
+        case "known-value-picker": {
             input = (
-                <ChoiceSelect
-                    disabled={sessionInapplicable && text === ""}
-                    effectiveValue={defaultChoice}
+                <KnownValuePicker
+                    catalog={KNOWN_VALUE_CATALOGS[fieldKey.replace(/^condition\./u, "")]}
+                    describedBy={`${helpId}${error ? ` ${id}-error` : ""}`}
                     id={id}
+                    invalid={invalid}
+                    known={spec.known ?? []}
                     label={spec.label}
                     onChange={onChange}
-                    options={optionList(spec.options)}
                     required={dynamicallyRequired}
-                    unsetLabel={
-                        sessionInapplicable
-                            ? "Not applicable for Session"
-                            : fieldKey === "condition.asset_class"
-                                ? "Automatic (stock first, then crypto)"
-                                : "Any"
-                    }
                     value={text}
                 />
             );
@@ -565,20 +573,6 @@ export function FieldInput({
                     options={optionList(spec.options)}
                     placeholder="Choose values"
                     searchable
-                    value={picked}
-                />
-            );
-
-            break;
-        }
-
-        case "checkbox-group": {
-            input = (
-                <CheckboxGroup
-                    label={spec.label}
-                    onChange={onChange}
-                    options={optionList(spec.options)}
-                    required={dynamicallyRequired}
                     value={picked}
                 />
             );
@@ -612,12 +606,38 @@ export function FieldInput({
             break;
         }
 
-        case "form-type-picker": {
+        case "time-input": {
             input = (
-                <AlertFormTypePicker
-                    describedBy={`${helpId}${error ? ` ${id}-error` : ""}`}
+                <Input
+                    aria-describedby={helpId}
+                    aria-invalid={invalid}
+                    aria-required={dynamicallyRequired}
                     id={id}
-                    invalid={invalid}
+                    onChange={event => onChange(event.target.value)}
+                    type="time"
+                    value={
+                        text
+                        || (typeof effective === "number"
+                            ? `${String(Math.floor(effective / 60)).padStart(2, "0")}:${String(effective % 60).padStart(2, "0")}`
+                            : "")
+                    }
+                />
+            );
+
+            break;
+        }
+
+        case "timezone-picker": {
+            input = (
+                <AlertTimeZonePicker
+                    aria-describedby={helpId}
+                    aria-invalid={invalid}
+                    effectiveDefault={
+                        typeof projectedDefault === "string"
+                            ? projectedDefault
+                            : undefined
+                    }
+                    id={id}
                     onChange={onChange}
                     required={dynamicallyRequired}
                     value={text}
@@ -653,21 +673,14 @@ export function FieldInput({
             break;
         }
 
-        case "time-input": {
+        case "weekday-checkboxes": {
             input = (
-                <Input
-                    aria-describedby={helpId}
-                    aria-invalid={invalid}
-                    aria-required={dynamicallyRequired}
-                    id={id}
-                    onChange={event => onChange(event.target.value)}
-                    type="time"
-                    value={
-                        text
-                        || (typeof effective === "number"
-                            ? `${String(Math.floor(effective / 60)).padStart(2, "0")}:${String(effective % 60).padStart(2, "0")}`
-                            : "")
-                    }
+                <CheckboxGroup
+                    label={spec.label}
+                    onChange={onChange}
+                    options={WEEKDAY_OPTIONS}
+                    required={dynamicallyRequired}
+                    value={picked}
                 />
             );
 
@@ -698,33 +711,26 @@ export function FieldInput({
             break;
         }
 
-        case "weekday-checkboxes": {
+        case "yes-no-select": {
             input = (
-                <CheckboxGroup
+                <ChoiceSelect
+                    disabled={sessionInapplicable && text === ""}
+                    effectiveValue={defaultChoice}
+                    id={id}
                     label={spec.label}
                     onChange={onChange}
-                    options={WEEKDAY_OPTIONS}
+                    options={[
+                        { label: "Yes", value: "true" },
+                        { label: "No", value: "false" },
+                    ]}
                     required={dynamicallyRequired}
-                    value={picked}
-                />
-            );
-
-            break;
-        }
-
-        case "timezone-picker": {
-            input = (
-                <AlertTimeZonePicker
-                    aria-describedby={helpId}
-                    aria-invalid={invalid}
-                    effectiveDefault={
-                        typeof projectedDefault === "string"
-                            ? projectedDefault
-                            : undefined
+                    unsetLabel={
+                        sessionInapplicable
+                            ? "Not applicable for Session"
+                            : fieldKey === "condition.asset_class"
+                                ? "Automatic (stock first, then crypto)"
+                                : "Any"
                     }
-                    id={id}
-                    onChange={onChange}
-                    required={dynamicallyRequired}
                     value={text}
                 />
             );
@@ -1505,6 +1511,33 @@ export function AlertFormView({
                         onChange={setText}
                         options={scriptOptions}
                         required={spec.required}
+                        value={text}
+                    />
+                </FieldShell>
+            );
+        }
+
+        // G9: the picked version's alert ids by title (a stored id it does not list stays removable).
+        if (control === "script-alert-ids" && scriptOptions) {
+            return (
+                <FieldShell
+                    error={errors["condition.alert_ids"]}
+                    help={spec.help}
+                    htmlFor={fieldId("condition.alert_ids")}
+                    key={spec.name}
+                    label={spec.label}
+                    wide
+                >
+                    <ScriptAlertIdsPicker
+                        choices={versionAlertIdsOf(
+                            scriptOptions,
+                            typeof state.condition.script_version_id === "string"
+                                ? state.condition.script_version_id
+                                : "",
+                        )}
+                        id={fieldId("condition.alert_ids")}
+                        label={spec.label}
+                        onChange={setText}
                         value={text}
                     />
                 </FieldShell>
