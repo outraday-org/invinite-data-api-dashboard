@@ -276,12 +276,6 @@ describe("alert surface parity — surface D fields", () => {
             expect(census.verdicts.get(key), key).toEqual({ offered: { control: "combobox_free_entry" } });
     });
 
-    it("has no owed row: Task 11 was the last task on surface D", () => {
-        expect(Object.entries(DASHBOARD_FIELD_VERDICTS).filter(([, verdict]) => "owed" in verdict)).toEqual([]);
-
-        expect(Object.entries(DASHBOARD_CAPABILITIES).filter(([, verdict]) => "owed" in verdict)).toEqual([]);
-    });
-
     it("planted: a new manifest field reds the census with the fix in its message", () => {
         const planted: AlertFieldManifest = {
             ...manifest,
@@ -375,5 +369,31 @@ describe("alert surface parity — surface D capabilities", () => {
         expect(capabilityFailures(roster, REPO)).toEqual([
             "capability `X25` has no verdict on surface `D`; add a door pin or a `byDesign` reason.",
         ]);
+    });
+});
+
+/** Every `owed` row left in either roster (alert-surface-parity Task 13: none may stay). */
+function owedRows(
+    fields: Readonly<Record<string, AlertSurfaceVerdict>>,
+    capabilities: Readonly<Record<string, CapabilityVerdict>>,
+): Array<string> {
+    return [
+        ...Object.entries(fields).flatMap(([key, verdict]) => ("owed" in verdict ? [`field ${key}`] : [])),
+        ...Object.entries(capabilities).flatMap(([row, verdict]) => ("owed" in verdict ? [`capability ${row}`] : [])),
+    ];
+}
+
+describe("alert surface parity — no owed row (Task 13)", () => {
+    it("holds no owed field and no owed capability", () => {
+        expect(owedRows(DASHBOARD_FIELD_VERDICTS, DASHBOARD_CAPABILITIES)).toEqual([]);
+    });
+
+    it("planted: an owed field and an owed capability red it by name", () => {
+        expect(
+            owedRows(
+                { ...DASHBOARD_FIELD_VERDICTS, "news.planted": { owed: { task: 13, reason: "planted" } } },
+                { ...DASHBOARD_CAPABILITIES, X6: { owed: { task: 13, reason: "planted" } } },
+            )
+        ).toEqual(["field news.planted", "capability X6"]);
     });
 });
