@@ -130,13 +130,13 @@ describe("per-type alert editor fields", () => {
         const field = (type: AlertType, name: string) =>
             ALERT_TYPE_FIELDS[type].condition.find(entry => entry.name === name);
 
-        expect(field("news", "sources")).toMatchObject({ vocabulary: "open+known", source: { free: true } });
+        expect(field("news", "sources")).toMatchObject({ source: { free: true }, vocabulary: "open+known" });
 
         expect(field("insider_sale_notice", "relationships")).toMatchObject({ vocabulary: "open+known" });
 
-        expect(field("insider_trade", "owners")).toMatchObject({ vocabulary: "identifier", source: { lookup: "reporting_owner" } });
+        expect(field("insider_trade", "owners")).toMatchObject({ source: { lookup: "reporting_owner" }, vocabulary: "identifier" });
 
-        expect(field("filing", "items")).toMatchObject({ vocabulary: "catalog", source: { catalog: "form-8k-items" } });
+        expect(field("filing", "items")).toMatchObject({ source: { catalog: "form-8k-items" }, vocabulary: "catalog" });
 
         for (const type of Object.keys(ALERT_TYPE_FIELDS) as Array<AlertType>) {
             for (const entry of ALERT_TYPE_FIELDS[type].condition) expect(entry.vocabulary, `${type}.${entry.name}`).toBeTruthy();
