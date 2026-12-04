@@ -125,6 +125,7 @@ export const QUALITATIVE_GUIDANCE: V2GuidanceItem = {
     source_accession: "0000320193-26-000070",
     source_url: RELEASE_URL,
     sources: [{ origin: "transcript", sentence: "Hidden source evidence remains accessible.", speaker: { label: "A", name: "Example speaker", title: "CEO" }, start_ms: 120000 }],
+    statement_kind: "outlook",
     statement_text: "We expect revenue to grow year over year in the December quarter.",
     unit: null,
 };

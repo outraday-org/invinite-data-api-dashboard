@@ -107,8 +107,8 @@ export const alertSubjectLimit = (context: AlertSubjectContext): number =>
  * named company). Held equal to the condition refinements by `subject-policy.test.ts`.
  */
 export type AlertEmptySubjectRule =
-    | { readonly rule: "conditional"; readonly whenAnyOf: readonly string[] }
     | { readonly rule: "conditional"; readonly refusedForEvents: readonly string[] }
+    | { readonly rule: "conditional"; readonly whenAnyOf: readonly string[] }
     | { readonly rule: "market" }
     | { readonly rule: "refused" };
 
@@ -121,7 +121,8 @@ export const alertEmptySubjectRule = (context: AlertSubjectContext): AlertEmptyS
 
     if (SINGLE_TYPES.has(context.type) || EMPTY_REFUSED_TYPES.has(context.type)) return { rule: "refused" };
 
-    if (context.type === "filing") return { rule: "conditional", whenAnyOf: ["form_types", "form_categories", "items"] };
+    if (context.type === "filing")
+        return { rule: "conditional", whenAnyOf: ["form_types", "form_categories", "items"] };
 
     if (context.type === "earnings_call") {
         if (context.event === undefined) return { rule: "conditional", refusedForEvents: PER_CALL_EVENTS };

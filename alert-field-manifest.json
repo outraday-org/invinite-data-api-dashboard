@@ -3649,12 +3649,12 @@
   "provenance": {
     "repository": "https://github.com/outraday-org/invinite-data-api",
     "version": "1.0.0",
-    "specSha256": "0095618b642bd0a3d5111f52997eb0ec694a61fd46f95602ca6c460d627617e9",
+    "specSha256": "319df4c3dec01fa70bbca68b385e56ab8e16d562c21addde2594f203d2caa605",
     "sourceHashes": {
-      "openapi.json": "0095618b642bd0a3d5111f52997eb0ec694a61fd46f95602ca6c460d627617e9",
+      "openapi.json": "319df4c3dec01fa70bbca68b385e56ab8e16d562c21addde2594f203d2caa605",
       "package.json": "7cc4fbc0510e8c3879924180b120c39be7090443354782db24e04aa30325a805",
-      "scripts/alert-field-manifest.ts": "fd668bab3fab2621e1e4607a00ca22d11db995233ee81e5b38a006dbd562ebd8",
-      "scripts/export-reference.ts": "26f24c50375f8ed197aafadb0fddc08164bd6381fbf1ede897f8513030c5f2ae",
+      "scripts/alert-field-manifest.ts": "23f995e46cd9fb1c39e8a4c1459721038e6e8e752f5e8b0ff9585be9f41bba25",
+      "scripts/export-reference.ts": "24dd892009b039470645726f419d9a096b4389aeac796b09a86132f83a36928c",
       "scripts/generate-alert-contract.ts": "c40b85d3e34cddcaff89f60b33285d0553801330dfa59ccff07455304ffa8d37",
       "scripts/reference-artifacts.ts": "0ef8e67cb5454a3f50f43de77b0be1aebb7897164ddf3f5288b58dc7d0f47255",
       "src/alerts/catalogs/dividendTypes.ts": "1876a4d15c7d4111c567be333bee3f5c34ad0293326168a326c240c1b3d8a6cb",
@@ -3681,12 +3681,12 @@
       "src/alerts/conditions/newsKeyword.ts": "4ba3657885987308041c1fd483bab0ce7ece5075d05cba29fd5ec035ebec8303",
       "src/alerts/conditions/price.ts": "6535c6d2216c00057ace9e5b7327d475fbf7c1481b9f0ee814481f27f76b9e34",
       "src/alerts/conditions/script.ts": "bef0fb4bfd28277d92290e48f28f0a2e1184581e5f32c57a37ebf2891be5f2fc",
-      "src/alerts/fieldManifestFacts.ts": "b86ff6f4dbccb79d7fe3469bd312aae8d8ecb9f5a32603f0b73b75a32084cbf5",
+      "src/alerts/fieldManifestFacts.ts": "ebdbf1978b08a295fefa4caddccbd3ffab3009e570ca6ebd49fa68a4ed8e5a0b",
       "src/alerts/types.ts": "6b9e5a2d42e55294971ca3bb5423256af187011e5e1fd98e5648cf26e39abe9f",
       "src/lib/macro/catalog.ts": "2130d3a030bd3d5f1fc5bc6099a2fc35942f68033ad98058620d30177f7e9be8",
       "src/lib/news/constants.ts": "f071269c4d6e3a97f2247dd2694d26227dc4a571d3933938bc79af18022ef7f3"
     },
-    "revision": "334d36ba00927819ebac45b78c84eb66af47590c",
-    "fingerprint": "286b00cce0dadde7f8c4a0303b56fbfab63a3da30a5489b5d6b3825a7d62735a"
+    "revision": "91aa18b40ee3ae7d4d992e584c8ab88cc45eac32",
+    "fingerprint": "74e6ff424968c2328fcec2ccbb7a65e54c7910a68029432985269e42e3de1547"
   }
 }
