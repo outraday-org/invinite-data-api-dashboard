@@ -64,9 +64,11 @@ describe("AlertPersonPicker", () => {
     it("shows a row skeleton while the first rows load", () => {
         answer({ isLoading: true });
 
-        render(picker());
+        render(picker({ value: "1214156" }));
 
         expect(screen.getByRole("status", { name: "Loading insiders" })).toBeInTheDocument();
+        // A stored pick stays removable while the choices load.
+        expect(screen.getByRole("button", { name: "Remove CIK 1214156" })).toBeInTheDocument();
     });
 
     it("says when the issuers have nobody", () => {
