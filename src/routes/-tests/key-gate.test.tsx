@@ -111,7 +111,7 @@ describe("key gate (`/v1/me`)", () => {
 
         expect(useApiKeyStore.getState().apiKey).toBe("invd_good");
 
-        expect(screen.getByRole("status")).toHaveTextContent("Key valid · PRO plan · 3,728,983 credits");
+        expect(screen.getByRole("status")).toHaveTextContent("Key valid · PRO plan · 9,728,983 credits");
     });
 
     it("the key field hides the key until shown", () => {
@@ -131,7 +131,7 @@ describe("key gate (`/v1/me`)", () => {
 
 describe("key messages", () => {
     it("names the plan and the remaining credits", () => {
-        expect(keyValidText(ME_PRO)).toBe("Key valid · PRO plan · 3,728,983 credits");
+        expect(keyValidText(ME_PRO)).toBe("Key valid · PRO plan · 9,728,983 credits");
     });
 
     it("a refusal vs a failed check", () => {

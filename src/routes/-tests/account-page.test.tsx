@@ -33,9 +33,9 @@ describe("/account (`/v1/me`, `/v1/me/usage`)", () => {
 
         expect(screen.getByRole("heading", { name: "Credits" })).toBeInTheDocument();
 
-        expect(screen.getByText("3,728,983")).toBeInTheDocument();
+        expect(screen.getByText("9,728,983")).toBeInTheDocument();
 
-        expect(screen.getByText("271,017 of 4,000,000")).toBeInTheDocument();
+        expect(screen.getByText("271,017 of 10,000,000")).toBeInTheDocument();
 
         expect(screen.getByText("SEC Filings")).toBeInTheDocument();
 

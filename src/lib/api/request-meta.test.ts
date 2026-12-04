@@ -5,7 +5,7 @@ import { TIER_BADGE_LABELS } from "@/components/ui/credit-hint";
 import type { RequestMeta } from "./request-meta";
 
 import { OPERATIONS, PLAN_ORDER, STREAM_TIER } from "./operations.gen";
-import { cliOf, curlOf, fileRequests, planAllows, planRank, REDACTED, redactSecrets, requestMetaOf, requestsOf, shareWithRequests } from "./request-meta";
+import { cliOf, curlOf, fileRequests, freeExcluded, planAllows, planRank, planReaches, REDACTED, redactSecrets, requestMetaOf, requestsOf, shareWithRequests } from "./request-meta";
 
 const meta = (patch: Partial<RequestMeta> = {}): RequestMeta => ({
     credits: 1,
@@ -128,7 +128,7 @@ describe("the browser registry", () => {
 
 describe("planAllows", () => {
     it("follows the spec's plan order", () => {
-        expect(planAllows("free", "pro")).toBe(false);
+        expect(planAllows("free", "enterprise")).toBe(false);
 
         expect(planAllows("lite", "standard")).toBe(false);
 
@@ -146,12 +146,10 @@ describe("planAllows", () => {
 
         expect(planAllows("lite", OPERATIONS.getStandardizedFinancials.tier)).toBe(true);
 
-        expect(planAllows("free", OPERATIONS.getStandardizedFinancials.tier)).toBe(false);
-
         expect(planAllows("standard", OPERATIONS.listKpis.tier)).toBe(false);
     });
 
-    it("Data API 10.0: filings are LITE, the transcript is PRO; pay as you go ranks as PRO, never ENTERPRISE", () => {
+    it("Data API 17.0: filings are LITE, the transcript is PRO; pay as you go ranks as LITE", () => {
         expect(OPERATIONS.listFilings.tier).toBe("lite");
 
         expect(OPERATIONS.getTranscript.tier).toBe("pro");
@@ -160,15 +158,53 @@ describe("planAllows", () => {
 
         expect(planAllows("standard", OPERATIONS.getTranscript.tier)).toBe(false);
 
-        expect(planRank("payg")).toBe("pro");
-
-        expect(planAllows("payg", OPERATIONS.getTranscript.tier)).toBe(true);
-
-        expect(planAllows("payg", OPERATIONS.listKpis.tier)).toBe(true);
+        expect(planRank("payg")).toBe("lite");
 
         expect(planAllows("payg", OPERATIONS.listFilings.tier)).toBe(true);
 
+        expect(planAllows("payg", OPERATIONS.getStandardizedFinancials.tier)).toBe(true);
+
+        expect(planAllows("payg", OPERATIONS.listSegments.tier)).toBe(false);
+
+        expect(planAllows("payg", OPERATIONS.getTranscript.tier)).toBe(false);
+
+        expect(planAllows("payg", OPERATIONS.listKpis.tier)).toBe(false);
+
         expect(planAllows("payg", OPERATIONS.listDatasets.tier)).toBe(false);
+    });
+
+    it("Data API 17.0: the Free trial reaches what PRO reaches except live audio, webhooks, the stream and ENTERPRISE", () => {
+        const reaches = (operation: keyof typeof OPERATIONS) => planReaches("free", OPERATIONS[operation].tier, OPERATIONS[operation].path);
+
+        expect(planRank("free")).toBe("pro");
+
+        expect(reaches("getTranscript")).toBe(true);
+
+        expect(reaches("listKpis")).toBe(true);
+
+        expect(reaches("listSegments")).toBe(true);
+
+        expect(reaches("getLiveAudio")).toBe(false);
+
+        expect(reaches("listWebhooks")).toBe(false);
+
+        expect(reaches("rotateWebhookSecret")).toBe(false);
+
+        expect(reaches("listDatasets")).toBe(false);
+
+        expect(planReaches("free", STREAM_TIER, "/v1/stream")).toBe(false);
+
+        // The licensing routes' Fastify form names the same routes.
+        expect(freeExcluded("/v1/events/:event_id/live-audio")).toBe(true);
+
+        expect(freeExcluded("/v1/webhooks/:id(^[A-Za-z0-9_-]+)::test")).toBe(true);
+
+        expect(freeExcluded("/v1/stream#news")).toBe(true);
+
+        expect(freeExcluded("/v1/events/:event_id/transcript")).toBe(false);
+
+        // A paid plan is never refused by path: PRO reaches live audio.
+        expect(planReaches("pro", OPERATIONS.getLiveAudio.tier, OPERATIONS.getLiveAudio.path)).toBe(true);
     });
 
     it("every x-tier of the pinned spec is a plan with a badge label; the stream is PRO", () => {

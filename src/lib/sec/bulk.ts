@@ -21,7 +21,7 @@ import type {
 import { problemFieldErrors } from "@/lib/alerts/alert-form";
 import { ApiRequestError, errorDescription } from "@/lib/api/errors";
 import { OPERATIONS } from "@/lib/api/operations.gen";
-import { planAllows } from "@/lib/api/request-meta";
+import { planReaches } from "@/lib/api/request-meta";
 import { MAX_COMPANIES } from "@/lib/company-list";
 import { formatDay } from "@/lib/format";
 import { parseCikList } from "@/lib/sec/ownership";
@@ -50,7 +50,7 @@ export const BULK_TAB_LABELS: Record<BulkTab, string> = { exports: "Company expo
 export function bulkPlanGate(key: { me: null | Pick<V2Me, "plan">; state: KeyState }, operationId: OperationId): "allowed" | "checking" | "refused" {
     if (key.state === "checking") return "checking";
 
-    if (key.me && !planAllows(key.me.plan, OPERATIONS[operationId].tier)) return "refused";
+    if (key.me && !planReaches(key.me.plan, OPERATIONS[operationId].tier, OPERATIONS[operationId].path)) return "refused";
 
     return "allowed";
 }
