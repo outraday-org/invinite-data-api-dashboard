@@ -7,6 +7,8 @@ import type {
 import { ALERT_TYPE_FIELDS } from "@/lib/api/operations.gen";
 import { isRecord } from "@/lib/guards";
 
+import { PRIMARY_SUBJECT_FIELDS } from "./subject-selection-state";
+
 import type { AlertField } from "../../../scripts/alert-fields.mjs";
 
 export type FieldKind
@@ -490,3 +492,280 @@ export const WEEKDAY_LABELS = [
     "Friday",
     "Saturday",
 ] as const;
+
+// ── The control each field is drawn with ────────────────────────────────────────────────────────────────────────────
+// ONE resolver, read by the form itself (`alert-form-view.tsx` picks each condition field's editor through
+// `resolveAlertFieldControl` and `FieldInput` through `fieldInputControl`; `alert-structured-value.tsx` picks each
+// nested node's control through `structuredControlOf`). The parity census (`alert-surface-parity.test.ts`) grades
+// these ids against the pinned manifest's `controlKinds`, so what it grades is what is drawn.
+
+/**
+ * The condition fields whose schema enum is a Data API reference catalog: halt `reason_codes`, dividend
+ * `dividend_types`, filing `items` (8-K items) and insider_trade `codes` (Form 4 transaction codes). Each picker loads
+ * only its own catalog, and only while it is mounted (`CatalogConditionPicker`).
+ */
+export const CATALOG_CONDITION_FIELDS = ["codes", "dividend_types", "items", "reason_codes"] as const;
+
+export type CatalogConditionField = (typeof CATALOG_CONDITION_FIELDS)[number];
+
+export const isCatalogConditionField = (name: string): name is CatalogConditionField =>
+    (CATALOG_CONDITION_FIELDS as ReadonlyArray<string>).includes(name);
+
+/** `FieldInput`'s editor of one scalar / list / structured field (pure; `FieldInput` switches on it). */
+export type FieldInputControl
+    = | "checkbox-group"
+        | "choice-select"
+        | "datetime-input"
+        | "form-type-picker"
+        | "multi-select"
+        | "number-input"
+        | "structured"
+        | "text-input"
+        | "time-input"
+        | "timezone-picker"
+        | "token-input"
+        | "weekday-checkboxes"
+        | "weekday-select"
+        | "yes-no-select";
+
+export function fieldInputControl(
+    spec: Pick<FieldSpec, "kind" | "options">,
+    fieldKey: string,
+): FieldInputControl {
+    switch (spec.kind) {
+        case "boolean":
+            return "yes-no-select";
+
+        case "datetime":
+            return "datetime-input";
+
+        case "enum":
+            return "choice-select";
+
+        case "enum-list":
+            return (spec.options?.length ?? 0) > 8 ? "multi-select" : "checkbox-group";
+
+        case "json":
+            return "structured";
+
+        case "string-list":
+            return fieldKey === "condition.form_types" ? "form-type-picker" : "token-input";
+
+        case "time-of-day":
+            return "time-input";
+
+        case "weekday":
+            return "weekday-select";
+
+        case "weekday-list":
+            return "weekday-checkboxes";
+
+        default:
+            if (fieldKey.endsWith(".timezone")) return "timezone-picker";
+
+            return spec.kind === "integer" || spec.kind === "number" || spec.kind === "int-list"
+                ? "number-input"
+                : "text-input";
+    }
+}
+
+/** A published schema node's `oneOf ?? anyOf` variants (`AlertStructuredValue` picks one by its value). */
+export const schemaVariantsOf = (
+    schema: Record<string, unknown>,
+): Array<Record<string, unknown>> => {
+    const variants = schema.oneOf ?? schema.anyOf;
+
+    return Array.isArray(variants) ? variants.filter(isRecord) : [];
+};
+
+/** `AlertStructuredValue`'s control of one nested node (pure; the component switches on it). */
+export type StructuredControl
+    = | "metric-picker"
+        | "structured-list"
+        | "structured-multi-select"
+        | "structured-null"
+        | "structured-number"
+        | "structured-object"
+        | "structured-select"
+        | "structured-text"
+        | "structured-yes-no"
+        | "timezone-picker";
+
+/**
+ * `node` = the chosen variant (else the node itself), `hasVariants` = the raw node has non-null variants, `value` = the
+ * current value, `name` = the control's id (a leaf named `…metric_id` / `…timezone` gets its picker).
+ */
+export function structuredControlOf(
+    node: Record<string, unknown>,
+    hasVariants: boolean,
+    value: unknown,
+    name: string,
+): StructuredControl {
+    if (Array.isArray(node.enum)) return "structured-select";
+
+    const type
+        = typeof node.type === "string"
+            ? node.type
+            : Array.isArray(value)
+                ? "array"
+                : value === null
+                    ? "null"
+                    : typeof value === "object"
+                        || node.properties
+                        || node.additionalProperties
+                        || hasVariants
+                        ? "object"
+                        : typeof value;
+
+    if (type === "object") return "structured-object";
+
+    if (type === "array") {
+        const enumItems
+            = isRecord(node.items) && Array.isArray(node.items.enum)
+                ? node.items.enum
+                : null;
+
+        return enumItems?.every(
+            (entry: unknown) =>
+                entry === null || ["boolean", "number", "string"].includes(typeof entry),
+        )
+            ? "structured-multi-select"
+            : "structured-list";
+    }
+
+    if (type === "boolean") return "structured-yes-no";
+
+    if (type === "null") return "structured-null";
+
+    if (/(?:^|[.-])metric_id$/u.test(name)) return "metric-picker";
+
+    if (/(?:^|[.-])timezone$/u.test(name)) return "timezone-picker";
+
+    return type === "number" || type === "integer" ? "structured-number" : "structured-text";
+}
+
+/**
+ * What `MacroConditionFields` draws for the four macro fields and the threshold's members (its own editor: checkboxes
+ * for events and families, a labelled series menu, and a threshold of three menus and a decimal value).
+ */
+const MACRO_CONDITION_CONTROLS = {
+    "macro_events": "macro-events",
+    "macro_families": "macro-families",
+    "macro_series_ids": "macro-series",
+    "macro_threshold": "macro-threshold",
+    "macro_threshold.field": "macro-threshold-select",
+    "macro_threshold.operator": "macro-threshold-select",
+    "macro_threshold.series_id": "macro-threshold-select",
+    "macro_threshold.value": "macro-threshold-value",
+} as const;
+
+export type MacroConditionControl = (typeof MACRO_CONDITION_CONTROLS)[keyof typeof MACRO_CONDITION_CONTROLS];
+
+export const isMacroConditionControl = (control: AlertFieldControl): control is MacroConditionControl =>
+    (Object.values(MACRO_CONDITION_CONTROLS) as ReadonlyArray<string>).includes(control);
+
+/** `TemplatePicker`'s members: the template by title, and one field per declared input. No version is offered. */
+const TEMPLATE_CONTROLS = {
+    "template": "template-picker",
+    "template.inputs": "template-inputs",
+    "template.key": "template-select",
+} as const;
+
+/** The dashboard's editor of one condition field, top level or a nested leaf; `not-drawn` = the form draws nothing. */
+export type AlertFieldControl
+    = | (typeof TEMPLATE_CONTROLS)[keyof typeof TEMPLATE_CONTROLS]
+        | "catalog-picker"
+        | "not-drawn"
+        | "script-inputs"
+        | "script-version-picker"
+        | "subject-picker"
+        | Exclude<FieldInputControl, "structured">
+        | MacroConditionControl
+        | StructuredControl;
+
+const STRUCTURED_CONTAINERS: ReadonlySet<AlertFieldControl> = new Set([
+    "structured-list",
+    "structured-object",
+]);
+
+/** One schema step of a manifest path: a property, or `[]` = the list's items (variants searched for the key). */
+function schemaChild(node: Record<string, unknown>, step: string): Record<string, unknown> | undefined {
+    if (step === "[]") return isRecord(node.items) ? node.items : undefined;
+
+    const holders = [node, ...schemaVariantsOf(node)];
+
+    for (const holder of holders) {
+        const child = isRecord(holder.properties) ? holder.properties[step] : undefined;
+
+        if (isRecord(child)) return child;
+    }
+
+    return undefined;
+}
+
+/**
+ * The editor the form draws for `condition.<path>` of `type`: a top-level field (`owners`) or a manifest leaf
+ * (`rules[].metric_id`, `amount_change.direction`). Assumes the form's picker data is loaded (templates, scripts),
+ * as on the live page. The form picks each condition field's editor through this function.
+ */
+export function resolveAlertFieldControl(type: AlertType, path: string): AlertFieldControl {
+    const steps = path.split(".").flatMap(step => step.endsWith("[]") ? [step.slice(0, -2), "[]"] : [step]);
+
+    const top = steps[0] ?? "";
+
+    const spec = CONDITION_FIELDS[type].find(field => field.name === top);
+
+    if (!spec) return "not-drawn";
+
+    if (PRIMARY_SUBJECT_FIELDS.has(spec.name)) return steps.length === 1 ? "subject-picker" : "not-drawn";
+
+    if (type === "macro") return MACRO_CONDITION_CONTROLS[path as keyof typeof MACRO_CONDITION_CONTROLS] ?? "not-drawn";
+
+    if (spec.kind === "template") return TEMPLATE_CONTROLS[path as keyof typeof TEMPLATE_CONTROLS] ?? "not-drawn";
+
+    if (steps.length === 1) {
+        if (isCatalogConditionField(spec.name)) return "catalog-picker";
+
+        if (type === "script" && spec.name === "script_version_id") return "script-version-picker";
+
+        if (type === "script" && spec.name === "inputs") return "script-inputs";
+    }
+
+    const control = fieldInputControl(spec, `condition.${spec.name}`);
+
+    if (control !== "structured") return steps.length === 1 ? control : "not-drawn";
+
+    // `AlertStructuredValue` from the field's published schema down to the leaf, as each level draws its child.
+    let node = schemaMember(ALERT_TYPE_FIELDS[type].requestSchema, "properties", "condition", "properties", top);
+
+    let drawn: AlertFieldControl = "not-drawn";
+
+    let name = `condition.${top}`;
+
+    for (const [index, step] of steps.entries()) {
+        if (index > 0) {
+            if (!STRUCTURED_CONTAINERS.has(drawn) || !isRecord(node)) return "not-drawn";
+
+            node = schemaChild(node, step);
+
+            name = `${name}.${step === "[]" ? "0" : step}`;
+        }
+
+        if (!isRecord(node)) return "not-drawn";
+
+        const variants = schemaVariantsOf(node).filter(candidate => candidate.type !== "null");
+
+        drawn = structuredControlOf(node, variants.length > 0, undefined, name);
+    }
+
+    return drawn;
+}
+
+/** Published schema objects remain local generated data; no separate roster of nested settings. */
+export function schemaMember(schema: unknown, ...path: ReadonlyArray<string>): unknown {
+    let member = schema;
+
+    for (const key of path) member = isRecord(member) ? member[key] : undefined;
+
+    return member;
+}

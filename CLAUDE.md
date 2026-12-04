@@ -1135,6 +1135,20 @@ manifest lacks fails the generator. `kind` stays the editor SHAPE (`string-list`
 `src/lib/alerts/subject-selection.ts` (+ `.matrix.json`) is the Data API's `subject-policy.ts` byte for byte, including
 `alertEmptySubjectRule`; it is eslint-ignored, because an autofix there is the drift its sync's `--check` reports.
 
+**Parity census (invinite alert-surface-parity task 2)**: `src/lib/alerts/alert-surface-parity.test.ts` (the twin of
+invinite's `shared/alerts/alert-surface-parity.guard.test.ts`, surface `D`) gives every non-subject manifest field and
+every capability row (S1–S4, X1–X29, `FIRE`) exactly ONE verdict: `offered`, `byDesign` with a reason, or `owed`
+`{ task, reason }` naming the invinite task that closes it (that task deletes the row; Task 13 leaves none). A field's
+`offered` is DERIVED: `resolveAlertFieldControl(type, path)` (`condition-fields.ts`) is the one resolver the form picks
+its editors through (`AlertFormView` per field, `FieldInput` via `fieldInputControl`, `AlertStructuredValue` via
+`structuredControlOf`), and `CONTROL_CLASS_OF_EDITOR` (`alert-control-kinds.ts`, the typed reader of the manifest's
+`controlKinds` — never a copy of it) classes each editor id; an illegal or missing control fails unless
+`alert-surface-fields.ts` carries a `byDesign` / `owed` row. LEAF RULE: a manifest path whose ancestor is a manifest row
+inherits its nearest ancestor's `byDesign` / `owed` only; under an `offered` structured editor every leaf is graded on
+its own resolved control. PIN RULE (`alert-surface-capabilities.ts`): `offered` is `<repo path>::<token>`, the token in
+non-comment code, naming the DOOR a person reaches (the handler, the button, the API call / hook it runs), never a type
+or a label. A new editor branch goes through the resolver, never beside it.
+
 ### Official CAGR explanations (Data API 14.1)
 
 CAGR response, calculation and expansion types derive from the official root `schema.d.ts`, generated from the
