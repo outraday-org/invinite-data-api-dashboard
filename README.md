@@ -39,9 +39,9 @@ browser's `localStorage`). Without a key entered in the UI the live player asks 
 
 ## API types
 
-`openapi.json` and `sdk-contract.json` come from the same Data API 17.1 producer bundle. Its OpenAPI
-SHA-256 is `6e585325e0dea33052aa09dc2285288511a5269af7ea98e8d25d069c2c7e04b6`, verified against
-API `140e40e5bff`. The SDK upload is independent of dashboard generation; the dashboard does not install the SDK.
+`openapi.json` and `sdk-contract.json` come from the published Data API `data-sdk-v17.1.0` release bundle.
+Its OpenAPI SHA-256 is `6e585325e0dea33052aa09dc2285288511a5269af7ea98e8d25d069c2c7e04b6`, verified against
+API `140e40e5bff` (Fly v261). The dashboard generates locally from the pinned SDK contract; it does not install the SDK package.
 Filings, transcript, investor-document and news search each have a one-credit base cost per request. A filings
 search with no hits and no lexical index coverage is waived; charged credits are shown separately in the request
 inspector. All four searches share a default cap of 60 requests per rolling minute per account, separate from the
