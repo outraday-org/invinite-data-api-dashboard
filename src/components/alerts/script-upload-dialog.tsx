@@ -63,8 +63,6 @@ const UPLOAD_FIELDS = new Set(["description", "name", "source"]);
 
 /** A refused upload on its fields (a problem's `param` / `errors[]`: name / description / source), else one line. */
 function uploadErrorsOf(error: unknown): Record<string, string> {
-    if (error instanceof ApiRequestError && error.status === 429) return { form: `Another upload of this account is compiling; try again in a few seconds. (${errorDescription(error)})` };
-
     if (!(error instanceof ApiRequestError) || error.status !== 400) return { form: errorDescription(error as Error) };
 
     return problemFieldErrors(error, (param) => {
