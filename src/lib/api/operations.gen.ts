@@ -1595,10 +1595,22 @@ export const ALERT_TYPE_FIELDS = {
                 "required": true
             },
             {
+                "description": "Versioned SHA-256 digest of the scoped source texts evaluated for this fire.",
+                "kind": "string",
+                "name": "keyword_source_digest",
+                "required": false
+            },
+            {
                 "description": "Keywords matched by the scanner.",
                 "kind": "string-list",
                 "name": "matched_keywords",
                 "required": true
+            },
+            {
+                "description": "Subscribed terms independently checked and absent in the stated scope; absence outside this list is unknown.",
+                "kind": "string-list",
+                "name": "independently_absent_keywords",
+                "required": false
             },
             {
                 "description": "Whether any or all subscribed keywords were required.",
@@ -3579,10 +3591,22 @@ export const ALERT_TYPE_FIELDS = {
                 "required": true
             },
             {
+                "description": "Versioned SHA-256 digest of the scoped source texts evaluated for this fire.",
+                "kind": "string",
+                "name": "keyword_source_digest",
+                "required": false
+            },
+            {
                 "description": "Keywords matched by the scanner.",
                 "kind": "string-list",
                 "name": "matched_keywords",
                 "required": true
+            },
+            {
+                "description": "Subscribed terms independently checked and absent in the stated scope; absence outside this list is unknown.",
+                "kind": "string-list",
+                "name": "independently_absent_keywords",
+                "required": false
             },
             {
                 "description": "Whether any or all subscribed keywords were required.",
@@ -7907,6 +7931,38 @@ export const ALERT_TYPE_FIELDS = {
                 "required": true
             },
             {
+                "description": "Bounded unfiltered eligible release series.",
+                "kind": "string-list",
+                "maxItems": 128,
+                "name": "observed_series_ids",
+                "required": false
+            },
+            {
+                "description": "Whether the series roster includes every eligible release reading.",
+                "kind": "boolean",
+                "name": "observed_series_complete",
+                "required": false
+            },
+            {
+                "description": "",
+                "kind": "string",
+                "name": "observed_readings_schema",
+                "required": false
+            },
+            {
+                "description": "Bounded unfiltered eligible release readings, with values in MACRO_FIELDS order.",
+                "kind": "json",
+                "maxItems": 128,
+                "name": "observed_readings",
+                "required": false
+            },
+            {
+                "description": "Whether every eligible reading is represented in observed_readings.",
+                "kind": "boolean",
+                "name": "observed_readings_complete",
+                "required": false
+            },
+            {
                 "description": "",
                 "kind": "integer",
                 "max": 9007199254740991,
@@ -8993,6 +9049,12 @@ export const ALERT_TYPE_FIELDS = {
                 "required": true
             },
             {
+                "description": "Subscribed terms independently checked and absent in the stated scope; absence outside this list is unknown.",
+                "kind": "string-list",
+                "name": "independently_absent_keywords",
+                "required": false
+            },
+            {
                 "description": "Whether any or all subscribed keywords were required.",
                 "kind": "string",
                 "name": "match",
@@ -9003,6 +9065,12 @@ export const ALERT_TYPE_FIELDS = {
                 "kind": "string",
                 "name": "scope",
                 "required": true
+            },
+            {
+                "description": "Versioned SHA-256 digest of the scoped source texts evaluated for this fire.",
+                "kind": "string",
+                "name": "keyword_source_digest",
+                "required": false
             },
             {
                 "description": "Bounded article summary; absent on older fires.",
@@ -12110,6 +12178,36 @@ export type Operation = {
 };
 
 export const OPERATIONS = {
+    "backtestScriptAlert": {
+        "cli": {
+            "action": "backtest-script",
+            "group": "alerts",
+            "positional": "id"
+        },
+        "credits": 0,
+        "docsUrl": "https://data.invinite.com/docs/post--_v1_alerts_{id}:backtest-script",
+        "method": "POST",
+        "path": "/v1/alerts/{id}:backtest-script",
+        "sdk": {
+            "body": {
+                "model": "BacktestScriptAlertRequest",
+                "py": "backtest_script_alert_request",
+                "ts": "backtestScriptAlertRequest"
+            },
+            "className": "AlertEventsApi",
+            "params": {
+                "id": {
+                    "kind": "string",
+                    "py": "id",
+                    "ts": "id"
+                }
+            },
+            "py": "backtest_script_alert",
+            "ts": "backtestScriptAlert"
+        },
+        "summary": "Backtest the current script condition",
+        "tier": "lite"
+    },
     "batchAlerts": {
         "cli": {
             "action": "batch",
@@ -12392,6 +12490,156 @@ export const OPERATIONS = {
             "ts": "deleteWebhook"
         },
         "summary": "Delete a webhook",
+        "tier": "lite"
+    },
+    "evaluateFilingAlert": {
+        "cli": {
+            "action": "evaluate-filing",
+            "group": "alerts",
+            "positional": "id"
+        },
+        "credits": 0,
+        "docsUrl": "https://data.invinite.com/docs/post--_v1_alerts_{id}:evaluate-filing",
+        "method": "POST",
+        "path": "/v1/alerts/{id}:evaluate-filing",
+        "sdk": {
+            "body": {
+                "model": "EvaluateFilingAlertRequest",
+                "py": "evaluate_filing_alert_request",
+                "ts": "evaluateFilingAlertRequest"
+            },
+            "className": "AlertEventsApi",
+            "params": {
+                "id": {
+                    "kind": "string",
+                    "py": "id",
+                    "ts": "id"
+                }
+            },
+            "py": "evaluate_filing_alert",
+            "ts": "evaluateFilingAlert"
+        },
+        "summary": "Evaluate a filing alert condition",
+        "tier": "lite"
+    },
+    "evaluateMacroAlert": {
+        "cli": {
+            "action": "evaluate-macro",
+            "group": "alerts",
+            "positional": "id"
+        },
+        "credits": 0,
+        "docsUrl": "https://data.invinite.com/docs/post--_v1_alerts_{id}:evaluate-macro",
+        "method": "POST",
+        "path": "/v1/alerts/{id}:evaluate-macro",
+        "sdk": {
+            "body": {
+                "model": "EvaluateMacroAlertRequest",
+                "py": "evaluate_macro_alert_request",
+                "ts": "evaluateMacroAlertRequest"
+            },
+            "className": "AlertEventsApi",
+            "params": {
+                "id": {
+                    "kind": "string",
+                    "py": "id",
+                    "ts": "id"
+                }
+            },
+            "py": "evaluate_macro_alert",
+            "ts": "evaluateMacroAlert"
+        },
+        "summary": "Evaluate an immutable macro edition condition",
+        "tier": "lite"
+    },
+    "evaluateMarketEventAlert": {
+        "cli": {
+            "action": "evaluate-market-event",
+            "group": "alerts",
+            "positional": "id"
+        },
+        "credits": 0,
+        "docsUrl": "https://data.invinite.com/docs/post--_v1_alerts_{id}:evaluate-market-event",
+        "method": "POST",
+        "path": "/v1/alerts/{id}:evaluate-market-event",
+        "sdk": {
+            "body": {
+                "model": "EvaluateMarketEventAlertRequest",
+                "py": "evaluate_market_event_alert_request",
+                "ts": "evaluateMarketEventAlertRequest"
+            },
+            "className": "AlertEventsApi",
+            "params": {
+                "id": {
+                    "kind": "string",
+                    "py": "id",
+                    "ts": "id"
+                }
+            },
+            "py": "evaluate_market_event_alert",
+            "ts": "evaluateMarketEventAlert"
+        },
+        "summary": "Evaluate a retained market event condition",
+        "tier": "lite"
+    },
+    "evaluateNewsAlert": {
+        "cli": {
+            "action": "evaluate-news",
+            "group": "alerts",
+            "positional": "id"
+        },
+        "credits": 0,
+        "docsUrl": "https://data.invinite.com/docs/post--_v1_alerts_{id}:evaluate-news",
+        "method": "POST",
+        "path": "/v1/alerts/{id}:evaluate-news",
+        "sdk": {
+            "body": {
+                "model": "EvaluateNewsAlertRequest",
+                "py": "evaluate_news_alert_request",
+                "ts": "evaluateNewsAlertRequest"
+            },
+            "className": "AlertEventsApi",
+            "params": {
+                "id": {
+                    "kind": "string",
+                    "py": "id",
+                    "ts": "id"
+                }
+            },
+            "py": "evaluate_news_alert",
+            "ts": "evaluateNewsAlert"
+        },
+        "summary": "Evaluate a news alert condition",
+        "tier": "lite"
+    },
+    "evaluateVolumeAlert": {
+        "cli": {
+            "action": "evaluate-volume",
+            "group": "alerts",
+            "positional": "id"
+        },
+        "credits": 0,
+        "docsUrl": "https://data.invinite.com/docs/post--_v1_alerts_{id}:evaluate-volume",
+        "method": "POST",
+        "path": "/v1/alerts/{id}:evaluate-volume",
+        "sdk": {
+            "body": {
+                "model": "EvaluateVolumeAlertRequest",
+                "py": "evaluate_volume_alert_request",
+                "ts": "evaluateVolumeAlertRequest"
+            },
+            "className": "AlertEventsApi",
+            "params": {
+                "id": {
+                    "kind": "string",
+                    "py": "id",
+                    "ts": "id"
+                }
+            },
+            "py": "evaluate_volume_alert",
+            "ts": "evaluateVolumeAlert"
+        },
+        "summary": "Evaluate a historical volume condition",
         "tier": "lite"
     },
     "getAlert": {
@@ -19203,7 +19451,7 @@ export const OPERATIONS = {
             "group": "search",
             "positional": "q"
         },
-        "credits": 100,
+        "credits": 1,
         "docsUrl": "https://data.invinite.com/docs/get--_v1_search_filings",
         "method": "GET",
         "path": "/v1/search/filings",
@@ -19284,7 +19532,7 @@ export const OPERATIONS = {
             "group": "search",
             "positional": "q"
         },
-        "credits": 10,
+        "credits": 1,
         "docsUrl": "https://data.invinite.com/docs/get--_v1_search_investor-documents",
         "method": "GET",
         "path": "/v1/search/investor-documents",
@@ -19335,7 +19583,7 @@ export const OPERATIONS = {
             "group": "search",
             "positional": "q"
         },
-        "credits": 10,
+        "credits": 1,
         "docsUrl": "https://data.invinite.com/docs/get--_v1_search_news",
         "method": "GET",
         "path": "/v1/search/news",
@@ -19406,7 +19654,7 @@ export const OPERATIONS = {
             "group": "search",
             "positional": "q"
         },
-        "credits": 10,
+        "credits": 1,
         "docsUrl": "https://data.invinite.com/docs/get--_v1_search_transcripts",
         "method": "GET",
         "path": "/v1/search/transcripts",
@@ -20571,6 +20819,12 @@ export const OPERATION_IDS_BY_ROUTE: Readonly<Record<string, OperationId>> = {
     "POST /v1/alert-users/{external_user_id}:resume": "resumeAlertUser",
     "POST /v1/alerts": "createAlert",
     "POST /v1/alerts:batch": "batchAlerts",
+    "POST /v1/alerts/{id}:backtest-script": "backtestScriptAlert",
+    "POST /v1/alerts/{id}:evaluate-filing": "evaluateFilingAlert",
+    "POST /v1/alerts/{id}:evaluate-macro": "evaluateMacroAlert",
+    "POST /v1/alerts/{id}:evaluate-market-event": "evaluateMarketEventAlert",
+    "POST /v1/alerts/{id}:evaluate-news": "evaluateNewsAlert",
+    "POST /v1/alerts/{id}:evaluate-volume": "evaluateVolumeAlert",
     "POST /v1/alerts/{id}:pause": "pauseAlert",
     "POST /v1/alerts/{id}:resume": "resumeAlert",
     "POST /v1/alerts/{id}:test": "testAlert",
@@ -21355,10 +21609,29 @@ const SHARED_WEBHOOK_33 = [
         },
     },
     {
+        "name": "keyword_source_digest",
+        "required": false,
+        "schema": {
+            "description": "Versioned SHA-256 digest of the scoped source texts evaluated for this fire.",
+            "type": "string",
+        },
+    },
+    {
         "name": "matched_keywords",
         "required": true,
         "schema": {
             "description": "Keywords matched by the scanner.",
+            "items": {
+                "type": "string",
+            },
+            "type": "array",
+        },
+    },
+    {
+        "name": "independently_absent_keywords",
+        "required": false,
+        "schema": {
+            "description": "Subscribed terms independently checked and absent in the stated scope; absence outside this list is unknown.",
             "items": {
                 "type": "string",
             },
@@ -21954,6 +22227,17 @@ const SHARED_WEBHOOK_53 = [
         },
     },
     {
+        "name": "independently_absent_keywords",
+        "required": false,
+        "schema": {
+            "description": "Subscribed terms independently checked and absent in the stated scope; absence outside this list is unknown.",
+            "items": {
+                "type": "string",
+            },
+            "type": "array",
+        },
+    },
+    {
         "name": "match",
         "required": true,
         "schema": {
@@ -21966,6 +22250,14 @@ const SHARED_WEBHOOK_53 = [
         "required": true,
         "schema": {
             "description": "The part of the document or article scanned.",
+            "type": "string",
+        },
+    },
+    {
+        "name": "keyword_source_digest",
+        "required": false,
+        "schema": {
+            "description": "Versioned SHA-256 digest of the scoped source texts evaluated for this fire.",
             "type": "string",
         },
     },
@@ -22905,10 +23197,29 @@ const SHARED_WEBHOOK_80 = [
         },
     },
     {
+        "name": "keyword_source_digest",
+        "required": false,
+        "schema": {
+            "description": "Versioned SHA-256 digest of the scoped source texts evaluated for this fire.",
+            "type": "string",
+        },
+    },
+    {
         "name": "matched_keywords",
         "required": true,
         "schema": {
             "description": "Keywords matched by the scanner.",
+            "items": {
+                "type": "string",
+            },
+            "type": "array",
+        },
+    },
+    {
+        "name": "independently_absent_keywords",
+        "required": false,
+        "schema": {
+            "description": "Subscribed terms independently checked and absent in the stated scope; absence outside this list is unknown.",
             "items": {
                 "type": "string",
             },
@@ -25969,7 +26280,69 @@ const SHARED_WEBHOOK_200 = {
     },
 };
 
-const SHARED_WEBHOOK_214 = [
+const SHARED_WEBHOOK_209 = {
+    "description": "Bounded unfiltered eligible release readings, with values in MACRO_FIELDS order.",
+    "items": {
+        "additionalProperties": false,
+        "fields": [
+            {
+                "name": "series_id",
+                "required": true,
+                "schema": {
+                    "type": "string",
+                },
+            },
+            {
+                "name": "family",
+                "required": true,
+                "schema": {
+                    "type": "string",
+                },
+            },
+            {
+                "name": "available",
+                "required": true,
+                "schema": {
+                    "type": "boolean",
+                },
+            },
+            {
+                "name": "affected_fields",
+                "required": true,
+                "schema": {
+                    "items": {
+                        "type": "string",
+                    },
+                    "type": "array",
+                },
+            },
+            {
+                "name": "values",
+                "required": true,
+                "schema": {
+                    "items": {
+                        "nullable": true,
+                        "type": "number",
+                    },
+                    "maxItems": 6,
+                    "minItems": 6,
+                    "type": "array",
+                },
+            },
+        ],
+        "type": "object",
+    },
+    "maxItems": 128,
+    "type": "array",
+};
+
+const SHARED_WEBHOOK_208 = {
+    "name": "observed_readings",
+    "required": false,
+    "schema": SHARED_WEBHOOK_209,
+};
+
+const SHARED_WEBHOOK_216 = [
     "consumer_spending_contribution",
     "continued_claims_4_week_sa",
     "continued_claims_nsa",
@@ -26036,20 +26409,20 @@ const SHARED_WEBHOOK_214 = [
     "unemployment_rate_u6_sa",
 ];
 
-const SHARED_WEBHOOK_213 = {
+const SHARED_WEBHOOK_215 = {
     "description": "Stable macro series id.",
-    "enum": SHARED_WEBHOOK_214,
+    "enum": SHARED_WEBHOOK_216,
     "type": "string",
 };
 
-const SHARED_WEBHOOK_212 = {
+const SHARED_WEBHOOK_214 = {
     "name": "series_id",
     "required": true,
-    "schema": SHARED_WEBHOOK_213,
+    "schema": SHARED_WEBHOOK_215,
 };
 
-const SHARED_WEBHOOK_211 = [
-    SHARED_WEBHOOK_212,
+const SHARED_WEBHOOK_213 = [
+    SHARED_WEBHOOK_214,
     {
         "name": "reference_date",
         "required": true,
@@ -26116,25 +26489,25 @@ const SHARED_WEBHOOK_211 = [
     },
 ];
 
-const SHARED_WEBHOOK_210 = {
+const SHARED_WEBHOOK_212 = {
     "additionalProperties": false,
-    "fields": SHARED_WEBHOOK_211,
+    "fields": SHARED_WEBHOOK_213,
     "type": "object",
 };
 
-const SHARED_WEBHOOK_209 = {
+const SHARED_WEBHOOK_211 = {
     "description": "Bounded matching observations.",
-    "items": SHARED_WEBHOOK_210,
+    "items": SHARED_WEBHOOK_212,
     "type": "array",
 };
 
-const SHARED_WEBHOOK_208 = {
+const SHARED_WEBHOOK_210 = {
     "name": "matches",
     "required": true,
-    "schema": SHARED_WEBHOOK_209,
+    "schema": SHARED_WEBHOOK_211,
 };
 
-const SHARED_WEBHOOK_217 = {
+const SHARED_WEBHOOK_219 = {
     "additionalProperties": false,
     "fields": [
         {
@@ -26175,16 +26548,16 @@ const SHARED_WEBHOOK_217 = {
     "type": "object",
 };
 
-const SHARED_WEBHOOK_216 = {
+const SHARED_WEBHOOK_218 = {
     "description": "Affected spans and current REST history links.",
-    "items": SHARED_WEBHOOK_217,
+    "items": SHARED_WEBHOOK_219,
     "type": "array",
 };
 
-const SHARED_WEBHOOK_215 = {
+const SHARED_WEBHOOK_217 = {
     "name": "affected",
     "required": true,
-    "schema": SHARED_WEBHOOK_216,
+    "schema": SHARED_WEBHOOK_218,
 };
 
 const SHARED_WEBHOOK_207 = [
@@ -26226,6 +26599,42 @@ const SHARED_WEBHOOK_207 = [
         },
     },
     {
+        "name": "observed_series_ids",
+        "required": false,
+        "schema": {
+            "description": "Bounded unfiltered eligible release series.",
+            "items": {
+                "type": "string",
+            },
+            "maxItems": 128,
+            "type": "array",
+        },
+    },
+    {
+        "name": "observed_series_complete",
+        "required": false,
+        "schema": {
+            "description": "Whether the series roster includes every eligible release reading.",
+            "type": "boolean",
+        },
+    },
+    {
+        "name": "observed_readings_schema",
+        "required": false,
+        "schema": {
+            "type": "string",
+        },
+    },
+    SHARED_WEBHOOK_208,
+    {
+        "name": "observed_readings_complete",
+        "required": false,
+        "schema": {
+            "description": "Whether every eligible reading is represented in observed_readings.",
+            "type": "boolean",
+        },
+    },
+    {
         "name": "matched_count",
         "required": true,
         "schema": {
@@ -26234,8 +26643,8 @@ const SHARED_WEBHOOK_207 = [
             "type": "integer",
         },
     },
-    SHARED_WEBHOOK_208,
-    SHARED_WEBHOOK_215,
+    SHARED_WEBHOOK_210,
+    SHARED_WEBHOOK_217,
 ];
 
 const SHARED_WEBHOOK_206 = {
@@ -26375,7 +26784,7 @@ const SHARED_WEBHOOK_198 = {
     "value": "macro",
 };
 
-const SHARED_WEBHOOK_220 = {
+const SHARED_WEBHOOK_222 = {
     "alert": {
         "client_reference_id": "example-alert",
         "external_user_id": null,
@@ -26417,7 +26826,7 @@ const SHARED_WEBHOOK_220 = {
     },
 };
 
-const SHARED_WEBHOOK_230 = [
+const SHARED_WEBHOOK_232 = [
     {
         "name": "id",
         "required": true,
@@ -26508,19 +26917,19 @@ const SHARED_WEBHOOK_230 = [
     },
 ];
 
-const SHARED_WEBHOOK_229 = {
+const SHARED_WEBHOOK_231 = {
     "additionalProperties": false,
-    "fields": SHARED_WEBHOOK_230,
+    "fields": SHARED_WEBHOOK_232,
     "type": "object",
 };
 
-const SHARED_WEBHOOK_228 = {
+const SHARED_WEBHOOK_230 = {
     "name": "transaction",
     "required": true,
-    "schema": SHARED_WEBHOOK_229,
+    "schema": SHARED_WEBHOOK_231,
 };
 
-const SHARED_WEBHOOK_227 = [
+const SHARED_WEBHOOK_229 = [
     {
         "name": "accession_number",
         "required": true,
@@ -26536,23 +26945,23 @@ const SHARED_WEBHOOK_227 = [
             "type": "string",
         },
     },
-    SHARED_WEBHOOK_228,
+    SHARED_WEBHOOK_230,
 ];
 
-const SHARED_WEBHOOK_226 = {
+const SHARED_WEBHOOK_228 = {
     "additionalProperties": false,
     "description": "Facts emitted by insider_trade alerts, including historical optional fields.",
-    "fields": SHARED_WEBHOOK_227,
+    "fields": SHARED_WEBHOOK_229,
     "type": "object",
 };
 
-const SHARED_WEBHOOK_225 = {
+const SHARED_WEBHOOK_227 = {
     "name": "details",
     "required": true,
-    "schema": SHARED_WEBHOOK_226,
+    "schema": SHARED_WEBHOOK_228,
 };
 
-const SHARED_WEBHOOK_224 = [
+const SHARED_WEBHOOK_226 = [
     {
         "name": "summary",
         "required": true,
@@ -26560,22 +26969,22 @@ const SHARED_WEBHOOK_224 = [
             "type": "string",
         },
     },
-    SHARED_WEBHOOK_225,
+    SHARED_WEBHOOK_227,
 ];
 
-const SHARED_WEBHOOK_223 = {
+const SHARED_WEBHOOK_225 = {
     "additionalProperties": false,
-    "fields": SHARED_WEBHOOK_224,
+    "fields": SHARED_WEBHOOK_226,
     "type": "object",
 };
 
-const SHARED_WEBHOOK_222 = {
+const SHARED_WEBHOOK_224 = {
     "name": "reason",
     "required": true,
-    "schema": SHARED_WEBHOOK_223,
+    "schema": SHARED_WEBHOOK_225,
 };
 
-const SHARED_WEBHOOK_221 = [
+const SHARED_WEBHOOK_223 = [
     {
         "name": "event_id",
         "required": true,
@@ -26603,7 +27012,7 @@ const SHARED_WEBHOOK_221 = [
             "type": "string",
         },
     },
-    SHARED_WEBHOOK_222,
+    SHARED_WEBHOOK_224,
     {
         "name": "source",
         "required": false,
@@ -26664,20 +27073,20 @@ const SHARED_WEBHOOK_221 = [
     SHARED_WEBHOOK_21,
 ];
 
-const SHARED_WEBHOOK_219 = {
+const SHARED_WEBHOOK_221 = {
     "additionalProperties": false,
     "description": "A insider_trade fire: its reason details follow InsiderTradeFireDetails. Synthetic tests use representative example facts.",
-    "example": SHARED_WEBHOOK_220,
-    "fields": SHARED_WEBHOOK_221,
+    "example": SHARED_WEBHOOK_222,
+    "fields": SHARED_WEBHOOK_223,
     "type": "object",
 };
 
-const SHARED_WEBHOOK_218 = {
-    "schema": SHARED_WEBHOOK_219,
+const SHARED_WEBHOOK_220 = {
+    "schema": SHARED_WEBHOOK_221,
     "value": "insider_trade",
 };
 
-const SHARED_WEBHOOK_234 = {
+const SHARED_WEBHOOK_236 = {
     "details": {
         "accession_number": "0000001004-26-000010",
         "current_snapshot_id": "11111111-1111-5111-8111-111111111111",
@@ -26701,7 +27110,7 @@ const SHARED_WEBHOOK_234 = {
     "summary": "A matching filing event.",
 };
 
-const SHARED_WEBHOOK_233 = {
+const SHARED_WEBHOOK_235 = {
     "alert": {
         "client_reference_id": "example-alert",
         "external_user_id": null,
@@ -26712,7 +27121,7 @@ const SHARED_WEBHOOK_233 = {
     "alert_type": "holder_change",
     "event_id": "evt_01JD2Q4X7Y8Z9A0B1C2D3E4F5G",
     "fired_at": "2026-11-16T09:00:06.067Z",
-    "reason": SHARED_WEBHOOK_234,
+    "reason": SHARED_WEBHOOK_236,
     "source": {
         "key": "holders:1004:2026-06-30:0000001004-26-000010:1",
         "kind": "holders.changed",
@@ -26723,7 +27132,7 @@ const SHARED_WEBHOOK_233 = {
     },
 };
 
-const SHARED_WEBHOOK_244 = [
+const SHARED_WEBHOOK_246 = [
     {
         "name": "positionKey",
         "required": true,
@@ -26802,19 +27211,19 @@ const SHARED_WEBHOOK_244 = [
     },
 ];
 
-const SHARED_WEBHOOK_243 = {
+const SHARED_WEBHOOK_245 = {
     "additionalProperties": false,
-    "fields": SHARED_WEBHOOK_244,
+    "fields": SHARED_WEBHOOK_246,
     "type": "object",
 };
 
-const SHARED_WEBHOOK_242 = {
+const SHARED_WEBHOOK_244 = {
     "name": "position",
     "required": true,
-    "schema": SHARED_WEBHOOK_243,
+    "schema": SHARED_WEBHOOK_245,
 };
 
-const SHARED_WEBHOOK_241 = [
+const SHARED_WEBHOOK_243 = [
     {
         "name": "accession_number",
         "required": true,
@@ -26870,23 +27279,23 @@ const SHARED_WEBHOOK_241 = [
             "type": "string",
         },
     },
-    SHARED_WEBHOOK_242,
+    SHARED_WEBHOOK_244,
 ];
 
-const SHARED_WEBHOOK_240 = {
+const SHARED_WEBHOOK_242 = {
     "additionalProperties": false,
     "description": "Facts emitted by holder_change alerts, including historical optional fields.",
-    "fields": SHARED_WEBHOOK_241,
+    "fields": SHARED_WEBHOOK_243,
     "type": "object",
 };
 
-const SHARED_WEBHOOK_239 = {
+const SHARED_WEBHOOK_241 = {
     "name": "details",
     "required": true,
-    "schema": SHARED_WEBHOOK_240,
+    "schema": SHARED_WEBHOOK_242,
 };
 
-const SHARED_WEBHOOK_238 = [
+const SHARED_WEBHOOK_240 = [
     {
         "name": "summary",
         "required": true,
@@ -26894,22 +27303,22 @@ const SHARED_WEBHOOK_238 = [
             "type": "string",
         },
     },
-    SHARED_WEBHOOK_239,
+    SHARED_WEBHOOK_241,
 ];
 
-const SHARED_WEBHOOK_237 = {
+const SHARED_WEBHOOK_239 = {
     "additionalProperties": false,
-    "fields": SHARED_WEBHOOK_238,
+    "fields": SHARED_WEBHOOK_240,
     "type": "object",
 };
 
-const SHARED_WEBHOOK_236 = {
+const SHARED_WEBHOOK_238 = {
     "name": "reason",
     "required": true,
-    "schema": SHARED_WEBHOOK_237,
+    "schema": SHARED_WEBHOOK_239,
 };
 
-const SHARED_WEBHOOK_235 = [
+const SHARED_WEBHOOK_237 = [
     {
         "name": "event_id",
         "required": true,
@@ -26937,7 +27346,7 @@ const SHARED_WEBHOOK_235 = [
             "type": "string",
         },
     },
-    SHARED_WEBHOOK_236,
+    SHARED_WEBHOOK_238,
     {
         "name": "source",
         "required": false,
@@ -26998,20 +27407,20 @@ const SHARED_WEBHOOK_235 = [
     SHARED_WEBHOOK_21,
 ];
 
-const SHARED_WEBHOOK_232 = {
+const SHARED_WEBHOOK_234 = {
     "additionalProperties": false,
     "description": "A holder_change fire: its reason details follow HolderChangeFireDetails. Synthetic tests use representative example facts.",
-    "example": SHARED_WEBHOOK_233,
-    "fields": SHARED_WEBHOOK_235,
+    "example": SHARED_WEBHOOK_235,
+    "fields": SHARED_WEBHOOK_237,
     "type": "object",
 };
 
-const SHARED_WEBHOOK_231 = {
-    "schema": SHARED_WEBHOOK_232,
+const SHARED_WEBHOOK_233 = {
+    "schema": SHARED_WEBHOOK_234,
     "value": "holder_change",
 };
 
-const SHARED_WEBHOOK_247 = {
+const SHARED_WEBHOOK_249 = {
     "alert": {
         "client_reference_id": "example-alert",
         "external_user_id": null,
@@ -27052,7 +27461,7 @@ const SHARED_WEBHOOK_247 = {
     },
 };
 
-const SHARED_WEBHOOK_254 = [
+const SHARED_WEBHOOK_256 = [
     {
         "name": "track_key",
         "required": true,
@@ -27149,20 +27558,20 @@ const SHARED_WEBHOOK_254 = [
     },
 ];
 
-const SHARED_WEBHOOK_253 = {
+const SHARED_WEBHOOK_255 = {
     "additionalProperties": false,
     "description": "Facts emitted by ipo_stage alerts, including historical optional fields.",
-    "fields": SHARED_WEBHOOK_254,
+    "fields": SHARED_WEBHOOK_256,
     "type": "object",
 };
 
-const SHARED_WEBHOOK_252 = {
+const SHARED_WEBHOOK_254 = {
     "name": "details",
     "required": true,
-    "schema": SHARED_WEBHOOK_253,
+    "schema": SHARED_WEBHOOK_255,
 };
 
-const SHARED_WEBHOOK_251 = [
+const SHARED_WEBHOOK_253 = [
     {
         "name": "summary",
         "required": true,
@@ -27170,22 +27579,22 @@ const SHARED_WEBHOOK_251 = [
             "type": "string",
         },
     },
-    SHARED_WEBHOOK_252,
+    SHARED_WEBHOOK_254,
 ];
 
-const SHARED_WEBHOOK_250 = {
+const SHARED_WEBHOOK_252 = {
     "additionalProperties": false,
-    "fields": SHARED_WEBHOOK_251,
+    "fields": SHARED_WEBHOOK_253,
     "type": "object",
 };
 
-const SHARED_WEBHOOK_249 = {
+const SHARED_WEBHOOK_251 = {
     "name": "reason",
     "required": true,
-    "schema": SHARED_WEBHOOK_250,
+    "schema": SHARED_WEBHOOK_252,
 };
 
-const SHARED_WEBHOOK_248 = [
+const SHARED_WEBHOOK_250 = [
     {
         "name": "event_id",
         "required": true,
@@ -27213,7 +27622,7 @@ const SHARED_WEBHOOK_248 = [
             "type": "string",
         },
     },
-    SHARED_WEBHOOK_249,
+    SHARED_WEBHOOK_251,
     {
         "name": "source",
         "required": false,
@@ -27274,20 +27683,20 @@ const SHARED_WEBHOOK_248 = [
     SHARED_WEBHOOK_21,
 ];
 
-const SHARED_WEBHOOK_246 = {
+const SHARED_WEBHOOK_248 = {
     "additionalProperties": false,
     "description": "A ipo_stage fire: its reason details follow IpoStageFireDetails. Synthetic tests use representative example facts.",
-    "example": SHARED_WEBHOOK_247,
-    "fields": SHARED_WEBHOOK_248,
+    "example": SHARED_WEBHOOK_249,
+    "fields": SHARED_WEBHOOK_250,
     "type": "object",
 };
 
-const SHARED_WEBHOOK_245 = {
-    "schema": SHARED_WEBHOOK_246,
+const SHARED_WEBHOOK_247 = {
+    "schema": SHARED_WEBHOOK_248,
     "value": "ipo_stage",
 };
 
-const SHARED_WEBHOOK_257 = {
+const SHARED_WEBHOOK_259 = {
     "alert": {
         "client_reference_id": "example-alert",
         "external_user_id": null,
@@ -27326,7 +27735,7 @@ const SHARED_WEBHOOK_257 = {
     },
 };
 
-const SHARED_WEBHOOK_267 = [
+const SHARED_WEBHOOK_269 = [
     {
         "name": "ordinal",
         "required": true,
@@ -27385,19 +27794,19 @@ const SHARED_WEBHOOK_267 = [
     },
 ];
 
-const SHARED_WEBHOOK_266 = {
+const SHARED_WEBHOOK_268 = {
     "additionalProperties": false,
-    "fields": SHARED_WEBHOOK_267,
+    "fields": SHARED_WEBHOOK_269,
     "type": "object",
 };
 
-const SHARED_WEBHOOK_265 = {
+const SHARED_WEBHOOK_267 = {
     "name": "holder",
     "required": true,
-    "schema": SHARED_WEBHOOK_266,
+    "schema": SHARED_WEBHOOK_268,
 };
 
-const SHARED_WEBHOOK_264 = [
+const SHARED_WEBHOOK_266 = [
     {
         "name": "accession_number",
         "required": true,
@@ -27431,23 +27840,23 @@ const SHARED_WEBHOOK_264 = [
             "type": "string",
         },
     },
-    SHARED_WEBHOOK_265,
+    SHARED_WEBHOOK_267,
 ];
 
-const SHARED_WEBHOOK_263 = {
+const SHARED_WEBHOOK_265 = {
     "additionalProperties": false,
     "description": "Facts emitted by beneficial_ownership alerts, including historical optional fields.",
-    "fields": SHARED_WEBHOOK_264,
+    "fields": SHARED_WEBHOOK_266,
     "type": "object",
 };
 
-const SHARED_WEBHOOK_262 = {
+const SHARED_WEBHOOK_264 = {
     "name": "details",
     "required": true,
-    "schema": SHARED_WEBHOOK_263,
+    "schema": SHARED_WEBHOOK_265,
 };
 
-const SHARED_WEBHOOK_261 = [
+const SHARED_WEBHOOK_263 = [
     {
         "name": "summary",
         "required": true,
@@ -27455,22 +27864,22 @@ const SHARED_WEBHOOK_261 = [
             "type": "string",
         },
     },
-    SHARED_WEBHOOK_262,
+    SHARED_WEBHOOK_264,
 ];
 
-const SHARED_WEBHOOK_260 = {
+const SHARED_WEBHOOK_262 = {
     "additionalProperties": false,
-    "fields": SHARED_WEBHOOK_261,
+    "fields": SHARED_WEBHOOK_263,
     "type": "object",
 };
 
-const SHARED_WEBHOOK_259 = {
+const SHARED_WEBHOOK_261 = {
     "name": "reason",
     "required": true,
-    "schema": SHARED_WEBHOOK_260,
+    "schema": SHARED_WEBHOOK_262,
 };
 
-const SHARED_WEBHOOK_258 = [
+const SHARED_WEBHOOK_260 = [
     {
         "name": "event_id",
         "required": true,
@@ -27498,7 +27907,7 @@ const SHARED_WEBHOOK_258 = [
             "type": "string",
         },
     },
-    SHARED_WEBHOOK_259,
+    SHARED_WEBHOOK_261,
     {
         "name": "source",
         "required": false,
@@ -27559,20 +27968,20 @@ const SHARED_WEBHOOK_258 = [
     SHARED_WEBHOOK_21,
 ];
 
-const SHARED_WEBHOOK_256 = {
+const SHARED_WEBHOOK_258 = {
     "additionalProperties": false,
     "description": "A beneficial_ownership fire: its reason details follow BeneficialOwnershipFireDetails. Synthetic tests use representative example facts.",
-    "example": SHARED_WEBHOOK_257,
-    "fields": SHARED_WEBHOOK_258,
+    "example": SHARED_WEBHOOK_259,
+    "fields": SHARED_WEBHOOK_260,
     "type": "object",
 };
 
-const SHARED_WEBHOOK_255 = {
-    "schema": SHARED_WEBHOOK_256,
+const SHARED_WEBHOOK_257 = {
+    "schema": SHARED_WEBHOOK_258,
     "value": "beneficial_ownership",
 };
 
-const SHARED_WEBHOOK_270 = {
+const SHARED_WEBHOOK_272 = {
     "alert": {
         "client_reference_id": "example-alert",
         "external_user_id": null,
@@ -27609,7 +28018,7 @@ const SHARED_WEBHOOK_270 = {
     },
 };
 
-const SHARED_WEBHOOK_277 = [
+const SHARED_WEBHOOK_279 = [
     {
         "name": "accession_number",
         "required": true,
@@ -27687,20 +28096,20 @@ const SHARED_WEBHOOK_277 = [
     },
 ];
 
-const SHARED_WEBHOOK_276 = {
+const SHARED_WEBHOOK_278 = {
     "additionalProperties": false,
     "description": "Facts emitted by insider_sale_notice alerts, including historical optional fields.",
-    "fields": SHARED_WEBHOOK_277,
+    "fields": SHARED_WEBHOOK_279,
     "type": "object",
 };
 
-const SHARED_WEBHOOK_275 = {
+const SHARED_WEBHOOK_277 = {
     "name": "details",
     "required": true,
-    "schema": SHARED_WEBHOOK_276,
+    "schema": SHARED_WEBHOOK_278,
 };
 
-const SHARED_WEBHOOK_274 = [
+const SHARED_WEBHOOK_276 = [
     {
         "name": "summary",
         "required": true,
@@ -27708,22 +28117,22 @@ const SHARED_WEBHOOK_274 = [
             "type": "string",
         },
     },
-    SHARED_WEBHOOK_275,
+    SHARED_WEBHOOK_277,
 ];
 
-const SHARED_WEBHOOK_273 = {
+const SHARED_WEBHOOK_275 = {
     "additionalProperties": false,
-    "fields": SHARED_WEBHOOK_274,
+    "fields": SHARED_WEBHOOK_276,
     "type": "object",
 };
 
-const SHARED_WEBHOOK_272 = {
+const SHARED_WEBHOOK_274 = {
     "name": "reason",
     "required": true,
-    "schema": SHARED_WEBHOOK_273,
+    "schema": SHARED_WEBHOOK_275,
 };
 
-const SHARED_WEBHOOK_271 = [
+const SHARED_WEBHOOK_273 = [
     {
         "name": "event_id",
         "required": true,
@@ -27751,7 +28160,7 @@ const SHARED_WEBHOOK_271 = [
             "type": "string",
         },
     },
-    SHARED_WEBHOOK_272,
+    SHARED_WEBHOOK_274,
     {
         "name": "source",
         "required": false,
@@ -27812,16 +28221,16 @@ const SHARED_WEBHOOK_271 = [
     SHARED_WEBHOOK_21,
 ];
 
-const SHARED_WEBHOOK_269 = {
+const SHARED_WEBHOOK_271 = {
     "additionalProperties": false,
     "description": "A insider_sale_notice fire: its reason details follow InsiderSaleNoticeFireDetails. Synthetic tests use representative example facts.",
-    "example": SHARED_WEBHOOK_270,
-    "fields": SHARED_WEBHOOK_271,
+    "example": SHARED_WEBHOOK_272,
+    "fields": SHARED_WEBHOOK_273,
     "type": "object",
 };
 
-const SHARED_WEBHOOK_268 = {
-    "schema": SHARED_WEBHOOK_269,
+const SHARED_WEBHOOK_270 = {
+    "schema": SHARED_WEBHOOK_271,
     "value": "insider_sale_notice",
 };
 
@@ -27844,11 +28253,11 @@ const SHARED_WEBHOOK_7 = [
     SHARED_WEBHOOK_179,
     SHARED_WEBHOOK_189,
     SHARED_WEBHOOK_198,
-    SHARED_WEBHOOK_218,
-    SHARED_WEBHOOK_231,
-    SHARED_WEBHOOK_245,
-    SHARED_WEBHOOK_255,
-    SHARED_WEBHOOK_268,
+    SHARED_WEBHOOK_220,
+    SHARED_WEBHOOK_233,
+    SHARED_WEBHOOK_247,
+    SHARED_WEBHOOK_257,
+    SHARED_WEBHOOK_270,
 ];
 
 const SHARED_WEBHOOK_0 = {
@@ -27858,13 +28267,13 @@ const SHARED_WEBHOOK_0 = {
     "variants": SHARED_WEBHOOK_7,
 };
 
-const SHARED_WEBHOOK_287 = {
+const SHARED_WEBHOOK_289 = {
     "name": "data",
     "required": true,
     "schema": SHARED_WEBHOOK_0,
 };
 
-const SHARED_WEBHOOK_286 = [
+const SHARED_WEBHOOK_288 = [
     {
         "name": "type",
         "required": true,
@@ -27883,21 +28292,21 @@ const SHARED_WEBHOOK_286 = [
             "type": "string",
         },
     },
-    SHARED_WEBHOOK_287,
+    SHARED_WEBHOOK_289,
 ];
 
-const SHARED_WEBHOOK_285 = {
+const SHARED_WEBHOOK_287 = {
     "additionalProperties": false,
-    "fields": SHARED_WEBHOOK_286,
+    "fields": SHARED_WEBHOOK_288,
     "type": "object",
 };
 
-const SHARED_WEBHOOK_284 = {
-    "schema": SHARED_WEBHOOK_285,
+const SHARED_WEBHOOK_286 = {
+    "schema": SHARED_WEBHOOK_287,
     "value": "alert.fired",
 };
 
-const SHARED_WEBHOOK_293 = [
+const SHARED_WEBHOOK_295 = [
     {
         "name": "event_id",
         "required": true,
@@ -27980,19 +28389,19 @@ const SHARED_WEBHOOK_293 = [
     },
 ];
 
-const SHARED_WEBHOOK_292 = {
+const SHARED_WEBHOOK_294 = {
     "description": "An alert changed status on its own: it expired (`expires_at`), triggered and stopped (`once` / `max_fires`), became active (`activate_at` / the end of `pause_until`), or — a script / indicator alert — was disabled because its script failed 3 bars in a row (`script_error`, with `error_class` and `error`)",
-    "fields": SHARED_WEBHOOK_293,
+    "fields": SHARED_WEBHOOK_295,
     "type": "object",
 };
 
-const SHARED_WEBHOOK_291 = {
+const SHARED_WEBHOOK_293 = {
     "name": "data",
     "required": true,
-    "schema": SHARED_WEBHOOK_292,
+    "schema": SHARED_WEBHOOK_294,
 };
 
-const SHARED_WEBHOOK_290 = [
+const SHARED_WEBHOOK_292 = [
     {
         "name": "type",
         "required": true,
@@ -28011,21 +28420,21 @@ const SHARED_WEBHOOK_290 = [
             "type": "string",
         },
     },
-    SHARED_WEBHOOK_291,
+    SHARED_WEBHOOK_293,
 ];
 
-const SHARED_WEBHOOK_289 = {
+const SHARED_WEBHOOK_291 = {
     "additionalProperties": false,
-    "fields": SHARED_WEBHOOK_290,
+    "fields": SHARED_WEBHOOK_292,
     "type": "object",
 };
 
-const SHARED_WEBHOOK_288 = {
-    "schema": SHARED_WEBHOOK_289,
+const SHARED_WEBHOOK_290 = {
+    "schema": SHARED_WEBHOOK_291,
     "value": "alert.status_changed",
 };
 
-const SHARED_WEBHOOK_299 = [
+const SHARED_WEBHOOK_301 = [
     {
         "name": "event_id",
         "required": true,
@@ -28082,19 +28491,19 @@ const SHARED_WEBHOOK_299 = [
     },
 ];
 
-const SHARED_WEBHOOK_298 = {
+const SHARED_WEBHOOK_300 = {
     "description": "A webhook was disabled: it answered 410 (`gone`) or only failures for 72 h with at least 10 failed attempts in a row (`failing`). Its open deliveries are dead. Recorded on the pull feed (GET /v1/alert-events) and mailed to the account; never sent to a webhook (the webhook is the one that failed)",
-    "fields": SHARED_WEBHOOK_299,
+    "fields": SHARED_WEBHOOK_301,
     "type": "object",
 };
 
-const SHARED_WEBHOOK_297 = {
+const SHARED_WEBHOOK_299 = {
     "name": "data",
     "required": true,
-    "schema": SHARED_WEBHOOK_298,
+    "schema": SHARED_WEBHOOK_300,
 };
 
-const SHARED_WEBHOOK_296 = [
+const SHARED_WEBHOOK_298 = [
     {
         "name": "type",
         "required": true,
@@ -28113,21 +28522,21 @@ const SHARED_WEBHOOK_296 = [
             "type": "string",
         },
     },
-    SHARED_WEBHOOK_297,
+    SHARED_WEBHOOK_299,
 ];
 
-const SHARED_WEBHOOK_295 = {
+const SHARED_WEBHOOK_297 = {
     "additionalProperties": false,
-    "fields": SHARED_WEBHOOK_296,
+    "fields": SHARED_WEBHOOK_298,
     "type": "object",
 };
 
-const SHARED_WEBHOOK_294 = {
-    "schema": SHARED_WEBHOOK_295,
+const SHARED_WEBHOOK_296 = {
+    "schema": SHARED_WEBHOOK_297,
     "value": "webhook.disabled",
 };
 
-const SHARED_WEBHOOK_305 = [
+const SHARED_WEBHOOK_307 = [
     {
         "name": "event_id",
         "required": true,
@@ -28183,19 +28592,19 @@ const SHARED_WEBHOOK_305 = [
     },
 ];
 
-const SHARED_WEBHOOK_304 = {
+const SHARED_WEBHOOK_306 = {
     "description": "`POST /v1/webhooks/{id}:test`: one event to that webhook only",
-    "fields": SHARED_WEBHOOK_305,
+    "fields": SHARED_WEBHOOK_307,
     "type": "object",
 };
 
-const SHARED_WEBHOOK_303 = {
+const SHARED_WEBHOOK_305 = {
     "name": "data",
     "required": true,
-    "schema": SHARED_WEBHOOK_304,
+    "schema": SHARED_WEBHOOK_306,
 };
 
-const SHARED_WEBHOOK_302 = [
+const SHARED_WEBHOOK_304 = [
     {
         "name": "type",
         "required": true,
@@ -28214,21 +28623,21 @@ const SHARED_WEBHOOK_302 = [
             "type": "string",
         },
     },
-    SHARED_WEBHOOK_303,
+    SHARED_WEBHOOK_305,
 ];
 
-const SHARED_WEBHOOK_301 = {
+const SHARED_WEBHOOK_303 = {
     "additionalProperties": false,
-    "fields": SHARED_WEBHOOK_302,
+    "fields": SHARED_WEBHOOK_304,
     "type": "object",
 };
 
-const SHARED_WEBHOOK_300 = {
-    "schema": SHARED_WEBHOOK_301,
+const SHARED_WEBHOOK_302 = {
+    "schema": SHARED_WEBHOOK_303,
     "value": "webhook.test",
 };
 
-const SHARED_WEBHOOK_311 = [
+const SHARED_WEBHOOK_313 = [
     {
         "name": "event_id",
         "required": true,
@@ -28271,19 +28680,19 @@ const SHARED_WEBHOOK_311 = [
     },
 ];
 
-const SHARED_WEBHOOK_310 = {
+const SHARED_WEBHOOK_312 = {
     "description": "The account reached the daily fire cap of its Enterprise deal (`fires_per_day`; no plan has a daily cap), once per UTC day, to every active webhook. Further fires of the day stay on the pull feed with `delivery_skipped: fire_cap`; deliveries resume at 00:00 UTC. An end user's own cap has its own event, `alert_user.fire_cap_reached`",
-    "fields": SHARED_WEBHOOK_311,
+    "fields": SHARED_WEBHOOK_313,
     "type": "object",
 };
 
-const SHARED_WEBHOOK_309 = {
+const SHARED_WEBHOOK_311 = {
     "name": "data",
     "required": true,
-    "schema": SHARED_WEBHOOK_310,
+    "schema": SHARED_WEBHOOK_312,
 };
 
-const SHARED_WEBHOOK_308 = [
+const SHARED_WEBHOOK_310 = [
     {
         "name": "type",
         "required": true,
@@ -28302,21 +28711,21 @@ const SHARED_WEBHOOK_308 = [
             "type": "string",
         },
     },
-    SHARED_WEBHOOK_309,
+    SHARED_WEBHOOK_311,
 ];
 
-const SHARED_WEBHOOK_307 = {
+const SHARED_WEBHOOK_309 = {
     "additionalProperties": false,
-    "fields": SHARED_WEBHOOK_308,
+    "fields": SHARED_WEBHOOK_310,
     "type": "object",
 };
 
-const SHARED_WEBHOOK_306 = {
-    "schema": SHARED_WEBHOOK_307,
+const SHARED_WEBHOOK_308 = {
+    "schema": SHARED_WEBHOOK_309,
     "value": "account.fire_cap_reached",
 };
 
-const SHARED_WEBHOOK_316 = {
+const SHARED_WEBHOOK_318 = {
     "description": "An end user reached its daily fire cap (`max_fires_per_day` of the user, else the account default; once per user and UTC day, to every active webhook of the account). Its further fires of the day stay on the pull feed with `delivery_skipped: alert_user_fire_cap` and do not count against the account's cap; deliveries resume at 00:00 UTC",
     "fields": [
         {
@@ -28356,13 +28765,13 @@ const SHARED_WEBHOOK_316 = {
     "type": "object",
 };
 
-const SHARED_WEBHOOK_315 = {
+const SHARED_WEBHOOK_317 = {
     "name": "data",
     "required": true,
-    "schema": SHARED_WEBHOOK_316,
+    "schema": SHARED_WEBHOOK_318,
 };
 
-const SHARED_WEBHOOK_314 = [
+const SHARED_WEBHOOK_316 = [
     {
         "name": "type",
         "required": true,
@@ -28381,30 +28790,30 @@ const SHARED_WEBHOOK_314 = [
             "type": "string",
         },
     },
-    SHARED_WEBHOOK_315,
+    SHARED_WEBHOOK_317,
 ];
 
-const SHARED_WEBHOOK_313 = {
+const SHARED_WEBHOOK_315 = {
     "additionalProperties": false,
-    "fields": SHARED_WEBHOOK_314,
+    "fields": SHARED_WEBHOOK_316,
     "type": "object",
 };
 
-const SHARED_WEBHOOK_312 = {
-    "schema": SHARED_WEBHOOK_313,
+const SHARED_WEBHOOK_314 = {
+    "schema": SHARED_WEBHOOK_315,
     "value": "alert_user.fire_cap_reached",
 };
 
-const SHARED_WEBHOOK_283 = [
-    SHARED_WEBHOOK_284,
-    SHARED_WEBHOOK_288,
-    SHARED_WEBHOOK_294,
-    SHARED_WEBHOOK_300,
-    SHARED_WEBHOOK_306,
-    SHARED_WEBHOOK_312,
+const SHARED_WEBHOOK_285 = [
+    SHARED_WEBHOOK_286,
+    SHARED_WEBHOOK_290,
+    SHARED_WEBHOOK_296,
+    SHARED_WEBHOOK_302,
+    SHARED_WEBHOOK_308,
+    SHARED_WEBHOOK_314,
 ];
 
-const SHARED_WEBHOOK_282 = {
+const SHARED_WEBHOOK_284 = {
     "discriminator": {
         "mapping": {
             "account.fire_cap_reached": "#/components/schemas/AccountFireCapReachedWebhookEvent",
@@ -28458,23 +28867,23 @@ const SHARED_WEBHOOK_282 = {
         },
     ],
     "type": "object",
-    "variants": SHARED_WEBHOOK_283,
+    "variants": SHARED_WEBHOOK_285,
 };
 
-const SHARED_WEBHOOK_281 = {
-    "items": SHARED_WEBHOOK_282,
+const SHARED_WEBHOOK_283 = {
+    "items": SHARED_WEBHOOK_284,
     "maxItems": 500,
     "minItems": 1,
     "type": "array",
 };
 
-const SHARED_WEBHOOK_280 = {
+const SHARED_WEBHOOK_282 = {
     "name": "events",
     "required": true,
-    "schema": SHARED_WEBHOOK_281,
+    "schema": SHARED_WEBHOOK_283,
 };
 
-const SHARED_WEBHOOK_279 = [
+const SHARED_WEBHOOK_281 = [
     {
         "name": "batch_id",
         "required": true,
@@ -28482,12 +28891,12 @@ const SHARED_WEBHOOK_279 = [
             "type": "string",
         },
     },
-    SHARED_WEBHOOK_280,
+    SHARED_WEBHOOK_282,
 ];
 
-const SHARED_WEBHOOK_278 = {
+const SHARED_WEBHOOK_280 = {
     "additionalProperties": false,
-    "fields": SHARED_WEBHOOK_279,
+    "fields": SHARED_WEBHOOK_281,
     "type": "object",
 };
 
@@ -28522,7 +28931,7 @@ export const WEBHOOKS: ReadonlyArray<WebhookEntry> = [
         "acknowledgement": [
             "2XX: Acknowledged; anything else is retried (410 disables)",
         ],
-        "data": SHARED_WEBHOOK_278,
+        "data": SHARED_WEBHOOK_280,
         "description": "alert.fired.batch",
         "headers": [
             {
@@ -28548,7 +28957,7 @@ export const WEBHOOKS: ReadonlyArray<WebhookEntry> = [
         "acknowledgement": [
             "2XX: Acknowledged; anything else is retried (410 disables)",
         ],
-        "data": SHARED_WEBHOOK_292,
+        "data": SHARED_WEBHOOK_294,
         "description": "alert.status_changed",
         "headers": [
             {
@@ -28574,7 +28983,7 @@ export const WEBHOOKS: ReadonlyArray<WebhookEntry> = [
         "acknowledgement": [
             "2XX: Acknowledged; anything else is retried (410 disables)",
         ],
-        "data": SHARED_WEBHOOK_298,
+        "data": SHARED_WEBHOOK_300,
         "description": "webhook.disabled",
         "headers": [
             {
@@ -28600,7 +29009,7 @@ export const WEBHOOKS: ReadonlyArray<WebhookEntry> = [
         "acknowledgement": [
             "2XX: Acknowledged; anything else is retried (410 disables)",
         ],
-        "data": SHARED_WEBHOOK_304,
+        "data": SHARED_WEBHOOK_306,
         "description": "webhook.test",
         "headers": [
             {
@@ -28626,7 +29035,7 @@ export const WEBHOOKS: ReadonlyArray<WebhookEntry> = [
         "acknowledgement": [
             "2XX: Acknowledged; anything else is retried (410 disables)",
         ],
-        "data": SHARED_WEBHOOK_310,
+        "data": SHARED_WEBHOOK_312,
         "description": "account.fire_cap_reached",
         "headers": [
             {
@@ -28652,7 +29061,7 @@ export const WEBHOOKS: ReadonlyArray<WebhookEntry> = [
         "acknowledgement": [
             "2XX: Acknowledged; anything else is retried (410 disables)",
         ],
-        "data": SHARED_WEBHOOK_316,
+        "data": SHARED_WEBHOOK_318,
         "description": "alert_user.fire_cap_reached",
         "headers": [
             {
@@ -28726,12 +29135,12 @@ export const WEBHOOK_ENVELOPE: WebhookSchema = {
     ],
     "type": "object",
     "variants": [
-        SHARED_WEBHOOK_284,
-        SHARED_WEBHOOK_288,
-        SHARED_WEBHOOK_294,
-        SHARED_WEBHOOK_300,
-        SHARED_WEBHOOK_306,
-        SHARED_WEBHOOK_312,
+        SHARED_WEBHOOK_286,
+        SHARED_WEBHOOK_290,
+        SHARED_WEBHOOK_296,
+        SHARED_WEBHOOK_302,
+        SHARED_WEBHOOK_308,
+        SHARED_WEBHOOK_314,
         {
             "schema": {
                 "additionalProperties": false,
@@ -28757,7 +29166,7 @@ export const WEBHOOK_ENVELOPE: WebhookSchema = {
                     {
                         "name": "data",
                         "required": true,
-                        "schema": SHARED_WEBHOOK_278,
+                        "schema": SHARED_WEBHOOK_280,
                     },
                 ],
                 "type": "object",

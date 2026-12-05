@@ -3242,6 +3242,138 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/alerts/{id}:evaluate-news": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Evaluate a news alert condition
+         * @description Evaluate a saved news condition against one customer-visible historical news article.
+         *
+         *     Keyword checks evaluate one alert in isolation. The test does not run gates, create events, change state or execute actions.
+         */
+        post: operations["evaluateNewsAlert"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/alerts/{id}:evaluate-filing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Evaluate a filing alert condition
+         * @description Evaluate a saved filing condition against one retained delivered filing event.
+         *
+         *     Keyword checks use the currently stored filing sections, not a historical text version. Missing source evidence is unavailable. The test does not run gates, change state, deliver events or execute actions.
+         */
+        post: operations["evaluateFilingAlert"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/alerts/{id}:evaluate-volume": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Evaluate a historical volume condition
+         * @description Evaluate a saved volume condition against one completed historical minute.
+         *
+         *     Only US-stock one-minute flat-mean or median baselines are supported. Historical bars come from stored instrument candles and can differ from the live Massive and stream sources. Missing bars are unavailable. The test does not evaluate live state or run gates, delivery or actions.
+         */
+        post: operations["evaluateVolumeAlert"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/alerts/{id}:backtest-script": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Backtest the current script condition
+         * @description Backtest a saved script or indicator condition against one completed historical minute.
+         *
+         *     The current script versions run from a cold state using stored one-minute US stock candles in an isolated worker. This is not a reconstruction of past live state. Secondary feeds and pre-close evaluation are unsupported. No live state, gates, delivery or actions are changed.
+         */
+        post: operations["backtestScriptAlert"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/alerts/{id}:evaluate-market-event": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Evaluate a retained market event condition
+         * @description Evaluate a saved market event condition against one retained delivered event part.
+         *
+         *     The exact event part and current platform condition are checked with the production matcher. Events older than alert eligibility or missing evidence are unavailable. Dynamic automation scope, gates, delivery and actions are not checked.
+         */
+        post: operations["evaluateMarketEventAlert"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/alerts/{id}:evaluate-macro": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Evaluate an immutable macro edition condition
+         * @description Evaluate a saved macro condition against one committed immutable release edition.
+         *
+         *     The scoped evaluator reads the exact event and watermark using the production matcher. Older ineligible editions, missing evidence or more than 60000 readings are unavailable. Gates, delivery and actions are not checked.
+         */
+        post: operations["evaluateMacroAlert"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/webhooks": {
         parameters: {
             query?: never;
@@ -17819,8 +17951,12 @@ export interface components {
             url: string | null;
             /** @description Bounded matching filing snippet. */
             snippet: string | null;
+            /** @description Versioned SHA-256 digest of the scoped source texts evaluated for this fire. */
+            keyword_source_digest?: string;
             /** @description Keywords matched by the scanner. */
             matched_keywords: string[];
+            /** @description Subscribed terms independently checked and absent in the stated scope; absence outside this list is unknown. */
+            independently_absent_keywords?: string[];
             /** @description Whether any or all subscribed keywords were required. */
             match: string;
             /** @description The part of the document or article scanned. */
@@ -18034,10 +18170,14 @@ export interface components {
             is_earnings_news: boolean;
             /** @description Keywords matched by the scanner. */
             matched_keywords: string[];
+            /** @description Subscribed terms independently checked and absent in the stated scope; absence outside this list is unknown. */
+            independently_absent_keywords?: string[];
             /** @description Whether any or all subscribed keywords were required. */
             match: string;
             /** @description The part of the document or article scanned. */
             scope: string;
+            /** @description Versioned SHA-256 digest of the scoped source texts evaluated for this fire. */
+            keyword_source_digest?: string;
             /** @description Bounded article summary; absent on older fires. */
             description?: string | null;
             /** @description Symbols named by the news item; absent on older fires. */
@@ -18314,8 +18454,12 @@ export interface components {
             fiscal_year: number | null;
             /** @description Call fiscal quarter. */
             fiscal_quarter: number | null;
+            /** @description Versioned SHA-256 digest of the scoped source texts evaluated for this fire. */
+            keyword_source_digest?: string;
             /** @description Keywords matched by the scanner. */
             matched_keywords: string[];
+            /** @description Subscribed terms independently checked and absent in the stated scope; absence outside this list is unknown. */
+            independently_absent_keywords?: string[];
             /** @description Whether any or all subscribed keywords were required. */
             match: string;
             /** @description The part of the document or article scanned. */
@@ -19509,6 +19653,21 @@ export interface components {
             /** @description Official macro release id. */
             release_id: string;
             version: number;
+            /** @description Bounded unfiltered eligible release series. */
+            observed_series_ids?: string[];
+            /** @description Whether the series roster includes every eligible release reading. */
+            observed_series_complete?: boolean;
+            observed_readings_schema?: string;
+            /** @description Bounded unfiltered eligible release readings, with values in MACRO_FIELDS order. */
+            observed_readings?: {
+                series_id: string;
+                family: string;
+                available: boolean;
+                affected_fields: string[];
+                values: (number | null)[];
+            }[];
+            /** @description Whether every eligible reading is represented in observed_readings. */
+            observed_readings_complete?: boolean;
             matched_count: number;
             /** @description Bounded matching observations. */
             matches: {
@@ -22380,6 +22539,24 @@ export interface components {
                 "application/problem+json": components["schemas"]["Problem"];
             };
         };
+        /** @description 429 rate_limited: An ordinary rate limit or the shared search account cap was reached. The search cap defaults to 60 requests per rolling minute per account across filings, transcripts, investor documents and news. A cap refusal is not billed and includes Retry-After and the limit and retry interval in the problem detail. */
+        SearchTooManyRequests: {
+            headers: {
+                "X-Request-Id": components["headers"]["X-Request-Id"];
+                "Retry-After": components["headers"]["Retry-After"];
+                "X-RateLimit-Limit-Second": components["headers"]["X-RateLimit-Limit-Second"];
+                "X-RateLimit-Remaining-Second": components["headers"]["X-RateLimit-Remaining-Second"];
+                "X-RateLimit-Limit-Minute": components["headers"]["X-RateLimit-Limit-Minute"];
+                "X-RateLimit-Remaining-Minute": components["headers"]["X-RateLimit-Remaining-Minute"];
+                "X-RateLimit-Reset": components["headers"]["X-RateLimit-Reset"];
+                RateLimit: components["headers"]["RateLimit"];
+                "RateLimit-Policy": components["headers"]["RateLimit-Policy"];
+                [name: string]: unknown;
+            };
+            content: {
+                "application/problem+json": components["schemas"]["Problem"];
+            };
+        };
         /** @description 500: internal */
         InternalError: {
             headers: {
@@ -22392,6 +22569,17 @@ export interface components {
         };
         /** @description 503: A dependency is down (an outage, never a data state) */
         ServiceUnavailable: {
+            headers: {
+                "X-Request-Id": components["headers"]["X-Request-Id"];
+                "Retry-After": components["headers"]["Retry-After"];
+                [name: string]: unknown;
+            };
+            content: {
+                "application/problem+json": components["schemas"]["Problem"];
+            };
+        };
+        /** @description 503: A dependency is down (an outage, never a data state). If the enabled shared search cap cannot verify admission, it returns unavailable with Retry-After: 2 and the retry interval in the problem detail. A 503 is not billed. */
+        SearchServiceUnavailable: {
             headers: {
                 "X-Request-Id": components["headers"]["X-Request-Id"];
                 "Retry-After": components["headers"]["Retry-After"];
@@ -32408,9 +32596,9 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             402: components["responses"]["PaymentRequired"];
             403: components["responses"]["Forbidden"];
-            429: components["responses"]["TooManyRequests"];
+            429: components["responses"]["SearchTooManyRequests"];
             500: components["responses"]["InternalError"];
-            503: components["responses"]["ServiceUnavailable"];
+            503: components["responses"]["SearchServiceUnavailable"];
         };
     };
     listDatasets: {
@@ -38366,9 +38554,9 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             402: components["responses"]["PaymentRequired"];
             403: components["responses"]["Forbidden"];
-            429: components["responses"]["TooManyRequests"];
+            429: components["responses"]["SearchTooManyRequests"];
             500: components["responses"]["InternalError"];
-            /** @description 503 unavailable: Transcript search is not enabled, or the text query timed out. A timeout includes Retry-After. */
+            /** @description 503 unavailable: Transcript search is not enabled, or the text query timed out. A timeout includes Retry-After. If the enabled shared search cap cannot verify admission, it returns unavailable with Retry-After: 2 and the retry interval in the problem detail. A 503 is not billed. */
             503: {
                 headers: {
                     "X-Request-Id": components["headers"]["X-Request-Id"];
@@ -39302,9 +39490,9 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             402: components["responses"]["PaymentRequired"];
             403: components["responses"]["Forbidden"];
-            429: components["responses"]["TooManyRequests"];
+            429: components["responses"]["SearchTooManyRequests"];
             500: components["responses"]["InternalError"];
-            503: components["responses"]["ServiceUnavailable"];
+            503: components["responses"]["SearchServiceUnavailable"];
         };
     };
     listNews: {
@@ -39825,9 +40013,9 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             402: components["responses"]["PaymentRequired"];
             403: components["responses"]["Forbidden"];
-            429: components["responses"]["TooManyRequests"];
+            429: components["responses"]["SearchTooManyRequests"];
             500: components["responses"]["InternalError"];
-            /** @description 503 unavailable: News search is not enabled, or the text query timed out. A timeout includes Retry-After. */
+            /** @description 503 unavailable: News search is not enabled, or the text query timed out. A timeout includes Retry-After. If the enabled shared search cap cannot verify admission, it returns unavailable with Retry-After: 2 and the retry interval in the problem detail. A 503 is not billed. */
             503: {
                 headers: {
                     "X-Request-Id": components["headers"]["X-Request-Id"];
@@ -40974,6 +41162,448 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AlertTestAccepted"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            402: components["responses"]["PaymentRequired"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            429: components["responses"]["TooManyRequests"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    evaluateNewsAlert: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description Alert id
+                 * @example alt_01JD2Q5Z8K3M7N9P4R6T1V0W2X
+                 */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "news_id": "5c1e6f0a-2b3d-4c5e-8f90-1a2b3c4d5e6f"
+                 *     }
+                 */
+                "application/json": {
+                    /**
+                     * Format: uuid
+                     * @description UUID of a customer-visible news article.
+                     */
+                    news_id: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Condition evaluation result */
+            200: {
+                headers: {
+                    "X-Request-Id": components["headers"]["X-Request-Id"];
+                    "X-Credits-Charged": components["headers"]["X-Credits-Charged"];
+                    "X-Credits-Remaining": components["headers"]["X-Credits-Remaining"];
+                    "X-RateLimit-Limit-Second": components["headers"]["X-RateLimit-Limit-Second"];
+                    "X-RateLimit-Remaining-Second": components["headers"]["X-RateLimit-Remaining-Second"];
+                    "X-RateLimit-Limit-Minute": components["headers"]["X-RateLimit-Limit-Minute"];
+                    "X-RateLimit-Remaining-Minute": components["headers"]["X-RateLimit-Remaining-Minute"];
+                    "X-RateLimit-Reset": components["headers"]["X-RateLimit-Reset"];
+                    RateLimit: components["headers"]["RateLimit"];
+                    "RateLimit-Policy": components["headers"]["RateLimit-Policy"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        status: "matched" | "not_matched" | "unavailable" | "unsupported";
+                        /** Format: date-time */
+                        alert_updated_at: string;
+                        /** @description Sync digest stored on the same alert snapshot, or null if absent. */
+                        alert_sync_digest: string | null;
+                        /** @description Condition from the same stored alert snapshot. */
+                        alert_condition: {
+                            [key: string]: unknown;
+                        } | null;
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            402: components["responses"]["PaymentRequired"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            429: components["responses"]["TooManyRequests"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    evaluateFilingAlert: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description Alert id
+                 * @example alt_01JD2Q5Z8K3M7N9P4R6T1V0W2X
+                 */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "accession_number": "0000320193-26-000123"
+                 *     }
+                 */
+                "application/json": {
+                    /** @description The filing accession number. */
+                    accession_number: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Condition evaluation result */
+            200: {
+                headers: {
+                    "X-Request-Id": components["headers"]["X-Request-Id"];
+                    "X-Credits-Charged": components["headers"]["X-Credits-Charged"];
+                    "X-Credits-Remaining": components["headers"]["X-Credits-Remaining"];
+                    "X-RateLimit-Limit-Second": components["headers"]["X-RateLimit-Limit-Second"];
+                    "X-RateLimit-Remaining-Second": components["headers"]["X-RateLimit-Remaining-Second"];
+                    "X-RateLimit-Limit-Minute": components["headers"]["X-RateLimit-Limit-Minute"];
+                    "X-RateLimit-Remaining-Minute": components["headers"]["X-RateLimit-Remaining-Minute"];
+                    "X-RateLimit-Reset": components["headers"]["X-RateLimit-Reset"];
+                    RateLimit: components["headers"]["RateLimit"];
+                    "RateLimit-Policy": components["headers"]["RateLimit-Policy"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        status: "matched" | "not_matched" | "unavailable" | "unsupported";
+                        /** Format: date-time */
+                        alert_updated_at: string;
+                        /** @description Sync digest stored on the same alert snapshot, or null if absent. */
+                        alert_sync_digest: string | null;
+                        /** @description Condition from the same stored alert snapshot. */
+                        alert_condition: {
+                            [key: string]: unknown;
+                        } | null;
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            402: components["responses"]["PaymentRequired"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            429: components["responses"]["TooManyRequests"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    evaluateVolumeAlert: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description Alert id
+                 * @example alt_01JD2Q5Z8K3M7N9P4R6T1V0W2X
+                 */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "bar_time": "2026-11-17T16:38:00.000Z"
+                 *     }
+                 */
+                "application/json": {
+                    /**
+                     * Format: date-time
+                     * @description The UTC start of one closed minute bar.
+                     */
+                    bar_time: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Condition evaluation result */
+            200: {
+                headers: {
+                    "X-Request-Id": components["headers"]["X-Request-Id"];
+                    "X-Credits-Charged": components["headers"]["X-Credits-Charged"];
+                    "X-Credits-Remaining": components["headers"]["X-Credits-Remaining"];
+                    "X-RateLimit-Limit-Second": components["headers"]["X-RateLimit-Limit-Second"];
+                    "X-RateLimit-Remaining-Second": components["headers"]["X-RateLimit-Remaining-Second"];
+                    "X-RateLimit-Limit-Minute": components["headers"]["X-RateLimit-Limit-Minute"];
+                    "X-RateLimit-Remaining-Minute": components["headers"]["X-RateLimit-Remaining-Minute"];
+                    "X-RateLimit-Reset": components["headers"]["X-RateLimit-Reset"];
+                    RateLimit: components["headers"]["RateLimit"];
+                    "RateLimit-Policy": components["headers"]["RateLimit-Policy"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /**
+                         * @description Stored historical candle source; the live evaluator uses Massive and streaming bars.
+                         * @enum {string}
+                         */
+                        bar_source: "stored_instrument_candles";
+                        /** @enum {string} */
+                        status: "matched" | "not_matched" | "unavailable" | "unsupported";
+                        /** Format: date-time */
+                        alert_updated_at: string;
+                        /** @description Sync digest stored on the same alert snapshot, or null if absent. */
+                        alert_sync_digest: string | null;
+                        /** @description Condition from the same stored alert snapshot. */
+                        alert_condition: {
+                            [key: string]: unknown;
+                        } | null;
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            402: components["responses"]["PaymentRequired"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            429: components["responses"]["TooManyRequests"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    backtestScriptAlert: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description Alert id
+                 * @example alt_01JD2Q5Z8K3M7N9P4R6T1V0W2X
+                 */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "bar_time": "2026-11-17T16:38:00.000Z"
+                 *     }
+                 */
+                "application/json": {
+                    /**
+                     * Format: date-time
+                     * @description The UTC start of one closed minute bar.
+                     */
+                    bar_time: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Condition evaluation result */
+            200: {
+                headers: {
+                    "X-Request-Id": components["headers"]["X-Request-Id"];
+                    "X-Credits-Charged": components["headers"]["X-Credits-Charged"];
+                    "X-Credits-Remaining": components["headers"]["X-Credits-Remaining"];
+                    "X-RateLimit-Limit-Second": components["headers"]["X-RateLimit-Limit-Second"];
+                    "X-RateLimit-Remaining-Second": components["headers"]["X-RateLimit-Remaining-Second"];
+                    "X-RateLimit-Limit-Minute": components["headers"]["X-RateLimit-Limit-Minute"];
+                    "X-RateLimit-Remaining-Minute": components["headers"]["X-RateLimit-Remaining-Minute"];
+                    "X-RateLimit-Reset": components["headers"]["X-RateLimit-Reset"];
+                    RateLimit: components["headers"]["RateLimit"];
+                    "RateLimit-Policy": components["headers"]["RateLimit-Policy"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Complete fire facts for the selected bar; empty when no condition matched or the test could not be completed. Over 100 fires, an individual text over 8192 characters or total JSON over 65536 bytes returns unavailable rather than a partial list. */
+                        fires: {
+                            summary: string;
+                            details: {
+                                /** Format: date-time */
+                                bar_time: string;
+                                kind?: string;
+                                id?: string;
+                                title?: string;
+                                severity?: string;
+                            };
+                        }[];
+                        /**
+                         * @description Stored historical candle source; the live evaluator uses Massive and streaming bars.
+                         * @enum {string}
+                         */
+                        bar_source: "stored_instrument_candles";
+                        /** @enum {string} */
+                        status: "matched" | "not_matched" | "unavailable" | "unsupported";
+                        /** Format: date-time */
+                        alert_updated_at: string;
+                        /** @description Sync digest stored on the same alert snapshot, or null if absent. */
+                        alert_sync_digest: string | null;
+                        /** @description Condition from the same stored alert snapshot. */
+                        alert_condition: {
+                            [key: string]: unknown;
+                        } | null;
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            402: components["responses"]["PaymentRequired"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            429: components["responses"]["TooManyRequests"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    evaluateMarketEventAlert: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description Alert id
+                 * @example alt_01JD2Q5Z8K3M7N9P4R6T1V0W2X
+                 */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "event_key": "insider:0000320193-26-000123:part:1"
+                 *     }
+                 */
+                "application/json": {
+                    /** @description The exact delivered source event part key; no surrounding whitespace. */
+                    event_key: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Condition evaluation result */
+            200: {
+                headers: {
+                    "X-Request-Id": components["headers"]["X-Request-Id"];
+                    "X-Credits-Charged": components["headers"]["X-Credits-Charged"];
+                    "X-Credits-Remaining": components["headers"]["X-Credits-Remaining"];
+                    "X-RateLimit-Limit-Second": components["headers"]["X-RateLimit-Limit-Second"];
+                    "X-RateLimit-Remaining-Second": components["headers"]["X-RateLimit-Remaining-Second"];
+                    "X-RateLimit-Limit-Minute": components["headers"]["X-RateLimit-Limit-Minute"];
+                    "X-RateLimit-Remaining-Minute": components["headers"]["X-RateLimit-Remaining-Minute"];
+                    "X-RateLimit-Reset": components["headers"]["X-RateLimit-Reset"];
+                    RateLimit: components["headers"]["RateLimit"];
+                    "RateLimit-Policy": components["headers"]["RateLimit-Policy"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        status: "matched" | "not_matched" | "unavailable" | "unsupported";
+                        /** Format: date-time */
+                        alert_updated_at: string;
+                        /** @description Sync digest stored on the same alert snapshot, or null if absent. */
+                        alert_sync_digest: string | null;
+                        /** @description Condition from the same stored alert snapshot. */
+                        alert_condition: {
+                            [key: string]: unknown;
+                        } | null;
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            402: components["responses"]["PaymentRequired"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            429: components["responses"]["TooManyRequests"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    evaluateMacroAlert: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description Alert id
+                 * @example alt_01JD2Q5Z8K3M7N9P4R6T1V0W2X
+                 */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "event_id": "macro-example",
+                 *       "watermark": "1"
+                 *     }
+                 */
+                "application/json": {
+                    /** @description Exact immutable macro event ID. */
+                    event_id: string;
+                    /** @description Positive signed-int64 evidence watermark, as a decimal string. */
+                    watermark: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Condition evaluation result */
+            200: {
+                headers: {
+                    "X-Request-Id": components["headers"]["X-Request-Id"];
+                    "X-Credits-Charged": components["headers"]["X-Credits-Charged"];
+                    "X-Credits-Remaining": components["headers"]["X-Credits-Remaining"];
+                    "X-RateLimit-Limit-Second": components["headers"]["X-RateLimit-Limit-Second"];
+                    "X-RateLimit-Remaining-Second": components["headers"]["X-RateLimit-Remaining-Second"];
+                    "X-RateLimit-Limit-Minute": components["headers"]["X-RateLimit-Limit-Minute"];
+                    "X-RateLimit-Remaining-Minute": components["headers"]["X-RateLimit-Remaining-Minute"];
+                    "X-RateLimit-Reset": components["headers"]["X-RateLimit-Reset"];
+                    RateLimit: components["headers"]["RateLimit"];
+                    "RateLimit-Policy": components["headers"]["RateLimit-Policy"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        status: "matched" | "not_matched" | "unavailable" | "unsupported";
+                        /** Format: date-time */
+                        alert_updated_at: string;
+                        /** @description Sync digest stored on the same alert snapshot, or null if absent. */
+                        alert_sync_digest: string | null;
+                        /** @description Condition from the same stored alert snapshot. */
+                        alert_condition: {
+                            [key: string]: unknown;
+                        } | null;
+                    };
                 };
             };
             400: components["responses"]["BadRequest"];

@@ -9,7 +9,7 @@ import { formatInstant } from "@/lib/earnings/format";
 import { IN_PLACE } from "@/lib/url-state";
 import { HitPassage, MatchBadge, SearchCoverageNote, SearchEmptyState, SearchError } from "@/routes/$ticker/earnings-calls/-components/ask-this-call";
 
-/** Hits per page (10 credits a page whatever the size). */
+/** Maximum hits per search response. */
 export const NEWS_SEARCH_LIMIT = 8;
 
 const NEWS_SEARCH_TIER = { badge: tierLabel("searchNews") ?? "Plan", title: "Your plan does not include news search" };

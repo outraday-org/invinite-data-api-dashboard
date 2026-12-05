@@ -196,6 +196,8 @@ describe("DocumentSearch", () => {
 
         render(<DocumentSearch identifier="ACME" />);
 
+        expect(screen.getByText("1 credit base cost per request")).toBeTruthy();
+
         expect(screen.getByRole("button", { name: "Keyword" })).toHaveAttribute("aria-pressed", "true");
 
         fireEvent.change(screen.getByLabelText("Search this company's documents"), { target: { value: "FY2027" } });

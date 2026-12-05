@@ -2054,7 +2054,7 @@ export const getV2FactPlaces = createServerFn({ method: "POST" })
 // News search and announcements by company (backend tasks/data-api-dashboard O7 group 2).
 
 /**
- * `GET /v1/search/news` (STANDARD, 10 credits a page): headlines, ledes and summary passages; `company` (a ticker or a
+ * `GET /v1/search/news` (STANDARD): headlines, ledes and summary passages; `company` (a ticker or a
  * comma list) is optional — without it the whole market is searched. The window = `published_at.gte` / `.lt`.
  */
 export const getV2NewsSearch = createServerFn({ method: "POST" })

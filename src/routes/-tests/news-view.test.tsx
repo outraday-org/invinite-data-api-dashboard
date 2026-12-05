@@ -43,6 +43,8 @@ describe("shared news view", () => {
 
         expect(screen.queryByText("List controls")).toBeNull();
 
+        expect(screen.getByText("1 credit base cost per request")).toBeTruthy();
+
         expect(screen.getAllByTestId("news-hit")).toHaveLength(2);
 
         expect(screen.getByText("2 results for “Rubin” in every company")).toBeTruthy();
