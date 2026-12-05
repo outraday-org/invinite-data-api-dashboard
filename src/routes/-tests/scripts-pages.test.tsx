@@ -10,6 +10,7 @@ import { ScriptUploadDialog } from "@/components/alerts/script-upload-dialog";
 import { TemplateListView } from "@/components/alerts/template-list";
 import { FIXTURE_SCRIPT_ID, SCRIPT_FIXTURE, SCRIPT_V1_ERROR, SCRIPT_V2_OK, SCRIPTS_PAGE_FIXTURE, TEMPLATE_RSI } from "@/lib/alerts/alerts-fixtures";
 import { SCRIPT_SOURCE_MAX } from "@/lib/alerts/scripts";
+import { ApiRequestError } from "@/lib/api/errors";
 
 vi.mock("@tanstack/react-router", () => ({
     Link: ({ children, className, params, search, to }: { children: React.ReactNode; className?: string; params?: Record<string, string>; search?: Record<string, string>; to: string }) => {
@@ -21,13 +22,18 @@ vi.mock("@tanstack/react-router", () => ({
     },
 }));
 
-const mutations = vi.hoisted(() => ({ calls: [] as Array<{ input: Record<string, unknown>; operation: string }> }));
+const mutations = vi.hoisted(() => ({
+    calls: [] as Array<{ input: Record<string, unknown>; operation: string }>,
+    failure: null as null | Error
+}));
 
 vi.mock("@/lib/api/mutations", () => ({
     useApiMutation: (operation: string) => ({
         isPending: false,
         mutateAsync: (input: Record<string, unknown>) => {
             mutations.calls.push({ input, operation });
+
+            if (mutations.failure !== null) return Promise.reject(mutations.failure);
 
             return Promise.resolve(operation === "createScript" ? SCRIPT_FIXTURE : SCRIPT_V2_OK);
         },
@@ -40,6 +46,7 @@ vi.mock("sonner", () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
 
 beforeEach(() => {
     mutations.calls = [];
+    mutations.failure = null;
 });
 
 afterEach(cleanup);
@@ -139,6 +146,19 @@ describe("/alerts/scripts/$id", () => {
 });
 
 describe("upload", () => {
+    it.each([
+        ["free_ip_rate_limited", "Free keys on this network have reached their request limit"],
+        ["rate_limited", "A compile of this account is running"]
+    ])("shows the API detail for a %s refusal", async (code, detail) => {
+        mutations.failure = new ApiRequestError(429, { code, error: "Too Many Requests", message: detail });
+
+        render(<ScriptUploadDialog onOpenChange={vi.fn()} onUploaded={vi.fn()} open />);
+        fireEvent.change(screen.getByLabelText("Name"), { target: { value: "EMA" } });
+        fireEvent.change(screen.getByLabelText("Source"), { target: { value: "export default 1;" } });
+        fireEvent.click(screen.getByRole("button", { name: "Upload" }));
+
+        expect((await screen.findByRole("alert")).textContent).toBe(detail);
+    });
     it("a source above 204 800 characters is refused before upload (nothing sent)", async () => {
         render(<ScriptUploadDialog onOpenChange={vi.fn()} onUploaded={vi.fn()} open />);
 
