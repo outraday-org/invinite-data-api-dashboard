@@ -152,7 +152,7 @@ export function DocumentSearch({ historicalTicker, identifier }: { historicalTic
 
             <div className="flex flex-wrap items-center gap-1">
                 <SearchModeChips mode={mode} onModeChange={setMode} />
-                <SearchCostNote>10 credits per search</SearchCostNote>
+                <SearchCostNote operationId="searchInvestorDocuments" />
             </div>
 
             {query && (

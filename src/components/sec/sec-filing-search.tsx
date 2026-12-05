@@ -222,7 +222,7 @@ export function SecSearchResults({
 const searchLabelUnscoped = (marketWide: boolean) => (marketWide ? "Search every filer's SEC filings" : "Search SEC filings");
 
 /**
- * SEC filing search (`/v1/search/filings`, 100 credits a page): keywords (`lexical`, default) or exact text (`literal`,
+ * SEC filing search (`/v1/search/filings`): keywords (`lexical`, default) or exact text (`literal`,
  * + "Match case"), with form, section items and a filing-date range. Over one instrument (`symbol` = a ticker, fund key
  * or CIK: stocks and funds alike) or, with `marketWide` and no symbol, over every filer (capped, `SearchMatchesNote`).
  * The query and the filters run on submit only (each request is billed); a mode chip re-runs the submitted query. A
@@ -341,7 +341,7 @@ export function SecFilingSearch({
             <div className="flex flex-wrap items-center gap-1">
                 <SearchModeChips mode={mode} onModeChange={setMode} />
                 {mode === "literal" && <SearchChip onClick={() => setMatchCase(value => !value)} pressed={matchCase}>Match case</SearchChip>}
-                <SearchCostNote>100 credits per search page; filters apply on Search</SearchCostNote>
+                <SearchCostNote operationId="searchFilings">. No charge if there are no hits and no lexical index coverage. Filters apply on Search.</SearchCostNote>
             </div>
             {query && (
                 <>

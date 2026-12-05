@@ -5,6 +5,7 @@ import type { SearchMode } from "@/lib/api/types";
 
 import { Button } from "@/components/ui/button";
 import { ClearableInput } from "@/components/ui/clearable-input";
+import { OPERATIONS } from "@/lib/api/operations.gen";
 import { SEARCH_MODE_LABELS, SEARCH_MODES } from "@/lib/earnings/labels";
 
 /** The shortest query a search box sends (every search is billed: one or two characters are never worth a request). */
@@ -109,7 +110,15 @@ export function SearchModeChips<TMode extends SearchMode>({ mode, onModeChange }
     ));
 }
 
-/** The cost line at the end of a search's option row ("10 credits per search"). */
-export function SearchCostNote({ children }: { children: React.ReactNode }) {
-    return <span className="text-muted-foreground ml-auto text-[0.625rem]">{children}</span>;
+type SearchOperationId = "searchFilings" | "searchInvestorDocuments" | "searchNews" | "searchTranscripts";
+
+/** Base price only; actual debits and operation-specific waivers are separate. */
+export function searchBaseCostText(operationId: SearchOperationId) {
+    const { credits } = OPERATIONS[operationId];
+
+    return `${credits} ${credits === 1 ? "credit" : "credits"} base cost per request`;
+}
+
+export function SearchCostNote({ children, operationId }: { children?: React.ReactNode; operationId: SearchOperationId }) {
+    return <span className="text-muted-foreground ml-auto text-[0.625rem]">{searchBaseCostText(operationId)}{children}</span>;
 }

@@ -317,6 +317,9 @@ describe("AskThisCall", () => {
 
         render(<AskThisCall scope={SCOPE} />);
 
+        // The desktop and mobile layouts each render the same hint.
+        expect(screen.getAllByText("1 credit base cost per request")).toHaveLength(2);
+
         fireEvent.change(screen.getByRole("textbox", { name: "Search this call" }), { target: { value: "gross margin" } });
 
         fireEvent.click(screen.getByRole("button", { name: /^Search/ }));

@@ -6,7 +6,7 @@ import type { SearchMode, V2TranscriptSearchResponse, V2TranscriptSearchType } f
 
 import { ExportMenu } from "@/components/api/export-menu";
 import { CompanyFilter } from "@/components/search/company-filter";
-import { SearchChip, SearchModeChips, SearchQueryForm } from "@/components/search/search-box";
+import { searchBaseCostText, SearchChip, SearchModeChips, SearchQueryForm } from "@/components/search/search-box";
 import { SearchNarrowHint, SearchTimeoutNotice } from "@/components/search/search-timeout-notice";
 import { DayRange } from "@/components/ui/day-range";
 import { FilterBar, FilterField } from "@/components/ui/filter-bar";
@@ -33,7 +33,7 @@ export const EXACT_MIN_UNSCOPED = 3;
 const TYPE_VALUES = ["transcript", "qa", "prepared", "presentation"] as const satisfies ReadonlyArray<V2TranscriptSearchType>;
 
 /**
- * `/transcript-search` URL state: `q` = the submitted query (written on submit, never per keystroke: a search costs 10 credits),
+ * `/transcript-search` URL state: `q` = the submitted query (written on submit, never per keystroke),
  * `mode` (absent = keyword), `type` (absent = every type), `company` (one ticker or CIK), `from` / `to` (call days).
  */
 const searchPageSchema = z.object({
@@ -125,8 +125,17 @@ function SearchBox({ initial, isFetching, onClear, onSubmit }: { initial: string
     );
 }
 
+export function TranscriptSearchHeader() {
+    return (
+        <PageHeader
+            description={`What was said on every company's earnings calls: transcripts, Q&A and slide text. One page of at most ${TRANSCRIPT_SEARCH_LIMIT} passages per search (${searchBaseCostText("searchTranscripts")}); narrow it to find more.`}
+            title="Transcript search"
+        />
+    );
+}
+
 /**
- * Cross-company transcript search (`/v1/search/transcripts` without `company` / `event`, 10 credits a search): keyword
+ * Cross-company transcript search (`/v1/search/transcripts` without `company` / `event`): keyword
  * (BM25, any word may match) or exact text, the call window (`conference_date.gte` / `.lte`; none = the API's last 365
  * days), a type and optionally a company list. ONE page of ≤ 8 passages: the page says so and offers narrowing, not
  * paging. Every hit names its company and call and opens the call page.
@@ -163,10 +172,7 @@ function SearchPage() {
 
     return (
         <PageContainer>
-            <PageHeader
-                description={`What was said on every company's earnings calls: transcripts, Q&A and slide text. One page of at most ${TRANSCRIPT_SEARCH_LIMIT} passages per search (10 credits); narrow it to find more.`}
-                title="Transcript search"
-            />
+            <TranscriptSearchHeader />
 
             {/* Keyed by the submitted query: Back / a link with another `?q=` refills the box. */}
             <SearchBox initial={search.q ?? ""} isFetching={isFetching} key={search.q ?? ""} onClear={() => onChange({ q: undefined })} onSubmit={submit} />
