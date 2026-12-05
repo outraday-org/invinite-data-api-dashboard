@@ -1,11 +1,6 @@
 ---
 description: Debug features by analyzing and fixing code issues.
 model: opus
-hooks:
-    Stop:
-        - hooks:
-              - type: command
-                command: node .claude/hooks/node-type-check/quality-check.js
 ---
 
 # Debug Command

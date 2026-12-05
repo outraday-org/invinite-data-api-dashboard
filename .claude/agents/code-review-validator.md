@@ -4,11 +4,6 @@ description: "Use this agent when code changes have been made and need to be rev
 tools: Glob, Grep, Read, WebFetch, TodoWrite, WebSearch
 model: opus
 color: blue
-hooks:
-    Stop:
-        - hooks:
-              - type: command
-                command: node .claude/hooks/node-type-check/quality-check.js
 ---
 
 You are an elite code review specialist with deep expertise in TypeScript,

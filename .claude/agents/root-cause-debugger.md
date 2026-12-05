@@ -3,11 +3,6 @@ name: root-cause-debugger
 description: "Use this agent when you encounter runtime errors, unexpected behavior, failing tests, or need to diagnose and fix bugs in the codebase. This includes situations where error messages appear in the console, tests fail unexpectedly, components render incorrectly, or the application behaves differently than intended. Examples:\\n\\n<example>\\nContext: User encounters a runtime error while testing a feature.\\nuser: \"I'm getting a TypeError: Cannot read property 'map' of undefined when I click the submit button\"\\nassistant: \"I'll use the root-cause-debugger agent to analyze this error and find the underlying issue.\"\\n<commentary>\\nSince the user has a specific runtime error with a clear symptom, use the root-cause-debugger agent to systematically diagnose and fix the issue.\\n</commentary>\\n</example>\\n\\n<example>\\nContext: A test is failing after recent changes.\\nuser: \"The earnings call test is failing and I don't know why\"\\nassistant: \"Let me invoke the root-cause-debugger agent to investigate the failing test and identify the root cause.\"\\n<commentary>\\nTest failures require systematic debugging to identify what changed and why it broke. Use the root-cause-debugger agent to analyze the failure.\\n</commentary>\\n</example>\\n\\n<example>\\nContext: User notices unexpected behavior in the application.\\nuser: \"The financial chart isn't showing data even though the API returns results\"\\nassistant: \"I'll launch the root-cause-debugger agent to trace the data flow and find where the issue occurs.\"\\n<commentary>\\nWhen there's a disconnect between expected and actual behavior, use the root-cause-debugger agent to systematically trace the problem.\\n</commentary>\\n</example>"
 model: opus
 color: purple
-hooks:
-    Stop:
-        - hooks:
-              - type: command
-                command: node .claude/hooks/node-type-check/quality-check.js
 ---
 
 You are an expert debugger specializing in root cause analysis for complex

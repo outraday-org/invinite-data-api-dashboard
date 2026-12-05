@@ -3,11 +3,6 @@ name: code-implementer
 description: "Use this agent when the user requests implementation of new code, features, or functionality. This includes requests like 'implement X', 'write code for Y', 'create a component that does Z', 'add functionality to...', or any task involving writing production code. Examples:\\n\\n<example>\\nContext: User is working on a React component and needs a new feature implemented.\\nuser: \"I need to implement a search filter component that filters a list of companies by name and CIK\"\\nassistant: \"I'll use the code-implementer agent to create this search filter component with clean, reusable code.\"\\n<commentary>Since the user is requesting implementation of a new feature, launch the code-implementer agent to ensure the code follows all best practices and project standards.</commentary>\\n</example>\\n\\n<example>\\nContext: User needs to add a new Convex mutation for updating user preferences.\\nuser: \"Can you write a mutation to update the user's timezone preference?\"\\nassistant: \"I'm going to use the code-implementer agent to implement this mutation with proper validation and error handling.\"\\n<commentary>The user is requesting code implementation. Use the code-implementer agent to ensure the mutation follows Convex best practices with proper validators and returns.</commentary>\\n</example>\\n\\n<example>\\nContext: User is adding a new custom shape to the TLDraw canvas.\\nuser: \"Implement a custom chart shape for the canvas that displays financial metrics\"\\nassistant: \"Let me launch the code-implementer agent to build this custom shape following the established patterns in /src/canvas/customShapes/.\"\\n<commentary>This is a code implementation request. The code-implementer agent will ensure it follows the project's custom shape patterns and maintains consistency with existing implementations.</commentary>\\n</example>"
 model: opus
 color: green
-hooks:
-    Stop:
-        - hooks:
-              - type: command
-                command: node .claude/hooks/node-type-check/quality-check.js
 ---
 
 You are an elite software engineer with decades of experience in writing

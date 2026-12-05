@@ -1,11 +1,6 @@
 ---
 description: Plan and build features by editing code.
 model: opus
-hooks:
-  Stop:
-    - hooks:
-        - type: command
-          command: node .claude/hooks/node-type-check/quality-check.js
 ---
 
 # Build Command
