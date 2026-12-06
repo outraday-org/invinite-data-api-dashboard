@@ -458,7 +458,7 @@ export function AskThisCall({ historicalTicker, scope }: { historicalTicker?: st
     // the clicked chip (Safari), so a chip never vanishes under the pointer.
     const inUse = draft !== "" || query !== "" || type !== undefined;
 
-    const costNote = <SearchCostNote>10 credits per search</SearchCostNote>;
+    const costNote = <SearchCostNote operationId="searchTranscripts" />;
 
     return (
         <section className="group/ask flex flex-col gap-2 outline-none" tabIndex={-1}>

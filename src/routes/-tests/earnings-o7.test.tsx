@@ -14,7 +14,7 @@ import { DocumentTextView } from "@/routes/$ticker/earnings-calls/-components/ta
 import { KpiHistoryView } from "@/routes/$ticker/earnings-calls/-components/tabs/kpi-history-panel";
 import { ComparisonView, PriorPicker } from "@/routes/$ticker/earnings-calls/-components/tabs/metrics-diff-tab";
 import { SpeakerConfidenceBadge } from "@/routes/$ticker/earnings-calls/-components/tabs/transcript-turns";
-import { exactTooShort, TranscriptSearchView, windowText } from "@/routes/transcript-search";
+import { exactTooShort, TranscriptSearchHeader, TranscriptSearchView, windowText } from "@/routes/transcript-search";
 
 vi.mock("@tanstack/react-router", () => ({
     createFileRoute: () => () => ({}),
@@ -89,7 +89,13 @@ describe("KpiHistoryView", () => {
     });
 });
 
-describe("TranscriptSearchView (/search)", () => {
+describe("Cross-company transcript search", () => {
+    it("states the base request cost separately from the result limit", () => {
+        render(<TranscriptSearchHeader />);
+
+        expect(screen.getByText(/at most 8 passages per search \(1 credit base cost per request\)/)).toBeTruthy();
+    });
+
     it("shows a full page with each hit's company and says how to narrow", () => {
         render(<TranscriptSearchView data={MARKET_SEARCH_ANSWER} error={null} isLoading={false} search={{ q: "gross margin" }} />);
 

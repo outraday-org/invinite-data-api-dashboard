@@ -8,7 +8,7 @@ import type { NewsSearch } from "@/lib/news/labels";
 import type { NewsCatalogLabels } from "@/lib/reference/catalog-labels";
 
 import { ExportMenu } from "@/components/api/export-menu";
-import { SearchModeChips, SearchQueryForm } from "@/components/search/search-box";
+import { searchBaseCostText, SearchModeChips, SearchQueryForm } from "@/components/search/search-box";
 import { SearchNarrowHint, SearchTimeoutNotice } from "@/components/search/search-timeout-notice";
 import { Button } from "@/components/ui/button";
 import { DayRange } from "@/components/ui/day-range";
@@ -114,7 +114,7 @@ export function NewsView({ company, controls, description, emptyText, exportScop
                     <div className="flex flex-wrap items-center justify-between gap-2">
                         <span>{search.result.data && !search.windowProblem ? `${hits.length} ${hits.length === 1 ? "result" : "results"} for “${query.q}” in ${scopeText}` : `Search in ${scopeText}`}</span>
                         <div className="flex flex-wrap items-center gap-2">
-                            <span className="text-muted-foreground text-xs">10 credits per search</span>
+                            <span className="text-muted-foreground text-xs">{searchBaseCostText("searchNews")}</span>
                             {!!hits.length && !search.windowProblem && <ExportMenu config={{ columns: hitColumns, dataset: "news-search", scope: exportScope }} failed={false} hasNextPage={false} isFetchingNextPage={false} operationId="searchNews" rows={hits} />}
                             <Button onClick={clear} size="sm" type="button" variant="outline">Back to the list</Button>
                         </div>

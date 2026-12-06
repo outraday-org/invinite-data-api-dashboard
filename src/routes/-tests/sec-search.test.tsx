@@ -160,6 +160,8 @@ describe("SecFilingSearch", () => {
 
         render(<SecFilingSearch onOpen={() => undefined} symbol="AAPL" />);
 
+        expect(screen.getByText("1 credit base cost per request. No charge if there are no hits and no lexical index coverage. Filters apply on Search.")).toBeTruthy();
+
         fireEvent.change(screen.getByLabelText("Search AAPL's SEC filings"), { target: { value: "going concern" } });
 
         fireEvent.click(screen.getByRole("button", { name: /Search/ }));
