@@ -574,11 +574,12 @@ describe("CreateAlertForm", () => {
         expect(screen.getByRole("button", { name: "Check" })).toBeDisabled();
         expect(screen.getByRole("button", { name: "Create alert" })).toBeDisabled();
 
+        await waitFor(() => expect(screen.getByRole("button", { name: "Alert type" })).toHaveFocus());
         fireEvent.click(screen.getByRole("radio", { name: "These companies" }));
 
         const search = await screen.findByRole("dialog", { name: "Search companies and instruments" });
 
-        expect(within(search).getByRole("combobox")).toHaveFocus();
+        await waitFor(() => expect(within(search).getByRole("combobox")).toHaveFocus());
 
         fireEvent.keyDown(within(search).getByRole("combobox"), { key: "Escape" });
 
