@@ -36,6 +36,15 @@ export const PRIMARY_SUBJECT_FIELDS = new Set([
     "symbols",
 ]);
 
+export function subjectEntriesPendingVerification(
+    entries: ReadonlyArray<AlertSubjectEntry>,
+    recheckFailures = true,
+): Array<AlertSubjectEntry> {
+    return entries.map<AlertSubjectEntry>(entry => !recheckFailures && entry.status === "error"
+        ? entry
+        : { ...entry, error: undefined, status: "pending" });
+}
+
 /** Search and exact resolution use different key formats; a trust's CIK never merges its distinct fund series. */
 export function sameAlertSubject(left: AlertSubject | undefined, right: AlertSubject): boolean {
     if (!left) return false;

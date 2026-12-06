@@ -31,6 +31,7 @@ import {
     deduplicateResolvedSubjectEntries,
     resolvedSubjectEntry,
     sameAlertSubject,
+    subjectEntriesPendingVerification,
     subjectEntryMessage,
 } from "@/lib/alerts/subject-selection-state";
 import { ALERT_SUBJECT_RESOLVER } from "@/lib/api/alert-subjects-metadata.gen";
@@ -60,6 +61,7 @@ const BADGES: Record<AlertSubjectKind, string> = {
 /** Alert-only selection. Data services are injected; this component never mounts global/People search hooks. */
 export function AlertSubjectPicker({
     context,
+    defaultOpen = false,
     draft: suppliedDraft,
     entries,
     error,
@@ -71,6 +73,7 @@ export function AlertSubjectPicker({
 }: {
     entries: ReadonlyArray<AlertSubjectEntry>;
     context: AlertSubjectContext;
+    defaultOpen?: boolean;
     lookup?: AlertSubjectLookup;
     onChange: (
         entries: Array<AlertSubjectEntry>,
@@ -91,7 +94,7 @@ export function AlertSubjectPicker({
 
     draftRef.current = draft;
 
-    const [open, setOpen] = React.useState(false);
+    const [open, setOpen] = React.useState(defaultOpen);
 
     const [query, setQuery] = React.useState("");
 
@@ -173,13 +176,7 @@ export function AlertSubjectPicker({
 
         inFlight.current.clear();
 
-        update(
-            entriesRef.current.map(entry => ({
-                ...entry,
-                error: undefined,
-                status: "pending",
-            })),
-        );
+        update(subjectEntriesPendingVerification(entriesRef.current));
     }, [contextKey]);
 
     React.useEffect(() => {

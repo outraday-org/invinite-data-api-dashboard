@@ -7,6 +7,7 @@ import { ALERT_TYPE_FIELDS } from "@/lib/api/operations.gen";
 
 import { isCreateAlertRequest } from "./alert-contract";
 import {
+    activeAlertSubjects,
     emptyAlertForm,
     fieldErrorsOf,
     fieldKeyOf,
@@ -14,6 +15,7 @@ import {
     prefilledForm,
     readField,
     switchAlertType,
+    switchFilingScope,
     toCreateBody,
     toUpdateBody,
 } from "./alert-form";
@@ -29,6 +31,92 @@ import {
     TEMPLATES_FIXTURE,
 } from "./alerts-fixtures";
 import { CONDITION_FIELDS } from "./condition-fields";
+
+describe("SEC filing draft scope", () => {
+    it("reads actual source subjects from a deep link and from stored edits or duplicates", () => {
+        expect(activeAlertSubjects(emptyAlertForm("filing")).filingScope).toBe("all");
+        expect(activeAlertSubjects(prefilledForm("filing", "AAPL"))).toMatchObject({
+            entries: [{ input: { kind: "symbol", value: "AAPL" }, status: "pending" }],
+            filingScope: "chosen",
+        });
+
+        const source = fixtureAlert("filing", { condition: { ciks: ["0000320193"] } });
+
+        for (const duplicate of [false, true]) {
+            const state = fromAlert(source, { duplicate });
+
+            expect(activeAlertSubjects(state)).toMatchObject({
+                entries: [{ input: { kind: "cik", value: "0000320193" }, status: "pending" }],
+                filingScope: "chosen",
+            });
+        }
+    });
+
+    it("rejects empty named Filing even when a wide filter is set", () => {
+        const state = { ...emptyAlertForm("filing"), condition: { form_types: ["8-K"] } };
+
+        expect(toCreateBody(switchFilingScope(state, "chosen"))).toMatchObject({
+            body: null,
+            errors: { "condition.subjects": "Choose at least one company or filer." },
+        });
+    });
+
+    it("uses newly selected subjects on entry to Filing unless the user already chose wide", () => {
+        const price = switchAlertType(emptyAlertForm("filing"), "price");
+
+        price.subjects = [{ input: { kind: "symbol", value: "AAPL" }, status: "pending" }];
+
+        expect(activeAlertSubjects(switchAlertType(price, "filing")).filingScope).toBe("chosen");
+        expect(activeAlertSubjects(switchAlertType({ ...price, filingScope: "all" }, "filing")).filingScope).toBe("all");
+    });
+
+    it.each([
+        ["form_types", "8-K"],
+        ["form_categories", "current_report"],
+        ["items", "2.02"],
+    ] as const)("accepts a wide Filing with %s and omits retained subject fields", (field, value) => {
+        const state = switchFilingScope(fromAlert(ALERT_FILING), "all");
+
+        state.condition = { [field]: [value], ciks: ["0000320193"], symbols: ["AAPL"] };
+
+        expect(toCreateBody(state)).toMatchObject({
+            body: { condition: { [field]: [value] }, type: "filing" },
+            errors: {},
+        });
+        expect(toCreateBody(state).body?.condition).toEqual({ [field]: [value] });
+    });
+
+    it("rejects unfiltered wide, even with remembered subjects, and never mutates the source", () => {
+        const source = fixtureAlert("filing", { condition: { ciks: ["0000320193"], symbols: ["AAPL"] } });
+
+        const state = switchFilingScope(fromAlert(source), "all");
+
+        expect(toUpdateBody(state, source.version)).toMatchObject({
+            body: null,
+            errors: { "condition.subjects": "To watch all companies, choose a form type, category or 8-K item." },
+        });
+        expect(source.condition).toEqual({ ciks: ["0000320193"], symbols: ["AAPL"] });
+    });
+
+    it("keeps a failed verification and unfinished input inactive until the named scope returns", () => {
+        const state = {
+            ...emptyAlertForm("filing"),
+            condition: { form_types: ["8-K"] },
+            subjectDraft: "unfinished",
+            subjects: [{ error: "No connection", input: { kind: "symbol" as const, value: "AAPL" }, status: "error" as const }],
+        };
+
+        const wide = switchFilingScope(state, "all");
+
+        const macro = switchAlertType(wide, "macro");
+
+        expect(toCreateBody(macro).errors).toEqual({});
+        expect(toCreateBody(wide).errors).toEqual({});
+        expect(activeAlertSubjects(macro)).toMatchObject({ enabled: false, entries: [] });
+        expect(activeAlertSubjects(switchAlertType(macro, "filing")).filingScope).toBe("all");
+        expect(toCreateBody(switchFilingScope(wide, "chosen")).errors["condition.subjects"]).toMatch(/No connection.*Press Enter/u);
+    });
+});
 
 /** Instants compare as instants (the form keeps minutes in the viewer's zone; `.000Z` vs `Z` is the same time). */
 const sameInstants = (value: unknown): unknown => {

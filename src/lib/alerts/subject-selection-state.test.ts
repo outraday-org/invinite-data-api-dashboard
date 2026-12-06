@@ -140,15 +140,17 @@ describe("alert subject policy and wire selection", () => {
 
         expect(macro.subjectDraft).toBe("IBM");
 
-        expect(subjectErrorsOf(macro)["condition.subjects"]).toContain(
-            "no instrument selection",
-        );
+        expect(subjectErrorsOf(macro)).toEqual({});
 
-        expect(toCreateBody(macro).body).toBeNull();
+        expect(toCreateBody(macro).body).toEqual({
+            condition: { macro_events: ["macro.released", "macro.revised"] },
+            type: "macro",
+        });
 
-        expect(switchAlertType(macro, "price").subjects).toEqual(
-            macro.subjects,
-        );
+        const price = switchAlertType(macro, "price");
+
+        expect(price.subjects).toEqual(macro.subjects);
+        expect(subjectErrorsOf(price)["condition.subjects"]).toMatch(/at most 1.*Press Enter/u);
     });
 
     it("serializes a verified original CIK as CIK instead of changing it to its listing ticker", () => {

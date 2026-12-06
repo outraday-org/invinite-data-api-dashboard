@@ -39,12 +39,14 @@ afterEach(cleanup);
 
 function Harness({
     context = { type: "filing" },
+    defaultOpen,
     initialEntries = [],
     initialMarket,
     lookup,
 }: {
     lookup: AlertSubjectLookup;
     context?: AlertSubjectContext;
+    defaultOpen?: boolean;
     initialEntries?: Array<AlertSubjectEntry>;
     initialMarket?: string;
 }) {
@@ -59,6 +61,7 @@ function Harness({
         <>
             <AlertSubjectPicker
                 context={context}
+                defaultOpen={defaultOpen}
                 draft={draft}
                 entries={entries}
                 lookup={lookup}
@@ -115,6 +118,23 @@ const enter = (value: string) => {
 };
 
 describe("alert-only subject picker", () => {
+    it("can open on mount, and closing an empty search leaves the draft intact", async () => {
+        const lookup = lookupFixture();
+
+        render(<Harness defaultOpen lookup={lookup} />);
+
+        const input = screen.getByRole("combobox", { name: "Search companies and instruments" });
+
+        await waitFor(() => expect(input).toHaveFocus());
+        fireEvent.keyDown(input, { key: "Escape" });
+
+        await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+
+        expect(screen.getByRole("textbox", { name: "Companies and instruments" })).toHaveValue("");
+        expect(lookup.search).not.toHaveBeenCalled();
+        expect(lookup.resolve).not.toHaveBeenCalled();
+    });
+
     it("keeps the checkbox selected after exact resolution replaces the search key, and toggles it off", async () => {
         const lookup = lookupFixture();
 

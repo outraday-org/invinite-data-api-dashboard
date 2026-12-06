@@ -3,7 +3,7 @@ import type { AlertConditionField } from "@/lib/api/types";
 import type { AlertFormState, FieldText } from "./alert-form";
 import type { ConditionFieldSpec } from "./condition-fields";
 
-import { conditionWithSubjects } from "./alert-form";
+import { activeAlertSubjects, conditionWithSubjects } from "./alert-form";
 import { CONDITION_FIELDS } from "./condition-fields";
 import { ALERT_TYPE_INFO, enumWords } from "./labels";
 
@@ -134,6 +134,8 @@ export function alertFormSummary(incoming: AlertFormState): AlertFormSummary {
 
 /** The visual card separates the watched subject from effective frequency and delivery, without editing the draft. */
 export function alertFormSummaryCard(incoming: AlertFormState) {
+    const { filingScope } = activeAlertSubjects(incoming);
+
     const state = { ...incoming, condition: conditionWithSubjects(incoming) };
 
     const targets = CONDITION_FIELDS[state.type]
@@ -162,7 +164,7 @@ export function alertFormSummaryCard(incoming: AlertFormState) {
         ? targetText(targets)
         : state.type === "macro"
             ? "US macro"
-            : single
+            : single || filingScope === "chosen"
                 ? "Choose a company or instrument"
                 : state.type === "filing" || state.type === "filing_keyword"
                     ? "All matching filers"

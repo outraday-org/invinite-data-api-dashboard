@@ -39,6 +39,7 @@ import {
 } from "./macro-condition";
 import {
     subjectEntriesOf,
+    subjectEntriesPendingVerification,
     subjectEntryMessage,
 } from "./subject-selection-state";
 
@@ -69,6 +70,8 @@ export type AlertFormState = {
     /** Primary targets survive type changes independently of per-type condition fields. */
     subjects?: Array<AlertSubjectEntry>;
     subjectDraft?: string;
+    /** A draft-only choice. Until selected, saved and prefilled identities determine the initial scope. */
+    filingScope?: "all" | "chosen";
     clientReferenceId: string;
     condition: Partial<Record<AlertConditionField, FieldText>>;
     /** Webhook ids, one per line or comma (A3 replaces the text with its picker). */
@@ -416,11 +419,67 @@ function windowOf(
     return out;
 }
 
-/** Overlay verified selections onto the existing API wire fields; the ledger itself never leaves the browser. */
+/** The visible portion of the subject ledger. Macro and wide Filing keep it for later. */
+export function activeAlertSubjects(state: AlertFormState) {
+    const subjects = state.subjects ?? subjectEntriesOf(state.condition);
+
+    const filingScope = state.type === "filing"
+        ? (state.filingScope ?? (subjects.length ? "chosen" : "all"))
+        : undefined;
+
+    const enabled = state.type !== "macro" && filingScope !== "all";
+
+    return {
+        draft: enabled ? state.subjectDraft : undefined,
+        enabled,
+        entries: enabled ? subjects : [],
+        filingScope,
+    };
+}
+
+export function switchFilingScope(
+    state: AlertFormState,
+    filingScope: NonNullable<AlertFormState["filingScope"]>,
+): AlertFormState {
+    const subjects = state.subjects ?? subjectEntriesOf(state.condition);
+
+    return {
+        ...state,
+        filingScope,
+        subjects: filingScope === "chosen" ? subjectEntriesPendingVerification(subjects, false) : subjects,
+    };
+}
+
+/** Filing scope has its own readiness rules in addition to the selected type's field schema. */
+export function filingScopeErrorOf(
+    state: AlertFormState,
+    selection = activeAlertSubjects(state),
+): string | undefined {
+    if (selection.filingScope === "chosen")
+        return selection.entries.length ? undefined : "Choose at least one company or filer.";
+
+    if (selection.filingScope !== "all") return undefined;
+
+    const filtered = CONDITION_FIELDS.filing.some((field) => {
+        if (field.name !== "form_types" && field.name !== "form_categories" && field.name !== "items") return false;
+
+        const parsed = readField(field, state.condition[field.name]);
+
+        return "value" in parsed
+            && Array.isArray(parsed.value)
+            && parsed.value.some(value => typeof value === "string" && value.trim().length > 0);
+    });
+
+    return filtered ? undefined : "To watch all companies, choose a form type, category or 8-K item.";
+}
+
+/** Overlay active selections onto the existing API wire fields. */
 export function conditionWithSubjects(
     state: AlertFormState,
 ): AlertFormState["condition"] {
-    if (state.subjects === undefined) return state.condition;
+    const selection = activeAlertSubjects(state);
+
+    if (selection.enabled && state.subjects === undefined) return state.condition;
 
     const fields = CONDITION_FIELDS[state.type];
 
@@ -437,11 +496,11 @@ export function conditionWithSubjects(
     const multiple = fields.some(field => field.name === "symbols");
 
     if (multiple) {
-        const symbols = state.subjects
+        const symbols = selection.entries
             .filter(entry => entry.input.kind === "symbol")
             .map(entry => entry.input.value);
 
-        const ciks = state.subjects
+        const ciks = selection.entries
             .filter(entry => entry.input.kind === "cik")
             .map(entry => entry.input.value);
 
@@ -449,8 +508,8 @@ export function conditionWithSubjects(
 
         if (ciks.length) condition.ciks = ciks.join(", ");
     }
-    else if (state.type !== "macro" && state.subjects[0]) {
-        const entry = state.subjects[0];
+    else if (selection.entries[0]) {
+        const entry = selection.entries[0];
 
         const target
             = entry.input.kind === "cik"
@@ -481,7 +540,16 @@ export function conditionWithSubjects(
     return condition;
 }
 
-export function subjectErrorsOf(state: AlertFormState): FieldErrors {
+export function subjectErrorsOf(
+    state: AlertFormState,
+    selection = activeAlertSubjects(state),
+): FieldErrors {
+    const scopeError = filingScopeErrorOf(state, selection);
+
+    if (!selection.enabled) return scopeError ? { "condition.subjects": scopeError } : {};
+
+    const entries = state.subjects === undefined ? [] : selection.entries;
+
     const context = {
         event:
             typeof state.condition.event === "string"
@@ -494,7 +562,7 @@ export function subjectErrorsOf(state: AlertFormState): FieldErrors {
                 : undefined,
     };
 
-    const messages = (state.subjects ?? [])
+    const messages = entries
         .map((entry, index) => subjectEntryMessage(entry, context, index))
         .filter((message): message is string => Boolean(message));
 
@@ -505,7 +573,7 @@ export function subjectErrorsOf(state: AlertFormState): FieldErrors {
 
     if (
         requestedMarket
-        && (state.subjects ?? []).some(
+        && entries.some(
             entry =>
                 entry.subject
                 && (entry.subject.kind === "crypto"
@@ -518,8 +586,10 @@ export function subjectErrorsOf(state: AlertFormState): FieldErrors {
             "The selected market changed; verify the instrument again.",
         );
 
-    if (state.subjectDraft?.trim())
+    if (selection.draft?.trim())
         messages.push("Press Enter to verify the entered ticker or CIK.");
+
+    if (scopeError) messages.push(scopeError);
 
     return messages.length ? { "condition.subjects": messages.join(" ") } : {};
 }
@@ -828,7 +898,9 @@ export function switchAlertType(
         state.trigger,
     );
 
-    return {
+    const previousSelection = activeAlertSubjects(state);
+
+    const nextState: AlertFormState = {
         ...state,
         condition: { ...emptyAlertForm(type).condition, ...condition },
         indicatorMode: "template",
@@ -837,6 +909,10 @@ export function switchAlertType(
         trigger,
         type,
     };
+
+    if (previousSelection.enabled || !activeAlertSubjects(nextState).enabled) return nextState;
+
+    return { ...nextState, subjects: subjectEntriesPendingVerification(nextState.subjects ?? []) };
 }
 
 // ── JSON → text (edit, duplicate) ────────────────────────────────────────────────────────────────────────────────

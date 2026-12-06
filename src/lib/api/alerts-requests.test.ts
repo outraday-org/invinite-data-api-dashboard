@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { RequestMeta } from "./request-meta";
 
+import { emptyAlertForm, fromAlert, switchFilingScope, toCreateBody } from "../alerts/alert-form";
 import { ALERT_FILING, BATCH_PARTIAL, EVENTS_PAGE_FIXTURE } from "../alerts/alerts-fixtures";
 import { ApiRequestError } from "./errors";
 import { idempotencyKeyFor } from "./mutations";
@@ -120,6 +121,30 @@ describe("createAlert", () => {
         expect(sent[0].headers.get("Idempotency-Key")).toBeNull();
 
         expect(answer).toEqual({ done: "validated", id: null });
+    });
+
+    it("uses the same projected wide Filing request for Check and Create", async () => {
+        const sent = mockFetch(json(ALERT_FILING));
+
+        const draft = switchFilingScope({
+            ...fromAlert(ALERT_FILING, { duplicate: true }),
+            condition: { form_types: ["8-K"], symbols: ["AAPL"] },
+            webhookIds: emptyAlertForm().webhookIds,
+        }, "all");
+
+        const projected = toCreateBody(draft).body;
+
+        expect(projected).not.toBeNull();
+
+        if (!projected) return;
+
+        await requests.createAlertRequest(createApiClient("k"), { body: projected, validateOnly: true });
+        await requests.createAlertRequest(createApiClient("k"), { body: projected });
+
+        expect(sent[0].url).toBe("https://api.test/v1/alerts?validate_only=true");
+        expect(sent[1].url).toBe("https://api.test/v1/alerts");
+        expect(sent[0].body).toBe(sent[1].body);
+        expect(JSON.parse(sent[1].body).condition).toEqual({ form_types: ["8-K"] });
     });
 
     it("a 400 problem arrives as ApiRequestError with its param", async () => {
