@@ -1,4 +1,6 @@
 import { Popover } from "@base-ui/react/popover";
+import { Radio } from "@base-ui/react/radio";
+import { RadioGroup } from "@base-ui/react/radio-group";
 import { ChevronDownIcon, ChevronRightIcon, InfoIcon } from "lucide-react";
 import * as React from "react";
 
@@ -51,7 +53,13 @@ import {
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { TokenInput } from "@/components/ui/token-input";
-import { subjectErrorsOf, switchAlertType } from "@/lib/alerts/alert-form";
+import {
+    activeAlertSubjects,
+    filingScopeErrorOf,
+    subjectErrorsOf,
+    switchAlertType,
+    switchFilingScope,
+} from "@/lib/alerts/alert-form";
 import { alertFormSummaryCard } from "@/lib/alerts/alert-form-summary";
 import {
     ACTIVE_WINDOW_DAYS,
@@ -72,10 +80,7 @@ import {
     ALERT_TYPE_INFO,
     enumWords,
 } from "@/lib/alerts/labels";
-import {
-    PRIMARY_SUBJECT_FIELDS,
-    subjectEntriesOf,
-} from "@/lib/alerts/subject-selection-state";
+import { PRIMARY_SUBJECT_FIELDS } from "@/lib/alerts/subject-selection-state";
 import { ALERT_TYPE_FIELDS } from "@/lib/api/operations.gen";
 import { cn } from "@/lib/utils";
 
@@ -1342,6 +1347,10 @@ export function AlertFormView({
 }) {
     const formRef = React.useRef<HTMLFormElement>(null);
 
+    const [openEmptyFilingPicker, setOpenEmptyFilingPicker] = React.useState(false);
+
+    const filingScopeHelpId = React.useId();
+
     // The first error in view after a refused Check / Create (its disclosure is open by then: `forceOpen`).
     React.useEffect(() => {
         if (Object.keys(errors).length === 0) return;
@@ -1361,10 +1370,11 @@ export function AlertFormView({
     const set = (patch: Partial<AlertFormState>) =>
         onChange({ ...state, ...patch });
 
-    const subjects = state.subjects ?? subjectEntriesOf(state.condition);
+    const selection = activeAlertSubjects(state);
 
-    const selectionInvalid
-        = Object.keys(subjectErrorsOf({ ...state, subjects })).length > 0;
+    const scopeError = filingScopeErrorOf(state, selection);
+
+    const selectionInvalid = Object.keys(subjectErrorsOf(state, selection)).length > 0;
 
     const subjectContext = {
         event:
@@ -1585,8 +1595,11 @@ export function AlertFormView({
                         <TypePicker
                             disabled={mode === "edit"}
                             macroAvailable={macroAccess === "available"}
-                            onChange={type =>
-                                onChange(switchAlertType(state, type))}
+                            onChange={(type) => {
+                                setOpenEmptyFilingPicker(false);
+
+                                onChange(switchAlertType(state, type));
+                            }}
                             type={state.type}
                         />
                         {mode === "edit" && (
@@ -1597,13 +1610,52 @@ export function AlertFormView({
                         )}
                     </FormSection>
                     <FormSection title="Condition">
-                        {(state.type !== "macro"
-                            || subjects.length > 0
-                            || Boolean(state.subjectDraft?.trim())) && (
+                        {selection.filingScope !== undefined && (
+                            <div className="flex flex-col gap-2">
+                                <span className="text-sm font-medium">Which companies</span>
+                                <RadioGroup
+                                    aria-describedby={scopeError ? filingScopeHelpId : undefined}
+                                    aria-label="Which companies"
+                                    className="flex flex-wrap gap-2"
+                                    onValueChange={(scope) => {
+                                        if ((scope !== "chosen" && scope !== "all") || scope === selection.filingScope) return;
+
+                                        const next = switchFilingScope(state, scope);
+
+                                        setOpenEmptyFilingPicker(scope === "chosen" && next.subjects?.length === 0);
+
+                                        onChange(next);
+                                    }}
+                                    value={selection.filingScope}
+                                >
+                                    <Radio.Root
+                                        nativeButton
+                                        render={<Button size="sm" type="button" variant={selection.filingScope === "chosen" ? "default" : "outline"} />}
+                                        value="chosen"
+                                    >
+                                        These companies
+                                    </Radio.Root>
+                                    <Radio.Root
+                                        nativeButton
+                                        render={<Button size="sm" type="button" variant={selection.filingScope === "all" ? "default" : "outline"} />}
+                                        value="all"
+                                    >
+                                        All companies
+                                    </Radio.Root>
+                                </RadioGroup>
+                                {scopeError && (
+                                    <p className="text-muted-foreground text-xs" id={filingScopeHelpId}>
+                                        {scopeError}
+                                    </p>
+                                )}
+                            </div>
+                        )}
+                        {selection.enabled && (
                             <AlertSubjectPicker
                                 context={subjectContext}
-                                draft={state.subjectDraft}
-                                entries={subjects}
+                                defaultOpen={selection.filingScope === "chosen" && openEmptyFilingPicker}
+                                draft={selection.draft}
+                                entries={selection.entries}
                                 error={
                                     ["condition.symbol", "condition.symbols", "condition.cik", "condition.ciks"]
                                         .map(key => errors[key])
@@ -1661,11 +1713,12 @@ export function AlertFormView({
 
                                     set({
                                         condition: nextCondition,
+                                        filingScope: selection.filingScope ?? state.filingScope,
                                         subjectDraft: nextDraft,
                                         subjects: nextSubjects,
                                     });
                                 }}
-                                required={CONDITION_FIELDS[state.type].some(
+                                required={selection.filingScope === "chosen" || CONDITION_FIELDS[state.type].some(
                                     field =>
                                         PRIMARY_SUBJECT_FIELDS.has(
                                             field.name,

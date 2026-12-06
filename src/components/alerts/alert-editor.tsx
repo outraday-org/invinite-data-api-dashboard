@@ -14,6 +14,7 @@ import { Button } from "@/components/ui/button";
 import { ErrorState } from "@/components/ui/error-state";
 import { Notice } from "@/components/ui/notice";
 import {
+    activeAlertSubjects,
     fieldErrorsOf,
     toCreateBody,
     toUpdateBody,
@@ -31,9 +32,13 @@ const isAlert = (value: Alert | AlertWriteDone): value is Alert =>
 function stateWithSubjectProblems(state: AlertFormState, error: unknown, condition: unknown): AlertFormState {
     if (!(error instanceof ApiRequestError) || typeof condition !== "object" || condition === null) return state;
 
+    const selection = activeAlertSubjects(state);
+
+    if (!selection.enabled) return state;
+
     const problems = error.body.errors?.length ? error.body.errors : [{ code: error.code, detail: error.message, param: error.body.param ?? null }];
 
-    return { ...state, subjects: subjectEntriesWithApiProblems(state.subjects ?? [], Object.fromEntries(Object.entries(condition)), problems) };
+    return { ...state, subjects: subjectEntriesWithApiProblems(selection.entries, Object.fromEntries(Object.entries(condition)), problems) };
 }
 
 const clearSubjectErrors = (errors: FieldErrors): FieldErrors => Object.fromEntries(
@@ -237,7 +242,7 @@ function CreateAlertFormBody({
 
         const nextState = stateWithSubjectProblems(draft.current, error, submittedCondition);
 
-        subjectLookup.invalidate?.((nextState.subjects ?? []).filter(entry => entry.status === "error").map(entry => entry.input));
+        subjectLookup.invalidate?.(activeAlertSubjects(nextState).entries.filter(entry => entry.status === "error").map(entry => entry.input));
 
         draft.current = nextState;
 
@@ -328,7 +333,7 @@ function CreateAlertFormBody({
                 notice={<WriteOutcomeNotice outcome={outcome} />}
                 onChange={(next) => {
                     if (next.type !== state.type) setErrors({});
-                    else if (next.subjects !== state.subjects) setErrors(clearSubjectErrors);
+                    else if (next.subjects !== state.subjects || next.filingScope !== state.filingScope) setErrors(clearSubjectErrors);
 
                     draft.current = next;
 
@@ -472,7 +477,7 @@ function EditAlertFormBody({
 
             const nextState = stateWithSubjectProblems(draft.current, error, "condition" in body ? body.condition : undefined);
 
-            subjectLookup.invalidate?.((nextState.subjects ?? []).filter(entry => entry.status === "error").map(entry => entry.input));
+            subjectLookup.invalidate?.(activeAlertSubjects(nextState).entries.filter(entry => entry.status === "error").map(entry => entry.input));
 
             draft.current = nextState;
 
@@ -500,7 +505,7 @@ function EditAlertFormBody({
                 onCancel={onDone}
                 onChange={(next) => {
                     if (next.type !== state.type) setErrors({});
-                    else if (next.subjects !== state.subjects) setErrors(clearSubjectErrors);
+                    else if (next.subjects !== state.subjects || next.filingScope !== state.filingScope) setErrors(clearSubjectErrors);
 
                     draft.current = next;
 

@@ -37,6 +37,10 @@ transcript of an earnings call in progress opens
 Netlify, which cannot hold a server-side socket, and the key is already in this
 browser's `localStorage`). Without a key entered in the UI the live player asks for one.
 
+## SEC filing alerts
+
+In the SEC filing form, choose **These companies** to search for tickers or CIKs. Choose **All companies** to watch every filer that matches a form type, category or 8-K item. The form remembers selected companies while you try a wider scope. **Check** validates the current scope without creating an alert.
+
 ## API types
 
 `openapi.json` and `sdk-contract.json` are the Data API 17.0.0 reference bundle (`data-sdk-v17.0.0`, API

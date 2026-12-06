@@ -199,6 +199,11 @@ const view = (patch: Partial<Parameters<typeof AlertFormView>[0]> = {}) => (
     />
 );
 
+const filteredFiling = () => ({
+    ...emptyAlertForm("filing"),
+    condition: { form_types: ["8-K"] },
+});
+
 describe("AlertFormView (one form from the field map)", () => {
     it.each(
         Object.keys(ALERT_TYPE_FIELDS) as Array<keyof typeof ALERT_TYPE_FIELDS>,
@@ -530,6 +535,107 @@ describe("AlertFormView (one form from the field map)", () => {
 });
 
 describe("CreateAlertForm", () => {
+    it("hides rejected Filing subjects while wide and restores their retry state", async () => {
+        mutations.next.push(() => Promise.reject(new ApiRequestError(400, {
+            error: "invalid_parameter",
+            errors: [{ code: "invalid_parameter", detail: "No longer eligible", param: "condition.symbols[0]" }],
+            message: "Subject refused",
+        })));
+
+        render(<CreateAlertForm initial={fromAlert(fixtureAlert("filing", {
+            condition: { form_types: ["8-K"], symbols: ["AAPL"] },
+        }), { duplicate: true })} />);
+
+        await waitFor(() => expect(screen.getByRole("button", { name: "Check" })).toBeEnabled());
+        fireEvent.click(screen.getByRole("button", { name: "Check" }));
+        await screen.findByRole("button", { name: "Retry" });
+
+        fireEvent.click(screen.getByRole("radio", { name: "All companies" }));
+
+        expect(screen.queryByText(/No longer eligible/u)).toBeNull();
+        expect(screen.getByRole("button", { name: "Check" })).toBeEnabled();
+
+        fireEvent.click(screen.getByRole("radio", { name: "These companies" }));
+
+        expect(screen.getByRole("button", { name: "Retry" })).toBeVisible();
+        expect(screen.getByRole("button", { name: "Check" })).toBeDisabled();
+    });
+
+    it("opens the existing named picker from Macro and preserves the draft on close", async () => {
+        render(<CreateAlertForm initial={prefilledForm("macro", undefined, { series: "cpi_all_nsa" })} />);
+
+        expect(screen.queryByLabelText("Companies and instruments")).toBeNull();
+
+        fireEvent.change(screen.getByLabelText("Client reference id"), { target: { value: "kept" } });
+        fireEvent.click(screen.getByRole("button", { name: "Alert type" }));
+        fireEvent.click(await screen.findByRole("menuitemradio", { name: "SEC filing" }));
+
+        expect(screen.getByRole("radio", { name: "All companies" })).toBeChecked();
+        expect(screen.getByRole("button", { name: "Check" })).toBeDisabled();
+        expect(screen.getByRole("button", { name: "Create alert" })).toBeDisabled();
+
+        fireEvent.click(screen.getByRole("radio", { name: "These companies" }));
+
+        const search = await screen.findByRole("dialog", { name: "Search companies and instruments" });
+
+        expect(within(search).getByRole("combobox")).toHaveFocus();
+
+        fireEvent.keyDown(within(search).getByRole("combobox"), { key: "Escape" });
+
+        await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+
+        expect(screen.getByRole("radio", { name: "These companies" })).toBeChecked();
+        expect(screen.getByLabelText("Client reference id")).toHaveValue("kept");
+        expect(screen.getByRole("button", { name: "Check" })).toBeDisabled();
+
+        const input = screen.getByLabelText("Companies and instruments");
+
+        fireEvent.change(input, { target: { value: "aapl, 320193" } });
+        fireEvent.keyDown(input, { key: "Enter" });
+
+        await waitFor(() => expect(screen.getByRole("button", { name: "Check" })).toBeEnabled());
+
+        expect(screen.getByRole("button", { name: "Remove AAPL" })).toBeVisible();
+        expect(screen.getByRole("button", { name: "Remove 0000320193" })).toBeVisible();
+
+        fireEvent.click(screen.getByRole("radio", { name: "All companies" }));
+
+        expect(screen.queryByRole("button", { name: "Remove AAPL" })).toBeNull();
+        expect(screen.getByRole("button", { name: "Check" })).toBeDisabled();
+
+        fireEvent.click(screen.getByRole("radio", { name: "These companies" }));
+
+        await waitFor(() => expect(screen.getByRole("button", { name: "Check" })).toBeEnabled());
+        expect(screen.getByRole("button", { name: "Remove AAPL" })).toBeVisible();
+        expect(screen.getByRole("button", { name: "Remove 0000320193" })).toBeVisible();
+        expect(mutations.calls).toEqual([]);
+    });
+
+    it.each([
+        { condition: { form_types: ["8-K"], symbols: ["AAPL"] }, scope: "These companies" },
+        { condition: { form_types: ["8-K"] }, scope: "All companies" },
+    ])("Check and Create serialize the same $scope intent", async ({ condition, scope }) => {
+        render(<CreateAlertForm initial={fromAlert(fixtureAlert("filing", {
+            condition: { form_types: ["8-K"], symbols: ["AAPL"] },
+        }), { duplicate: true })} />);
+
+        fireEvent.click(screen.getByRole("radio", { name: scope }));
+
+        const check = screen.getByRole("button", { name: "Check", exact: true });
+
+        await waitFor(() => expect(check).toBeEnabled());
+        fireEvent.click(check);
+        await screen.findByText("The API accepted this alert");
+        fireEvent.click(screen.getByRole("button", { name: "Create alert", exact: true }));
+
+        await waitFor(() => expect(mutations.calls).toHaveLength(2));
+
+        expect(mutations.calls[0].input).toMatchObject({ body: { type: "filing" }, validateOnly: true });
+        expect(mutations.calls[0].input.body).toHaveProperty("condition", condition);
+        expect(mutations.calls[1].input.body).toEqual(mutations.calls[0].input.body);
+        expect(mutations.calls[1].input.validateOnly).toBeUndefined();
+    });
+
     it("Check and Create stop locally when required fields are missing", async () => {
         render(<CreateAlertForm initial={emptyAlertForm("price")} />);
 
@@ -931,6 +1037,27 @@ describe("EditAlertForm", () => {
 });
 
 describe("alert draft generations", () => {
+    it("a named-to-wide edit replaces the submitted condition and keeps the loaded source", async () => {
+        const source = fixtureAlert("filing", { condition: { ciks: ["0000320193"], form_types: ["8-K"] } });
+
+        render(<EditAlertForm alert={source} initial={fromAlert(source)} onDone={() => undefined} onReload={() => undefined} />);
+
+        expect(screen.getByRole("radio", { name: "These companies" })).toBeChecked();
+        expect(screen.getByRole("button", { name: "Remove 0000320193" })).toBeVisible();
+
+        fireEvent.click(screen.getByRole("radio", { name: "All companies" }));
+        fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
+
+        await waitFor(() => expect(mutations.calls).toHaveLength(1));
+
+        expect(mutations.calls[0]).toMatchObject({
+            input: { body: { type: "filing", version: source.version }, id: source.id },
+            operation: "updateAlert",
+        });
+        expect(mutations.calls[0].input.body).toHaveProperty("condition", { form_types: ["8-K"] });
+        expect(source.condition).toEqual({ ciks: ["0000320193"], form_types: ["8-K"] });
+    });
+
     it("does not apply a delayed create subject refusal to a revised draft", async () => {
         let fail: (error: unknown) => void = () => undefined;
 
@@ -985,7 +1112,7 @@ describe("alert draft generations", () => {
                 }),
         );
 
-        render(<CreateAlertForm initial={emptyAlertForm("filing")} />);
+        render(<CreateAlertForm initial={filteredFiling()} />);
 
         fireEvent.change(screen.getByLabelText("Client reference id"), {
             target: { value: "old-account-draft" },
@@ -1020,7 +1147,7 @@ describe("alert draft generations", () => {
                 }),
         );
 
-        render(<CreateAlertForm initial={emptyAlertForm("filing")} />);
+        render(<CreateAlertForm initial={filteredFiling()} />);
 
         await waitFor(() =>
             expect(
