@@ -182,6 +182,8 @@ it("charts the loaded positions and updates the exact share breakdown as rows lo
 
     expect(chart().compareDocumentPosition(screen.getByRole("table")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 
+    expect(screen.queryByRole("button", { name: "Chart share class" })).not.toBeInTheDocument();
+
     expect(screen.queryByRole("button", { name: /(?:show|hide) ownership chart/i })).not.toBeInTheDocument();
 
     expect(within(distribution).getAllByText("Example Insider")).toHaveLength(1);
@@ -229,28 +231,40 @@ it("charts the loaded positions and updates the exact share breakdown as rows lo
     expect(rows.map(row => row.textContent.includes("43,901.000 units"))).toEqual([true, true]);
 });
 
-it("uses API-provided class options and requests a new filter without summing different share classes", () => {
+it("picks a loaded share class for the chart independently of the API filter", async () => {
     mocks.search = { tab: "positions" };
 
     const classB = { ...summary, security_class: { ...summary.security_class, id: "class-b", title: "Class B shares" } };
 
     const classBPosition = {
         ...targetGrant,
+        id: "class-b-position",
         owner: { ...targetGrant.owner, cik: "200", name: "Class B Insider" },
+        position_id: "class-b-position",
         stock_equivalent: { ...targetGrant.stock_equivalent, security_class: classB.security_class },
     };
 
-    mocks.positions.mockReturnValue(positionsAnswer([{ ...first, data: [...first.data, classBPosition], meta: { ...meta, summaries: [summary, classB] } }]));
+    mocks.positions.mockReturnValue(positionsAnswer([{ ...first, data: [...first.data, targetGrant, classBPosition], meta: { ...meta, summaries: [summary, classB] } }]));
 
     const { rerender } = render(<Page />);
 
     expect(screen.getAllByRole("figure")).toHaveLength(1);
 
-    const basis = screen.getByRole("combobox", { name: "Chart share class" });
+    const basis = screen.getByRole("button", { name: "Chart share class" });
 
-    expect(within(basis).getAllByRole("option")).toHaveLength(2);
+    expect(basis).toHaveAccessibleDescription(summary.security_class.title);
 
-    fireEvent.change(basis, { target: { value: "class-b" } });
+    fireEvent.click(basis);
+
+    expect(await screen.findByRole("menuitemradio", { name: summary.security_class.title })).toHaveAttribute("aria-checked", "true");
+
+    expect(within(screen.getByRole("menu")).getAllByRole("menuitemradio")).toHaveLength(2);
+
+    fireEvent.click(screen.getByRole("menuitemradio", { name: "Class B shares" }));
+
+    expect(basis).toHaveAccessibleDescription("Class B shares");
+
+    expect(mocks.navigate).not.toHaveBeenCalled();
 
     expect(screen.getAllByRole("figure")).toHaveLength(1);
 
