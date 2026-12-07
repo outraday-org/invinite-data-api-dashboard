@@ -502,7 +502,7 @@ describe("AlertFormView (one form from the field map)", () => {
         expect(screen.queryByText(/Request body/)).toBeNull();
     });
 
-    it("help without a bound waits behind its (i); help with a bound stays visible", () => {
+    it("opens field help in a popup and keeps important bounds visible", async () => {
         render(view());
 
         const about = screen.getByRole("button", { name: "About Operator" });
@@ -513,10 +513,27 @@ describe("AlertFormView (one form from the field map)", () => {
 
         expect(about).toHaveAttribute("aria-expanded", "true");
 
-        // "Move (%)"-like bounds are never tucked away: Level's help names its bound.
-        expect(
-            screen.queryByRole("button", { name: "About Level" }),
-        ).toBeNull();
+        const explanation = await screen.findByRole("dialog", { name: "About Operator" });
+        expect(explanation).toBeVisible();
+        expect(screen.getByRole("button", { name: "About Level" })).toBeVisible();
+        const levelHelpId = screen.getByLabelText("Level").getAttribute("aria-describedby");
+        const levelHelp = levelHelpId && document.getElementById(levelHelpId);
+        expect(levelHelp).toBeVisible();
+        expect(levelHelp).toHaveTextContent(/price|level/i);
+        expect(levelHelp).not.toHaveTextContent("**");
+    });
+
+    it("renders longer field help as separate paragraphs", async () => {
+        render(view({ state: emptyAlertForm("filing") }));
+
+        fireEvent.click(screen.getByRole("button", { name: "About Form types" }));
+
+        const explanation = await screen.findByRole("dialog", { name: "About Form types" });
+        expect(within(explanation).getAllByRole("paragraph")).toHaveLength(2);
+        expect(Array.from(explanation.querySelectorAll("strong"), term => term.textContent)).toEqual([
+            "SEC form types",
+            "Spaces within a form name",
+        ]);
     });
 
     it("editing keeps the type fixed and says so; Check only on create", () => {

@@ -8,6 +8,7 @@ dist-ssr
 *.local
 count.txt
 .env
+/.data-api-tokens.env
 .nitro
 .tanstack
 .wrangler

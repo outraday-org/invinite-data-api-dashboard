@@ -1,7 +1,6 @@
 ## Run
 
-`pnpm run dev` starts the Vite dev server. Open the printed local URL (usually
-`http://127.0.0.1:3002`).
+`pnpm run dev` starts the Vite dev server at `http://127.0.0.1:43127`.
 
 Live: https://data-api-dashboard.netlify.app/ (Netlify builds `main` on push). Keys, usage and billing
 live in the Invinite Data app, https://data.invinite.com (docs: https://data.invinite.com/docs).

@@ -1,7 +1,6 @@
-import { Popover } from "@base-ui/react/popover";
 import { Radio } from "@base-ui/react/radio";
 import { RadioGroup } from "@base-ui/react/radio-group";
-import { ChevronDownIcon, ChevronRightIcon, InfoIcon } from "lucide-react";
+import { ChevronDownIcon, ChevronRightIcon } from "lucide-react";
 import * as React from "react";
 
 import type {
@@ -87,6 +86,7 @@ import { cn } from "@/lib/utils";
 import { AlertFormTypePicker } from "./alert-form-type-picker";
 import { AlertSubjectPicker } from "./alert-subject-picker";
 import { AlertTimeZonePicker } from "./alert-time-zone-picker";
+import { AlertFieldHelp, plainAlertHelp } from "./alert-field-help";
 import { MacroConditionFields } from "./macro-condition-fields";
 
 /** The select's value for "not set" (a select item needs a non-empty value). */
@@ -103,9 +103,8 @@ const WIDE_KINDS = new Set<FieldSpec["kind"]>([
 
 /**
  * One labelled field of the alerts forms (A4's dialogs use it too; ui-redesign task 13): a 14 px label, the control, a
- * 12 px muted help line and the field's error. `helpMode="focus"` (the alert form's fields whose help carries no bound
- * or format) shows the help while the field has focus, on its (i) button, or with an error — otherwise it stays in the
- * DOM as screen-reader text, linked to the control by `aria-describedby` (`${htmlFor}-help`). `wide` = the whole row
+ * 12 px muted help line and the field's error. `helpMode="popup"` exposes the help in a popover and leaves the
+ * description available to the control through `aria-describedby` (`${htmlFor}-help`). `wide` = the whole row
  * of the field grid (`col-span-full`, never an implicit column).
  */
 export function FieldShell({
@@ -117,25 +116,28 @@ export function FieldShell({
     htmlFor,
     label,
     required,
+    showHelpIcon = false,
     wide,
 }: {
     children: React.ReactNode;
     error?: string;
     help?: React.ReactNode;
-    helpMode?: "always" | "focus";
+    helpMode?: "always" | "popup";
     helpPopover?: React.ReactNode;
     htmlFor?: string;
     label: string;
     required?: boolean;
+    showHelpIcon?: boolean;
     wide?: boolean;
 }) {
-    const [helpOpen, setHelpOpen] = React.useState(false);
-
     const generatedId = React.useId();
 
     const helpId = `${htmlFor ?? generatedId}-help`;
 
-    const tucked = helpMode === "focus" && Boolean(help) && !helpPopover;
+    const tucked = helpMode === "popup" && Boolean(help) && !helpPopover;
+
+    const hasHelpIcon = Boolean(helpPopover || (help && (showHelpIcon || tucked)));
+    const labelClass = cn("text-sm font-medium", hasHelpIcon && "min-w-0 truncate");
 
     return (
         <div
@@ -145,69 +147,36 @@ export function FieldShell({
             )}
             data-field={htmlFor}
         >
-            <div className="flex min-h-5 items-center gap-1">
+            <div className="flex min-h-5 min-w-0 items-center gap-1">
                 {htmlFor
                     ? (
-                            <label className="text-sm font-medium" htmlFor={htmlFor}>
+                            <label className={labelClass} htmlFor={htmlFor}>
                                 {label}
                             </label>
                         )
                     : (
-                            <span className="text-sm font-medium">{label}</span>
+                            <span className={labelClass}>{label}</span>
                         )}
                 {required && (
-                    <span aria-label="Required" className="text-destructive">
+                    <span aria-label="Required" className="text-destructive shrink-0">
                         *
                     </span>
                 )}
-                {helpPopover && (
-                    <Popover.Root>
-                        <Popover.Trigger
-                            aria-label={`About ${label}`}
-                            className="text-muted-foreground hover:text-foreground inline-flex size-5 items-center justify-center rounded-sm max-sm:size-7"
-                            type="button"
-                        >
-                            <InfoIcon className="size-3.5" />
-                        </Popover.Trigger>
-                        <Popover.Portal>
-                            <Popover.Positioner className="z-50" sideOffset={6}>
-                                <Popover.Popup
-                                    aria-label={`About ${label}`}
-                                    className="bg-popover text-popover-foreground max-w-[min(24rem,calc(100vw-2rem))] rounded-lg border p-3 text-sm shadow-md"
-                                >
-                                    {helpPopover}
-                                </Popover.Popup>
-                            </Popover.Positioner>
-                        </Popover.Portal>
-                    </Popover.Root>
-                )}
-                {tucked && (
-                    <button
-                        aria-controls={helpId}
-                        aria-expanded={helpOpen}
-                        aria-label={`About ${label}`}
-                        className="text-muted-foreground hover:text-foreground inline-flex size-5 items-center justify-center rounded-sm max-sm:size-7"
-                        onClick={() => setHelpOpen(open => !open)}
-                        type="button"
-                    >
-                        <InfoIcon className="size-3.5" />
-                    </button>
+                {hasHelpIcon && (
+                    <AlertFieldHelp label={label}>{helpPopover ?? help}</AlertFieldHelp>
                 )}
             </div>
             {children}
-            {help && !helpPopover && (
-                <p
+            {help && (
+                <div
                     className={cn(
                         "text-muted-foreground text-xs",
-                        tucked
-                        && !helpOpen
-                        && !error
-                        && "sr-only group-focus-within/field:not-sr-only",
+                        (helpPopover || (tucked && !error)) && "sr-only",
                     )}
                     id={helpId}
                 >
-                    {help}
-                </p>
+                    {plainAlertHelp(help)}
+                </div>
             )}
             {error && (
                 <p
@@ -761,8 +730,8 @@ export function FieldInput({
     return (
         <FieldShell
             error={error}
-            help={`${spec.help}${range}`}
-            helpMode={helpIsPinned(spec) ? "always" : "focus"}
+            help={range ? `${spec.help} **${range.trim()}**` : spec.help}
+            helpMode={helpIsPinned(spec) ? "always" : "popup"}
             helpPopover={
                 fieldKey === "condition.stage" && alertType === "filing"
                     ? (
@@ -788,6 +757,7 @@ export function FieldInput({
             htmlFor={grouped ? undefined : id}
             label={spec.label}
             required={dynamicallyRequired}
+            showHelpIcon
             wide={WIDE_KINDS.has(spec.kind)}
         >
             {input}
@@ -931,8 +901,8 @@ function ActiveWindowFields({
     return (
         <div className="col-span-full flex flex-col gap-4">
             <FieldShell
-                help="Fires only inside this window: weekly (days + from / to in a time zone) or every (an anchor, an interval and a duration)."
-                helpMode="focus"
+                help="Fires only inside this window: **weekly** (days + from / to in a time zone) or **every** (an anchor, an interval and a duration)."
+                helpMode="popup"
                 htmlFor={fieldId("trigger.active_window")}
                 label="Active window"
             >
@@ -1870,8 +1840,8 @@ export function AlertFormView({
                                     )}
                             <FieldShell
                                 error={errors.external_user_id}
-                                help="Your end user's id (filters lists and events): pick an existing one or type a new id (the alert creates it)."
-                                helpMode="focus"
+                                help="Your end user's id **filters lists and events**. Pick an existing one or type a new id (the alert creates it)."
+                                helpMode="popup"
                                 htmlFor={fieldId("external_user_id")}
                                 label="End user id"
                             >
@@ -1885,8 +1855,8 @@ export function AlertFormView({
                             </FieldShell>
                             <FieldShell
                                 error={errors.client_reference_id}
-                                help="Your id of the alert, unique per account (a second create with it returns the live alert)."
-                                helpMode="focus"
+                                help="Your id of the alert, **unique per account**. A second create with it returns the live alert."
+                                helpMode="popup"
                                 htmlFor={fieldId("client_reference_id")}
                                 label="Client reference id"
                             >

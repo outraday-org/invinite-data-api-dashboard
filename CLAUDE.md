@@ -5,7 +5,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## Commands
 
 ```bash
-pnpm run dev          # Start dev server at http://127.0.0.1:3002 (strict port)
+pnpm run dev          # Start dev server at http://127.0.0.1:43127 (strict port)
 pnpm run build        # Production build
 pnpm run test:ssr:webhooks # After build: actual production SSR HTTP checks for webhook types and catalog groups
 pnpm run test         # Run tests (vitest; vitest.config.ts, node env, src/**/*.test.ts + *.test.tsx — a component test starts with `// @vitest-environment jsdom`; kept apart from the Netlify / Start plugins of vite.config.ts)

@@ -1,3 +1,5 @@
+import { useId } from "react";
+
 import type { AlertFormState, FieldErrors } from "@/lib/alerts/alert-form";
 
 import { Button } from "@/components/ui/button";
@@ -5,6 +7,8 @@ import { DropdownMultiSelect, DropdownSelect } from "@/components/ui/dropdown-se
 import { Input } from "@/components/ui/input";
 import { familyLabels, isMacroSeries, MACRO_EVENTS, MACRO_FAMILIES, MACRO_METRIC_LABELS, MACRO_OPERATOR_LABELS, readMacroThreshold, thresholdFields } from "@/lib/alerts/macro-condition";
 import { ALERT_TYPE_FIELDS, MACRO_ALERT_SERIES } from "@/lib/api/operations.gen";
+
+import { AlertFieldHelp } from "./alert-field-help";
 
 type Condition = AlertFormState["condition"];
 
@@ -19,6 +23,7 @@ const seriesLabel = (id: keyof typeof MACRO_ALERT_SERIES) => `${MACRO_ALERT_SERI
 const toggle = (items: Array<string>, id: string) => items.includes(id) ? items.filter(v => v !== id) : [...items, id];
 
 export function MacroConditionFields({ condition, errors, onChange}: { condition: Condition; onChange: (value: Condition) => void; errors: FieldErrors }) {
+    const fieldId = useId();
     const events = choices(condition.macro_events), families = choices(condition.macro_families), selected = choices(condition.macro_series_ids);
 
     const admitted = ids.filter(id => !families.length || families.includes(MACRO_ALERT_SERIES[id].family));
@@ -45,10 +50,16 @@ export function MacroConditionFields({ condition, errors, onChange}: { condition
 
     return (
         <div className="col-span-full grid gap-4 sm:grid-cols-2">
-            <fieldset className="space-y-1">
+            <fieldset aria-labelledby={`${fieldId}-events`} className="space-y-1">
                 <legend className="font-medium">
-                    Publication events
-                    {eventsRequired && <span aria-label="Required" className="text-destructive">*</span>}
+                    <span className="inline-flex items-center gap-1 whitespace-nowrap">
+                        <span id={`${fieldId}-events`}>Publication events</span>
+                        {eventsRequired && <span aria-label="Required" className="text-destructive">*</span>}
+                        <AlertFieldHelp label="Publication events">
+                            <p>A <strong>release</strong> publishes a new observation. A <strong>revision</strong> updates a previously published observation.</p>
+                            <p>Choose which publications can fire this alert.</p>
+                        </AlertFieldHelp>
+                    </span>
                 </legend>
                 {MACRO_EVENTS.map(kind => (
                     <label className="flex items-center gap-2" key={kind}>
@@ -57,8 +68,16 @@ export function MacroConditionFields({ condition, errors, onChange}: { condition
                     </label>
                 ))}
             </fieldset>
-            <fieldset className="space-y-1">
-                <legend className="font-medium">Macro families</legend>
+            <fieldset aria-labelledby={`${fieldId}-families`} className="space-y-1">
+                <legend className="font-medium">
+                    <span className="inline-flex items-center gap-1 whitespace-nowrap">
+                        <span id={`${fieldId}-families`}>Macro families</span>
+                        <AlertFieldHelp label="Macro families">
+                            <p>Filter by <strong>dataset</strong>, such as inflation, labour or Treasury yields.</p>
+                            <p>Leave this empty to include <strong>every family</strong>.</p>
+                        </AlertFieldHelp>
+                    </span>
+                </legend>
                 {MACRO_FAMILIES.map(f => (
                     <label className="flex items-center gap-2" key={f}>
                         <input checked={families.includes(f)} onChange={() => changeScope(toggle(families, f), selected)} type="checkbox" />
@@ -67,7 +86,13 @@ export function MacroConditionFields({ condition, errors, onChange}: { condition
                 ))}
             </fieldset>
             <div className="flex flex-col gap-1 sm:col-span-2">
-                <span className="font-medium">Series and tenors</span>
+                <div className="flex items-center gap-1 whitespace-nowrap">
+                    <span className="font-medium">Series and tenors</span>
+                    <AlertFieldHelp label="Series and tenors">
+                        <p>Watch <strong>individual series</strong>, such as headline CPI or the 10-year Treasury yield.</p>
+                        <p>An <strong>empty selection</strong> includes every series in the chosen families.</p>
+                    </AlertFieldHelp>
+                </div>
                 <DropdownMultiSelect
                     aria-label="Series and tenors"
                     className="w-full"
@@ -78,10 +103,19 @@ export function MacroConditionFields({ condition, errors, onChange}: { condition
                 />
                 <span className="text-muted-foreground">Leave the selection empty to include all series in the chosen families.</span>
             </div>
-            {threshold
+            <fieldset aria-labelledby={`${fieldId}-threshold`} className="col-span-full grid gap-2 sm:grid-cols-2">
+                <legend className="font-medium">
+                    <span className="inline-flex items-center gap-1 whitespace-nowrap">
+                        <span id={`${fieldId}-threshold`}>Numeric threshold</span>
+                        <AlertFieldHelp label="Numeric threshold">
+                            <p>Use a <strong>numeric comparison</strong> on one series to fire only when its published value or change meets the threshold.</p>
+                            <p><strong>Without a threshold</strong>, every matching publication can fire.</p>
+                        </AlertFieldHelp>
+                    </span>
+                </legend>
+                {threshold
                 ? (
-                        <fieldset className="col-span-full grid gap-2 sm:grid-cols-2">
-                            <legend className="font-medium">Numeric threshold</legend>
+                        <>
                             <div className="grid gap-1">
                                 <span>Threshold series</span>
                                 <DropdownSelect
@@ -119,7 +153,7 @@ export function MacroConditionFields({ condition, errors, onChange}: { condition
                                 <Input inputMode="decimal" onChange={e => setThreshold({ ...threshold, value: e.target.value })} value={threshold.value} />
                             </label>
                             <Button onClick={() => setThreshold(null)} size="sm" type="button" variant="outline">Remove threshold</Button>
-                        </fieldset>
+                        </>
                     )
                 : (
                         <Button
@@ -136,6 +170,7 @@ export function MacroConditionFields({ condition, errors, onChange}: { condition
                             Add numeric threshold
                         </Button>
                     )}
+            </fieldset>
             {Object.entries(errors).filter(([name]) => name.startsWith("condition.macro_")).map(([name, message]) => <p className="text-destructive" key={name} role="alert">{message}</p>)}
         </div>
     );
