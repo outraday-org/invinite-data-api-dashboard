@@ -1,0 +1,2399 @@
+{
+  "schemaVersion": 1,
+  "fields": [
+    {
+      "key": "bs_accounts_and_financing_receivable_current",
+      "metricId": "bs_accounts_and_financing_receivable_current",
+      "baseName": "Accounts and Financing Receivable, Current",
+      "name": "Accounts and Financing Receivable, Current"
+    },
+    {
+      "key": "bs_accounts_and_financing_receivable_noncurrent",
+      "metricId": "bs_accounts_and_financing_receivable_noncurrent",
+      "baseName": "Accounts and Financing Receivable, Noncurrent",
+      "name": "Accounts and Financing Receivable, Noncurrent"
+    },
+    {
+      "key": "bs_accounts_payable_and_accrued_liabilities_current",
+      "metricId": "bs_accounts_payable_and_accrued_liabilities_current",
+      "baseName": "Accounts Payable and Accrued Liabilities, Current",
+      "name": "Accounts Payable and Accrued Liabilities, Current"
+    },
+    {
+      "key": "bs_accounts_payable_and_accrued_liabilities_noncurrent",
+      "metricId": "bs_accounts_payable_and_accrued_liabilities_noncurrent",
+      "baseName": "Accounts Payable and Accrued Liabilities, Noncurrent",
+      "name": "Accounts Payable and Accrued Liabilities, Noncurrent"
+    },
+    {
+      "key": "bs_accounts_payable_current",
+      "metricId": "bs_accounts_payable_current",
+      "baseName": "Accounts Payable, Current",
+      "name": "Accounts Payable, Current"
+    },
+    {
+      "key": "bs_accounts_receivable_current",
+      "metricId": "bs_accounts_receivable_current",
+      "baseName": "Accounts Receivable, Current",
+      "name": "Accounts Receivable, Current"
+    },
+    {
+      "key": "bs_accounts_receivable_noncurrent",
+      "metricId": "bs_accounts_receivable_noncurrent",
+      "baseName": "Accounts Receivable, Noncurrent",
+      "name": "Accounts Receivable, Noncurrent"
+    },
+    {
+      "key": "bs_accrued_liabilities_current",
+      "metricId": "bs_accrued_liabilities_current",
+      "baseName": "Accrued Liabilities, Current",
+      "name": "Accrued Liabilities, Current"
+    },
+    {
+      "key": "bs_accumulated_other_comprehensive_income_loss",
+      "metricId": "bs_accumulated_other_comprehensive_income_loss",
+      "baseName": "Accumulated Other Comprehensive Income (Loss)",
+      "name": "Accumulated Other Comprehensive Income (Loss)"
+    },
+    {
+      "key": "bs_additional_paid_in_capital",
+      "metricId": "bs_additional_paid_in_capital",
+      "baseName": "Additional Paid in Capital",
+      "name": "Additional Paid in Capital"
+    },
+    {
+      "key": "bs_assets_held_for_sale_current",
+      "metricId": "bs_assets_held_for_sale_current",
+      "baseName": "Assets Held for Sale, Current",
+      "name": "Assets Held for Sale, Current"
+    },
+    {
+      "key": "bs_auction_rate_securities",
+      "metricId": "bs_auction_rate_securities",
+      "baseName": "Auction Rate Securities, Noncurrent",
+      "name": "Auction Rate Securities, Noncurrent"
+    },
+    {
+      "key": "bs_buildings_and_improvements",
+      "metricId": "bs_buildings_and_improvements",
+      "baseName": "Buildings and Improvements",
+      "name": "Buildings and Improvements"
+    },
+    {
+      "key": "bs_capitalized_computer_software",
+      "metricId": "bs_capitalized_computer_software",
+      "baseName": "Capitalized Computer Software",
+      "name": "Capitalized Computer Software"
+    },
+    {
+      "key": "bs_cash",
+      "metricId": "bs_cash",
+      "baseName": "Cash",
+      "name": "Cash"
+    },
+    {
+      "key": "bs_cash_and_cash_equivalents",
+      "metricId": "bs_cash_and_cash_equivalents",
+      "baseName": "Cash and Cash Equivalents",
+      "name": "Cash and Cash Equivalents"
+    },
+    {
+      "key": "bs_cash_and_cash_equivalents_and_st_investments",
+      "metricId": "bs_cash_and_cash_equivalents_and_st_investments",
+      "baseName": "Cash, Cash Equivalents and Short-Term Investments",
+      "name": "Cash, Cash Equivalents and Short-Term Investments"
+    },
+    {
+      "key": "bs_cash_equivalents",
+      "metricId": "bs_cash_equivalents",
+      "baseName": "Cash Equivalents",
+      "name": "Cash Equivalents"
+    },
+    {
+      "key": "bs_common_shareholders_equity",
+      "metricId": "bs_common_shareholders_equity",
+      "baseName": "Common Shareholders Equity (Common Stock Value)",
+      "name": "Common Shareholders Equity (Common Stock Value)"
+    },
+    {
+      "key": "bs_common_shareholders_equity_including_additional_paid_in_capital",
+      "metricId": "bs_common_shareholders_equity_including_additional_paid_in_capital",
+      "baseName": "Common Shareholders Equity Including Additional Paid in Capital",
+      "name": "Common Shareholders Equity Including Additional Paid in Capital"
+    },
+    {
+      "key": "bs_common_stock_shares_issued",
+      "metricId": "bs_common_stock_shares_issued",
+      "baseName": "Common Stock Shares Issued",
+      "name": "Common Stock Shares Issued"
+    },
+    {
+      "key": "bs_common_stock_shares_outstanding",
+      "metricId": "bs_common_stock_shares_outstanding",
+      "baseName": "Common Stock Shares Outstanding",
+      "name": "Common Stock Shares Outstanding"
+    },
+    {
+      "key": "bs_current_portion_of_long_term_debt",
+      "metricId": "bs_current_portion_of_long_term_debt",
+      "baseName": "Current Portion of Long-Term Debt",
+      "name": "Current Portion of Long-Term Debt"
+    },
+    {
+      "key": "bs_debt_current",
+      "metricId": "bs_debt_current",
+      "baseName": "Debt, Current",
+      "name": "Debt, Current"
+    },
+    {
+      "key": "bs_debt_long_term_and_short_term_combined",
+      "metricId": "bs_debt_long_term_and_short_term_combined",
+      "baseName": "Debt, Long-Term and Short-Term, Combined Amount",
+      "name": "Debt, Long-Term and Short-Term, Combined Amount"
+    },
+    {
+      "key": "bs_debt_securities_noncurrent",
+      "metricId": "bs_debt_securities_noncurrent",
+      "baseName": "Debt Securities, Noncurrent",
+      "name": "Debt Securities, Noncurrent"
+    },
+    {
+      "key": "bs_deferred_income_tax_assets_net",
+      "metricId": "bs_deferred_income_tax_assets_net",
+      "baseName": "Deferred Income Tax Assets Net",
+      "name": "Deferred Income Tax Assets Net"
+    },
+    {
+      "key": "bs_deferred_income_tax_liabilities_net",
+      "metricId": "bs_deferred_income_tax_liabilities_net",
+      "baseName": "Deferred Income Tax Liabilities Net",
+      "name": "Deferred Income Tax Liabilities Net"
+    },
+    {
+      "key": "bs_deferred_revenue_current",
+      "metricId": "bs_deferred_revenue_current",
+      "baseName": "Deferred Revenue, Current",
+      "name": "Deferred Revenue, Current"
+    },
+    {
+      "key": "bs_deferred_revenue_noncurrent",
+      "metricId": "bs_deferred_revenue_noncurrent",
+      "baseName": "Deferred Revenue, Noncurrent",
+      "name": "Deferred Revenue, Noncurrent"
+    },
+    {
+      "key": "bs_depreciation_amortization_of_property_plant_and_equipment",
+      "metricId": "bs_depreciation_amortization_of_property_plant_and_equipment",
+      "baseName": "Accumulated Depreciation, Depletion and Amortization of Property, Plant, and Equipment",
+      "name": "Accumulated Depreciation, Depletion and Amortization of Property, Plant, and Equipment"
+    },
+    {
+      "key": "bs_equity_attributable_to_noncontrolling_interest",
+      "metricId": "bs_equity_attributable_to_noncontrolling_interest",
+      "baseName": "Equity Attributable to Noncontrolling Interest",
+      "name": "Equity Attributable to Noncontrolling Interest"
+    },
+    {
+      "key": "bs_equity_securities_noncurrent",
+      "metricId": "bs_equity_securities_noncurrent",
+      "baseName": "Equity Securities (FV-NI), Noncurrent",
+      "name": "Equity Securities (FV-NI), Noncurrent"
+    },
+    {
+      "key": "bs_federal_home_loan_bank_advances",
+      "metricId": "bs_federal_home_loan_bank_advances",
+      "baseName": "Federal Home Loan Bank Advances",
+      "name": "Federal Home Loan Bank Advances"
+    },
+    {
+      "key": "bs_finance_lease_liability_current",
+      "metricId": "bs_finance_lease_liability_current",
+      "baseName": "Finance Lease Liability, Current",
+      "name": "Finance Lease Liability, Current"
+    },
+    {
+      "key": "bs_finance_lease_liability_noncurrent",
+      "metricId": "bs_finance_lease_liability_noncurrent",
+      "baseName": "Finance Lease Liability, Noncurrent",
+      "name": "Finance Lease Liability, Noncurrent"
+    },
+    {
+      "key": "bs_finance_lease_right_of_use_asset",
+      "metricId": "bs_finance_lease_right_of_use_asset",
+      "baseName": "Finance Lease Right-of-Use Asset",
+      "name": "Finance Lease Right-of-Use Asset"
+    },
+    {
+      "key": "bs_finite_lived_intangible_assets_net",
+      "metricId": "bs_finite_lived_intangible_assets_net",
+      "baseName": "Finite-Lived Intangible Assets (Net)",
+      "name": "Finite-Lived Intangible Assets (Net)"
+    },
+    {
+      "key": "bs_furniture_and_fixtures",
+      "metricId": "bs_furniture_and_fixtures",
+      "baseName": "Furniture and Fixtures",
+      "name": "Furniture and Fixtures"
+    },
+    {
+      "key": "bs_goodwill",
+      "metricId": "bs_goodwill",
+      "baseName": "Goodwill",
+      "name": "Goodwill"
+    },
+    {
+      "key": "bs_gross_property_plant_and_equipment",
+      "metricId": "bs_gross_property_plant_and_equipment",
+      "baseName": "Gross Property, Plant and Equipment",
+      "name": "Gross Property, Plant and Equipment"
+    },
+    {
+      "key": "bs_indefinite_lived_intangible_assets",
+      "metricId": "bs_indefinite_lived_intangible_assets",
+      "baseName": "Indefinite-Lived Intangible Assets (Excluding Goodwill)",
+      "name": "Indefinite-Lived Intangible Assets (Excluding Goodwill)"
+    },
+    {
+      "key": "bs_intangible_assets_excl_goodwill",
+      "metricId": "bs_intangible_assets_excl_goodwill",
+      "baseName": "Intangible Assets Excluding Goodwill",
+      "name": "Intangible Assets Excluding Goodwill"
+    },
+    {
+      "key": "bs_intangible_assets_incl_goodwill",
+      "metricId": "bs_intangible_assets_incl_goodwill",
+      "baseName": "Intangible Assets Including Goodwill",
+      "name": "Intangible Assets Including Goodwill"
+    },
+    {
+      "key": "bs_inventory_current",
+      "metricId": "bs_inventory_current",
+      "baseName": "Inventory, Current",
+      "name": "Inventory, Current"
+    },
+    {
+      "key": "bs_inventory_noncurrent",
+      "metricId": "bs_inventory_noncurrent",
+      "baseName": "Inventory, Noncurrent",
+      "name": "Inventory, Noncurrent"
+    },
+    {
+      "key": "bs_invested_capital_excl_lease_obligations",
+      "metricId": "bs_invested_capital_excl_lease_obligations",
+      "baseName": "Invested Capital (Excluding Lease Obligations)",
+      "name": "Invested Capital (Excluding Lease Obligations)"
+    },
+    {
+      "key": "bs_invested_capital_incl_lease_obligations",
+      "metricId": "bs_invested_capital_incl_lease_obligations",
+      "baseName": "Invested Capital (Including Lease Obligations)",
+      "name": "Invested Capital (Including Lease Obligations)"
+    },
+    {
+      "key": "bs_investments_in_affiliates_subsidiaries_associates_and_joint_ventures",
+      "metricId": "bs_investments_in_affiliates_subsidiaries_associates_and_joint_ventures",
+      "baseName": "Investments in and Advance to Affiliates, Subsidiaries, Associates, and Joint Ventures",
+      "name": "Investments in and Advance to Affiliates, Subsidiaries, Associates, and Joint Ventures"
+    },
+    {
+      "key": "bs_investments_in_physical_commodities",
+      "metricId": "bs_investments_in_physical_commodities",
+      "baseName": "Investment in Physical Commodities",
+      "name": "Investment in Physical Commodities"
+    },
+    {
+      "key": "bs_land_and_improvements",
+      "metricId": "bs_land_and_improvements",
+      "baseName": "Land and Land Improvements",
+      "name": "Land and Land Improvements"
+    },
+    {
+      "key": "bs_liabilities_other_than_long_term_debt_noncurrent",
+      "metricId": "bs_liabilities_other_than_long_term_debt_noncurrent",
+      "baseName": "Liabilities Other than Long-Term Debt, Noncurrent",
+      "name": "Liabilities Other than Long-Term Debt, Noncurrent"
+    },
+    {
+      "key": "bs_long_term_debt",
+      "metricId": "bs_long_term_debt",
+      "baseName": "Long-Term Debt",
+      "name": "Long-Term Debt"
+    },
+    {
+      "key": "bs_long_term_debt_and_lease_obligation_current",
+      "metricId": "bs_long_term_debt_and_lease_obligation_current",
+      "baseName": "Long-Term Debt and Lease Obligation, Current",
+      "name": "Long-Term Debt and Lease Obligation, Current"
+    },
+    {
+      "key": "bs_long_term_debt_and_lease_obligation_noncurrent",
+      "metricId": "bs_long_term_debt_and_lease_obligation_noncurrent",
+      "baseName": "Long-Term Debt and Lease Obligation, Noncurrent",
+      "name": "Long-Term Debt and Lease Obligation, Noncurrent"
+    },
+    {
+      "key": "bs_long_term_debt_total",
+      "metricId": "bs_long_term_debt_total",
+      "baseName": "Long-Term Debt (Total, Including Current Portion)",
+      "name": "Long-Term Debt (Total, Including Current Portion)"
+    },
+    {
+      "key": "bs_long_term_investments",
+      "metricId": "bs_long_term_investments",
+      "baseName": "Long-Term Investments",
+      "name": "Long-Term Investments"
+    },
+    {
+      "key": "bs_long_term_investments_and_receivables",
+      "metricId": "bs_long_term_investments_and_receivables",
+      "baseName": "Long-Term Investments and Receivables",
+      "name": "Long-Term Investments and Receivables"
+    },
+    {
+      "key": "bs_machinery_and_equipment",
+      "metricId": "bs_machinery_and_equipment",
+      "baseName": "Machinery and Equipment",
+      "name": "Machinery and Equipment"
+    },
+    {
+      "key": "bs_marketable_securities_noncurrent",
+      "metricId": "bs_marketable_securities_noncurrent",
+      "baseName": "Marketable Securities, Noncurrent",
+      "name": "Marketable Securities, Noncurrent"
+    },
+    {
+      "key": "bs_net_debt",
+      "metricId": "bs_net_debt",
+      "baseName": "Net Debt",
+      "name": "Net Debt"
+    },
+    {
+      "key": "bs_net_debt_per_share",
+      "metricId": "bs_net_debt_per_share",
+      "baseName": "Net Debt Per Share",
+      "name": "Net Debt Per Share"
+    },
+    {
+      "key": "bs_net_property_plant_and_equipment",
+      "metricId": "bs_net_property_plant_and_equipment",
+      "baseName": "Net Property, Plant and Equipment",
+      "name": "Net Property, Plant and Equipment"
+    },
+    {
+      "key": "bs_net_tangible_assets",
+      "metricId": "bs_net_tangible_assets",
+      "baseName": "Net Tangible Assets",
+      "name": "Net Tangible Assets"
+    },
+    {
+      "key": "bs_nontrade_receivables_current",
+      "metricId": "bs_nontrade_receivables_current",
+      "baseName": "Nontrade Receivables, Current",
+      "name": "Nontrade Receivables, Current"
+    },
+    {
+      "key": "bs_nontrade_receivables_noncurrent",
+      "metricId": "bs_nontrade_receivables_noncurrent",
+      "baseName": "Nontrade Receivables, Noncurrent",
+      "name": "Nontrade Receivables, Noncurrent"
+    },
+    {
+      "key": "bs_notes_and_loans_receivable_current",
+      "metricId": "bs_notes_and_loans_receivable_current",
+      "baseName": "Notes and Loans Receivable, Current",
+      "name": "Notes and Loans Receivable, Current"
+    },
+    {
+      "key": "bs_notes_and_loans_receivable_noncurrent",
+      "metricId": "bs_notes_and_loans_receivable_noncurrent",
+      "baseName": "Notes and Loans Receivable, Noncurrent",
+      "name": "Notes and Loans Receivable, Noncurrent"
+    },
+    {
+      "key": "bs_operating_lease_right_of_use_asset",
+      "metricId": "bs_operating_lease_right_of_use_asset",
+      "baseName": "Operating Lease Right-of-Use Asset",
+      "name": "Operating Lease Right-of-Use Asset"
+    },
+    {
+      "key": "bs_other_accounts_payable_current",
+      "metricId": "bs_other_accounts_payable_current",
+      "baseName": "Other Accounts Payable, Current",
+      "name": "Other Accounts Payable, Current"
+    },
+    {
+      "key": "bs_other_current_assets",
+      "metricId": "bs_other_current_assets",
+      "baseName": "Other Current Assets",
+      "name": "Other Current Assets"
+    },
+    {
+      "key": "bs_other_current_liabilities",
+      "metricId": "bs_other_current_liabilities",
+      "baseName": "Other Current Liabilities",
+      "name": "Other Current Liabilities"
+    },
+    {
+      "key": "bs_other_equity",
+      "metricId": "bs_other_equity",
+      "baseName": "Other Equity",
+      "name": "Other Equity"
+    },
+    {
+      "key": "bs_other_gross_property_plant_and_equipment",
+      "metricId": "bs_other_gross_property_plant_and_equipment",
+      "baseName": "Other Gross Property, Plant and Equipment",
+      "name": "Other Gross Property, Plant and Equipment"
+    },
+    {
+      "key": "bs_other_long_term_investments",
+      "metricId": "bs_other_long_term_investments",
+      "baseName": "Other Long-Term Investments",
+      "name": "Other Long-Term Investments"
+    },
+    {
+      "key": "bs_other_noncurrent_assets",
+      "metricId": "bs_other_noncurrent_assets",
+      "baseName": "Other Noncurrent Assets",
+      "name": "Other Noncurrent Assets"
+    },
+    {
+      "key": "bs_other_noncurrent_liabilities",
+      "metricId": "bs_other_noncurrent_liabilities",
+      "baseName": "Other Noncurrent Liabilities",
+      "name": "Other Noncurrent Liabilities"
+    },
+    {
+      "key": "bs_other_receivables_current",
+      "metricId": "bs_other_receivables_current",
+      "baseName": "Other Receivables, Current",
+      "name": "Other Receivables, Current"
+    },
+    {
+      "key": "bs_other_restricted_assets_current",
+      "metricId": "bs_other_restricted_assets_current",
+      "baseName": "Other Restricted Assets, Current",
+      "name": "Other Restricted Assets, Current"
+    },
+    {
+      "key": "bs_other_restricted_assets_noncurrent",
+      "metricId": "bs_other_restricted_assets_noncurrent",
+      "baseName": "Other Restricted Assets, Noncurrent",
+      "name": "Other Restricted Assets, Noncurrent"
+    },
+    {
+      "key": "bs_preferred_shareholders_equity",
+      "metricId": "bs_preferred_shareholders_equity",
+      "baseName": "Preferred Shareholders Equity (Preferred Stock Value)",
+      "name": "Preferred Shareholders Equity (Preferred Stock Value)"
+    },
+    {
+      "key": "bs_prepaid_expense_current",
+      "metricId": "bs_prepaid_expense_current",
+      "baseName": "Prepaid Expense, Current",
+      "name": "Prepaid Expense, Current"
+    },
+    {
+      "key": "bs_prepaid_expense_noncurrent",
+      "metricId": "bs_prepaid_expense_noncurrent",
+      "baseName": "Prepaid Expense, Noncurrent",
+      "name": "Prepaid Expense, Noncurrent"
+    },
+    {
+      "key": "bs_real_estate_inventory",
+      "metricId": "bs_real_estate_inventory",
+      "baseName": "Real Estate Inventory",
+      "name": "Real Estate Inventory"
+    },
+    {
+      "key": "bs_restricted_cash_and_cash_equivalents_current",
+      "metricId": "bs_restricted_cash_and_cash_equivalents_current",
+      "baseName": "Restricted Cash and Cash Equivalent, Current",
+      "name": "Restricted Cash and Cash Equivalent, Current"
+    },
+    {
+      "key": "bs_restricted_cash_and_cash_equivalents_noncurrent",
+      "metricId": "bs_restricted_cash_and_cash_equivalents_noncurrent",
+      "baseName": "Restricted Cash and Cash Equivalent, Noncurrent",
+      "name": "Restricted Cash and Cash Equivalent, Noncurrent"
+    },
+    {
+      "key": "bs_restricted_cash_and_investments_current",
+      "metricId": "bs_restricted_cash_and_investments_current",
+      "baseName": "Restricted Cash and Investments, Current",
+      "name": "Restricted Cash and Investments, Current"
+    },
+    {
+      "key": "bs_restricted_cash_and_investments_noncurrent",
+      "metricId": "bs_restricted_cash_and_investments_noncurrent",
+      "baseName": "Restricted Cash and Investments, Noncurrent",
+      "name": "Restricted Cash and Investments, Noncurrent"
+    },
+    {
+      "key": "bs_restricted_cash_current",
+      "metricId": "bs_restricted_cash_current",
+      "baseName": "Restricted Cash, Current",
+      "name": "Restricted Cash, Current"
+    },
+    {
+      "key": "bs_restricted_cash_equivalent_current",
+      "metricId": "bs_restricted_cash_equivalent_current",
+      "baseName": "Restricted Cash Equivalent, Current",
+      "name": "Restricted Cash Equivalent, Current"
+    },
+    {
+      "key": "bs_restricted_cash_equivalent_noncurrent",
+      "metricId": "bs_restricted_cash_equivalent_noncurrent",
+      "baseName": "Restricted Cash Equivalent, Noncurrent",
+      "name": "Restricted Cash Equivalent, Noncurrent"
+    },
+    {
+      "key": "bs_restricted_cash_noncurrent",
+      "metricId": "bs_restricted_cash_noncurrent",
+      "baseName": "Restricted Cash, Noncurrent",
+      "name": "Restricted Cash, Noncurrent"
+    },
+    {
+      "key": "bs_restricted_investments_current",
+      "metricId": "bs_restricted_investments_current",
+      "baseName": "Restricted Investments, Current",
+      "name": "Restricted Investments, Current"
+    },
+    {
+      "key": "bs_restricted_investments_noncurrent",
+      "metricId": "bs_restricted_investments_noncurrent",
+      "baseName": "Restricted Investments, Noncurrent",
+      "name": "Restricted Investments, Noncurrent"
+    },
+    {
+      "key": "bs_retained_earnings_deficit",
+      "metricId": "bs_retained_earnings_deficit",
+      "baseName": "Retained Earnings (Deficit)",
+      "name": "Retained Earnings (Deficit)"
+    },
+    {
+      "key": "bs_shareholders_equity_attributable_to_parent",
+      "metricId": "bs_shareholders_equity_attributable_to_parent",
+      "baseName": "Shareholders Equity (Attributable to Parent)",
+      "name": "Shareholders Equity (Attributable to Parent)"
+    },
+    {
+      "key": "bs_short_term_debt",
+      "metricId": "bs_short_term_debt",
+      "baseName": "Short-Term Debt",
+      "name": "Short-Term Debt"
+    },
+    {
+      "key": "bs_short_term_investments",
+      "metricId": "bs_short_term_investments",
+      "baseName": "Short-Term Investments",
+      "name": "Short-Term Investments"
+    },
+    {
+      "key": "bs_tangible_book_value",
+      "metricId": "bs_tangible_book_value",
+      "baseName": "Tangible Book Value",
+      "name": "Tangible Book Value"
+    },
+    {
+      "key": "bs_tangible_book_value_per_share",
+      "metricId": "bs_tangible_book_value_per_share",
+      "baseName": "Tangible Book Value Per Share",
+      "name": "Tangible Book Value Per Share"
+    },
+    {
+      "key": "bs_total_assets",
+      "metricId": "bs_total_assets",
+      "baseName": "Total Assets",
+      "name": "Total Assets"
+    },
+    {
+      "key": "bs_total_current_assets",
+      "metricId": "bs_total_current_assets",
+      "baseName": "Total Current Assets",
+      "name": "Total Current Assets"
+    },
+    {
+      "key": "bs_total_current_liabilities",
+      "metricId": "bs_total_current_liabilities",
+      "baseName": "Total Current Liabilities",
+      "name": "Total Current Liabilities"
+    },
+    {
+      "key": "bs_total_debt_excl_lease_obligations",
+      "metricId": "bs_total_debt_excl_lease_obligations",
+      "baseName": "Total Debt (Excluding Lease Obligations)",
+      "name": "Total Debt (Excluding Lease Obligations)"
+    },
+    {
+      "key": "bs_total_debt_incl_lease_obligations",
+      "metricId": "bs_total_debt_incl_lease_obligations",
+      "baseName": "Total Debt (Including Lease Obligations)",
+      "name": "Total Debt (Including Lease Obligations)"
+    },
+    {
+      "key": "bs_total_debt_per_share",
+      "metricId": "bs_total_debt_per_share",
+      "baseName": "Total Debt Per Share",
+      "name": "Total Debt Per Share"
+    },
+    {
+      "key": "bs_total_equity_incl_noncontrolling_interest",
+      "metricId": "bs_total_equity_incl_noncontrolling_interest",
+      "baseName": "Total Equity (Including Noncontrolling Interest)",
+      "name": "Total Equity (Including Noncontrolling Interest)"
+    },
+    {
+      "key": "bs_total_liabilities",
+      "metricId": "bs_total_liabilities",
+      "baseName": "Total Liabilities",
+      "name": "Total Liabilities"
+    },
+    {
+      "key": "bs_total_liabilities_and_shareholders_equity",
+      "metricId": "bs_total_liabilities_and_shareholders_equity",
+      "baseName": "Total Liabilities and Shareholders Equity",
+      "name": "Total Liabilities and Shareholders Equity"
+    },
+    {
+      "key": "bs_total_long_term_liabilities",
+      "metricId": "bs_total_long_term_liabilities",
+      "baseName": "Total Noncurrent Liabilities",
+      "name": "Total Noncurrent Liabilities"
+    },
+    {
+      "key": "bs_total_noncurrent_assets",
+      "metricId": "bs_total_noncurrent_assets",
+      "baseName": "Total Noncurrent Assets",
+      "name": "Total Noncurrent Assets"
+    },
+    {
+      "key": "bs_total_receivables_current",
+      "metricId": "bs_total_receivables_current",
+      "baseName": "Total Receivables, Current",
+      "name": "Total Receivables, Current"
+    },
+    {
+      "key": "bs_trade_accounts_payable_current",
+      "metricId": "bs_trade_accounts_payable_current",
+      "baseName": "Trade Accounts Payable, Current",
+      "name": "Trade Accounts Payable, Current"
+    },
+    {
+      "key": "bs_treasury_shareholders_equity",
+      "metricId": "bs_treasury_shareholders_equity",
+      "baseName": "Treasury Shareholders Equity (Treasury Stock Value)",
+      "name": "Treasury Shareholders Equity (Treasury Stock Value)"
+    },
+    {
+      "key": "bs_working_capital",
+      "metricId": "bs_working_capital",
+      "baseName": "Working Capital",
+      "name": "Working Capital"
+    },
+    {
+      "key": "cagr_cash_from_financing_activities:10y",
+      "metricId": "cagr_cash_from_financing_activities",
+      "baseName": "Cash from Financing Activities CAGR %",
+      "name": "Cash from Financing Activities CAGR % · 10-year"
+    },
+    {
+      "key": "cagr_cash_from_financing_activities:3y",
+      "metricId": "cagr_cash_from_financing_activities",
+      "baseName": "Cash from Financing Activities CAGR %",
+      "name": "Cash from Financing Activities CAGR % · 3-year"
+    },
+    {
+      "key": "cagr_cash_from_financing_activities:5y",
+      "metricId": "cagr_cash_from_financing_activities",
+      "baseName": "Cash from Financing Activities CAGR %",
+      "name": "Cash from Financing Activities CAGR % · 5-year"
+    },
+    {
+      "key": "cagr_cash_from_investing_activities:10y",
+      "metricId": "cagr_cash_from_investing_activities",
+      "baseName": "Cash from Investing Activities CAGR %",
+      "name": "Cash from Investing Activities CAGR % · 10-year"
+    },
+    {
+      "key": "cagr_cash_from_investing_activities:3y",
+      "metricId": "cagr_cash_from_investing_activities",
+      "baseName": "Cash from Investing Activities CAGR %",
+      "name": "Cash from Investing Activities CAGR % · 3-year"
+    },
+    {
+      "key": "cagr_cash_from_investing_activities:5y",
+      "metricId": "cagr_cash_from_investing_activities",
+      "baseName": "Cash from Investing Activities CAGR %",
+      "name": "Cash from Investing Activities CAGR % · 5-year"
+    },
+    {
+      "key": "cagr_cash_from_operating_activities:10y",
+      "metricId": "cagr_cash_from_operating_activities",
+      "baseName": "Cash from Operating Activities CAGR %",
+      "name": "Cash from Operating Activities CAGR % · 10-year"
+    },
+    {
+      "key": "cagr_cash_from_operating_activities:3y",
+      "metricId": "cagr_cash_from_operating_activities",
+      "baseName": "Cash from Operating Activities CAGR %",
+      "name": "Cash from Operating Activities CAGR % · 3-year"
+    },
+    {
+      "key": "cagr_cash_from_operating_activities:5y",
+      "metricId": "cagr_cash_from_operating_activities",
+      "baseName": "Cash from Operating Activities CAGR %",
+      "name": "Cash from Operating Activities CAGR % · 5-year"
+    },
+    {
+      "key": "cagr_common_shareholders_equity:10y",
+      "metricId": "cagr_common_shareholders_equity",
+      "baseName": "Common Shareholders Equity (Common Stock Value) CAGR %",
+      "name": "Common Shareholders Equity (Common Stock Value) CAGR % · 10-year"
+    },
+    {
+      "key": "cagr_common_shareholders_equity:3y",
+      "metricId": "cagr_common_shareholders_equity",
+      "baseName": "Common Shareholders Equity (Common Stock Value) CAGR %",
+      "name": "Common Shareholders Equity (Common Stock Value) CAGR % · 3-year"
+    },
+    {
+      "key": "cagr_common_shareholders_equity:5y",
+      "metricId": "cagr_common_shareholders_equity",
+      "baseName": "Common Shareholders Equity (Common Stock Value) CAGR %",
+      "name": "Common Shareholders Equity (Common Stock Value) CAGR % · 5-year"
+    },
+    {
+      "key": "cagr_dividend_per_share:10y",
+      "metricId": "cagr_dividend_per_share",
+      "baseName": "Dividend Per Share CAGR %",
+      "name": "Dividend Per Share CAGR % · 10-year"
+    },
+    {
+      "key": "cagr_dividend_per_share:3y",
+      "metricId": "cagr_dividend_per_share",
+      "baseName": "Dividend Per Share CAGR %",
+      "name": "Dividend Per Share CAGR % · 3-year"
+    },
+    {
+      "key": "cagr_dividend_per_share:5y",
+      "metricId": "cagr_dividend_per_share",
+      "baseName": "Dividend Per Share CAGR %",
+      "name": "Dividend Per Share CAGR % · 5-year"
+    },
+    {
+      "key": "cagr_ebitda:10y",
+      "metricId": "cagr_ebitda",
+      "baseName": "Earnings Before Interes, Taxes, Depreciation and Amortization (EBITDA) CAGR %",
+      "name": "Earnings Before Interes, Taxes, Depreciation and Amortization (EBITDA) CAGR % · 10-year"
+    },
+    {
+      "key": "cagr_ebitda:3y",
+      "metricId": "cagr_ebitda",
+      "baseName": "Earnings Before Interes, Taxes, Depreciation and Amortization (EBITDA) CAGR %",
+      "name": "Earnings Before Interes, Taxes, Depreciation and Amortization (EBITDA) CAGR % · 3-year"
+    },
+    {
+      "key": "cagr_ebitda:5y",
+      "metricId": "cagr_ebitda",
+      "baseName": "Earnings Before Interes, Taxes, Depreciation and Amortization (EBITDA) CAGR %",
+      "name": "Earnings Before Interes, Taxes, Depreciation and Amortization (EBITDA) CAGR % · 5-year"
+    },
+    {
+      "key": "cagr_ebt:10y",
+      "metricId": "cagr_ebt",
+      "baseName": "Earnings Before Taxes (EBT) CAGR %",
+      "name": "Earnings Before Taxes (EBT) CAGR % · 10-year"
+    },
+    {
+      "key": "cagr_ebt:3y",
+      "metricId": "cagr_ebt",
+      "baseName": "Earnings Before Taxes (EBT) CAGR %",
+      "name": "Earnings Before Taxes (EBT) CAGR % · 3-year"
+    },
+    {
+      "key": "cagr_ebt:5y",
+      "metricId": "cagr_ebt",
+      "baseName": "Earnings Before Taxes (EBT) CAGR %",
+      "name": "Earnings Before Taxes (EBT) CAGR % · 5-year"
+    },
+    {
+      "key": "cagr_free_cash_flow:10y",
+      "metricId": "cagr_free_cash_flow",
+      "baseName": "Free Cash Flow CAGR %",
+      "name": "Free Cash Flow CAGR % · 10-year"
+    },
+    {
+      "key": "cagr_free_cash_flow:3y",
+      "metricId": "cagr_free_cash_flow",
+      "baseName": "Free Cash Flow CAGR %",
+      "name": "Free Cash Flow CAGR % · 3-year"
+    },
+    {
+      "key": "cagr_free_cash_flow:5y",
+      "metricId": "cagr_free_cash_flow",
+      "baseName": "Free Cash Flow CAGR %",
+      "name": "Free Cash Flow CAGR % · 5-year"
+    },
+    {
+      "key": "cagr_gross_profit:10y",
+      "metricId": "cagr_gross_profit",
+      "baseName": "Gross Profit CAGR %",
+      "name": "Gross Profit CAGR % · 10-year"
+    },
+    {
+      "key": "cagr_gross_profit:3y",
+      "metricId": "cagr_gross_profit",
+      "baseName": "Gross Profit CAGR %",
+      "name": "Gross Profit CAGR % · 3-year"
+    },
+    {
+      "key": "cagr_gross_profit:5y",
+      "metricId": "cagr_gross_profit",
+      "baseName": "Gross Profit CAGR %",
+      "name": "Gross Profit CAGR % · 5-year"
+    },
+    {
+      "key": "cagr_net_income:10y",
+      "metricId": "cagr_net_income",
+      "baseName": "Net Income CAGR %",
+      "name": "Net Income CAGR % · 10-year"
+    },
+    {
+      "key": "cagr_net_income:3y",
+      "metricId": "cagr_net_income",
+      "baseName": "Net Income CAGR %",
+      "name": "Net Income CAGR % · 3-year"
+    },
+    {
+      "key": "cagr_net_income:5y",
+      "metricId": "cagr_net_income",
+      "baseName": "Net Income CAGR %",
+      "name": "Net Income CAGR % · 5-year"
+    },
+    {
+      "key": "cagr_operating_income_ebit:10y",
+      "metricId": "cagr_operating_income_ebit",
+      "baseName": "Operating Income (EBIT) CAGR %",
+      "name": "Operating Income (EBIT) CAGR % · 10-year"
+    },
+    {
+      "key": "cagr_operating_income_ebit:3y",
+      "metricId": "cagr_operating_income_ebit",
+      "baseName": "Operating Income (EBIT) CAGR %",
+      "name": "Operating Income (EBIT) CAGR % · 3-year"
+    },
+    {
+      "key": "cagr_operating_income_ebit:5y",
+      "metricId": "cagr_operating_income_ebit",
+      "baseName": "Operating Income (EBIT) CAGR %",
+      "name": "Operating Income (EBIT) CAGR % · 5-year"
+    },
+    {
+      "key": "cagr_shareholders_equity:10y",
+      "metricId": "cagr_shareholders_equity",
+      "baseName": "Shareholders Equity (Attributable to Parent) CAGR %",
+      "name": "Shareholders Equity (Attributable to Parent) CAGR % · 10-year"
+    },
+    {
+      "key": "cagr_shareholders_equity:3y",
+      "metricId": "cagr_shareholders_equity",
+      "baseName": "Shareholders Equity (Attributable to Parent) CAGR %",
+      "name": "Shareholders Equity (Attributable to Parent) CAGR % · 3-year"
+    },
+    {
+      "key": "cagr_shareholders_equity:5y",
+      "metricId": "cagr_shareholders_equity",
+      "baseName": "Shareholders Equity (Attributable to Parent) CAGR %",
+      "name": "Shareholders Equity (Attributable to Parent) CAGR % · 5-year"
+    },
+    {
+      "key": "cagr_total_assets:10y",
+      "metricId": "cagr_total_assets",
+      "baseName": "Total Assets CAGR %",
+      "name": "Total Assets CAGR % · 10-year"
+    },
+    {
+      "key": "cagr_total_assets:3y",
+      "metricId": "cagr_total_assets",
+      "baseName": "Total Assets CAGR %",
+      "name": "Total Assets CAGR % · 3-year"
+    },
+    {
+      "key": "cagr_total_assets:5y",
+      "metricId": "cagr_total_assets",
+      "baseName": "Total Assets CAGR %",
+      "name": "Total Assets CAGR % · 5-year"
+    },
+    {
+      "key": "cagr_total_equity:10y",
+      "metricId": "cagr_total_equity",
+      "baseName": "Total Equity (Including Noncontrolling Interest) CAGR %",
+      "name": "Total Equity (Including Noncontrolling Interest) CAGR % · 10-year"
+    },
+    {
+      "key": "cagr_total_equity:3y",
+      "metricId": "cagr_total_equity",
+      "baseName": "Total Equity (Including Noncontrolling Interest) CAGR %",
+      "name": "Total Equity (Including Noncontrolling Interest) CAGR % · 3-year"
+    },
+    {
+      "key": "cagr_total_equity:5y",
+      "metricId": "cagr_total_equity",
+      "baseName": "Total Equity (Including Noncontrolling Interest) CAGR %",
+      "name": "Total Equity (Including Noncontrolling Interest) CAGR % · 5-year"
+    },
+    {
+      "key": "cagr_total_liabilities:10y",
+      "metricId": "cagr_total_liabilities",
+      "baseName": "Total Liabilities CAGR %",
+      "name": "Total Liabilities CAGR % · 10-year"
+    },
+    {
+      "key": "cagr_total_liabilities:3y",
+      "metricId": "cagr_total_liabilities",
+      "baseName": "Total Liabilities CAGR %",
+      "name": "Total Liabilities CAGR % · 3-year"
+    },
+    {
+      "key": "cagr_total_liabilities:5y",
+      "metricId": "cagr_total_liabilities",
+      "baseName": "Total Liabilities CAGR %",
+      "name": "Total Liabilities CAGR % · 5-year"
+    },
+    {
+      "key": "cagr_total_revenue:10y",
+      "metricId": "cagr_total_revenue",
+      "baseName": "Total Revenue CAGR %",
+      "name": "Total Revenue CAGR % · 10-year"
+    },
+    {
+      "key": "cagr_total_revenue:3y",
+      "metricId": "cagr_total_revenue",
+      "baseName": "Total Revenue CAGR %",
+      "name": "Total Revenue CAGR % · 3-year"
+    },
+    {
+      "key": "cagr_total_revenue:5y",
+      "metricId": "cagr_total_revenue",
+      "baseName": "Total Revenue CAGR %",
+      "name": "Total Revenue CAGR % · 5-year"
+    },
+    {
+      "key": "cfs_accretion_expense",
+      "metricId": "cfs_accretion_expense",
+      "baseName": "Accretion Expense Including Asset Retirement Obligations",
+      "name": "Accretion Expense Including Asset Retirement Obligations"
+    },
+    {
+      "key": "cfs_adjustments_to_reconcile_net_income_to_cash",
+      "metricId": "cfs_adjustments_to_reconcile_net_income_to_cash",
+      "baseName": "Adjustment to Reconcile Net Income to Cash",
+      "name": "Adjustment to Reconcile Net Income to Cash"
+    },
+    {
+      "key": "cfs_amortization_of_intangible_assets",
+      "metricId": "cfs_amortization_of_intangible_assets",
+      "baseName": "Amortization of Intangible Assets",
+      "name": "Amortization of Intangible Assets"
+    },
+    {
+      "key": "cfs_asset_impairment_charges",
+      "metricId": "cfs_asset_impairment_charges",
+      "baseName": "Asset Impairment Charges",
+      "name": "Asset Impairment Charges"
+    },
+    {
+      "key": "cfs_capital_expenditures",
+      "metricId": "cfs_capital_expenditures",
+      "baseName": "Capital Expenditures",
+      "name": "Capital Expenditures"
+    },
+    {
+      "key": "cfs_capitalized_interest_paid",
+      "metricId": "cfs_capitalized_interest_paid",
+      "baseName": "Capitalized Interest Paid",
+      "name": "Capitalized Interest Paid"
+    },
+    {
+      "key": "cfs_cash_and_cash_equivalents_period_increase_decrease_excluding_exchange_rate_effect",
+      "metricId": "cfs_cash_and_cash_equivalents_period_increase_decrease_excluding_exchange_rate_effect",
+      "baseName": "Cash and Cash Equivalents Period Increase (Decrease) Excluding Exchange Rate Effect",
+      "name": "Cash and Cash Equivalents Period Increase (Decrease) Excluding Exchange Rate Effect"
+    },
+    {
+      "key": "cfs_cash_and_cash_equivalents_period_increase_decrease_including_exchange_rate_effect",
+      "metricId": "cfs_cash_and_cash_equivalents_period_increase_decrease_including_exchange_rate_effect",
+      "baseName": "Cash and Cash Equivalents Period Increase (Decrease) Including Exchange Rate Effect",
+      "name": "Cash and Cash Equivalents Period Increase (Decrease) Including Exchange Rate Effect"
+    },
+    {
+      "key": "cfs_cash_from_financing_activities",
+      "metricId": "cfs_cash_from_financing_activities",
+      "baseName": "Cash from Financing Activities",
+      "name": "Cash from Financing Activities"
+    },
+    {
+      "key": "cfs_cash_from_financing_activities_continuing_operations",
+      "metricId": "cfs_cash_from_financing_activities_continuing_operations",
+      "baseName": "Cash from Financing Activities Continuing Operations",
+      "name": "Cash from Financing Activities Continuing Operations"
+    },
+    {
+      "key": "cfs_cash_from_financing_activities_discontinued_operations",
+      "metricId": "cfs_cash_from_financing_activities_discontinued_operations",
+      "baseName": "Cash from Financing Activities Discontinued Operations",
+      "name": "Cash from Financing Activities Discontinued Operations"
+    },
+    {
+      "key": "cfs_cash_from_investing_activities",
+      "metricId": "cfs_cash_from_investing_activities",
+      "baseName": "Cash from Investing Activities",
+      "name": "Cash from Investing Activities"
+    },
+    {
+      "key": "cfs_cash_from_investing_activities_continuing_operations",
+      "metricId": "cfs_cash_from_investing_activities_continuing_operations",
+      "baseName": "Cash from Investing Activities Continuing Operations",
+      "name": "Cash from Investing Activities Continuing Operations"
+    },
+    {
+      "key": "cfs_cash_from_investing_activities_discontinued_operations",
+      "metricId": "cfs_cash_from_investing_activities_discontinued_operations",
+      "baseName": "Cash from Investing Activities Discontinued Operations",
+      "name": "Cash from Investing Activities Discontinued Operations"
+    },
+    {
+      "key": "cfs_cash_from_operating_activities",
+      "metricId": "cfs_cash_from_operating_activities",
+      "baseName": "Cash from Operating Activities",
+      "name": "Cash from Operating Activities"
+    },
+    {
+      "key": "cfs_cash_from_operating_activities_continuing_operations",
+      "metricId": "cfs_cash_from_operating_activities_continuing_operations",
+      "baseName": "Cash from Operating Activities Continuing Operations",
+      "name": "Cash from Operating Activities Continuing Operations"
+    },
+    {
+      "key": "cfs_cash_from_operating_activities_discontinued_operations",
+      "metricId": "cfs_cash_from_operating_activities_discontinued_operations",
+      "baseName": "Cash from Operating Activities Discontinued Operations",
+      "name": "Cash from Operating Activities Discontinued Operations"
+    },
+    {
+      "key": "cfs_changes_in_accounts_payable",
+      "metricId": "cfs_changes_in_accounts_payable",
+      "baseName": "Changes in Accounts Payable",
+      "name": "Changes in Accounts Payable"
+    },
+    {
+      "key": "cfs_changes_in_accounts_payable_and_accrued_liabilities",
+      "metricId": "cfs_changes_in_accounts_payable_and_accrued_liabilities",
+      "baseName": "Changes in Accounts Payable and Accrued Liabilities",
+      "name": "Changes in Accounts Payable and Accrued Liabilities"
+    },
+    {
+      "key": "cfs_changes_in_accrued_liabilities",
+      "metricId": "cfs_changes_in_accrued_liabilities",
+      "baseName": "Changes in Accrued Liabilities",
+      "name": "Changes in Accrued Liabilities"
+    },
+    {
+      "key": "cfs_changes_in_deferred_liabilities",
+      "metricId": "cfs_changes_in_deferred_liabilities",
+      "baseName": "Changes in Deferred Liabilities",
+      "name": "Changes in Deferred Liabilities"
+    },
+    {
+      "key": "cfs_changes_in_inventories",
+      "metricId": "cfs_changes_in_inventories",
+      "baseName": "Increase (Decrease) in Inventories",
+      "name": "Increase (Decrease) in Inventories"
+    },
+    {
+      "key": "cfs_changes_in_operating_assets",
+      "metricId": "cfs_changes_in_operating_assets",
+      "baseName": "Changes in Operating Assets",
+      "name": "Changes in Operating Assets"
+    },
+    {
+      "key": "cfs_changes_in_operating_capital",
+      "metricId": "cfs_changes_in_operating_capital",
+      "baseName": "Changes in Operating Capital",
+      "name": "Changes in Operating Capital"
+    },
+    {
+      "key": "cfs_changes_in_operating_liabilities",
+      "metricId": "cfs_changes_in_operating_liabilities",
+      "baseName": "Changes in Operating Liabilities",
+      "name": "Changes in Operating Liabilities"
+    },
+    {
+      "key": "cfs_changes_in_other_accounts_payable_and_accrued_liabilities",
+      "metricId": "cfs_changes_in_other_accounts_payable_and_accrued_liabilities",
+      "baseName": "Changes in Other Accounts Payable and Accrued Liabilities",
+      "name": "Changes in Other Accounts Payable and Accrued Liabilities"
+    },
+    {
+      "key": "cfs_changes_in_other_operating_assets",
+      "metricId": "cfs_changes_in_other_operating_assets",
+      "baseName": "Changes in Other Operating Assets",
+      "name": "Changes in Other Operating Assets"
+    },
+    {
+      "key": "cfs_changes_in_other_operating_capital",
+      "metricId": "cfs_changes_in_other_operating_capital",
+      "baseName": "Changes in Other Operating Capital",
+      "name": "Changes in Other Operating Capital"
+    },
+    {
+      "key": "cfs_changes_in_other_operating_liabilities",
+      "metricId": "cfs_changes_in_other_operating_liabilities",
+      "baseName": "Changes in Other Operating Liabilities",
+      "name": "Changes in Other Operating Liabilities"
+    },
+    {
+      "key": "cfs_changes_in_prepaid_expense",
+      "metricId": "cfs_changes_in_prepaid_expense",
+      "baseName": "Increase (Decrease) in Prepaid Expense and Other Assets",
+      "name": "Increase (Decrease) in Prepaid Expense and Other Assets"
+    },
+    {
+      "key": "cfs_changes_in_receivables",
+      "metricId": "cfs_changes_in_receivables",
+      "baseName": "Changes in Receivables",
+      "name": "Changes in Receivables"
+    },
+    {
+      "key": "cfs_changes_in_trading_securities",
+      "metricId": "cfs_changes_in_trading_securities",
+      "baseName": "Changes in Trading Securities",
+      "name": "Changes in Trading Securities"
+    },
+    {
+      "key": "cfs_deferred_income_taxes",
+      "metricId": "cfs_deferred_income_taxes",
+      "baseName": "Deferred Income Taxes and Tax Credits",
+      "name": "Deferred Income Taxes and Tax Credits"
+    },
+    {
+      "key": "cfs_depreciation",
+      "metricId": "cfs_depreciation",
+      "baseName": "Depreciation",
+      "name": "Depreciation"
+    },
+    {
+      "key": "cfs_depreciation_depletion_and_amortization",
+      "metricId": "cfs_depreciation_depletion_and_amortization",
+      "baseName": "Depreciation, Depletion and Amortization",
+      "name": "Depreciation, Depletion and Amortization"
+    },
+    {
+      "key": "cfs_dividend_per_share",
+      "metricId": "cfs_dividend_per_share",
+      "baseName": "Dividend Per Share",
+      "name": "Dividend Per Share"
+    },
+    {
+      "key": "cfs_effect_of_exchange_rate",
+      "metricId": "cfs_effect_of_exchange_rate",
+      "baseName": "Effect of Exchange Rate",
+      "name": "Effect of Exchange Rate"
+    },
+    {
+      "key": "cfs_employee_benefit_and_share_based_compensation",
+      "metricId": "cfs_employee_benefit_and_share_based_compensation",
+      "baseName": "Employee Benefit and Share-Based Compensation",
+      "name": "Employee Benefit and Share-Based Compensation"
+    },
+    {
+      "key": "cfs_finance_lease_principal_payments",
+      "metricId": "cfs_finance_lease_principal_payments",
+      "baseName": "Finance Lease Principal Payments",
+      "name": "Finance Lease Principal Payments"
+    },
+    {
+      "key": "cfs_free_cash_flow",
+      "metricId": "cfs_free_cash_flow",
+      "baseName": "Free Cash Flow",
+      "name": "Free Cash Flow"
+    },
+    {
+      "key": "cfs_free_cash_flow_per_share",
+      "metricId": "cfs_free_cash_flow_per_share",
+      "baseName": "Free Cash Flow Per Share",
+      "name": "Free Cash Flow Per Share"
+    },
+    {
+      "key": "cfs_gain_loss_in_disposition_of_ppe",
+      "metricId": "cfs_gain_loss_in_disposition_of_ppe",
+      "baseName": "Gain (Loss) on Disposition of Property Plant Equipment",
+      "name": "Gain (Loss) on Disposition of Property Plant Equipment"
+    },
+    {
+      "key": "cfs_gain_loss_on_disposition_of_assets",
+      "metricId": "cfs_gain_loss_on_disposition_of_assets",
+      "baseName": "Gain (Loss) on Disposition of Assets",
+      "name": "Gain (Loss) on Disposition of Assets"
+    },
+    {
+      "key": "cfs_gain_loss_on_disposition_of_other_assets",
+      "metricId": "cfs_gain_loss_on_disposition_of_other_assets",
+      "baseName": "Gain (Loss) on Disposition of Other Assets",
+      "name": "Gain (Loss) on Disposition of Other Assets"
+    },
+    {
+      "key": "cfs_gain_loss_on_sale_of_investments",
+      "metricId": "cfs_gain_loss_on_sale_of_investments",
+      "baseName": "Gain (Loss) on Sale of Investments",
+      "name": "Gain (Loss) on Sale of Investments"
+    },
+    {
+      "key": "cfs_gain_loss_on_sale_of_project",
+      "metricId": "cfs_gain_loss_on_sale_of_project",
+      "baseName": "Gain (Loss) on Sale of Project",
+      "name": "Gain (Loss) on Sale of Project"
+    },
+    {
+      "key": "cfs_income_incl_noncontrolling_interest",
+      "metricId": "cfs_income_incl_noncontrolling_interest",
+      "baseName": "Net Income (Loss) Including Portion Attributable to Noncontrolling Interest",
+      "name": "Net Income (Loss) Including Portion Attributable to Noncontrolling Interest · Cash flow statement"
+    },
+    {
+      "key": "cfs_income_taxes_paid",
+      "metricId": "cfs_income_taxes_paid",
+      "baseName": "Income Taxes Paid",
+      "name": "Income Taxes Paid"
+    },
+    {
+      "key": "cfs_interest_paid",
+      "metricId": "cfs_interest_paid",
+      "baseName": "Interest Paid",
+      "name": "Interest Paid"
+    },
+    {
+      "key": "cfs_inventory_and_lifo_effect",
+      "metricId": "cfs_inventory_and_lifo_effect",
+      "baseName": "Inventory and LIFO Reserve Effect on Net Income",
+      "name": "Inventory and LIFO Reserve Effect on Net Income"
+    },
+    {
+      "key": "cfs_levered_free_cash_flow",
+      "metricId": "cfs_levered_free_cash_flow",
+      "baseName": "Levered Free Cash Flow",
+      "name": "Levered Free Cash Flow"
+    },
+    {
+      "key": "cfs_net_income_taxes_paid",
+      "metricId": "cfs_net_income_taxes_paid",
+      "baseName": "Net Income Taxes Paid",
+      "name": "Net Income Taxes Paid"
+    },
+    {
+      "key": "cfs_net_interest_paid",
+      "metricId": "cfs_net_interest_paid",
+      "baseName": "Net Interest Paid",
+      "name": "Net Interest Paid"
+    },
+    {
+      "key": "cfs_other_adjustments_to_net_income",
+      "metricId": "cfs_other_adjustments_to_net_income",
+      "baseName": "Other Adjustments to Net Income",
+      "name": "Other Adjustments to Net Income"
+    },
+    {
+      "key": "cfs_other_financing_activities",
+      "metricId": "cfs_other_financing_activities",
+      "baseName": "Other Financing Activities",
+      "name": "Other Financing Activities"
+    },
+    {
+      "key": "cfs_other_investing_activities",
+      "metricId": "cfs_other_investing_activities",
+      "baseName": "Other Investing Activities",
+      "name": "Other Investing Activities"
+    },
+    {
+      "key": "cfs_other_noncash_expense",
+      "metricId": "cfs_other_noncash_expense",
+      "baseName": "Other Noncash Expense",
+      "name": "Other Noncash Expense"
+    },
+    {
+      "key": "cfs_other_noncash_income",
+      "metricId": "cfs_other_noncash_income",
+      "baseName": "Other Noncash Income",
+      "name": "Other Noncash Income"
+    },
+    {
+      "key": "cfs_other_noncash_income_expense",
+      "metricId": "cfs_other_noncash_income_expense",
+      "baseName": "Other Noncash Income (Expense)",
+      "name": "Other Noncash Income (Expense)"
+    },
+    {
+      "key": "cfs_other_operating_activities",
+      "metricId": "cfs_other_operating_activities",
+      "baseName": "Other Operating Activities",
+      "name": "Other Operating Activities"
+    },
+    {
+      "key": "cfs_other_proceeds_repayments_short_term_debt",
+      "metricId": "cfs_other_proceeds_repayments_short_term_debt",
+      "baseName": "Other Proceeds from (Repayments of) Short-Term Debt",
+      "name": "Other Proceeds from (Repayments of) Short-Term Debt"
+    },
+    {
+      "key": "cfs_payment_for_acquisition_of_crypto_asset",
+      "metricId": "cfs_payment_for_acquisition_of_crypto_asset",
+      "baseName": "Payment for Acquisition of Crypto Asset",
+      "name": "Payment for Acquisition of Crypto Asset"
+    },
+    {
+      "key": "cfs_payment_for_purchase_of_investment",
+      "metricId": "cfs_payment_for_purchase_of_investment",
+      "baseName": "Payment for Purchase of Investment",
+      "name": "Payment for Purchase of Investment"
+    },
+    {
+      "key": "cfs_payment_of_financing_and_stock_issuance_cost",
+      "metricId": "cfs_payment_of_financing_and_stock_issuance_cost",
+      "baseName": "Payment of Financing and Stock Issuance Costs",
+      "name": "Payment of Financing and Stock Issuance Costs"
+    },
+    {
+      "key": "cfs_payments_for_repurchase_of_equity",
+      "metricId": "cfs_payments_for_repurchase_of_equity",
+      "baseName": "Payments for Repurchase of Equity",
+      "name": "Payments for Repurchase of Equity"
+    },
+    {
+      "key": "cfs_payments_for_software",
+      "metricId": "cfs_payments_for_software",
+      "baseName": "Payments for Software",
+      "name": "Payments for Software"
+    },
+    {
+      "key": "cfs_payments_of_capital_distribution",
+      "metricId": "cfs_payments_of_capital_distribution",
+      "baseName": "Payments of Capital Distribution",
+      "name": "Payments of Capital Distribution"
+    },
+    {
+      "key": "cfs_payments_of_common_stock_dividends",
+      "metricId": "cfs_payments_of_common_stock_dividends",
+      "baseName": "Payments of Common Stock Dividends",
+      "name": "Payments of Common Stock Dividends"
+    },
+    {
+      "key": "cfs_payments_of_dividends",
+      "metricId": "cfs_payments_of_dividends",
+      "baseName": "Payments of Dividends",
+      "name": "Payments of Dividends"
+    },
+    {
+      "key": "cfs_payments_of_noncontrolling_interest_dividends",
+      "metricId": "cfs_payments_of_noncontrolling_interest_dividends",
+      "baseName": "Payments of Noncontrolling Interest Dividends",
+      "name": "Payments of Noncontrolling Interest Dividends"
+    },
+    {
+      "key": "cfs_payments_of_ordinary_dividends",
+      "metricId": "cfs_payments_of_ordinary_dividends",
+      "baseName": "Payments of Ordinary Dividends",
+      "name": "Payments of Ordinary Dividends"
+    },
+    {
+      "key": "cfs_payments_of_preferred_stock_dividends",
+      "metricId": "cfs_payments_of_preferred_stock_dividends",
+      "baseName": "Payments of Preferred Stock Dividends",
+      "name": "Payments of Preferred Stock Dividends"
+    },
+    {
+      "key": "cfs_payments_proceeds_businesses",
+      "metricId": "cfs_payments_proceeds_businesses",
+      "baseName": "Payments for (Proceeds from) Businesses and Interest in Affiliates",
+      "name": "Payments for (Proceeds from) Businesses and Interest in Affiliates"
+    },
+    {
+      "key": "cfs_payments_proceeds_investments",
+      "metricId": "cfs_payments_proceeds_investments",
+      "baseName": "Payments for (Proceeds from) Investments",
+      "name": "Payments for (Proceeds from) Investments"
+    },
+    {
+      "key": "cfs_payments_proceeds_loans_receivable",
+      "metricId": "cfs_payments_proceeds_loans_receivable",
+      "baseName": "Payments for (Proceeds from) Loans Receivable",
+      "name": "Payments for (Proceeds from) Loans Receivable"
+    },
+    {
+      "key": "cfs_payments_proceeds_other_deposits",
+      "metricId": "cfs_payments_proceeds_other_deposits",
+      "baseName": "Payments for (Proceeds from) Other Deposits",
+      "name": "Payments for (Proceeds from) Other Deposits"
+    },
+    {
+      "key": "cfs_payments_proceeds_productive_assets",
+      "metricId": "cfs_payments_proceeds_productive_assets",
+      "baseName": "Payments for (Proceeds from) Productive Assets",
+      "name": "Payments for (Proceeds from) Productive Assets"
+    },
+    {
+      "key": "cfs_payments_proceeds_real_estate_partnership",
+      "metricId": "cfs_payments_proceeds_real_estate_partnership",
+      "baseName": "Payments for (Proceeds from) Real Estate Partnership Investment",
+      "name": "Payments for (Proceeds from) Real Estate Partnership Investment"
+    },
+    {
+      "key": "cfs_payments_proceeds_tenant_allowance",
+      "metricId": "cfs_payments_proceeds_tenant_allowance",
+      "baseName": "Payments for (Proceeds from) Tenant Allowance",
+      "name": "Payments for (Proceeds from) Tenant Allowance"
+    },
+    {
+      "key": "cfs_payments_to_acquire_businesses",
+      "metricId": "cfs_payments_to_acquire_businesses",
+      "baseName": "Payments to Acquire Businesses",
+      "name": "Payments to Acquire Businesses"
+    },
+    {
+      "key": "cfs_payments_to_acquire_intangible_assets",
+      "metricId": "cfs_payments_to_acquire_intangible_assets",
+      "baseName": "Payments to Acquire Intangible Assets",
+      "name": "Payments to Acquire Intangible Assets"
+    },
+    {
+      "key": "cfs_payments_to_acquire_investments",
+      "metricId": "cfs_payments_to_acquire_investments",
+      "baseName": "Payments to Acquire Investments",
+      "name": "Payments to Acquire Investments"
+    },
+    {
+      "key": "cfs_payments_to_acquire_other_productive_assets",
+      "metricId": "cfs_payments_to_acquire_other_productive_assets",
+      "baseName": "Payments to Acquire Other Productive Assets",
+      "name": "Payments to Acquire Other Productive Assets"
+    },
+    {
+      "key": "cfs_payments_to_acquire_productive_assets",
+      "metricId": "cfs_payments_to_acquire_productive_assets",
+      "baseName": "Payments to Acquire Productive Assets",
+      "name": "Payments to Acquire Productive Assets"
+    },
+    {
+      "key": "cfs_payments_to_acquire_property_plant_and_equipment",
+      "metricId": "cfs_payments_to_acquire_property_plant_and_equipment",
+      "baseName": "Payments to Acquire Property, Plant, and Equipment",
+      "name": "Payments to Acquire Property, Plant, and Equipment"
+    },
+    {
+      "key": "cfs_payments_to_real_estate",
+      "metricId": "cfs_payments_to_real_estate",
+      "baseName": "Payments to Acquire and Develop Real Estate",
+      "name": "Payments to Acquire and Develop Real Estate"
+    },
+    {
+      "key": "cfs_pension_and_other",
+      "metricId": "cfs_pension_and_other",
+      "baseName": "Pension and Other Postretirement Benefits Expense",
+      "name": "Pension and Other Postretirement Benefits Expense"
+    },
+    {
+      "key": "cfs_proceeds_from_disposition_of_investment",
+      "metricId": "cfs_proceeds_from_disposition_of_investment",
+      "baseName": "Proceeds from Disposition of Investment",
+      "name": "Proceeds from Disposition of Investment"
+    },
+    {
+      "key": "cfs_proceeds_from_income_tax_refunds",
+      "metricId": "cfs_proceeds_from_income_tax_refunds",
+      "baseName": "Proceeds from Income Tax Refunds",
+      "name": "Proceeds from Income Tax Refunds"
+    },
+    {
+      "key": "cfs_proceeds_from_issuance_of_capital_securities",
+      "metricId": "cfs_proceeds_from_issuance_of_capital_securities",
+      "baseName": "Proceeds from Issuance of Capital Securities",
+      "name": "Proceeds from Issuance of Capital Securities"
+    },
+    {
+      "key": "cfs_proceeds_from_issuance_of_common_stock",
+      "metricId": "cfs_proceeds_from_issuance_of_common_stock",
+      "baseName": "Proceeds from Issuance of Common Stock",
+      "name": "Proceeds from Issuance of Common Stock"
+    },
+    {
+      "key": "cfs_proceeds_from_issuance_of_long_term_debt",
+      "metricId": "cfs_proceeds_from_issuance_of_long_term_debt",
+      "baseName": "Proceeds from Issuance of Long-Term Debt",
+      "name": "Proceeds from Issuance of Long-Term Debt"
+    },
+    {
+      "key": "cfs_proceeds_from_issuance_of_long_term_debt_and_capital_securities",
+      "metricId": "cfs_proceeds_from_issuance_of_long_term_debt_and_capital_securities",
+      "baseName": "Proceeds from Issuance of Long-Term Debt and Capital Securities",
+      "name": "Proceeds from Issuance of Long-Term Debt and Capital Securities"
+    },
+    {
+      "key": "cfs_proceeds_from_issuance_of_preferred_stock",
+      "metricId": "cfs_proceeds_from_issuance_of_preferred_stock",
+      "baseName": "Proceeds from Issuance of Preferred Stock and Preference Stock",
+      "name": "Proceeds from Issuance of Preferred Stock and Preference Stock"
+    },
+    {
+      "key": "cfs_proceeds_from_issuance_or_sale_of_equity",
+      "metricId": "cfs_proceeds_from_issuance_or_sale_of_equity",
+      "baseName": "Proceeds from Issuance or Sale of Equity",
+      "name": "Proceeds from Issuance or Sale of Equity"
+    },
+    {
+      "key": "cfs_proceeds_from_issuance_or_sale_of_other_equity",
+      "metricId": "cfs_proceeds_from_issuance_or_sale_of_other_equity",
+      "baseName": "Proceeds from Issuance or Sale of Other Equity",
+      "name": "Proceeds from Issuance or Sale of Other Equity"
+    },
+    {
+      "key": "cfs_proceeds_from_sale_of_investments",
+      "metricId": "cfs_proceeds_from_sale_of_investments",
+      "baseName": "Proceeds from Sale of Maturity and Collection of Investments",
+      "name": "Proceeds from Sale of Maturity and Collection of Investments"
+    },
+    {
+      "key": "cfs_proceeds_from_sale_of_productive_assets",
+      "metricId": "cfs_proceeds_from_sale_of_productive_assets",
+      "baseName": "Proceeds from Sale of Productive Assets",
+      "name": "Proceeds from Sale of Productive Assets"
+    },
+    {
+      "key": "cfs_proceeds_from_sale_of_real_estate",
+      "metricId": "cfs_proceeds_from_sale_of_real_estate",
+      "baseName": "Proceeds from Sale of Real Estate",
+      "name": "Proceeds from Sale of Real Estate"
+    },
+    {
+      "key": "cfs_proceeds_from_short_term_debt",
+      "metricId": "cfs_proceeds_from_short_term_debt",
+      "baseName": "Proceeds from Short-Term Debt",
+      "name": "Proceeds from Short-Term Debt"
+    },
+    {
+      "key": "cfs_proceeds_repayments_debt",
+      "metricId": "cfs_proceeds_repayments_debt",
+      "baseName": "Proceeds from (Repayments of) Debt",
+      "name": "Proceeds from (Repayments of) Debt"
+    },
+    {
+      "key": "cfs_proceeds_repayments_deposits_debt_retirements",
+      "metricId": "cfs_proceeds_repayments_deposits_debt_retirements",
+      "baseName": "Proceeds from (Payments for) Deposits Applied to Debt Retirements",
+      "name": "Proceeds from (Payments for) Deposits Applied to Debt Retirements"
+    },
+    {
+      "key": "cfs_proceeds_repayments_long_term_debt_and_capital_securities",
+      "metricId": "cfs_proceeds_repayments_long_term_debt_and_capital_securities",
+      "baseName": "Proceeds from (Repayments of) Long-Term Debt and Capital Securities",
+      "name": "Proceeds from (Repayments of) Long-Term Debt and Capital Securities"
+    },
+    {
+      "key": "cfs_proceeds_repayments_other_debt",
+      "metricId": "cfs_proceeds_repayments_other_debt",
+      "baseName": "Proceeds from (Repayments of) Other Debt",
+      "name": "Proceeds from (Repayments of) Other Debt"
+    },
+    {
+      "key": "cfs_proceeds_repayments_other_long_term_debt",
+      "metricId": "cfs_proceeds_repayments_other_long_term_debt",
+      "baseName": "Proceeds from (Repayments of) Other Long-Term Debt",
+      "name": "Proceeds from (Repayments of) Other Long-Term Debt"
+    },
+    {
+      "key": "cfs_proceeds_repayments_short_term_debt",
+      "metricId": "cfs_proceeds_repayments_short_term_debt",
+      "baseName": "Proceeds from (Repayments of) Short-Term Debt",
+      "name": "Proceeds from (Repayments of) Short-Term Debt"
+    },
+    {
+      "key": "cfs_proceeds_repurchase_equity",
+      "metricId": "cfs_proceeds_repurchase_equity",
+      "baseName": "Proceeds from (Repurchase of) Equity",
+      "name": "Proceeds from (Repurchase of) Equity"
+    },
+    {
+      "key": "cfs_provision_for_loan_lease_and_other_losses",
+      "metricId": "cfs_provision_for_loan_lease_and_other_losses",
+      "baseName": "Provision for Loan, Lease, and Other Losses",
+      "name": "Provision for Loan, Lease, and Other Losses"
+    },
+    {
+      "key": "cfs_repayments_of_capital_securities",
+      "metricId": "cfs_repayments_of_capital_securities",
+      "baseName": "Repayments of Capital Securities",
+      "name": "Repayments of Capital Securities"
+    },
+    {
+      "key": "cfs_repayments_of_long_term_debt",
+      "metricId": "cfs_repayments_of_long_term_debt",
+      "baseName": "Repayments of Long-Term Debt",
+      "name": "Repayments of Long-Term Debt"
+    },
+    {
+      "key": "cfs_repayments_of_long_term_debt_and_capital_securities",
+      "metricId": "cfs_repayments_of_long_term_debt_and_capital_securities",
+      "baseName": "Repayments of Long-Term Debt and Capital Securities",
+      "name": "Repayments of Long-Term Debt and Capital Securities"
+    },
+    {
+      "key": "cfs_repayments_of_short_term_debt",
+      "metricId": "cfs_repayments_of_short_term_debt",
+      "baseName": "Repayments of Short-Term Debt",
+      "name": "Repayments of Short-Term Debt"
+    },
+    {
+      "key": "cfs_restructuring_costs",
+      "metricId": "cfs_restructuring_costs",
+      "baseName": "Restructuring Costs",
+      "name": "Restructuring Costs"
+    },
+    {
+      "key": "cfs_restructuring_costs_and_asset_impairment_charges",
+      "metricId": "cfs_restructuring_costs_and_asset_impairment_charges",
+      "baseName": "Restructuring Costs and Asset Impairment Charges",
+      "name": "Restructuring Costs and Asset Impairment Charges"
+    },
+    {
+      "key": "cfs_shared_based_compensation",
+      "metricId": "cfs_shared_based_compensation",
+      "baseName": "Share-Based Compensation",
+      "name": "Share-Based Compensation"
+    },
+    {
+      "key": "cfs_unlevered_free_cash_flow",
+      "metricId": "cfs_unlevered_free_cash_flow",
+      "baseName": "Unlevered Free Cash Flow",
+      "name": "Unlevered Free Cash Flow"
+    },
+    {
+      "key": "exchange",
+      "metricId": null,
+      "baseName": "Exchange",
+      "name": "Exchange"
+    },
+    {
+      "key": "growth_cash_from_financing_activities:qoq",
+      "metricId": "growth_cash_from_financing_activities",
+      "baseName": "Cash from Financing Activities Growth %",
+      "name": "Cash from Financing Activities Growth % (QoQ)"
+    },
+    {
+      "key": "growth_cash_from_financing_activities:yoy",
+      "metricId": "growth_cash_from_financing_activities",
+      "baseName": "Cash from Financing Activities Growth %",
+      "name": "Cash from Financing Activities Growth % (YoY)"
+    },
+    {
+      "key": "growth_cash_from_investing_activities:qoq",
+      "metricId": "growth_cash_from_investing_activities",
+      "baseName": "Cash from Investing Activities Growth %",
+      "name": "Cash from Investing Activities Growth % (QoQ)"
+    },
+    {
+      "key": "growth_cash_from_investing_activities:yoy",
+      "metricId": "growth_cash_from_investing_activities",
+      "baseName": "Cash from Investing Activities Growth %",
+      "name": "Cash from Investing Activities Growth % (YoY)"
+    },
+    {
+      "key": "growth_cash_from_operating_activities:qoq",
+      "metricId": "growth_cash_from_operating_activities",
+      "baseName": "Cash from Operating Activities Growth %",
+      "name": "Cash from Operating Activities Growth % (QoQ)"
+    },
+    {
+      "key": "growth_cash_from_operating_activities:yoy",
+      "metricId": "growth_cash_from_operating_activities",
+      "baseName": "Cash from Operating Activities Growth %",
+      "name": "Cash from Operating Activities Growth % (YoY)"
+    },
+    {
+      "key": "growth_common_shareholders_equity:qoq",
+      "metricId": "growth_common_shareholders_equity",
+      "baseName": "Common Shareholders Equity (Common Stock Value) Growth %",
+      "name": "Common Shareholders Equity (Common Stock Value) Growth % (QoQ)"
+    },
+    {
+      "key": "growth_common_shareholders_equity:yoy",
+      "metricId": "growth_common_shareholders_equity",
+      "baseName": "Common Shareholders Equity (Common Stock Value) Growth %",
+      "name": "Common Shareholders Equity (Common Stock Value) Growth % (YoY)"
+    },
+    {
+      "key": "growth_dividend_per_share:qoq",
+      "metricId": "growth_dividend_per_share",
+      "baseName": "Dividend Per Share Growth %",
+      "name": "Dividend Per Share Growth % (QoQ)"
+    },
+    {
+      "key": "growth_dividend_per_share:yoy",
+      "metricId": "growth_dividend_per_share",
+      "baseName": "Dividend Per Share Growth %",
+      "name": "Dividend Per Share Growth % (YoY)"
+    },
+    {
+      "key": "growth_ebitda:qoq",
+      "metricId": "growth_ebitda",
+      "baseName": "Earnings Before Interes, Taxes, Depreciation and Amortization (EBITDA) Growth %",
+      "name": "Earnings Before Interes, Taxes, Depreciation and Amortization (EBITDA) Growth % (QoQ)"
+    },
+    {
+      "key": "growth_ebitda:yoy",
+      "metricId": "growth_ebitda",
+      "baseName": "Earnings Before Interes, Taxes, Depreciation and Amortization (EBITDA) Growth %",
+      "name": "Earnings Before Interes, Taxes, Depreciation and Amortization (EBITDA) Growth % (YoY)"
+    },
+    {
+      "key": "growth_ebt:qoq",
+      "metricId": "growth_ebt",
+      "baseName": "Earnings Before Taxes (EBT) Growth %",
+      "name": "Earnings Before Taxes (EBT) Growth % (QoQ)"
+    },
+    {
+      "key": "growth_ebt:yoy",
+      "metricId": "growth_ebt",
+      "baseName": "Earnings Before Taxes (EBT) Growth %",
+      "name": "Earnings Before Taxes (EBT) Growth % (YoY)"
+    },
+    {
+      "key": "growth_free_cash_flow:qoq",
+      "metricId": "growth_free_cash_flow",
+      "baseName": "Free Cash Flow Growth %",
+      "name": "Free Cash Flow Growth % (QoQ)"
+    },
+    {
+      "key": "growth_free_cash_flow:yoy",
+      "metricId": "growth_free_cash_flow",
+      "baseName": "Free Cash Flow Growth %",
+      "name": "Free Cash Flow Growth % (YoY)"
+    },
+    {
+      "key": "growth_gross_profit:qoq",
+      "metricId": "growth_gross_profit",
+      "baseName": "Gross Profit Growth %",
+      "name": "Gross Profit Growth % (QoQ)"
+    },
+    {
+      "key": "growth_gross_profit:yoy",
+      "metricId": "growth_gross_profit",
+      "baseName": "Gross Profit Growth %",
+      "name": "Gross Profit Growth % (YoY)"
+    },
+    {
+      "key": "growth_net_income:qoq",
+      "metricId": "growth_net_income",
+      "baseName": "Net Income Growth %",
+      "name": "Net Income Growth % (QoQ)"
+    },
+    {
+      "key": "growth_net_income:yoy",
+      "metricId": "growth_net_income",
+      "baseName": "Net Income Growth %",
+      "name": "Net Income Growth % (YoY)"
+    },
+    {
+      "key": "growth_operating_income_ebit:qoq",
+      "metricId": "growth_operating_income_ebit",
+      "baseName": "Operating Income (EBIT) Growth %",
+      "name": "Operating Income (EBIT) Growth % (QoQ)"
+    },
+    {
+      "key": "growth_operating_income_ebit:yoy",
+      "metricId": "growth_operating_income_ebit",
+      "baseName": "Operating Income (EBIT) Growth %",
+      "name": "Operating Income (EBIT) Growth % (YoY)"
+    },
+    {
+      "key": "growth_shareholders_equity:qoq",
+      "metricId": "growth_shareholders_equity",
+      "baseName": "Shareholders Equity (Attributable to Parent) Growth %",
+      "name": "Shareholders Equity (Attributable to Parent) Growth % (QoQ)"
+    },
+    {
+      "key": "growth_shareholders_equity:yoy",
+      "metricId": "growth_shareholders_equity",
+      "baseName": "Shareholders Equity (Attributable to Parent) Growth %",
+      "name": "Shareholders Equity (Attributable to Parent) Growth % (YoY)"
+    },
+    {
+      "key": "growth_total_assets:qoq",
+      "metricId": "growth_total_assets",
+      "baseName": "Total Assets Growth %",
+      "name": "Total Assets Growth % (QoQ)"
+    },
+    {
+      "key": "growth_total_assets:yoy",
+      "metricId": "growth_total_assets",
+      "baseName": "Total Assets Growth %",
+      "name": "Total Assets Growth % (YoY)"
+    },
+    {
+      "key": "growth_total_equity:qoq",
+      "metricId": "growth_total_equity",
+      "baseName": "Total Equity (Including Noncontrolling Interest) Growth %",
+      "name": "Total Equity (Including Noncontrolling Interest) Growth % (QoQ)"
+    },
+    {
+      "key": "growth_total_equity:yoy",
+      "metricId": "growth_total_equity",
+      "baseName": "Total Equity (Including Noncontrolling Interest) Growth %",
+      "name": "Total Equity (Including Noncontrolling Interest) Growth % (YoY)"
+    },
+    {
+      "key": "growth_total_liabilities:qoq",
+      "metricId": "growth_total_liabilities",
+      "baseName": "Total Liabilities Growth %",
+      "name": "Total Liabilities Growth % (QoQ)"
+    },
+    {
+      "key": "growth_total_liabilities:yoy",
+      "metricId": "growth_total_liabilities",
+      "baseName": "Total Liabilities Growth %",
+      "name": "Total Liabilities Growth % (YoY)"
+    },
+    {
+      "key": "growth_total_revenue:qoq",
+      "metricId": "growth_total_revenue",
+      "baseName": "Total Revenue Growth %",
+      "name": "Total Revenue Growth % (QoQ)"
+    },
+    {
+      "key": "growth_total_revenue:yoy",
+      "metricId": "growth_total_revenue",
+      "baseName": "Total Revenue Growth %",
+      "name": "Total Revenue Growth % (YoY)"
+    },
+    {
+      "key": "industry",
+      "metricId": null,
+      "baseName": "Industry",
+      "name": "Industry"
+    },
+    {
+      "key": "is_basic_weighted_average_shares_outstanding",
+      "metricId": "is_basic_weighted_average_shares_outstanding",
+      "baseName": "Basic Weighted Average Shares Outstanding",
+      "name": "Basic Weighted Average Shares Outstanding"
+    },
+    {
+      "key": "is_cost_of_goods_and_service_excl_depreciation_amortization",
+      "metricId": "is_cost_of_goods_and_service_excl_depreciation_amortization",
+      "baseName": "Cost of Goods and Service Excluding Depreciation, Depletion, and Amortization",
+      "name": "Cost of Goods and Service Excluding Depreciation, Depletion, and Amortization"
+    },
+    {
+      "key": "is_cost_of_product_and_service_sold",
+      "metricId": "is_cost_of_product_and_service_sold",
+      "baseName": "Cost of Product and Service Sold",
+      "name": "Cost of Product and Service Sold"
+    },
+    {
+      "key": "is_cost_of_revenue",
+      "metricId": "is_cost_of_revenue",
+      "baseName": "Cost of Revenue",
+      "name": "Cost of Revenue"
+    },
+    {
+      "key": "is_costs_and_expenses",
+      "metricId": "is_costs_and_expenses",
+      "baseName": "Costs and Expenses",
+      "name": "Costs and Expenses"
+    },
+    {
+      "key": "is_depreciation_amortization_cost",
+      "metricId": "is_depreciation_amortization_cost",
+      "baseName": "Depreciation, Amortization and Depletion Cost",
+      "name": "Depreciation, Amortization and Depletion Cost"
+    },
+    {
+      "key": "is_depreciation_and_amortization_expenses",
+      "metricId": "is_depreciation_and_amortization_expenses",
+      "baseName": "Depreciation and Amortization Expenses",
+      "name": "Depreciation and Amortization Expenses"
+    },
+    {
+      "key": "is_diluted_weighted_average_shares_outstanding",
+      "metricId": "is_diluted_weighted_average_shares_outstanding",
+      "baseName": "Diluted Weighted Average Shares Outstanding",
+      "name": "Diluted Weighted Average Shares Outstanding"
+    },
+    {
+      "key": "is_direct_costs_of_leased_and_rented_property",
+      "metricId": "is_direct_costs_of_leased_and_rented_property",
+      "baseName": "Direct Costs of Leased and Rented Property or Equipment",
+      "name": "Direct Costs of Leased and Rented Property or Equipment"
+    },
+    {
+      "key": "is_ebit",
+      "metricId": "is_ebit",
+      "baseName": "Earnings Before Interest and Taxes (EBIT)",
+      "name": "Earnings Before Interest and Taxes (EBIT)"
+    },
+    {
+      "key": "is_ebitda",
+      "metricId": "is_ebitda",
+      "baseName": "Earnings Before Interes, Taxes, Depreciation and Amortization (EBITDA)",
+      "name": "Earnings Before Interes, Taxes, Depreciation and Amortization (EBITDA)"
+    },
+    {
+      "key": "is_ebt",
+      "metricId": "is_ebt",
+      "baseName": "Earnings Before Taxes (EBT)",
+      "name": "Earnings Before Taxes (EBT)"
+    },
+    {
+      "key": "is_effective_tax_rate",
+      "metricId": "is_effective_tax_rate",
+      "baseName": "Effective Tax Rate",
+      "name": "Effective Tax Rate"
+    },
+    {
+      "key": "is_exploration_expenses",
+      "metricId": "is_exploration_expenses",
+      "baseName": "Exploration Expenses",
+      "name": "Exploration Expenses"
+    },
+    {
+      "key": "is_financing_interest_expense",
+      "metricId": "is_financing_interest_expense",
+      "baseName": "Financing Interest Expense",
+      "name": "Financing Interest Expense"
+    },
+    {
+      "key": "is_general_and_administrative_expenses",
+      "metricId": "is_general_and_administrative_expenses",
+      "baseName": "General and Administrative Expenses",
+      "name": "General and Administrative Expenses"
+    },
+    {
+      "key": "is_gross_profit",
+      "metricId": "is_gross_profit",
+      "baseName": "Gross Profit",
+      "name": "Gross Profit"
+    },
+    {
+      "key": "is_income_attributable_to_nci",
+      "metricId": "is_income_attributable_to_nci",
+      "baseName": "Net Income (Loss) Attributable to Noncontrolling Interest",
+      "name": "Net Income (Loss) Attributable to Noncontrolling Interest"
+    },
+    {
+      "key": "is_income_avail_to_common",
+      "metricId": "is_income_avail_to_common",
+      "baseName": "Net Income (Loss) Available to Common Stockholders",
+      "name": "Net Income (Loss) Available to Common Stockholders"
+    },
+    {
+      "key": "is_income_from_continuing_operations",
+      "metricId": "is_income_from_continuing_operations",
+      "baseName": "Income (Loss) from Continuing Operations",
+      "name": "Income (Loss) from Continuing Operations"
+    },
+    {
+      "key": "is_income_from_discontinued_operations",
+      "metricId": "is_income_from_discontinued_operations",
+      "baseName": "Income (Loss) from Discontinued Operations",
+      "name": "Income (Loss) from Discontinued Operations"
+    },
+    {
+      "key": "is_income_from_equity_method_investments",
+      "metricId": "is_income_from_equity_method_investments",
+      "baseName": "Income (Loss) from Equity Method Investments",
+      "name": "Income (Loss) from Equity Method Investments"
+    },
+    {
+      "key": "is_income_incl_noncontrolling_interest",
+      "metricId": "is_income_incl_noncontrolling_interest",
+      "baseName": "Net Income (Loss) Including Portion Attributable to Noncontrolling Interest",
+      "name": "Net Income (Loss) Including Portion Attributable to Noncontrolling Interest · Income statement"
+    },
+    {
+      "key": "is_income_tax_expense",
+      "metricId": "is_income_tax_expense",
+      "baseName": "Income Tax Expense (Benefit)",
+      "name": "Income Tax Expense (Benefit)"
+    },
+    {
+      "key": "is_interest_and_debt_expense",
+      "metricId": "is_interest_and_debt_expense",
+      "baseName": "Interest and Debt Expense",
+      "name": "Interest and Debt Expense"
+    },
+    {
+      "key": "is_interest_expense",
+      "metricId": "is_interest_expense",
+      "baseName": "Interest Expense",
+      "name": "Interest Expense"
+    },
+    {
+      "key": "is_investment_income",
+      "metricId": "is_investment_income",
+      "baseName": "Investment Income",
+      "name": "Investment Income"
+    },
+    {
+      "key": "is_net_income",
+      "metricId": "is_net_income",
+      "baseName": "Net Income (Loss)",
+      "name": "Net Income (Loss)"
+    },
+    {
+      "key": "is_net_premiums_earned",
+      "metricId": "is_net_premiums_earned",
+      "baseName": "Net Premiums Earned",
+      "name": "Net Premiums Earned"
+    },
+    {
+      "key": "is_non_operating_gains_losses",
+      "metricId": "is_non_operating_gains_losses",
+      "baseName": "Non-Operating Gains (Losses)",
+      "name": "Non-Operating Gains (Losses)"
+    },
+    {
+      "key": "is_non_operating_income",
+      "metricId": "is_non_operating_income",
+      "baseName": "Non-Operating Income (Expense)",
+      "name": "Non-Operating Income (Expense)"
+    },
+    {
+      "key": "is_operating_costs_and_expenses",
+      "metricId": "is_operating_costs_and_expenses",
+      "baseName": "Operating Costs and Expenses",
+      "name": "Operating Costs and Expenses"
+    },
+    {
+      "key": "is_operating_expenses",
+      "metricId": "is_operating_expenses",
+      "baseName": "Operating Expenses",
+      "name": "Operating Expenses"
+    },
+    {
+      "key": "is_operating_income",
+      "metricId": "is_operating_income",
+      "baseName": "Operating Income (Loss)",
+      "name": "Operating Income (Loss)"
+    },
+    {
+      "key": "is_other_cost_of_revenue",
+      "metricId": "is_other_cost_of_revenue",
+      "baseName": "Other Cost of Revenue",
+      "name": "Other Cost of Revenue"
+    },
+    {
+      "key": "is_other_interest_and_debt_expense",
+      "metricId": "is_other_interest_and_debt_expense",
+      "baseName": "Other Interest and Debt Expense",
+      "name": "Other Interest and Debt Expense"
+    },
+    {
+      "key": "is_other_non_operating_expense",
+      "metricId": "is_other_non_operating_expense",
+      "baseName": "Other Non-Operating Expense",
+      "name": "Other Non-Operating Expense"
+    },
+    {
+      "key": "is_other_non_operating_income",
+      "metricId": "is_other_non_operating_income",
+      "baseName": "Other Non-Operating Income",
+      "name": "Other Non-Operating Income"
+    },
+    {
+      "key": "is_other_non_operating_income_expense",
+      "metricId": "is_other_non_operating_income_expense",
+      "baseName": "Other Non-Operating Income (Expense)",
+      "name": "Other Non-Operating Income (Expense)"
+    },
+    {
+      "key": "is_other_operating_costs_and_expenses",
+      "metricId": "is_other_operating_costs_and_expenses",
+      "baseName": "Other Operating Costs and Expenses",
+      "name": "Other Operating Costs and Expenses"
+    },
+    {
+      "key": "is_other_operating_expenses",
+      "metricId": "is_other_operating_expenses",
+      "baseName": "Other Operating Expenses",
+      "name": "Other Operating Expenses"
+    },
+    {
+      "key": "is_other_operating_income",
+      "metricId": "is_other_operating_income",
+      "baseName": "Other Operating Income",
+      "name": "Other Operating Income"
+    },
+    {
+      "key": "is_other_selling_general_and_administrative_expenses",
+      "metricId": "is_other_selling_general_and_administrative_expenses",
+      "baseName": "Other Selling, General and Administrative Expenses",
+      "name": "Other Selling, General and Administrative Expenses"
+    },
+    {
+      "key": "is_preferred_stock_dividends_and_other_adjustments",
+      "metricId": "is_preferred_stock_dividends_and_other_adjustments",
+      "baseName": "Preferred Stock Dividends and Other Adjustments",
+      "name": "Preferred Stock Dividends and Other Adjustments"
+    },
+    {
+      "key": "is_research_and_development_expenses",
+      "metricId": "is_research_and_development_expenses",
+      "baseName": "Research and Development Expenses",
+      "name": "Research and Development Expenses"
+    },
+    {
+      "key": "is_revenue_from_contract_with_customer",
+      "metricId": "is_revenue_from_contract_with_customer",
+      "baseName": "Revenue from Contract with Customer",
+      "name": "Revenue from Contract with Customer"
+    },
+    {
+      "key": "is_selling_and_marketing_expenses",
+      "metricId": "is_selling_and_marketing_expenses",
+      "baseName": "Selling and Marketing Expenses",
+      "name": "Selling and Marketing Expenses"
+    },
+    {
+      "key": "is_selling_general_and_administrative_expenses",
+      "metricId": "is_selling_general_and_administrative_expenses",
+      "baseName": "Selling, General and Administrative Expenses",
+      "name": "Selling, General and Administrative Expenses"
+    },
+    {
+      "key": "is_sublease_income",
+      "metricId": "is_sublease_income",
+      "baseName": "Sublease Income",
+      "name": "Sublease Income"
+    },
+    {
+      "key": "is_total_other_non_operating_income",
+      "metricId": "is_total_other_non_operating_income",
+      "baseName": "Total Other Non-Operating Income",
+      "name": "Total Other Non-Operating Income"
+    },
+    {
+      "key": "is_total_revenue",
+      "metricId": "is_total_revenue",
+      "baseName": "Total Revenue",
+      "name": "Total Revenue"
+    },
+    {
+      "key": "is_total_revenue_per_share",
+      "metricId": "is_total_revenue_per_share",
+      "baseName": "Total Revenue Per Share",
+      "name": "Total Revenue Per Share"
+    },
+    {
+      "key": "is_undistributed_earnings_loss",
+      "metricId": "is_undistributed_earnings_loss",
+      "baseName": "Undistributed Earnings (Loss) Allocated to Participating Securities",
+      "name": "Undistributed Earnings (Loss) Allocated to Participating Securities"
+    },
+    {
+      "key": "ratio_asset_turnover",
+      "metricId": "ratio_asset_turnover",
+      "baseName": "Asset Turnover",
+      "name": "Asset Turnover"
+    },
+    {
+      "key": "ratio_capital_expenditures_to_revenue_pct",
+      "metricId": "ratio_capital_expenditures_to_revenue_pct",
+      "baseName": "Capital Expenditures To Revenue %",
+      "name": "Capital Expenditures To Revenue %"
+    },
+    {
+      "key": "ratio_cash_conversion_ratio",
+      "metricId": "ratio_cash_conversion_ratio",
+      "baseName": "Cash Conversion Ratio",
+      "name": "Cash Conversion Ratio"
+    },
+    {
+      "key": "ratio_cash_ratio",
+      "metricId": "ratio_cash_ratio",
+      "baseName": "Cash Ratio",
+      "name": "Cash Ratio"
+    },
+    {
+      "key": "ratio_current_ratio",
+      "metricId": "ratio_current_ratio",
+      "baseName": "Current Ratio",
+      "name": "Current Ratio"
+    },
+    {
+      "key": "ratio_days_inventory_outstanding",
+      "metricId": "ratio_days_inventory_outstanding",
+      "baseName": "Days Inventory Outstanding",
+      "name": "Days Inventory Outstanding"
+    },
+    {
+      "key": "ratio_days_sales_outstanding",
+      "metricId": "ratio_days_sales_outstanding",
+      "baseName": "Days Sales Outstanding",
+      "name": "Days Sales Outstanding"
+    },
+    {
+      "key": "ratio_debt_to_assets_ratio",
+      "metricId": "ratio_debt_to_assets_ratio",
+      "baseName": "Debt To Assets Ratio",
+      "name": "Debt To Assets Ratio"
+    },
+    {
+      "key": "ratio_debt_to_equity_ratio",
+      "metricId": "ratio_debt_to_equity_ratio",
+      "baseName": "Debt To Equity Ratio",
+      "name": "Debt To Equity Ratio"
+    },
+    {
+      "key": "ratio_ebitda_margin_pct",
+      "metricId": "ratio_ebitda_margin_pct",
+      "baseName": "EBITDA Margin %",
+      "name": "EBITDA Margin %"
+    },
+    {
+      "key": "ratio_equity_multiplier",
+      "metricId": "ratio_equity_multiplier",
+      "baseName": "Equity Multiplier",
+      "name": "Equity Multiplier"
+    },
+    {
+      "key": "ratio_free_cash_flow_margin_pct",
+      "metricId": "ratio_free_cash_flow_margin_pct",
+      "baseName": "Free Cash Flow Margin %",
+      "name": "Free Cash Flow Margin %"
+    },
+    {
+      "key": "ratio_gross_margin_pct",
+      "metricId": "ratio_gross_margin_pct",
+      "baseName": "Gross Margin %",
+      "name": "Gross Margin %"
+    },
+    {
+      "key": "ratio_interest_coverage_ratio",
+      "metricId": "ratio_interest_coverage_ratio",
+      "baseName": "Interest Coverage Ratio",
+      "name": "Interest Coverage Ratio"
+    },
+    {
+      "key": "ratio_inventory_turnover",
+      "metricId": "ratio_inventory_turnover",
+      "baseName": "Inventory Turnover",
+      "name": "Inventory Turnover"
+    },
+    {
+      "key": "ratio_long_term_debt_to_total_assets_ratio",
+      "metricId": "ratio_long_term_debt_to_total_assets_ratio",
+      "baseName": "Long-Term Debt To Total Assets Ratio",
+      "name": "Long-Term Debt To Total Assets Ratio"
+    },
+    {
+      "key": "ratio_long_term_debt_to_total_equity_ratio",
+      "metricId": "ratio_long_term_debt_to_total_equity_ratio",
+      "baseName": "Long-Term Debt To Total Equity Ratio",
+      "name": "Long-Term Debt To Total Equity Ratio"
+    },
+    {
+      "key": "ratio_net_margin_pct",
+      "metricId": "ratio_net_margin_pct",
+      "baseName": "Net Margin %",
+      "name": "Net Margin %"
+    },
+    {
+      "key": "ratio_operating_cash_flow_ratio",
+      "metricId": "ratio_operating_cash_flow_ratio",
+      "baseName": "Operating Cash Flow Ratio",
+      "name": "Operating Cash Flow Ratio"
+    },
+    {
+      "key": "ratio_operating_margin_pct",
+      "metricId": "ratio_operating_margin_pct",
+      "baseName": "Operating Margin %",
+      "name": "Operating Margin %"
+    },
+    {
+      "key": "ratio_payout_ratio_pct",
+      "metricId": "ratio_payout_ratio_pct",
+      "baseName": "Payout Ratio %",
+      "name": "Payout Ratio %"
+    },
+    {
+      "key": "ratio_quick_ratio",
+      "metricId": "ratio_quick_ratio",
+      "baseName": "Quick Ratio",
+      "name": "Quick Ratio"
+    },
+    {
+      "key": "ratio_receivables_turnover",
+      "metricId": "ratio_receivables_turnover",
+      "baseName": "Receivables Turnover",
+      "name": "Receivables Turnover"
+    },
+    {
+      "key": "ratio_return_on_assets_pct",
+      "metricId": "ratio_return_on_assets_pct",
+      "baseName": "Return On Assets %",
+      "name": "Return On Assets %"
+    },
+    {
+      "key": "ratio_return_on_equity_pct",
+      "metricId": "ratio_return_on_equity_pct",
+      "baseName": "Return On Equity %",
+      "name": "Return On Equity %"
+    },
+    {
+      "key": "ratio_return_on_invested_capital_pct",
+      "metricId": "ratio_return_on_invested_capital_pct",
+      "baseName": "Return On Invested Capital %",
+      "name": "Return On Invested Capital %"
+    },
+    {
+      "key": "ratio_rnd_to_revenue_pct",
+      "metricId": "ratio_rnd_to_revenue_pct",
+      "baseName": "Research And Development To Revenue %",
+      "name": "Research And Development To Revenue %"
+    },
+    {
+      "key": "ratio_sga_to_revenue_pct",
+      "metricId": "ratio_sga_to_revenue_pct",
+      "baseName": "Selling, General And Administrative To Revenue %",
+      "name": "Selling, General And Administrative To Revenue %"
+    },
+    {
+      "key": "ratio_working_capital_turnover",
+      "metricId": "ratio_working_capital_turnover",
+      "baseName": "Working Capital Turnover",
+      "name": "Working Capital Turnover"
+    },
+    {
+      "key": "sector",
+      "metricId": null,
+      "baseName": "Sector",
+      "name": "Sector"
+    },
+    {
+      "key": "sic",
+      "metricId": null,
+      "baseName": "Standard Industrial Classification (SIC) code",
+      "name": "Standard Industrial Classification (SIC) code"
+    }
+  ],
+  "provenance": {
+    "repository": "https://github.com/outraday-org/invinite-data-api",
+    "sourceHashes": {
+      "scripts/reference-artifacts.ts": "0ef8e67cb5454a3f50f43de77b0be1aebb7897164ddf3f5288b58dc7d0f47255",
+      "scripts/screen-field-names.ts": "003837b3d1d4b3f8d68bf8460f425b76e597861246a76494c01934bdab480275",
+      "src/files/screen_metrics.csv": "af8ca041d6c3b74d43c6f06c8af9665f1bab943d32aa33b7186f950ec50b42ab",
+      "src/routes/v2/catalog/sectionCsv.ts": "336b71600a8af884ffeb2d80476fd0e7125e8543db68a7da77031a6a1da9bbe4",
+      "src/routes/v2/screen/catalog.ts": "b4016215c3cf91807ef14f2dc7831006ac5e3dfeabdeb40087c0c57b4fcf04cd",
+      "src/routes/v2/screen/request.ts": "f0125cc2371befe0cf690e9c2dfc9be918778f18be4c727d2acff47964e4ad76"
+    },
+    "fingerprint": "98ae21a63f3673a7be31972180c09e9cfc70348bf39bd82ce2d772ccf472faa8"
+  }
+}

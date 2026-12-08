@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import "@testing-library/jest-dom/vitest";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -34,7 +35,9 @@ describe("Presentation across statement periods", () => {
     it("shows older-only metrics, keeps the full hierarchy and leaves preliminary values missing", () => {
         render(<FinancialsPresentationTable periods={periods} statement="balance-sheet" />);
 
-        const inventory = screen.getByText("Inventory Current").closest("tr")!;
+        const inventoryLabel = "Inventory, Current";
+
+        const inventory = screen.getByText(inventoryLabel).closest("tr")!;
 
         const cells = within(inventory).getAllByRole("cell");
 
@@ -42,7 +45,7 @@ describe("Presentation across statement periods", () => {
 
         expect(screen.getByText("Goodwill")).toBeInTheDocument();
 
-        expect(screen.getAllByText("Cash And Cash Equivalents")).toHaveLength(1);
+        expect(screen.getAllByText("Cash and Cash Equivalents")).toHaveLength(1);
 
         expect(within(screen.getByText("Q3 2027").closest("th")!).getByText("Preliminary")).toBeInTheDocument();
 
@@ -50,11 +53,11 @@ describe("Presentation across statement periods", () => {
 
         fireEvent.click(screen.getByRole("button", { name: "Collapse all" }));
 
-        expect(screen.queryByText("Inventory Current")).toBeNull();
+        expect(screen.queryByText(inventoryLabel)).toBeNull();
 
         fireEvent.click(screen.getByRole("button", { name: "Expand all" }));
 
-        expect(screen.getByText("Inventory Current")).toBeInTheDocument();
+        expect(screen.getByText(inventoryLabel)).toBeInTheDocument();
     });
 
     it("deduplicates moved metrics, recomputes parents and supports empty or preliminary-only periods", () => {

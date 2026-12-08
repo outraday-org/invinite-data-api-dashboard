@@ -1680,18 +1680,34 @@ describe("alert draft generations", () => {
 
         const { container } = render(view({ onChange: changed, state }));
 
-        fireEvent.click(screen.getByRole("button", { name: "Metric" }));
+        const picker = screen.getByRole("button", { name: "Metric" });
 
-        fireEvent.click(
-            await screen.findByRole("menuitemradio", {
-                name: "Income statement · Net income · is_net_income",
-            }),
-        );
+        expect(picker).toHaveTextContent("Total Revenue");
+
+        fireEvent.click(picker);
+
+        const search = screen.getByPlaceholderText("Search…");
+
+        const option = { name: "Net Income (Loss) · Income statement" };
+
+        await screen.findByRole("menuitemradio", option);
+
+        fireEvent.change(search, { target: { value: "balance sheet" } });
+
+        expect(screen.queryByRole("menuitemradio", option)).toBeNull();
+
+        fireEvent.change(search, { target: { value: "income statement" } });
+
+        expect(screen.getByRole("menuitemradio", option)).toBeVisible();
+
+        fireEvent.change(search, { target: { value: "is_net_income" } });
+
+        fireEvent.click(screen.getByRole("menuitemradio", option));
 
         expect(changed).toHaveBeenLastCalledWith(
             expect.objectContaining({
                 condition: expect.objectContaining({
-                    rules: expect.stringContaining("is_net_income"),
+                    rules: JSON.stringify([{ metric_id: "is_net_income", operator: "gt", period_type: "quarterly", value: "1000" }]),
                 }),
             }),
         );

@@ -134,6 +134,53 @@ describe("/alerts/events (the feed)", () => {
         expect(container.querySelector("details")).toHaveAttribute("open");
     });
 
+    it("labels only known metric identities and copies the original fire payload", () => {
+        const original = ALERT_TYPE_FIELDS.fundamental_metric.firedExample;
+
+        const sample = original.reason.details.metrics[0];
+
+        const payload = {
+            ...original,
+            reason: {
+                ...original.reason,
+                details: {
+                    ...original.reason.details,
+                    metrics: [
+                        { ...sample, metric_id: "is_total_revenue" },
+                        { ...sample, metric_id: "legacy_metric" },
+                    ],
+                },
+            },
+        };
+
+        const raw = JSON.stringify(payload, null, 2);
+
+        render(<SingleEventView error={null} event={fixtureEvent("evt_metrics", { payload })} isLoading={false} onClose={vi.fn()} onRetry={vi.fn()} />);
+
+        const details = within(screen.getByTestId("fired-details"));
+
+        expect(details.getByText("Total Revenue")).toBeVisible();
+
+        expect(details.getByText("legacy_metric")).toBeVisible();
+
+        expect(details.queryByText("is_total_revenue")).toBeNull();
+
+        const writeText = vi.fn(() => Promise.resolve());
+
+        vi.stubGlobal("navigator", { clipboard: { writeText } });
+
+        try {
+            fireEvent.click(screen.getByText("Raw payload (the data of the webhook)"));
+
+            fireEvent.click(screen.getByRole("button", { name: "Copy the payload as JSON" }));
+
+            expect(writeText).toHaveBeenCalledWith(raw);
+        }
+        finally {
+            vi.unstubAllGlobals();
+        }
+    });
+
     it("omits absent optional fire details on historical or test events", () => {
         const original = ALERT_TYPE_FIELDS.filing.firedExample;
 

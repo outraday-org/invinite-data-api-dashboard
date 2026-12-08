@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import "@testing-library/jest-dom/vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -56,7 +57,7 @@ import {
 vi.mock("@tanstack/react-router", () => ({
     createFileRoute: () => (options: Record<string, unknown>) => ({ options }),
     // The metric labels' catalog links (O7 group 7).
-    Link: ({ children, search, to }: { children: React.ReactNode; search?: Record<string, string>; to: string }) => <a href={`${to}?${new URLSearchParams(search).toString()}`}>{children}</a>,
+    Link: ({ children, search, to, ...props }: React.ComponentPropsWithoutRef<"a"> & { search?: Record<string, string>; to: string }) => <a {...props} href={`${to}?${new URLSearchParams(search).toString()}`}>{children}</a>,
 }));
 
 // Keep the server functions (TanStack Start) unloaded.
@@ -135,6 +136,69 @@ const list = { error: null, hasNextPage: false, isFetchingNextPage: false, isLoa
 
 const problem = (status: number, code: string, detail: string) => new ApiRequestError(status, { error: code, message: detail });
 
+describe("Canonical metric captions", () => {
+    it("uses producer labels in the standardized tree without changing metric identities", () => {
+        const rows: Parameters<typeof buildTreeRows>[3] = [];
+
+        buildTreeRows(addFactTypes([
+            { metric_id: "is_operating_income", value: 42 },
+            { metric_id: "is_future_metric", value: 7 },
+        ]), 0, null, rows);
+
+        expect(rows).toMatchObject([
+            { label: "Operating Income (Loss)", metricId: "is_operating_income" },
+            { label: "Future Metric", metricId: "is_future_metric" },
+        ]);
+    });
+
+    it("keeps ratio, growth, and CAGR identities separate from their display labels", () => {
+        const ratio = V2_RATIOS.data[0];
+
+        const growth = V2_GROWTH.data[0];
+
+        const cagr = V2_CAGR.data[0];
+
+        expect(ratioRows([{ ...ratio, ratios: { profitability: { ratio_gross_margin_pct: 46.9 } } }])).toMatchObject([
+            { group: "Gross Margin %", key: "ratio_gross_margin_pct:profitability", label: "Profitability" },
+        ]);
+
+        render(<GrowthView {...list} pages={[{ ...V2_GROWTH, data: [{ ...growth, facts: { is_net_income: 0.1 } }], has_more: false, next_cursor: null }]} />);
+
+        expect(screen.getByRole("button", { name: "Chart Net Income (Loss) (YoY)" })).toBeInTheDocument();
+
+        expect(cagrRows([{ ...cagr, facts: { is_net_income: 0.1 } }])).toMatchObject([
+            { key: "is_net_income:3", label: "Net Income (Loss) (3Y CAGR)" },
+        ]);
+    });
+
+    it("uses one segment metric caption for the picker, tables and chart without changing the catalog link", () => {
+        const row = { ...V2_SEGMENTS_DETAILED.data[0], metric_id: "is_operating_income" };
+
+        expect(segmentFilterOptions([row], {}).metrics).toEqual([{ label: "Operating Income (Loss)", value: "is_operating_income" }]);
+
+        const view = render(<SegmentsView {...list} pages={[{ ...V2_SEGMENTS, data: [row] }]} segmentId="all" />);
+
+        expect(screen.getByRole("button", { name: /Chart Operating Income \(Loss\) · Revenue Product/ })).toBeInTheDocument();
+
+        view.rerender(<SegmentsDetailedView {...list} onOpenFiling={vi.fn()} pages={[{ ...V2_SEGMENTS_DETAILED, data: [row] }]} segmentId="all" ticker="AAPL" />);
+
+        expect(screen.getByRole("link", { name: "Operating Income (Loss) in the metric catalog" })).toHaveAttribute("href", "/catalog?q=is_operating_income");
+
+        expect(screen.getByText(row.metric ?? "")).toBeInTheDocument();
+    });
+
+    it("retains supplied rule titles and uses canonical names only for derived explanation labels", () => {
+        const fact: typeof V2_FACT = { ...V2_FACT, metric_id: "is_net_income", operands: [{ metric_id: "is_operating_income" }, { concept: "us-gaap:IncomeTaxExpenseBenefit" }] };
+
+        expect(factExplanationModel({ ...fact, rule: { metric_name: "Issuer's title" } }).metricName).toBe("Issuer's title");
+
+        expect(factExplanationModel({ ...fact, rule: {} })).toMatchObject({
+            metricName: "Net Income (Loss)",
+            operands: [{ label: "Operating Income (Loss)" }, { concept: "us-gaap:IncomeTaxExpenseBenefit", label: "us-gaap:IncomeTaxExpenseBenefit" }],
+        });
+    });
+});
+
 describe("Statements (`/v1/financials/*`)", () => {
     it("summary (standardized): one line per metric, one column per period, the filing in the header tooltip, Load older periods by cursor", () => {
         const onLoadMore = vi.fn();
@@ -160,7 +224,11 @@ describe("Statements (`/v1/financials/*`)", () => {
         expect(within(revenue).getAllByRole("cell")).toHaveLength(3);
 
         // Net income is stated for the newest period only: the older cell is a dash.
-        const netIncome = screen.getByText("Net Income").closest("tr")!;
+        const netIncome = screen.getByText("Net Income (Loss)").closest("tr")!;
+
+        expect(within(netIncome).getByRole("button", { name: "Chart Net Income (Loss)" })).toBeInTheDocument();
+
+        expect(within(netIncome).getByRole("link", { name: "Net Income (Loss) in the metric catalog" })).toHaveAttribute("href", "/catalog?q=is_net_income");
 
         expect(within(netIncome).getByText("—")).toBeInTheDocument();
 
@@ -591,7 +659,7 @@ describe("Statement adapters", () => {
 
         expect(standardized.map(row => [row.metricId, row.label, row.parentId])).toEqual([
             ["is_gross_profit", "Gross Profit", null],
-            ["is_cost_of_revenue", "Cost Of Revenue", "is_gross_profit"],
+            ["is_cost_of_revenue", "Cost of Revenue", "is_gross_profit"],
         ]);
     });
 

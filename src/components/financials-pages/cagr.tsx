@@ -10,8 +10,9 @@ import { FilterField } from "@/components/ui/filter-bar";
 import { FilterSelect } from "@/components/ui/filter-select";
 import { cagrCalculationsSupported } from "@/lib/api/cagr-capability";
 import { useV2CagrInfinite } from "@/lib/api/queries";
+import { financialMetricLabel } from "@/lib/financials/metric-labels";
 import { periodLabel } from "@/lib/financials/statements";
-import { formatFractionPercentCompact, formatMetricId } from "@/lib/utils";
+import { formatFractionPercentCompact } from "@/lib/utils";
 
 import type { FinancialsTabProps } from "./financials-frame";
 
@@ -70,7 +71,7 @@ export function cagrRows(periods: ReadonlyArray<V2CagrPeriod>): Array<CagrTableR
             let row = rowMap.get(key);
 
             if (!row) {
-                row = { calculations: {}, horizon: period.horizon, key, label: `${formatMetricId(metricId)} (${period.horizon}Y CAGR)`, metricId, values: {} };
+                row = { calculations: {}, horizon: period.horizon, key, label: `${financialMetricLabel(metricId)} (${period.horizon}Y CAGR)`, metricId, values: {} };
 
                 rowMap.set(key, row);
             }

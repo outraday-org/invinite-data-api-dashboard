@@ -334,16 +334,20 @@ describe("alert catalog and choice controls", () => {
 
         expect(
             await screen.findByRole("menuitemradio", {
-                name: "Income statement · Revenue · is_total_revenue",
+                name: "Total Revenue · Income statement",
             }),
         ).toBeInTheDocument();
 
         expect(
-            screen.queryByRole("menuitemradio", { name: /cagr_revenue/ }),
+            screen.getByRole("menuitemradio", { name: "Gross margin · Ratio" }),
+        ).toBeInTheDocument();
+
+        expect(
+            screen.queryByRole("menuitemradio", { name: /Revenue CAGR/u }),
         ).toBeNull();
 
         expect(
-            screen.queryByRole("menuitemradio", { name: /seg_revenue/ }),
+            screen.queryByRole("menuitemradio", { name: /Segment revenue/u }),
         ).toBeNull();
 
         expect(
@@ -360,13 +364,13 @@ describe("alert catalog and choice controls", () => {
 
         fireEvent.change(
             screen.getByRole("textbox", { name: "Search Metric id" }),
-            { target: { value: "growth" } },
+            { target: { value: "growth_revenue" } },
         );
 
+        expect(screen.queryByRole("menuitemradio", { name: "Gross margin · Ratio" })).toBeNull();
+
         fireEvent.click(
-            screen.getByRole("menuitemradio", {
-                name: "Growth · Revenue · growth_revenue",
-            }),
+            screen.getByRole("menuitemradio", { name: "Revenue · Growth" }),
         );
 
         expect(change).toHaveBeenCalledWith("growth_revenue");

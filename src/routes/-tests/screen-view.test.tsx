@@ -57,7 +57,7 @@ function company(ticker: string, cik: string, value?: number, basis: ScreenBasis
     };
 }
 
-function setup() {
+function setup(initial: Partial<Pick<Props, "initialDraft" | "initialTab">> = {}) {
     const catalog = vi.fn<Props["adapter"]["catalog"]>().mockImplementation(({ cursor }) => Promise.resolve(
         cursor === undefined
             ? { data: [gross], has_more: true, next_cursor: "fixture-fields-next" }
@@ -75,6 +75,7 @@ function setup() {
                 companyLink={row => <a href={`/fixture-companies/${row.cik}`}>{row.ticker ?? row.cik}</a>}
                 initialDraft={draft}
                 pageSize={2}
+                {...initial}
             />
         </QueryClientProvider>,
     );
@@ -143,7 +144,7 @@ describe("Screen and Matrix synthetic fixture view", () => {
 
         expect(absent.getAllByText("—")).toHaveLength(2);
 
-        expect(screen.getByRole("columnheader", { name: "ratio_gross_margin_pct (pct)" })).toBeInTheDocument();
+        expect(screen.getByRole("columnheader", { name: "Gross Margin % (pct)" })).toBeInTheDocument();
 
         expect(screen.getByRole("link", { name: "FIXZERO" })).toHaveAttribute("href", "/fixture-companies/1");
 
@@ -155,7 +156,10 @@ describe("Screen and Matrix synthetic fixture view", () => {
 
         expect(first.operation).toBe("screenCompanies");
 
-        expect(first.query).toEqual({ limit: 2 });
+        expect(first).toMatchObject({
+            body: { columns: [gross.key, growth.key], filters: [{ field: gross.key, op: "gte", value: 0 }] },
+            query: { limit: 2 },
+        });
 
         expect(second).toEqual({ ...first, query: { cursor: "fixture-screen-next", limit: 2 } });
 
@@ -189,11 +193,11 @@ describe("Screen and Matrix synthetic fixture view", () => {
 
         expect(await screen.findByText("Page 1")).toBeInTheDocument();
 
-        expect(screen.queryByRole("columnheader", { name: "growth_total_revenue:qoq (pct)" })).not.toBeInTheDocument();
+        expect(screen.queryByRole("columnheader", { name: "Total Revenue Growth % (QoQ) (pct)" })).not.toBeInTheDocument();
 
         expect(request.mock.calls.at(-1)?.[0]).toMatchObject({ body: { basis: "annual", columns: [gross.key] }, operation: "screenCompanies", query: { limit: 2 } });
 
-        await choose("Filter 1 field", "sector");
+        await choose("Filter 1 field", "Sector");
 
         expect(screen.queryByText("Page 1")).not.toBeInTheDocument();
 
@@ -219,6 +223,107 @@ describe("Screen and Matrix synthetic fixture view", () => {
             body: { filters: [{ field: "sector", op: "in", value: ["Technology", "Communication"] }] },
             query: { limit: 2 },
         });
+    });
+
+    it("shows Name next to Field when the Catalog opens directly", async () => {
+        const { catalog, request } = setup({ initialTab: "catalog" });
+
+        await screen.findByRole("columnheader", { name: "Name" });
+
+        expect(screen.getAllByRole("columnheader").map(column => column.textContent)).toEqual([
+            "Field", "Name", "Kind", "Unit", "Bases", "Operators",
+        ]);
+
+        const row = within(screen.getByRole("row", { name: /^ratio_gross_margin_pct / }));
+
+        expect(row.getByRole("cell", { name: "Gross Margin %" })).toBeInTheDocument();
+
+        expect(row.getByRole("cell", { name: gross.key })).toBeInTheDocument();
+
+        expect(catalog).toHaveBeenCalledTimes(2);
+
+        expect(request).not.toHaveBeenCalled();
+    });
+
+    it("shows selected field names in each picker and still searches by exact metric ID", async () => {
+        const { catalog, request } = setup({ initialDraft: { ...draft, columns: [gross.key] } });
+
+        const columns = await screen.findByRole("button", { name: "Columns" });
+
+        expect(columns).toHaveAccessibleDescription("Gross Margin %");
+
+        expect(screen.getByRole("button", { name: "Filter 1 field" })).toHaveAccessibleDescription("Gross Margin %");
+
+        fireEvent.click(columns);
+
+        fireEvent.change(await screen.findByRole("textbox", { name: "Search Columns" }), { target: { value: growth.key } });
+
+        fireEvent.click(screen.getByRole("menuitemcheckbox", { name: "Total Revenue Growth % (QoQ)" }));
+
+        expect(columns).toHaveAccessibleDescription("2 selected");
+
+        fireEvent.click(columns);
+
+        fireEvent.click(screen.getByRole("tab", { name: "Matrix" }));
+
+        const metrics = screen.getByRole("button", { name: "Metrics" });
+
+        expect(metrics).toHaveAccessibleDescription("Gross Margin %");
+
+        fireEvent.click(metrics);
+
+        expect(await screen.findByRole("menuitemcheckbox", { name: "Gross Margin %" })).toBeInTheDocument();
+
+        expect(catalog).toHaveBeenCalledTimes(2);
+
+        expect(request).not.toHaveBeenCalled();
+    });
+
+    it.each([
+        ["screen", "Columns", "Choose columns"],
+        ["matrix", "Metrics", "Choose metrics"],
+    ] as const)("keeps an unavailable %s metric named and removable", async (initialTab, picker, placeholder) => {
+        const { request } = setup({ initialDraft: { ...draft, basis: "annual", columns: [growth.key] }, initialTab });
+
+        const button = await screen.findByRole("button", { name: picker });
+
+        const unavailable = "Total Revenue Growth % (QoQ) (unavailable for this basis)";
+
+        expect(button).toHaveAccessibleDescription(unavailable);
+
+        fireEvent.click(button);
+
+        fireEvent.click(await screen.findByRole("menuitemcheckbox", { name: unavailable }));
+
+        expect(button).toHaveAccessibleDescription(placeholder);
+
+        expect(screen.queryByRole("menuitemcheckbox", { name: unavailable })).not.toBeInTheDocument();
+
+        expect(request).not.toHaveBeenCalled();
+    });
+
+    it("keeps a named filter visible but invalid until an incompatible basis selection is repaired", async () => {
+        const { request } = setup({
+            initialDraft: { ...draft, filters: [{ field: growth.key, operator: "gte", values: ["0"] }] },
+        });
+
+        await screen.findByRole("button", { name: "Run screen" });
+
+        await choose("Basis", "Annual");
+
+        expect(screen.getByRole("button", { name: "Filter 1 field" })).toHaveAccessibleDescription("Total Revenue Growth % (QoQ) (unavailable for this basis)");
+
+        await runScreen();
+
+        expect(screen.getByRole("alert")).toHaveTextContent("Filter 1 is unavailable for this basis.");
+
+        expect(request).not.toHaveBeenCalled();
+
+        await choose("Filter 1 field", "Sector");
+
+        expect(screen.getByRole("button", { name: "Filter 1 field" })).toHaveAccessibleDescription("Sector");
+
+        expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     });
 
     it("keeps a late fixture response from advancing the current request", async () => {
@@ -278,6 +383,10 @@ describe("Screen and Matrix synthetic fixture view", () => {
         fireEvent.click(screen.getByRole("button", { name: "Run matrix" }));
 
         expect(await screen.findByRole("link", { name: "FIXA" })).toBeInTheDocument();
+
+        expect(screen.getByRole("columnheader", { name: "Gross Margin % (pct)" })).toBeInTheDocument();
+
+        expect(screen.getByRole("columnheader", { name: "Total Revenue Growth % (QoQ) (pct)" })).toBeInTheDocument();
 
         fireEvent.click(screen.getByRole("button", { name: "Run matrix" }));
 

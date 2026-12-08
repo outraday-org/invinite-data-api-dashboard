@@ -6,8 +6,8 @@
  */
 import type { V2AsReportedDetailedFact, V2AsReportedDetailedMemberFact, V2AsReportedPresentationNode } from "@/lib/api/types";
 
+import { financialMetricLabel } from "@/lib/financials/metric-labels";
 import { formatDay } from "@/lib/format";
-import { formatMetricId } from "@/lib/utils";
 
 import type { FormulaTerm } from "./formula-terms";
 import type { ValueRef } from "./value-ref";
@@ -72,7 +72,7 @@ function memberLabel(member: Member) {
         return dates ? `Split factor · ${dates}` : "Split factor";
     }
 
-    return member.concept ?? (member.metric_id ? formatMetricId(member.metric_id) || member.metric_id : "Operand");
+    return member.concept ?? (member.metric_id ? financialMetricLabel(member.metric_id) || member.metric_id : "Operand");
 }
 
 export function asReportedExplanation(concept: string, fact: AsReportedExplanationFact): AsReportedExplanationModel {

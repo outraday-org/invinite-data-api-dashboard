@@ -10,9 +10,10 @@ import { MetricCatalogLink } from "@/components/reference/metric-catalog-link";
 import { DataTable } from "@/components/ui/data-table";
 import { Notice } from "@/components/ui/notice";
 import { edgarFolderUrl } from "@/lib/earnings/edgar";
+import { financialMetricLabel } from "@/lib/financials/metric-labels";
 import { dimensionsText, periodLabel, segmentFactKey, xbrlNameText } from "@/lib/financials/statements";
 import { isV2GenuineEmpty } from "@/lib/sec/readiness";
-import { formatMetricId, formatNumberEn, formatSegmentId } from "@/lib/utils";
+import { formatNumberEn, formatSegmentId } from "@/lib/utils";
 
 /** One row of `/v1/segments/detailed` (PRO): a segment fact with its concept, filing, inline-XBRL id and caption. */
 export type SegmentDetailedRow = V2SegmentsDetailedResponse["data"][number];
@@ -49,7 +50,7 @@ export function segmentFilterOptions(
 
     return {
         axes: sorted([...axes].map(axis => ({ label: shared.has(axisLabel(axis)) ? `${axisLabel(axis)} (${axis.split(":")[0]})` : axisLabel(axis), value: axis }))),
-        metrics: sorted([...metrics].map(metric => ({ label: formatMetricId(metric) || metric, value: metric }))),
+        metrics: sorted([...metrics].map(metric => ({ label: financialMetricLabel(metric) || metric, value: metric }))),
     };
 }
 
@@ -63,7 +64,7 @@ function columns(onOpenFiling: (accession: string) => void): Array<ColumnDef<Seg
         { cell: ({ row }) => periodLabel(row.original), header: "Period", id: "period" },
         {
             cell: ({ row }) => {
-                const label = formatMetricId(row.original.metric_id) || row.original.metric_id;
+                const label = financialMetricLabel(row.original.metric_id) || row.original.metric_id;
 
                 return (
                     <span className="flex items-center gap-1">

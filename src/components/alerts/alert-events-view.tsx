@@ -5,6 +5,7 @@ import * as React from "react";
 import type { AlertEvent } from "@/lib/api/types";
 
 import { AlertsState } from "@/components/alerts/alert-parts";
+import { AlertStructuredDetails } from "@/components/alerts/alert-structured-value";
 import { JsonTree } from "@/components/api/json-tree";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -18,7 +19,10 @@ import { alertEventTypeLabel, alertTypeLabel } from "@/lib/alerts/labels";
 import { ALERT_TYPE_FIELDS } from "@/lib/api/operations.gen";
 import { formatInstant } from "@/lib/format";
 import { isRecord } from "@/lib/guards";
+import { knownMetricName } from "@/lib/screen/screen-field-names";
 import { cn } from "@/lib/utils";
+
+const firedMetricLabel = (path: string, value: string) => path === "metrics[].metric_id" ? knownMetricName(value) : undefined;
 
 /** How long a live event stays highlighted after it arrived. */
 export const LIVE_HIGHLIGHT_MS = 4000;
@@ -98,9 +102,26 @@ function FiredDetails({ payload }: { payload: Extract<AlertEvent, { type: "alert
             <StatGrid>
                 <Stat label="Alert type" value={`${alertTypeLabel(type)} (${type})`} />
                 <Stat label="Summary" value={reason?.summary ?? "—"} />
-                {metadata?.firedDetails.filter(field => details[field.name] !== undefined).map(field => (
-                    <Stat key={field.name} label={<span title={field.description}>{fieldLabel(field.name)}</span>} value={detailValue(details[field.name])} />
-                ))}
+                {metadata?.firedDetails.filter(field => details[field.name] !== undefined).map((field) => {
+                    const value = details[field.name];
+
+                    const showMetrics = type === "fundamental_metric" && field.name === "metrics" && Array.isArray(value);
+
+                    return (
+                        <Stat
+                            className={showMetrics ? "col-span-full" : undefined}
+                            key={field.name}
+                            label={<span title={field.description}>{fieldLabel(field.name)}</span>}
+                            value={showMetrics
+                                ? (
+                                        <div className="text-data font-normal">
+                                            <AlertStructuredDetails labelCode={firedMetricLabel} path="metrics" value={value} />
+                                        </div>
+                                    )
+                                : detailValue(value)}
+                        />
+                    );
+                })}
             </StatGrid>
         </div>
     );

@@ -5,8 +5,8 @@
  */
 import type { JsonValue, V2FactPlace, V2FactResponse } from "@/lib/api/types";
 
+import { financialMetricLabel } from "@/lib/financials/metric-labels";
 import { formatDay } from "@/lib/format";
-import { formatMetricId } from "@/lib/utils";
 
 import type { ValueRef } from "./value-ref";
 
@@ -162,9 +162,11 @@ function operandModel(operand: JsonValue): FactOperandModel {
     // `weighted_value` / `stored_value` (live answer 2026-11-22, F036).
     const id = text(object.id);
 
-    const label = metricId
-        ? formatMetricId(metricId) || metricId
-        : (text(object.concept) ?? text(object.label) ?? (id ? factIdText(id) ?? id : null) ?? "Operand");
+    const metricName = metricId ? financialMetricLabel(metricId) || metricId : null;
+
+    const concept = text(object.concept);
+
+    const label = concept ?? text(object.label) ?? metricName ?? (id ? factIdText(id) ?? id : "Operand");
 
     const nested = Object.values(object).find(Array.isArray);
 
@@ -173,7 +175,7 @@ function operandModel(operand: JsonValue): FactOperandModel {
     const value = numeric(object.value) ?? numeric(object.weighted_value) ?? numeric(object.stored_value);
 
     return {
-        concept: ref?.concept ?? text(object.concept) ?? (metricId ? formatMetricId(metricId) || metricId : null),
+        concept: ref?.concept ?? concept ?? metricName,
         label,
         months: ref ? refMonths(ref) : null,
         nested: Array.isArray(nested) ? nested.length : 0,
@@ -209,7 +211,7 @@ export function factExplanationModel(data: V2FactResponse): FactExplanationModel
 
     return {
         factId: data.fact_id,
-        metricName: ruleName ?? (formatMetricId(data.metric_id) || data.metric_id),
+        metricName: ruleName ?? (financialMetricLabel(data.metric_id) || data.metric_id),
         operands: data.operands.map(operandModel),
         rule,
         sources: data.source_facts.map(sourceModel),

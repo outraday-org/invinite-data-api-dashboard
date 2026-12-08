@@ -77,6 +77,7 @@ import {
     statementLabel,
     unitLabel,
 } from "@/lib/reference/catalog";
+import { knownMetricName } from "@/lib/screen/screen-field-names";
 import { IN_PLACE, optionalEnum, optionalText } from "@/lib/url-state";
 import { cn } from "@/lib/utils";
 
@@ -230,7 +231,11 @@ const MAPPING_RULE_COLUMNS: Array<ColumnDef<V2MappingRule>> = [
         cell: ({ row }) => {
             const parent = mappingRuleView(row.original.rule).parent;
 
-            return parent ? mono(parent) : "—";
+            if (!parent) return "—";
+
+            const name = knownMetricName(parent);
+
+            return name ? named(name, parent) : mono(parent);
         },
         header: "Rolls up into",
         id: "parent",
@@ -509,10 +514,11 @@ function KpiSectorPicker({ id, onChange, value }: { id: string; onChange: (secto
     return <FilterSelect aria-label="Sector" className="w-full" id={id} onValueChange={sector => onChange(sector === ALL ? undefined : sector)} options={options} value={value ?? ALL} />;
 }
 
-/** A removable filter chip ("Metric: is_total_revenue ×"). */
-function FilterChip({ label, onClear }: { label: string; onClear: () => void }) {
+function MetricFilterChip({ metricId, onClear }: { metricId: string; onClear: () => void }) {
+    const label = `Metric: ${knownMetricName(metricId) ?? metricId}`;
+
     return (
-        <Badge className="gap-1" variant="secondary">
+        <Badge className="gap-1" title={metricId} variant="secondary">
             {label}
             <Button aria-label={`Clear ${label}`} className="size-4" onClick={onClear} size="icon" variant="ghost"><XIcon className="size-3" /></Button>
         </Badge>
@@ -584,7 +590,7 @@ function CatalogPage() {
                 )}
                 {tab === "mapping-rules" && search.metric && (
                     <FilterBar.Trailing>
-                        <FilterChip label={`Metric: ${search.metric}`} onClear={() => onChange({ metric: undefined })} />
+                        <MetricFilterChip metricId={search.metric} onClear={() => onChange({ metric: undefined })} />
                     </FilterBar.Trailing>
                 )}
             </FilterBar>

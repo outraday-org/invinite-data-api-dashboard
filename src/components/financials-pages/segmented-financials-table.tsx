@@ -6,7 +6,7 @@ import { useChartSelection } from "@/components/metric-chart/use-chart-selection
 import { MetricCatalogLink } from "@/components/reference/metric-catalog-link";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { PERIOD_CELL, STATEMENT_LABEL_CELL, STICKY_FIRST_CELL } from "@/lib/layout";
-import { cn, formatMetricId, formatNumberEnCompact, formatSegmentId } from "@/lib/utils";
+import { cn, formatNumberEnCompact, formatSegmentId } from "@/lib/utils";
 
 /** "Revenue Product · IPhone": the segment id in words, then its dimensions' members. */
 export const formatSegmentLabel = (row: Partial<Pick<SegmentLine, "sourceMember" | "viaLink">> & Pick<SegmentLine, "details" | "segmentId">) => {
@@ -19,7 +19,7 @@ export const formatSegmentLabel = (row: Partial<Pick<SegmentLine, "sourceMember"
 
 /** A chart retains the row's currency when its dialog covers the table. */
 function chartLabel(row: SegmentLine): string {
-    return [formatMetricId(row.metricId), formatSegmentLabel(row), row.currency].filter(Boolean).join(" · ");
+    return [row.metricLabel, formatSegmentLabel(row), row.currency].filter(Boolean).join(" · ");
 }
 
 /** One line per metric, target, source member and currency; periods are newest first. */
@@ -54,10 +54,10 @@ export function SegmentedFinancialsTable({ periodLabels, rows: lines }: { period
                             >
                                 <TableCell className={cn(STICKY_FIRST_CELL, STATEMENT_LABEL_CELL)}>
                                     <div className="flex min-w-0 items-center gap-1">
-                                        <div className="min-w-0 flex-1 truncate" title={formatMetricId(row.metricId)}>
-                                            {formatMetricId(row.metricId)}
+                                        <div className="min-w-0 flex-1 truncate" title={row.metricLabel}>
+                                            {row.metricLabel}
                                         </div>
-                                        <MetricCatalogLink label={formatMetricId(row.metricId)} metricId={row.metricId} />
+                                        <MetricCatalogLink label={row.metricLabel} metricId={row.metricId} />
                                         <ChartRowButton label={chartLabel(row)} onOpen={() => setSelectedRow(row)} />
                                     </div>
                                 </TableCell>

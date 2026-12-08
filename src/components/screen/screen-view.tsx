@@ -10,7 +10,7 @@ import type { ScreenBasis, ScreenDraft, ScreenField, ScreenFilterDraft, ScreenOp
 
 import { Button } from "@/components/ui/button";
 import { DataTable } from "@/components/ui/data-table";
-import { DropdownMultiSelect } from "@/components/ui/dropdown-select";
+import { DropdownMultiSelect, DropdownSelect } from "@/components/ui/dropdown-select";
 import { FilterBar, FilterField } from "@/components/ui/filter-bar";
 import { FilterSelect } from "@/components/ui/filter-select";
 import { Input } from "@/components/ui/input";
@@ -20,6 +20,7 @@ import { RequestErrorState } from "@/components/ui/request-error-state";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { DASH, formatDay, formatNumber } from "@/lib/format";
 import { pageNumber, previousPage } from "@/lib/keyset-pager";
+import { screenFieldName } from "@/lib/screen/screen-field-names";
 import { advanceScreenPage, buildScreenBody, buildScreenMatrixQuery, editScreenFilter, loadScreenFields, screenDraftForBasis, screenFieldChoices, screenFilterInput, screenPage } from "@/lib/screen/screen-state";
 
 type Tab = "catalog" | "matrix" | "screen";
@@ -57,10 +58,39 @@ const operatorNames: Record<ScreenOperator, string> = {
     not_null: "Present",
 };
 
-const fieldOption = ({ key }: ScreenField) => ({ label: key, value: key });
+type FieldLabel = (key: string) => string;
+
+function screenFieldLabels(catalog: ReadonlyArray<ScreenField>): FieldLabel {
+    const counts = new Map<string, number>();
+
+    for (const { key } of catalog) {
+        const name = screenFieldName(key);
+
+        counts.set(name, (counts.get(name) ?? 0) + 1);
+    }
+
+    return (key) => {
+        const name = screenFieldName(key);
+
+        return (counts.get(name) ?? 0) > 1 ? `${name} (${key})` : name;
+    };
+}
+
+const fieldOption = (key: string, label: FieldLabel) => ({ label: label(key), value: key });
+
+const unavailableFieldOption = (key: string, label: FieldLabel) => ({ label: `${label(key)} (unavailable for this basis)`, value: key });
 
 const catalogColumns: Array<ColumnDef<ScreenField>> = [
-    { accessorKey: "key", header: "Field" },
+    {
+        accessorKey: "key",
+        cell: ({ row }) => <span className="block w-36 font-mono text-xs wrap-break-word whitespace-normal sm:w-72 lg:w-96">{row.original.key}</span>,
+        header: "Field",
+    },
+    {
+        cell: ({ row }) => <span className="block min-w-36 max-w-64 whitespace-normal">{screenFieldName(row.original.key)}</span>,
+        header: "Name",
+        id: "name",
+    },
     { accessorKey: "kind", header: "Kind" },
     { cell: ({ row }) => row.original.unit ?? DASH, header: "Unit", id: "unit" },
     { cell: ({ row }) => row.original.supported_bases.join(", "), header: "Bases", id: "bases" },
@@ -68,8 +98,9 @@ const catalogColumns: Array<ColumnDef<ScreenField>> = [
 ];
 
 function Condition({
-    fields, filter, index, onChange, onRemove,
+    fieldLabel, fields, filter, index, onChange, onRemove,
 }: {
+    fieldLabel: FieldLabel;
     fields: ReadonlyArray<ScreenField>;
     filter: ScreenFilterDraft;
     index: number;
@@ -79,6 +110,15 @@ function Condition({
     const label = `Filter ${index + 1}`;
 
     const field = fields.find(candidate => candidate.key === filter.field);
+
+    const options = fields.map(({ key }) => fieldOption(key, fieldLabel));
+
+    const fieldOptions = field
+        ? options
+        : [
+                { ...unavailableFieldOption(filter.field, fieldLabel), disabled: true },
+                ...options,
+            ];
 
     const input = field ? screenFilterInput(field, filter.operator) : null;
 
@@ -94,7 +134,7 @@ function Condition({
         <FilterBar label={label}>
             <FilterField label={`${label} field`}>
                 {id => (
-                    <FilterSelect
+                    <DropdownSelect
                         aria-label={`${label} field`}
                         className="w-full"
                         id={id}
@@ -103,7 +143,8 @@ function Condition({
 
                             if (chosen?.operators[0]) edit(chosen, chosen.operators[0]);
                         }}
-                        options={fields.map(fieldOption)}
+                        options={fieldOptions}
+                        searchable
                         value={filter.field}
                     />
                 )}
@@ -160,6 +201,7 @@ function resultColumns(
     selected: ReadonlyArray<string>,
     catalog: ReadonlyArray<ScreenField>,
     companyLink: (company: Company) => ReactNode,
+    fieldLabel: FieldLabel,
 ): Array<ColumnDef<ResultRow>> {
     return [
         { cell: ({ row }) => companyLink(row.original.company), header: "Company", id: "company" },
@@ -169,9 +211,11 @@ function resultColumns(
         ...selected.map<ColumnDef<ResultRow>>((key) => {
             const unit = catalog.find(field => field.key === key)?.unit;
 
+            const label = fieldLabel(key);
+
             return {
                 cell: ({ row }) => formatNumber(row.original.values[key]),
-                header: unit ? `${key} (${unit})` : key,
+                header: unit ? `${label} (${unit})` : label,
                 id: key,
             };
         }),
@@ -213,6 +257,17 @@ export function ScreenView({
     const catalog = catalogQuery.data ?? [];
 
     const choices = screenFieldChoices(catalog, draft.basis);
+
+    const fieldLabel = screenFieldLabels(catalog);
+
+    const pickedColumns = tab === "screen" ? draft.columns : matrixMetrics;
+
+    // Keep unavailable selections named and removable without offering them as new choices.
+    const columnOptions = [
+        ...choices.columns.map(({ key }) => fieldOption(key, fieldLabel)),
+        ...pickedColumns.filter(key => !choices.columns.some(field => field.key === key))
+            .map(key => unavailableFieldOption(key, fieldLabel)),
+    ];
 
     const page = selection ? screenPage(selection, pageSize, accountRevision, pager) : null;
 
@@ -361,9 +416,10 @@ export function ScreenView({
                                                             resetResults();
                                                         }
                                                     }}
-                                                    options={choices.columns.map(fieldOption)}
+                                                    options={columnOptions}
                                                     placeholder={tab === "screen" ? "Choose columns" : "Choose metrics"}
-                                                    value={tab === "screen" ? draft.columns : matrixMetrics}
+                                                    searchable
+                                                    value={pickedColumns}
                                                 />
                                             )}
                                         </FilterField>
@@ -373,6 +429,7 @@ export function ScreenView({
                                                 <>
                                                     {draft.filters.map((filter, index) => (
                                                         <Condition
+                                                            fieldLabel={fieldLabel}
                                                             fields={choices.filters}
                                                             filter={filter}
                                                             index={index}
@@ -406,7 +463,7 @@ export function ScreenView({
                                         ? (
                                                 <>
                                                     <DataTable
-                                                        columns={resultColumns(selected, catalog, companyLink)}
+                                                        columns={resultColumns(selected, catalog, companyLink, fieldLabel)}
                                                         emptyText="No companies match this request."
                                                         errorState={result.isError ? failure(result.error) : null}
                                                         getRowId={row => row.company.cik}

@@ -16,6 +16,7 @@ import {
     useMetricNames,
     useNewsCatalogLabels,
 } from "@/lib/reference/catalog-labels";
+import { knownMetricName } from "@/lib/screen/screen-field-names";
 import { useApiKeyStore } from "@/lib/stores/api-key-store";
 
 export type AlertDetailLabel = (path: string, value: string) => string | undefined;
@@ -87,7 +88,7 @@ export function useAlertDetailLabels(alert: Alert): AlertDetailLabel {
     const transactionCodes = useInsiderTransactionCodeNames(alert.type === "insider_trade" && has("codes"));
 
     const metrics = useMetricNames(alert.type === "fundamental_metric" && Array.isArray(condition.rules)
-        && condition.rules.some(rule => isRecord(rule) && typeof rule.metric_id === "string"));
+        && condition.rules.some(rule => isRecord(rule) && typeof rule.metric_id === "string" && !knownMetricName(rule.metric_id)));
 
     const indicatorName = useIndicatorNames(hasIndicatorOperands(alert.type, condition));
 
@@ -125,7 +126,7 @@ export function useAlertDetailLabels(alert: Alert): AlertDetailLabel {
             case "form-8k-items": return filingItems(value);
             case "halt-reasons": return halts(value);
             case "macro-series": return isMacroSeries(value) ? MACRO_ALERT_SERIES[value].label : value;
-            case "metrics": return metrics(value);
+            case "metrics": return knownMetricName(value) ?? metrics(value);
             case "news-kinds": return news.kindLabel(value);
         }
 

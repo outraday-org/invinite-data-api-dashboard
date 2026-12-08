@@ -118,7 +118,9 @@ describe("/catalog", () => {
 
         expect(screen.getByText("bs_common_shareholders_equity + bs_additional_paid_in_capital")).toBeInTheDocument();
 
-        expect(screen.getByText("bs_total_receivables_current")).toBeInTheDocument();
+        const parent = screen.getByText("bs_total_receivables_current").closest("td")!;
+
+        expect(within(parent).getByText("Total Receivables, Current")).toBeInTheDocument();
 
         expect(screen.getByTestId("catalog-count")).toHaveTextContent("2 of 2+ mapping rules");
     });

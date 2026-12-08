@@ -15,8 +15,8 @@ import type {
 } from "@/lib/api/types";
 
 import { V2_STATEMENT_KEYS } from "@/lib/api/v2";
+import { financialMetricLabel } from "@/lib/financials/metric-labels";
 import { formatDay } from "@/lib/format";
-import { formatMetricId } from "@/lib/utils";
 
 /** The fiscal coordinates every v2 period row carries. */
 export type PeriodCoordinates = { fiscal_quarter: number; fiscal_year: number; period: string };
@@ -127,7 +127,7 @@ function toCell(fact: FlatFact): StatementCell {
 
 /** A line's label: a standardized metric in words, an as-reported concept by the company's caption, else its label. */
 function lineLabel(id: string, fact: FlatFact, standardized: boolean) {
-    if (standardized) return formatMetricId(id) || id;
+    if (standardized) return financialMetricLabel(id) || id;
 
     if (isDetailedAsReported(fact)) return fact.company_label ?? fact.label ?? id;
 
@@ -266,6 +266,7 @@ export type SegmentLine = {
     key: string;
     legacyChartKey: string | undefined;
     metricId: string;
+    metricLabel: string;
     segmentId: string;
     sourceMember: null | string;
     sourceRows: Record<string, string | undefined>;
@@ -345,6 +346,7 @@ export function segmentLines(segments: ReadonlyArray<V2Segment>): Array<SegmentL
                 key,
                 legacyChartKey: viaLink ? undefined : `${segment.metric_id}::${segment.segment_id}::${legacyDimensions}`,
                 metricId: segment.metric_id,
+                metricLabel: financialMetricLabel(segment.metric_id),
                 segmentId: segment.segment_id,
                 sourceMember,
                 sourceRows: {},

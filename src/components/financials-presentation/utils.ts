@@ -1,4 +1,4 @@
-import { formatMetricId } from "@/lib/utils";
+import { financialMetricLabel } from "@/lib/financials/metric-labels";
 
 import type {
     AsReportedPresentationFactRaw,
@@ -119,7 +119,7 @@ export function getFactId(fact: PresentationFact) {
 }
 
 export function getFactLabel(fact: PresentationFact) {
-    if (fact.type === "standardized") return formatMetricId(fact.metric_id);
+    if (fact.type === "standardized") return financialMetricLabel(fact.metric_id);
 
     return fact.label || fact.concept;
 }

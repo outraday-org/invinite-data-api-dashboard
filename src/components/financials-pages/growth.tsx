@@ -10,8 +10,9 @@ import { PeriodTypeButtons } from "@/components/financials-presentation/period-t
 import { FilterField } from "@/components/ui/filter-bar";
 import { FilterSelect } from "@/components/ui/filter-select";
 import { useV2GrowthInfinite } from "@/lib/api/queries";
+import { financialMetricLabel } from "@/lib/financials/metric-labels";
 import { completePeriodsOnly, periodLabel, periodLabels } from "@/lib/financials/statements";
-import { formatFractionPercentCompact, formatMetricId } from "@/lib/utils";
+import { formatFractionPercentCompact } from "@/lib/utils";
 
 import type { FinancialsTabProps } from "./financials-frame";
 
@@ -45,7 +46,7 @@ export function growthRows(periods: ReadonlyArray<V2GrowthPeriod>): Array<Metric
             let row = rowMap.get(key);
 
             if (!row) {
-                row = { key, label: `${formatMetricId(metricId)} (${BASIS_SHORT_LABELS[period.basis]})`, metricId, values: {} };
+                row = { key, label: `${financialMetricLabel(metricId)} (${BASIS_SHORT_LABELS[period.basis]})`, metricId, values: {} };
 
                 rowMap.set(key, row);
             }

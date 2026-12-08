@@ -6,7 +6,17 @@ import { Button } from "@/components/ui/button";
 import { DropdownSelect } from "@/components/ui/dropdown-select";
 import { OPERATIONS } from "@/lib/api/operations.gen";
 import { useMetricCatalogInfinite } from "@/lib/api/queries";
+import { statementLabel } from "@/lib/reference/catalog";
+import { knownMetricName } from "@/lib/screen/screen-field-names";
 import { useApiKeyStore } from "@/lib/stores/api-key-store";
+
+function metricCategory(metric: V2MetricCatalogEntry): string {
+    if (metric.metric_id.startsWith("growth_")) return "Growth";
+
+    if (metric.metric_id.startsWith("ratio_")) return "Ratio";
+
+    return metric.statement ? statementLabel(metric.statement) : "Metric";
+}
 
 /** Same addressability rule as the API alert metric catalog: CAGR windows and segment facts are not rule inputs. */
 export const isAlertMetricChoice = (
@@ -124,14 +134,18 @@ function AlertMetricPickerBody({
 
     const availableMetrics = metrics.filter(metric => !unavailableChoices?.has(metric.metric_id));
 
+    const selected = metrics.find(metric => metric.metric_id === value);
+
+    const selectedName = value ? knownMetricName(value) ?? selected?.name ?? value : undefined;
+
     const options = [
         { label: "Not set", value: "__unset" },
         ...availableMetrics.map(metric => ({
-            label: `${metric.metric_id.startsWith("growth_") ? "Growth" : metric.metric_id.startsWith("ratio_") ? "Ratio" : metric.statement === "income-statement" ? "Income statement" : metric.statement === "balance-sheet" ? "Balance sheet" : metric.statement === "cash-flow" ? "Cash flow" : "Metric"} · ${metric.name} · ${metric.metric_id}`,
+            label: `${knownMetricName(metric.metric_id) ?? metric.name} · ${metricCategory(metric)}`,
             value: metric.metric_id,
         })),
-        ...(value && !unavailableChoices?.has(value) && !availableMetrics.some(metric => metric.metric_id === value)
-            ? [{ label: value, value }]
+        ...(selectedName && !unavailableChoices?.has(value) && !selected
+            ? [{ label: selectedName, value }]
             : []),
     ];
 
@@ -141,7 +155,7 @@ function AlertMetricPickerBody({
                 aria-label={label}
                 className="w-fit max-w-full self-start"
                 id={id}
-                label={value && unavailableChoices?.has(value) ? value : undefined}
+                label={selectedName}
                 onOpenChange={setOpen}
                 onValueChange={next =>
                     onChange(next === "__unset" ? "" : next)}

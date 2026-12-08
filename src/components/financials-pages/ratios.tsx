@@ -10,8 +10,9 @@ import { PeriodTypeButtons } from "@/components/financials-presentation/period-t
 import { FilterField } from "@/components/ui/filter-bar";
 import { FilterSelect } from "@/components/ui/filter-select";
 import { useV2RatiosInfinite } from "@/lib/api/queries";
+import { financialMetricLabel } from "@/lib/financials/metric-labels";
 import { periodLabel, periodLabels } from "@/lib/financials/statements";
-import { formatMetricId, formatNumberEnCompact } from "@/lib/utils";
+import { formatNumberEnCompact } from "@/lib/utils";
 
 import type { FinancialsTabProps } from "./financials-frame";
 
@@ -56,7 +57,7 @@ export function ratioRows(periods: ReadonlyArray<V2RatioPeriod>): Array<MetricsT
                 if (!row) {
                     row = {
                         formatValue: metricId.endsWith("_pct") ? percentText : undefined,
-                        group: formatMetricId(metricId),
+                        group: financialMetricLabel(metricId),
                         key,
                         label: formatCategoryLabel(category),
                         metricId,
