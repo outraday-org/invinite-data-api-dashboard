@@ -1,3 +1,16 @@
+export const REMINDER_DEFAULT_ZONE = "America/New_York";
+
+export function isValidAlertTimeZone(value: string): boolean {
+    try {
+        new Intl.DateTimeFormat("en", { timeZone: value });
+
+        return Boolean(value.trim());
+    }
+    catch {
+        return false;
+    }
+}
+
 /** Display-only projection. A projected value is never written back into a draft. */
 export type AlertDefaultMetadata = { readonly default?: unknown; readonly required?: boolean };
 export type AlertDefaultContext = Readonly<Record<string, unknown>>;
@@ -25,7 +38,7 @@ export const effectiveAlertDefault = (
 
     if (type === "filing" && path === "condition.stage") return "detected";
 
-    if (type === "filing" && path === "condition.include_amendments") return true;
+    if (["beneficial_ownership", "filing"].includes(type) && path === "condition.include_amendments") return true;
 
     if (type === "volume_spike" && context.volumeMode !== "session" && path === "condition.baseline_mode")
         return "flat_mean";
@@ -33,7 +46,15 @@ export const effectiveAlertDefault = (
     if (type === "volume_spike" && context.volumeMode !== "session" && path === "condition.price_direction")
         return "any";
 
-    if (type === "event_countdown" && path === "condition.notify_on_date_change") return true;
+    if (type === "price_reminder" && path === "condition.timezone") return REMINDER_DEFAULT_ZONE;
+
+    if (type === "event_countdown") {
+        if (path === "condition.notify_on_date_change") return true;
+
+        if (path === "condition.time_of_day_minutes") return 540;
+
+        if (path === "condition.timezone") return REMINDER_DEFAULT_ZONE;
+    }
 
     if (["news", "news_keyword"].includes(type) && path === "condition.earnings_only") return false;
 

@@ -11,12 +11,13 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { AlertType } from "@/lib/api/types";
 
 import { AlertFormView, FieldInput } from "@/components/alerts/alert-form-view";
-import { AlertStructuredValue } from "@/components/alerts/alert-structured-value";
+import { AlertStructuredValue, schemaMember } from "@/components/alerts/alert-structured-value";
 import { emptyAlertForm, toCreateBody } from "@/lib/alerts/alert-form";
 import {
     conditionFieldsFor,
     triggerFieldsFor,
 } from "@/lib/alerts/condition-fields";
+import { ALERT_TYPE_FIELDS } from "@/lib/api/operations.gen";
 
 // The catalogued pickers (8-K items on a filing form) name codes through the reference cache; bare codes here.
 vi.mock("@/lib/reference/catalog-labels", async importOriginal => ({
@@ -67,7 +68,7 @@ describe("display-only alert defaults", () => {
         fireEvent.click(screen.getByRole("button", { name: "Stage" }));
 
         const detected = await screen.findByRole("menuitemradio", {
-            name: "Detected",
+            name: "Detected (as the SEC publishes it)",
         });
 
         expect(detected).toHaveAttribute("aria-checked", "true");
@@ -78,11 +79,11 @@ describe("display-only alert defaults", () => {
 
         fireEvent.click(screen.getByRole("button", { name: "About Stage" }));
 
-        expect(await screen.findByText(/is the default/)).toHaveTextContent(
+        expect(await screen.findByText(/is used when a saved alert has no Stage/)).toHaveTextContent(
             "Detected",
         );
 
-        expect(screen.getByText(/whole market/)).toBeInTheDocument();
+        expect(screen.getByText(/SEC feed first detects the filing/)).toBeInTheDocument();
 
         expect(
             screen.getByText(/covered by that processing/),
@@ -105,8 +106,8 @@ describe("display-only alert defaults", () => {
         );
 
         expect(
-            screen.getByRole("button", { name: "Include amendments" }),
-        ).toHaveTextContent("Yes");
+            screen.getByRole("checkbox", { name: "Include amendments" }),
+        ).toBeChecked();
 
         view.rerender(
             <FieldInput
@@ -119,8 +120,8 @@ describe("display-only alert defaults", () => {
         );
 
         expect(
-            screen.getByRole("button", { name: "Include amendments" }),
-        ).toHaveTextContent("No");
+            screen.getByRole("checkbox", { name: "Include amendments" }),
+        ).not.toBeChecked();
 
         expect(change).not.toHaveBeenCalled();
     });
@@ -243,20 +244,18 @@ describe("display-only alert defaults", () => {
         view.unmount();
 
         render(
-            <FieldInput
-                alertType="filing"
-                defaultContext={{ triggerMode: "once" }}
-                fieldKey="trigger.max_fires"
+            <AlertFormView
+                errors={{}}
+                mode="create"
                 onChange={change}
-                spec={specOf("filing", "trigger", "max_fires")}
-                value={undefined}
+                onSubmit={() => undefined}
+                pending={{ check: false, submit: false }}
+                state={{ ...emptyAlertForm("filing"), trigger: { mode: "once" } }}
+                templates={{ data: [], error: null, isLoading: false }}
             />,
         );
 
-        expect(screen.getByLabelText("Max fires")).toHaveAttribute(
-            "placeholder",
-            "Not applicable for Once",
-        );
+        expect(screen.queryByLabelText("Max fires")).toBeNull();
 
         expect(change).not.toHaveBeenCalled();
     });
@@ -403,6 +402,40 @@ describe("display-only alert defaults", () => {
         expect(screen.getByText("At bar close")).toBeInTheDocument();
 
         expect(change).not.toHaveBeenCalled();
+    });
+
+    it("projects the flat producer Evaluation default through its actual control without writing it", async () => {
+        const change = vi.fn();
+
+        const schema = schemaMember(ALERT_TYPE_FIELDS.script.requestSchema, "properties", "condition", "properties", "evaluation");
+
+        render(
+            <AlertStructuredValue
+                alertType="script"
+                id="evaluation"
+                label="Evaluation"
+                onChange={change}
+                path="condition.evaluation"
+                schema={schema}
+                value={undefined}
+            />,
+        );
+
+        const trigger = screen.getByRole("button", { name: "Evaluate" });
+
+        expect(trigger).toHaveTextContent("bar close");
+
+        expect(screen.queryByRole("button", { name: "Configure" })).toBeNull();
+
+        expect(change).not.toHaveBeenCalled();
+
+        fireEvent.click(trigger);
+
+        expect(await screen.findByRole("menuitemradio", { name: "bar close" })).toHaveAttribute("aria-checked", "true");
+
+        fireEvent.click(screen.getByRole("menuitemradio", { name: "pre close" }));
+
+        expect(change).toHaveBeenCalledExactlyOnceWith({ kind: "pre_close" });
     });
 
     it("preserves explicit null and unknown enum values instead of applying a default", () => {

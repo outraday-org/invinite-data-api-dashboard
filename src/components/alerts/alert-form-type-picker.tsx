@@ -4,25 +4,19 @@ import type { V2FormCatalogResponse } from "@/lib/api/types";
 
 import { Button } from "@/components/ui/button";
 import { DropdownMultiSelect } from "@/components/ui/dropdown-select";
+import { alertFormTypesOf } from "@/lib/alerts/filing-condition";
+import { normalizeFilingFormType } from "@/lib/alerts/filing-form-selection.gen";
 import { OPERATIONS } from "@/lib/api/operations.gen";
 import { useFormCatalogInfinite } from "@/lib/api/queries";
 import { useApiKeyStore } from "@/lib/stores/api-key-store";
 
 type FormChoice = V2FormCatalogResponse["data"][number];
 
-/** Form names may contain spaces; only commas and newlines separate values. */
-export const alertFormTypesOf = (text: string): Array<string> => [
-    ...new Set(
-        text
-            .split(/[,\n]/u)
-            .map(value => value.trim())
-            .filter(Boolean),
-    ),
-];
-
 function FormCatalogPages({
+    compatible,
     onLoaded,
 }: {
+    compatible?: (code: string) => boolean;
     onLoaded: (forms: ReadonlyArray<FormChoice>) => void;
 }) {
     const query = useFormCatalogInfinite({ enabled: true });
@@ -30,6 +24,8 @@ function FormCatalogPages({
     React.useEffect(() => {
         if (query.data) onLoaded(query.data.pages.flatMap(page => page.data));
     }, [query.data, onLoaded]);
+
+    const noCompatible = query.data && !query.data.pages.some(page => page.data.some(form => !compatible || compatible(form.form)));
 
     return (
         <div className="border-t mt-1 flex flex-col items-start gap-2 px-2 pt-2 pb-1 text-xs">
@@ -60,34 +56,38 @@ function FormCatalogPages({
                                 </Button>
                             </>
                         )
-                    : query.hasNextPage
-                        ? (
-                                <>
-                                    <p className="text-muted-foreground">
-                                        Search covers only loaded forms. Load more catalog
-                                        entries to search additional forms.
-                                    </p>
-                                    <Button
-                                        disabled={query.isFetchingNextPage}
-                                        onClick={() => {
-                                            void query.fetchNextPage();
-                                        }}
-                                        size="sm"
-                                        type="button"
-                                        variant="outline"
-                                    >
-                                        {query.isFetchingNextPage
-                                            ? "Loading more…"
-                                            : "Load more forms"}
-                                    </Button>
-                                </>
-                            )
-                        : (
-                                <p className="text-muted-foreground">
-                                    Loaded catalog complete. You can also add a form code that
-                                    is not listed.
-                                </p>
-                            )}
+                    : !query.data
+                            ? <p role="status">SEC form catalog unavailable. Your selections are kept.</p>
+                            : query.hasNextPage
+                                ? (
+                                        <>
+                                            <p className="text-muted-foreground" role={noCompatible ? "status" : undefined}>
+                                                {noCompatible
+                                                    ? "No compatible forms in the loaded pages. Load more catalog entries to search additional forms."
+                                                    : "Search covers only loaded forms. Load more catalog entries to search additional forms."}
+                                            </p>
+                                            <Button
+                                                disabled={query.isFetchingNextPage}
+                                                onClick={() => {
+                                                    void query.fetchNextPage();
+                                                }}
+                                                size="sm"
+                                                type="button"
+                                                variant="outline"
+                                            >
+                                                {query.isFetchingNextPage
+                                                    ? "Loading more…"
+                                                    : "Load more forms"}
+                                            </Button>
+                                        </>
+                                    )
+                                : (
+                                        <p className="text-muted-foreground" role={noCompatible ? "status" : undefined}>
+                                            {noCompatible
+                                                ? "No compatible forms in the catalog. You can enter a compatible code."
+                                                : "Loaded catalog complete. You can also add a form code that is not listed."}
+                                        </p>
+                                    )}
         </div>
     );
 }
@@ -96,6 +96,7 @@ function FormCatalogPages({
 export function AlertFormTypePicker(props: {
     id: string;
     value: string;
+    compatible?: (code: string) => boolean;
     onChange: (value: string) => void;
     required?: boolean;
     describedBy?: string;
@@ -107,6 +108,7 @@ export function AlertFormTypePicker(props: {
 }
 
 function AlertFormTypePickerBody({
+    compatible,
     describedBy,
     id,
     invalid,
@@ -116,6 +118,7 @@ function AlertFormTypePickerBody({
 }: {
     id: string;
     value: string;
+    compatible?: (code: string) => boolean;
     onChange: (value: string) => void;
     required?: boolean;
     describedBy?: string;
@@ -129,7 +132,7 @@ function AlertFormTypePickerBody({
 
     const options = [
         ...new Map(
-            forms.map(form => [
+            forms.filter(form => selected.includes(form.form) || !compatible || compatible(form.form)).map(form => [
                 form.form,
                 {
                     label: `${form.form} · ${form.description}`,
@@ -137,6 +140,13 @@ function AlertFormTypePickerBody({
                 },
             ]),
         ).values(),
+        ...selected.filter(code => !forms.some(form => form.form === code)).map((code) => {
+            const base = normalizeFilingFormType(code);
+
+            const matching = forms.find(form => normalizeFilingFormType(form.form) === base);
+
+            return { label: matching ? `${code} · ${matching.description}` : code, value: code };
+        }),
     ];
 
     return (
@@ -146,13 +156,11 @@ function AlertFormTypePickerBody({
                 aria-invalid={invalid}
                 aria-label="Form types"
                 aria-required={required}
+                canAddCustom={compatible}
                 className="w-fit max-w-full self-start"
                 id={id}
                 onAddCustom={(query) => {
-                    const code = query
-                        .trim()
-                        .replace(/\s+/gu, " ")
-                        .toUpperCase();
+                    const code = query.trim().replace(/\s+/gu, " ").toUpperCase();
 
                     onChange([...new Set([code, ...selected])].join("\n"));
                 }}
@@ -163,7 +171,7 @@ function AlertFormTypePickerBody({
                 searchable
                 value={selected}
             >
-                {open ? <FormCatalogPages onLoaded={setForms} /> : null}
+                {open ? <FormCatalogPages compatible={compatible} onLoaded={setForms} /> : null}
             </DropdownMultiSelect>
             <p className="text-muted-foreground text-xs">
                 Credits per catalog page:

@@ -1,6 +1,7 @@
 import * as React from "react";
 
 import type { AlertDefaultContext } from "@/lib/alerts/effective-defaults";
+import type { ScriptFieldChoices } from "@/lib/alerts/scripts";
 import type { JsonValue } from "@/lib/api/types";
 
 import { Button } from "@/components/ui/button";
@@ -9,11 +10,14 @@ import {
     DropdownSelect,
 } from "@/components/ui/dropdown-select";
 import { Input } from "@/components/ui/input";
+import { indicatorComparatorsFor } from "@/lib/alerts/alert-form";
 import { fieldLabel } from "@/lib/alerts/condition-fields";
 import { effectiveAlertDefault } from "@/lib/alerts/effective-defaults";
+import { unavailableGrowthChoices } from "@/lib/alerts/event-condition";
 import { enumWords } from "@/lib/alerts/labels";
 import { isRecord } from "@/lib/guards";
 
+import { AlertIndicatorFields } from "./alert-indicator-fields";
 import { AlertMetricPicker } from "./alert-metric-picker";
 import { AlertTimeZonePicker } from "./alert-time-zone-picker";
 
@@ -46,8 +50,98 @@ const variantsOf = (
     return Array.isArray(variants) ? variants.filter(isRecord) : [];
 };
 
-function initialValue(schema: unknown): JsonValue {
+const SERIES_FIELDS = {
+    builtin_indicator: ["indicator_id", "series_key", "params"],
+    ohlc: ["field"],
+    script_output: ["node_key", "slot_id"],
+};
+
+const INDICATOR_OPERAND_FIELDS = {
+    indicator: ["indicator_id", "series_key", "params", "label"],
+    price: ["source", "label"],
+    value: ["value", "label"],
+    volume: ["label"],
+};
+
+function variantFields(alertType: string, path: string, value: unknown): ReadonlyArray<string> | undefined {
+    if (path === "condition.evaluation") return value === "pre_close" ? ["offset_minutes", "exchange"] : [];
+
+    if (alertType === "indicator" && /\.(?:lhs|rhs)$/u.test(path))
+        return value === "indicator" || value === "price" || value === "value" || value === "volume" ? INDICATOR_OPERAND_FIELDS[value] : [];
+
+    if (!/\.series_inputs\.[^.]+$/u.test(path)) return undefined;
+
+    return value === "ohlc" || value === "builtin_indicator" || value === "script_output" ? SERIES_FIELDS[value] : [];
+}
+
+const INLINE_OPTIONAL_RULES = new Set(["condition.amount_change", "condition.mention_delta_rule", "condition.yield_rule"]);
+
+const STRUCTURED_CHILDREN: Readonly<Partial<Record<string, ReadonlyArray<readonly [string, string]>>>> = {
+    "condition.amount_change": [["direction", "Only when the dividend"], ["min_pct", "At least %"]],
+    "condition.condition": [["lhs", "Trigger"], ["comparator", "is"], ["rhs", "compared to"]],
+    "condition.evaluation": [["kind", "Evaluate"], ["offset_minutes", "Offset minutes"], ["exchange", "Exchange"]],
+    "condition.mention_delta_rule": [["direction", "vs. last quarter"], ["min_delta", "Mentions"]],
+    "condition.nodes.#": [["node_key", "Node"], ["script_version_id", "Script version"], ["inputs", "Inputs"], ["series_inputs", "Series inputs"]],
+    "condition.rules.#": [["metric_id", "Metric"], ["period_type", "Period"], ["operator", "Operator"], ["value", "Threshold value"]],
+    "condition.yield_rule": [["comparator", "Only when the yield"], ["pct", "Yield (%)"]],
+    "condition.yoy_rules.#": [["metric", "Only when"], ["comparator", "Growth"], ["pct", "Percent"]],
+};
+
+const COMPARISON_CHILDREN = [["lhs", "Trigger"], ["comparator", "is"], ["rhs", "compared to"], ["timeframe", "Timeframe"]] as const;
+
+const GROUP_CHILDREN = [["op", "Combine"], ["children", "Filters"]] as const;
+
+function structuredChildren(alertType: string, path: string, properties: Record<string, unknown>, variant: unknown) {
+    const roster = STRUCTURED_CHILDREN[path.replace(/\.\d+(?=\.|$)/gu, ".#")]
+        ?? (path.startsWith("condition.filters") ? Object.hasOwn(properties, "op") ? GROUP_CHILDREN : COMPARISON_CHILDREN : undefined);
+
+    const preferred = roster ?? (variantFields(alertType, path, variant)?.map(key => [key, fieldLabel(key)] as const) ?? []);
+
+    const labels = new Map(preferred);
+
+    const order = [...labels.keys(), ...Object.keys(properties).filter(key => !labels.has(key))];
+
+    return order.flatMap(key => Object.hasOwn(properties, key) ? [{ child: properties[key], key, label: labels.get(key) ?? fieldLabel(key) }] : []);
+}
+
+function isScalarChoice(value: unknown): value is boolean | null | number | string {
+    return value === null || typeof value === "string" || typeof value === "number" || typeof value === "boolean";
+}
+
+const STRUCTURED_OPTION_LABELS: Readonly<Partial<Record<string, Readonly<Partial<Record<string, string>>>>>> = {
+    "condition.amount_change.direction": { any: "changes by", cut: "is cut by", raise: "is raised by" },
+    "condition.mention_delta_rule.direction": { down: "fell by", either: "changed by", up: "rose by" },
+    "condition.rules.#.period_type": { annual: "Annual", quarterly: "Quarterly" },
+    "condition.yield_rule.comparator": { above: "is above", below: "is below" },
+    "condition.yoy_rules.#.comparator": { above: "grows more than", below: "grows less than" },
+    "condition.yoy_rules.#.metric": { eps: "EPS", revenue: "Revenue" },
+};
+
+const STRUCTURED_OPTION_ORDER: Readonly<Partial<Record<string, ReadonlyArray<string>>>> = {
+    "condition.amount_change.direction": ["cut", "raise", "any"],
+    "condition.rules.#.period_type": ["quarterly", "annual"],
+    "condition.yoy_rules.#.comparator": ["below", "above"],
+};
+
+// The local schema generator wraps a referenced shape in a singleton allOf when it adds field documentation.
+function structuredNode(schema: unknown): Record<string, unknown> {
     const node = isRecord(schema) ? schema : {};
+
+    const members = node.allOf;
+
+    return Array.isArray(members) && members.length === 1 ? { ...structuredNode(members[0]), ...node } : node;
+}
+
+function excludedComparators(schema: unknown, rhs: unknown): ReadonlySet<unknown> {
+    const comparators = structuredNode(schema).enum;
+
+    const allowed = indicatorComparatorsFor(rhs);
+
+    return new Set(Array.isArray(comparators) ? comparators.filter(entry => typeof entry === "string" && !allowed.includes(entry)) : []);
+}
+
+function initialValue(schema: unknown): JsonValue {
+    const node = structuredNode(schema);
 
     const variant = variantsOf(node).find(
         candidate => candidate.type !== "null",
@@ -93,9 +187,14 @@ export function AlertStructuredValue({
     path = "",
     required = false,
     schema,
+    scriptChoices,
+    unavailableByField,
+    unavailableChoices,
     value,
 }: {
     id: string;
+    unavailableChoices?: ReadonlySet<unknown>;
+    unavailableByField?: (name: string) => ReadonlySet<unknown>;
     alertType?: string;
     path?: string;
     required?: boolean;
@@ -103,13 +202,14 @@ export function AlertStructuredValue({
     label: string;
     onChange: (value: JsonValue | undefined) => void;
     schema: unknown;
+    scriptChoices?: ScriptFieldChoices;
     value: JsonValue | undefined;
 }) {
     const [name, setName] = React.useState("");
 
     const [kind, setKind] = React.useState("string");
 
-    const raw = isRecord(schema) ? schema : {};
+    const raw = structuredNode(schema);
 
     const variants = variantsOf(raw).filter(
         candidate => candidate.type !== "null",
@@ -164,7 +264,23 @@ export function AlertStructuredValue({
         ? "Automatic (stock first, then crypto)"
         : "Any";
 
-    const options = Array.isArray(node.enum) ? node.enum : null;
+    const contextualChoices = scriptChoices?.(path);
+
+    const recordKeys = contextualChoices && path.endsWith(".series_inputs") ? contextualChoices : undefined;
+
+    const optionPath = path.replace(/\.\d+(?=\.|$)/gu, ".#");
+
+    const availableOptions = contextualChoices && !recordKeys
+        ? contextualChoices
+        : Array.isArray(node.enum) ? node.enum.filter(isScalarChoice).filter(option => !unavailableChoices?.has(option)) : null;
+
+    const optionOrder = STRUCTURED_OPTION_ORDER[optionPath];
+
+    const slots = new Map(optionOrder?.map((entry, index) => [entry, index]));
+
+    const position = (entry: unknown) => slots.get(String(entry)) ?? slots.size;
+
+    const options = optionOrder && availableOptions ? [...availableOptions].sort((first, second) => position(first) - position(second)) : availableOptions;
 
     const type
         = typeof node.type === "string"
@@ -203,7 +319,7 @@ export function AlertStructuredValue({
                         ? [{ label: unsetLabel, value: "__unset" }]
                         : []),
                     ...options.map(entry => ({
-                        label: enumWords(String(entry)),
+                        label: contextualChoices ? String(entry) : STRUCTURED_OPTION_LABELS[optionPath]?.[String(entry)] ?? enumWords(String(entry)),
                         value: String(entry),
                     })),
                 ]}
@@ -221,11 +337,17 @@ export function AlertStructuredValue({
     if (type === "object") {
         const declared = isRecord(node.properties) ? node.properties : {};
 
+        const entrySchema = path.endsWith(".series_inputs") && isRecord(node.additionalProperties) ? node.additionalProperties : undefined;
+
+        const editableScriptMap = alertType === "script" && (path.endsWith(".inputs") || path.endsWith(".series_inputs"));
+
+        const availableKeys = recordKeys?.filter(key => !Object.hasOwn(object, key));
+
         const properties = {
             ...Object.fromEntries(
                 Object.entries(object).map(([key, entry]) => [
                     key,
-                    {
+                    entrySchema ?? {
                         type: Array.isArray(entry)
                             ? "array"
                             : entry === null
@@ -237,6 +359,27 @@ export function AlertStructuredValue({
             ...declared,
         };
 
+        // The published flat evaluation object has a control even when omitted. A projected value is never drafted.
+        const evaluationInline = path === "condition.evaluation" && variants.length === 0 && Object.hasOwn(declared, "kind");
+
+        const optionalInline = INLINE_OPTIONAL_RULES.has(path);
+
+        const showFieldActions = optionalInline
+            ? path === "condition.mention_delta_rule" && value !== undefined
+            : !evaluationInline || value !== undefined;
+
+        const projectedKind = evaluationInline && value === undefined && isRecord(fallback) && fallback.kind === "bar_close"
+            ? fallback.kind
+            : undefined;
+
+        const activeFields = variantFields(alertType, path, object.kind ?? projectedKind);
+
+        const visibleProperties = structuredChildren(alertType, path, properties, object.kind).filter(({ key }) => !activeFields || key === "kind" || activeFields.includes(key));
+
+        const builtIn = activeFields?.includes("indicator_id") && Object.hasOwn(declared, "indicator_id");
+
+        const fields = builtIn ? visibleProperties.filter(({ key }) => key !== "series_key" && key !== "params") : visibleProperties;
+
         return (
             <fieldset
                 aria-label={label}
@@ -244,29 +387,22 @@ export function AlertStructuredValue({
             >
                 {value === undefined
                     && path === "condition.evaluation"
+                    && !evaluationInline
                     && isRecord(fallback)
                     && fallback.kind === "bar_close" && (
                     <p className="text-muted-foreground text-xs">
                         At bar close
                     </p>
                 )}
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="text-sm font-medium">{label}</span>
-                    <Button
-                        onClick={() =>
-                            onChange(
-                                value === undefined
-                                    ? initialValue(node)
-                                    : undefined,
-                            )}
-                        size="sm"
-                        type="button"
-                        variant="ghost"
-                    >
-                        {value === undefined ? "Configure" : "Clear"}
-                    </Button>
-                </div>
-                {value !== undefined && (
+                {showFieldActions && (
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="text-sm font-medium">{label}</span>
+                        <Button onClick={() => onChange(value === undefined ? initialValue(node) : undefined)} size="sm" type="button" variant="ghost">
+                            {value === undefined ? "Configure" : "Clear"}
+                        </Button>
+                    </div>
+                )}
+                {(value !== undefined || optionalInline || evaluationInline) && (
                     <>
                         {variants.length > 1 && (
                             <DropdownSelect
@@ -309,79 +445,109 @@ export function AlertStructuredValue({
                             />
                         )}
                         <div className="grid min-w-0 gap-3 sm:grid-cols-2">
-                            {Object.entries(properties).map(([key, child]) => (
-                                <div
-                                    className="col-span-full flex min-w-0 flex-col gap-1"
-                                    key={key}
-                                >
-                                    <label
-                                        className="text-sm font-medium"
-                                        htmlFor={`${id}-${key}`}
-                                    >
-                                        {fieldLabel(key)}
-                                    </label>
-                                    <AlertStructuredValue
-                                        alertType={alertType}
-                                        context={context}
-                                        id={`${id}-${key}`}
-                                        label={fieldLabel(key)}
-                                        onChange={(next) => {
-                                            const updated = { ...object };
+                            {fields.map(({ child, key, label: childLabel }) => builtIn && key === "indicator_id"
+                                ? (
+                                        <AlertIndicatorFields id={id} key={key} object={object} onChange={onChange} />
+                                    )
+                                : (
+                                        <div
+                                            className="col-span-full flex min-w-0 flex-col gap-1"
+                                            key={key}
+                                        >
+                                            <label
+                                                className="text-sm font-medium"
+                                                htmlFor={`${id}-${key}`}
+                                            >
+                                                {childLabel}
+                                            </label>
+                                            <AlertStructuredValue
+                                                alertType={alertType}
+                                                context={context}
+                                                id={`${id}-${key}`}
+                                                label={childLabel}
+                                                onChange={(next) => {
+                                                    const nextFields = key === "kind" ? variantFields(alertType, path, next) : undefined;
 
-                                            if (next === undefined)
-                                                delete updated[key];
-                                            else updated[key] = next;
+                                                    const updated = nextFields
+                                                        ? Object.fromEntries(Object.entries(object).filter(([field]) => nextFields.includes(field)))
+                                                        : { ...object };
 
-                                            onChange(updated);
-                                        }}
-                                        path={path ? `${path}.${key}` : key}
-                                        required={
-                                            Array.isArray(node.required)
-                                            && node.required.includes(key)
-                                        }
-                                        schema={child}
-                                        value={object[key]}
-                                    />
-                                </div>
-                            ))}
+                                                    if (next === undefined)
+                                                        delete updated[key];
+                                                    else updated[key] = next;
+
+                                                    onChange(optionalInline && Object.keys(updated).length === 0 ? undefined : updated);
+                                                }}
+                                                path={path ? `${path}.${key}` : key}
+                                                required={
+                                                    (Array.isArray(node.required) && node.required.includes(key))
+                                                    || (path === "condition.evaluation" && object.kind === "pre_close" && key === "offset_minutes")
+                                                }
+                                                schema={child}
+                                                scriptChoices={scriptChoices}
+                                                unavailableChoices={
+                                                    alertType === "indicator" && path.endsWith(".lhs") && key === "kind"
+                                                        ? new Set(["value"])
+                                                        : path === "condition.condition" && key === "comparator"
+                                                            ? excludedComparators(child, object.rhs)
+                                                            : unavailableByField?.(key)
+                                                }
+                                                value={value === undefined && key === "kind" ? projectedKind : object[key]}
+                                            />
+                                            {editableScriptMap && Object.hasOwn(object, key) && !Object.hasOwn(declared, key) && (
+                                                <Button
+                                                    className="w-fit"
+                                                    onClick={() => {
+                                                        const updated = { ...object };
+
+                                                        delete updated[key];
+
+                                                        onChange(Object.keys(updated).length ? updated : undefined);
+                                                    }}
+                                                    size="sm"
+                                                    type="button"
+                                                    variant="outline"
+                                                >
+                                                    {`Remove ${key}`}
+                                                </Button>
+                                            )}
+                                        </div>
+                                    ))}
                         </div>
                         {(node.additionalProperties
                             || Object.keys(properties).length === 0) && (
                             <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto_auto]">
-                                <Input
-                                    aria-label={`${label} field name`}
-                                    onChange={event =>
-                                        setName(event.target.value)}
-                                    placeholder="Field name"
-                                    value={name}
-                                />
-                                <DropdownSelect
-                                    aria-label={`${label} value type`}
-                                    onValueChange={setKind}
-                                    options={[
-                                        "string",
-                                        "number",
-                                        "boolean",
-                                        "null",
-                                        "object",
-                                        "array",
-                                    ].map(entry => ({
-                                        label: fieldLabel(entry),
-                                        value: entry,
-                                    }))}
-                                    value={kind}
-                                />
+                                {availableKeys
+                                    ? (
+                                            <DropdownSelect
+                                                aria-label={`${label} field name`}
+                                                onValueChange={setName}
+                                                options={availableKeys.map(key => ({ label: key, value: key }))}
+                                                placeholder="Select a declared external input"
+                                                value={availableKeys.includes(name) ? name : undefined}
+                                            />
+                                        )
+                                    : (
+                                            <Input aria-label={`${label} field name`} onChange={event => setName(event.target.value)} placeholder="Field name" value={name} />
+                                        )}
+                                {!entrySchema && (
+                                    <DropdownSelect
+                                        aria-label={`${label} value type`}
+                                        onValueChange={setKind}
+                                        options={["string", "number", "boolean", "null", "object", "array"].map(entry => ({ label: fieldLabel(entry), value: entry }))}
+                                        value={kind}
+                                    />
+                                )}
                                 <Button
                                     disabled={
                                         !name.trim()
                                         || Object.hasOwn(object, name.trim())
+                                        || (availableKeys !== undefined && !availableKeys.includes(name))
                                     }
                                     onClick={() => {
                                         onChange({
                                             ...object,
-                                            [name.trim()]: initialValue({
-                                                type: kind,
-                                            }),
+                                            [name.trim()]: initialValue(entrySchema ?? { type: kind }),
                                         });
 
                                         setName("");
@@ -402,6 +568,10 @@ export function AlertStructuredValue({
 
     if (type === "array") {
         const entries = Array.isArray(value) ? value : [];
+
+        const ruleLabel = path === "condition.yoy_rules"
+            ? "growth rule"
+            : path === "condition.rules" ? "rule" : undefined;
 
         const enumItems
             = isRecord(node.items) && Array.isArray(node.items.enum)
@@ -487,14 +657,18 @@ export function AlertStructuredValue({
                                 path={`${path}.${index}`}
                                 required
                                 schema={node.items}
+                                scriptChoices={scriptChoices}
+                                unavailableByField={isRecord(entry) && (path === "condition.yoy_rules" || path === "condition.rules")
+                                    ? key => unavailableGrowthChoices(path.slice("condition.".length), key, entry, entries.filter((_, at) => at !== index).filter(isRecord<JsonValue>))
+                                    : undefined}
                                 value={entry}
                             />
                         </div>
                         <Button
-                            aria-label={`Remove ${label} ${index + 1}`}
+                            aria-label={`Remove ${ruleLabel ?? label} ${index + 1}`}
                             onClick={() =>
                                 onChange(
-                                    entries.filter((_, at) => at !== index),
+                                    !required && entries.length === 1 ? undefined : entries.filter((_, at) => at !== index),
                                 )}
                             size="sm"
                             type="button"
@@ -518,9 +692,9 @@ export function AlertStructuredValue({
                     >
                         Add
                         {" "}
-                        {label.toLowerCase()}
+                        {ruleLabel ?? label.toLowerCase()}
                     </Button>
-                    {value !== undefined && (
+                    {value !== undefined && !ruleLabel && (
                         <Button
                             onClick={() => onChange(undefined)}
                             size="sm"
@@ -582,6 +756,7 @@ export function AlertStructuredValue({
                 id={id}
                 label={label}
                 onChange={next => onChange(next || undefined)}
+                unavailableChoices={unavailableChoices}
                 value={typeof value === "string" ? value : ""}
             />
         );
@@ -630,16 +805,46 @@ export function AlertStructuredValue({
     );
 }
 
+const detailOptionLabels = new Map(Object.entries(STRUCTURED_OPTION_LABELS).map(([path, labels]) => [path, new Map(Object.entries(labels ?? {}))]));
+
+const noDetailLabel = () => undefined;
+
+/** Use the stored discriminator to label only codes in its published variant. */
+function storedDetailSchema(schema: unknown, value: unknown): Record<string, unknown> {
+    const node = structuredNode(schema);
+
+    const variants = variantsOf(node).map(structuredNode).filter(variant => variant.type !== "null");
+
+    if (variants.length === 1) return storedDetailSchema(variants[0], value);
+
+    if (!isRecord(value)) return node;
+
+    return variants.find(variant => isRecord(variant.properties) && Object.entries(variant.properties).some(([key, member]) => {
+        const field = structuredNode(member);
+
+        return (Object.hasOwn(field, "const") && field.const === value[key])
+            || (Array.isArray(field.enum) && field.enum.length === 1 && field.enum.includes(value[key]));
+    })) ?? node;
+}
+
 /** Stored nested settings in labelled rows; user-provided strings remain verbatim. */
 export function AlertStructuredDetails({
+    labelCode = noDetailLabel,
+    path = "",
+    schema,
     value,
     verbatimKeys = false,
 }: {
+    labelCode?: (path: string, value: string) => string | undefined;
+    path?: string;
+    schema?: unknown;
     value: unknown;
     verbatimKeys?: boolean;
 }) {
     if (value === undefined || value === null)
         return <span className="text-muted-foreground">No value</span>;
+
+    const node = storedDetailSchema(schema, value);
 
     if (Array.isArray(value))
         return value.length === 0
@@ -651,6 +856,9 @@ export function AlertStructuredDetails({
                         {value.map((entry, index) => (
                             <li className="min-w-0" key={index}>
                                 <AlertStructuredDetails
+                                    labelCode={labelCode}
+                                    path={`${path}[]`}
+                                    schema={node.items}
                                     value={entry}
                                     verbatimKeys={verbatimKeys}
                                 />
@@ -672,6 +880,9 @@ export function AlertStructuredDetails({
                         </dt>
                         <dd className="min-w-0 break-words">
                             <AlertStructuredDetails
+                                labelCode={labelCode}
+                                path={path ? `${path}.${key}` : key}
+                                schema={schemaMember(node, "properties", key) ?? node.additionalProperties}
                                 value={entry}
                                 verbatimKeys={verbatimKeys}
                             />
@@ -681,13 +892,18 @@ export function AlertStructuredDetails({
             </dl>
         );
 
-    return (
-        <span className="break-words">
-            {typeof value === "boolean"
-                ? value
-                    ? "Yes"
-                    : "No"
-                : String(value)}
-        </span>
-    );
+    if (typeof value === "string" && !verbatimKeys) {
+        const label = labelCode(path, value);
+
+        const currentOption = (Object.hasOwn(node, "const") && node.const === value)
+            || (Array.isArray(node.enum) && node.enum.includes(value));
+
+        const optionPath = `condition.${path.replaceAll("[]", ".#")}`;
+
+        const optionLabel = detailOptionLabels.get(optionPath)?.get(value);
+
+        return <span className="break-words">{label ?? (currentOption ? optionLabel ?? enumWords(value) : value)}</span>;
+    }
+
+    return <span className="break-words">{typeof value === "boolean" ? value ? "Yes" : "No" : String(value)}</span>;
 }

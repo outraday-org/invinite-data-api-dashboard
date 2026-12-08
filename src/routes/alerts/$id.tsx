@@ -1,3 +1,5 @@
+import type { ComponentProps } from "react";
+
 import { createFileRoute, notFound } from "@tanstack/react-router";
 import * as React from "react";
 import { z } from "zod";
@@ -6,6 +8,7 @@ import { AlertDetailView } from "@/components/alerts/alert-detail-view";
 import { EditAlertForm } from "@/components/alerts/alert-editor";
 import { AlertsState } from "@/components/alerts/alert-parts";
 import { useAlertActions } from "@/components/alerts/use-alert-actions";
+import { useAlertDetailLabels } from "@/components/alerts/use-alert-detail-labels";
 import { PageHeader } from "@/components/ui/page-header";
 import { Skeleton } from "@/components/ui/skeleton";
 import { fromAlert } from "@/lib/alerts/alert-form";
@@ -84,9 +87,15 @@ function AlertPageContent({ scope }: { scope: number }) {
                         />
                     )
                 : (
-                        <AlertDetailView alert={loaded} busy={actions.busy.has(loaded.id)} onAction={action => actions.request(action, [loaded])} onEdit={() => setEdit(true)}></AlertDetailView>
+                        <ConnectedAlertDetail alert={loaded} busy={actions.busy.has(loaded.id)} onAction={action => actions.request(action, [loaded])} onEdit={() => setEdit(true)} />
                     )}
             {actions.dialog}
         </div>
     );
+}
+
+function ConnectedAlertDetail(props: Omit<ComponentProps<typeof AlertDetailView>, "labelCode">) {
+    const labelCode = useAlertDetailLabels(props.alert);
+
+    return <AlertDetailView {...props} labelCode={labelCode} />;
 }

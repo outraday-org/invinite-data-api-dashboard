@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import type { AlertType, CreateAlertRequest } from "@/lib/api/types";
+import type { AlertType, CreateAlertRequest, UpdateAlertRequest } from "@/lib/api/types";
 
 import { ALERT_TYPE_FIELDS } from "@/lib/api/operations.gen";
 import { isRecord } from "@/lib/guards";
@@ -52,4 +52,45 @@ export function fieldValidator(type: AlertType, group: "condition" | "trigger", 
     }
 
     return validator;
+}
+
+type RequestMember = Exclude<keyof (typeof ALERT_TYPE_FIELDS)[AlertType]["requestSchema"]["properties"], "type">;
+
+export function requestMemberValidator(type: AlertType, member: RequestMember) {
+    const key = `${type}.${member}`;
+
+    let validator = fieldValidators.get(key);
+
+    if (!validator) {
+        // Generated variants are checked individually; the inferred union adds optional undefined keys.
+        const schema: Record<string, unknown> = ALERT_TYPE_FIELDS[type].requestSchema.properties[member];
+
+        validator = z.fromJSONSchema(schema);
+
+        fieldValidators.set(key, validator);
+    }
+
+    return validator;
+}
+
+/** A typed PATCH uses exactly the create schema's condition/trigger members, individually optional. */
+export function isTypedUpdate(
+    value: Pick<UpdateAlertRequest, "client_reference_id" | "external_user_id" | "metadata" | "version" | "webhook_ids"> & { type: AlertType; condition?: unknown; trigger?: unknown },
+    onIssue: (member: "condition" | "trigger", issue: z.core.$ZodIssue) => void,
+): value is Extract<UpdateAlertRequest, { type: AlertType }> {
+    let valid = true;
+
+    for (const member of ["condition", "trigger"] as const) {
+        if (value[member] === undefined) continue;
+
+        const parsed = requestMemberValidator(value.type, member).safeParse(value[member]);
+
+        if (!parsed.success) {
+            valid = false;
+
+            for (const issue of parsed.error.issues) onIssue(member, issue);
+        }
+    }
+
+    return valid;
 }

@@ -3,10 +3,10 @@ import * as React from "react";
 
 import { cn } from "@/lib/utils";
 
-/** Where a list text splits: commas and new lines only (keywords may hold spaces), or whitespace too (symbols, CIKs). */
-export type TokenSeparators = "commas" | "commas-and-spaces";
+/** Delimiters for typed or pasted input. Phrase lists can split only on line breaks. */
+export type TokenSeparators = "commas" | "commas-and-spaces" | "lines";
 
-const SPLIT: Record<TokenSeparators, RegExp> = { "commas": /[,\n]/, "commas-and-spaces": /[\s,]+/ };
+const SPLIT: Record<TokenSeparators, RegExp> = { "commas": /[,\n]/, "commas-and-spaces": /[\s,]+/, "lines": /\r?\n/ };
 
 /** The entries of a list text (pure): split, trimmed, empty ones dropped — the alert form's own list rule. */
 export function splitTokens(text: string, separators: TokenSeparators): Array<string> {
@@ -18,29 +18,12 @@ export function joinTokens(tokens: ReadonlyArray<string>, joiner: string): strin
     return tokens.filter(Boolean).join(joiner);
 }
 
-/** Whether a typed text holds a separator, i.e. at least one finished entry (pure). */
-const hasSeparator = (text: string, separators: TokenSeparators) => (separators === "commas" ? /[,\n]/ : /[\s,]/).test(text);
+type TokenValue
+    = | { tokens: ReadonlyArray<string>; onTokensChange: (tokens: Array<string>) => void; value?: never }
+        | { value: string; onChange: (value: string) => void; tokens?: never };
 
-/**
- * A one-line chip input over a list TEXT (ui-redesign task 13): `value` in and out is the same separator-joined string
- * the caller's model already uses, so nothing downstream changes. Entries become removable chips on comma, space (unless
- * `separators="commas"`), Enter or paste; Backspace in an empty draft removes the last chip; each chip is a button
- * "Remove AAPL". The draft being typed is part of the value too (joined last), so an entry not yet committed is never
- * lost on submit.
- */
-export function TokenInput({
-    "aria-describedby": describedBy,
-    "aria-invalid": invalid,
-    "aria-label": ariaLabel,
-    "aria-required": ariaRequired,
-    className,
-    id,
-    joiner = ", ",
-    onChange,
-    placeholder,
-    separators = "commas-and-spaces",
-    value,
-}: {
+/** A draft is included in the caller's value before it becomes a chip. Array-backed phrases retain their punctuation. */
+export function TokenInput(props: TokenValue & {
     "aria-describedby"?: string;
     "aria-invalid"?: boolean;
     "aria-label"?: string;
@@ -48,16 +31,26 @@ export function TokenInput({
     "className"?: string;
     "id"?: string;
     "joiner"?: string;
-    "onChange": (value: string) => void;
     "placeholder"?: string;
     "separators"?: TokenSeparators;
-    "value": string;
 }) {
+    const {
+        "aria-describedby": describedBy,
+        "aria-invalid": invalid,
+        "aria-label": ariaLabel,
+        "aria-required": ariaRequired,
+        className,
+        id,
+        joiner = ", ",
+        placeholder,
+        separators = "commas-and-spaces",
+    } = props;
+
     const [draft, setDraft] = React.useState("");
 
     const inputRef = React.useRef<HTMLInputElement>(null);
 
-    const tokens = splitTokens(value, separators);
+    const tokens = props.tokens ?? splitTokens(props.value, separators);
 
     // The draft is the value's last entry while it is being typed; a value changed from outside drops it.
     const trimmed = draft.trim();
@@ -71,11 +64,14 @@ export function TokenInput({
     const emit = (committed: ReadonlyArray<string>, nextDraft: string) => {
         setDraft(nextDraft);
 
-        onChange(joinTokens([...committed, nextDraft.trim()], joiner));
+        const next = [...committed, nextDraft.trim()].filter(Boolean);
+
+        if (props.tokens !== undefined) props.onTokensChange(next);
+        else props.onChange(joinTokens(next, joiner));
     };
 
     const onText = (text: string) => {
-        if (!hasSeparator(text, separators)) {
+        if (!SPLIT[separators].test(text)) {
             emit(chips, text);
 
             return;

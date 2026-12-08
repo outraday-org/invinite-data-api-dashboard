@@ -1,0 +1,196 @@
+{
+    "schemaVersion": 1,
+    "notes": "Zero-based bar indices. Conditions are the structured Data indicator wire before trigger and delivery settings. All presets omit filters; a filtered rule must not reopen as one of these presets. The bidirectional Volume outcome is for the live platform's shared threshold, not the standalone generated script's short-circuiting OR.",
+    "vectors": {
+        "movement": {
+            "openHighLow": "close",
+            "close": [100, 100, 100, 125, 150, 150, 100, 100, 100, 125, 150, 200, 100, 150, 100, 100],
+            "volume": 100
+        },
+        "volume": {
+            "openHighLow": "close",
+            "close": 100,
+            "volume": [100, 100, 100, 101, 99, 100, 100, 99, 100, 102, 100, 101]
+        },
+        "high": {
+            "open": "close",
+            "high": [110, 110, 110, 110, 110, 110, 115, 110, 111, 112, 111, 113, 114, 114, 115, 116],
+            "low": "close",
+            "close": [100, 100, 100, 100, 100, 100, 100, 110, 111, 112, 111, 113, 114, 114, 115, 116],
+            "volume": 100
+        },
+        "low": {
+            "open": "close",
+            "high": "close",
+            "low": [90, 90, 90, 90, 90, 90, 85, 90, 89, 88, 89, 87, 86, 86, 85, 84],
+            "close": [100, 100, 100, 100, 100, 100, 100, 90, 89, 88, 89, 87, 86, 86, 85, 84],
+            "volume": 100
+        }
+    },
+    "cases": [
+        {
+            "id": "price-movement-rise",
+            "preset": "priceMovement",
+            "settings": { "direction": "rise", "magnitudePct": 25, "bars": 2, "interval": "1m" },
+            "webSettings": { "direction": "rise", "magnitudePct": 25, "windowMinutes": 2 },
+            "condition": {
+                "symbol": "AAPL",
+                "asset_class": "us_stock",
+                "interval": "1m",
+                "condition": {
+                    "lhs": {
+                        "kind": "indicator",
+                        "indicator_id": "roc",
+                        "series_key": "roc",
+                        "params": { "length": 2, "source": "close" },
+                        "label": "% change (2 bars)"
+                    },
+                    "comparator": "crossing_up",
+                    "rhs": { "kind": "value", "value": 25 }
+                }
+            },
+            "vector": "movement",
+            "evaluation": "shared",
+            "fireBars": [4, 10],
+            "boundaryNonfireBars": [0, 1, 2, 3, 9, 11]
+        },
+        {
+            "id": "price-movement-fall",
+            "preset": "priceMovement",
+            "settings": { "direction": "fall", "magnitudePct": 25, "bars": 2, "interval": "1m" },
+            "webSettings": { "direction": "fall", "magnitudePct": 25, "windowMinutes": 2 },
+            "condition": {
+                "symbol": "AAPL",
+                "asset_class": "us_stock",
+                "interval": "1m",
+                "condition": {
+                    "lhs": {
+                        "kind": "indicator",
+                        "indicator_id": "roc",
+                        "series_key": "roc",
+                        "params": { "length": 2, "source": "close" },
+                        "label": "% change (2 bars)"
+                    },
+                    "comparator": "crossing_down",
+                    "rhs": { "kind": "value", "value": -25 }
+                }
+            },
+            "vector": "movement",
+            "evaluation": "shared",
+            "fireBars": [6, 12, 15],
+            "boundaryNonfireBars": [0, 1, 2, 7, 13]
+        },
+        {
+            "id": "volume-crossing_up",
+            "preset": "volume",
+            "settings": { "comparator": "crossing_up", "value": 100, "interval": "1m" },
+            "webSettings": { "comparator": "crossing_up", "value": 100, "interval": "1m" },
+            "condition": {
+                "symbol": "AAPL",
+                "asset_class": "us_stock",
+                "interval": "1m",
+                "condition": {
+                    "lhs": { "kind": "volume" },
+                    "comparator": "crossing_up",
+                    "rhs": { "kind": "value", "value": 100 }
+                }
+            },
+            "vector": "volume",
+            "evaluation": "shared",
+            "fireBars": [3, 9, 11],
+            "boundaryNonfireBars": [0, 1, 2, 5, 6, 8, 10]
+        },
+        {
+            "id": "volume-crossing_down",
+            "preset": "volume",
+            "settings": { "comparator": "crossing_down", "value": 100, "interval": "1m" },
+            "webSettings": { "comparator": "crossing_down", "value": 100, "interval": "1m" },
+            "condition": {
+                "symbol": "AAPL",
+                "asset_class": "us_stock",
+                "interval": "1m",
+                "condition": {
+                    "lhs": { "kind": "volume" },
+                    "comparator": "crossing_down",
+                    "rhs": { "kind": "value", "value": 100 }
+                }
+            },
+            "vector": "volume",
+            "evaluation": "shared",
+            "fireBars": [4, 7],
+            "boundaryNonfireBars": [0, 1, 2, 5, 6, 8, 10]
+        },
+        {
+            "id": "volume-crossing",
+            "preset": "volume",
+            "settings": { "comparator": "crossing", "value": 100, "interval": "1m" },
+            "webSettings": { "comparator": "crossing", "value": 100, "interval": "1m" },
+            "condition": {
+                "symbol": "AAPL",
+                "asset_class": "us_stock",
+                "interval": "1m",
+                "condition": {
+                    "lhs": { "kind": "volume" },
+                    "comparator": "crossing",
+                    "rhs": { "kind": "value", "value": 100 }
+                }
+            },
+            "vector": "volume",
+            "evaluation": "shared",
+            "fireBars": [3, 4, 7, 9, 11],
+            "boundaryNonfireBars": [0, 1, 2, 5, 6, 8, 10]
+        },
+        {
+            "id": "new-high",
+            "preset": "rangeHighLow",
+            "settings": { "direction": "high", "lookbackWeeks": 1, "interval": "1d" },
+            "webSettings": { "direction": "high", "lookbackWeeks": 1 },
+            "condition": {
+                "symbol": "AAPL",
+                "asset_class": "us_stock",
+                "interval": "1d",
+                "condition": {
+                    "lhs": { "kind": "price", "source": "close" },
+                    "comparator": "crossing_up",
+                    "rhs": {
+                        "kind": "indicator",
+                        "indicator_id": "donchian",
+                        "series_key": "upper",
+                        "params": { "length": 5, "offset": 1 },
+                        "label": "1-week high"
+                    }
+                }
+            },
+            "vector": "high",
+            "evaluation": "script",
+            "fireBars": [12, 14],
+            "boundaryNonfireBars": [0, 5, 6, 7, 8, 9, 10, 11, 13, 15]
+        },
+        {
+            "id": "new-low",
+            "preset": "rangeHighLow",
+            "settings": { "direction": "low", "lookbackWeeks": 1, "interval": "1d" },
+            "webSettings": { "direction": "low", "lookbackWeeks": 1 },
+            "condition": {
+                "symbol": "AAPL",
+                "asset_class": "us_stock",
+                "interval": "1d",
+                "condition": {
+                    "lhs": { "kind": "price", "source": "close" },
+                    "comparator": "crossing_down",
+                    "rhs": {
+                        "kind": "indicator",
+                        "indicator_id": "donchian",
+                        "series_key": "lower",
+                        "params": { "length": 5, "offset": 1 },
+                        "label": "1-week low"
+                    }
+                }
+            },
+            "vector": "low",
+            "evaluation": "script",
+            "fireBars": [12, 14],
+            "boundaryNonfireBars": [0, 5, 6, 7, 8, 9, 10, 11, 13, 15]
+        }
+    ]
+}

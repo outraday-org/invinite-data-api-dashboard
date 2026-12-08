@@ -3,6 +3,7 @@ import type * as React from "react";
 import { Link } from "@tanstack/react-router";
 
 import type { AlertAction } from "@/components/alerts/use-alert-actions";
+import type { AlertDetailLabel } from "@/components/alerts/use-alert-detail-labels";
 import type { FieldSpec } from "@/lib/alerts/condition-fields";
 import type { Alert } from "@/lib/api/types";
 
@@ -12,7 +13,7 @@ import {
     MoreActionsMenu,
     WebhookChips,
 } from "@/components/alerts/alert-parts";
-import { AlertStructuredDetails } from "@/components/alerts/alert-structured-value";
+import { AlertStructuredDetails, schemaMember } from "@/components/alerts/alert-structured-value";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { CopyButton } from "@/components/ui/copy-button";
 import { PageHeader } from "@/components/ui/page-header";
@@ -38,7 +39,11 @@ import { formatInstant, formatNumber } from "@/lib/format";
 import { isRecord } from "@/lib/guards";
 
 /** A stored condition / trigger value in words (pure). */
-export function valueText(spec: FieldSpec, value: unknown): React.ReactNode {
+export function valueText(spec: FieldSpec, value: unknown, detail?: {
+    labelCode?: AlertDetailLabel;
+    path: string;
+    schema: unknown;
+}): React.ReactNode {
     if (value === undefined || value === null) return null;
 
     if (spec.kind === "datetime" && typeof value === "string")
@@ -55,24 +60,23 @@ export function valueText(spec: FieldSpec, value: unknown): React.ReactNode {
             .join(", ");
 
     if (spec.kind === "json" || spec.kind === "template")
-        return <AlertStructuredDetails value={value} />;
+        return <AlertStructuredDetails labelCode={detail?.labelCode} path={detail?.path} schema={detail?.schema} value={value} />;
+
+    const nameOf = (code: string) => detail?.labelCode?.(detail.path, code)
+        ?? (spec.options?.includes(code) && (spec.kind === "enum" || spec.kind === "enum-list") ? enumWords(code) : code);
+
+    if (typeof value === "string" && (spec.kind === "enum" || spec.kind === "string"))
+        return nameOf(value);
 
     // An enum value in the form's words ("prior_close" → "prior close"); a list one entry per comma, never the
     // form's newline-joined text (a keyword may hold spaces: two keywords must not read as one phrase).
-    if (spec.kind === "enum" && typeof value === "string")
-        return enumWords(value);
-
     if (
         Array.isArray(value)
         && (spec.kind === "enum-list"
             || spec.kind === "string-list"
             || spec.kind === "int-list")
     ) {
-        return value
-            .map(item =>
-                spec.kind === "enum-list" ? enumWords(String(item)) : String(item),
-            )
-            .join(", ");
+        return value.map(item => nameOf(String(item))).join(", ");
     }
 
     const text = fieldText(spec, value);
@@ -90,12 +94,14 @@ export function AlertDetailView({
     alert,
     busy,
     children,
+    labelCode,
     onAction,
     onEdit,
 }: {
     alert: Alert;
     busy: boolean;
     children?: React.ReactNode;
+    labelCode?: AlertDetailLabel;
     onAction: (action: AlertAction) => void;
     onEdit: () => void;
 }) {
@@ -106,6 +112,8 @@ export function AlertDetailView({
     const trigger: Record<string, unknown> = isRecord(alert.trigger)
         ? alert.trigger
         : {};
+
+    const requestSchema = ALERT_TYPE_FIELDS[alert.type].requestSchema;
 
     const conditionRows = ALERT_TYPE_FIELDS[alert.type].condition
         .filter(field => condition[field.name] !== undefined)
@@ -225,9 +233,12 @@ export function AlertDetailView({
                         </DetailRow>
                         {conditionRows.map(spec => (
                             <DetailRow key={spec.name} label={spec.label}>
-                                {spec.name === "macro_threshold"
-                                    ? describeMacroThreshold(condition[spec.name])
-                                    : valueText(spec, condition[spec.name])}
+                                {(spec.name === "macro_threshold" ? describeMacroThreshold(condition[spec.name]) : null)
+                                    ?? valueText(spec, condition[spec.name], {
+                                        labelCode,
+                                        path: spec.name,
+                                        schema: schemaMember(requestSchema, "properties", "condition", "properties", spec.name),
+                                    })}
                             </DetailRow>
                         ))}
                     </dl>
@@ -249,7 +260,7 @@ export function AlertDetailView({
                                         ))}
                                         {trigger.active_window !== undefined && (
                                             <DetailRow label="Active window">
-                                                <AlertStructuredDetails value={trigger.active_window} />
+                                                <AlertStructuredDetails schema={schemaMember(requestSchema, "properties", "trigger", "properties", "active_window")} value={trigger.active_window} />
                                             </DetailRow>
                                         )}
                                     </dl>

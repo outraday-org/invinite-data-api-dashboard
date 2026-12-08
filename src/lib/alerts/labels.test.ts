@@ -2,6 +2,8 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
+import expectedPickerRows from "./alert-editor-menu.fixtures.json";
+import { isIndicatorPreset } from "./indicator-presets";
 import {
     ALERT_EVENT_TYPE_LABELS,
     ALERT_EVENT_TYPES,
@@ -9,6 +11,7 @@ import {
     ALERT_STATUSES,
     ALERT_TYPE_GROUPS,
     ALERT_TYPE_INFO,
+    ALERT_TYPE_PICKER_INFO,
     ALERT_TYPES,
     alertEventTypeLabel,
     alertTypeLabel,
@@ -80,6 +83,24 @@ describe("alert labels against discriminated contract variants", () => {
         }
 
         expect(variants("AlertFiredData", "alert_type").map(branch => branch.value).sort()).toEqual(types);
+    });
+
+    it("matches the independent picker fixture and covers every pinned create discriminator once", () => {
+        const pickerRows = ALERT_TYPE_GROUPS.flatMap(group => group.types.map(value => ({
+            section: group.label,
+            value,
+            ...ALERT_TYPE_PICKER_INFO[value],
+        })));
+
+        expect(pickerRows).toEqual(expectedPickerRows);
+
+        expect(pickerRows.map(row => row.value).filter(value => !isIndicatorPreset(value)).sort()).toEqual(variants("AlertCreateRequest", "type").map(branch => branch.value).sort());
+
+        expect(alertTypeLabel("price_move")).toBe("Price move");
+
+        expect(alertTypeLabel("filing")).toBe("SEC filing");
+
+        expect(alertTypeLabel("macro")).toBe("US macro");
     });
 
     it.each(alertVariants)("$value shares the labelled status vocabulary", ({ schema }) => {

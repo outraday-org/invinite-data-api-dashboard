@@ -95,6 +95,7 @@ export function AlertMetricPicker(props: {
     id: string;
     label: string;
     value: string;
+    unavailableChoices?: ReadonlySet<unknown>;
     onChange: (value: string) => void;
 }) {
     const scope = useApiKeyStore(store => store.apiKeyUpdatedAt);
@@ -106,11 +107,13 @@ function AlertMetricPickerBody({
     id,
     label,
     onChange,
+    unavailableChoices,
     value,
 }: {
     id: string;
     label: string;
     value: string;
+    unavailableChoices?: ReadonlySet<unknown>;
     onChange: (value: string) => void;
 }) {
     const [open, setOpen] = React.useState(false);
@@ -119,13 +122,15 @@ function AlertMetricPickerBody({
         ReadonlyArray<V2MetricCatalogEntry>
     >([]);
 
+    const availableMetrics = metrics.filter(metric => !unavailableChoices?.has(metric.metric_id));
+
     const options = [
         { label: "Not set", value: "__unset" },
-        ...metrics.map(metric => ({
+        ...availableMetrics.map(metric => ({
             label: `${metric.metric_id.startsWith("growth_") ? "Growth" : metric.metric_id.startsWith("ratio_") ? "Ratio" : metric.statement === "income-statement" ? "Income statement" : metric.statement === "balance-sheet" ? "Balance sheet" : metric.statement === "cash-flow" ? "Cash flow" : "Metric"} · ${metric.name} · ${metric.metric_id}`,
             value: metric.metric_id,
         })),
-        ...(value && !metrics.some(metric => metric.metric_id === value)
+        ...(value && !unavailableChoices?.has(value) && !availableMetrics.some(metric => metric.metric_id === value)
             ? [{ label: value, value }]
             : []),
     ];
@@ -136,6 +141,7 @@ function AlertMetricPickerBody({
                 aria-label={label}
                 className="w-fit max-w-full self-start"
                 id={id}
+                label={value && unavailableChoices?.has(value) ? value : undefined}
                 onOpenChange={setOpen}
                 onValueChange={next =>
                     onChange(next === "__unset" ? "" : next)}

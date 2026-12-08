@@ -16,7 +16,11 @@ import { webhookEntries, webhookEnvelope } from "./webhooks.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 
-const spec = JSON.parse(readFileSync(resolve(root, "openapi.json"), "utf8"));
+const specBytes = readFileSync(resolve(root, "openapi.json"));
+
+const spec = JSON.parse(specBytes.toString("utf8"));
+
+const specSha256 = createHash("sha256").update(specBytes).digest("hex");
 
 /**
  * The SDK names (`reference/sdk-contract.json` of the same API reference bundle as `openapi.json`): the class, method,
@@ -24,7 +28,15 @@ const spec = JSON.parse(readFileSync(resolve(root, "openapi.json"), "utf8"));
  */
 const sdkContract = JSON.parse(readFileSync(resolve(root, "sdk-contract.json"), "utf8"));
 
-if (sdkContract.provenance?.specSha256 && sdkContract.provenance.specSha256 !== createHash("sha256").update(readFileSync(resolve(root, "openapi.json"))).digest("hex")) {
+const alertFieldManifest = JSON.parse(readFileSync(resolve(root, "alert-field-manifest.json"), "utf8"));
+
+if (alertFieldManifest.provenance?.repository !== "https://github.com/outraday-org/invinite-data-api"
+    || alertFieldManifest.provenance.specSha256 !== specSha256
+    || alertFieldManifest.provenance.revision !== sdkContract.provenance?.revision) {
+    throw new Error("alert-field-manifest.json was exported for another API reference: adopt the OpenAPI, SDK contract and manifest together");
+}
+
+if (sdkContract.provenance?.specSha256 && sdkContract.provenance.specSha256 !== specSha256) {
     throw new Error("sdk-contract.json was exported for another openapi.json: adopt both from the same API reference bundle");
 }
 
@@ -228,7 +240,7 @@ import type { WebhookEntry, WebhookSchema } from "../../../scripts/webhooks.mjs"
 import type { AlertTypeMetadata } from "../../../scripts/alert-fields.mjs";
 import type { AlertType } from "./types";
 
-export const ALERT_TYPE_FIELDS = ${JSON.stringify(sortDeep(alertTypeFields(spec)), null, 4)} satisfies { [T in AlertType]: AlertTypeMetadata<T> };
+export const ALERT_TYPE_FIELDS = ${JSON.stringify(sortDeep(alertTypeFields(spec, alertFieldManifest)), null, 4)} satisfies { [T in AlertType]: AlertTypeMetadata<T> };
 
 export type OperationMethod = "DELETE" | "GET" | "PATCH" | "POST" | "PUT";
 

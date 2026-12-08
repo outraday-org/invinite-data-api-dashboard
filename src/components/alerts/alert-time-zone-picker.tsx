@@ -10,26 +10,18 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { DROPDOWN_SELECT_TRIGGER_CLASS } from "@/components/ui/dropdown-select";
 import { Input } from "@/components/ui/input";
+import { isValidAlertTimeZone } from "@/lib/alerts/effective-defaults";
 import { cn } from "@/lib/utils";
 
 const focusSearchInput = (input: HTMLInputElement | null) => {
     input?.focus();
 };
 
-export const isValidAlertTimeZone = (value: string): boolean => {
-    try {
-        new Intl.DateTimeFormat("en", { timeZone: value });
-
-        return Boolean(value.trim());
-    }
-    catch {
-        return false;
-    }
-};
 /** Runtime IANA names are suggestions, not a stored-value enum; valid aliases retain their spelling. */
 export function AlertTimeZonePicker({
     "aria-describedby": describedBy,
     "aria-invalid": invalid,
+    clearToDefault = false,
     effectiveDefault,
     id,
     onChange,
@@ -41,6 +33,7 @@ export function AlertTimeZonePicker({
     "onChange": (value: string) => void;
     "required"?: boolean;
     "effectiveDefault"?: string;
+    "clearToDefault"?: boolean;
     "aria-describedby"?: string;
     "aria-invalid"?: boolean;
 }) {
@@ -73,8 +66,10 @@ export function AlertTimeZonePicker({
             && isValidAlertTimeZone(query.trim())
             && !zones.includes(query.trim());
 
+    const canClear = !required && (!effectiveDefault || clearToDefault);
+
     const select = (next: string) => {
-        if (next !== displayed) onChange(next);
+        if (next === "" ? value !== "" : next !== displayed) onChange(next);
 
         setOpen(false);
 
@@ -133,11 +128,11 @@ export function AlertTimeZonePicker({
                 <DropdownMenuRadioGroup
                     onValueChange={next =>
                         select(next === "__unset" ? "" : next)}
-                    value={displayed || (required ? undefined : "__unset")}
+                    value={canClear && !value ? "__unset" : displayed || undefined}
                 >
-                    {!required && !effectiveDefault && (
+                    {canClear && (
                         <DropdownMenuRadioItem value="__unset">
-                            No time zone
+                            {effectiveDefault ? `Default (${effectiveDefault})` : "No time zone"}
                         </DropdownMenuRadioItem>
                     )}
                     {matches.slice(0, 80).map(zone => (

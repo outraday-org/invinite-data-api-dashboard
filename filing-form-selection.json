@@ -1,0 +1,49 @@
+{
+  "schemaVersion": 1,
+  "classifier": {
+    "categories": [
+      "annual_report",
+      "quarterly_report",
+      "current_report",
+      "insider_trade",
+      "registration",
+      "other"
+    ],
+    "categoryByForm": {
+      "3": "insider_trade",
+      "4": "insider_trade",
+      "5": "insider_trade",
+      "10-K": "annual_report",
+      "10-Q": "quarterly_report",
+      "8-K": "current_report",
+      "S-1": "registration",
+      "F-1": "registration"
+    },
+    "otherCategory": "other",
+    "itemFamilyForms": [
+      "8-K",
+      "8-K12B",
+      "8-K12G3",
+      "8-K15D5"
+    ]
+  },
+  "selectorSource": "/** Portable SEC filing selector. Consumers pin this source and the producer's classifier facts together. */\nexport type FilingFormClassifierFacts<Category extends string> = {\n    readonly categoryByForm: Readonly<Record<string, Category>>;\n    readonly otherCategory: Category;\n    readonly itemFamilyForms: readonly string[];\n};\n\nexport type FilingFormSelection = {\n    readonly form_categories?: readonly string[];\n    readonly form_types?: readonly string[];\n    readonly include_amendments?: boolean;\n    readonly items?: readonly string[];\n};\n\nexport function isAmendmentFormType(formType: string): boolean {\n    return /\\/A$/iu.test(formType.trim());\n}\n\n/** Normalize exact base forms; SCHEDULE 13x and SC 13x are aliases, not prefix matches. */\nexport function normalizeFilingFormType(formType: string): string {\n    const base = formType.trim().toUpperCase().replace(/\\s+/gu, \" \").replace(/\\/A$/u, \"\");\n\n    return base.startsWith(\"SCHEDULE \") ? `SC ${base.slice(\"SCHEDULE \".length)}` : base;\n}\n\nexport function createFilingFormClassifier<Category extends string>(facts: FilingFormClassifierFacts<Category>) {\n    const categoryByForm = new Map(Object.entries(facts.categoryByForm));\n\n    const itemFamily = new Set(facts.itemFamilyForms);\n\n    function categoryOfBaseForm(form: string): Category {\n        return categoryByForm.get(form) ?? facts.otherCategory;\n    }\n\n    function filingFormMatchesSelectors(selection: FilingFormSelection, rawFormType: string): boolean {\n        if (selection.include_amendments === false && isAmendmentFormType(rawFormType)) return false;\n\n        const base = normalizeFilingFormType(rawFormType);\n\n        return (\n            (!selection.form_categories?.length || selection.form_categories.includes(categoryOfBaseForm(base))) &&\n            (!selection.form_types?.length ||\n                (base.length > 0 && selection.form_types.some((entry) => normalizeFilingFormType(entry) === base))) &&\n            (!selection.items?.length || itemFamily.has(base))\n        );\n    }\n\n    function filingSelectionConflict(selection: FilingFormSelection): boolean {\n        const candidates = selection.items?.length ? facts.itemFamilyForms : selection.form_types;\n\n        // The allowlist selects base forms; excluding amendments does not exclude their base forms.\n        return Boolean(candidates?.length && !candidates.some((form) =>\n            filingFormMatchesSelectors(selection, normalizeFilingFormType(form))\n        ));\n    }\n\n    return {\n        filingFormTypeToCategory: (formType: string) => categoryOfBaseForm(normalizeFilingFormType(formType)),\n        filingFormMatchesSelectors,\n        filingSelectionConflict\n    };\n}\n",
+  "fixtureSource": "[\n  {\n    \"name\": \"annual category cannot select an 8-K\",\n    \"selection\": { \"form_categories\": [\"annual_report\"], \"form_types\": [\"8-K\"] },\n    \"candidates\": [\"10-K\", \"8-K\", \"8-K/A\"],\n    \"eligible\": [],\n    \"conflict\": true\n  },\n  {\n    \"name\": \"current reports and 8-K12B with items have no common form\",\n    \"selection\": { \"form_categories\": [\"current_report\"], \"form_types\": [\"8-K12B\"], \"items\": [\"2.02\"] },\n    \"candidates\": [\"8-K\", \"8-K12B\", \"8-K12B/A\"],\n    \"eligible\": [],\n    \"conflict\": true\n  },\n  {\n    \"name\": \"8-K12B is in other and can take items\",\n    \"selection\": { \"form_categories\": [\"other\"], \"form_types\": [\"8-K12B\"], \"items\": [\"2.02\"] },\n    \"candidates\": [\"8-K\", \"8-K12B\", \"8-K12B/A\", \"8-K12G3\"],\n    \"eligible\": [\"8-K12B\", \"8-K12B/A\"],\n    \"conflict\": false\n  },\n  {\n    \"name\": \"subjects alone leave form selectors unrestricted\",\n    \"selection\": {},\n    \"candidates\": [\"10-K\", \"8-K/A\", \"8-K12B\", \"UNLISTED\"],\n    \"eligible\": [\"10-K\", \"8-K/A\", \"8-K12B\", \"UNLISTED\"],\n    \"conflict\": false\n  },\n  {\n    \"name\": \"items alone select the whole 8-K family\",\n    \"selection\": { \"items\": [\"2.02\"] },\n    \"candidates\": [\"8-K\", \"8-K/A\", \"8-K12B\", \"8-K12G3\", \"8-K15D5/A\", \"10-K\"],\n    \"eligible\": [\"8-K\", \"8-K/A\", \"8-K12B\", \"8-K12G3\", \"8-K15D5/A\"],\n    \"conflict\": false\n  },\n  {\n    \"name\": \"other with items excludes plain 8-K and unknown forms\",\n    \"selection\": { \"form_categories\": [\"other\"], \"items\": [\"2.02\"] },\n    \"candidates\": [\"8-K\", \"8-K12B\", \"8-K12G3\", \"8-K15D5/A\", \"UNLISTED\"],\n    \"eligible\": [\"8-K12B\", \"8-K12G3\", \"8-K15D5/A\"],\n    \"conflict\": false\n  },\n  {\n    \"name\": \"one compatible form is enough in a mixed selection\",\n    \"selection\": { \"form_categories\": [\"annual_report\", \"current_report\"], \"form_types\": [\"10-Q\", \"8-K12B\", \"8-K/A\"], \"items\": [\"2.02\"], \"include_amendments\": false },\n    \"candidates\": [\"10-K\", \"10-Q\", \"8-K\", \"8-K/A\", \"8-K12B\"],\n    \"eligible\": [\"8-K\"],\n    \"conflict\": false\n  },\n  {\n    \"name\": \"a raw form can match an alias and amendment\",\n    \"selection\": { \"form_types\": [\" schedule   13g/a \"] },\n    \"candidates\": [\"SC 13G\", \"SC 13G/A\", \"SCHEDULE 13G\", \"SC 13D\", \"SC 13GXX\"],\n    \"eligible\": [\"SC 13G\", \"SC 13G/A\", \"SCHEDULE 13G\"],\n    \"conflict\": false\n  },\n  {\n    \"name\": \"category-only other allows unlisted codes\",\n    \"selection\": { \"form_categories\": [\"other\"] },\n    \"candidates\": [\"8-K12B\", \"SCHEDULE 13G\", \"UNLISTED\", \"8-K\", \"4\"],\n    \"eligible\": [\"8-K12B\", \"SCHEDULE 13G\", \"UNLISTED\"],\n    \"conflict\": false\n  }\n]\n",
+  "provenance": {
+    "repository": "https://github.com/outraday-org/invinite-data-api",
+    "version": "1.0.0",
+    "specSha256": "2a2f4f8acc4ea88f97fadecb9c77ced7adbb66ad38e8a4599f58b4e6752e34ae",
+    "sourceHashes": {
+      "package.json": "7cc4fbc0510e8c3879924180b120c39be7090443354782db24e04aa30325a805",
+      "scripts/export-reference.ts": "8c8c23fa174d0eed5059755178d891b6a7ebc8c29e585f8e9eef74c0005a74b9",
+      "scripts/reference-artifacts.ts": "0ef8e67cb5454a3f50f43de77b0be1aebb7897164ddf3f5288b58dc7d0f47255",
+      "src/alerts/catalogs/eightKItems.ts": "fe3093cd08561d44f4713d0a793fbf600effed9b8251f8c286b6e75762317410",
+      "src/alerts/conditions/filing.ts": "3d481e9e62c6d84133a0504d80e56eccb4a22a133997daa210bf8edfa55cb301",
+      "src/alerts/rules/filingFormRules.ts": "0bcd38826c2806530fdd84e385555ffdaef3818aa2f4a7e6135fefafe28f3af7",
+      "src/alerts/rules/filingFormSelection.fixtures.json": "8a6a666bf4869c2e81450f27932c4c58aa11aa91cc85dc29910be23921ac5a71",
+      "src/alerts/rules/filingFormSelection.ts": "1d3b026e9915ba01b8f14c49dd53b72031311793cff97556e66fa36e7631582f"
+    },
+    "revision": "faa88e7895f99e56d48f1bb3d23fb9c961e42316",
+    "fingerprint": "5379fd2ddce7b6a66b80be49f6e64bc6a1121de987ab7e15e48c700a5cf4800f"
+  }
+}

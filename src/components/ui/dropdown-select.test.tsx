@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { ChartNoAxesColumn, Landmark } from "lucide-react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { DropdownMultiSelect, DropdownSelect } from "@/components/ui/dropdown-select";
@@ -59,6 +60,54 @@ describe("DropdownSelect", () => {
         fireEvent.click(await screen.findByRole("menuitemradio", { name: "Income Statement" }));
 
         expect(change).toHaveBeenCalledWith("income");
+    });
+
+    it("keeps grouped icons decorative and returns focus after keyboard selection", async () => {
+        const onChange = vi.fn();
+
+        render(
+            <DropdownSelect
+                aria-label="Statement"
+                groups={[
+                    { label: "Performance", options: [{ icon: ChartNoAxesColumn, label: "Income Statement", value: "income" }] },
+                    { label: "Position", options: [{ icon: Landmark, label: "Balance Sheet", value: "balance" }] },
+                ]}
+                onValueChange={onChange}
+                value="income"
+            />,
+        );
+
+        const trigger = screen.getByRole("button", { name: "Statement" });
+
+        expect(trigger).toHaveAccessibleDescription("Income Statement");
+
+        expect(trigger.querySelector(".lucide-chart-no-axes-column")).toHaveAttribute("aria-hidden", "true");
+
+        trigger.focus();
+
+        fireEvent.keyDown(trigger, { key: "ArrowDown" });
+
+        const income = await screen.findByRole("menuitemradio", { name: "Income Statement" });
+
+        const balance = screen.getByRole("menuitemradio", { name: "Balance Sheet" });
+
+        expect(income).toHaveAttribute("aria-checked", "true");
+
+        expect(income.querySelector("[data-slot=\"dropdown-menu-radio-item-indicator\"] svg")).toBeInTheDocument();
+
+        expect(balance.querySelector(".lucide-landmark")).toHaveAttribute("aria-hidden", "true");
+
+        await waitFor(() => expect(income).toHaveFocus());
+
+        fireEvent.keyDown(income, { key: "ArrowDown" });
+
+        await waitFor(() => expect(balance).toHaveFocus());
+
+        fireEvent.keyDown(balance, { key: "Enter" });
+
+        expect(onChange).toHaveBeenCalledExactlyOnceWith("balance");
+
+        await waitFor(() => expect(trigger).toHaveFocus());
     });
 
     it("closes its menu on Escape (a native button: Enter / Space open it as a click)", async () => {

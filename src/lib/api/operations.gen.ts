@@ -66,6 +66,54 @@ export const ALERT_TYPE_FIELDS = {
             },
             "type": "beneficial_ownership"
         },
+        "fieldHints": {
+            "ciks": {
+                "source": {
+                    "endpoint": "/v1/alert-subjects:resolve",
+                    "lookup": "issuer"
+                },
+                "unit": null,
+                "vocabulary": "subject"
+            },
+            "crossing": {
+                "source": {
+                    "enum": [
+                        "up",
+                        "down"
+                    ]
+                },
+                "unit": null,
+                "vocabulary": "closed"
+            },
+            "include_amendments": {
+                "source": null,
+                "unit": null,
+                "vocabulary": "boolean"
+            },
+            "min_percent_of_class": {
+                "source": null,
+                "unit": "%",
+                "vocabulary": "number"
+            },
+            "schedule": {
+                "source": {
+                    "enum": [
+                        "13D",
+                        "13G"
+                    ]
+                },
+                "unit": null,
+                "vocabulary": "closed"
+            },
+            "symbols": {
+                "source": {
+                    "endpoint": "/v1/alert-subjects:resolve",
+                    "lookup": "issuer"
+                },
+                "unit": null,
+                "vocabulary": "subject"
+            }
+        },
         "firedDetails": [
             {
                 "description": "",
@@ -518,6 +566,84 @@ export const ALERT_TYPE_FIELDS = {
                 ]
             },
             "type": "dividend"
+        },
+        "fieldHints": {
+            "amount_change": {
+                "source": null,
+                "unit": null,
+                "vocabulary": "structure"
+            },
+            "amount_change.direction": {
+                "source": {
+                    "enum": [
+                        "raise",
+                        "cut",
+                        "any"
+                    ]
+                },
+                "unit": null,
+                "vocabulary": "closed"
+            },
+            "amount_change.min_pct": {
+                "source": null,
+                "unit": "%",
+                "vocabulary": "number"
+            },
+            "ciks": {
+                "source": {
+                    "endpoint": "/v1/alert-subjects:resolve",
+                    "lookup": "issuer"
+                },
+                "unit": null,
+                "vocabulary": "subject"
+            },
+            "dividend_types": {
+                "source": {
+                    "catalog": "dividend-types",
+                    "endpoint": "/v1/catalog/dividend-types"
+                },
+                "unit": null,
+                "vocabulary": "catalog"
+            },
+            "kinds": {
+                "source": {
+                    "enum": [
+                        "declared",
+                        "ex_date",
+                        "payment"
+                    ]
+                },
+                "unit": null,
+                "vocabulary": "closed"
+            },
+            "symbols": {
+                "source": {
+                    "endpoint": "/v1/alert-subjects:resolve",
+                    "lookup": "issuer"
+                },
+                "unit": null,
+                "vocabulary": "subject"
+            },
+            "yield_rule": {
+                "source": null,
+                "unit": null,
+                "vocabulary": "structure"
+            },
+            "yield_rule.comparator": {
+                "source": {
+                    "enum": [
+                        "above",
+                        "below"
+                    ]
+                },
+                "unit": null,
+                "vocabulary": "closed"
+            },
+            "yield_rule.pct": {
+                "source": null,
+                "unit": "%",
+                "vocabulary": "number"
+            }
         },
         "firedDetails": [
             {
@@ -1028,6 +1154,48 @@ export const ALERT_TYPE_FIELDS = {
                 ]
             },
             "type": "earnings_call"
+        },
+        "fieldHints": {
+            "ciks": {
+                "source": {
+                    "endpoint": "/v1/alert-subjects:resolve",
+                    "lookup": "issuer"
+                },
+                "unit": null,
+                "vocabulary": "subject"
+            },
+            "events": {
+                "source": {
+                    "enum": [
+                        "scheduled",
+                        "started",
+                        "ended",
+                        "rescheduled",
+                        "transcript_provisional",
+                        "transcript_ready",
+                        "transcript_corrected",
+                        "assets_ready",
+                        "documents_updated",
+                        "guidance_flash",
+                        "keyword_hit"
+                    ]
+                },
+                "unit": null,
+                "vocabulary": "closed"
+            },
+            "keywords": {
+                "source": null,
+                "unit": null,
+                "vocabulary": "open"
+            },
+            "symbols": {
+                "source": {
+                    "endpoint": "/v1/alert-subjects:resolve",
+                    "lookup": "issuer"
+                },
+                "unit": null,
+                "vocabulary": "subject"
+            }
         },
         "firedDetails": [
             {
@@ -1575,6 +1743,86 @@ export const ALERT_TYPE_FIELDS = {
             },
             "type": "earnings_call_keyword"
         },
+        "fieldHints": {
+            "ciks": {
+                "source": {
+                    "endpoint": "/v1/alert-subjects:resolve",
+                    "lookup": "issuer"
+                },
+                "unit": null,
+                "vocabulary": "subject"
+            },
+            "keywords": {
+                "source": null,
+                "unit": null,
+                "vocabulary": "open"
+            },
+            "match": {
+                "source": {
+                    "enum": [
+                        "any",
+                        "all"
+                    ]
+                },
+                "unit": null,
+                "vocabulary": "closed"
+            },
+            "mention_delta_rule": {
+                "source": null,
+                "unit": null,
+                "vocabulary": "structure"
+            },
+            "mention_delta_rule.direction": {
+                "source": {
+                    "enum": [
+                        "up",
+                        "down",
+                        "either"
+                    ]
+                },
+                "unit": null,
+                "vocabulary": "closed"
+            },
+            "mention_delta_rule.min_delta": {
+                "source": null,
+                "unit": "mentions",
+                "vocabulary": "number"
+            },
+            "min_mentions": {
+                "source": null,
+                "unit": "mentions",
+                "vocabulary": "number"
+            },
+            "scope": {
+                "source": {
+                    "enum": [
+                        "full",
+                        "prepared",
+                        "qna"
+                    ]
+                },
+                "unit": null,
+                "vocabulary": "closed"
+            },
+            "speaker_roles": {
+                "source": {
+                    "enum": [
+                        "management",
+                        "analyst"
+                    ]
+                },
+                "unit": null,
+                "vocabulary": "closed"
+            },
+            "symbols": {
+                "source": {
+                    "endpoint": "/v1/alert-subjects:resolve",
+                    "lookup": "issuer"
+                },
+                "unit": null,
+                "vocabulary": "subject"
+            }
+        },
         "firedDetails": [
             {
                 "description": "Call conference date.",
@@ -2077,6 +2325,64 @@ export const ALERT_TYPE_FIELDS = {
             },
             "type": "earnings_results"
         },
+        "fieldHints": {
+            "cik": {
+                "source": {
+                    "endpoint": "/v1/alert-subjects:resolve",
+                    "lookup": "issuer"
+                },
+                "unit": null,
+                "vocabulary": "subject"
+            },
+            "report_kinds": {
+                "source": {
+                    "enum": [
+                        "preliminary",
+                        "final"
+                    ]
+                },
+                "unit": null,
+                "vocabulary": "closed"
+            },
+            "symbol": {
+                "source": {
+                    "endpoint": "/v1/alert-subjects:resolve",
+                    "lookup": "issuer"
+                },
+                "unit": null,
+                "vocabulary": "subject"
+            },
+            "yoy_rules": {
+                "source": null,
+                "unit": null,
+                "vocabulary": "structure"
+            },
+            "yoy_rules[].comparator": {
+                "source": {
+                    "enum": [
+                        "above",
+                        "below"
+                    ]
+                },
+                "unit": null,
+                "vocabulary": "closed"
+            },
+            "yoy_rules[].metric": {
+                "source": {
+                    "enum": [
+                        "eps",
+                        "revenue"
+                    ]
+                },
+                "unit": null,
+                "vocabulary": "closed"
+            },
+            "yoy_rules[].pct": {
+                "source": null,
+                "unit": "%",
+                "vocabulary": "number"
+            }
+        },
         "firedDetails": [
             {
                 "description": "Reported fiscal year.",
@@ -2552,6 +2858,68 @@ export const ALERT_TYPE_FIELDS = {
                 "symbol": "AAPL"
             },
             "type": "event_countdown"
+        },
+        "fieldHints": {
+            "cik": {
+                "source": {
+                    "endpoint": "/v1/alert-subjects:resolve",
+                    "lookup": "issuer"
+                },
+                "unit": null,
+                "vocabulary": "subject"
+            },
+            "days_before": {
+                "source": null,
+                "unit": "days",
+                "vocabulary": "number"
+            },
+            "event": {
+                "source": {
+                    "enum": [
+                        "earnings_call",
+                        "ex_dividend",
+                        "dividend_payment"
+                    ]
+                },
+                "unit": null,
+                "vocabulary": "closed"
+            },
+            "minutes_before": {
+                "source": null,
+                "unit": "minutes",
+                "vocabulary": "number"
+            },
+            "notify_on_date_change": {
+                "source": null,
+                "unit": null,
+                "vocabulary": "boolean"
+            },
+            "offsets_days": {
+                "source": null,
+                "unit": "days",
+                "vocabulary": "number"
+            },
+            "symbol": {
+                "source": {
+                    "endpoint": "/v1/alert-subjects:resolve",
+                    "lookup": "issuer"
+                },
+                "unit": null,
+                "vocabulary": "subject"
+            },
+            "time_of_day_minutes": {
+                "source": null,
+                "unit": "minutes after midnight",
+                "vocabulary": "number"
+            },
+            "timezone": {
+                "source": {
+                    "free": true,
+                    "known": "iana"
+                },
+                "unit": null,
+                "vocabulary": "open+known"
+            }
         },
         "firedDetails": [
             {
@@ -3033,6 +3401,130 @@ export const ALERT_TYPE_FIELDS = {
                 ]
             },
             "type": "filing"
+        },
+        "fieldHints": {
+            "ciks": {
+                "source": {
+                    "endpoint": "/v1/alert-subjects:resolve",
+                    "lookup": "issuer"
+                },
+                "unit": null,
+                "vocabulary": "subject"
+            },
+            "form_categories": {
+                "source": {
+                    "enum": [
+                        "annual_report",
+                        "quarterly_report",
+                        "current_report",
+                        "insider_trade",
+                        "registration",
+                        "other"
+                    ]
+                },
+                "unit": null,
+                "vocabulary": "closed"
+            },
+            "form_types": {
+                "source": {
+                    "free": true,
+                    "known": [
+                        {
+                            "label": "10-K",
+                            "value": "10-K"
+                        },
+                        {
+                            "label": "10-Q",
+                            "value": "10-Q"
+                        },
+                        {
+                            "label": "8-K",
+                            "value": "8-K"
+                        },
+                        {
+                            "label": "20-F",
+                            "value": "20-F"
+                        },
+                        {
+                            "label": "6-K",
+                            "value": "6-K"
+                        },
+                        {
+                            "label": "DEF 14A",
+                            "value": "DEF 14A"
+                        },
+                        {
+                            "label": "SC 13D",
+                            "value": "SC 13D"
+                        },
+                        {
+                            "label": "SC 13G",
+                            "value": "SC 13G"
+                        },
+                        {
+                            "label": "424B2",
+                            "value": "424B2"
+                        },
+                        {
+                            "label": "424B5",
+                            "value": "424B5"
+                        },
+                        {
+                            "label": "S-1",
+                            "value": "S-1"
+                        },
+                        {
+                            "label": "S-8",
+                            "value": "S-8"
+                        },
+                        {
+                            "label": "144",
+                            "value": "144"
+                        },
+                        {
+                            "label": "11-K",
+                            "value": "11-K"
+                        },
+                        {
+                            "label": "SD",
+                            "value": "SD"
+                        }
+                    ]
+                },
+                "unit": null,
+                "vocabulary": "open+known"
+            },
+            "include_amendments": {
+                "source": null,
+                "unit": null,
+                "vocabulary": "boolean"
+            },
+            "items": {
+                "source": {
+                    "catalog": "form-8k-items",
+                    "endpoint": "/v1/catalog/form-8k-items"
+                },
+                "unit": null,
+                "vocabulary": "catalog"
+            },
+            "stage": {
+                "source": {
+                    "enum": [
+                        "detected",
+                        "processed"
+                    ]
+                },
+                "unit": null,
+                "vocabulary": "closed"
+            },
+            "symbols": {
+                "source": {
+                    "endpoint": "/v1/alert-subjects:resolve",
+                    "lookup": "issuer"
+                },
+                "unit": null,
+                "vocabulary": "subject"
+            }
         },
         "firedDetails": [
             {
@@ -3559,6 +4051,120 @@ export const ALERT_TYPE_FIELDS = {
             },
             "type": "filing_keyword"
         },
+        "fieldHints": {
+            "ciks": {
+                "source": {
+                    "endpoint": "/v1/alert-subjects:resolve",
+                    "lookup": "issuer"
+                },
+                "unit": null,
+                "vocabulary": "subject"
+            },
+            "form_types": {
+                "source": {
+                    "free": true,
+                    "known": [
+                        {
+                            "label": "10-K",
+                            "value": "10-K"
+                        },
+                        {
+                            "label": "10-Q",
+                            "value": "10-Q"
+                        },
+                        {
+                            "label": "8-K",
+                            "value": "8-K"
+                        },
+                        {
+                            "label": "20-F",
+                            "value": "20-F"
+                        },
+                        {
+                            "label": "6-K",
+                            "value": "6-K"
+                        },
+                        {
+                            "label": "DEF 14A",
+                            "value": "DEF 14A"
+                        },
+                        {
+                            "label": "SC 13D",
+                            "value": "SC 13D"
+                        },
+                        {
+                            "label": "SC 13G",
+                            "value": "SC 13G"
+                        },
+                        {
+                            "label": "424B2",
+                            "value": "424B2"
+                        },
+                        {
+                            "label": "424B5",
+                            "value": "424B5"
+                        },
+                        {
+                            "label": "S-1",
+                            "value": "S-1"
+                        },
+                        {
+                            "label": "S-8",
+                            "value": "S-8"
+                        },
+                        {
+                            "label": "144",
+                            "value": "144"
+                        },
+                        {
+                            "label": "11-K",
+                            "value": "11-K"
+                        },
+                        {
+                            "label": "SD",
+                            "value": "SD"
+                        }
+                    ]
+                },
+                "unit": null,
+                "vocabulary": "open+known"
+            },
+            "keywords": {
+                "source": null,
+                "unit": null,
+                "vocabulary": "open"
+            },
+            "match": {
+                "source": {
+                    "enum": [
+                        "any",
+                        "all"
+                    ]
+                },
+                "unit": null,
+                "vocabulary": "closed"
+            },
+            "scope": {
+                "source": {
+                    "enum": [
+                        "full",
+                        "risk_factors",
+                        "mdna",
+                        "legal_proceedings"
+                    ]
+                },
+                "unit": null,
+                "vocabulary": "closed"
+            },
+            "symbols": {
+                "source": {
+                    "endpoint": "/v1/alert-subjects:resolve",
+                    "lookup": "issuer"
+                },
+                "unit": null,
+                "vocabulary": "subject"
+            }
+        },
         "firedDetails": [
             {
                 "description": "SEC accession number.",
@@ -3996,6 +4602,64 @@ export const ALERT_TYPE_FIELDS = {
             },
             "type": "fundamental_metric"
         },
+        "fieldHints": {
+            "cik": {
+                "source": {
+                    "endpoint": "/v1/alert-subjects:resolve",
+                    "lookup": "issuer"
+                },
+                "unit": null,
+                "vocabulary": "subject"
+            },
+            "rules": {
+                "source": null,
+                "unit": null,
+                "vocabulary": "structure"
+            },
+            "rules[].metric_id": {
+                "source": {
+                    "catalog": "metrics",
+                    "endpoint": "/v1/catalog/metrics"
+                },
+                "unit": null,
+                "vocabulary": "catalog"
+            },
+            "rules[].operator": {
+                "source": {
+                    "enum": [
+                        "gt",
+                        "lt",
+                        "equals",
+                        "not_equals"
+                    ]
+                },
+                "unit": null,
+                "vocabulary": "closed"
+            },
+            "rules[].period_type": {
+                "source": {
+                    "enum": [
+                        "annual",
+                        "quarterly"
+                    ]
+                },
+                "unit": null,
+                "vocabulary": "closed"
+            },
+            "rules[].value": {
+                "source": null,
+                "unit": "the metric's unit",
+                "vocabulary": "number"
+            },
+            "symbol": {
+                "source": {
+                    "endpoint": "/v1/alert-subjects:resolve",
+                    "lookup": "issuer"
+                },
+                "unit": null,
+                "vocabulary": "subject"
+            }
+        },
         "firedDetails": [
             {
                 "description": "Evaluated filing or calendar period.",
@@ -4416,6 +5080,42 @@ export const ALERT_TYPE_FIELDS = {
         "example": {
             "condition": {},
             "type": "halt"
+        },
+        "fieldHints": {
+            "ciks": {
+                "source": {
+                    "endpoint": "/v1/alert-subjects:resolve",
+                    "lookup": "issuer"
+                },
+                "unit": null,
+                "vocabulary": "subject"
+            },
+            "reason_codes": {
+                "source": {
+                    "catalog": "halt-reasons",
+                    "endpoint": "/v1/catalog/halt-reasons"
+                },
+                "unit": null,
+                "vocabulary": "catalog"
+            },
+            "statuses": {
+                "source": {
+                    "enum": [
+                        "halted",
+                        "resumed"
+                    ]
+                },
+                "unit": null,
+                "vocabulary": "closed"
+            },
+            "symbols": {
+                "source": {
+                    "endpoint": "/v1/alert-subjects:resolve",
+                    "lookup": "issuer"
+                },
+                "unit": null,
+                "vocabulary": "subject"
+            }
         },
         "firedDetails": [
             {
@@ -4871,6 +5571,54 @@ export const ALERT_TYPE_FIELDS = {
                 "min_change_pct": 10
             },
             "type": "holder_change"
+        },
+        "fieldHints": {
+            "ciks": {
+                "source": {
+                    "endpoint": "/v1/alert-subjects:resolve",
+                    "lookup": "issuer"
+                },
+                "unit": null,
+                "vocabulary": "subject"
+            },
+            "kinds": {
+                "source": {
+                    "enum": [
+                        "new",
+                        "increased",
+                        "decreased",
+                        "sold_out"
+                    ]
+                },
+                "unit": null,
+                "vocabulary": "closed"
+            },
+            "managers": {
+                "source": {
+                    "endpoint": "/v1/holders",
+                    "lookup": "manager"
+                },
+                "unit": null,
+                "vocabulary": "identifier"
+            },
+            "min_change_pct": {
+                "source": null,
+                "unit": "%",
+                "vocabulary": "number"
+            },
+            "min_value_usd": {
+                "source": null,
+                "unit": "USD",
+                "vocabulary": "number"
+            },
+            "symbols": {
+                "source": {
+                    "endpoint": "/v1/alert-subjects:resolve",
+                    "lookup": "issuer"
+                },
+                "unit": null,
+                "vocabulary": "subject"
+            }
         },
         "firedDetails": [
             {
@@ -5392,6 +6140,620 @@ export const ALERT_TYPE_FIELDS = {
                 }
             },
             "type": "indicator"
+        },
+        "fieldHints": {
+            "asset_class": {
+                "source": {
+                    "enum": [
+                        "us_stock",
+                        "crypto",
+                        "commodity"
+                    ]
+                },
+                "unit": null,
+                "vocabulary": "closed"
+            },
+            "condition": {
+                "source": null,
+                "unit": null,
+                "vocabulary": "structure"
+            },
+            "condition.comparator": {
+                "source": {
+                    "enum": [
+                        "crossing",
+                        "crossing_up",
+                        "crossing_down",
+                        "entering",
+                        "exiting"
+                    ]
+                },
+                "unit": null,
+                "vocabulary": "closed"
+            },
+            "condition.lhs": {
+                "source": null,
+                "unit": null,
+                "vocabulary": "structure"
+            },
+            "condition.lhs.indicator_id": {
+                "source": {
+                    "endpoint": "/v1/catalog/indicators",
+                    "lookup": "indicator"
+                },
+                "unit": null,
+                "vocabulary": "identifier"
+            },
+            "condition.lhs.kind": {
+                "source": {
+                    "enum": [
+                        "indicator",
+                        "price",
+                        "volume",
+                        "value"
+                    ]
+                },
+                "unit": null,
+                "vocabulary": "closed"
+            },
+            "condition.lhs.label": {
+                "source": null,
+                "unit": null,
+                "vocabulary": "open"
+            },
+            "condition.lhs.params": {
+                "source": null,
+                "unit": null,
+                "vocabulary": "structure"
+            },
+            "condition.lhs.series_key": {
+                "source": {
+                    "endpoint": "/v1/catalog/indicators",
+                    "lookup": "indicator"
+                },
+                "unit": null,
+                "vocabulary": "identifier"
+            },
+            "condition.lhs.source": {
+                "source": {
+                    "enum": [
+                        "open",
+                        "high",
+                        "low",
+                        "close",
+                        "last"
+                    ]
+                },
+                "unit": null,
+                "vocabulary": "closed"
+            },
+            "condition.lhs.value": {
+                "source": null,
+                "unit": "the other operand's unit",
+                "vocabulary": "number"
+            },
+            "condition.rhs": {
+                "source": null,
+                "unit": null,
+                "vocabulary": "structure"
+            },
+            "condition.rhs.indicator_id": {
+                "source": {
+                    "endpoint": "/v1/catalog/indicators",
+                    "lookup": "indicator"
+                },
+                "unit": null,
+                "vocabulary": "identifier"
+            },
+            "condition.rhs.kind": {
+                "source": {
+                    "enum": [
+                        "indicator",
+                        "price",
+                        "volume",
+                        "value"
+                    ]
+                },
+                "unit": null,
+                "vocabulary": "closed"
+            },
+            "condition.rhs.label": {
+                "source": null,
+                "unit": null,
+                "vocabulary": "open"
+            },
+            "condition.rhs.params": {
+                "source": null,
+                "unit": null,
+                "vocabulary": "structure"
+            },
+            "condition.rhs.series_key": {
+                "source": {
+                    "endpoint": "/v1/catalog/indicators",
+                    "lookup": "indicator"
+                },
+                "unit": null,
+                "vocabulary": "identifier"
+            },
+            "condition.rhs.source": {
+                "source": {
+                    "enum": [
+                        "open",
+                        "high",
+                        "low",
+                        "close",
+                        "last"
+                    ]
+                },
+                "unit": null,
+                "vocabulary": "closed"
+            },
+            "condition.rhs.value": {
+                "source": null,
+                "unit": "the other operand's unit",
+                "vocabulary": "number"
+            },
+            "evaluation": {
+                "source": null,
+                "unit": null,
+                "vocabulary": "structure"
+            },
+            "evaluation.exchange": {
+                "source": {
+                    "enum": [
+                        "NYSE",
+                        "NASDAQ",
+                        "AMEX",
+                        "NYSEARCA",
+                        "NYSEMKT",
+                        "BATS",
+                        "CBOE"
+                    ]
+                },
+                "unit": null,
+                "vocabulary": "closed"
+            },
+            "evaluation.kind": {
+                "source": {
+                    "enum": [
+                        "bar_close",
+                        "pre_close"
+                    ]
+                },
+                "unit": null,
+                "vocabulary": "closed"
+            },
+            "evaluation.offset_minutes": {
+                "source": null,
+                "unit": "minutes",
+                "vocabulary": "number"
+            },
+            "filters": {
+                "source": null,
+                "unit": null,
+                "vocabulary": "structure"
+            },
+            "filters.children": {
+                "source": null,
+                "unit": null,
+                "vocabulary": "structure"
+            },
+            "filters.children[].children": {
+                "source": null,
+                "unit": null,
+                "vocabulary": "structure"
+            },
+            "filters.children[].children[].condition": {
+                "source": null,
+                "unit": null,
+                "vocabulary": "structure"
+            },
+            "filters.children[].children[].condition.comparator": {
+                "source": {
+                    "enum": [
+                        "greater_than",
+                        "less_than",
+                        "greater_than_or_equal",
+                        "less_than_or_equal"
+                    ]
+                },
+                "unit": null,
+                "vocabulary": "closed"
+            },
+            "filters.children[].children[].condition.interval": {
+                "source": {
+                    "enum": [
+                        "1m",
+                        "5m",
+                        "15m",
+                        "30m",
+                        "1h",
+                        "4h",
+                        "1d",
+                        "1w",
+                        "1mo"
+                    ]
+                },
+                "unit": null,
+                "vocabulary": "closed"
+            },
+            "filters.children[].children[].condition.lhs": {
+                "source": null,
+                "unit": null,
+                "vocabulary": "structure"
+            },
+            "filters.children[].children[].condition.lhs.indicator_id": {
+                "source": {
+                    "endpoint": "/v1/catalog/indicators",
+                    "lookup": "indicator"
+                },
+                "unit": null,
+                "vocabulary": "identifier"
+            },
+            "filters.children[].children[].condition.lhs.kind": {
+                "source": {
+                    "enum": [
+                        "indicator",
+                        "price",
+                        "volume",
+                        "value"
+                    ]
+                },
+                "unit": null,
+                "vocabulary": "closed"
+            },
+            "filters.children[].children[].condition.lhs.label": {
+                "source": null,
+                "unit": null,
+                "vocabulary": "open"
+            },
+            "filters.children[].children[].condition.lhs.params": {
+                "source": null,
+                "unit": null,
+                "vocabulary": "structure"
+            },
+            "filters.children[].children[].condition.lhs.series_key": {
+                "source": {
+                    "endpoint": "/v1/catalog/indicators",
+                    "lookup": "indicator"
+                },
+                "unit": null,
+                "vocabulary": "identifier"
+            },
+            "filters.children[].children[].condition.lhs.source": {
+                "source": {
+                    "enum": [
+                        "open",
+                        "high",
+                        "low",
+                        "close",
+                        "last"
+                    ]
+                },
+                "unit": null,
+                "vocabulary": "closed"
+            },
+            "filters.children[].children[].condition.lhs.value": {
+                "source": null,
+                "unit": "the other operand's unit",
+                "vocabulary": "number"
+            },
+            "filters.children[].children[].condition.rhs": {
+                "source": null,
+                "unit": null,
+                "vocabulary": "structure"
+            },
+            "filters.children[].children[].condition.rhs.indicator_id": {
+                "source": {
+                    "endpoint": "/v1/catalog/indicators",
+                    "lookup": "indicator"
+                },
+                "unit": null,
+                "vocabulary": "identifier"
+            },
+            "filters.children[].children[].condition.rhs.kind": {
+                "source": {
+                    "enum": [
+                        "indicator",
+                        "price",
+                        "volume",
+                        "value"
+                    ]
+                },
+                "unit": null,
+                "vocabulary": "closed"
+            },
+            "filters.children[].children[].condition.rhs.label": {
+                "source": null,
+                "unit": null,
+                "vocabulary": "open"
+            },
+            "filters.children[].children[].condition.rhs.params": {
+                "source": null,
+                "unit": null,
+                "vocabulary": "structure"
+            },
+            "filters.children[].children[].condition.rhs.series_key": {
+                "source": {
+                    "endpoint": "/v1/catalog/indicators",
+                    "lookup": "indicator"
+                },
+                "unit": null,
+                "vocabulary": "identifier"
+            },
+            "filters.children[].children[].condition.rhs.source": {
+                "source": {
+                    "enum": [
+                        "open",
+                        "high",
+                        "low",
+                        "close",
+                        "last"
+                    ]
+                },
+                "unit": null,
+                "vocabulary": "closed"
+            },
+            "filters.children[].children[].condition.rhs.value": {
+                "source": null,
+                "unit": "the other operand's unit",
+                "vocabulary": "number"
+            },
+            "filters.children[].children[].kind": {
+                "source": {
+                    "enum": [
+                        "condition"
+                    ]
+                },
+                "unit": null,
+                "vocabulary": "closed"
+            },
+            "filters.children[].condition": {
+                "source": null,
+                "unit": null,
+                "vocabulary": "structure"
+            },
+            "filters.children[].condition.comparator": {
+                "source": {
+                    "enum": [
+                        "greater_than",
+                        "less_than",
+                        "greater_than_or_equal",
+                        "less_than_or_equal"
+                    ]
+                },
+                "unit": null,
+                "vocabulary": "closed"
+            },
+            "filters.children[].condition.interval": {
+                "source": {
+                    "enum": [
+                        "1m",
+                        "5m",
+                        "15m",
+                        "30m",
+                        "1h",
+                        "4h",
+                        "1d",
+                        "1w",
+                        "1mo"
+                    ]
+                },
+                "unit": null,
+                "vocabulary": "closed"
+            },
+            "filters.children[].condition.lhs": {
+                "source": null,
+                "unit": null,
+                "vocabulary": "structure"
+            },
+            "filters.children[].condition.lhs.indicator_id": {
+                "source": {
+                    "endpoint": "/v1/catalog/indicators",
+                    "lookup": "indicator"
+                },
+                "unit": null,
+                "vocabulary": "identifier"
+            },
+            "filters.children[].condition.lhs.kind": {
+                "source": {
+                    "enum": [
+                        "indicator",
+                        "price",
+                        "volume",
+                        "value"
+                    ]
+                },
+                "unit": null,
+                "vocabulary": "closed"
+            },
+            "filters.children[].condition.lhs.label": {
+                "source": null,
+                "unit": null,
+                "vocabulary": "open"
+            },
+            "filters.children[].condition.lhs.params": {
+                "source": null,
+                "unit": null,
+                "vocabulary": "structure"
+            },
+            "filters.children[].condition.lhs.series_key": {
+                "source": {
+                    "endpoint": "/v1/catalog/indicators",
+                    "lookup": "indicator"
+                },
+                "unit": null,
+                "vocabulary": "identifier"
+            },
+            "filters.children[].condition.lhs.source": {
+                "source": {
+                    "enum": [
+                        "open",
+                        "high",
+                        "low",
+                        "close",
+                        "last"
+                    ]
+                },
+                "unit": null,
+                "vocabulary": "closed"
+            },
+            "filters.children[].condition.lhs.value": {
+                "source": null,
+                "unit": "the other operand's unit",
+                "vocabulary": "number"
+            },
+            "filters.children[].condition.rhs": {
+                "source": null,
+                "unit": null,
+                "vocabulary": "structure"
+            },
+            "filters.children[].condition.rhs.indicator_id": {
+                "source": {
+                    "endpoint": "/v1/catalog/indicators",
+                    "lookup": "indicator"
+                },
+                "unit": null,
+                "vocabulary": "identifier"
+            },
+            "filters.children[].condition.rhs.kind": {
+                "source": {
+                    "enum": [
+                        "indicator",
+                        "price",
+                        "volume",
+                        "value"
+                    ]
+                },
+                "unit": null,
+                "vocabulary": "closed"
+            },
+            "filters.children[].condition.rhs.label": {
+                "source": null,
+                "unit": null,
+                "vocabulary": "open"
+            },
+            "filters.children[].condition.rhs.params": {
+                "source": null,
+                "unit": null,
+                "vocabulary": "structure"
+            },
+            "filters.children[].condition.rhs.series_key": {
+                "source": {
+                    "endpoint": "/v1/catalog/indicators",
+                    "lookup": "indicator"
+                },
+                "unit": null,
+                "vocabulary": "identifier"
+            },
+            "filters.children[].condition.rhs.source": {
+                "source": {
+                    "enum": [
+                        "open",
+                        "high",
+                        "low",
+                        "close",
+                        "last"
+                    ]
+                },
+                "unit": null,
+                "vocabulary": "closed"
+            },
+            "filters.children[].condition.rhs.value": {
+                "source": null,
+                "unit": "the other operand's unit",
+                "vocabulary": "number"
+            },
+            "filters.children[].kind": {
+                "source": {
+                    "enum": [
+                        "condition",
+                        "group"
+                    ]
+                },
+                "unit": null,
+                "vocabulary": "closed"
+            },
+            "filters.children[].op": {
+                "source": {
+                    "enum": [
+                        "and",
+                        "or"
+                    ]
+                },
+                "unit": null,
+                "vocabulary": "closed"
+            },
+            "filters.op": {
+                "source": {
+                    "enum": [
+                        "and",
+                        "or"
+                    ]
+                },
+                "unit": null,
+                "vocabulary": "closed"
+            },
+            "frequency": {
+                "source": {
+                    "enum": [
+                        "once",
+                        "once_per_bar",
+                        "once_per_bar_close",
+                        "every_time"
+                    ]
+                },
+                "unit": null,
+                "vocabulary": "closed"
+            },
+            "interval": {
+                "source": {
+                    "enum": [
+                        "1m",
+                        "5m",
+                        "15m",
+                        "30m",
+                        "1h",
+                        "4h",
+                        "1d",
+                        "1w",
+                        "1mo"
+                    ]
+                },
+                "unit": null,
+                "vocabulary": "closed"
+            },
+            "symbol": {
+                "source": {
+                    "endpoint": "/v1/alert-subjects:resolve",
+                    "lookup": "issuer"
+                },
+                "unit": null,
+                "vocabulary": "subject"
+            },
+            "template": {
+                "source": null,
+                "unit": null,
+                "vocabulary": "structure"
+            },
+            "template.inputs": {
+                "source": null,
+                "unit": null,
+                "vocabulary": "structure"
+            },
+            "template.key": {
+                "source": {
+                    "catalog": "alert-templates",
+                    "endpoint": "/v1/alert-templates"
+                },
+                "unit": null,
+                "vocabulary": "catalog"
+            },
+            "template.version": {
+                "source": null,
+                "unit": "version",
+                "vocabulary": "number"
+            }
         },
         "firedDetails": [
             {
@@ -6512,6 +7874,70 @@ export const ALERT_TYPE_FIELDS = {
             },
             "type": "insider_sale_notice"
         },
+        "fieldHints": {
+            "ciks": {
+                "source": {
+                    "endpoint": "/v1/alert-subjects:resolve",
+                    "lookup": "issuer"
+                },
+                "unit": null,
+                "vocabulary": "subject"
+            },
+            "min_market_value_usd": {
+                "source": null,
+                "unit": "USD",
+                "vocabulary": "number"
+            },
+            "relationships": {
+                "source": {
+                    "free": true,
+                    "known": [
+                        {
+                            "label": "Officer",
+                            "value": "Officer"
+                        },
+                        {
+                            "label": "Director",
+                            "value": "Director"
+                        },
+                        {
+                            "label": "10% Stockholder",
+                            "value": "10% Stockholder"
+                        },
+                        {
+                            "label": "Affiliate",
+                            "value": "Affiliate"
+                        },
+                        {
+                            "label": "Former Officer",
+                            "value": "Former Officer"
+                        },
+                        {
+                            "label": "May be deemed affiliate",
+                            "value": "May be deemed affiliate"
+                        },
+                        {
+                            "label": "Member of immediate family of any of the foregoing",
+                            "value": "Member of immediate family of any of the foregoing"
+                        },
+                        {
+                            "label": "Shareholder",
+                            "value": "Shareholder"
+                        }
+                    ]
+                },
+                "unit": null,
+                "vocabulary": "open+known"
+            },
+            "symbols": {
+                "source": {
+                    "endpoint": "/v1/alert-subjects:resolve",
+                    "lookup": "issuer"
+                },
+                "unit": null,
+                "vocabulary": "subject"
+            }
+        },
         "firedDetails": [
             {
                 "description": "",
@@ -6978,6 +8404,71 @@ export const ALERT_TYPE_FIELDS = {
             },
             "type": "insider_trade"
         },
+        "fieldHints": {
+            "ciks": {
+                "source": {
+                    "endpoint": "/v1/alert-subjects:resolve",
+                    "lookup": "issuer"
+                },
+                "unit": null,
+                "vocabulary": "subject"
+            },
+            "codes": {
+                "source": {
+                    "catalog": "form4-transaction-codes",
+                    "endpoint": "/v1/catalog/form4-transaction-codes"
+                },
+                "unit": null,
+                "vocabulary": "catalog"
+            },
+            "include_derivatives": {
+                "source": null,
+                "unit": null,
+                "vocabulary": "boolean"
+            },
+            "min_value_usd": {
+                "source": null,
+                "unit": "USD",
+                "vocabulary": "number"
+            },
+            "owners": {
+                "source": {
+                    "endpoint": "/v1/insider-trades",
+                    "lookup": "reporting_owner"
+                },
+                "unit": null,
+                "vocabulary": "identifier"
+            },
+            "roles": {
+                "source": {
+                    "enum": [
+                        "director",
+                        "officer",
+                        "ten_percent_owner"
+                    ]
+                },
+                "unit": null,
+                "vocabulary": "closed"
+            },
+            "sides": {
+                "source": {
+                    "enum": [
+                        "buy",
+                        "sell"
+                    ]
+                },
+                "unit": null,
+                "vocabulary": "closed"
+            },
+            "symbols": {
+                "source": {
+                    "endpoint": "/v1/alert-subjects:resolve",
+                    "lookup": "issuer"
+                },
+                "unit": null,
+                "vocabulary": "subject"
+            }
+        },
         "firedDetails": [
             {
                 "description": "",
@@ -7418,6 +8909,44 @@ export const ALERT_TYPE_FIELDS = {
                 ]
             },
             "type": "ipo_stage"
+        },
+        "fieldHints": {
+            "ciks": {
+                "source": {
+                    "endpoint": "/v1/alert-subjects:resolve",
+                    "lookup": "issuer"
+                },
+                "unit": null,
+                "vocabulary": "subject"
+            },
+            "is_spac": {
+                "source": null,
+                "unit": null,
+                "vocabulary": "boolean"
+            },
+            "stages": {
+                "source": {
+                    "enum": [
+                        "draft",
+                        "registered",
+                        "price_range",
+                        "exchange_approved",
+                        "effective",
+                        "priced",
+                        "withdrawn"
+                    ]
+                },
+                "unit": null,
+                "vocabulary": "closed"
+            },
+            "symbols": {
+                "source": {
+                    "endpoint": "/v1/alert-subjects:resolve",
+                    "lookup": "issuer"
+                },
+                "unit": null,
+                "vocabulary": "subject"
+            }
         },
         "firedDetails": [
             {
@@ -7898,6 +9427,82 @@ export const ALERT_TYPE_FIELDS = {
                 ]
             },
             "type": "macro"
+        },
+        "fieldHints": {
+            "macro_events": {
+                "source": {
+                    "enum": [
+                        "macro.released",
+                        "macro.revised"
+                    ]
+                },
+                "unit": null,
+                "vocabulary": "closed"
+            },
+            "macro_families": {
+                "source": {
+                    "enum": [
+                        "inflation",
+                        "gdp",
+                        "labor",
+                        "yield_curve"
+                    ]
+                },
+                "unit": null,
+                "vocabulary": "closed"
+            },
+            "macro_series_ids": {
+                "source": {
+                    "catalog": "macro-series",
+                    "endpoint": "/v1/macro/series"
+                },
+                "unit": null,
+                "vocabulary": "catalog"
+            },
+            "macro_threshold": {
+                "source": null,
+                "unit": null,
+                "vocabulary": "structure"
+            },
+            "macro_threshold.field": {
+                "source": {
+                    "enum": [
+                        "value",
+                        "change_1m_pct",
+                        "change_12m_pct",
+                        "change_prior",
+                        "change_year",
+                        "change_year_pct"
+                    ]
+                },
+                "unit": null,
+                "vocabulary": "closed"
+            },
+            "macro_threshold.operator": {
+                "source": {
+                    "enum": [
+                        "gt",
+                        "gte",
+                        "lt",
+                        "lte"
+                    ]
+                },
+                "unit": null,
+                "vocabulary": "closed"
+            },
+            "macro_threshold.series_id": {
+                "source": {
+                    "catalog": "macro-series",
+                    "endpoint": "/v1/macro/series"
+                },
+                "unit": null,
+                "vocabulary": "catalog"
+            },
+            "macro_threshold.value": {
+                "source": null,
+                "unit": "the series field's unit (GET /v1/macro/series)",
+                "vocabulary": "number"
+            }
         },
         "firedDetails": [
             {
@@ -8537,6 +10142,70 @@ export const ALERT_TYPE_FIELDS = {
             },
             "type": "news"
         },
+        "fieldHints": {
+            "ciks": {
+                "source": {
+                    "endpoint": "/v1/alert-subjects:resolve",
+                    "lookup": "issuer"
+                },
+                "unit": null,
+                "vocabulary": "subject"
+            },
+            "earnings_only": {
+                "source": null,
+                "unit": null,
+                "vocabulary": "boolean"
+            },
+            "kinds": {
+                "source": {
+                    "catalog": "news-kinds",
+                    "endpoint": "/v1/catalog/news-kinds"
+                },
+                "unit": null,
+                "vocabulary": "catalog"
+            },
+            "sources": {
+                "source": {
+                    "free": true,
+                    "known": [
+                        {
+                            "label": "Business Wire",
+                            "value": "businesswire"
+                        },
+                        {
+                            "label": "PR Newswire",
+                            "value": "prnewswire"
+                        },
+                        {
+                            "label": "GlobeNewswire",
+                            "value": "globenewswire"
+                        },
+                        {
+                            "label": "ACCESS Newswire",
+                            "value": "accesswire"
+                        },
+                        {
+                            "label": "SEC EDGAR",
+                            "value": "edgar"
+                        },
+                        {
+                            "label": "Company newsroom",
+                            "value": "ir"
+                        }
+                    ]
+                },
+                "unit": null,
+                "vocabulary": "open+known"
+            },
+            "symbols": {
+                "source": {
+                    "endpoint": "/v1/alert-subjects:resolve",
+                    "lookup": "issuer"
+                },
+                "unit": null,
+                "vocabulary": "subject"
+            }
+        },
         "firedDetails": [
             {
                 "description": "News item id.",
@@ -8998,6 +10667,87 @@ export const ALERT_TYPE_FIELDS = {
                 ]
             },
             "type": "news_keyword"
+        },
+        "fieldHints": {
+            "ciks": {
+                "source": {
+                    "endpoint": "/v1/alert-subjects:resolve",
+                    "lookup": "issuer"
+                },
+                "unit": null,
+                "vocabulary": "subject"
+            },
+            "earnings_only": {
+                "source": null,
+                "unit": null,
+                "vocabulary": "boolean"
+            },
+            "keywords": {
+                "source": null,
+                "unit": null,
+                "vocabulary": "open"
+            },
+            "match": {
+                "source": {
+                    "enum": [
+                        "any",
+                        "all"
+                    ]
+                },
+                "unit": null,
+                "vocabulary": "closed"
+            },
+            "scope": {
+                "source": {
+                    "enum": [
+                        "headline",
+                        "headline_and_description"
+                    ]
+                },
+                "unit": null,
+                "vocabulary": "closed"
+            },
+            "sources": {
+                "source": {
+                    "free": true,
+                    "known": [
+                        {
+                            "label": "Business Wire",
+                            "value": "businesswire"
+                        },
+                        {
+                            "label": "PR Newswire",
+                            "value": "prnewswire"
+                        },
+                        {
+                            "label": "GlobeNewswire",
+                            "value": "globenewswire"
+                        },
+                        {
+                            "label": "ACCESS Newswire",
+                            "value": "accesswire"
+                        },
+                        {
+                            "label": "SEC EDGAR",
+                            "value": "edgar"
+                        },
+                        {
+                            "label": "Company newsroom",
+                            "value": "ir"
+                        }
+                    ]
+                },
+                "unit": null,
+                "vocabulary": "open+known"
+            },
+            "symbols": {
+                "source": {
+                    "endpoint": "/v1/alert-subjects:resolve",
+                    "lookup": "issuer"
+                },
+                "unit": null,
+                "vocabulary": "subject"
+            }
         },
         "firedDetails": [
             {
@@ -9490,6 +11240,45 @@ export const ALERT_TYPE_FIELDS = {
             },
             "type": "price"
         },
+        "fieldHints": {
+            "asset_class": {
+                "source": {
+                    "enum": [
+                        "us_stock",
+                        "crypto",
+                        "commodity"
+                    ]
+                },
+                "unit": null,
+                "vocabulary": "closed"
+            },
+            "level": {
+                "source": null,
+                "unit": "price",
+                "vocabulary": "number"
+            },
+            "operator": {
+                "source": {
+                    "enum": [
+                        "crosses_above",
+                        "crosses_below",
+                        "crosses",
+                        "above",
+                        "below"
+                    ]
+                },
+                "unit": null,
+                "vocabulary": "closed"
+            },
+            "symbol": {
+                "source": {
+                    "endpoint": "/v1/alert-subjects:resolve",
+                    "lookup": "issuer"
+                },
+                "unit": null,
+                "vocabulary": "subject"
+            }
+        },
         "firedDetails": [
             {
                 "description": "The price leg or volume mode that fired.",
@@ -9935,6 +11724,61 @@ export const ALERT_TYPE_FIELDS = {
                 "symbol": "AAPL"
             },
             "type": "price_move"
+        },
+        "fieldHints": {
+            "asset_class": {
+                "source": {
+                    "enum": [
+                        "us_stock",
+                        "crypto",
+                        "commodity"
+                    ]
+                },
+                "unit": null,
+                "vocabulary": "closed"
+            },
+            "baseline": {
+                "source": {
+                    "enum": [
+                        "prior_close",
+                        "intraday_open",
+                        "session_high",
+                        "session_low",
+                        "gap_open"
+                    ]
+                },
+                "unit": null,
+                "vocabulary": "closed"
+            },
+            "direction": {
+                "source": {
+                    "enum": [
+                        "up",
+                        "down",
+                        "both"
+                    ]
+                },
+                "unit": null,
+                "vocabulary": "closed"
+            },
+            "pct": {
+                "source": null,
+                "unit": "%",
+                "vocabulary": "number"
+            },
+            "symbol": {
+                "source": {
+                    "endpoint": "/v1/alert-subjects:resolve",
+                    "lookup": "issuer"
+                },
+                "unit": null,
+                "vocabulary": "subject"
+            },
+            "window_minutes": {
+                "source": null,
+                "unit": "minutes",
+                "vocabulary": "number"
+            }
         },
         "firedDetails": [
             {
@@ -10443,6 +12287,67 @@ export const ALERT_TYPE_FIELDS = {
             },
             "type": "price_reminder"
         },
+        "fieldHints": {
+            "asset_class": {
+                "source": {
+                    "enum": [
+                        "us_stock",
+                        "crypto",
+                        "commodity"
+                    ]
+                },
+                "unit": null,
+                "vocabulary": "closed"
+            },
+            "at": {
+                "source": null,
+                "unit": null,
+                "vocabulary": "open"
+            },
+            "days": {
+                "source": null,
+                "unit": "weekday (0 = Sunday)",
+                "vocabulary": "number"
+            },
+            "frequency": {
+                "source": {
+                    "enum": [
+                        "once",
+                        "hourly",
+                        "daily",
+                        "weekly"
+                    ]
+                },
+                "unit": null,
+                "vocabulary": "closed"
+            },
+            "symbol": {
+                "source": {
+                    "endpoint": "/v1/alert-subjects:resolve",
+                    "lookup": "issuer"
+                },
+                "unit": null,
+                "vocabulary": "subject"
+            },
+            "time_of_day_minutes": {
+                "source": null,
+                "unit": "minutes after midnight",
+                "vocabulary": "number"
+            },
+            "timezone": {
+                "source": {
+                    "free": true,
+                    "known": "iana"
+                },
+                "unit": null,
+                "vocabulary": "open+known"
+            },
+            "weekday": {
+                "source": null,
+                "unit": "weekday (0 = Sunday)",
+                "vocabulary": "number"
+            }
+        },
         "firedDetails": [
             {
                 "description": "Reminder frequency.",
@@ -10899,6 +12804,145 @@ export const ALERT_TYPE_FIELDS = {
                 "symbol": "AAPL"
             },
             "type": "script"
+        },
+        "fieldHints": {
+            "alert_ids": {
+                "source": {
+                    "endpoint": "/v1/scripts",
+                    "lookup": "script_version"
+                },
+                "unit": null,
+                "vocabulary": "identifier"
+            },
+            "asset_class": {
+                "source": {
+                    "enum": [
+                        "us_stock",
+                        "crypto",
+                        "commodity"
+                    ]
+                },
+                "unit": null,
+                "vocabulary": "closed"
+            },
+            "evaluation": {
+                "source": null,
+                "unit": null,
+                "vocabulary": "structure"
+            },
+            "evaluation.exchange": {
+                "source": {
+                    "enum": [
+                        "NYSE",
+                        "NASDAQ",
+                        "AMEX",
+                        "NYSEARCA",
+                        "NYSEMKT",
+                        "BATS",
+                        "CBOE"
+                    ]
+                },
+                "unit": null,
+                "vocabulary": "closed"
+            },
+            "evaluation.kind": {
+                "source": {
+                    "enum": [
+                        "bar_close",
+                        "pre_close"
+                    ]
+                },
+                "unit": null,
+                "vocabulary": "closed"
+            },
+            "evaluation.offset_minutes": {
+                "source": null,
+                "unit": "minutes",
+                "vocabulary": "number"
+            },
+            "frequency": {
+                "source": {
+                    "enum": [
+                        "once",
+                        "once_per_bar",
+                        "once_per_bar_close",
+                        "every_time"
+                    ]
+                },
+                "unit": null,
+                "vocabulary": "closed"
+            },
+            "inputs": {
+                "source": null,
+                "unit": null,
+                "vocabulary": "structure"
+            },
+            "interval": {
+                "source": {
+                    "enum": [
+                        "1m",
+                        "5m",
+                        "15m",
+                        "30m",
+                        "1h",
+                        "4h",
+                        "1d",
+                        "1w",
+                        "1mo"
+                    ]
+                },
+                "unit": null,
+                "vocabulary": "closed"
+            },
+            "nodes": {
+                "source": null,
+                "unit": null,
+                "vocabulary": "structure"
+            },
+            "nodes[].inputs": {
+                "source": null,
+                "unit": null,
+                "vocabulary": "structure"
+            },
+            "nodes[].node_key": {
+                "source": null,
+                "unit": null,
+                "vocabulary": "open"
+            },
+            "nodes[].script_version_id": {
+                "source": {
+                    "endpoint": "/v1/scripts",
+                    "lookup": "script_version"
+                },
+                "unit": null,
+                "vocabulary": "identifier"
+            },
+            "nodes[].series_inputs": {
+                "source": null,
+                "unit": null,
+                "vocabulary": "structure"
+            },
+            "script_version_id": {
+                "source": {
+                    "endpoint": "/v1/scripts",
+                    "lookup": "script_version"
+                },
+                "unit": null,
+                "vocabulary": "identifier"
+            },
+            "series_inputs": {
+                "source": null,
+                "unit": null,
+                "vocabulary": "structure"
+            },
+            "symbol": {
+                "source": {
+                    "endpoint": "/v1/alert-subjects:resolve",
+                    "lookup": "issuer"
+                },
+                "unit": null,
+                "vocabulary": "subject"
+            }
         },
         "firedDetails": [
             {
@@ -11657,6 +13701,91 @@ export const ALERT_TYPE_FIELDS = {
                 "symbol": "AAPL"
             },
             "type": "volume_spike"
+        },
+        "fieldHints": {
+            "asset_class": {
+                "source": {
+                    "enum": [
+                        "us_stock",
+                        "crypto",
+                        "commodity"
+                    ]
+                },
+                "unit": null,
+                "vocabulary": "closed"
+            },
+            "baseline_mode": {
+                "source": {
+                    "enum": [
+                        "flat_mean",
+                        "rvol_slot",
+                        "median"
+                    ]
+                },
+                "unit": null,
+                "vocabulary": "closed"
+            },
+            "interval": {
+                "source": {
+                    "enum": [
+                        "1m",
+                        "5m",
+                        "15m",
+                        "30m",
+                        "1h",
+                        "1d",
+                        "1w",
+                        "1mo"
+                    ]
+                },
+                "unit": null,
+                "vocabulary": "closed"
+            },
+            "lookback_bars": {
+                "source": null,
+                "unit": "bars",
+                "vocabulary": "number"
+            },
+            "mode": {
+                "source": {
+                    "enum": [
+                        "relative",
+                        "absolute",
+                        "session"
+                    ]
+                },
+                "unit": null,
+                "vocabulary": "closed"
+            },
+            "multiple": {
+                "source": null,
+                "unit": "×",
+                "vocabulary": "number"
+            },
+            "price_direction": {
+                "source": {
+                    "enum": [
+                        "up",
+                        "down",
+                        "any"
+                    ]
+                },
+                "unit": null,
+                "vocabulary": "closed"
+            },
+            "symbol": {
+                "source": {
+                    "endpoint": "/v1/alert-subjects:resolve",
+                    "lookup": "issuer"
+                },
+                "unit": null,
+                "vocabulary": "subject"
+            },
+            "threshold": {
+                "source": null,
+                "unit": "shares",
+                "vocabulary": "number"
+            }
         },
         "firedDetails": [
             {

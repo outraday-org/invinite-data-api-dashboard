@@ -6,7 +6,9 @@ import {
     useDividendTypeCatalogInfinite,
     useFilingItemCatalogInfinite,
     useHaltReasonCatalogInfinite,
+    useIndicatorCatalogInfinite,
     useInsiderTransactionCodeCatalogInfinite,
+    useMetricCatalogInfinite,
     useNewsKindCatalogInfinite,
 } from "@/lib/api/queries";
 import { useAutoLoadPages } from "@/lib/api/use-auto-load-pages";
@@ -100,4 +102,27 @@ export function useInsiderTransactionCodeNames(enabled = true) {
     useCompleteCatalog(query, enabled);
 
     return useCodeNames(query.error ? undefined : query.data?.pages);
+}
+
+/** The canonical display names used by saved metric rules. */
+export function useMetricNames(enabled: boolean) {
+    const query = useMetricCatalogInfinite({ enabled });
+
+    useCompleteCatalog(query, enabled);
+
+    return useCodeNames(query.error
+        ? undefined
+        : query.data?.pages.map(page => ({
+                data: page.data.map(row => ({ code: row.metric_id, name: row.name })),
+            })));
+}
+
+/** Details can use the first page and any previously loaded pages; paging belongs to the picker. */
+export function useIndicatorNames(enabled: boolean) {
+    const query = useIndicatorCatalogInfinite({ enabled, passive: true });
+
+    const names = new Map((query.error || query.protocolError ? [] : query.data?.pages.flatMap(page => page.data) ?? [])
+        .flatMap(row => row.name.trim() ? [[row.id, row.name] as const] : []));
+
+    return (id: string) => names.get(id) ?? id;
 }
