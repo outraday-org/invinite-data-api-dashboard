@@ -18,15 +18,19 @@ import {
 } from "@/components/ui/dropdown-select";
 import { Input } from "@/components/ui/input";
 import {
+    compiledManifestOf,
     defaultText,
     inputRangeText,
     manifestInputs,
+    scriptInputFits,
+    scriptNodesOf,
     versionsNewestFirst,
 } from "@/lib/alerts/scripts";
 import { kindLabel, presetLabel } from "@/lib/alerts/webhooks";
 import {
     useScriptsInfinite,
     useScriptVersions,
+    useScriptVersionsByParent,
     useWebhooksInfinite,
 } from "@/lib/api/queries";
 import { isRecord } from "@/lib/guards";
@@ -37,11 +41,13 @@ import {
     useInsiderTransactionCodeNames,
 } from "@/lib/reference/catalog-labels";
 
+import { structuredTextValue } from "./alert-structured-value";
+
 /**
  * The alert form's pickers (backend tasks/data-api-dashboard 2-alerts task 4; the second lane to hand over owns them):
  * webhooks (`listWebhooks`), the script version of a `script` alert (`listScripts` → `listScriptVersions`) and
- * the version's declared inputs as fields. The form state stays text (`webhookIds`, `condition.script_version_id`,
- * `condition.inputs` JSON): the pickers only write it, so `toCreateBody` / `fromAlert` are unchanged.
+ * the version's declared inputs as fields. Version metadata stays outside the text draft and is passed
+ * separately to the serializers, so a failed lookup cannot erase authored settings.
  */
 
 /** At most 10 webhooks per alert (`webhook_ids` `maxItems`). */
@@ -227,6 +233,9 @@ export type ScriptOptions = {
     scripts: ReadonlyArray<Script>;
     /** The picked script's versions, newest first. */
     versions: ReadonlyArray<ScriptVersion>;
+    verifiedVersions?: ReadonlyMap<string, ScriptVersion>;
+    nodeVersions?: ReadonlyArray<{ id: string; parent: string }>;
+    onNodeParent?: (id: string, parent: string) => void;
 };
 
 /**
@@ -237,12 +246,19 @@ export function useScriptOptions(
     enabled: boolean,
     versionId: string,
     initialScriptId = "",
+    nodeText = "",
 ): ScriptOptions {
     const scripts = useScriptsInfinite(enabled);
 
     const [chosen, setChosen] = React.useState(initialScriptId);
 
     const all = scripts.data?.pages.flatMap(page => page.data) ?? [];
+
+    const [nodeParents, setNodeParents] = React.useState<Partial<Record<string, string>>>({});
+
+    const nodeIds = [...new Set(scriptNodesOf(structuredTextValue(nodeText)).flatMap(node =>
+        typeof node.script_version_id === "string" && node.script_version_id ? [node.script_version_id] : [],
+    ))];
 
     const scriptId
         = chosen
@@ -251,13 +267,37 @@ export function useScriptOptions(
 
     const versions = useScriptVersions(enabled ? scriptId : "");
 
+    const rootVersions = versions.error ? [] : (versions.data?.data ?? []).filter(version => version.script_id === scriptId);
+
+    const nodeVersions = nodeIds.map(id => ({
+        id,
+        parent: rootVersions.some(version => version.id === id)
+            ? scriptId
+            : nodeParents[id] ?? all.find(script => script.latest_version?.id === id)?.id ?? "",
+    }));
+
+    const dependencyParents = enabled ? [...new Set(nodeVersions.map(node => node.parent).filter(parent => parent && parent !== scriptId))] : [];
+
+    const dependencies = useScriptVersionsByParent(dependencyParents);
+
+    const verifiedVersions = new Map([
+        ...rootVersions,
+        ...dependencies.flatMap((query, index) => query.error ? [] : (query.data?.data ?? []).filter(version => version.script_id === dependencyParents[index])),
+    ].map(version => [version.id, version]));
+
+    // A cached dependency must not stand in for the root when the selected parent differs.
+    if (!rootVersions.some(version => version.id === versionId)) verifiedVersions.delete(versionId);
+
     return {
         error: scripts.error ?? versions.error,
         isLoading: scripts.isLoading || versions.isLoading,
+        nodeVersions,
+        onNodeParent: (id, parent) => setNodeParents(previous => ({ ...previous, [id]: parent })),
         onScript: setChosen,
         scriptId,
         scripts: all,
-        versions: versionsNewestFirst(versions.data?.data ?? []),
+        verifiedVersions,
+        versions: versionsNewestFirst(rootVersions),
     };
 }
 
@@ -281,9 +321,7 @@ export function ScriptVersionPicker({
     options: ScriptOptions;
     value: string;
 }) {
-    const usable = options.versions.filter(
-        version => version.status === "ok",
-    );
+    const usable = options.versions.filter(version => compiledManifestOf(version) !== undefined);
 
     const listed = options.versions.some(version => version.id === value);
 
@@ -308,11 +346,7 @@ export function ScriptVersionPicker({
                                 ? "No script uploaded yet"
                                 : "Pick a script"
                 }
-                onValueChange={(next) => {
-                    options.onScript(next === UNSET ? "" : next);
-
-                    onChange("");
-                }}
+                onValueChange={next => options.onScript(next === UNSET ? "" : next)}
                 options={[
                     { label: "Pick a script", value: UNSET },
                     ...options.scripts.map(item => ({
@@ -320,6 +354,7 @@ export function ScriptVersionPicker({
                         value: item.id,
                     })),
                 ]}
+                searchable
                 value={options.scriptId || UNSET}
             />
             {options.scriptId && (
@@ -337,8 +372,11 @@ export function ScriptVersionPicker({
                                     ? "No compiled version"
                                     : "Pick a version"
                     }
-                    onValueChange={next =>
-                        onChange(next === UNSET ? "" : next)}
+                    onValueChange={(next) => {
+                        options.onScript(options.scriptId);
+
+                        onChange(next === UNSET ? "" : next);
+                    }}
                     options={[
                         { label: "Pick a version", value: UNSET },
                         ...usable.map(version => ({
@@ -369,7 +407,7 @@ export function declaredInputsOf(
 ): Array<DeclaredInput> {
     const version = options?.versions.find(item => item.id === versionId);
 
-    return version ? manifestInputs(version.manifest) : [];
+    return manifestInputs(compiledManifestOf(version)).filter(input => input.kind !== "external-series");
 }
 
 /** The `inputs` JSON text as an object (anything else = empty; pure). */
@@ -390,14 +428,19 @@ export function inputsObjectOf(text: string): Record<string, JsonValue> {
  */
 export function withInput(
     text: string,
-    input: Pick<DeclaredInput, "kind" | "name">,
+    input: Pick<DeclaredInput, "kind" | "name" | "options">,
     raw: string,
 ): string {
     const next = { ...inputsObjectOf(text) };
 
     const trimmed = raw.trim();
 
-    if (trimmed === "") delete next[input.name];
+    if (raw === UNSET || (trimmed === "" && input.kind !== "enum")) delete next[input.name];
+    else if (input.kind === "enum") {
+        const option = input.options?.find(value => JSON.stringify(value) === raw);
+
+        if (option !== undefined) next[input.name] = option;
+    }
     else if (
         (input.kind === "int"
             || input.kind === "float"
@@ -411,7 +454,7 @@ export function withInput(
         && (trimmed === "true" || trimmed === "false")
     )
         next[input.name] = trimmed === "true";
-    else next[input.name] = trimmed;
+    else next[input.name] = raw;
 
     return Object.keys(next).length > 0 ? JSON.stringify(next, null, 2) : "";
 }
@@ -440,6 +483,10 @@ export function ScriptInputsFields({
 
                 const range = inputRangeText(input);
 
+                const incompatible = Object.hasOwn(values, input.name) && !scriptInputFits(input, value);
+
+                const choiceValue = input.kind === "enum" ? JSON.stringify(value) : String(value);
+
                 return (
                     <div
                         className="flex min-w-0 flex-col gap-1"
@@ -457,9 +504,11 @@ export function ScriptInputsFields({
                                         aria-label={input.title}
                                         className="w-fit max-w-full self-start"
                                         id={fieldId}
+                                        label={incompatible ? defaultText(value) : undefined}
                                         onValueChange={next =>
                                             onChange(withInput(text, input, next))}
                                         options={[
+                                            { label: "Use script default", value: UNSET },
                                             ...(input.kind === "bool"
                                                 ? [
                                                         { label: "Yes", value: "true" },
@@ -467,20 +516,12 @@ export function ScriptInputsFields({
                                                     ]
                                                 : (input.options ?? []).map(
                                                         entry => ({
-                                                            label: entry,
-                                                            value: entry,
+                                                            label: String(entry),
+                                                            value: JSON.stringify(entry),
                                                         }),
                                                     )),
                                         ]}
-                                        value={
-                                            !Object.hasOwn(values, input.name)
-                                                ? typeof input.default === "string"
-                                                || typeof input.default === "number"
-                                                || typeof input.default === "boolean"
-                                                    ? String(input.default)
-                                                    : undefined
-                                                : String(value)
-                                        }
+                                        value={Object.hasOwn(values, input.name) ? choiceValue : UNSET}
                                     />
                                 )
                             : (
@@ -515,10 +556,19 @@ export function ScriptInputsFields({
                                         }
                                     />
                                 )}
+                        {incompatible && (
+                            <p className="text-xs text-destructive">{`Current value ${defaultText(value)} does not fit this version.`}</p>
+                        )}
                         <p className="text-xs text-muted-foreground">{`${input.kind}${range ? ` · ${range}` : ""} · default ${defaultText(input.default)} (empty = the default)`}</p>
                     </div>
                 );
             })}
+            {Object.keys(values).filter(key => !inputs.some(input => input.name === key)).map(key => (
+                <div className="flex items-center gap-2" key={key}>
+                    <p className="text-sm text-destructive">{`${key}: ${defaultText(values[key])} is not a scalar input of this version.`}</p>
+                    <Button onClick={() => onChange(withInput(text, { kind: "unknown", name: key }, UNSET))} size="sm" type="button" variant="outline">{`Remove ${key}`}</Button>
+                </div>
+            ))}
         </div>
     );
 }
@@ -544,7 +594,7 @@ export function useAlertFormPickers(
             ? state.condition.script_version_id
             : "";
 
-    const scripts = useScriptOptions(isScript, versionId, initialScriptId);
+    const scripts = useScriptOptions(isScript, versionId, initialScriptId, typeof state.condition.nodes === "string" ? state.condition.nodes : "");
 
     const dialog = creating
         ? (
@@ -575,17 +625,21 @@ export function useAlertFormPickers(
 /** Code values stay on the wire; catalog names are an optional presentation of those exact schema options. */
 export function ReferenceCodePicker({
     codes,
+    id,
     label,
     labelOf,
     onChange,
     required,
+    searchable,
     value,
 }: {
     codes: ReadonlyArray<string>;
+    id?: string;
     label: string;
     labelOf: (code: string) => string;
     onChange: (value: Array<string>) => void;
     required?: boolean;
+    searchable?: boolean;
     value: ReadonlyArray<string>;
 }) {
     return (
@@ -593,6 +647,7 @@ export function ReferenceCodePicker({
             aria-label={label}
             aria-required={required}
             className="w-fit max-w-full self-start"
+            id={id}
             onValueChange={onChange}
             options={codes.map(code => ({
                 label:
@@ -602,7 +657,7 @@ export function ReferenceCodePicker({
                 value: code,
             }))}
             placeholder="Any code"
-            searchable={codes.length > 8}
+            searchable={searchable}
             value={value}
         />
     );
@@ -633,5 +688,11 @@ export function CatalogConditionPicker({
         reason_codes: useHaltReasonNames(field === "reason_codes"),
     };
 
-    return <ReferenceCodePicker {...props} labelOf={names[field]} />;
+    return <ReferenceCodePicker {...props} labelOf={names[field]} searchable={field === "codes" || field === "reason_codes"} />;
 }
+
+// Producer fieldManifestFacts.ts: relationships as filed, offered as suggestions rather than a closed enum.
+export const FORM_144_RELATIONSHIP_OPTIONS = [
+    "Officer", "Director", "10% Stockholder", "Affiliate", "Former Officer", "May be deemed affiliate",
+    "Member of immediate family of any of the foregoing", "Shareholder",
+].map(value => ({ label: value, value }));

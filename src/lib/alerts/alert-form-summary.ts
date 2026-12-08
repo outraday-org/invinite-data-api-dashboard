@@ -3,9 +3,49 @@ import type { AlertConditionField } from "@/lib/api/types";
 import type { AlertFormState, FieldText } from "./alert-form";
 import type { ConditionFieldSpec } from "./condition-fields";
 
-import { activeAlertSubjects, conditionWithSubjects } from "./alert-form";
-import { CONDITION_FIELDS } from "./condition-fields";
+import { activeAlertSubjects, clockOf, conditionWithSubjects, instantOf, readField, triggerProposalOf } from "./alert-form";
+import { CONDITION_FIELDS, WEEKDAY_LABELS } from "./condition-fields";
+import { REMINDER_DEFAULT_ZONE } from "./effective-defaults";
 import { ALERT_TYPE_INFO, enumWords } from "./labels";
+import { isRollingPriceMove, marketConditionEditingValue, marketConditionFieldActive, marketConditionSpec } from "./market-condition";
+
+const REMINDER_FIELDS = new Set(["at", "days", "frequency", "time_of_day_minutes", "timezone", "weekday"]);
+
+function reminderCadence(state: AlertFormState): string | undefined {
+    if (state.type !== "price_reminder") return undefined;
+
+    const { at, frequency, time_of_day_minutes: localTime, timezone } = state.condition;
+
+    if (frequency === "hourly") return "Every hour, on the hour (UTC)";
+
+    if (frequency === "once") {
+        const instant = typeof at === "string" && instantOf(at, state.storedReminderInstant);
+
+        return instant ? `Once · ${new Date(instant).toISOString().replace("T", " ").replace(/(?:\.000)?Z$/u, " UTC")}` : "Once · choose a date and time";
+    }
+
+    if (frequency !== "daily" && frequency !== "weekly") return "Choose a frequency";
+
+    const timeSpec = CONDITION_FIELDS.price_reminder.find(spec => spec.name === "time_of_day_minutes");
+
+    const daysSpec = CONDITION_FIELDS.price_reminder.find(spec => spec.name === "days");
+
+    const readTime = timeSpec && readField(timeSpec, localTime);
+
+    const readDays = daysSpec && readField(daysSpec, marketConditionEditingValue(state, "days"));
+
+    const days = readDays && "value" in readDays && Array.isArray(readDays.value) ? readDays.value : [];
+
+    const prefix = days.length > 0
+        ? days.flatMap(day => typeof day === "number" ? WEEKDAY_LABELS[day] ?? [] : []).join(", ")
+        : frequency === "daily" ? "Every day" : "Weekly · choose weekdays";
+
+    const zone = typeof timezone === "string" && timezone.trim() ? timezone.trim() : REMINDER_DEFAULT_ZONE;
+
+    return readTime && "value" in readTime && typeof readTime.value === "number"
+        ? `${prefix} at ${clockOf(readTime.value)} (${zone}, local time)`
+        : `${prefix} · choose a local time (${zone})`;
+}
 
 /** The summary's title ("SEC filing on AAPL, MSFT") and its detail phrases, shown joined by " · ". */
 export type AlertFormSummary = { details: Array<string>; title: string };
@@ -92,8 +132,13 @@ export function alertFormSummary(incoming: AlertFormState): AlertFormSummary {
             : typeLabel;
 
     const conditionDetails = CONDITION_FIELDS[state.type]
-        .filter(spec => !TARGET_FIELDS.includes(spec.name))
-        .flatMap((spec) => {
+        .filter(spec => !TARGET_FIELDS.includes(spec.name) && marketConditionFieldActive(state, spec.name)
+            && !(state.type === "price_reminder" && REMINDER_FIELDS.has(spec.name))
+            && !(isRollingPriceMove(state) && spec.name === "baseline"))
+        .sort((left, right) => Number(right.name === "window_minutes") - Number(left.name === "window_minutes"))
+        .flatMap((baseSpec) => {
+            const spec = marketConditionSpec(state, baseSpec);
+
             const entries = entriesOf(spec, condition[spec.name]);
 
             return entries.length > 0 ? [detailText(spec, entries)] : [];
@@ -114,7 +159,15 @@ export function alertFormSummary(incoming: AlertFormState): AlertFormSummary {
                 ]
             : conditionDetails;
 
-    if (state.trigger.mode === "once") details.push("fires once");
+    const trigger = triggerProposalOf(state);
+
+    if (trigger.mode === "once") details.push("fires once");
+
+    if (trigger.rearm === "cross_back") {
+        const distance = trigger.rearm_distance_pct;
+
+        details.push(typeof distance === "number" ? `re-arms after crossing back by ${distance}%` : "re-arms after crossing back");
+    }
 
     const webhooks = state.webhookIds
         .split(/[\s,]+/)
@@ -170,7 +223,7 @@ export function alertFormSummaryCard(incoming: AlertFormState) {
                     ? "All matching filers"
                     : "All matching companies";
 
-    const mode = state.trigger.mode || "every_time";
+    const mode = triggerProposalOf(state).mode || "every_time";
 
     const frequencyField = CONDITION_FIELDS[state.type].find(
         spec => spec.name === "frequency",
@@ -178,18 +231,20 @@ export function alertFormSummaryCard(incoming: AlertFormState) {
 
     const rawFrequency = state.condition.frequency;
 
+    const cadence = reminderCadence(state);
+
     const frequency
         = mode === "once"
-            ? "Once"
-            : mode !== "every_time"
+            ? cadence && rawFrequency !== "once" ? `Once · ${cadence}` : cadence ?? "Once"
+            : typeof mode === "string" && mode !== "every_time"
                 ? enumWords(mode)
-                : ["indicator", "price_reminder", "script"].includes(state.type)
-                        ? typeof rawFrequency === "string" && rawFrequency
-                            ? enumWords(rawFrequency)
-                            : typeof frequencyField?.defaultValue === "string"
-                                ? enumWords(frequencyField.defaultValue)
-                                : "Choose a frequency"
-                        : "Every matching event";
+                : cadence ?? (["indicator", "script"].includes(state.type)
+                    ? typeof rawFrequency === "string" && rawFrequency
+                        ? enumWords(rawFrequency)
+                        : typeof frequencyField?.defaultValue === "string"
+                            ? enumWords(frequencyField.defaultValue)
+                            : "Choose a frequency"
+                    : "Every matching event");
 
     const count = state.webhookIds.split(/[\s,]+/u).filter(Boolean).length;
 

@@ -1,7 +1,9 @@
 import type { AlertBatchResult, AlertEventType, AlertStatus, AlertType } from "@/lib/api/types";
 
+import type { IndicatorPreset } from "./indicator-presets";
+
 /**
- * Words of the alerts area (backend tasks/data-api-dashboard 2-alerts task 2): the 23 alert types in 10 groups with one
+ * Words of the alerts area (backend tasks/data-api-dashboard 2-alerts task 2): the alert type labels with one
  * line on what fires, the statuses, the event types. Every list is compile-time exhaustive over the contract enum
  * (`satisfies` + the `*_COMPLETE` checks), and `labels.test.ts` compares them with `openapi.json`.
  */
@@ -35,24 +37,52 @@ export const ALERT_TYPE_INFO: Record<AlertType, AlertTypeInfo> = {
     volume_spike: { label: "Volume spike", summary: "A bar's volume reaches a multiple of its baseline or a threshold." },
 };
 
-export type AlertTypeGroup = { label: string; types: ReadonlyArray<AlertType> };
+/** Preserve the filter's existing order independently of the editor menu. */
+export const ALERT_TYPES = [
+    "filing", "filing_keyword", "insider_trade", "holder_change", "beneficial_ownership", "insider_sale_notice",
+    "ipo_stage", "news", "news_keyword", "earnings_call", "earnings_call_keyword", "earnings_results",
+    "dividend", "halt", "event_countdown", "macro", "fundamental_metric", "price", "price_move", "volume_spike",
+    "price_reminder", "indicator", "script",
+] satisfies ReadonlyArray<AlertType>;
 
-/** The type picker's groups, in display order (every type exactly once: `labels.test.ts`). */
-export const ALERT_TYPE_GROUPS: ReadonlyArray<AlertTypeGroup> = [
-    { label: "Filings", types: ["filing", "filing_keyword"] },
-    { label: "Ownership", types: ["insider_trade", "holder_change", "beneficial_ownership", "insider_sale_notice"] },
-    { label: "IPOs", types: ["ipo_stage"] },
-    { label: "News", types: ["news", "news_keyword"] },
-    { label: "Earnings", types: ["earnings_call", "earnings_call_keyword", "earnings_results"] },
-    { label: "Corporate actions", types: ["dividend", "halt", "event_countdown"] },
-    { label: "US macro", types: ["macro"] },
-    { label: "Fundamentals", types: ["fundamental_metric"] },
-    { label: "Price", types: ["price", "price_move", "volume_spike", "price_reminder"] },
-    { label: "Indicators & scripts", types: ["indicator", "script"] },
-];
+/** Editor-only order. The list, filter and summary keep using the legacy labels above. */
+export type AlertEditorKind = AlertType | IndicatorPreset;
 
-/** Every type, in the picker's order. */
-export const ALERT_TYPES = ALERT_TYPE_GROUPS.flatMap(group => group.types);
+export const ALERT_TYPE_GROUPS = [
+    { label: "Market", types: ["price", "priceMovement", "price_move", "volume", "volume_spike", "rangeHighLow", "indicator", "price_reminder", "script"] },
+    { label: "Company events", types: ["filing", "dividend", "earnings_call", "earnings_results", "event_countdown", "fundamental_metric", "earnings_call_keyword", "news_keyword", "filing_keyword"] },
+    { label: "Market events", types: ["news", "halt", "insider_trade", "holder_change", "ipo_stage", "beneficial_ownership", "insider_sale_notice"] },
+    { label: "Macro", types: ["macro"] },
+] satisfies ReadonlyArray<{ label: string; types: ReadonlyArray<AlertEditorKind> }>;
+
+export const ALERT_TYPE_PICKER_INFO = {
+    beneficial_ownership: { glyph: "ChartPie", label: "Major stake (13D / 13G)" },
+    dividend: { glyph: "Coins", label: "Dividend" },
+    earnings_call: { glyph: "Mic", label: "Earnings" },
+    earnings_call_keyword: { glyph: "ScanText", label: "Transcript keywords" },
+    earnings_results: { glyph: "Receipt", label: "Earnings results" },
+    event_countdown: { glyph: "CalendarClock", label: "Event countdown" },
+    filing: { glyph: "FileText", label: "Filing" },
+    filing_keyword: { glyph: "FileSearch", label: "Filing keywords" },
+    fundamental_metric: { glyph: "Gauge", label: "Financial metric" },
+    halt: { glyph: "CirclePause", label: "Trading halt" },
+    holder_change: { glyph: "Landmark", label: "Fund holding change (13F)" },
+    indicator: { glyph: "Activity", label: "Indicator" },
+    insider_sale_notice: { glyph: "HandCoins", label: "Planned insider sale (Form 144)" },
+    insider_trade: { glyph: "UserCheck", label: "Insider trade (Form 4)" },
+    ipo_stage: { glyph: "Rocket", label: "IPO stage" },
+    macro: { glyph: "Globe", label: "Macro release" },
+    news: { glyph: "Rss", label: "News by kind" },
+    news_keyword: { glyph: "Newspaper", label: "News keywords" },
+    price: { glyph: "TrendingUp", label: "Price level" },
+    price_move: { glyph: "MoveVertical", label: "Price moves by %" },
+    price_reminder: { glyph: "BellRing", label: "Price reminder" },
+    priceMovement: { glyph: "Percent", label: "Price movement" },
+    rangeHighLow: { glyph: "TrendingUpDown", label: "New high/low" },
+    script: { glyph: "Code2", label: "Script" },
+    volume: { glyph: "BarChart3", label: "Volume" },
+    volume_spike: { glyph: "ChartColumnIncreasing", label: "Volume spike" },
+} as const satisfies Record<AlertEditorKind, { label: string; glyph: string }>;
 
 /** The price types (`symbol` + `asset_class`; `rearm` / `rearm_distance_pct` of the trigger). */
 export const PRICE_ALERT_TYPES: ReadonlyArray<AlertType> = ["price", "price_move", "volume_spike", "price_reminder"];

@@ -94,7 +94,7 @@ function NewAlertContent() {
                 version: search.version,
             });
 
-    const form = <CreateAlertForm initial={initial} initialScriptId={search.script} key={search.from ?? [search.type, search.symbol, search.series, search.version, search.template].map(part => part ?? "").join(":")} />;
+    const form = <CreateAlertForm duplicate={Boolean(search.from)} initial={initial} initialScriptId={search.script} key={search.from ?? [search.type, search.symbol, search.series, search.version, search.template].map(part => part ?? "").join(":")} />;
 
     return (
         <div className="flex flex-col gap-4">

@@ -77,6 +77,7 @@ import type {
     V2HoldersInstruments,
     V2HolderSource,
     V2HoldersResponse,
+    V2IndicatorCatalogResponse,
     V2InsiderHoldingsResponse,
     V2InsiderHoldingsSort,
     V2InsiderSaleNoticesResponse,
@@ -158,6 +159,7 @@ import { cagrCalculationsSupported } from "./cagr-capability";
 import { createApiClient } from "./client.server";
 import { throwApiError } from "./errors";
 import { GUIDANCE_KIND_FILTERS } from "./guidance-contract";
+import { isIndicatorCatalogCursor } from "./indicator-catalog-pagination";
 import { apiKeySchema, cursorSchema, pageLimitSchema } from "./server-schemas";
 import {
     V2_COMPANY_EXPANDS,
@@ -2417,6 +2419,33 @@ export const getInsiderTransactionCodeCatalog = createServerFn({ method: "POST" 
         if (error) throwApiError(error, response);
 
         return res as V2InsiderTransactionCodeCatalogResponse;
+    });
+
+const indicatorCatalogInputSchema = catalogPageSchema.extend({
+    cursor: z.string().refine(isIndicatorCatalogCursor).optional(),
+}).strict();
+
+const indicatorParamDefault = z.json();
+
+/** Read full catalog entries; `fields` projection would omit required picker metadata. */
+export const getIndicatorCatalog = createServerFn({ method: "POST" })
+    .inputValidator(indicatorCatalogInputSchema)
+    .handler(async ({ data }): Promise<V2IndicatorCatalogResponse> => {
+        const { data: res, error, response } = await createApiClient(data.apiKey).GET("/v1/catalog/indicators", {
+            params: { query: v2Query({ cursor: data.cursor, limit: data.limit }) },
+            signal: getRequest().signal,
+        });
+
+        if (error) throwApiError(error, response);
+
+        // OpenAPI leaves parameter defaults as unknown; only JSON crosses the Start boundary.
+        return {
+            ...res,
+            data: res.data.map(row => ({
+                ...row,
+                params: row.params.map(param => ({ ...param, default: indicatorParamDefault.parse(param.default) })),
+            })),
+        };
     });
 
 /** The standardized metrics' mapping rules (`GET /v1/catalog/mapping-rules`, `statement` / `metric_id` comma lists). */

@@ -7,6 +7,7 @@ import type {
     AlertType,
     CreateAlertRequest,
     JsonValue,
+    ScriptVersion,
     UpdateAlertRequest,
 } from "@/lib/api/types";
 
@@ -17,12 +18,15 @@ import {
 import { isRecord } from "@/lib/guards";
 
 import type { FieldSpec, TriggerScalarField } from "./condition-fields";
+import type { IndicatorPreset, IndicatorPresetSettings } from "./indicator-presets";
 import type { AlertSubjectEntry } from "./subject-selection-state";
 
 import {
     createValidator,
     fieldValidator,
     isCreateAlertRequest,
+    isTypedUpdate,
+    requestMemberValidator,
 } from "./alert-contract";
 import {
     ACTIVE_WINDOW_DAYS,
@@ -30,14 +34,22 @@ import {
     INDICATOR_STRUCTURED_FIELDS,
     triggerFieldsFor,
 } from "./condition-fields";
+import { isValidAlertTimeZone } from "./effective-defaults";
+import { earningsNeedsSubjects, eventDraftErrors, eventFieldVisible, unavailableGrowthChoices } from "./event-condition";
+import { FILING_FILTER_AXES, filingCompatibilityOf, filingFilterLabel } from "./filing-condition";
+import { indicatorPresetCondition, indicatorPresetOf } from "./indicator-presets";
 import { ALERT_TYPE_INFO } from "./labels";
 import {
     isMacroSeries,
     MACRO_OPERATOR_LABELS,
+    macroScopeOf,
     readMacroThreshold,
     thresholdFields,
 } from "./macro-condition";
+import { isRollingPriceMove, marketConditionFieldActive, marketConditionSpec, marketVolumeMode, reminderDays } from "./market-condition";
+import { scriptConditionErrors, withoutResolvedScriptBindings } from "./scripts";
 import {
+    PRIMARY_SUBJECT_FIELDS,
     subjectEntriesOf,
     subjectEntriesPendingVerification,
     subjectEntryMessage,
@@ -66,12 +78,47 @@ export type ActiveWindowState = {
     unit: string;
 };
 
+type IndicatorPresetDraft
+    = | { preset: "priceMovement"; direction: "fall" | "rise"; magnitudePct: string; bars: string }
+        | { preset: "rangeHighLow"; direction: "high" | "low"; lookbackWeeks: string }
+        | { preset: "volume"; comparator: "crossing" | "crossing_down" | "crossing_up"; value: string };
+
+const DEFAULT_INDICATOR_PRESETS = {
+    priceMovement: { bars: "1", direction: "rise", magnitudePct: "5", preset: "priceMovement" },
+    rangeHighLow: { direction: "high", lookbackWeeks: "52", preset: "rangeHighLow" },
+    volume: { comparator: "crossing_up", preset: "volume", value: "" },
+} satisfies Record<IndicatorPreset, IndicatorPresetDraft>;
+
+function presetDraftOf(settings: IndicatorPresetSettings): IndicatorPresetDraft {
+    switch (settings.preset) {
+        case "priceMovement": return { ...settings, bars: String(settings.bars), magnitudePct: String(settings.magnitudePct) };
+        case "rangeHighLow": return { ...settings, lookbackWeeks: String(settings.lookbackWeeks) };
+        case "volume": return { ...settings, value: String(settings.value) };
+    }
+}
+
+const presetNumber = (value: string) => value.trim() ? Number(value) : Number.NaN;
+
+function presetConditionOf(draft: IndicatorPresetDraft) {
+    switch (draft.preset) {
+        case "priceMovement": return indicatorPresetCondition({ ...draft, bars: presetNumber(draft.bars), magnitudePct: presetNumber(draft.magnitudePct) });
+        case "rangeHighLow": return indicatorPresetCondition({ ...draft, lookbackWeeks: presetNumber(draft.lookbackWeeks) });
+        case "volume": return indicatorPresetCondition({ ...draft, value: presetNumber(draft.value) });
+    }
+}
+
 export type AlertFormState = {
     /** Primary targets survive type changes independently of per-type condition fields. */
     subjects?: Array<AlertSubjectEntry>;
     subjectDraft?: string;
     /** A draft-only choice. Until selected, saved and prefilled identities determine the initial scope. */
     filingScope?: "all" | "chosen";
+    earningsScope?: "all" | "chosen";
+    /** Stage-less duplicates retain Detected even if the type is switched away and back. */
+    duplicatedFiling?: { stage?: string };
+    /** No valid intersection is not the same as any series. Never serialized. */
+    macroSeriesConflict?: boolean;
+    conditionNotice?: Array<string>;
     clientReferenceId: string;
     condition: Partial<Record<AlertConditionField, FieldText>>;
     /** Webhook ids, one per line or comma (A3 replaces the text with its picker). */
@@ -79,6 +126,11 @@ export type AlertFormState = {
     externalUserId: string;
     /** `indicator`: a built-in template, or a structured condition + filters. */
     indicatorMode: "structured" | "template";
+    indicatorPreset?: IndicatorPresetDraft;
+    /** Draft-only choice; a blank rolling window remains required instead of silently becoming a baseline. */
+    rollingPriceMove?: boolean;
+    storedReminderInstant?: string;
+    storedTriggerInstants?: Partial<Record<"anchor_at" | TriggerScalarField, string>>;
     /** Values retain their scalar type through create, duplicate and edit. */
     metadata: Array<{
         type?: "boolean" | "null" | "number" | "string";
@@ -109,7 +161,7 @@ export function emptyAlertForm(type: AlertType = "filing"): AlertFormState {
         condition:
             type === "macro"
                 ? { macro_events: ["macro.released", "macro.revised"] }
-                : {},
+                : type === "filing" ? { stage: "processed" } : {},
         externalUserId: "",
         indicatorMode: "template",
         metadata: [],
@@ -122,7 +174,34 @@ export function emptyAlertForm(type: AlertType = "filing"): AlertFormState {
 }
 
 /** Field errors by key (`condition.level`, `trigger.max_fires`, `webhook_ids`, `metadata`, `form`). */
-export type FieldErrors = Record<string, string>;
+export type FieldErrors = Partial<Record<string, string>>;
+
+export function setIndicatorPreset(state: AlertFormState, preset: IndicatorPresetDraft): AlertFormState {
+    const condition = presetConditionOf(preset);
+
+    return {
+        ...state,
+        condition: {
+            ...state.condition,
+            condition: condition ? JSON.stringify(condition) : "",
+            filters: undefined,
+            ...(preset.preset === "rangeHighLow" ? { interval: "1d" } : {}),
+        },
+        indicatorMode: "structured",
+        indicatorPreset: preset,
+    };
+}
+
+export function switchAlertEditorKind(state: AlertFormState, kind: AlertType | IndicatorPreset): AlertFormState {
+    switch (kind) {
+        case "priceMovement":
+        case "rangeHighLow":
+        case "volume":
+            return setIndicatorPreset(switchAlertType(state, "indicator"), DEFAULT_INDICATOR_PRESETS[kind]);
+        default:
+            return { ...switchAlertType(state, kind), indicatorPreset: undefined };
+    }
+}
 
 // ── Text → JSON ───────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -142,10 +221,19 @@ const listOf = (
 };
 
 /** `datetime-local` text (the viewer's zone) → ISO 8601 with offset; an ISO text passes as is. */
-export function instantOf(text: string): null | string {
+export function instantOf(text: string, stored?: string): null | string {
+    if (stored && text === localDateTimeOf(stored)) return stored;
+
     const date = new Date(text);
 
-    return Number.isNaN(date.getTime()) ? null : date.toISOString();
+    if (Number.isNaN(date.getTime())) return null;
+
+    const iso = date.toISOString();
+
+    const localInput = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d{1,3})?)?$/u.test(text);
+
+    // Date silently advances nonexistent local times during the spring-forward gap.
+    return localInput && localDateTimeOf(iso).slice(0, 16) !== text.slice(0, 16) ? null : iso;
 }
 
 /** ISO 8601 → the `datetime-local` text of the viewer's zone (minutes; seconds too when the instant has them). */
@@ -179,7 +267,7 @@ const minutesOf = (text: string): null | number => {
     return Number(match[1]) < 24 && Number(match[2]) < 60 ? minutes : null;
 };
 
-const clockOf = (minutes: number) =>
+export const clockOf = (minutes: number) =>
     `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
 
 type Read = { error: string } | { value: JsonValue | undefined };
@@ -196,7 +284,7 @@ const inBounds = (
 };
 
 /** One field's text as its JSON value (undefined = not set), or why it cannot be read. */
-export function readField(spec: FieldSpec, raw: FieldText | undefined): Read {
+export function readField(spec: FieldSpec, raw: FieldText | undefined, storedInstant?: string): Read {
     switch (spec.kind) {
         case "boolean": {
             const text = textOf(raw);
@@ -212,7 +300,7 @@ export function readField(spec: FieldSpec, raw: FieldText | undefined): Read {
 
             if (text === "") return { value: undefined };
 
-            const iso = instantOf(text);
+            const iso = instantOf(text, storedInstant);
 
             return iso ? { value: iso } : { error: "Not a date and time." };
         }
@@ -362,6 +450,7 @@ function templateInputValue(
 function windowOf(
     window: ActiveWindowState,
     errors: FieldErrors,
+    storedAnchor?: string,
 ): AlertActiveWindow | undefined {
     if (window.type === "") return undefined;
 
@@ -393,7 +482,7 @@ function windowOf(
     const out: AlertActiveWindow = { type: "every" };
 
     if (window.anchorAt.trim()) {
-        const iso = instantOf(window.anchorAt.trim());
+        const iso = instantOf(window.anchorAt.trim(), storedAnchor);
 
         if (iso) out.anchor_at = iso;
         else errors["trigger.active_window.anchor_at"] = "Not a date and time.";
@@ -427,10 +516,15 @@ export function activeAlertSubjects(state: AlertFormState) {
         ? (state.filingScope ?? (subjects.length ? "chosen" : "all"))
         : undefined;
 
-    const enabled = state.type !== "macro" && filingScope !== "all";
+    const earningsScope = state.type === "earnings_call"
+        ? (earningsNeedsSubjects(state.condition) ? "chosen" : state.earningsScope ?? (subjects.length ? "chosen" : "all"))
+        : undefined;
+
+    const enabled = state.type !== "macro" && filingScope !== "all" && earningsScope !== "all";
 
     return {
         draft: enabled ? state.subjectDraft : undefined,
+        earningsScope,
         enabled,
         entries: enabled ? subjects : [],
         filingScope,
@@ -446,7 +540,7 @@ export function switchFilingScope(
     return {
         ...state,
         filingScope,
-        subjects: filingScope === "chosen" ? subjectEntriesPendingVerification(subjects, false) : subjects,
+        subjects,
     };
 }
 
@@ -460,17 +554,9 @@ export function filingScopeErrorOf(
 
     if (selection.filingScope !== "all") return undefined;
 
-    const filtered = CONDITION_FIELDS.filing.some((field) => {
-        if (field.name !== "form_types" && field.name !== "form_categories" && field.name !== "items") return false;
-
-        const parsed = readField(field, state.condition[field.name]);
-
-        return "value" in parsed
-            && Array.isArray(parsed.value)
-            && parsed.value.some(value => typeof value === "string" && value.trim().length > 0);
-    });
-
-    return filtered ? undefined : "To watch all companies, choose a form type, category or 8-K item.";
+    return filingCompatibilityOf(state.condition).hasFilters
+        ? undefined
+        : "To watch all companies, choose a form type, category or 8-K item.";
 }
 
 /** Overlay active selections onto the existing API wire fields. */
@@ -520,13 +606,14 @@ export function conditionWithSubjects(
         condition[target]
             = target === "symbol"
                 && (entry.input.kind === "cik"
-                    || (entry.subject
+                    || (!entry.preserveWireIdentity && entry.subject
                         && ["commodity", "crypto"].includes(entry.subject.kind)))
                 ? (entry.subject?.symbol ?? entry.input.value)
                 : entry.input.value;
 
         if (
             fields.some(field => field.name === "asset_class")
+            && !entry.preserveWireIdentity
             && entry.subject
         )
             condition.asset_class
@@ -544,7 +631,10 @@ export function subjectErrorsOf(
     state: AlertFormState,
     selection = activeAlertSubjects(state),
 ): FieldErrors {
-    const scopeError = filingScopeErrorOf(state, selection);
+    const scopeError = filingScopeErrorOf(state, selection)
+        ?? (selection.earningsScope === "chosen" && !selection.entries.length
+            ? "Choose at least one company for these earnings events."
+            : undefined);
 
     if (!selection.enabled) return scopeError ? { "condition.subjects": scopeError } : {};
 
@@ -556,10 +646,7 @@ export function subjectErrorsOf(
                 ? state.condition.event
                 : undefined,
         type: state.type,
-        volumeMode:
-            typeof state.condition.mode === "string"
-                ? state.condition.mode
-                : undefined,
+        volumeMode: marketVolumeMode(state),
     };
 
     const messages = entries
@@ -594,18 +681,98 @@ export function subjectErrorsOf(
     return messages.length ? { "condition.subjects": messages.join(" ") } : {};
 }
 
-/** The condition / trigger / references of a form, with a message per field that cannot be read. */
-function readForm(
+/** Row validation reads the same published field schema before either Check or Save. */
+export function growthRuleError(type: AlertType, field: AlertConditionField, rows: unknown): string | undefined {
+    const yoy = type === "earnings_results" && field === "yoy_rules";
+
+    const metric = type === "fundamental_metric" && field === "rules";
+
+    if ((!yoy && !metric) || !Array.isArray(rows) || !rows.length) return undefined;
+
+    const result = fieldValidator(type, "condition", field)?.safeParse(rows);
+
+    const issue = result?.success === false ? result.error.issues[0] : undefined;
+
+    if (issue && typeof issue.path[0] === "number") {
+        const name = typeof issue.path[1] === "string" ? issue.path[1].replaceAll("_", " ") : "details";
+
+        return `Rule ${issue.path[0] + 1}: enter valid ${name}.`;
+    }
+
+    const key = yoy ? "metric" : "metric_id";
+
+    const preceding: Array<Readonly<Record<string, unknown>>> = [];
+
+    for (const [index, row] of rows.entries()) {
+        if (!isRecord(row)) continue;
+
+        if (row[key] && unavailableGrowthChoices(field, key, row, preceding).has(row[key]))
+            return `Rule ${index + 1}: ${yoy ? "choose a different growth metric" : "choose an unused metric and period pair"}.`;
+
+        if (metric && typeof row[key] === "string" && /^(?:cagr_|seg_)/u.test(row[key]))
+            return `Rule ${index + 1}: choose an addressable statement, ratio or growth metric.`;
+
+        preceding.push(row);
+    }
+
+    return undefined;
+}
+
+export function scriptDraftErrors(state: AlertFormState, versions: ReadonlyMap<string, ScriptVersion> = new Map()): FieldErrors {
+    if (state.type !== "script") return {};
+
+    const projected = conditionWithSubjects(state);
+
+    const condition = Object.fromEntries(CONDITION_FIELDS.script.flatMap((spec) => {
+        const read = readField(spec, projected[spec.name]);
+
+        return "value" in read && read.value !== undefined ? [[spec.name, read.value]] : [];
+    }));
+
+    return scriptConditionErrors(condition, versions);
+}
+
+const INDICATOR_ZONE_COMPARATORS = ["entering", "exiting"];
+
+const INDICATOR_EDGE_COMPARATORS = ["crossing", "crossing_up", "crossing_down"];
+
+/** A whole rectangle band takes zone transitions; an edge or scalar takes crossings. */
+export function indicatorComparatorsFor(rhs: unknown): ReadonlyArray<string> {
+    return isRecord(rhs) && rhs.kind === "indicator" && rhs.indicator_id === "rectangle" && rhs.series_key === "band"
+        ? INDICATOR_ZONE_COMPARATORS
+        : INDICATOR_EDGE_COMPARATORS;
+}
+
+function readCondition(
     state: AlertFormState,
     templates: ReadonlyArray<AlertTemplate>,
+    errors: FieldErrors,
+    now: number,
+    scriptVersions: ReadonlyMap<string, ScriptVersion>,
 ) {
-    const errors: FieldErrors = subjectErrorsOf(state);
+    Object.assign(errors, subjectErrorsOf(state), eventDraftErrors(state.type, state.condition));
 
-    const subjectCondition = conditionWithSubjects(state);
+    const filing = state.type === "filing" ? filingCompatibilityOf(state.condition) : undefined;
+
+    if (filing?.conflict) {
+        for (const { axis, values } of filing.incompatible) {
+            errors[`condition.${axis}`] = `Incompatible ${filingFilterLabel(axis).toLowerCase()}: ${values.join(", ")}.`;
+        }
+    }
+
+    const macro = state.type === "macro" ? macroScopeOf(state) : undefined;
+
+    if (macro?.conflict) errors["condition.macro_series_ids"] = "Choose compatible series or explicitly allow any series.";
+
+    const subjectCondition = { ...conditionWithSubjects(state), ...filing?.filters };
 
     const condition: Record<string, JsonValue> = {};
 
-    for (const spec of CONDITION_FIELDS[state.type]) {
+    for (const baseSpec of CONDITION_FIELDS[state.type]) {
+        if (!marketConditionFieldActive(state, baseSpec.name)) continue;
+
+        const spec = marketConditionSpec(state, baseSpec);
+
         // The indicator shows one of its two ways; the other's fields are never sent.
         if (state.type === "indicator") {
             if (
@@ -661,6 +828,7 @@ function readForm(
 
             if (
                 !threshold
+                || !macro?.candidates.includes(threshold.series_id)
                 || !Object.hasOwn(MACRO_OPERATOR_LABELS, threshold.operator)
                 || !Object.hasOwn(
                     thresholdFields(threshold.series_id),
@@ -682,33 +850,155 @@ function readForm(
             continue;
         }
 
-        const read = readField(spec, subjectCondition[spec.name]);
+        // Preserve a producer-valid singleton ladder on an already saved minutes rule.
+        if (spec.name !== "offsets_days" && !eventFieldVisible(state.type, subjectCondition, spec.name)) continue;
 
-        if ("error" in read) errors[`condition.${spec.name}`] = read.error;
+        const reminder = state.type === "price_reminder";
+
+        const raw = reminder && spec.name === "days" ? reminderDays(subjectCondition) : subjectCondition[spec.name];
+
+        const read = readField(spec, raw, reminder && spec.name === "at" ? state.storedReminderInstant : undefined);
+
+        if ("error" in read) errors[`condition.${spec.name}`] ??= read.error;
         else if (read.value !== undefined) condition[spec.name] = read.value;
         else if (spec.required)
             errors[`condition.${spec.name}`]
                 = `Required for ${ALERT_TYPE_INFO[state.type].label}.`;
     }
 
+    if (state.type === "indicator") {
+        if (state.indicatorPreset && !presetConditionOf(state.indicatorPreset))
+            errors["condition.condition"] = "Enter a valid threshold and lookback for this preset.";
+
+        const comparison = condition.condition;
+
+        if (isRecord(comparison)) {
+            if (isRecord(comparison.lhs) && comparison.lhs.kind === "value")
+                errors["condition.condition"] = "Choose an indicator, price or volume on the left side.";
+            else if (typeof comparison.comparator === "string" && !indicatorComparatorsFor(comparison.rhs).includes(comparison.comparator))
+                errors["condition.condition"] = "Use entering or exiting for a rectangle band; use a crossing for a scalar or edge.";
+        }
+    }
+
+    if ((state.type === "script" || state.type === "indicator") && isRecord(condition.evaluation)) {
+        const evaluation = condition.evaluation;
+
+        if (evaluation.kind === "bar_close") condition.evaluation = { kind: "bar_close" };
+
+        if (evaluation.kind === "pre_close") {
+            if (typeof evaluation.offset_minutes !== "number") errors["condition.evaluation"] = "Enter the minutes before the exchange close.";
+            else if (!Object.hasOwn(evaluation, "exchange")) {
+                const market = activeAlertSubjects(state).entries[0]?.subject?.kind ?? condition.asset_class;
+
+                if (market === "crypto" || market === "commodity")
+                    errors["condition.evaluation"] = "Choose the exchange that anchors the pre-close evaluation.";
+            }
+        }
+    }
+
+    if (state.type === "script") {
+        Object.assign(errors, scriptConditionErrors(condition, scriptVersions));
+
+        return withoutResolvedScriptBindings(condition);
+    }
+
+    if (state.type === "price_reminder") {
+        if (typeof condition.at === "string" && Date.parse(condition.at) <= now)
+            errors["condition.at"] = "Choose a date and time in the future.";
+
+        if (typeof condition.timezone === "string" && !isValidAlertTimeZone(condition.timezone))
+            errors["condition.timezone"] = "Choose a valid time zone.";
+    }
+
+    if (state.type === "event_countdown" && Array.isArray(condition.offsets_days)) {
+        if (Object.hasOwn(condition, "minutes_before") && condition.offsets_days.length > 1)
+            errors["condition.offsets_days"] ??= "Choose either minutes or a multi-day ladder.";
+        else if (typeof condition.days_before === "number" && !condition.offsets_days.includes(condition.days_before))
+            errors["condition.offsets_days"] ??= "Include the primary day in the ladder.";
+    }
+
+    for (const field of ["yoy_rules", "rules"] as const) {
+        const problem = growthRuleError(state.type, field, condition[field]);
+
+        if (problem) errors[`condition.${field}`] ??= problem;
+    }
+
+    return condition;
+}
+
+/** These are the level legs in the producer's target.ts, not the set of schemas accepting re-arm. */
+export function canRearm(state: AlertFormState): boolean {
+    return state.trigger.mode !== "once" && (state.type === "price"
+        || (state.type === "price_move" && state.condition.baseline !== "gap_open")
+        || (state.type === "volume_spike" && state.condition.mode === "session"));
+}
+
+export function triggerFieldVisible(state: AlertFormState, field: TriggerScalarField): boolean {
+    if (field === "cooldown_seconds" || field === "max_fires") return state.trigger.mode !== "once";
+
+    if (field === "rearm") return canRearm(state);
+
+    if (field === "rearm_distance_pct") return canRearm(state) && state.trigger.rearm === "cross_back";
+
+    if (field === "delete_on_expiry") return Boolean(textOf(state.trigger.expires_at));
+
+    return true;
+}
+
+export function changeTriggerField(state: AlertFormState, field: TriggerScalarField, value: string): AlertFormState["trigger"] {
+    const trigger = { ...state.trigger, [field]: value };
+
+    if (!value) delete trigger[field];
+
+    if (field === "mode" && (state.trigger.mode === "once" || value === "once")) {
+        delete trigger.cooldown_seconds;
+
+        delete trigger.max_fires;
+
+        delete trigger.rearm;
+
+        delete trigger.rearm_distance_pct;
+    }
+
+    if (field === "rearm" && (state.trigger.rearm !== "cross_back" || value !== "cross_back")) delete trigger.rearm_distance_pct;
+
+    if (field === "expires_at" && (!textOf(state.trigger.expires_at) || !value) && trigger.delete_on_expiry === "true")
+        delete trigger.delete_on_expiry;
+
+    return trigger;
+}
+
+export function triggerProposalOf(state: AlertFormState, errors: FieldErrors = {}) {
     const trigger: Record<string, JsonValue> = {};
 
     for (const spec of triggerFieldsFor(state.type)) {
-        const read = readField(spec, state.trigger[spec.name]);
+        // Explicit false is meaningful even without expiry; hidden true without expiry is not applicable.
+        if (!triggerFieldVisible(state, spec.name)
+            && !(spec.name === "delete_on_expiry" && state.trigger.delete_on_expiry === "false")) continue;
+
+        const read = readField(spec, state.trigger[spec.name], state.storedTriggerInstants?.[spec.name]);
 
         if ("error" in read) errors[`trigger.${spec.name}`] = read.error;
         else if (read.value !== undefined) trigger[spec.name] = read.value;
     }
 
-    const window = windowOf(state.window, errors);
+    const window = windowOf(state.window, errors, state.storedTriggerInstants?.anchor_at);
 
     if (window) trigger.active_window = window;
 
+    return trigger;
+}
+
+function readWebhookIds(state: AlertFormState, errors: FieldErrors) {
     const webhookIds = listOf(state.webhookIds);
 
     if (webhookIds.length > 10)
         errors.webhook_ids = "At most 10 webhooks.";
 
+    return webhookIds;
+}
+
+function readMetadata(state: AlertFormState, errors: FieldErrors) {
     const metadata: Record<string, JsonValue> = {};
 
     for (const { key, type = "string", value } of state.metadata) {
@@ -754,18 +1044,25 @@ function readForm(
     if (new TextEncoder().encode(JSON.stringify(metadata)).length > 8192)
         errors.metadata = "Metadata must fit within 8 KiB.";
 
-    return { condition, errors, metadata, trigger, webhookIds };
+    return metadata;
 }
 
 /** The body of `POST /v1/alerts` (only what is set), or the field errors. */
 export function toCreateBody(
     state: AlertFormState,
     templates: ReadonlyArray<AlertTemplate> = [],
+    now = Date.now(),
+    scriptVersions: ReadonlyMap<string, ScriptVersion> = new Map(),
 ): { body: CreateAlertRequest | null; errors: FieldErrors } {
-    const { condition, errors, metadata, trigger, webhookIds } = readForm(
-        state,
-        templates,
-    );
+    const errors: FieldErrors = {};
+
+    const condition = readCondition(state, templates, errors, now, scriptVersions);
+
+    const trigger = triggerProposalOf(state, errors);
+
+    const metadata = readMetadata(state, errors);
+
+    const webhookIds = readWebhookIds(state, errors);
 
     const body = {
         condition,
@@ -802,32 +1099,143 @@ export function toCreateBody(
     };
 }
 
-/**
- * The body of `PATCH /v1/alerts/{id}`: the whole condition, trigger, webhooks and metadata as the form holds them
- * (an emptied reference is sent as null = cleared), and `version` = the version the form was loaded at (a 409
- * `conflict` when the alert changed since). The stored type accompanies the condition so the API can select its typed variant.
- */
-export function toUpdateBody(
-    state: AlertFormState,
-    version: number,
-    templates: ReadonlyArray<AlertTemplate> = [],
-): { body: null | UpdateAlertRequest; errors: FieldErrors } {
-    const { body, errors } = toCreateBody(state, templates);
+const sameDraftValue = (left: unknown, right: unknown) => JSON.stringify(left) === JSON.stringify(right);
 
-    if (!body) return { body: null, errors };
+function conditionDraftOf(state: AlertFormState) {
+    const selection = activeAlertSubjects(state);
 
     return {
-        body: {
-            ...body,
-            client_reference_id: state.clientReferenceId || null,
-            external_user_id: state.externalUserId || null,
-            metadata: body.metadata ?? {},
-            trigger: body.trigger ?? {},
-            version,
-            webhook_ids: body.webhook_ids ?? [],
-        },
-        errors,
+        earningsScope: selection.earningsScope,
+        fields: CONDITION_FIELDS[state.type].filter(({ name }) => !PRIMARY_SUBJECT_FIELDS.has(name)).map(({ name }) => {
+            const value = state.condition[name];
+
+            return (Array.isArray(value) && !value.length) || value === "" ? undefined : value;
+        }),
+        filingScope: selection.filingScope,
+        indicator: state.type === "indicator" ? [state.indicatorMode, state.template] : undefined,
+        macroSeriesConflict: Boolean(state.macroSeriesConflict),
+        rollingPriceMove: isRollingPriceMove(state),
+        subjectDraft: selection.enabled ? state.subjectDraft?.trim() || undefined : undefined,
+        // Only authored values can make a section dirty: lookups enrich entries without editing them.
+        subjects: selection.entries.map(entry => entry.input),
     };
+}
+
+export const alertConditionChanged = (state: AlertFormState, saved: AlertFormState) =>
+    !sameDraftValue(conditionDraftOf(state), conditionDraftOf(saved));
+
+/** Validate and replace changed sections only. Legacy condition/trigger values are not part of a settings PATCH. */
+export function toUpdateBody(
+    state: AlertFormState,
+    saved: { state: AlertFormState; version: number },
+    templates: ReadonlyArray<AlertTemplate> = [],
+    now = Date.now(),
+    scriptVersions: ReadonlyMap<string, ScriptVersion> = new Map(),
+): { body: null | UpdateAlertRequest; errors: FieldErrors } {
+    const type = saved.state.type;
+
+    const errors: FieldErrors = {};
+
+    if (state.type !== type) return { body: null, errors: { form: "An existing alert's type cannot be changed." } };
+
+    const condition = alertConditionChanged(state, saved.state) ? readCondition(state, templates, errors, now, scriptVersions) : undefined;
+
+    const triggerDraftOf = (draft: AlertFormState) => [triggerFieldsFor(type).map(spec => draft.trigger[spec.name] || undefined), draft.window];
+
+    const trigger = !sameDraftValue(triggerDraftOf(state), triggerDraftOf(saved.state))
+        ? triggerProposalOf(state, errors)
+        : undefined;
+
+    const settings = {
+        version: saved.version,
+        ...(state.clientReferenceId !== saved.state.clientReferenceId ? { client_reference_id: state.clientReferenceId || null } : {}),
+        ...(state.externalUserId !== saved.state.externalUserId ? { external_user_id: state.externalUserId || null } : {}),
+        ...(!sameDraftValue(state.metadata, saved.state.metadata) ? { metadata: readMetadata(state, errors) } : {}),
+        ...(state.webhookIds !== saved.state.webhookIds ? { webhook_ids: readWebhookIds(state, errors) } : {}),
+    };
+
+    const validate = (member: "client_reference_id" | "condition" | "external_user_id" | "metadata" | "trigger" | "webhook_ids", value: unknown) => {
+        if (value === undefined || value === null) return;
+
+        const result = requestMemberValidator(type, member).safeParse(value);
+
+        if (!result.success) {
+            for (const issue of result.error.issues) {
+                const key = fieldKeyOf([member, ...issue.path].map(String).join(".")) ?? "form";
+
+                errors[key] ??= issue.message;
+            }
+        }
+    };
+
+    validate("metadata", settings.metadata);
+
+    validate("client_reference_id", settings.client_reference_id);
+
+    validate("external_user_id", settings.external_user_id);
+
+    if (settings.webhook_ids?.length) validate("webhook_ids", settings.webhook_ids);
+
+    if (Object.keys(errors).length) return { body: null, errors };
+
+    if (condition === undefined && trigger === undefined) return { body: settings, errors };
+
+    const body = {
+        ...settings,
+        type,
+        ...(condition === undefined ? {} : { condition }),
+        ...(trigger === undefined ? {} : { trigger }),
+    };
+
+    const valid = isTypedUpdate(body, (member, issue) => {
+        const key = fieldKeyOf([member, ...issue.path].map(String).join(".")) ?? "form";
+
+        errors[key] ??= issue.message;
+    });
+
+    return { body: valid ? body : null, errors };
+}
+
+/** Name only filters whose saved restricting axis the proposed wire condition removes. */
+export function removedAlertFilters(saved: AlertFormState, condition: unknown): Array<string> {
+    if (!isRecord(condition)) return [];
+
+    const labels: Array<string> = [];
+
+    const removed = (axis: "macro_families" | "macro_series_ids" | typeof FILING_FILTER_AXES[number]) =>
+        listOf(saved.condition[axis], axis === "form_types").length > 0 && !condition[axis];
+
+    if (saved.type === "filing") {
+        for (const axis of FILING_FILTER_AXES) {
+            if (removed(axis)) labels.push(filingFilterLabel(axis));
+        }
+
+        if (activeAlertSubjects(saved).filingScope === "chosen" && !condition.symbols && !condition.ciks) labels.push("These companies");
+
+        if (saved.condition.include_amendments === "false" && condition.include_amendments !== false) labels.push("Exclude amendments");
+    }
+    else if (saved.type === "earnings_call" && activeAlertSubjects(saved).earningsScope === "chosen" && !condition.symbols && !condition.ciks) {
+        labels.push("These companies");
+    }
+    else if ((saved.type === "news" || saved.type === "news_keyword") && listOf(saved.condition.sources).length && !condition.sources) {
+        labels.push("Sources");
+    }
+    else if (saved.type === "dividend") {
+        if (saved.condition.amount_change && !condition.amount_change) labels.push("Change rule");
+
+        if (listOf(saved.condition.dividend_types).length && !condition.dividend_types) labels.push("Type filter");
+
+        if (saved.condition.yield_rule && !condition.yield_rule) labels.push("Yield rule");
+    }
+    else if (saved.type === "macro") {
+        if (removed("macro_families")) labels.push("Macro families");
+
+        if (removed("macro_series_ids")) labels.push("Series and tenors");
+
+        if (saved.condition.macro_threshold && !condition.macro_threshold) labels.push("Numeric threshold");
+    }
+
+    return labels;
 }
 
 /** Keep shared values only when both editors and the new schema accept them. Delivery stays intact. */
@@ -884,6 +1292,8 @@ export function switchAlertType(
         return kept;
     };
 
+    if (state.type === type) return state;
+
     const condition = retain(
         "condition",
         CONDITION_FIELDS[state.type],
@@ -900,10 +1310,21 @@ export function switchAlertType(
 
     const previousSelection = activeAlertSubjects(state);
 
+    const freshCondition = emptyAlertForm(type).condition;
+
+    if (type === "filing" && state.duplicatedFiling) {
+        freshCondition.stage = state.duplicatedFiling.stage;
+    }
+
     const nextState: AlertFormState = {
         ...state,
-        condition: { ...emptyAlertForm(type).condition, ...condition },
+        condition: { ...freshCondition, ...condition },
+        conditionNotice: undefined,
         indicatorMode: "template",
+        indicatorPreset: undefined,
+        macroSeriesConflict: undefined,
+        rollingPriceMove: undefined,
+        storedReminderInstant: undefined,
         subjects: state.subjects ?? subjectEntriesOf(state.condition),
         template: { inputs: {}, key: "" },
         trigger,
@@ -967,6 +1388,9 @@ export function fromAlert(
 ): AlertFormState {
     const state = emptyAlertForm(alert.type);
 
+    // Hydration reads stored intent, not the defaults for a new alert.
+    state.condition = {};
+
     const stored: Record<string, unknown> = isRecord(alert.condition)
         ? alert.condition
         : {};
@@ -992,16 +1416,31 @@ export function fromAlert(
             continue;
         }
 
-        const text = fieldText(spec, stored[spec.name]);
+        const storedValue = stored[spec.name];
 
-        if (text !== undefined) state.condition[spec.name] = text;
+        const literalList = spec.name === "keywords" || spec.name === "relationships";
+
+        const draftValue = literalList && Array.isArray(storedValue)
+            ? storedValue.map(String)
+            : fieldText(spec, storedValue);
+
+        if (draftValue !== undefined) state.condition[spec.name] = draftValue;
     }
 
-    if (alert.type === "indicator")
-        state.indicatorMode
-            = stored.condition !== undefined && stored.template === undefined
-                ? "structured"
-                : "template";
+    if (alert.type === "price_reminder" && typeof stored.at === "string") state.storedReminderInstant = stored.at;
+
+    if (alert.type === "filing" && duplicate) state.duplicatedFiling = { stage: typeof stored.stage === "string" ? stored.stage : undefined };
+
+    if (alert.type === "indicator") {
+        state.indicatorMode = stored.condition !== undefined && stored.template === undefined ? "structured" : "template";
+
+        // `resolved` is a producer-owned evaluator cache, not an authored condition field.
+        if (typeof stored.interval === "string" && Object.keys(stored).every(key => key === "resolved" || CONDITION_FIELDS.indicator.some(field => field.name === key))) {
+            const preset = indicatorPresetOf(stored);
+
+            if (preset) state.indicatorPreset = presetDraftOf(preset);
+        }
+    }
 
     const trigger: Record<string, unknown> = isRecord(alert.trigger)
         ? alert.trigger
@@ -1011,6 +1450,14 @@ export function fromAlert(
         const text = fieldText(spec, trigger[spec.name]);
 
         if (typeof text === "string") state.trigger[spec.name] = text;
+
+        const raw = trigger[spec.name];
+
+        if (spec.kind === "datetime" && typeof raw === "string") {
+            state.storedTriggerInstants ??= {};
+
+            state.storedTriggerInstants[spec.name] = raw;
+        }
     }
 
     const window = trigger.active_window;
@@ -1038,6 +1485,12 @@ export function fromAlert(
             type: window.type,
             unit: typeof window.unit === "string" ? window.unit : "",
         };
+    }
+
+    if (isRecord(window) && typeof window.anchor_at === "string") {
+        state.storedTriggerInstants ??= {};
+
+        state.storedTriggerInstants.anchor_at = window.anchor_at;
     }
 
     state.webhookIds = alert.webhook_ids.join("\n");
@@ -1140,8 +1593,8 @@ export function fieldKeyOf(param: null | string | undefined): null | string {
 export function problemFieldErrors(
     error: ApiRequestError,
     keyOf: (param: null | string | undefined) => null | string,
-): FieldErrors {
-    const out: FieldErrors = {};
+): Record<string, string> {
+    const out: Record<string, string> = {};
 
     const problems = error.body.errors?.length
         ? error.body.errors

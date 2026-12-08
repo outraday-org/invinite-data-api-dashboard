@@ -61,7 +61,7 @@ describe("webhook picker", () => {
     });
 
     it("the form sends the picked ids as before (toCreateBody unchanged)", () => {
-        const state = { ...emptyAlertForm("filing"), webhookIds: [WEBHOOK_ACTIVE.id, WEBHOOK_DISABLED.id].join("\n") };
+        const state = { ...emptyAlertForm("filing"), condition: { form_types: "10-K" }, webhookIds: [WEBHOOK_ACTIVE.id, WEBHOOK_DISABLED.id].join("\n") };
 
         expect(toCreateBody(state).body!.webhook_ids).toEqual([WEBHOOK_ACTIVE.id, WEBHOOK_DISABLED.id]);
     });
@@ -104,6 +104,40 @@ describe("script version picker", () => {
         fireEvent.change(screen.getByLabelText("fast"), { target: { value: "5" } });
 
         expect(JSON.parse(onChange.mock.lastCall?.[0] as string)).toEqual({ fast: 5, slow: 30 });
+    });
+
+    it("shows exact-version alert titles while checking and saving the original IDs", () => {
+        const [id] = SCRIPT_V2_OK.alert_ids;
+
+        const version = { ...SCRIPT_V2_OK, manifest: { alertConditions: { [id]: { title: "Momentum crossing" } } } };
+
+        const state = { ...emptyAlertForm("script"), condition: { alert_ids: "orphan", script_version_id: version.id } };
+
+        const onChange = vi.fn();
+
+        render(
+            <AlertFormView
+                errors={{}}
+                mode="create"
+                onChange={onChange}
+                onSubmit={vi.fn()}
+                pending={{ check: false, submit: false }}
+                scriptOptions={scriptOptions({ verifiedVersions: new Map([[version.id, version]]) })}
+                state={state}
+                templates={{ data: [], error: null, isLoading: false }}
+                webhookOptions={webhooks}
+            />,
+        );
+
+        expect(screen.getByRole("checkbox", { name: "orphan (not in this version)" })).toBeChecked();
+
+        const option = screen.getByRole("checkbox", { name: "Momentum crossing" });
+
+        expect(option).not.toBeChecked();
+
+        fireEvent.click(option);
+
+        expect(onChange).toHaveBeenLastCalledWith({ ...state, condition: { ...state.condition, alert_ids: `orphan\n${id}` } });
     });
 
     it("in the form: a script alert shows the pickers instead of the id / JSON fields", () => {

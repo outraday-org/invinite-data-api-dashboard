@@ -3,6 +3,8 @@ import type { MacroFamily } from "@/lib/api/macro";
 import { MACRO_ALERT_SERIES } from "@/lib/api/operations.gen";
 import { isRecord } from "@/lib/guards";
 
+import type { AlertFormState } from "./alert-form";
+
 export type MacroSeriesId = keyof typeof MACRO_ALERT_SERIES;
 export { MACRO_FAMILIES, type MacroFamily } from "@/lib/api/macro";
 export const MACRO_EVENTS = ["macro.released", "macro.revised"] as const;
@@ -26,6 +28,66 @@ export function readMacroThreshold(raw: unknown) {
     catch { /* The field validator reports malformed input on submit. */ }
 
     return null;
+}
+
+const seriesIds = Object.keys(MACRO_ALERT_SERIES).filter(isMacroSeries);
+
+export const macroChoices = (value: unknown): Array<string> => Array.isArray(value) ? value.filter((item): item is string => typeof item === "string") : [];
+
+export function macroScopeOf({ condition, macroSeriesConflict }: Pick<AlertFormState, "condition" | "macroSeriesConflict">) {
+    const families = macroChoices(condition.macro_families);
+
+    const selected = macroChoices(condition.macro_series_ids);
+
+    const admitted = seriesIds.filter(id => !families.length || families.includes(MACRO_ALERT_SERIES[id].family));
+
+    const scoped = admitted.filter(id => selected.includes(id));
+
+    const incompatible = selected.filter(id => !scoped.some(candidate => candidate === id));
+
+    const candidates = selected.length || macroSeriesConflict ? scoped : admitted;
+
+    return { admitted, candidates, conflict: Boolean(macroSeriesConflict || incompatible.length), families, incompatible, selected };
+}
+
+export function proposeMacroScope(
+    condition: AlertFormState["condition"],
+    families: Array<string>,
+    selected: Array<string>,
+    intent: "any" | "filtered",
+) {
+    const next = { ...condition, macro_families: families };
+
+    const { admitted } = macroScopeOf({ condition: next });
+
+    const compatible = selected.filter(isMacroSeries).filter(id => admitted.includes(id));
+
+    const macroSeriesConflict = intent === "filtered" && compatible.length === 0;
+
+    const nextCondition = {
+        ...next,
+        // Retain unusable choices in the conflict until the user can repair them.
+        macro_series_ids: intent === "any" ? undefined : macroSeriesConflict ? selected : compatible,
+    };
+
+    const { candidates } = macroScopeOf({ condition: nextCondition, macroSeriesConflict });
+
+    const threshold = readMacroThreshold(nextCondition.macro_threshold);
+
+    const thresholdCleared = Boolean(nextCondition.macro_threshold && (!threshold || !candidates.includes(threshold.series_id) || (threshold.field !== "" && !Object.hasOwn(thresholdFields(threshold.series_id), threshold.field))));
+
+    const removed = intent === "filtered" && !macroSeriesConflict
+        ? selected.filter(id => !compatible.some(candidate => candidate === id))
+        : [];
+
+    return {
+        condition: { ...nextCondition, ...(thresholdCleared ? { macro_threshold: undefined } : {}) },
+        conditionNotice: [
+            ...(removed.length ? [`Removed series outside the new scope: ${removed.join(", ")}.`] : []),
+            ...(thresholdCleared ? ["Cleared the numeric threshold because its series or field is outside the new scope."] : []),
+        ],
+        macroSeriesConflict,
+    };
 }
 
 export function describeMacroThreshold(raw: unknown): null | string {

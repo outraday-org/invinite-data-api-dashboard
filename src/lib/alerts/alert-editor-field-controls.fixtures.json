@@ -1,0 +1,190 @@
+{
+  "version": 1,
+  "purpose": "Hand-authored presentation expectations for Tasks 18–19 and 21, not baseline snapshots or wire validation. See field-control-parity-matrix.md for baseline verdicts and source anchors.",
+  "fieldTuple": ["id", "English visible label", "control", "optional applicability or options"],
+  "phasePolicy": {
+    "workspace": ["create", "edit/reopen"],
+    "data-app": ["create", "edit/reopen", "duplicate"],
+    "dashboard": ["create", "edit/reopen", "duplicate"],
+    "rules": "Grade each phase separately; a duplicate uses create controls with a stored draft, not empty-create defaults. Compare DOM order and Tab order with popups shut, then keyboard behavior inside each opened popup. Rows marked unserved are negative cases, not empty passes."
+  },
+  "dataOnlyExceptions": {
+    "publicSessionVolume": {
+      "unsupportedCounterpart": "Workspace-managed regular-only volume",
+      "measure": "Public Session compares today's cumulative volume with the previous 20 trading sessions' average daily volume; no regular-hours-only guarantee.",
+      "fields": [
+        ["mode", "Spike measured as", "single-toggle-chips", "A stale selection uses the repair menu and is not offered again"],
+        ["multiple", "Multiple", "number", "×; no presets or bar controls"]
+      ],
+      "modeOptions": ["Multiple of average", "Absolute volume", "Today's volume against the 20-day average (US stocks)"],
+      "multiplierHelp": "Compares today's cumulative volume with the average daily volume of the previous 20 trading sessions."
+    }
+  },
+  "scenarioSequences": {
+    "filing": {
+      "compatible": ["form_categories", "form_types", "stage", "items", "include_amendments"],
+      "incompatibleEmpty": ["form_categories", "form_types", "stage", "include_amendments"],
+      "incompatibleRetained": ["form_categories", "form_types", "stage", "items", "include_amendments"]
+    },
+    "event_countdown": {
+      "dividendDays": ["event", "days_before", "offsets_days", "Advanced", "notify_on_date_change"],
+      "earningsDays": ["event", "leadTimeMode", "days_before", "offsets_days", "Advanced", "notify_on_date_change"],
+      "earningsMinutes": ["event", "leadTimeMode", "minutes_before", "Advanced", "notify_on_date_change"],
+      "advancedChildren": ["time_of_day_minutes", "timezone"]
+    },
+    "price_move": {
+      "sessionBaseline": ["direction", "pct", "basis", "baseline"],
+      "openingGap": ["direction", "pct", "baseline"],
+      "rollingPreset": ["direction", "pct", "basis"],
+      "rollingCustom": ["direction", "pct", "basis", "window_minutes"]
+    },
+    "volume_spike": {
+      "relative": ["mode", "multiple", "baseline_mode", "lookback_bars", "price_direction", "interval"],
+      "absolute": ["mode", "threshold", "baseline_mode", "lookback_bars", "price_direction", "interval"],
+      "eligibleDataSession": ["mode", "multiple"]
+    },
+    "price_reminder": {
+      "once": ["frequency", "at"],
+      "hourly": ["frequency", "timezone"],
+      "dailyOrWeekly": ["frequency", "days", "time_of_day_minutes", "timezone"],
+      "webRecurringSuffix": ["next"]
+    },
+    "macro": {
+      "noThreshold": ["macro_events", "macro_families", "macro_series_ids", "macro_threshold.series_id"],
+      "thresholdSeriesOnly": ["macro_events", "macro_families", "macro_series_ids", "macro_threshold.series_id", "macro_threshold.field", "macro_threshold.operator"],
+      "thresholdFieldSelected": ["macro_events", "macro_families", "macro_series_ids", "macro_threshold.series_id", "macro_threshold.field", "macro_threshold.operator", "macro_threshold.value"]
+    }
+  },
+  "rows": [
+    {
+      "kind": "filing", "group": "Company events", "reference": "FilingConditionInlineEditor + FilingFormRuleBlock",
+      "fields": [["form_categories", "Filing categories", "multi-dropdown", "Annual reports (10-K) → Quarterly reports (10-Q) → Material events (8-K) → Insider trades (Forms 3/4/5) → Registration (S-1) → Other filings; eligible options only plus retained selections"], ["form_types", "Form types", "searchable-multi-dropdown", "SEC catalog in published display order; Data also permits valid custom codes"], ["stage", "Stage", "single-dropdown", "Detected (as the SEC publishes it) → Processed; new draft Processed; saved Data omission displays Detected without writing it"], ["items", "8-K items", "multi-dropdown", "SEC item catalog in item order; absent if incompatible unless retaining stale items for repair"], ["include_amendments", "Include amendments", "checkbox", "display effective value without serializing an untouched omission"]],
+      "variants": ["named", "wide", "8-K allowed", "non-8-K hides items", "legacy incompatible items retained", "legacy no stage", "custom Data form code"]
+    },
+    {
+      "kind": "dividend", "group": "Company events", "reference": "DividendConditionInlineEditor + DividendRuleBlocks",
+      "fields": [["kinds", "Dividends", "multi-toggle-chips", "Dividend declared → Ex-dividend date → Payment date"], ["amount_change.direction", "Only when the dividend", "single-dropdown", "is cut by → is raised by → changes by"], ["amount_change.min_pct", "At least %", "number", "percentage points"], ["dividend_types", "Dividend types", "multi-dropdown"], ["yield_rule.comparator", "Only when the yield", "single-dropdown", "is above / is below"], ["yield_rule.pct", "Yield", "number", "percentage points"]],
+      "variants": ["named", "wide", "events alone", "add/remove Change rule, Type filter and Yield rule; independently and combined; retain All rules must hold semantics"]
+    },
+    {
+      "kind": "earnings_call", "group": "Company events", "reference": "AlertConditionSection::EarningsCallConditionFields + EarningsCallConditionInlineEditor",
+      "fields": [["events", "Earnings calls", "multi-toggle-chips", "ordered Web call-event vocabulary filtered by plan and scope"], ["keywords", "Keywords", "token-list", "requires named company and eligible live Keyword hit; hide otherwise"]],
+      "variants": ["named supported events", "wide events only", "higher-plan events", "Keyword hit → clear only if no longer applicable; restore prior draft only where already retained by the venue", "Guidance flash named-only"]
+    },
+    {
+      "kind": "earnings_results", "group": "Company events", "reference": "EarningsResultsCondition + EarningsResultRuleRows",
+      "fields": [["report_kinds", "Report phases", "multi-toggle-chips", "Preliminary results → Final results"], ["yoy_rules[].metric", "Only when", "single-dropdown", "EPS → Revenue"], ["yoy_rules[].comparator", "Growth", "single-dropdown", "grows less than / grows more than"], ["yoy_rules[].pct", "Percent", "number", "percentage points"]],
+      "variants": ["named only", "no rules", "add/remove Growth rule; both metrics and duplicate-rule prevention; all rules must hold"]
+    },
+    {
+      "kind": "event_countdown", "group": "Company events", "reference": "EventCountdownConditionGrid + EventCountdownFields",
+      "fields": [["event", "Event", "single-dropdown", "Earnings call → Ex-dividend → Dividend payment; remove Earnings call for ETF/fund"], ["leadTimeMode", "Lead time", "single-toggle-chips", "earnings only: Days before → 15 min before → 30 min before → 60 min before"], ["days_before", "Days before", "number-presets", "days mode"], ["offsets_days", "Also remind", "multi-toggle-chips-with-custom", "days mode; keep API ladder bounds and ordering"], ["minutes_before", "Minutes before", "number", "earnings minutes mode; no days ladder; no fixed clock in the minutes wire"], ["time_of_day_minutes", "Time of day", "time", "Advanced; Web still mounts Advanced in minutes mode, preserve producer wire applicability"], ["timezone", "Timezone", "searchable-single-dropdown", "Advanced; Web still mounts Advanced in minutes mode, preserve producer wire applicability"], ["notify_on_date_change", "Tell me when the date moves", "checkbox"]],
+      "variants": ["named earnings days", "named earnings minutes", "named dividend days", "retained custom day/minute", "advanced closed/open", "multiple offsets plus day-of"]
+    },
+    {
+      "kind": "fundamental_metric", "group": "Company events", "reference": "FundamentalMetricConditionRows + FundamentalMetricRuleRows",
+      "fields": [["rules[].metric_id", "Metric", "searchable-single-dropdown", "licensed metric catalog and existing metric/period eligibility"], ["rules[].period_type", "Period", "single-dropdown", "Quarterly / Annual; available choices depend on metric"], ["rules[].operator", "Operator", "single-dropdown", "existing operator vocabulary"], ["rules[].value", "Threshold value", "number", "metric/operator unit"]],
+      "variants": ["named only", "one/multiple rows (AND)", "metric/period switch", "relative/crossing threshold", "add/remove and duplicate pair repair"]
+    },
+    {
+      "kind": "earnings_call_keyword", "group": "Company events", "reference": "EarningsCallKeywordCondition + EarningsCallKeywordRefinementFields",
+      "fields": [["keywords", "Keywords", "token-list", "preserve phrases"], ["match", "Match", "segmented-single", "Any → All"], ["scope", "Transcript section", "single-dropdown", "Full transcript → Prepared remarks → Q&A only"], ["speaker_roles", "Who said it", "multi-dropdown"], ["min_mentions", "At least N mentions", "number", "mentions"], ["mention_delta_rule.direction", "vs. last quarter", "single-dropdown", "rose by / fell by / changed by"], ["mention_delta_rule.min_delta", "Mentions", "number", "mentions; incomplete group stays unset"]],
+      "variants": ["named and producer-eligible wide", "role filter", "only count", "delta on/off"]
+    },
+    {
+      "kind": "news_keyword", "group": "Company events", "reference": "NewsKeywordCondition + NewsFilterFields",
+      "fields": [["earnings_only", "Earnings news only", "switch"], ["keywords", "Keywords", "token-list", "preserve phrases; can be empty in earnings-only arm"], ["match", "Match", "segmented-single", "Any → All; Data may suppress until keywords exist"], ["scope", "Scan", "single-dropdown", "Headline only → Headline + description; Data may suppress until keywords exist"], ["sources", "News sources", "multi-toggle-chips", "existing Data feed availability and stale-source repair"]],
+      "variants": ["named/wide", "keywords only", "earnings-only with no keywords", "both", "retained source no longer available"]
+    },
+    {
+      "kind": "filing_keyword", "group": "Company events", "reference": "FilingKeywordCondition + FilingKeywordFormTypesField",
+      "fields": [["keywords", "Keywords", "token-list", "preserve phrases"], ["match", "Match", "segmented-single", "Any → All"], ["scope", "Scan", "single-dropdown", "Whole filing → Risk factors → Management discussion → Legal proceedings"], ["form_types", "Form types", "searchable-multi-dropdown", "Data custom codes supported; not Filing stage/categories/items"]],
+      "variants": ["named required; wide refused", "switch section", "stored/custom Data form code"]
+    },
+    {
+      "kind": "news", "group": "Market events", "reference": "MarketEventFilterFields::news + NewsFilterFields",
+      "fields": [["kinds", "News kinds", "multi-dropdown"], ["earnings_only", "Earnings news only", "switch", "show results-date interaction guidance without changing matching"], ["sources", "News sources", "multi-toggle-chips"]],
+      "variants": ["named", "wide", "Results date ± earnings-only", "empty sources and stale source"]
+    },
+    {
+      "kind": "halt", "group": "Market events", "reference": "MarketEventFilterFields::halt",
+      "fields": [["statuses", "Status", "multi-dropdown", "Halted → Resumed; empty means both"], ["reason_codes", "Halt reasons", "searchable-multi-dropdown", "catalog order"]],
+      "variants": ["named", "wide", "one/both/empty statuses", "select and clear reasons"]
+    },
+    {
+      "kind": "insider_trade", "group": "Market events", "reference": "MarketEventFilterFields::insiderTrade",
+      "fields": [["sides", "Trade side", "multi-dropdown"], ["codes", "Transaction codes", "searchable-multi-dropdown", "separate intersection with side"], ["roles", "Insider role", "multi-dropdown"], ["owners", "Insiders", "searchable-multi-dropdown", "named if venue exposes issuer-scoped search; preserve saved Data CIKs/retry states"], ["min_value_usd", "Minimum value", "number", "USD"], ["include_derivatives", "Include derivative transactions", "checkbox"]],
+      "variants": ["one named issuer", "multiple named issuers", "wide and retained CIKs", "side+code intersection", "derivatives off/on"]
+    },
+    {
+      "kind": "holder_change", "group": "Market events", "reference": "MarketEventFilterFields::holderChange",
+      "fields": [["kinds", "Holding change", "multi-dropdown", "new / increased / decreased / sold out"], ["managers", "Fund managers", "searchable-multi-dropdown", "named issuer search; retain existing Data CIK handling"], ["min_value_usd", "Minimum position value", "number", "USD; sold-out uses previous holding"], ["min_change_pct", "Minimum change", "number", "%; new positions cannot satisfy this filter; verify new-only versus mixed"]],
+      "variants": ["one named issuer", "multiple named issuers", "wide unserved: producer requires a subject", "retain saved CIKs", "new only, mixed, sold out", "restored incompatible number"]
+    },
+    {
+      "kind": "ipo_stage", "group": "Market events", "reference": "MarketEventFilterFields::ipoStage",
+      "fields": [["stages", "IPO stages", "multi-dropdown"], ["is_spac", "SPAC", "single-dropdown", "Any / Yes / No; preserve explicit false"]],
+      "variants": ["named", "prelisting Data filer CIK where admitted", "wide", "all three SPAC states"]
+    },
+    {
+      "kind": "beneficial_ownership", "group": "Market events", "reference": "MarketEventFilterFields::beneficialOwnership",
+      "fields": [["schedule", "SEC schedule", "single-dropdown", "13D / 13G; unset if supported"], ["min_percent_of_class", "Minimum stake", "number", "% of class; label Stake threshold with a crossing"], ["crossing", "Threshold crossing", "single-dropdown", "requires threshold; up/down and clearing"], ["include_amendments", "Include amendments", "checkbox"]],
+      "variants": ["named", "wide", "no threshold", "threshold with/without direction", "retain effective amendment value"]
+    },
+    {
+      "kind": "insider_sale_notice", "group": "Market events", "reference": "MarketEventFilterFields::InsiderSaleNoticeFields",
+      "fields": [["relationships", "Relationship to the issuer", "searchable-multi-dropdown", "known values plus producer-supported custom text"], ["min_market_value_usd", "Minimum market value", "number", "USD; unknown proposed values do not match"]],
+      "variants": ["named", "wide", "known and custom relationship", "unset/value minimum"]
+    },
+    {
+      "kind": "macro", "group": "Macro", "reference": "MarketEventFilterFields::MacroFields",
+      "fields": [["macro_events", "Events", "multi-dropdown"], ["macro_families", "Families", "multi-dropdown"], ["macro_series_ids", "Series", "searchable-multi-dropdown", "narrow by selected families; retained incompatible state visible for repair"], ["macro_threshold.series_id", "Threshold series", "searchable-single-dropdown", "within valid family/series intersection"], ["macro_threshold.field", "Threshold field", "single-dropdown", "series fields only"], ["macro_threshold.operator", "Comparison", "single-dropdown"], ["macro_threshold.value", "Threshold value", "number", "selected series/field unit"]],
+      "variants": ["eligible subjectless", "ineligible create and saved edit", "all publications", "family/series intersection", "threshold off/on", "change threshold series and reset incompatible field", "retained conflict repair"]
+    },
+    {
+      "kind": "price", "group": "Market", "reference": "PriceConditionGrid + PriceTargetPicker",
+      "fields": [["operator", "Direction", "single-dropdown", "Crosses above → Crosses below → Crosses → Above → Below; Web native starts Crosses; state options absent once building a chart filter"], ["level", "Price", "currency-number", "preserve venue-specific initial quote/value; Web has Round price and Adjust price where editable"]],
+      "variants": ["named eligible equities/crypto/commodity under existing gates", "Web drawing lock", "Web chart Filters transform", "Data native no chart filter/reposition"], "regradeAfter": [13, 14]
+    },
+    {
+      "kind": "price_move", "group": "Market", "reference": "PriceMoveFields",
+      "fields": [["direction", "Direction", "single-toggle-chips", "Up → Down → Either way"], ["pct", "Move", "number-presets", "2% → 5% → 10% → 20% → Custom"], ["basis", "Measured over", "single-toggle-chips", "Session baseline → 1h → 2h → 4h → 24h → Custom window; omitted in opening-gap mode"], ["baseline", "From baseline", "single-dropdown", "Prior close → Intraday open → Session high → Session low → Gap at the open; nonrolling only"], ["window_minutes", "Rolling window in minutes", "number", "Custom window only; whole minutes 60–1440"]],
+      "variants": ["five baselines incl opening gap", "four rolling presets", "custom", "reopen typed non-preset duration", "return rolling → baseline without sending both"], "regradeAfter": [13, 14]
+    },
+    {
+      "kind": "volume_spike", "group": "Market", "reference": "VolumeSpikeFields",
+      "fields": [["mode", "Spike measured as", "single-toggle-chips", "Multiple of average → Absolute volume; Data Session is a separate eligible mode"], ["multiple", "Multiple", "number-presets", "relative 2× → 3× → 5× → 10× → Custom; Session goes straight from mode to multiplier"], ["threshold", "Threshold", "number-presets", "absolute 100K → 500K → 1M → Custom; shares"], ["baseline_mode", "Compared against", "single-toggle-chips", "Recent bars → Same time of day → Typical bar (median); bar modes only"], ["lookback_bars", "Look-back", "number-presets", "10 → 20 → 50 → Custom bars; for Same time of day use Sessions compared (5 → 10 → 20 → Custom sessions)"], ["price_direction", "Price on that bar", "single-toggle-chips", "Either way → Only up bars → Only down bars"], ["interval", "Interval", "single-dropdown", "bar modes; valid listing and producer intervals only"]],
+      "variants": ["relative", "absolute", "all three baselines", "eligible Data Session: multiplier only", "non-US/crypto/commodity Session unavailable or retained for repair", "Web Session unserved"], "regradeAfter": [13, 14, 20, 21]
+    },
+    {
+      "kind": "price_reminder", "group": "Market", "reference": "PriceReminderConditionEditor + AlertTimeFields",
+      "fields": [["frequency", "Frequency", "single-toggle-chips", "Once → Hourly → Daily → Weekly"], ["at", "When", "date-time", "Once only; future instant; preserve saved exact instant"], ["days", "Days", "weekday-toggles", "Daily/Weekly only; legacy singleton weekday is an API read path, not a second control"], ["time_of_day_minutes", "Time of day", "time", "Daily/Weekly"], ["timezone", "Timezone", "searchable-single-dropdown", "Hourly/Daily/Weekly; producer-owned stored zone/optional legacy value preserved"], ["next", "Next", "output", "Workspace recurring preview; Data preview only if backed by existing model"]],
+      "variants": ["once", "hourly", "daily", "weekly", "legacy weekday", "stored nonlocal timezone/DST and exact instant", "no Calendar or Schedule duplicate"], "regradeAfter": [13, 14]
+    },
+    {
+      "kind": "indicator", "group": "Market", "reference": "AlertConditionSection + IndicatorConditionFields + AlertFiltersSection",
+      "fields": [["entry", "Start from a signal", "single-dropdown", "Web signal presets; Data has producer template and structured authoring modes"], ["condition.left", "Trigger", "operand-picker", "operand type, dependent source/indicator → series/params"], ["condition.comparator", "is", "single-dropdown", "state/crossing roster appropriate to trigger"], ["condition.right", "compared to", "operand-picker", "same structure; constant/value RHS only"], ["interval", "Interval", "single-dropdown", "supported intervals by instrument and condition"], ["filters", "Filters", "disclosure", "AND/OR groups; each row left → state comparator → right → optional timeframe; add/remove/group; no JSON-only path for comparable shapes"], ["evaluation", "Evaluate", "single-dropdown", "chart controls where supported; Data evaluation next to frequency only when producer admits it"]],
+      "variants": ["Web custom, signal presets and chart-lock handoff", "Data template + params", "Data structured + nested filters", "saved unusual shape repair", "asset/interval/evaluation eligibility"], "regradeAfter": [15, 16]
+    },
+    {
+      "kind": "script", "group": "Market", "reference": "UnifiedAlertDialog + CreateIndicatorAlertDialog",
+      "fields": [["script_version_id", "Script", "searchable-single-dropdown", "Web chart script picker; Data Script → runnable Version kept first"], ["alert_ids", "Fires on", "manifest-checkbox-group", "in manifest order; reconcile selection on version change"], ["inputs", "Inputs", "manifest-inputs", "manifest declaration order; check type-specific controls and defaults"], ["series_inputs", "Series inputs", "structured-bindings", "Data-specific binding source/series controls after Inputs"], ["nodes", "Script nodes", "structured-rows", "Data-only chain after root bindings; ordered node/script/version/inputs/bindings"], ["symbol", "Symbol", "instrument-picker", "chart-host instrument or existing Data subject section"], ["interval", "Interval", "single-dropdown"], ["evaluation", "Evaluate", "single-dropdown", "bar close / supported market-close anchor"], ["rearm", "Re-arm", "single-dropdown", "conditional cooldown/fire limits"]],
+      "variants": ["Web chart create/edit; Workspace reopen summary and Edit on chart only", "Data script/version change", "manifest scalar/enum/bool/series", "named alert IDs", "Data chain node references, missing version and preserved unknown legacy"] , "regradeAfter": [15, 16]
+    },
+    {
+      "kind": "web:priceMovement", "group": "Market", "dataType": "indicator", "reference": "PercentMoveGrid",
+      "fields": [["direction", "Direction", "segmented-single", "Rise → Fall"], ["magnitude", "Magnitude", "number", "%"], ["window", "Window", "number", "with adjacent unit dropdown"], ["windowUnit", "Window unit", "single-dropdown", "Minutes → Hours; default 5 Minutes, 3%, Rise"]],
+      "variants": ["eligible instrument/timeframe", "saved decoded shortcut", "with Filters reopens as general Indicator", "Data named shortcut not established at baseline"], "regradeAfter": [15, 16]
+    },
+    {
+      "kind": "web:volume", "group": "Market", "dataType": "indicator", "reference": "VolumeConditionGrid",
+      "fields": [["comparator", "Volume", "single-dropdown", "Crosses → Crosses above → Crosses below"], ["threshold", "Threshold", "number", "volume, blank create"], ["interval", "Interval", "single-dropdown", "eligible listing intervals; Web default 1D"]],
+      "variants": ["eligible listing", "saved decoded shortcut incl. Filters", "chart handoff if provided", "Data named shortcut not established at baseline"], "regradeAfter": [15, 16]
+    },
+    {
+      "kind": "web:rangeHighLow", "group": "Market", "dataType": "indicator", "reference": "RangeHighLowConditionGrid",
+      "fields": [["direction", "Direction", "single-toggle-chips", "New high → New low"], ["lookback", "Look-back", "number-presets", "1M → 3M → 6M → 1Y → Custom weeks; fixed daily interval, no interval control"]],
+      "variants": ["preset/custom weeks", "saved decoded shortcut", "with Filters reopens as general Indicator", "Data named shortcut not established at baseline"], "regradeAfter": [15, 16]
+    }
+  ]
+}

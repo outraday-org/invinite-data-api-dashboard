@@ -1,0 +1,65 @@
+[
+  {
+    "name": "annual category cannot select an 8-K",
+    "selection": { "form_categories": ["annual_report"], "form_types": ["8-K"] },
+    "candidates": ["10-K", "8-K", "8-K/A"],
+    "eligible": [],
+    "conflict": true
+  },
+  {
+    "name": "current reports and 8-K12B with items have no common form",
+    "selection": { "form_categories": ["current_report"], "form_types": ["8-K12B"], "items": ["2.02"] },
+    "candidates": ["8-K", "8-K12B", "8-K12B/A"],
+    "eligible": [],
+    "conflict": true
+  },
+  {
+    "name": "8-K12B is in other and can take items",
+    "selection": { "form_categories": ["other"], "form_types": ["8-K12B"], "items": ["2.02"] },
+    "candidates": ["8-K", "8-K12B", "8-K12B/A", "8-K12G3"],
+    "eligible": ["8-K12B", "8-K12B/A"],
+    "conflict": false
+  },
+  {
+    "name": "subjects alone leave form selectors unrestricted",
+    "selection": {},
+    "candidates": ["10-K", "8-K/A", "8-K12B", "UNLISTED"],
+    "eligible": ["10-K", "8-K/A", "8-K12B", "UNLISTED"],
+    "conflict": false
+  },
+  {
+    "name": "items alone select the whole 8-K family",
+    "selection": { "items": ["2.02"] },
+    "candidates": ["8-K", "8-K/A", "8-K12B", "8-K12G3", "8-K15D5/A", "10-K"],
+    "eligible": ["8-K", "8-K/A", "8-K12B", "8-K12G3", "8-K15D5/A"],
+    "conflict": false
+  },
+  {
+    "name": "other with items excludes plain 8-K and unknown forms",
+    "selection": { "form_categories": ["other"], "items": ["2.02"] },
+    "candidates": ["8-K", "8-K12B", "8-K12G3", "8-K15D5/A", "UNLISTED"],
+    "eligible": ["8-K12B", "8-K12G3", "8-K15D5/A"],
+    "conflict": false
+  },
+  {
+    "name": "one compatible form is enough in a mixed selection",
+    "selection": { "form_categories": ["annual_report", "current_report"], "form_types": ["10-Q", "8-K12B", "8-K/A"], "items": ["2.02"], "include_amendments": false },
+    "candidates": ["10-K", "10-Q", "8-K", "8-K/A", "8-K12B"],
+    "eligible": ["8-K"],
+    "conflict": false
+  },
+  {
+    "name": "a raw form can match an alias and amendment",
+    "selection": { "form_types": [" schedule   13g/a "] },
+    "candidates": ["SC 13G", "SC 13G/A", "SCHEDULE 13G", "SC 13D", "SC 13GXX"],
+    "eligible": ["SC 13G", "SC 13G/A", "SCHEDULE 13G"],
+    "conflict": false
+  },
+  {
+    "name": "category-only other allows unlisted codes",
+    "selection": { "form_categories": ["other"] },
+    "candidates": ["8-K12B", "SCHEDULE 13G", "UNLISTED", "8-K", "4"],
+    "eligible": ["8-K12B", "SCHEDULE 13G", "UNLISTED"],
+    "conflict": false
+  }
+]

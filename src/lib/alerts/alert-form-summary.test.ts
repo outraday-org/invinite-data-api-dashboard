@@ -10,8 +10,8 @@ describe("alertFormSummary (the form in words)", () => {
         expect(alertFormSummary(state)).toEqual({ details: ["form types 8-K", "delivered to 1 webhook"], title: "SEC filing on AAPL, MSFT" });
     });
 
-    it("no company yet, no webhook: the type alone and the feed", () => {
-        expect(alertFormSummary(emptyAlertForm("filing"))).toEqual({ details: ["event feed and live stream only"], title: "SEC filing" });
+    it("no company yet, no webhook: the initial stage and the feed", () => {
+        expect(alertFormSummary(emptyAlertForm("filing"))).toEqual({ details: ["stage processed", "event feed and live stream only"], title: "SEC filing" });
     });
 
     it("many companies are counted; keywords keep their spaces; enums in words; once and the end user named", () => {
@@ -28,12 +28,12 @@ describe("alertFormSummary (the form in words)", () => {
         });
     });
 
-    it("a JSON field only says it is set; more than three details are counted", () => {
+    it("prioritizes the rolling window and does not describe the inactive baseline", () => {
         const state = {
             ...emptyAlertForm("price_move"),
             condition: { asset_class: "us_stock", baseline: "prior_close", direction: "up", pct: "5", symbol: "AAPL", window_minutes: "30" },
         };
 
-        expect(alertFormSummary(state).details.slice(0, 4)).toEqual(["asset class us stock", "direction up", "move (%) 5", "and 2 more"]);
+        expect(alertFormSummary(state).details.slice(0, 4)).toEqual(["rolling window in minutes 30", "asset class us stock", "direction up", "and 1 more"]);
     });
 });

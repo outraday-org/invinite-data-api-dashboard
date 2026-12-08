@@ -4,10 +4,12 @@ import { keepPreviousData, useInfiniteQuery, useQueries, useQuery, useQueryClien
 import * as React from "react";
 import { toast } from "sonner";
 
+import type { AlertPersonField, AlertPersonFold } from "@/lib/alerts/alert-person-options";
 import type { AssetGroupCategory } from "@/lib/earnings/documents";
 import type { ValueLookup } from "@/lib/financials/value-ref";
 import type { SecState } from "@/lib/sec/readiness";
 
+import { INSIDER_TRADES_CAP, MANAGERS_CAP, managersOfHolders, mergePeople, ownersOfTrades } from "@/lib/alerts/alert-person-options";
 import { deniedAvailability } from "@/lib/earnings/event-availability";
 import { LIVE_MEMBERSHIP_MAX_AGE_MS } from "@/lib/earnings/live-membership";
 import { sourceInScope } from "@/lib/financials/value-ref";
@@ -128,6 +130,7 @@ import type {
     V2HoldersInstruments,
     V2HolderSource,
     V2HoldersResponse,
+    V2IndicatorCatalogResponse,
     V2InsiderHoldingsResponse,
     V2InsiderHoldingsSort,
     V2InsiderSaleNoticesResponse,
@@ -208,6 +211,7 @@ import type {
 
 import { ApiRequestError, errorDescription, fromSerialized, isUnauthorized, rethrowApiError, retrySearchTimeoutOnce, retryUnlessApiError, SEARCH_RETRY_DELAY_MS } from "./errors";
 import { GUIDANCE_CONTRACT_STAMP, GUIDANCE_KEY_ROOT } from "./guidance-contract";
+import { indicatorCatalogProgress } from "./indicator-catalog-pagination";
 import { fileRequests, requestsOf } from "./request-meta";
 import {
     getAlertTypeCatalog,
@@ -233,6 +237,7 @@ import {
     getHaltReasonCatalog,
     getHolderChanges,
     getHolders,
+    getIndicatorCatalog,
     getInsiderPosition,
     getInsiderTrade,
     getInsiderTransactionCodeCatalog,
@@ -431,6 +436,8 @@ export function useEarningsInfinite<TPage extends { next_cursor?: null | string 
     fetchPage: (cursor: null | string, apiKey: string | undefined, signal?: AbortSignal) => Promise<TPage>;
     queryKey: ReadonlyArray<unknown>;
     quietStatuses?: ReadonlyArray<number>;
+    /** Opt out of automatic refresh of already loaded pages while still allowing an uncached first read. */
+    refetchCachedPages?: false;
     /** Asked again while the loaded pages say so (e.g. `meta.coverage.state` pending: `refetchWhileCoveragePending`). */
     refetchInterval?: (query: { state: { data?: InfiniteData<TPage, null | string> } }) => false | number;
     staleTime: number;
@@ -445,6 +452,7 @@ export function useEarningsInfinite<TPage extends { next_cursor?: null | string 
         initialPageParam: null,
         queryFn: context => fetchPage(context.pageParam, apiKey ?? undefined, options.cancelable ? context.signal : undefined).catch(rethrowApiError),
         queryKey: [...queryKey, String(apiKeyUpdatedAt)],
+        ...(options.refetchCachedPages === false ? { refetchOnMount: false, refetchOnReconnect: false, refetchOnWindowFocus: false } : {}),
         refetchInterval,
         retry: options.retry ?? retryUnlessApiError,
         retryDelay: options.retryDelay,
@@ -3026,6 +3034,26 @@ export function useAlertTypeCatalogInfinite(input: { enabled: boolean }) {
     });
 }
 
+/** Indicator operands share the reference cache; the caller explicitly requests more pages or retries. */
+export function useIndicatorCatalogInfinite({ enabled, passive = false }: { enabled: boolean; passive?: boolean }) {
+    const query = useEarningsInfinite<V2IndicatorCatalogResponse>({
+        cancelable: true,
+        enabled,
+        errorMessage: null,
+        fetchPage: (cursor, apiKey, signal) => getIndicatorCatalog({ data: { apiKey, cursor: cursor ?? undefined, limit: CATALOG_PAGE_LIMIT }, signal }),
+        getNextPageParam: (_last, pages) => indicatorCatalogProgress(pages).next,
+        queryKey: ["v2", "catalog", "indicators"],
+        refetchCachedPages: passive ? false : undefined,
+        retry: false,
+        retryOnMount: false,
+        staleTime: REFERENCE_STALE_MS,
+    });
+
+    const { complete, protocolError } = indicatorCatalogProgress(query.data?.pages ?? []);
+
+    return { ...query, complete: complete && !query.error, protocolError };
+}
+
 export function useNewsKindCatalogInfinite(input: { enabled: boolean }) {
     return useEarningsInfinite<V2NewsKindCatalogResponse>({
         enabled: input.enabled,
@@ -3444,15 +3472,32 @@ export function useScript(id: string) {
     });
 }
 
+const scriptVersionsQueryKey = (id: string) => [...SCRIPT_QUERY_KEYS.scripts, "versions", id];
+
+const loadScriptVersions = (id: string, apiKey: string | undefined) => listScriptVersions({ data: { apiKey, id, limit: 50 } });
+
 /** Every version of a script: one page (a script has at most 20); idle for "". */
 export function useScriptVersions(id: string) {
     return useEarningsQuery<ScriptVersionsResponse>({
         enabled: id.length > 0,
         errorMessage: null,
-        load: apiKey => listScriptVersions({ data: { apiKey, id, limit: 50 } }),
-        queryKey: [...SCRIPT_QUERY_KEYS.scripts, "versions", id],
+        load: apiKey => loadScriptVersions(id, apiKey),
+        queryKey: scriptVersionsQueryKey(id),
         staleTime: ALERTS_STALE_MS,
     });
+}
+
+/** Only named dependency parents; never hunt through every uploaded script for an opaque version ID. */
+export function useScriptVersionsByParent(parentIds: ReadonlyArray<string>) {
+    const { apiKey, apiKeyUpdatedAt, hasHydrated } = useApiKey();
+
+    return useQueries({ queries: parentIds.map(id => ({
+        enabled: hasHydrated,
+        queryFn: () => loadScriptVersions(id, apiKey ?? undefined).catch(rethrowApiError),
+        queryKey: [...scriptVersionsQueryKey(id), String(apiKeyUpdatedAt)],
+        retry: retryUnlessApiError,
+        staleTime: ALERTS_STALE_MS,
+    })) });
 }
 
 /** How many alerts name `symbol`: one `listAlerts?symbol=` page (`has_more` = "N+"); cached per ticker; idle for "". */
@@ -3463,5 +3508,44 @@ export function useSymbolAlertCount(symbol: string, enabled: boolean) {
         load: apiKey => listAlerts({ data: { apiKey, limit: ALERTS_PAGE, symbol } }),
         queryKey: [...ALERT_QUERY_KEYS.list, "symbol-count", symbol],
         staleTime: 5 * 60 * 1000,
+    });
+}
+
+/**
+ * The person picker's choices (invinite alert-surface-parity Task 4): per selected issuer, the distinct reporting
+ * owners of its newest `INSIDER_TRADES_CAP` insider trades (`owners`) or the 13F managers of its largest
+ * `MANAGERS_CAP` positions (`managers`), merged. One request per issuer; an issuer the family does not cover (404)
+ * contributes nobody, any other refusal fails the list. Reference data: cached for an hour, idle without an issuer.
+ */
+export function useAlertPersonOptions(input: { enabled: boolean; field: AlertPersonField; issuers: ReadonlyArray<string> }) {
+    const { field, issuers } = input;
+
+    const nobodyWhenNotCovered = (error: unknown) => {
+        const revived = fromSerialized(error);
+
+        if (revived?.status === 404) return null;
+
+        throw error;
+    };
+
+    return useEarningsQuery<AlertPersonFold>({
+        enabled: input.enabled && issuers.length > 0,
+        errorMessage: null,
+        load: async (apiKey) => {
+            const reads = await Promise.all(issuers.map(issuer => field === "owners"
+                ? getV2InsiderTrades({ data: { apiKey, company: issuer, limit: INSIDER_TRADES_CAP, sort: "-filed_at" } })
+                        .then(page => ({ capped: page.has_more, people: ownersOfTrades(page.data) }), nobodyWhenNotCovered)
+                : getHolders({ data: { apiKey, limit: MANAGERS_CAP, source: "13f", symbol: issuer } })
+                        .then(page => ({ capped: page.has_more, people: managersOfHolders(page.data) }), nobodyWhenNotCovered)));
+
+            const answered = reads.filter(read => read !== null);
+
+            return {
+                capped: answered.some(read => read.capped),
+                people: mergePeople(answered.map(read => read.people)),
+            };
+        },
+        queryKey: ["v2", "alert-person-options", field, ...issuers],
+        staleTime: REFERENCE_STALE_MS,
     });
 }

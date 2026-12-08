@@ -1,3 +1,5 @@
+import type { LucideIcon } from "lucide-react";
+
 import { ChevronDownIcon } from "lucide-react";
 import * as React from "react";
 
@@ -17,6 +19,8 @@ import { cn } from "@/lib/utils";
 
 export interface DropdownSelectOption<T extends string = string> {
     disabled?: boolean;
+    /** A decorative glyph for a single-choice selector's row and selected value. */
+    icon?: LucideIcon;
     label: string;
     value: T;
 }
@@ -45,26 +49,39 @@ const focusSearchInput = (input: HTMLInputElement | null) => {
  * (`valueId`) is the trigger's accessible description (`aria-describedby`): "Statement, button, Balance Sheet".
  */
 function TriggerContent({
+    icon: Icon,
     label,
     placeholder,
     valueId,
 }: {
+    icon?: LucideIcon;
     label: string | undefined;
     placeholder: boolean;
     valueId: string;
 }) {
+    const value = (
+        <span
+            className={cn(
+                "min-w-0 truncate",
+                placeholder && "text-muted-foreground",
+            )}
+            data-slot="dropdown-select-value"
+            id={valueId}
+        >
+            {label}
+        </span>
+    );
+
     return (
         <>
-            <span
-                className={cn(
-                    "min-w-0 truncate",
-                    placeholder && "text-muted-foreground",
-                )}
-                data-slot="dropdown-select-value"
-                id={valueId}
-            >
-                {label}
-            </span>
+            {Icon
+                ? (
+                        <span className="flex min-w-0 items-center gap-2">
+                            <Icon aria-hidden className="text-muted-foreground size-3.5 shrink-0" data-slot="dropdown-select-option-icon" />
+                            {value}
+                        </span>
+                    )
+                : value}
             <ChevronDownIcon
                 aria-hidden
                 className="text-muted-foreground pointer-events-none size-3.5 shrink-0"
@@ -147,16 +164,17 @@ export function DropdownSelect<T extends string>({
 
     const shown = label ?? chosen?.label;
 
-    const item = (option: DropdownSelectOption<T>) => (
+    const item = ({ disabled: itemDisabled, icon: Icon, label: itemLabel, value: itemValue }: DropdownSelectOption<T>) => (
         <DropdownMenuRadioItem
             className={ITEM_CLASS}
             closeOnClick
-            disabled={option.disabled}
-            key={option.value}
-            label={option.label}
-            value={option.value}
+            disabled={itemDisabled}
+            key={itemValue}
+            label={itemLabel}
+            value={itemValue}
         >
-            {option.label}
+            {Icon && <Icon aria-hidden className="text-muted-foreground" data-slot="dropdown-select-option-icon" />}
+            {itemLabel}
         </DropdownMenuRadioItem>
     );
 
@@ -186,6 +204,7 @@ export function DropdownSelect<T extends string>({
                     title={title}
                 >
                     <TriggerContent
+                        icon={chosen?.icon}
                         label={shown ?? placeholder}
                         placeholder={shown === undefined}
                         valueId={valueId}
@@ -279,6 +298,7 @@ export function DropdownMultiSelect<T extends string>({
     "aria-invalid": ariaInvalid,
     "aria-label": ariaLabel,
     "aria-required": ariaRequired,
+    canAddCustom,
     children,
     className,
     disabled,
@@ -305,6 +325,7 @@ export function DropdownMultiSelect<T extends string>({
     "searchable"?: boolean;
     "onOpenChange"?: (open: boolean) => void;
     "children"?: React.ReactNode;
+    "canAddCustom"?: (query: string) => boolean;
     "onAddCustom"?: (query: string) => void;
 }) {
     const valueId = React.useId();
@@ -344,6 +365,7 @@ export function DropdownMultiSelect<T extends string>({
     const customAvailable = Boolean(
         onAddCustom
         && query.trim()
+        && (!canAddCustom || canAddCustom(query.trim()))
         && !allOptions.some(
             option => option.value.toLocaleLowerCase() === normalizedQuery,
         ),

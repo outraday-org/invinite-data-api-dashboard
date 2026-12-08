@@ -1,6 +1,37 @@
+import type { LucideIcon } from "lucide-react";
+
 import { Radio } from "@base-ui/react/radio";
 import { RadioGroup } from "@base-ui/react/radio-group";
-import { ChevronDownIcon, ChevronRightIcon } from "lucide-react";
+import {
+    Activity,
+    BarChart3,
+    BellRing,
+    CalendarClock,
+    ChartColumnIncreasing,
+    ChartPie,
+    ChevronDownIcon,
+    ChevronRightIcon,
+    CirclePause,
+    Code2,
+    Coins,
+    FileSearch,
+    FileText,
+    Gauge,
+    Globe,
+    HandCoins,
+    Landmark,
+    Mic,
+    MoveVertical,
+    Newspaper,
+    Percent,
+    Receipt,
+    Rocket,
+    Rss,
+    ScanText,
+    TrendingUp,
+    TrendingUpDown,
+    UserCheck,
+} from "lucide-react";
 import * as React from "react";
 
 import type {
@@ -21,6 +52,8 @@ import type {
     TriggerScalarField,
 } from "@/lib/alerts/condition-fields";
 import type { AlertDefaultContext } from "@/lib/alerts/effective-defaults";
+import type { AlertEditorKind } from "@/lib/alerts/labels";
+import type { ScriptFieldChoices } from "@/lib/alerts/scripts";
 import type { AlertSubjectLookup } from "@/lib/alerts/subject-lookup";
 import type {
     AlertConditionField,
@@ -31,6 +64,7 @@ import type {
 import {
     CatalogConditionPicker,
     declaredInputsOf,
+    FORM_144_RELATIONSHIP_OPTIONS,
     isCatalogConditionField,
     ScriptInputsFields,
     ScriptVersionPicker,
@@ -50,22 +84,31 @@ import {
     DropdownSelect,
 } from "@/components/ui/dropdown-select";
 import { Input } from "@/components/ui/input";
+import { SegmentedButtons } from "@/components/ui/segmented-buttons";
+import { SwitchControl } from "@/components/ui/switch-control";
 import { Textarea } from "@/components/ui/textarea";
-import { TokenInput } from "@/components/ui/token-input";
+import { splitTokens, TokenInput } from "@/components/ui/token-input";
 import {
     activeAlertSubjects,
+    changeTriggerField,
+    clockOf,
     filingScopeErrorOf,
+    growthRuleError,
+    setIndicatorPreset,
     subjectErrorsOf,
-    switchAlertType,
+    switchAlertEditorKind,
     switchFilingScope,
+    triggerFieldVisible,
 } from "@/lib/alerts/alert-form";
 import { alertFormSummaryCard } from "@/lib/alerts/alert-form-summary";
+import { personIssuersOf } from "@/lib/alerts/alert-person-options";
 import {
     ACTIVE_WINDOW_DAYS,
     ACTIVE_WINDOW_UNITS,
     CONDITION_FIELDS,
     fieldLabel,
     INDICATOR_STRUCTURED_FIELDS,
+    orderedConditionSections,
     triggerFieldsFor,
     WEEKDAY_LABELS,
 } from "@/lib/alerts/condition-fields";
@@ -74,25 +117,53 @@ import {
     effectiveAlertDefault,
     effectiveAlertValue,
 } from "@/lib/alerts/effective-defaults";
+import { ALERT_NEWS_SOURCES, changeEventField, earningsNeedsKeywords, earningsNeedsSubjects, eventDraftErrors, eventFieldVisible, eventList, unavailableNewsSources } from "@/lib/alerts/event-condition";
+import { filingCompatibilityOf, filingFilterLabel, isFilingFilterAxis, proposeFilingFilters } from "@/lib/alerts/filing-condition";
 import {
     ALERT_TYPE_GROUPS,
     ALERT_TYPE_INFO,
+    ALERT_TYPE_PICKER_INFO,
+
     enumWords,
 } from "@/lib/alerts/labels";
+import {
+    changeMarketConditionField,
+    isRollingPriceMove,
+    marketConditionEditingValue,
+    marketConditionFieldActive,
+    marketConditionSpec,
+    marketVolumeMode,
+    PUBLIC_SESSION_VOLUME_LABEL,
+    ROLLING_PRICE_MOVE,
+} from "@/lib/alerts/market-condition";
+import { scriptAlertTitles, scriptFieldChoices } from "@/lib/alerts/scripts";
+import { alertSubjectKinds } from "@/lib/alerts/subject-selection";
 import { PRIMARY_SUBJECT_FIELDS } from "@/lib/alerts/subject-selection-state";
 import { ALERT_TYPE_FIELDS } from "@/lib/api/operations.gen";
 import { cn } from "@/lib/utils";
 
+import { AlertFieldHelp, plainAlertHelp } from "./alert-field-help";
 import { AlertFormTypePicker } from "./alert-form-type-picker";
+import { AlertPersonPicker } from "./alert-person-picker";
 import { AlertSubjectPicker } from "./alert-subject-picker";
 import { AlertTimeZonePicker } from "./alert-time-zone-picker";
-import { AlertFieldHelp, plainAlertHelp } from "./alert-field-help";
 import { MacroConditionFields } from "./macro-condition-fields";
 
 /** The select's value for "not set" (a select item needs a non-empty value). */
 const UNSET = "__unset";
 
 const fieldId = (key: string) => `alert-field-${key.replaceAll(".", "-")}`;
+
+// A native number input erases a malformed saved value. Keep its exact text visible until repaired.
+const NATIVE_NUMBER_TEXT = /^-?(?:\d+(?:\.\d+)?|\.\d+)(?:[eE][+-]?\d+)?$/u;
+
+const COUNTDOWN_ADVANCED_FIELDS = ["time_of_day_minutes", "timezone"] as const;
+
+const DIVIDEND_RULES = [
+    { field: "amount_change", id: `${fieldId("condition.amount_change")}-direction`, label: "Change rule" },
+    { field: "dividend_types", id: fieldId("condition.dividend_types"), label: "Type filter" },
+    { field: "yield_rule", id: `${fieldId("condition.yield_rule")}-comparator`, label: "Yield rule" },
+] as const;
 
 /** Kinds that take the full row of the form's 2-column grid (a checkbox group, a JSON block). */
 const WIDE_KINDS = new Set<FieldSpec["kind"]>([
@@ -137,6 +208,7 @@ export function FieldShell({
     const tucked = helpMode === "popup" && Boolean(help) && !helpPopover;
 
     const hasHelpIcon = Boolean(helpPopover || (help && (showHelpIcon || tucked)));
+
     const labelClass = cn("text-sm font-medium", hasHelpIcon && "min-w-0 truncate");
 
     return (
@@ -192,7 +264,6 @@ export function FieldShell({
 }
 
 function ChoiceSelect({
-    disabled = false,
     effectiveValue,
     id,
     label,
@@ -210,7 +281,6 @@ function ChoiceSelect({
     value: string;
     effectiveValue?: string;
     unsetLabel?: string;
-    disabled?: boolean;
 }) {
     const projected = value === "" ? effectiveValue : value;
 
@@ -238,7 +308,6 @@ function ChoiceSelect({
             aria-label={label}
             aria-required={required}
             className="w-fit max-w-full self-start"
-            disabled={disabled}
             id={id}
             label={
                 selected !== undefined
@@ -300,8 +369,176 @@ function CheckboxGroup({
     );
 }
 
-const optionList = (values: ReadonlyArray<string> | undefined) =>
-    (values ?? []).map(value => ({ label: enumWords(value), value }));
+const ALERT_OPTION_LABELS: Readonly<Partial<Record<string, Readonly<Partial<Record<string, string>>>>>> = {
+    "condition.baseline": { gap_open: "Gap at the open", [ROLLING_PRICE_MOVE]: "Price a number of minutes ago" },
+    "condition.baseline_mode": { flat_mean: "Recent bars", median: "Typical bar (median)", rvol_slot: "Same time of day" },
+    "condition.direction": { both: "Either way" },
+    "condition.event": { dividend_payment: "Dividend payment", earnings_call: "Earnings call", ex_dividend: "Ex-dividend" },
+    "condition.events": { guidance_flash: "Guidance flash", keyword_hit: "Keyword hit" },
+    "condition.form_categories": { annual_report: "Annual reports (10-K)", current_report: "Material events (8-K)", insider_trade: "Insider trades (Forms 3/4/5)", other: "Other filings", quarterly_report: "Quarterly reports (10-Q)", registration: "Registration (S-1)" },
+    "condition.kinds": { declared: "Declared", ex_date: "Ex-date", payment: "Payment", results_date: "Results date", sold_out: "Sold out" },
+    "condition.mode": { absolute: "Absolute volume", relative: "Multiple of average", session: PUBLIC_SESSION_VOLUME_LABEL },
+    "condition.operator": { above: "Above", below: "Below", crosses: "Crosses", crosses_above: "Crosses above", crosses_below: "Crosses below" },
+    "condition.price_direction": { any: "Either way", down: "Only down bars", up: "Only up bars" },
+    "condition.report_kinds": { final: "Final results", preliminary: "Preliminary results" },
+    "condition.scope": { full: "Whole filing", headline: "Headline only", headline_and_description: "Headline + description", legal_proceedings: "Legal proceedings", mdna: "Management discussion", prepared: "Prepared remarks", qna: "Q&A only", risk_factors: "Risk factors" },
+    "condition.sides": { buy: "Acquired", sell: "Disposed" },
+    "condition.stage": { detected: "Detected (as the SEC publishes it)", processed: "Processed" },
+};
+
+const optionList = (values: ReadonlyArray<string> | undefined, fieldKey = "") =>
+    (values ?? []).map(value => ({ label: ALERT_OPTION_LABELS[fieldKey]?.[value] ?? enumWords(value), value }));
+
+const CONDITION_CHIP_LISTS = new Set(["dividend.kinds", "earnings_call.events", "earnings_results.report_kinds"]);
+
+const CONDITION_SINGLE_CHIPS = new Set([
+    "price_move.direction", "price_reminder.frequency", "volume_spike.baseline_mode", "volume_spike.mode", "volume_spike.price_direction",
+]);
+
+function ToggleChips({ label, onChange, options, required, value }: {
+    label: string;
+    options: ReadonlyArray<{ label: string; value: string }>;
+    value: ReadonlyArray<string>;
+    onChange: (value: Array<string>) => void;
+    required?: boolean;
+}) {
+    const requiredId = React.useId();
+
+    return (
+        <div aria-describedby={required ? requiredId : undefined} aria-label={label} className="flex flex-wrap gap-2" role="group">
+            {required && <span className="sr-only" id={requiredId}>Required</span>}
+            {options.map((option) => {
+                const selected = value.includes(option.value);
+
+                return (
+                    <Button
+                        aria-pressed={selected}
+                        key={option.value}
+                        onClick={() => onChange(selected ? value.filter(entry => entry !== option.value) : [...value, option.value])}
+                        size="sm"
+                        type="button"
+                        variant={selected ? "default" : "outline"}
+                    >
+                        {option.label}
+                    </Button>
+                );
+            })}
+        </div>
+    );
+}
+
+const presetsOf = (values: ReadonlyArray<number>, label: (value: number) => string) => values.map(value => ({ label: label(value), value: String(value) }));
+
+const COUNTDOWN_DAY_PRESETS = [
+    { label: "Same day", value: "0" }, { label: "1d", value: "1" }, { label: "3d", value: "3" },
+    { label: "1w", value: "7" }, { label: "2w", value: "14" }, { label: "1M", value: "30" },
+];
+
+function CountdownOffsets({ id, maxItems, onChange, primary, value }: {
+    id: string;
+    maxItems: number;
+    onChange: (value: string) => void;
+    primary: string;
+    value: string;
+}) {
+    const [custom, setCustom] = React.useState("");
+
+    const offsets = value.split(/[\s,]+/u).filter(entry => entry !== "" && Number(entry) !== Number(primary));
+
+    const choices = [...COUNTDOWN_DAY_PRESETS, ...offsets.filter(offset => !COUNTDOWN_DAY_PRESETS.some(choice => choice.value === offset)).map(offset => ({ label: `${offset}d`, value: offset }))];
+
+    const commit = (next: Array<string>) => onChange(next.length > 0 ? [primary || "0", ...next].join(", ") : "");
+
+    const atCap = offsets.length + 1 >= maxItems;
+
+    const customDay = Number(custom);
+
+    const canAdd = !atCap && custom.trim() !== "" && Number.isInteger(customDay) && customDay >= 0 && customDay <= 90
+        && Number(primary) !== customDay && !offsets.some(day => Number(day) === customDay);
+
+    const add = () => {
+        if (!canAdd) return;
+
+        commit([...offsets, String(customDay)]);
+
+        setCustom("");
+    };
+
+    return (
+        <div className="flex flex-col gap-2">
+            <div aria-label="Also remind" className="flex flex-wrap gap-2" role="group">
+                {choices.filter(choice => Number(choice.value) !== Number(primary)).map((choice) => {
+                    const selected = offsets.includes(choice.value);
+
+                    return (
+                        <Button
+                            aria-label={`Also remind ${choice.label}`}
+                            aria-pressed={selected}
+                            disabled={!selected && atCap}
+                            key={choice.value}
+                            onClick={() => commit(selected ? offsets.filter(offset => offset !== choice.value) : [...offsets, choice.value])}
+                            size="sm"
+                            type="button"
+                            variant={selected ? "default" : "outline"}
+                        >
+                            {choice.label}
+                        </Button>
+                    );
+                })}
+            </div>
+            <div className="flex items-center gap-2">
+                <Input
+                    aria-label="Custom days before"
+                    id={id}
+                    max={90}
+                    min={0}
+                    onChange={event => setCustom(event.currentTarget.value)}
+                    onKeyDown={(event) => {
+                        if (event.key === "Enter") {
+                            event.preventDefault();
+
+                            add();
+                        }
+                    }}
+                    type="number"
+                    value={custom}
+                />
+                <Button disabled={!canAdd} onClick={add} size="sm" type="button" variant="outline">Add offset</Button>
+            </div>
+        </div>
+    );
+}
+
+function ChoiceChips({ label, onChange, options, required, value, wrapLabels }: {
+    label: string;
+    options: ReadonlyArray<{ label: string; value: string }>;
+    value: string | undefined;
+    onChange: (value: string) => void;
+    required?: boolean;
+    wrapLabels?: boolean;
+}) {
+    return (
+        <RadioGroup aria-label={label} aria-required={required} className="flex flex-wrap gap-2" onValueChange={(next) => { if (typeof next === "string") onChange(next); }} value={value ?? ""}>
+            {options.map(option => (
+                <Radio.Root
+                    key={option.value}
+                    nativeButton
+                    render={(
+                        <Button
+                            className={wrapLabels ? "h-auto min-h-7 max-w-full py-1 text-left whitespace-normal" : undefined}
+                            size="sm"
+                            type="button"
+                            variant={value === option.value ? "default" : "outline"}
+                        />
+                    )}
+                    value={option.value}
+                >
+                    {option.label}
+                </Radio.Root>
+            ))}
+        </RadioGroup>
+    );
+}
 
 const WEEKDAY_OPTIONS = WEEKDAY_LABELS.map((label, index) => ({
     label,
@@ -345,16 +582,20 @@ export function FieldInput({
     defaultContext = {},
     error,
     fieldKey,
+    formCodeCompatible,
     onChange,
     schema,
+    scriptChoices,
     spec,
     value,
 }: {
     schema?: unknown;
+    scriptChoices?: ScriptFieldChoices;
     alertType?: AlertType;
     defaultContext?: AlertDefaultContext;
     error?: string;
     fieldKey: string;
+    formCodeCompatible?: (code: string) => boolean;
     onChange: (value: FieldText) => void;
     spec: FieldSpec;
     value: FieldText | undefined;
@@ -363,13 +604,9 @@ export function FieldInput({
 
     const helpId = `${id}-help`;
 
-    const text = typeof value === "string" ? value : "";
+    const text = typeof value === "string" ? value : fieldKey === "condition.form_types" ? value?.join("\n") ?? "" : "";
 
-    const dynamicallyRequired
-        = spec.required
-            || (alertType === "price_reminder"
-                && fieldKey === "condition.time_of_day_minutes"
-                && ["daily", "weekly"].includes(String(defaultContext.frequency)));
+    const dynamicallyRequired = spec.required;
 
     const effective = effectiveAlertValue(
         alertType,
@@ -402,37 +639,28 @@ export function FieldInput({
 
     const unsetMeaning = text === "" ? alertUnsetMeaning(fieldKey) : undefined;
 
-    const onceInapplicable
-        = defaultContext.triggerMode === "once"
-            && ["trigger.cooldown_seconds", "trigger.max_fires"].includes(fieldKey);
+    const sessionMultiplier = alertType === "volume_spike" && fieldKey === "condition.multiple" && defaultContext.volumeMode === "session";
 
-    const sessionInapplicable
-        = alertType === "volume_spike"
-            && defaultContext.volumeMode === "session"
-            && [
-                "condition.baseline_mode",
-                "condition.interval",
-                "condition.lookback_bars",
-                "condition.price_direction",
-            ].includes(fieldKey);
+    const staleSessionMode = alertType === "volume_spike" && fieldKey === "condition.mode" && text === "session"
+        && !spec.options?.includes("session");
 
-    const meaningLabel = onceInapplicable
-        ? "Not applicable for Once"
-        : sessionInapplicable
-            ? "Not applicable for Session"
-            : unsetMeaning === "unlimited"
-                ? "Unlimited"
-                : unsetMeaning === "never_expires"
-                    ? "No expiry"
-                    : unsetMeaning === "starts_immediately"
-                        ? "Starts immediately"
-                        : unsetMeaning === "not_paused"
-                            ? "Not paused"
-                            : unsetMeaning === "always_active"
-                                ? "Always active"
-                                : unsetMeaning === "no_additional_minimum"
-                                    ? "No additional minimum"
-                                    : undefined;
+    const unavailableId = `${id}-unavailable`;
+
+    const unitId = `${id}-unit`;
+
+    const meaningLabel = unsetMeaning === "unlimited"
+        ? "Unlimited"
+        : unsetMeaning === "never_expires"
+            ? "No expiry"
+            : unsetMeaning === "starts_immediately"
+                ? "Starts immediately"
+                : unsetMeaning === "not_paused"
+                    ? "Not paused"
+                    : unsetMeaning === "always_active"
+                        ? "Always active"
+                        : unsetMeaning === "no_additional_minimum"
+                            ? "No additional minimum"
+                            : undefined;
 
     const picked = Array.isArray(value) ? value : [];
 
@@ -443,11 +671,66 @@ export function FieldInput({
 
     const range = numeric ? rangeText(spec) : "";
 
-    const grouped
-        = (spec.kind === "enum-list" && (spec.options?.length ?? 0) <= 8)
-            || spec.kind === "weekday-list" || spec.kind === "json";
+    const presentationKey = `${alertType}.${fieldKey.replace(/^condition\./u, "")}`;
+
+    const chipList = CONDITION_CHIP_LISTS.has(presentationKey);
+
+    const singleChips = CONDITION_SINGLE_CHIPS.has(presentationKey) && !staleSessionMode;
+
+    const segmented = fieldKey === "condition.match";
+
+    const grouped = spec.kind === "json" || chipList || singleChips || segmented || spec.kind === "weekday-list";
+
+    const options = optionList(spec.options, fieldKey).map(option =>
+        alertType === "earnings_call_keyword" && fieldKey === "condition.scope" && option.value === "full"
+            ? { ...option, label: "Full transcript" }
+            : option);
+
+    const shownOptions = (presentationKey === "dividend.kinds"
+        ? options.map((option) => {
+                const labels: Readonly<Record<string, string>> = { declared: "Dividend declared", ex_date: "Ex-dividend date", payment: "Payment date" };
+
+                return { ...option, label: labels[option.value] ?? option.label };
+            })
+        : options).map(option => ({ ...option, label: option.label.replace(/^./u, letter => letter.toUpperCase()) }));
 
     const invalid = error ? true : undefined;
+
+    if (spec.kind === "boolean" && [
+        "condition.earnings_only", "condition.include_amendments", "condition.include_derivatives", "condition.notify_on_date_change",
+    ].includes(fieldKey)) {
+        return (
+            <div className="col-span-full flex flex-wrap items-center gap-2" data-field={id}>
+                <label className="inline-flex items-center gap-2 text-sm" htmlFor={id}>
+                    {fieldKey === "condition.earnings_only"
+                        ? (
+                                <SwitchControl
+                                    checked={effectiveText === "true"}
+                                    describedBy={error ? `${id}-error` : undefined}
+                                    id={id}
+                                    invalid={invalid}
+                                    label={spec.label}
+                                    onChange={checked => onChange(String(checked))}
+                                />
+                            )
+                        : (
+                                <input
+                                    aria-describedby={error ? `${id}-error` : undefined}
+                                    aria-invalid={invalid}
+                                    checked={effectiveText === "true"}
+                                    className="size-4 accent-primary"
+                                    id={id}
+                                    onChange={event => onChange(String(event.currentTarget.checked))}
+                                    type="checkbox"
+                                />
+                            )}
+                    {spec.label}
+                </label>
+                <AlertFieldHelp label={spec.label}>{spec.help}</AlertFieldHelp>
+                {error && <p className="text-destructive basis-full text-xs" id={`${id}-error`} role="alert">{error}</p>}
+            </div>
+        );
+    }
 
     let input: React.ReactNode;
 
@@ -455,7 +738,6 @@ export function FieldInput({
         case "boolean": {
             input = (
                 <ChoiceSelect
-                    disabled={sessionInapplicable && text === ""}
                     effectiveValue={defaultChoice}
                     id={id}
                     label={spec.label}
@@ -465,13 +747,7 @@ export function FieldInput({
                         { label: "No", value: "false" },
                     ]}
                     required={dynamicallyRequired}
-                    unsetLabel={
-                        sessionInapplicable
-                            ? "Not applicable for Session"
-                            : fieldKey === "condition.asset_class"
-                                ? "Automatic (stock first, then crypto)"
-                                : "Any"
-                    }
+                    unsetLabel={fieldKey === "condition.asset_class" ? "Automatic (stock first, then crypto)" : "Any"}
                     value={text}
                 />
             );
@@ -497,22 +773,54 @@ export function FieldInput({
         }
 
         case "enum": {
+            if (staleSessionMode) {
+                input = (
+                    <DropdownSelect
+                        aria-describedby={unavailableId}
+                        aria-invalid
+                        aria-label={spec.label}
+                        className="w-fit max-w-full self-start"
+                        id={id}
+                        label={PUBLIC_SESSION_VOLUME_LABEL}
+                        onValueChange={onChange}
+                        options={options}
+                        value={text}
+                    />
+                );
+
+                break;
+            }
+
+            if (segmented) {
+                input = <SegmentedButtons aria-label={spec.label} onChange={onChange} options={shownOptions} value={effectiveText ?? "any"} />;
+
+                break;
+            }
+
+            if (singleChips) {
+                input = (
+                    <ChoiceChips
+                        label={spec.label}
+                        onChange={onChange}
+                        options={shownOptions}
+                        required={dynamicallyRequired}
+                        value={effectiveText}
+                        wrapLabels={presentationKey === "volume_spike.mode"}
+                    />
+                );
+
+                break;
+            }
+
             input = (
                 <ChoiceSelect
-                    disabled={sessionInapplicable && text === ""}
                     effectiveValue={defaultChoice}
                     id={id}
                     label={spec.label}
                     onChange={onChange}
-                    options={optionList(spec.options)}
+                    options={options}
                     required={dynamicallyRequired}
-                    unsetLabel={
-                        sessionInapplicable
-                            ? "Not applicable for Session"
-                            : fieldKey === "condition.asset_class"
-                                ? "Automatic (stock first, then crypto)"
-                                : "Any"
-                    }
+                    unsetLabel={fieldKey === "condition.asset_class" ? "Automatic (stock first, then crypto)" : "Any"}
                     value={text}
                 />
             );
@@ -521,32 +829,27 @@ export function FieldInput({
         }
 
         case "enum-list": {
-            if ((spec.options?.length ?? 0) > 8) {
-                input = (
-                    <DropdownMultiSelect
-                        aria-describedby={`${helpId}${error ? ` ${id}-error` : ""}`}
-                        aria-invalid={invalid}
-                        aria-label={spec.label}
-                        aria-required={dynamicallyRequired}
-                        className="w-fit max-w-full self-start"
-                        id={id}
-                        onValueChange={onChange}
-                        options={optionList(spec.options)}
-                        placeholder="Choose values"
-                        searchable
-                        value={picked}
-                    />
-                );
+            if (chipList) {
+                const choices = new Set(shownOptions.map(option => option.value));
+
+                input = <ToggleChips label={spec.label} onChange={onChange} options={[...shownOptions, ...picked.filter(code => !choices.has(code)).map(code => ({ label: code, value: code }))]} required={dynamicallyRequired} value={picked} />;
 
                 break;
             }
 
+            const available = new Set(options.map(option => option.value));
+
             input = (
-                <CheckboxGroup
-                    label={spec.label}
-                    onChange={onChange}
-                    options={optionList(spec.options)}
-                    required={dynamicallyRequired}
+                <DropdownMultiSelect
+                    aria-describedby={`${helpId}${error ? ` ${id}-error` : ""}`}
+                    aria-invalid={invalid}
+                    aria-label={spec.label}
+                    aria-required={dynamicallyRequired}
+                    className="w-fit max-w-full self-start"
+                    id={id}
+                    onValueChange={onChange}
+                    options={[...options, ...picked.filter(code => !available.has(code)).map(code => ({ label: code, value: code }))]}
+                    placeholder={fieldKey === "condition.form_categories" ? "Any category" : "Any"}
                     value={picked}
                 />
             );
@@ -572,6 +875,7 @@ export function FieldInput({
                         path={fieldKey}
                         required={dynamicallyRequired}
                         schema={schema}
+                        scriptChoices={scriptChoices}
                         value={structuredTextValue(text)}
                     />
                 </div>
@@ -584,6 +888,7 @@ export function FieldInput({
             if (fieldKey === "condition.form_types") {
                 input = (
                     <AlertFormTypePicker
+                        compatible={formCodeCompatible}
                         describedBy={`${helpId}${error ? ` ${id}-error` : ""}`}
                         id={id}
                         invalid={invalid}
@@ -596,8 +901,23 @@ export function FieldInput({
                 break;
             }
 
-            // The chips read and write the very text the model splits (`alert-form.ts` unchanged): a new line between
-            // keywords (they may hold spaces), ", " elsewhere — as `fieldText` writes a stored list.
+            if (fieldKey === "condition.keywords") {
+                input = (
+                    <TokenInput
+                        aria-describedby={helpId}
+                        aria-invalid={invalid}
+                        aria-required={dynamicallyRequired}
+                        id={id}
+                        onTokensChange={onChange}
+                        placeholder="Type a phrase, then Enter"
+                        separators="lines"
+                        tokens={Array.isArray(value) ? value : splitTokens(text, "commas")}
+                    />
+                );
+
+                break;
+            }
+
             input = (
                 <TokenInput
                     aria-describedby={helpId}
@@ -633,7 +953,7 @@ export function FieldInput({
                     value={
                         text
                         || (typeof effective === "number"
-                            ? `${String(Math.floor(effective / 60)).padStart(2, "0")}:${String(effective % 60).padStart(2, "0")}`
+                            ? clockOf(effective)
                             : "")
                     }
                 />
@@ -645,20 +965,13 @@ export function FieldInput({
         case "weekday": {
             input = (
                 <ChoiceSelect
-                    disabled={sessionInapplicable && text === ""}
                     effectiveValue={defaultChoice}
                     id={id}
                     label={spec.label}
                     onChange={onChange}
                     options={WEEKDAY_OPTIONS}
                     required={dynamicallyRequired}
-                    unsetLabel={
-                        sessionInapplicable
-                            ? "Not applicable for Session"
-                            : fieldKey === "condition.asset_class"
-                                ? "Automatic (stock first, then crypto)"
-                                : "Any"
-                    }
+                    unsetLabel={fieldKey === "condition.asset_class" ? "Automatic (stock first, then crypto)" : "Any"}
                     value={text}
                 />
             );
@@ -667,15 +980,7 @@ export function FieldInput({
         }
 
         case "weekday-list": {
-            input = (
-                <CheckboxGroup
-                    label={spec.label}
-                    onChange={onChange}
-                    options={WEEKDAY_OPTIONS}
-                    required={dynamicallyRequired}
-                    value={picked}
-                />
-            );
+            input = <ToggleChips label={spec.label} onChange={onChange} options={WEEKDAY_OPTIONS} value={picked} />;
 
             break;
         }
@@ -686,6 +991,7 @@ export function FieldInput({
                     <AlertTimeZonePicker
                         aria-describedby={helpId}
                         aria-invalid={invalid}
+                        clearToDefault={alertType === "price_reminder"}
                         effectiveDefault={
                             typeof projectedDefault === "string"
                                 ? projectedDefault
@@ -701,16 +1007,15 @@ export function FieldInput({
                 break;
             }
 
-            input = (
+            const numberInput = (
                 <Input
-                    aria-describedby={helpId}
+                    aria-describedby={sessionMultiplier ? `${unitId} ${helpId}${error ? ` ${id}-error` : ""}` : helpId}
                     aria-invalid={invalid}
                     aria-required={dynamicallyRequired}
-                    disabled={
-                        (onceInapplicable || sessionInapplicable) && text === ""
-                    }
                     id={id}
                     inputMode={numeric ? "decimal" : undefined}
+                    max={numeric && !sessionMultiplier ? spec.max : undefined}
+                    min={numeric && !sessionMultiplier ? spec.min : undefined}
                     onChange={event => onChange(event.target.value)}
                     placeholder={
                         effectiveText
@@ -721,16 +1026,34 @@ export function FieldInput({
                                 ? "Comma list"
                                 : undefined)
                     }
+                    step={spec.kind === "number" && !sessionMultiplier ? "any" : undefined}
+                    type={numeric && spec.kind !== "int-list" && !sessionMultiplier && (!text || NATIVE_NUMBER_TEXT.test(text)) ? "number" : "text"}
                     value={text}
                 />
             );
+
+            const presets = spec.presets;
+
+            input = presets
+                ? (
+                        <div className="flex flex-col gap-2">
+                            <div aria-label={`${spec.label} presets`} className="flex flex-wrap gap-2" role="group">
+                                {presets.map(({ label, value: preset }) => (
+                                    <Button aria-pressed={effectiveText === preset} key={preset} onClick={() => onChange(preset)} size="sm" type="button" variant={effectiveText === preset ? "default" : "outline"}>{label}</Button>
+                                ))}
+                                <Button onClick={event => event.currentTarget.closest("[data-field]")?.querySelector("input")?.focus()} size="sm" type="button" variant="outline">Custom</Button>
+                            </div>
+                            {numberInput}
+                        </div>
+                    )
+                : numberInput;
         }
     }
 
     return (
         <FieldShell
             error={error}
-            help={range ? `${spec.help} **${range.trim()}**` : spec.help}
+            help={range && !sessionMultiplier ? `${spec.help} **${range.trim()}**` : spec.help}
             helpMode={helpIsPinned(spec) ? "always" : "popup"}
             helpPopover={
                 fieldKey === "condition.stage" && alertType === "filing"
@@ -739,14 +1062,14 @@ export function FieldInput({
                                 <p>
                                     <strong>Detected</strong>
                                     {" "}
-                                    is the default. It fires
-                                    when the SEC feed first detects the filing, before
-                                    processing, across the whole market.
+                                    is used when a saved alert has no Stage. It fires
+                                    when the SEC feed first detects the filing, before processing.
+                                    An 8-K item filter can match only events with known items.
                                 </p>
                                 <p>
                                     <strong>Processed</strong>
                                     {" "}
-                                    waits until Invinite has
+                                    is selected for new alerts. It waits until Invinite has
                                     processed the filing. It is available only for
                                     filings covered by that processing.
                                 </p>
@@ -757,10 +1080,20 @@ export function FieldInput({
             htmlFor={grouped ? undefined : id}
             label={spec.label}
             required={dynamicallyRequired}
-            showHelpIcon
+            showHelpIcon={!sessionMultiplier}
             wide={WIDE_KINDS.has(spec.kind)}
         >
             {input}
+            {sessionMultiplier && <span className="text-muted-foreground text-xs" id={unitId}>×</span>}
+            {staleSessionMode && (
+                <p className="text-destructive text-xs" id={unavailableId}>
+                    <span className="sr-only">
+                        {PUBLIC_SESSION_VOLUME_LABEL}
+                        {" "}
+                    </span>
+                    This choice is unavailable for the current configuration.
+                </p>
+            )}
             {spec.kind === "datetime" && meaningLabel && (
                 <p className="text-muted-foreground text-xs">{meaningLabel}</p>
             )}
@@ -1050,15 +1383,46 @@ function ActiveWindowFields({
     );
 }
 
+const ALERT_TYPE_PICKER_GLYPHS = {
+    Activity,
+    BarChart3,
+    BellRing,
+    CalendarClock,
+    ChartColumnIncreasing,
+    ChartPie,
+    CirclePause,
+    Code2,
+    Coins,
+    FileSearch,
+    FileText,
+    Gauge,
+    Globe,
+    HandCoins,
+    Landmark,
+    Mic,
+    MoveVertical,
+    Newspaper,
+    Percent,
+    Receipt,
+    Rocket,
+    Rss,
+    ScanText,
+    TrendingUp,
+    TrendingUpDown,
+    UserCheck,
+} satisfies Record<(typeof ALERT_TYPE_PICKER_INFO)[AlertEditorKind]["glyph"], LucideIcon>;
+
 function TypePicker({
     disabled,
     macroAvailable,
     onChange,
+    preset,
     type,
 }: {
+    preset?: AlertFormState["indicatorPreset"];
     macroAvailable: boolean;
     disabled: boolean;
-    onChange: (type: AlertType) => void;
+    onChange: (kind: AlertEditorKind) => void;
     type: AlertType;
 }) {
     return (
@@ -1071,21 +1435,98 @@ function TypePicker({
                 aria-label="Alert type"
                 className="w-fit max-w-full self-start"
                 disabled={disabled}
-                groups={ALERT_TYPE_GROUPS.filter(
-                    group => macroAvailable || !group.types.includes("macro"),
-                ).map(group => ({
+                groups={ALERT_TYPE_GROUPS.map(group => ({
                     label: group.label,
-                    options: group.types.map(item => ({
-                        label: ALERT_TYPE_INFO[item].label,
-                        value: item,
-                    })),
-                }))}
+                    options: group.types
+                        .filter(value => value !== "macro" || macroAvailable)
+                        .map((value) => {
+                            const { glyph, label } = ALERT_TYPE_PICKER_INFO[value];
+
+                            return { icon: ALERT_TYPE_PICKER_GLYPHS[glyph], label, value };
+                        }),
+                })).filter(group => group.options.length > 0)}
                 id={fieldId("type")}
-                label={ALERT_TYPE_INFO[type].label}
                 onValueChange={onChange}
-                value={type}
+                value={preset?.preset ?? type}
             />
         </FieldShell>
+    );
+}
+
+function IndicatorPresetFields({ draft, error, onChange, onCustomize }: {
+    draft: NonNullable<AlertFormState["indicatorPreset"]>;
+    error?: string;
+    onChange: (value: NonNullable<AlertFormState["indicatorPreset"]>) => void;
+    onCustomize: () => void;
+}) {
+    const numberField = (id: string, label: string, value: string, change: (next: string) => void, min: number, step: "any" | number) => (
+        <FieldShell htmlFor={id} label={label} required>
+            <Input id={id} min={min} onChange={event => change(event.target.value)} step={step} type="number" value={value} />
+        </FieldShell>
+    );
+
+    return (
+        <div className={FIELD_GRID_CLASS}>
+            {draft.preset === "priceMovement" && (
+                <>
+                    <FieldShell label="Direction" required>
+                        <SegmentedButtons<"fall" | "rise">
+                            aria-label="Direction"
+                            onChange={direction => onChange({ ...draft, direction })}
+                            options={[{ label: "Rise", value: "rise" }, { label: "Fall", value: "fall" }]}
+                            value={draft.direction}
+                        />
+                    </FieldShell>
+                    {numberField(fieldId("preset-magnitude"), "Magnitude (%)", draft.magnitudePct, magnitudePct => onChange({ ...draft, magnitudePct }), 0, "any")}
+                    {numberField(fieldId("preset-bars"), "Lookback bars", draft.bars, bars => onChange({ ...draft, bars }), 1, 1)}
+                </>
+            )}
+            {draft.preset === "volume" && (
+                <>
+                    <FieldShell htmlFor={fieldId("preset-volume-comparator")} label="Volume" required>
+                        <DropdownSelect
+                            aria-label="Volume"
+                            id={fieldId("preset-volume-comparator")}
+                            onValueChange={comparator => onChange({ ...draft, comparator })}
+                            options={[
+                                { label: "Crosses", value: "crossing" },
+                                { label: "Crosses above", value: "crossing_up" },
+                                { label: "Crosses below", value: "crossing_down" },
+                            ]}
+                            value={draft.comparator}
+                        />
+                    </FieldShell>
+                    {numberField(fieldId("preset-volume"), "Threshold", draft.value, value => onChange({ ...draft, value }), 0, "any")}
+                </>
+            )}
+            {draft.preset === "rangeHighLow" && (
+                <>
+                    <FieldShell label="Direction" required>
+                        <ChoiceChips
+                            label="Direction"
+                            onChange={(direction) => {
+                                if (direction === "high" || direction === "low") onChange({ ...draft, direction });
+                            }}
+                            options={[{ label: "New high", value: "high" }, { label: "New low", value: "low" }]}
+                            required
+                            value={draft.direction}
+                        />
+                    </FieldShell>
+                    <FieldInput
+                        fieldKey="preset-weeks"
+                        onChange={(lookbackWeeks) => {
+                            if (typeof lookbackWeeks === "string") onChange({ ...draft, lookbackWeeks });
+                        }}
+                        spec={{ help: "In weeks, evaluated on daily bars.", kind: "integer", label: "Look-back", min: 1, presets: [{ label: "1M", value: "4" }, { label: "3M", value: "13" }, { label: "6M", value: "26" }, { label: "1Y", value: "52" }],
+                            required: true }}
+                        value={draft.lookbackWeeks}
+                    />
+                    <p className="text-muted-foreground col-span-full text-xs">Uses daily bars.</p>
+                </>
+            )}
+            {error && <p className="text-destructive col-span-full text-sm" role="alert">{error}</p>}
+            <Button className="justify-self-start" onClick={onCustomize} size="sm" type="button" variant="outline">Use structured condition</Button>
+        </div>
     );
 }
 
@@ -1164,44 +1605,6 @@ function Disclosure({
         </div>
     );
 }
-
-/**
- * The condition fields kept in "More conditions": rarely used narrowing (a second company key, categories, amendments,
- * stage, baselines, script chains, …). The type's main fields stay in view. A set of the view, not of the field map:
- * `condition-fields.ts` describes the API, this the form's layout.
- */
-const MORE_CONDITION_FIELDS: ReadonlySet<AlertConditionField>
-    = new Set<AlertConditionField>([
-        "alert_ids",
-        "amount_change",
-        "asset_class",
-        "baseline",
-        "baseline_mode",
-        "cik",
-        "ciks",
-        "dividend_types",
-        "earnings_only",
-        "evaluation",
-        "filters",
-        "form_categories",
-        "include_amendments",
-        "lookback_bars",
-        "mention_delta_rule",
-        "min_mentions",
-        "minutes_before",
-        "nodes",
-        "notify_on_date_change",
-        "offsets_days",
-        "price_direction",
-        "reason_codes",
-        "series_inputs",
-        "sources",
-        "speaker_roles",
-        "stage",
-        "window_minutes",
-        "yield_rule",
-        "yoy_rules",
-    ]);
 
 /** The trigger fields kept in "More trigger options" (with the active window); mode, cooldowns and re-arm stay in view. */
 const MORE_TRIGGER_FIELDS: ReadonlySet<TriggerScalarField>
@@ -1290,16 +1693,19 @@ export function AlertFormView({
     onCheck,
     onSubmit,
     pending,
+    scriptIssues = {},
     scriptOptions,
     state,
     subjectLookup,
     templates,
+    validateSubjects = true,
     webhookOptions,
 }: {
     subjectLookup?: AlertSubjectLookup;
     /** The webhook picker's data (A4); absent = the id text field. */
     webhookOptions?: WebhookOptions;
     macroAccess?: MacroAccess;
+    validateSubjects?: boolean;
     /** Existing end users suggested for the end-user field (A4: `useAlertUserOptions`). */
     endUserOptions?: ReadonlyArray<AlertUserOption>;
     errors: FieldErrors;
@@ -1312,12 +1718,25 @@ export function AlertFormView({
     pending: { check: boolean; submit: boolean };
     /** The script version picker's data (A4, `script` alerts); absent = the id text field. */
     scriptOptions?: ScriptOptions;
+    scriptIssues?: FieldErrors;
     state: AlertFormState;
     templates: TemplatesState;
 }) {
     const formRef = React.useRef<HTMLFormElement>(null);
 
     const [openEmptyFilingPicker, setOpenEmptyFilingPicker] = React.useState(false);
+
+    const [openedDividendRules, setOpenedDividendRules] = React.useState<Array<typeof DIVIDEND_RULES[number]["field"]>>([]);
+
+    const dividendFocus = React.useRef<null | string>(null);
+
+    React.useEffect(() => {
+        if (!dividendFocus.current) return;
+
+        formRef.current?.querySelector<HTMLElement>(`#${dividendFocus.current}`)?.focus();
+
+        dividendFocus.current = null;
+    }, [openedDividendRules]);
 
     const filingScopeHelpId = React.useId();
 
@@ -1342,9 +1761,30 @@ export function AlertFormView({
 
     const selection = activeAlertSubjects(state);
 
-    const scopeError = filingScopeErrorOf(state, selection);
+    const namedEarningsRequired = state.type === "earnings_call" && earningsNeedsSubjects(state.condition);
 
-    const selectionInvalid = Object.keys(subjectErrorsOf(state, selection)).length > 0;
+    const companyScope = selection.filingScope ?? selection.earningsScope;
+
+    const scopeError = filingScopeErrorOf(state, selection)
+        ?? (namedEarningsRequired ? "Keyword hit and Guidance flash require named companies and Pro alert access." : undefined);
+
+    const selectionInvalid = validateSubjects && Object.keys(subjectErrorsOf(state, selection)).length > 0;
+
+    const scriptInvalid = Object.keys(scriptIssues).length > 0;
+
+    const scriptVersionId = typeof state.condition.script_version_id === "string" ? state.condition.script_version_id : "";
+
+    const scriptNodes = typeof state.condition.nodes === "string" ? structuredTextValue(state.condition.nodes) : undefined;
+
+    const scriptBindings = typeof state.condition.series_inputs === "string" ? structuredTextValue(state.condition.series_inputs) : undefined;
+
+    const scriptChoices = scriptOptions?.verifiedVersions && scriptFieldChoices({
+        nodes: scriptNodes,
+        script_version_id: scriptVersionId,
+        series_inputs: scriptBindings,
+    }, scriptOptions.verifiedVersions);
+
+    const blocked = selectionInvalid || scriptInvalid;
 
     const subjectContext = {
         event:
@@ -1352,18 +1792,32 @@ export function AlertFormView({
                 ? state.condition.event
                 : undefined,
         type: state.type,
-        volumeMode:
-            typeof state.condition.mode === "string"
-                ? state.condition.mode
-                : undefined,
+        volumeMode: marketVolumeMode(state),
     };
+
+    const leadMinutes = state.type === "event_countdown" && state.condition.event === "earnings_call" && typeof state.condition.minutes_before === "string" ? state.condition.minutes_before : "";
+
+    const countdownDays = typeof state.condition.days_before === "string" ? state.condition.days_before : "";
+
+    const filing = state.type === "filing" ? filingCompatibilityOf(state.condition) : undefined;
 
     const fields: ReadonlyArray<ConditionFieldSpec> = CONDITION_FIELDS[
         state.type
     ].filter((spec) => {
         if (PRIMARY_SUBJECT_FIELDS.has(spec.name)) return false;
 
+        if (state.type === "event_countdown" && ((spec.name === "days_before" && leadMinutes && !errors["condition.days_before"])
+            || (spec.name === "minutes_before" && !leadMinutes && !errors["condition.minutes_before"]))) return false;
+
+        if (filing && spec.name === "items" && filing.filters.items.length === 0
+            && !spec.options?.some(code => filing.allows("items", code)) && !errors["condition.items"]) return false;
+
+        if (!eventFieldVisible(state.type, state.condition, spec.name) || !marketConditionFieldActive(state, spec.name)) return false;
+
         if (state.type !== "indicator") return true;
+
+        if (state.indicatorPreset && (INDICATOR_STRUCTURED_FIELDS.includes(spec.name)
+            || (state.indicatorPreset.preset === "rangeHighLow" && spec.name === "interval"))) return false;
 
         return state.indicatorMode === "template"
             ? !INDICATOR_STRUCTURED_FIELDS.includes(spec.name)
@@ -1375,7 +1829,188 @@ export function AlertFormView({
 
     const busy = pending.check || pending.submit;
 
-    const conditionField = (spec: ConditionFieldSpec) => {
+    const filingOptions = (axis: "form_categories" | "items", options: ReadonlyArray<string> = []) => {
+        const raw = state.condition[axis];
+
+        const selected = Array.isArray(raw) ? raw : [];
+
+        return filing ? [...new Set([...options.filter(value => filing.allows(axis, value)), ...selected])] : options;
+    };
+
+    const changeConditionField = (field: AlertConditionField, value: FieldText) => {
+        if (filing && isFilingFilterAxis(field)) {
+            const proposal = proposeFilingFilters(state.condition, field, value);
+
+            set({
+                condition: proposal.condition,
+                conditionNotice: proposal.removed.map(({ axis, values }) => `Removed incompatible ${filingFilterLabel(axis).toLowerCase()}: ${values.join(", ")}.`),
+            });
+        }
+        else if (state.type === "price" || state.type === "price_move" || state.type === "volume_spike" || state.type === "price_reminder") {
+            set(changeMarketConditionField(state, field, value));
+        }
+        else {
+            const condition = changeEventField(state, field, value);
+
+            set({
+                condition,
+                ...(state.type === "earnings_call" && field === "events" && earningsNeedsSubjects(condition)
+                    ? { earningsScope: "chosen" }
+                    : {}),
+            });
+        }
+    };
+
+    const eventErrors = validateSubjects ? eventDraftErrors(state.type, state.condition) : {};
+
+    const newsKinds = state.type === "news" ? eventList(state.condition.kinds) : [];
+
+    const resultsDateIntersection = state.condition.earnings_only === "true" && newsKinds.length > 0 && newsKinds.every(kind => kind === "results_date");
+
+    const conditionField = (baseSpec: ConditionFieldSpec) => {
+        const activeSpec = marketConditionSpec(state, baseSpec);
+
+        const contextualPreset = state.type === "price_move" && activeSpec.name === "pct"
+            ? presetsOf([2, 5, 10, 20], value => `${value}%`)
+            : state.type === "event_countdown" && activeSpec.name === "days_before"
+                ? COUNTDOWN_DAY_PRESETS
+                : state.type === "volume_spike" && state.condition.mode !== "session"
+                    ? activeSpec.name === "multiple"
+                        ? presetsOf([2, 3, 5, 10], value => `${value}×`)
+                        : activeSpec.name === "threshold"
+                            ? [{ label: "100K", value: "100000" }, { label: "500K", value: "500000" }, { label: "1M", value: "1000000" }]
+                            : activeSpec.name === "lookback_bars" ? presetsOf(state.condition.baseline_mode === "rvol_slot" ? [5, 10, 20] : [10, 20, 50], String) : undefined
+                    : undefined;
+
+        let spec = { ...activeSpec, presets: contextualPreset };
+
+        if (spec.name === "operator" && state.type === "price") spec = { ...spec, label: "Direction" };
+
+        const subjectKind = selection.entries[0]?.subject?.kind;
+
+        if (spec.name === "mode" && state.type === "volume_spike" && subjectKind
+            && !alertSubjectKinds({ type: state.type, volumeMode: "session" }).includes(subjectKind)) {
+            spec = { ...spec, options: spec.options?.filter(value => value !== "session") };
+        }
+
+        if (spec.name === "baseline_mode" && state.type === "volume_spike" && state.condition.mode !== "session") spec = { ...spec, options: ["flat_mean", "rvol_slot", "median"].filter(value => spec.options?.includes(value)) };
+
+        if (spec.name === "price_direction" && state.type === "volume_spike" && state.condition.mode !== "session") spec = { ...spec, options: ["any", "up", "down"].filter(value => spec.options?.includes(value)) };
+
+        if (spec.name === "kinds" && state.type === "dividend") spec = { ...spec, label: "Dividends" };
+
+        if (spec.name === "kinds" && state.type === "news") spec = { ...spec, label: "News kinds" };
+
+        if (spec.name === "kinds" && state.type === "holder_change") spec = { ...spec, label: "Holding change" };
+
+        if (spec.name === "scope") spec = { ...spec, label: state.type === "earnings_call_keyword" ? "Transcript section" : "Scan" };
+
+        if (spec.name === "min_value_usd" && state.type === "holder_change") spec = { ...spec, label: "Minimum position value (USD)" };
+
+        if (spec.name === "min_percent_of_class") spec = { ...spec, label: state.condition.crossing ? "Stake threshold (% of class)" : "Minimum stake (% of class)" };
+
+        if (spec.name === "event" && selection.entries.some(entry => entry.subject && ["closed_end_fund", "etf", "etn"].includes(entry.subject.kind)) && state.condition.event !== "earnings_call") {
+            spec = { ...spec, options: spec.options?.filter(value => value !== "earnings_call") };
+        }
+
+        const fieldKey = `condition.${spec.name}`;
+
+        const rawValue = state.condition[spec.name];
+
+        const editedRuleError = validateSubjects && (spec.name === "rules" || spec.name === "yoy_rules") && typeof rawValue === "string"
+            ? growthRuleError(state.type, spec.name, structuredTextValue(rawValue))
+            : undefined;
+
+        const error = errors[fieldKey] ?? editedRuleError ?? (hasText(rawValue) ? eventErrors[fieldKey] : undefined);
+
+        const personField = state.type === "insider_trade" && spec.name === "owners"
+            ? "owners"
+            : state.type === "holder_change" && spec.name === "managers" ? "managers" : undefined;
+
+        const id = fieldId(fieldKey);
+
+        if (spec.name === "offsets_days" && spec.maxItems) {
+            return (
+                <FieldShell error={error} help={spec.help} htmlFor={id} key={spec.name} label={spec.label} wide>
+                    <CountdownOffsets
+                        id={id}
+                        maxItems={spec.maxItems}
+                        onChange={value => changeConditionField(spec.name, value)}
+                        primary={countdownDays}
+                        value={typeof rawValue === "string" ? rawValue : rawValue?.join(", ") ?? ""}
+                    />
+                </FieldShell>
+            );
+        }
+
+        if (personField) {
+            const raw = state.condition[spec.name];
+
+            return (
+                <FieldShell error={error} help={spec.help} htmlFor={id} key={spec.name} label={spec.label} wide>
+                    <AlertPersonPicker
+                        describedBy={`${id}-help${error ? ` ${id}-error` : ""}`}
+                        field={personField}
+                        id={id}
+                        invalid={Boolean(error)}
+                        issuers={personIssuersOf(selection.entries, personField)}
+                        maxItems={spec.maxItems}
+                        onChange={value => changeConditionField(spec.name, value)}
+                        required={spec.required}
+                        value={typeof raw === "string" ? raw : raw?.join(", ") ?? ""}
+                    />
+                </FieldShell>
+            );
+        }
+
+        if (spec.name === "sources" || spec.name === "relationships") {
+            const isSource = spec.name === "sources";
+
+            const values = eventList(state.condition[spec.name]);
+
+            const stale = isSource ? unavailableNewsSources(state.condition) : [];
+
+            const maxRelationshipLength = schemaMember(ALERT_TYPE_FIELDS.insider_sale_notice.requestSchema,
+                "properties", "condition", "properties", "relationships", "items", "maxLength");
+
+            const relationshipsFull = spec.maxItems !== undefined && values.length >= spec.maxItems;
+
+            const choices = isSource
+                ? [...ALERT_NEWS_SOURCES, ...stale.map(value => ({ label: `${value} (unavailable)`, value }))]
+                : FORM_144_RELATIONSHIP_OPTIONS;
+
+            return (
+                <FieldShell error={error} help={spec.help} htmlFor={isSource ? undefined : id} key={spec.name} label={spec.label} wide>
+                    {isSource
+                        ? (
+                                <ToggleChips label={spec.label} onChange={value => changeConditionField(spec.name, value)} options={choices} value={values} />
+                            )
+                        : (
+                                <DropdownMultiSelect
+                                    aria-describedby={`${id}-help${error ? ` ${id}-error` : ""}`}
+                                    aria-invalid={Boolean(error)}
+                                    aria-label={spec.label}
+                                    canAddCustom={value => !relationshipsFull && (typeof maxRelationshipLength !== "number" || value.length <= maxRelationshipLength)}
+                                    className="w-fit max-w-full self-start"
+                                    id={id}
+                                    onAddCustom={value => changeConditionField(spec.name, [...values, value])}
+                                    onValueChange={value => changeConditionField(spec.name, value)}
+                                    options={choices.map(option => ({ ...option, disabled: relationshipsFull && !values.includes(option.value) }))}
+                                    placeholder="Any relationship"
+                                    searchable
+                                    value={values}
+                                />
+                            )}
+                    {stale.length > 0 && (
+                        <p className="text-muted-foreground text-xs">
+                            {stale.length === values.length ? "None of these sources can match. " : "Some selected sources cannot match. "}
+                            {stale.join(", ")}
+                        </p>
+                    )}
+                </FieldShell>
+            );
+        }
+
         if (spec.kind === "template")
             return (
                 <TemplatePicker
@@ -1390,29 +2025,32 @@ export function AlertFormView({
         if (isCatalogConditionField(spec.name)) {
             const selected = state.condition[spec.name];
 
+            const codes = spec.name === "items"
+                ? filingOptions("items", spec.options)
+                : [...new Set([...(Array.isArray(selected) ? selected : []), ...(spec.options ?? [])])];
+
             return (
                 <FieldShell
-                    error={errors[`condition.${spec.name}`]}
+                    error={error}
                     help={spec.help}
+                    htmlFor={id}
                     key={spec.name}
                     label={spec.label}
                     required={spec.required}
                     wide
                 >
                     <CatalogConditionPicker
-                        codes={spec.options ?? []}
+                        codes={codes}
                         field={spec.name}
+                        id={id}
                         label={spec.label}
-                        onChange={value =>
-                            set({
-                                condition: {
-                                    ...state.condition,
-                                    [spec.name]: value,
-                                },
-                            })}
+                        onChange={value => changeConditionField(spec.name, value)}
                         required={spec.required}
                         value={Array.isArray(selected) ? selected : []}
                     />
+                    {filing && spec.name === "items" && codes.length === 0 && (
+                        <p className="text-muted-foreground text-xs">No 8-K items match the current SEC form filters.</p>
+                    )}
                 </FieldShell>
             );
         }
@@ -1448,23 +2086,47 @@ export function AlertFormView({
             );
         }
 
+        if (state.type === "script" && spec.name === "alert_ids") {
+            const version = scriptOptions?.verifiedVersions?.get(scriptVersionId);
+
+            if (version?.id === scriptVersionId) {
+                const titles = scriptAlertTitles(version, scriptVersionId);
+
+                const selected = text.split(/[\s,]+/u).filter(Boolean);
+
+                const ids = [...new Set([...selected, ...version.alert_ids])];
+
+                return (
+                    <FieldShell help={spec.help} key={spec.name} label="Fires on" wide>
+                        <CheckboxGroup
+                            label="Fires on"
+                            onChange={next => setText(next.join("\n"))}
+                            options={ids.map(alertId => ({
+                                label: version.alert_ids.includes(alertId) ? titles.get(alertId) ?? alertId : `${alertId} (not in this version)`,
+                                value: alertId,
+                            }))}
+                            value={selected}
+                        />
+                    </FieldShell>
+                );
+            }
+        }
+
         const declared
             = spec.name === "inputs"
                 ? declaredInputsOf(
                         scriptOptions,
-                        typeof state.condition.script_version_id === "string"
-                            ? state.condition.script_version_id
-                            : "",
+                        scriptVersionId,
                     )
                 : [];
 
-        if (declared.length > 0) {
+        if (spec.name === "inputs" && (scriptOptions?.verifiedVersions?.has(scriptVersionId) || declared.length > 0)) {
             return (
                 <FieldShell
                     error={errors["condition.inputs"]}
                     help="The inputs the version declares; an empty field keeps its default."
                     key={spec.name}
-                    label="Script inputs"
+                    label="Inputs"
                     wide
                 >
                     <ScriptInputsFields
@@ -1485,13 +2147,11 @@ export function AlertFormView({
                     triggerMode: state.trigger.mode,
                     volumeMode: state.condition.mode,
                 }}
-                error={errors[`condition.${spec.name}`]}
-                fieldKey={`condition.${spec.name}`}
+                error={error}
+                fieldKey={fieldKey}
+                formCodeCompatible={filing ? code => filing.allows("form_types", code) : undefined}
                 key={spec.name}
-                onChange={value =>
-                    set({
-                        condition: { ...state.condition, [spec.name]: value },
-                    })}
+                onChange={value => changeConditionField(spec.name, value)}
                 schema={schemaMember(
                     ALERT_TYPE_FIELDS[state.type].requestSchema,
                     "properties",
@@ -1499,21 +2159,74 @@ export function AlertFormView({
                     "properties",
                     spec.name,
                 )}
-                spec={spec}
-                value={state.condition[spec.name]}
+                scriptChoices={scriptChoices}
+                spec={filing && spec.name === "form_categories"
+                    ? {
+                            ...spec,
+                            options: filingOptions("form_categories", spec.options),
+                        }
+                    : spec.name === "keywords" && (state.type === "earnings_call" || state.type === "news_keyword")
+                        ? {
+                                ...spec,
+                                required: state.type === "earnings_call" ? earningsNeedsKeywords(state.condition) : state.condition.earnings_only !== "true",
+                            }
+                        : spec}
+                value={marketConditionEditingValue(state, spec.name)}
             />
         );
     };
 
-    const mainFields = fields.filter(
-        spec => !MORE_CONDITION_FIELDS.has(spec.name),
+    const sections = orderedConditionSections(state.type, fields);
+
+    const rolling = isRollingPriceMove(state);
+
+    const openingGap = state.type === "price_move" && state.condition.baseline === "gap_open";
+
+    const priceWindow = typeof state.condition.window_minutes === "string" ? state.condition.window_minutes : "";
+
+    const customWindow = !["60", "120", "240", "1440"].includes(priceWindow);
+
+    const mainFields = sections.inline.filter(spec => state.type !== "price_move"
+        || ((spec.name !== "baseline" || !rolling) && (spec.name !== "window_minutes" || customWindow || Boolean(errors["condition.window_minutes"]))));
+
+    const dividendRules = state.type === "dividend" ? DIVIDEND_RULES : [];
+
+    const dividendRuleOpen = (field: typeof DIVIDEND_RULES[number]["field"]) =>
+        openedDividendRules.includes(field) || hasText(state.condition[field]) || errorUnder(errors, [`condition.${field}`]);
+
+    const advancedCountdown = state.type === "event_countdown"
+        ? COUNTDOWN_ADVANCED_FIELDS.flatMap(name => sections.additional.filter(spec => spec.name === name))
+        : [];
+
+    const moreFields = sections.additional.filter(spec => !advancedCountdown.includes(spec));
+
+    const priceBasis = (
+        <FieldShell label="Measured over" wide>
+            <ChoiceChips
+                label="Measured over"
+                onChange={(value) => {
+                    const previous = state.condition.baseline;
+
+                    if (value === "baseline") {
+                        changeConditionField("baseline", typeof previous === "string" && previous !== "" ? previous : "prior_close");
+
+                        return;
+                    }
+
+                    const patch = changeMarketConditionField(state, "baseline", ROLLING_PRICE_MOVE);
+
+                    set({ ...patch, condition: { ...patch.condition, window_minutes: value === "custom" ? "" : value } });
+                }}
+                options={[
+                    { label: "Session baseline", value: "baseline" }, { label: "1h", value: "60" }, { label: "2h", value: "120" },
+                    { label: "4h", value: "240" }, { label: "24h", value: "1440" }, { label: "Custom window", value: "custom" },
+                ]}
+                value={rolling ? customWindow ? "custom" : priceWindow : "baseline"}
+            />
+        </FieldShell>
     );
 
-    const moreFields = fields.filter(spec =>
-        MORE_CONDITION_FIELDS.has(spec.name),
-    );
-
-    const triggerFields = triggerFieldsFor(state.type);
+    const triggerFields = triggerFieldsFor(state.type).filter(spec => triggerFieldVisible(state, spec.name));
 
     const mainTrigger = triggerFields.filter(
         spec => !MORE_TRIGGER_FIELDS.has(spec.name),
@@ -1537,16 +2250,18 @@ export function AlertFormView({
             key={spec.name}
             onChange={value =>
                 set({
-                    trigger: {
-                        ...state.trigger,
-                        [spec.name]:
-                            typeof value === "string" ? value : value.join(","),
-                    },
+                    trigger: changeTriggerField(state, spec.name, typeof value === "string" ? value : value.join(",")),
                 })}
             spec={spec}
             value={state.trigger[spec.name]}
         />
     );
+
+    const validateIndicatorParams = () => {
+        const invalid = formRef.current?.querySelector<HTMLInputElement>("input[data-indicator-param]:invalid");
+
+        return invalid ? invalid.reportValidity() : true;
+    };
 
     return (
         <div className="@container/alert-form min-w-0">
@@ -1556,7 +2271,7 @@ export function AlertFormView({
                 onSubmit={(event) => {
                     event.preventDefault();
 
-                    if (!busy && !selectionInvalid) onSubmit();
+                    if (!busy && !blocked && validateIndicatorParams()) onSubmit();
                 }}
                 ref={formRef}
             >
@@ -1568,8 +2283,11 @@ export function AlertFormView({
                             onChange={(type) => {
                                 setOpenEmptyFilingPicker(false);
 
-                                onChange(switchAlertType(state, type));
+                                if (type !== "dividend") setOpenedDividendRules([]);
+
+                                onChange(switchAlertEditorKind(state, type));
                             }}
+                            preset={state.indicatorPreset}
                             type={state.type}
                         />
                         {mode === "edit" && (
@@ -1580,7 +2298,7 @@ export function AlertFormView({
                         )}
                     </FormSection>
                     <FormSection title="Condition">
-                        {selection.filingScope !== undefined && (
+                        {companyScope !== undefined && (
                             <div className="flex flex-col gap-2">
                                 <span className="text-sm font-medium">Which companies</span>
                                 <RadioGroup
@@ -1588,30 +2306,34 @@ export function AlertFormView({
                                     aria-label="Which companies"
                                     className="flex flex-wrap gap-2"
                                     onValueChange={(scope) => {
-                                        if ((scope !== "chosen" && scope !== "all") || scope === selection.filingScope) return;
+                                        if ((scope !== "chosen" && scope !== "all") || scope === companyScope || (scope === "all" && namedEarningsRequired)) return;
 
-                                        const next = switchFilingScope(state, scope);
+                                        const next: AlertFormState = state.type === "earnings_call"
+                                            ? { ...state, earningsScope: scope, subjects: state.subjects ?? selection.entries }
+                                            : switchFilingScope(state, scope);
 
-                                        setOpenEmptyFilingPicker(scope === "chosen" && next.subjects?.length === 0);
+                                        setOpenEmptyFilingPicker(scope === "chosen" && !next.subjects?.length);
 
                                         onChange(next);
                                     }}
-                                    value={selection.filingScope}
+                                    value={companyScope}
                                 >
                                     <Radio.Root
                                         nativeButton
-                                        render={<Button size="sm" type="button" variant={selection.filingScope === "chosen" ? "default" : "outline"} />}
+                                        render={<Button size="sm" type="button" variant={companyScope === "chosen" ? "default" : "outline"} />}
                                         value="chosen"
                                     >
                                         These companies
                                     </Radio.Root>
-                                    <Radio.Root
-                                        nativeButton
-                                        render={<Button size="sm" type="button" variant={selection.filingScope === "all" ? "default" : "outline"} />}
-                                        value="all"
-                                    >
-                                        All companies
-                                    </Radio.Root>
+                                    {!namedEarningsRequired && (
+                                        <Radio.Root
+                                            nativeButton
+                                            render={<Button size="sm" type="button" variant={companyScope === "all" ? "default" : "outline"} />}
+                                            value="all"
+                                        >
+                                            All companies
+                                        </Radio.Root>
+                                    )}
                                 </RadioGroup>
                                 {scopeError && (
                                     <p className="text-muted-foreground text-xs" id={filingScopeHelpId}>
@@ -1623,11 +2345,11 @@ export function AlertFormView({
                         {selection.enabled && (
                             <AlertSubjectPicker
                                 context={subjectContext}
-                                defaultOpen={selection.filingScope === "chosen" && openEmptyFilingPicker}
+                                defaultOpen={companyScope === "chosen" && openEmptyFilingPicker}
                                 draft={selection.draft}
                                 entries={selection.entries}
                                 error={
-                                    ["condition.symbol", "condition.symbols", "condition.cik", "condition.ciks"]
+                                    ["condition.subjects", "condition.symbol", "condition.symbols", "condition.cik", "condition.ciks"]
                                         .map(key => errors[key])
                                         .find(Boolean)
                                 }
@@ -1669,6 +2391,7 @@ export function AlertFormView({
                                             : selected
                                                 && identityChanged
                                                 && hasMarket
+                                                && !nextSubjects[0]?.preserveWireIdentity
                                                 ? {
                                                         ...state.condition,
                                                         asset_class:
@@ -1688,7 +2411,7 @@ export function AlertFormView({
                                         subjects: nextSubjects,
                                     });
                                 }}
-                                required={selection.filingScope === "chosen" || CONDITION_FIELDS[state.type].some(
+                                required={companyScope === "chosen" || CONDITION_FIELDS[state.type].some(
                                     field =>
                                         PRIMARY_SUBJECT_FIELDS.has(
                                             field.name,
@@ -1696,50 +2419,168 @@ export function AlertFormView({
                                 )}
                             />
                         )}
-                        {state.type === "indicator" && (
-                            <div
-                                aria-label="Indicator condition"
-                                className="flex flex-wrap gap-2"
-                                role="radiogroup"
-                            >
-                                {(["template", "structured"] as const).map(
-                                    indicatorMode => (
-                                        <Button
-                                            aria-checked={
-                                                state.indicatorMode
-                                                === indicatorMode
-                                            }
-                                            key={indicatorMode}
-                                            onClick={() =>
-                                                set({ indicatorMode })}
-                                            role="radio"
-                                            size="sm"
-                                            type="button"
-                                            variant={
-                                                state.indicatorMode
-                                                === indicatorMode
-                                                    ? "default"
-                                                    : "outline"
-                                            }
-                                        >
-                                            {indicatorMode === "template"
-                                                ? "Built-in template"
-                                                : "Structured condition"}
-                                        </Button>
-                                    ),
-                                )}
-                            </div>
+                        {scriptOptions?.nodeVersions?.filter(node => !scriptOptions.verifiedVersions?.has(node.id)).map(node => (
+                            <FieldShell htmlFor={`script-parent-${node.id}`} key={node.id} label={`Script for node version ${node.id}`}>
+                                <DropdownSelect
+                                    aria-label={`Script for node version ${node.id}`}
+                                    id={`script-parent-${node.id}`}
+                                    onValueChange={parent => scriptOptions.onNodeParent?.(node.id, parent)}
+                                    options={scriptOptions.scripts.map(script => ({ label: script.name, value: script.id }))}
+                                    placeholder="Select the version's parent script"
+                                    value={node.parent || undefined}
+                                />
+                            </FieldShell>
+                        ))}
+                        {scriptInvalid && (
+                            <ul aria-label="Script condition needs repair" className="text-destructive list-disc pl-5 text-sm" role="status">
+                                {[...new Set(Object.values(scriptIssues))].map(issue => <li key={issue}>{issue}</li>)}
+                            </ul>
+                        )}
+                        {state.type === "indicator" && !state.indicatorPreset && (
+                            <FieldShell htmlFor={fieldId("indicator-entry")} label="Start from a signal">
+                                <DropdownSelect<AlertFormState["indicatorMode"]>
+                                    aria-label="Start from a signal"
+                                    className="w-fit max-w-full self-start"
+                                    id={fieldId("indicator-entry")}
+                                    onValueChange={indicatorMode => set({ indicatorMode })}
+                                    options={[{ label: "Built-in template", value: "template" }, { label: "Structured condition", value: "structured" }]}
+                                    value={state.indicatorMode}
+                                />
+                            </FieldShell>
+                        )}
+                        {state.indicatorPreset && (
+                            <IndicatorPresetFields
+                                draft={state.indicatorPreset}
+                                error={errors["condition.condition"]}
+                                onChange={next => onChange(setIndicatorPreset(state, next))}
+                                onCustomize={() => set({ indicatorPreset: undefined })}
+                            />
                         )}
                         <div className={FIELD_GRID_CLASS}>
+                            {state.type === "earnings_call" && (
+                                <p className="text-muted-foreground col-span-full text-xs">
+                                    Transcript provisional, Transcript corrected, Documents updated, Guidance flash and Keyword hit require Pro alert access.
+                                </p>
+                            )}
                             {state.type === "macro" && (
                                 <MacroConditionFields
-                                    condition={state.condition}
                                     errors={errors}
-                                    onChange={condition => set({ condition })}
+                                    onChange={set}
+                                    state={state}
                                 />
                             )}
-                            {state.type !== "macro"
-                                && mainFields.map(conditionField)}
+                            {filing && (
+                                <fieldset className={`${FIELD_GRID_CLASS} col-span-full`}>
+                                    <legend className="mb-2 text-sm font-medium">Filing filters</legend>
+                                    {mainFields.map(conditionField)}
+                                    {filing.incompatible.map(({ axis, values }) => (
+                                        <p className="col-span-full text-sm text-destructive" key={axis} role="status">
+                                            {`${filingFilterLabel(axis)}: ${values.join(", ")} cannot match the other filters. Change or remove the incompatible choices.`}
+                                        </p>
+                                    ))}
+                                </fieldset>
+                            )}
+                            {!filing && state.type !== "macro" && mainFields.map((spec) => {
+                                const dividendRule = dividendRules.find(rule => rule.field === spec.name);
+
+                                if (dividendRule && !dividendRuleOpen(dividendRule.field)) return null;
+
+                                return (
+                                    <React.Fragment key={spec.name}>
+                                        {state.type === "event_countdown" && spec.name === "notify_on_date_change" && (
+                                            <div className="col-span-full">
+                                                <Disclosure
+                                                    forceOpen={errorUnder(errors, advancedCountdown.map(field => `condition.${field.name}`))}
+                                                    initialOpen={advancedCountdown.some(field => hasText(state.condition[field.name]))}
+                                                    label="Advanced"
+                                                >
+                                                    {advancedCountdown.map(conditionField)}
+                                                </Disclosure>
+                                            </div>
+                                        )}
+                                        {state.type === "indicator" && spec.name === "filters"
+                                            ? (
+                                                    <div className="col-span-full">
+                                                        <Disclosure forceOpen={errorUnder(errors, ["condition.filters"])} initialOpen={hasText(state.condition.filters)} label="Filters">
+                                                            {conditionField(spec)}
+                                                        </Disclosure>
+                                                    </div>
+                                                )
+                                            : conditionField(spec)}
+                                        {dividendRule && (
+                                            <Button
+                                                className="col-span-full w-fit"
+                                                onClick={() => {
+                                                    dividendFocus.current = fieldId(`add-dividend-${dividendRule.field}`);
+
+                                                    setOpenedDividendRules(opened => opened.filter(field => field !== dividendRule.field));
+
+                                                    if (hasText(state.condition[dividendRule.field]) || errorUnder(errors, [`condition.${dividendRule.field}`])) {
+                                                        changeConditionField(dividendRule.field, "");
+                                                    }
+                                                }}
+                                                size="sm"
+                                                type="button"
+                                                variant="ghost"
+                                            >
+                                                Remove
+                                                {" "}
+                                                {dividendRule.label.toLowerCase()}
+                                            </Button>
+                                        )}
+                                        {spec.name === "earnings_only" && resultsDateIntersection && (
+                                            <p className="text-muted-foreground col-span-full text-xs" role="status">
+                                                A results-date notice must also be classified as earnings news to match both filters.
+                                            </p>
+                                        )}
+                                        {state.type === "event_countdown" && spec.name === "event" && state.condition.event === "earnings_call" && (
+                                            <FieldShell label="Lead time" wide>
+                                                <ChoiceChips
+                                                    label="Lead time"
+                                                    onChange={(value) => {
+                                                        const condition = changeEventField(state, "minutes_before", value === "days" ? "" : value);
+
+                                                        if (value !== "days" && !countdownDays) condition.days_before = "0";
+
+                                                        set({ condition });
+                                                    }}
+                                                    options={[{ label: "Days before", value: "days" }, ...presetsOf([15, 30, 60], value => `${value} min before`)]}
+                                                    value={leadMinutes || "days"}
+                                                />
+                                            </FieldShell>
+                                        )}
+                                        {state.type === "price_move" && spec.name === "pct" && !openingGap && priceBasis}
+                                    </React.Fragment>
+                                );
+                            })}
+                            {dividendRules.some(rule => !dividendRuleOpen(rule.field)) && (
+                                <div className="col-span-full flex flex-wrap gap-2">
+                                    {dividendRules.filter(rule => !dividendRuleOpen(rule.field)).map(({ field, id, label }) => (
+                                        <Button
+                                            id={fieldId(`add-dividend-${field}`)}
+                                            key={field}
+                                            onClick={() => {
+                                                dividendFocus.current = id;
+
+                                                setOpenedDividendRules(opened => [...opened, field]);
+                                            }}
+                                            size="sm"
+                                            type="button"
+                                            variant="outline"
+                                        >
+                                            Add
+                                            {" "}
+                                            {label.toLowerCase()}
+                                        </Button>
+                                    ))}
+                                </div>
+                            )}
+                            {dividendRules.some(rule => dividendRuleOpen(rule.field)) && (
+                                <p className="text-muted-foreground col-span-full text-xs">All rules must hold.</p>
+                            )}
+                            {state.conditionNotice?.map(conditionNotice => (
+                                <p className="col-span-full text-sm text-muted-foreground" key={conditionNotice} role="status">{conditionNotice}</p>
+                            ))}
                         </div>
                         {state.type !== "macro" && moreFields.length > 0 && (
                             <Disclosure
@@ -1782,7 +2623,9 @@ export function AlertFormView({
                                     hasText(state.trigger[spec.name]),
                                 ) || state.window.type !== ""
                             }
-                            label="More trigger options (max fires, expiry, schedule, active window)"
+                            label={state.trigger.mode === "once"
+                                ? "More trigger options (expiry, schedule, active window)"
+                                : "More trigger options (max fires, expiry, schedule, active window)"}
                         >
                             {moreTrigger.map(triggerField)}
                             <ActiveWindowFields
@@ -1901,7 +2744,7 @@ export function AlertFormView({
                     className="bg-background/95 supports-backdrop-filter:bg-background/80 sticky bottom-0 z-10 -mx-4 flex flex-wrap gap-2 border-t px-4 py-3 backdrop-blur sm:-mx-0 sm:px-0"
                     data-testid="alert-form-actions"
                 >
-                    <Button disabled={busy || selectionInvalid} type="submit">
+                    <Button disabled={busy || blocked} type="submit">
                         {pending.submit
                             ? "Saving…"
                             : mode === "create"
@@ -1910,8 +2753,10 @@ export function AlertFormView({
                     </Button>
                     {onCheck && (
                         <Button
-                            disabled={busy || selectionInvalid}
-                            onClick={onCheck}
+                            disabled={busy || blocked}
+                            onClick={() => {
+                                if (validateIndicatorParams()) onCheck();
+                            }}
                             type="button"
                             variant="outline"
                         >

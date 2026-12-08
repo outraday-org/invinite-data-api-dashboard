@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -123,7 +124,9 @@ function verifyPresentation(field: FieldSpec, metadata: AlertField) {
 
 describe("per-type alert editor fields", () => {
     it("regenerates exactly from the pinned contract, without interpreting descriptions", () => {
-        expect(alertTypeFields(spec)).toEqual(ALERT_TYPE_FIELDS);
+        const manifest: unknown = JSON.parse(readFileSync(join(__dirname, "..", "..", "..", "alert-field-manifest.json"), "utf8"));
+
+        expect(alertTypeFields(spec, manifest)).toEqual(ALERT_TYPE_FIELDS);
 
         expect(create.discriminator?.propertyName).toBe("type");
 
@@ -246,4 +249,12 @@ describe("JSON editor placeholders", () => {
 
         expect(isCatalogMetricId(rule.metric_id)).toBe(true);
     });
+});
+
+it("pins the detached Task 17 field-control fixture byte for byte", () => {
+    const bytes = readFileSync(new URL("./alert-editor-field-controls.fixtures.json", import.meta.url));
+
+    const digest = createHash("sha256").update(bytes).digest("hex");
+
+    expect(digest).toBe("24d05d806185b193338a3ff860dc307b1d8fa17e63d637e2ef5e0e8e8ba96723");
 });

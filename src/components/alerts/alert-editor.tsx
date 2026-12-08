@@ -11,11 +11,15 @@ import { LimitNotice } from "@/components/alerts/alert-parts";
 import { useAlertUserOptions } from "@/components/alerts/alert-user-picker";
 import { useMacroAccess } from "@/components/macro/macro-availability";
 import { Button } from "@/components/ui/button";
+import { ConfirmAction } from "@/components/ui/confirm-action";
 import { ErrorState } from "@/components/ui/error-state";
 import { Notice } from "@/components/ui/notice";
 import {
     activeAlertSubjects,
+    alertConditionChanged,
     fieldErrorsOf,
+    removedAlertFilters,
+    scriptDraftErrors,
     toCreateBody,
     toUpdateBody,
 } from "@/lib/alerts/alert-form";
@@ -44,6 +48,59 @@ function stateWithSubjectProblems(state: AlertFormState, error: unknown, conditi
 const clearSubjectErrors = (errors: FieldErrors): FieldErrors => Object.fromEntries(
     Object.entries(errors).filter(([field]) => !["condition.cik", "condition.ciks", "condition.subjects", "condition.symbol", "condition.symbols"].includes(field)),
 );
+
+function errorsAfterDraftChange(errors: FieldErrors, state: AlertFormState, next: AlertFormState) {
+    if (state.type !== next.type) return {};
+
+    const visible = next.subjects !== state.subjects || next.filingScope !== state.filingScope ? clearSubjectErrors(errors) : errors;
+
+    const conditionChanged = next.condition !== state.condition || next.macroSeriesConflict !== state.macroSeriesConflict;
+
+    const triggerChanged = next.trigger !== state.trigger || next.window !== state.window;
+
+    return conditionChanged || triggerChanged
+        ? Object.fromEntries(Object.entries(visible).filter(([field]) =>
+                !(conditionChanged && field.startsWith("condition."))
+                && !(triggerChanged && (field === "trigger" || field.startsWith("trigger."))),
+            ))
+        : visible;
+}
+
+type FilterConfirmation = { draft: AlertFormState; wire: string; filters: Array<string> };
+
+function useFilterConfirmation(state: AlertFormState) {
+    const [proposal, setProposal] = React.useState<FilterConfirmation | null>(null);
+
+    const visible = proposal?.draft === state ? proposal : null;
+
+    return {
+        admit: (draft: AlertFormState, body: unknown, filters: Array<string>, approval?: FilterConfirmation) => {
+            const wire = JSON.stringify(body);
+
+            if (approval) return approval.draft === draft && approval.wire === wire;
+
+            if (!filters.length) return true;
+
+            setProposal({ draft, filters, wire });
+
+            return false;
+        },
+        dialog: (onConfirm: (approval: FilterConfirmation) => void) => visible && (
+            <ConfirmAction
+                confirmLabel="Remove filters and continue"
+                effect={`This change removes: ${visible.filters.join(", ")}. The alert may match more events.`}
+                onConfirm={() => {
+                    setProposal(null);
+
+                    onConfirm(visible);
+                }}
+                onOpenChange={(open) => { if (!open) setProposal(null); }}
+                open
+                title="Remove saved filters?"
+            />
+        ),
+    };
+}
 
 /** What a refused write shows: field errors for a 400, else one outcome (a conflict, a limit, any other error). */
 export type WriteOutcome
@@ -154,6 +211,7 @@ function WriteOutcomeNotice({
  * submission (a double click or a retry after a lost answer creates one alert). A created alert opens its page.
  */
 export function CreateAlertForm(props: {
+    duplicate?: boolean;
     initial: AlertFormState;
     initialScriptId?: string;
 }) {
@@ -163,10 +221,12 @@ export function CreateAlertForm(props: {
 }
 
 function CreateAlertFormBody({
+    duplicate = false,
     initial,
     initialScriptId,
     scope,
 }: {
+    duplicate?: boolean;
     initial: AlertFormState;
     initialScriptId?: string;
     scope: number;
@@ -184,6 +244,10 @@ function CreateAlertFormBody({
         createAlertSubjectLookup(useApiKeyStore.getState().apiKey ?? undefined),
     );
 
+    const [duplicateOf] = React.useState(() => duplicate ? initial : null);
+
+    const confirmation = useFilterConfirmation(state);
+
     const [errors, setErrors] = React.useState<FieldErrors>({});
 
     const [outcome, setOutcome] = React.useState<WriteOutcome>(null);
@@ -193,6 +257,10 @@ function CreateAlertFormBody({
     const endUserOptions = useAlertUserOptions(state.externalUserId);
 
     const pickers = useAlertFormPickers(state, setState, initialScriptId);
+
+    const scriptVersions = pickers.scriptOptions?.verifiedVersions;
+
+    const scriptIssues = scriptDraftErrors(state, scriptVersions);
 
     // A create naming a new end user creates it; an end user's usage counts its alerts (A4).
     const create = useApiMutation("createAlert", {
@@ -224,10 +292,12 @@ function CreateAlertFormBody({
     const current = () =>
         active.current && useApiKeyStore.getState().apiKeyUpdatedAt === scope;
 
-    const bodyOrErrors = () => {
+    const bodyOrErrors = (now: number) => {
         const { body, errors: local } = toCreateBody(
-            state,
+            draft.current,
             templates.data?.data ?? [],
+            now,
+            scriptVersions,
         );
 
         setErrors(local);
@@ -253,12 +323,18 @@ function CreateAlertFormBody({
         setOutcome(next.outcome);
     };
 
-    const onSubmit = async () => {
+    const onSubmit = async (approval?: FilterConfirmation) => {
         if (!current() || submitting.current) return;
 
-        const body = bodyOrErrors();
+        const now = Date.now();
+
+        const body = bodyOrErrors(now);
 
         if (!body) return;
+
+        const removed = duplicateOf?.type === body.type ? removedAlertFilters(duplicateOf, body.condition) : [];
+
+        if (!confirmation.admit(draft.current, body, removed, approval)) return;
 
         submitting.current = true;
 
@@ -266,7 +342,7 @@ function CreateAlertFormBody({
 
         const submitted = JSON.stringify(body);
 
-        const unchanged = () => current() && JSON.stringify(toCreateBody(draft.current, templates.data?.data ?? []).body) === submitted;
+        const unchanged = () => current() && JSON.stringify(toCreateBody(draft.current, templates.data?.data ?? [], now, scriptVersions).body) === submitted;
 
         try {
             const result = await create.mutateAsync({ body, idempotencyKey });
@@ -296,7 +372,9 @@ function CreateAlertFormBody({
     const onCheck = async () => {
         if (!current() || submitting.current) return;
 
-        const body = bodyOrErrors();
+        const now = Date.now();
+
+        const body = bodyOrErrors(now);
 
         if (!body) return;
 
@@ -307,7 +385,7 @@ function CreateAlertFormBody({
         const unchanged = () =>
             current()
             && JSON.stringify(
-                toCreateBody(draft.current, templates.data?.data ?? []).body,
+                toCreateBody(draft.current, templates.data?.data ?? [], now, scriptVersions).body,
             ) === submitted;
 
         try {
@@ -332,8 +410,7 @@ function CreateAlertFormBody({
                 mode="create"
                 notice={<WriteOutcomeNotice outcome={outcome} />}
                 onChange={(next) => {
-                    if (next.type !== state.type) setErrors({});
-                    else if (next.subjects !== state.subjects || next.filingScope !== state.filingScope) setErrors(clearSubjectErrors);
+                    setErrors(previous => errorsAfterDraftChange(previous, state, next));
 
                     draft.current = next;
 
@@ -344,6 +421,7 @@ function CreateAlertFormBody({
                 onCheck={() => void onCheck()}
                 onSubmit={() => void onSubmit()}
                 pending={{ check: check.isPending, submit: create.isPending }}
+                scriptIssues={scriptIssues}
                 scriptOptions={pickers.scriptOptions}
                 state={state}
                 subjectLookup={subjectLookup}
@@ -355,12 +433,13 @@ function CreateAlertFormBody({
                 webhookOptions={pickers.webhookOptions}
             />
             {pickers.dialog}
+            {confirmation.dialog(approval => void onSubmit(approval))}
         </>
     );
 }
 
 /**
- * `/alerts/$id?edit=true`: the form of the stored alert; Save sends the whole condition / trigger / delivery with the
+ * `/alerts/$id?edit=true`: the form of the stored alert; Save replaces dirty sections only with the
  * `version` the form was loaded at — a 409 `conflict` says "changed elsewhere" and offers a reload, never a blind retry.
  */
 export function EditAlertForm(props: {
@@ -399,7 +478,9 @@ function EditAlertFormBody({
     );
 
     // The version the form was loaded at: a background refetch of the alert must not move it (the conflict check).
-    const [version] = React.useState(alert.version);
+    const [saved] = React.useState(() => ({ state, version: alert.version }));
+
+    const confirmation = useFilterConfirmation(state);
 
     const [errors, setErrors] = React.useState<FieldErrors>({});
 
@@ -410,6 +491,10 @@ function EditAlertFormBody({
     const endUserOptions = useAlertUserOptions(state.externalUserId);
 
     const pickers = useAlertFormPickers(state, setState);
+
+    const scriptVersions = pickers.scriptOptions?.verifiedVersions;
+
+    const scriptIssues = alertConditionChanged(state, saved.state) ? scriptDraftErrors(state, scriptVersions) : {};
 
     const update = useApiMutation("updateAlert", {
         invalidates: [
@@ -440,26 +525,34 @@ function EditAlertFormBody({
     const current = () =>
         active.current && useApiKeyStore.getState().apiKeyUpdatedAt === scope;
 
-    const onSubmit = async () => {
+    const onSubmit = async (approval?: FilterConfirmation) => {
         if (!current() || submitting.current) return;
 
+        const now = Date.now();
+
         const { body, errors: local } = toUpdateBody(
-            state,
-            version,
+            draft.current,
+            saved,
             templates.data?.data ?? [],
+            now,
+            scriptVersions,
         );
 
         setErrors(local);
 
         setOutcome(null);
 
-        if (!body || Object.keys(local).length > 0) return;
+        if (!body || Object.keys(local).length > 0 || Object.keys(body).length === 1) return;
+
+        const removed = removedAlertFilters(saved.state, "condition" in body ? body.condition : undefined);
+
+        if (!confirmation.admit(draft.current, body, removed, approval)) return;
 
         submitting.current = true;
 
         const submitted = JSON.stringify(body);
 
-        const unchanged = () => current() && JSON.stringify(toUpdateBody(draft.current, version, templates.data?.data ?? []).body) === submitted;
+        const unchanged = () => current() && JSON.stringify(toUpdateBody(draft.current, saved, templates.data?.data ?? [], now, scriptVersions).body) === submitted;
 
         try {
             await update.mutateAsync({ body, id: alert.id });
@@ -504,8 +597,7 @@ function EditAlertFormBody({
                 }
                 onCancel={onDone}
                 onChange={(next) => {
-                    if (next.type !== state.type) setErrors({});
-                    else if (next.subjects !== state.subjects || next.filingScope !== state.filingScope) setErrors(clearSubjectErrors);
+                    setErrors(previous => errorsAfterDraftChange(previous, state, next));
 
                     draft.current = next;
 
@@ -515,6 +607,7 @@ function EditAlertFormBody({
                 }}
                 onSubmit={() => void onSubmit()}
                 pending={{ check: false, submit: update.isPending }}
+                scriptIssues={scriptIssues}
                 scriptOptions={pickers.scriptOptions}
                 state={state}
                 subjectLookup={subjectLookup}
@@ -523,9 +616,11 @@ function EditAlertFormBody({
                     error: templates.error,
                     isLoading: templates.isLoading,
                 }}
+                validateSubjects={alertConditionChanged(state, saved.state)}
                 webhookOptions={pickers.webhookOptions}
             />
             {pickers.dialog}
+            {confirmation.dialog(approval => void onSubmit(approval))}
         </>
     );
 }

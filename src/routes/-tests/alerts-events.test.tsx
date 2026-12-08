@@ -337,7 +337,7 @@ describe("/alerts/$id (one alert)", () => {
 
         for (const [label, value] of [
             ["Operator", "crosses above"],
-            ["Level", "200"],
+            ["Price", "200"],
             ["Cooldown (seconds)", "3600"],
             ["Re-arm", "cross back"],
             ["Mode", "every time"],
@@ -384,7 +384,7 @@ describe("/alerts/$id (one alert)", () => {
             />,
         );
 
-        expect(screen.getByText("Events").nextSibling).toHaveTextContent(
+        expect(screen.getByText("Earnings calls").nextSibling).toHaveTextContent(
             /^started, transcript ready$/,
         );
     });
