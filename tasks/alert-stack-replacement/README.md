@@ -4,11 +4,11 @@ Deliver one reviewed replacement PR for #50, #51, #52, and #54 without changing 
 
 ## Current State
 
-`origin/main` pins Data API 17.1 and includes the insider chart selector fix in #60. The old draft stack targets 16.0 and conflicts at its base. The local `main` contains newer, uncommitted Alert Editor Alignment work, including the named person picker; it is not the GitHub baseline. An isolated copy of that work combined with `origin/main` passed 449 targeted tests but failed TypeScript checks. The old stack passed 304 targeted tests in isolation, not integrated against `origin/main`.
+PR #61 merged the replacement into `main`. Before that work, `origin/main` pinned Data API 17.1 and included the insider chart selector fix in #60. The old draft stack targeted 16.0 and conflicted at its base. The named person picker came from uncommitted Alert Editor Alignment work in the local `main` checkout. An isolated copy of that work combined with `origin/main` passed 449 targeted tests but failed TypeScript checks. The old stack passed 304 targeted tests in isolation.
 
 ## Target State
 
-The replacement branch starts from current `origin/main`, preserves the newer local alert editor behavior, and uses the published 17.1 producer manifest with the existing schema generator. The editor reads the typed indicator catalog through the authenticated server functions. Alert details and script condition choices show human-readable names. The template library is unchanged. The dedicated event log remains the only event-list surface for alert details. Open one replacement PR after verification; do not merge it or close its predecessors here.
+The replacement preserves the newer local alert editor behavior and uses the published 17.1 producer manifest with the existing schema generator. The editor reads the typed indicator catalog through the authenticated server functions. Alert details and script condition choices show human-readable names. The template library is unchanged. The dedicated event log remains the only event-list surface for alert details.
 
 ## Architecture Decisions
 
