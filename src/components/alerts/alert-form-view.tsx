@@ -2471,7 +2471,7 @@ export function AlertFormView({
                             )}
                             {filing && (
                                 <fieldset className={`${FIELD_GRID_CLASS} col-span-full`}>
-                                    <legend className="mb-2 text-sm font-medium">Filing filters</legend>
+                                    <legend className="sr-only">Filing filters</legend>
                                     {mainFields.map(conditionField)}
                                     {filing.incompatible.map(({ axis, values }) => (
                                         <p className="col-span-full text-sm text-destructive" key={axis} role="status">
