@@ -127,6 +127,7 @@ import type {
     V2HaltReasonCatalogResponse,
     V2HolderChangesResponse,
     V2HolderChangeType,
+    V2HolderComparison,
     V2HoldersInstruments,
     V2HolderSource,
     V2HoldersResponse,
@@ -1589,6 +1590,7 @@ export function useHoldersInfinite(input: HoldersInput) {
 }
 
 export type HolderChangesInput = {
+    comparison?: V2HolderComparison;
     /** Only these managers' changes (CIKs, 1–50). */
     filer?: Array<string>;
     limit?: number;
@@ -1609,7 +1611,7 @@ export function useHolderChangesInfinite(input: HolderChangesInput) {
         errorMessage: null,
         fetchPage: (cursor, apiKey) => getHolderChanges({ data: { ...withoutRange(input), apiKey, cursor: cursor ?? undefined } }),
         // The key names what is sent: a range drops `periodEnd` / `priorPeriodEnd`.
-        queryKey: ["v2", "holder-changes", input.symbol, sentDay(input, "periodEnd"), input.limit ?? "", key(input.type), key(input.filer), sentDay(input, "priorPeriodEnd"), rangeKey(input.range)],
+        queryKey: ["v2", "holder-changes", input.symbol, input.comparison ?? "", sentDay(input, "periodEnd"), input.limit ?? "", key(input.type), key(input.filer), sentDay(input, "priorPeriodEnd"), rangeKey(input.range)],
         refetchInterval: refetchWhileCoveragePending,
         staleTime: SEC_STALE_MS,
     });
@@ -3300,6 +3302,7 @@ export function useOffering(offeringId: string) {
 }
 
 export type FilerHoldingChangesInput = {
+    comparison?: V2HolderComparison;
     /** The manager's CIK; "" = idle (asked on a click). */
     cik: string;
     limit?: number;
@@ -3317,7 +3320,7 @@ export function useFilerHoldingChangesInfinite(input: FilerHoldingChangesInput) 
         enabled: input.cik.length > 0,
         errorMessage: null,
         fetchPage: (cursor, apiKey) => getFilerHoldingChanges({ data: { ...withoutRange(input), apiKey, cursor: cursor ?? undefined } }),
-        queryKey: ["v2", "filer-holding-changes", input.cik, sentDay(input, "periodEnd"), sentDay(input, "priorPeriodEnd"), key(input.type), input.limit ?? "", rangeKey(input.range)],
+        queryKey: ["v2", "filer-holding-changes", input.cik, input.comparison ?? "", sentDay(input, "periodEnd"), sentDay(input, "priorPeriodEnd"), key(input.type), input.limit ?? "", rangeKey(input.range)],
         staleTime: SEC_STALE_MS,
     });
 }

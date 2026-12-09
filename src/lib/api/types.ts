@@ -51,6 +51,7 @@ export type V2HolderSource = V2Holder["source"];
 export type V2HolderSection = NonNullable<V2HoldersResponse["meta"]["sections"]>[number];
 export type V2HolderSectionState = V2HolderSection["state"];
 export type V2HoldersInstruments = NonNullable<ApiQuery<"/v1/holders">["instruments"]>;
+export type V2HolderComparison = NonNullable<ApiQuery<"/v1/filers/{cik}/holding-changes">["comparison"]> & NonNullable<ApiQuery<"/v1/holder-changes">["comparison"]>;
 export type V2HolderChangesResponse = ApiResponse<"/v1/holder-changes", "get">;
 export type V2HolderChange = V2HolderChangesResponse["data"][number];
 export type V2HolderChangeType = V2HolderChange["type"];

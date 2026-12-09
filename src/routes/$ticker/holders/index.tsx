@@ -30,6 +30,7 @@ const TABS = ["overview", "13f", "nport", "issuer_file", "changes"] as const;
  * quarter): `?from=<quarter end>` (`&to=<quarter end>`, default the latest due quarter) on the 13F and changes tabs.
  */
 const holdersSearchSchema = z.object({
+    comparison: optionalEnum(["previous_available"]),
     filer: optionalText(600),
     from: optionalDay(),
     instruments: optionalEnum(["all"]),
@@ -130,14 +131,15 @@ function HoldersPage() {
     const priorOptions = React.useMemo(() => {
         const current = periodEnd ?? quarters[0];
 
-        const before = recentQuarterEnds(current, PICKER_QUARTERS + 1).slice(1);
+        const before = ranged ? [] : recentQuarterEnds(current, PICKER_QUARTERS + 1).slice(1);
 
         return [
             { label: "The previous quarter", value: PREVIOUS },
-            ...[...before, ...(search.prior && !before.includes(search.prior) ? [search.prior] : [])]
+            ...(ranged || (filers?.length ?? 0) <= 1 || search.comparison ? [{ label: "Previous available report", value: "previous_available" }] : []),
+            ...[...before, ...(!ranged && search.prior && !before.includes(search.prior) ? [search.prior] : [])]
                 .map(quarter => ({ label: `Compared with ${formatDay(quarter)}`, value: quarter })),
         ];
-    }, [periodEnd, quarters, search.prior]);
+    }, [filers?.length, periodEnd, quarters, ranged, search.comparison, search.prior]);
 
     // A linked quarter older than the picker's is offered too (the URL is the state; as on `/sec/$cik`).
     const periodOptions = React.useMemo(
@@ -155,6 +157,7 @@ function HoldersPage() {
     const issuerFile = useHoldersInfinite({ limit: HOLDERS_PAGE, source: "issuer_file", symbol: tab === "issuer_file" ? ticker : "" });
 
     const changes = useHolderChangesInfinite({
+        comparison: !ranged && search.prior ? undefined : search.comparison,
         filer: rangeFiler,
         limit: HOLDERS_PAGE,
         periodEnd,
@@ -168,11 +171,11 @@ function HoldersPage() {
 
     // What the open tab's bar shows (a day pair / chip group counts once) and what "Reset filters" clears.
     const activeCount = tab === "changes"
-        ? [ranged || periodEnd, changeTypes.length > 0, !ranged && search.prior, search.filer].filter(Boolean).length
+        ? [ranged || periodEnd, changeTypes.length > 0, search.comparison || (!ranged && search.prior), search.filer].filter(Boolean).length
         : [tab !== "issuer_file" && (ranged || periodEnd), instrumentsApply && instruments].filter(Boolean).length;
 
     const onReset = () => onChange(tab === "changes"
-        ? { filer: undefined, from: undefined, period: undefined, prior: undefined, to: undefined, types: undefined }
+        ? { comparison: undefined, filer: undefined, from: undefined, period: undefined, prior: undefined, to: undefined, types: undefined }
         : { period: undefined, ...(rangeTab && { from: undefined, to: undefined }), ...(instrumentsApply && { instruments: undefined }) });
 
     // A holder row of a 13F range opens that manager's change history in this security (one call, the same quarters).
@@ -269,16 +272,19 @@ function HoldersPage() {
                                 )}
                             </FilterField>
                         )}
-                        {tab === "changes" && !ranged && (
+                        {tab === "changes" && (
                             <FilterField label="Compared with">
                                 {id => (
                                     <FilterSelect
-                                        aria-label="Prior quarter"
+                                        aria-label="Comparison baseline"
                                         className="w-full"
                                         id={id}
-                                        onValueChange={value => onChange({ prior: value === PREVIOUS ? undefined : value })}
+                                        onValueChange={value => onChange({
+                                            comparison: value === "previous_available" ? value : undefined,
+                                            prior: value === PREVIOUS || value === "previous_available" ? undefined : value,
+                                        })}
                                         options={priorOptions}
-                                        value={search.prior ?? PREVIOUS}
+                                        value={(!ranged ? search.prior : undefined) ?? search.comparison ?? PREVIOUS}
                                     />
                                 )}
                             </FilterField>
@@ -291,7 +297,7 @@ function HoldersPage() {
                                         className="w-full"
                                         id={id}
                                         onCommit={value => onChange({ filer: value.trim() || undefined })}
-                                        placeholder="Comma list"
+                                        placeholder={search.comparison ? "One manager CIK" : "Comma list"}
                                         value={search.filer ?? ""}
                                     />
                                 )}

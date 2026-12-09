@@ -114,11 +114,16 @@ type SearchOperationId = "searchFilings" | "searchInvestorDocuments" | "searchNe
 
 /** Base price only; actual debits and operation-specific waivers are separate. */
 export function searchBaseCostText(operationId: SearchOperationId) {
-    const { credits } = OPERATIONS[operationId];
+    const credits: number = OPERATIONS[operationId].credits;
 
     return `${credits} ${credits === 1 ? "credit" : "credits"} base cost per request`;
 }
 
 export function SearchCostNote({ children, operationId }: { children?: React.ReactNode; operationId: SearchOperationId }) {
-    return <span className="text-muted-foreground ml-auto text-[0.625rem]">{searchBaseCostText(operationId)}{children}</span>;
+    return (
+        <span className="text-muted-foreground ml-auto text-[0.625rem]">
+            {searchBaseCostText(operationId)}
+            {children}
+        </span>
+    );
 }

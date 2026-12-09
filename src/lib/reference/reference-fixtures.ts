@@ -184,6 +184,7 @@ export const V2_LICENSING: V2Licensing = {
         display: "Show the data to the licensee's own users, with attribution; from STANDARD. LITE and pay-as-you-go credits are internal use.",
         internal_use: "Every paid plan and pay-as-you-go credits may use the data inside the licensee's own organisation. Nothing is shown or passed to third parties below STANDARD.",
         news: "News text is Invinite's own summary.",
+        offer_scope: "Endpoint access or a route license label alone does not grant retention, indexing, display, redistribution or training. Display, product redistribution and API redistribution are distinct permissions. A bring-your-own-key integration does not confer partner resale rights.",
         pdf_documents: "Branded PDFs are permanent URLs.",
         rag: "Use the text as retrieval context in a customer-facing product.",
         redistribute: "Pass the data on inside the licensee's product with attribution.",

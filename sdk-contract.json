@@ -266,6 +266,10 @@
       "tsName": "company",
       "pyName": "company"
     },
+    "comparison": {
+      "tsName": "comparison",
+      "pyName": "comparison"
+    },
     "concept": {
       "tsName": "concept",
       "pyName": "concept"
@@ -2307,6 +2311,7 @@
         "filer",
         "period_end",
         "prior_period_end",
+        "comparison",
         "period_end.gte",
         "period_end.lte",
         "type",
@@ -2346,6 +2351,7 @@
       "params": [
         "period_end",
         "prior_period_end",
+        "comparison",
         "period_end.gte",
         "period_end.lte",
         "type",
@@ -5213,9 +5219,9 @@
   "provenance": {
     "repository": "https://github.com/outraday-org/invinite-data-api",
     "version": "1.0.0",
-    "specSha256": "6e585325e0dea33052aa09dc2285288511a5269af7ea98e8d25d069c2c7e04b6",
+    "specSha256": "ac352eb1a55768f9d3ec9c8c47f26b4b5b78896e36f64730807ecd42df95aef0",
     "sourceHashes": {
-      "openapi.json": "6e585325e0dea33052aa09dc2285288511a5269af7ea98e8d25d069c2c7e04b6",
+      "openapi.json": "ac352eb1a55768f9d3ec9c8c47f26b4b5b78896e36f64730807ecd42df95aef0",
       "openapitools.json": "0350a3db0a0a0adf49a7c7cdefe7eff466964480780e911b197763d202db1390",
       "package.json": "7cc4fbc0510e8c3879924180b120c39be7090443354782db24e04aa30325a805",
       "scripts/check-data-sdk-names.ts": "0c0b3da0a1f4350532162dac83069a5c1f6f7e7859e6bae7f9b0d7cc4dbe140d",
@@ -5223,8 +5229,8 @@
       "scripts/reference-artifacts.ts": "0ef8e67cb5454a3f50f43de77b0be1aebb7897164ddf3f5288b58dc7d0f47255",
       "sdks/data/config/python.json": "f38535bb1ef4da9409ce5a36b935dc708adab8c059f98199094bc620bf845791",
       "sdks/data/config/typescript.json": "6d7f95d2e9e2aa4121e4a87ef894480d271d647d0a391063417ee550f8430abb",
-      "sdks/data/readme/python.md": "df27545dc3e4e6334ffd2a3c5b369b67668718a712a5c126eb3557a084c30fe7",
-      "sdks/data/readme/typescript.md": "a5d8fb5000c477eda856684d9cf8e1673d66c0d41ab3e62e890a68c0f5451541",
+      "sdks/data/readme/python.md": "c43741b5684c9b8644331be32a72562c5d1787b24f799a966e08f728d4593953",
+      "sdks/data/readme/typescript.md": "bede81dfba9d180e736ca1d3ab7b980924e81ef21f620a83615b539dd2f9154b",
       "sdks/data/sdk-naming.ts": "76bcc0b4c1e5a35d5bf6098f7ab0fa0aea4e56a2bcca5f2be68a911d8d90b6eb",
       "sdks/data/templates/python/errors.mustache": "d5ec344532b707b5d4d7984af7cf80c0c16f04506b4e5771a1c31ab28d2ed576",
       "sdks/data/templates/python/model_enum.mustache": "47451800505362f2e36b2c12710dc0d8b6071a01fbbe7147b60da39b09fe4b59",
@@ -5243,7 +5249,7 @@
       "sdks/data/templates/typescript/pagination.mustache": "190dc450794bc089117af5b5c2f7b2ff707dc2bf6175e49465c393cdba89b395",
       "sdks/data/templates/typescript/webhooks.mustache": "ccac959040569b6b0077e4f0d2ea12faeba39059576588ddd6f0bffda21274da"
     },
-    "revision": "82044db6c2fd911a2edb5b32a27d8b76ef2f1adc",
-    "fingerprint": "92dd59382fb4eca8e264ccd8e7a53f6e2ac1d3324bd69347dca23e0598a7ae3d"
+    "revision": "c0aa345c64777caa0c98462108cdc089206a30b9",
+    "fingerprint": "26ab57ee94761b5239d8c945aaf86bc53042bbb11116b63268eb858c77c88103"
   }
 }

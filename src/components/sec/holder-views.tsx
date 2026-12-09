@@ -350,7 +350,13 @@ function comparedPeriods(row: V2HolderChange) {
     // Legacy responses can carry a computed delta without stating the comparison date. Keep those values as served.
     const canShowChange = (!hasActualCurrent && !hasActualPrior) || (from !== null && to !== null && from < to);
 
-    return { canShowChange, from, to };
+    return {
+        canShowChange,
+        canShowCurrent: !hasActualCurrent || to !== null,
+        canShowPrior: !hasActualPrior || from !== null,
+        from,
+        to,
+    };
 }
 
 function ComparisonDate({ value }: { value: null | string }) {
@@ -404,17 +410,17 @@ const CHANGE_VALUE_COLUMNS: Array<ColumnDef<V2HolderChange>> = [
         id: "shares_change_pct",
     },
     {
-        cell: ({ row }) => right(count(row.original.shares)),
+        cell: ({ row }) => right(comparedPeriods(row.original).canShowCurrent ? count(row.original.shares) : "—"),
         header: () => <div className="text-right">New position</div>,
         id: "shares",
     },
     {
-        cell: ({ row }) => right(count(row.original.shares_prior)),
+        cell: ({ row }) => right(comparedPeriods(row.original).canShowPrior ? count(row.original.shares_prior) : "—"),
         header: () => <div className="text-right">Old position</div>,
         id: "shares_prior",
     },
     {
-        cell: ({ row }) => right(money(row.original.value_usd)),
+        cell: ({ row }) => right(comparedPeriods(row.original).canShowCurrent ? money(row.original.value_usd) : "—"),
         header: () => <div className="text-right">Value</div>,
         id: "value_usd",
     },

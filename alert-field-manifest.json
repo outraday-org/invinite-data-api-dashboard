@@ -27,9 +27,10 @@
     },
     "open+known": {
       "controls": [
-        "combobox_free_entry"
+        "combobox_free_entry",
+        "named_picker"
       ],
-      "note": "Offer the known values, and accept any other value the schema allows."
+      "note": "Offer the known values. A client may restrict new selections to that list without narrowing the API contract."
     },
     "open": {
       "controls": [
@@ -116,63 +117,111 @@
         "known": [
           {
             "value": "10-K",
-            "label": "10-K"
+            "label": "Annual report"
           },
           {
             "value": "10-Q",
-            "label": "10-Q"
-          },
-          {
-            "value": "8-K",
-            "label": "8-K"
-          },
-          {
-            "value": "20-F",
-            "label": "20-F"
-          },
-          {
-            "value": "6-K",
-            "label": "6-K"
-          },
-          {
-            "value": "DEF 14A",
-            "label": "DEF 14A"
-          },
-          {
-            "value": "SC 13D",
-            "label": "SC 13D"
-          },
-          {
-            "value": "SC 13G",
-            "label": "SC 13G"
-          },
-          {
-            "value": "424B2",
-            "label": "424B2"
-          },
-          {
-            "value": "424B5",
-            "label": "424B5"
-          },
-          {
-            "value": "S-1",
-            "label": "S-1"
-          },
-          {
-            "value": "S-8",
-            "label": "S-8"
-          },
-          {
-            "value": "144",
-            "label": "144"
+            "label": "Quarterly report"
           },
           {
             "value": "11-K",
-            "label": "11-K"
+            "label": "Annual report of an employee benefit plan"
+          },
+          {
+            "value": "20-F",
+            "label": "Annual report of a foreign private issuer"
+          },
+          {
+            "value": "40-F",
+            "label": "Annual report of a Canadian issuer (MJDS)"
+          },
+          {
+            "value": "8-K",
+            "label": "Current report"
+          },
+          {
+            "value": "8-K12B",
+            "label": "Current report of a successor issuer (Section 12(b))"
+          },
+          {
+            "value": "8-K12G3",
+            "label": "Current report of a successor issuer (Rule 12g-3)"
+          },
+          {
+            "value": "8-K15D5",
+            "label": "Current report of a successor issuer (Rule 15d-5)"
+          },
+          {
+            "value": "6-K",
+            "label": "Current report of a foreign private issuer"
           },
           {
             "value": "SD",
-            "label": "SD"
+            "label": "Specialized disclosure report"
+          },
+          {
+            "value": "S-1",
+            "label": "Registration statement (IPO)"
+          },
+          {
+            "value": "F-1",
+            "label": "Registration statement of a foreign private issuer"
+          },
+          {
+            "value": "S-8",
+            "label": "Registration statement for an employee benefit plan"
+          },
+          {
+            "value": "424B2",
+            "label": "Prospectus for a delayed primary offering"
+          },
+          {
+            "value": "424B4",
+            "label": "Final prospectus"
+          },
+          {
+            "value": "424B5",
+            "label": "Prospectus supplement for a shelf offering"
+          },
+          {
+            "value": "DEF 14A",
+            "label": "Definitive proxy statement"
+          },
+          {
+            "value": "3",
+            "label": "Initial statement of beneficial ownership (insider)"
+          },
+          {
+            "value": "4",
+            "label": "Statement of changes in beneficial ownership (insider)"
+          },
+          {
+            "value": "5",
+            "label": "Annual statement of beneficial ownership (insider)"
+          },
+          {
+            "value": "SC 13D",
+            "label": "Beneficial ownership report (active, > 5 %)"
+          },
+          {
+            "value": "SC 13G",
+            "label": "Beneficial ownership report (passive, > 5 %)"
+          },
+          {
+            "value": "144",
+            "label": "Notice of a proposed sale of restricted or control securities"
+          },
+          {
+            "value": "13F-HR",
+            "label": "Institutional manager holdings report"
+          },
+          {
+            "value": "CORRESP",
+            "label": "Company correspondence with the SEC staff"
+          },
+          {
+            "value": "UPLOAD",
+            "label": "SEC staff comment letter"
           }
         ],
         "free": true
@@ -280,63 +329,111 @@
         "known": [
           {
             "value": "10-K",
-            "label": "10-K"
+            "label": "Annual report"
           },
           {
             "value": "10-Q",
-            "label": "10-Q"
-          },
-          {
-            "value": "8-K",
-            "label": "8-K"
-          },
-          {
-            "value": "20-F",
-            "label": "20-F"
-          },
-          {
-            "value": "6-K",
-            "label": "6-K"
-          },
-          {
-            "value": "DEF 14A",
-            "label": "DEF 14A"
-          },
-          {
-            "value": "SC 13D",
-            "label": "SC 13D"
-          },
-          {
-            "value": "SC 13G",
-            "label": "SC 13G"
-          },
-          {
-            "value": "424B2",
-            "label": "424B2"
-          },
-          {
-            "value": "424B5",
-            "label": "424B5"
-          },
-          {
-            "value": "S-1",
-            "label": "S-1"
-          },
-          {
-            "value": "S-8",
-            "label": "S-8"
-          },
-          {
-            "value": "144",
-            "label": "144"
+            "label": "Quarterly report"
           },
           {
             "value": "11-K",
-            "label": "11-K"
+            "label": "Annual report of an employee benefit plan"
+          },
+          {
+            "value": "20-F",
+            "label": "Annual report of a foreign private issuer"
+          },
+          {
+            "value": "40-F",
+            "label": "Annual report of a Canadian issuer (MJDS)"
+          },
+          {
+            "value": "8-K",
+            "label": "Current report"
+          },
+          {
+            "value": "8-K12B",
+            "label": "Current report of a successor issuer (Section 12(b))"
+          },
+          {
+            "value": "8-K12G3",
+            "label": "Current report of a successor issuer (Rule 12g-3)"
+          },
+          {
+            "value": "8-K15D5",
+            "label": "Current report of a successor issuer (Rule 15d-5)"
+          },
+          {
+            "value": "6-K",
+            "label": "Current report of a foreign private issuer"
           },
           {
             "value": "SD",
-            "label": "SD"
+            "label": "Specialized disclosure report"
+          },
+          {
+            "value": "S-1",
+            "label": "Registration statement (IPO)"
+          },
+          {
+            "value": "F-1",
+            "label": "Registration statement of a foreign private issuer"
+          },
+          {
+            "value": "S-8",
+            "label": "Registration statement for an employee benefit plan"
+          },
+          {
+            "value": "424B2",
+            "label": "Prospectus for a delayed primary offering"
+          },
+          {
+            "value": "424B4",
+            "label": "Final prospectus"
+          },
+          {
+            "value": "424B5",
+            "label": "Prospectus supplement for a shelf offering"
+          },
+          {
+            "value": "DEF 14A",
+            "label": "Definitive proxy statement"
+          },
+          {
+            "value": "3",
+            "label": "Initial statement of beneficial ownership (insider)"
+          },
+          {
+            "value": "4",
+            "label": "Statement of changes in beneficial ownership (insider)"
+          },
+          {
+            "value": "5",
+            "label": "Annual statement of beneficial ownership (insider)"
+          },
+          {
+            "value": "SC 13D",
+            "label": "Beneficial ownership report (active, > 5 %)"
+          },
+          {
+            "value": "SC 13G",
+            "label": "Beneficial ownership report (passive, > 5 %)"
+          },
+          {
+            "value": "144",
+            "label": "Notice of a proposed sale of restricted or control securities"
+          },
+          {
+            "value": "13F-HR",
+            "label": "Institutional manager holdings report"
+          },
+          {
+            "value": "CORRESP",
+            "label": "Company correspondence with the SEC staff"
+          },
+          {
+            "value": "UPLOAD",
+            "label": "SEC staff comment letter"
           }
         ],
         "free": true
@@ -3649,16 +3746,17 @@
   "provenance": {
     "repository": "https://github.com/outraday-org/invinite-data-api",
     "version": "1.0.0",
-    "specSha256": "6e585325e0dea33052aa09dc2285288511a5269af7ea98e8d25d069c2c7e04b6",
+    "specSha256": "ac352eb1a55768f9d3ec9c8c47f26b4b5b78896e36f64730807ecd42df95aef0",
     "sourceHashes": {
-      "openapi.json": "6e585325e0dea33052aa09dc2285288511a5269af7ea98e8d25d069c2c7e04b6",
+      "openapi.json": "ac352eb1a55768f9d3ec9c8c47f26b4b5b78896e36f64730807ecd42df95aef0",
       "package.json": "7cc4fbc0510e8c3879924180b120c39be7090443354782db24e04aa30325a805",
       "scripts/alert-field-manifest.ts": "23f995e46cd9fb1c39e8a4c1459721038e6e8e752f5e8b0ff9585be9f41bba25",
-      "scripts/export-reference.ts": "24dd892009b039470645726f419d9a096b4389aeac796b09a86132f83a36928c",
+      "scripts/export-reference.ts": "a979572f332c516fbd64da9e1733f43b1060488a9e95ef94a2bd03a33d9125fa",
       "scripts/generate-alert-contract.ts": "c40b85d3e34cddcaff89f60b33285d0553801330dfa59ccff07455304ffa8d37",
       "scripts/reference-artifacts.ts": "0ef8e67cb5454a3f50f43de77b0be1aebb7897164ddf3f5288b58dc7d0f47255",
       "src/alerts/catalogs/dividendTypes.ts": "1876a4d15c7d4111c567be333bee3f5c34ad0293326168a326c240c1b3d8a6cb",
       "src/alerts/catalogs/eightKItems.ts": "fe3093cd08561d44f4713d0a793fbf600effed9b8251f8c286b6e75762317410",
+      "src/alerts/catalogs/filingForms.ts": "3553dcf488a5ef850d57e39b1e633ed57da3b34ad78f67f489b03f56d84d6add",
       "src/alerts/catalogs/form4TransactionCodes.ts": "1b1fbe56cc67b8b287ced57194c5100e10195f612d0806c16bb5fee43e7c438e",
       "src/alerts/catalogs/haltReasons.ts": "165f57408052ec35efe084c58231ed4c3d10e8e44ac2dc5987e546c6d0d27c6f",
       "src/alerts/catalogs/unknownCodes.ts": "481eed5503a185f55935068203ae40780845f212c77e75391cc0f47b6dfd138e",
@@ -3669,7 +3767,7 @@
       "src/alerts/conditions/earningsResults.ts": "2a71ef279f638b09e1c8a03a6abf9f7705856b818e99d63973ed548fc7b0b36e",
       "src/alerts/conditions/evaluation.ts": "ec9b5ec219865492781ab2e9a8fa0b6b099f4913f9a9afb94167c584d81dfb2f",
       "src/alerts/conditions/eventCountdown.ts": "7d48a7aaa7ca09635e916833d45c8aa4a438988632658ceaa6ebcc6ead3d825c",
-      "src/alerts/conditions/filing.ts": "c1796df0fc6ec1d74edc6a67ab85d7c3752ef476aee21a0793825a2ef949445f",
+      "src/alerts/conditions/filing.ts": "3d481e9e62c6d84133a0504d80e56eccb4a22a133997daa210bf8edfa55cb301",
       "src/alerts/conditions/filingEvents.ts": "c185bfa7ebf572fe285ce5dac26404818bd6b3d20900cccff6215e3a58f43cdb",
       "src/alerts/conditions/filingKeyword.ts": "56ca6a2f8168517c396601f2fd98ebeb28d4881c5612b0f423ce225dd6bf8b12",
       "src/alerts/conditions/fundamentalMetric.ts": "6c67ef3fd571736c9b604149b2ec42bc4db4a15b28b8271ef96e0fbca7e2d60f",
@@ -3681,12 +3779,14 @@
       "src/alerts/conditions/newsKeyword.ts": "4ba3657885987308041c1fd483bab0ce7ece5075d05cba29fd5ec035ebec8303",
       "src/alerts/conditions/price.ts": "6535c6d2216c00057ace9e5b7327d475fbf7c1481b9f0ee814481f27f76b9e34",
       "src/alerts/conditions/script.ts": "bef0fb4bfd28277d92290e48f28f0a2e1184581e5f32c57a37ebf2891be5f2fc",
-      "src/alerts/fieldManifestFacts.ts": "ebdbf1978b08a295fefa4caddccbd3ffab3009e570ca6ebd49fa68a4ed8e5a0b",
+      "src/alerts/fieldManifestFacts.ts": "c75b219abd3013126cb230d734d4a1b0dc97026e7cb168250347cc4d2e62b7e3",
+      "src/alerts/rules/filingFormRules.ts": "0bcd38826c2806530fdd84e385555ffdaef3818aa2f4a7e6135fefafe28f3af7",
+      "src/alerts/rules/filingFormSelection.ts": "9f5181d391e4ccca6610b5991010844ee020b7e82dd1c819df91da38bdd9e074",
       "src/alerts/types.ts": "6b9e5a2d42e55294971ca3bb5423256af187011e5e1fd98e5648cf26e39abe9f",
       "src/lib/macro/catalog.ts": "2130d3a030bd3d5f1fc5bc6099a2fc35942f68033ad98058620d30177f7e9be8",
       "src/lib/news/constants.ts": "f071269c4d6e3a97f2247dd2694d26227dc4a571d3933938bc79af18022ef7f3"
     },
-    "revision": "82044db6c2fd911a2edb5b32a27d8b76ef2f1adc",
-    "fingerprint": "8d041bd9ae3572635f8210d276dc9c363fb22f1ef07bfa6e147fad69632a9735"
+    "revision": "c0aa345c64777caa0c98462108cdc089206a30b9",
+    "fingerprint": "58af9f20eb1bca2f30a5aff618b14b3719e2443c4360e632e7fd1bd73d0373a6"
   }
 }

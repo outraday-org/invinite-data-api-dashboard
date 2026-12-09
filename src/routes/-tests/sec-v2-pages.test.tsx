@@ -350,14 +350,25 @@ describe("13F changes (`/v1/holder-changes`)", () => {
 
         const data = [
             zero,
-            { ...zero, prior_period_end: null },
-            { ...zero, period_end: null },
+            // A malformed wire row must fail closed even though the published type excludes null dates.
+            { ...zero, prior_period_end: null } as unknown as typeof zero,
+            { ...zero, period_end: null } as unknown as typeof zero,
             { ...legacy, prior_as_of: null },
         ];
 
         render(<HolderChangesList state={{ ...list, error: null, pages: [{ ...V2_HOLDER_CHANGES, data }] }} />);
 
         const [, proved, noPrior, noCurrent, legacyUnknownDate] = within(screen.getByRole("table")).getAllByRole("row");
+
+        const cells = (row: HTMLElement) => within(row).getAllByRole("cell");
+
+        expect(cells(noPrior)[7]).toHaveTextContent("—");
+
+        expect(cells(noCurrent)[6]).toHaveTextContent("—");
+
+        expect(cells(noCurrent)[8]).toHaveTextContent("—");
+
+        expect(cells(proved)[7]).not.toHaveTextContent("—");
 
         expect(within(proved).getByText("Unchanged")).toBeInTheDocument();
 

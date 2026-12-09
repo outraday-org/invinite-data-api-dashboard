@@ -254,6 +254,39 @@ describe("holders, holder changes and a manager's portfolio", () => {
         expect(getFilerHoldings).toHaveBeenCalledWith({ data: { apiKey: "test-key", cik: "102909", cursor: undefined, periodEnd: "2026-09-30" } });
     });
 
+    it("starts a new cursor chain when the comparison policy changes on either route", async () => {
+        const page = { data: [], has_more: true, meta: {}, next_cursor: "pinned-page" };
+
+        vi.mocked(getHolderChanges).mockResolvedValue(page);
+
+        vi.mocked(getFilerHoldingChanges).mockResolvedValue(page);
+
+        const { rerender, result } = renderHook(({ optedIn }: { optedIn: boolean }) => {
+            const comparison = optedIn ? "previous_available" as const : undefined;
+
+            return {
+                filer: useFilerHoldingChangesInfinite({ cik: "102909", comparison }),
+                stock: useHolderChangesInfinite({ comparison, symbol: "AAPL" }),
+            };
+        }, { initialProps: { optedIn: false }, wrapper });
+
+        await waitFor(() => expect(result.current.stock.data?.pages).toHaveLength(1));
+
+        await act(async () => {
+            await result.current.stock.fetchNextPage();
+        });
+
+        expect(getHolderChanges).toHaveBeenLastCalledWith({ data: expect.objectContaining({ comparison: undefined, cursor: "pinned-page" }) });
+
+        rerender({ optedIn: true });
+
+        await waitFor(() => {
+            for (const getChanges of [getHolderChanges, getFilerHoldingChanges]) {
+                expect(getChanges).toHaveBeenLastCalledWith({ data: expect.objectContaining({ comparison: "previous_available", cursor: undefined }) });
+            }
+        });
+    });
+
     it("manager quarter reads issue one request each after 31 seconds, while the security read polls", async () => {
         vi.useFakeTimers();
 

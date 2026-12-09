@@ -74,6 +74,7 @@ import type {
     V2HaltReasonCatalogResponse,
     V2HolderChangesResponse,
     V2HolderChangeType,
+    V2HolderComparison,
     V2HoldersInstruments,
     V2HolderSource,
     V2HoldersResponse,
@@ -1264,6 +1265,7 @@ export const getHolders = createServerFn({ method: "POST" })
 export const getHolderChanges = createServerFn({ method: "POST" })
     .inputValidator(z.object({
         apiKey: apiKeySchema,
+        comparison: z.literal("previous_available" satisfies V2HolderComparison).optional(),
         cursor: cursorSchema,
         filer: z.array(cikSchema).min(1).max(50).optional(),
         limit: holdersLimitSchema,
@@ -1272,13 +1274,15 @@ export const getHolderChanges = createServerFn({ method: "POST" })
         priorPeriodEnd: z.iso.date().optional(),
         symbol: symbolSchema,
         type: z.array(holderChangeTypeSchema).optional(),
-    }).refine(data => !hasQuarterRange(data) || (!data.periodEnd && !data.priorPeriodEnd && (data.filer?.length ?? 0) <= 1), "a quarter range takes no periodEnd / priorPeriodEnd and at most one filer"))
+    }).refine(data => !hasQuarterRange(data) || (!data.periodEnd && !data.priorPeriodEnd && (data.filer?.length ?? 0) <= 1), "a quarter range takes no periodEnd / priorPeriodEnd and at most one filer")
+        .refine(data => !data.comparison || (!data.priorPeriodEnd && (data.filer?.length ?? 0) <= 1), "previous_available takes no explicit prior and at most one filer"))
     .handler(async ({ data }): Promise<V2HolderChangesResponse> => {
-        const { apiKey, cursor, filer, limit, periodEnd, periodEndGte, periodEndLte, priorPeriodEnd, symbol, type } = data;
+        const { apiKey, comparison, cursor, filer, limit, periodEnd, periodEndGte, periodEndLte, priorPeriodEnd, symbol, type } = data;
 
         const { data: res, error, response } = await createApiClient(apiKey).GET("/v1/holder-changes", {
             params: {
                 query: v2Query({
+                    comparison,
                     cursor,
                     "filer": v2Expand(filer),
                     limit,
@@ -2615,20 +2619,23 @@ export const getFilerHoldingChanges = createServerFn({ method: "POST" })
     .inputValidator(z.object({
         apiKey: apiKeySchema,
         cik: cikSchema,
+        comparison: z.literal("previous_available" satisfies V2HolderComparison).optional(),
         cursor: cursorSchema,
         limit: holdersLimitSchema,
         periodEnd: z.iso.date().optional(),
         ...quarterRangeFields,
         priorPeriodEnd: z.iso.date().optional(),
         type: z.array(holderChangeTypeSchema).optional(),
-    }).refine(data => !hasQuarterRange(data) || (!data.periodEnd && !data.priorPeriodEnd), "a quarter range takes no periodEnd / priorPeriodEnd"))
+    }).refine(data => !hasQuarterRange(data) || (!data.periodEnd && !data.priorPeriodEnd), "a quarter range takes no periodEnd / priorPeriodEnd")
+        .refine(data => !data.comparison || (!data.priorPeriodEnd), "previous_available takes no explicit prior"))
     .handler(async ({ data }): Promise<V2FilerHoldingChangesResponse> => {
-        const { apiKey, cik, cursor, limit, periodEnd, periodEndGte, periodEndLte, priorPeriodEnd, type } = data;
+        const { apiKey, cik, comparison, cursor, limit, periodEnd, periodEndGte, periodEndLte, priorPeriodEnd, type } = data;
 
         const { data: res, error, response } = await createApiClient(apiKey).GET("/v1/filers/{cik}/holding-changes", {
             params: {
                 path: { cik },
                 query: v2Query({
+                    comparison,
                     cursor,
                     limit,
                     "period_end": periodEnd,

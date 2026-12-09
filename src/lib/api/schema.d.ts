@@ -1097,7 +1097,9 @@ export interface paths {
         head?: never;
         /**
          * Update the end-user defaults
-         * @description Update default alert limits across your account.
+         * @description Update default alert limits across your account; this operation is currently held for Data accounts.
+         *
+         *     The hold remains while evaluation and delivery limits are unverified. Otherwise eligible requests return `503 unavailable`, with no new work or debit and no activation date or retry window. Ineligible accounts receive `403`.
          *
          *     Send `null` to clear one default and omit values you want to keep. Lowering a default preserves existing alerts. Users with their own override keep that limit. Returns `503` when the alerts platform is switched off.
          */
@@ -1805,13 +1807,11 @@ export interface paths {
         };
         /**
          * List SEC bulk files
-         * @description List the downloadable SEC bulk files, newest release day first.
+         * @description List the SEC bulk catalog by release day, newest first.
          *
-         *     Narrow the list by `dataset`, `kind`, `format` and the SEC release day (`released_at.gte`, `released_at.lte`). A corrected or reloaded release gets a new file; set `include_superseded=true` to list the older ones too, which stay downloadable.
+         *     Filter by dataset, kind, format and release day. Set `include_superseded=true` to include older releases.
          *
-         *     Raw files are the SEC's own release files as archived, for all eight data sets (`icsc` is a bare CSV, the others are zips). Parsed files flatten one release of `f13`, `f345`, `formd` or `nport` into one row per record with issuer identifiers added, as `csv_gz` and `parquet`.
-         *
-         *     Parsed `f13`, `f345` and `formd` files exist for releases built since launch; older periods are raw files only. Parsed `nport` files exist for every archived quarter and hold every fund. Returns `503` while bulk data is switched off.
+         *     The catalog returns metadata only and does not authorize file bytes. Bulk downloads are held until delivery limits are verified. The catalog returns `503 unavailable` while switched off.
          */
         get: operations["listBulkFiles"];
         put?: never;
@@ -1831,13 +1831,11 @@ export interface paths {
         };
         /**
          * Get a bulk file download URL
-         * @description Get a short-lived download URL for one SEC bulk file.
+         * @description Get a bulk file download URL when bulk delivery is available.
          *
-         *     The answer names the `url`, its `expires_at` and the file's `filename`, `bytes`, `sha256` and `content_type`; check the SHA-256 after the download. A superseded file stays downloadable by its id.
+         *     Bulk delivery is held while delivery limits are unverified. Ineligible accounts receive `403 plan_required`; an otherwise eligible request returns `503 unavailable`, no URL and no charge. There is no availability date.
          *
-         *     The URL is valid for 15 minutes and grants access to this one file only: do not store or share it, request a new one when it expired. Returns `404` for an unknown `file_id` and `503` when the stored file cannot be served.
-         *
-         *     Each call counts against the account's daily download limit; over it the request is refused until the next UTC day. Returns `503` while bulk data is switched off.
+         *     A prior bearer URL can remain usable until expiry. Its declared size and TTL do not meter retries, byte ranges or repeated downloads.
          */
         get: operations["getBulkFileDownload"];
         put?: never;
@@ -1867,13 +1865,11 @@ export interface paths {
         put?: never;
         /**
          * Create a company export
-         * @description Create a company export of one parsed SEC data set over an exact date range.
+         * @description Create a company export when bulk export creation is available.
          *
-         *     Send `dataset`, `company` (tickers or issuer CIKs) and / or `filer` (CIKs), and `from` / `to`; `date_field` picks the date the range applies to. Each list takes up to 50 entries, at least one in all, over at most 3,660 days. A fund ticker in `company` is refused: send the fund's registrant CIK as `filer`.
+         *     Creation is held while delivery limits are unverified. An otherwise eligible request returns `503 unavailable` without creating a job, making a charge or claiming an idempotency key.
          *
-         *     The export runs in the background: poll it by `export_id` until `status` is `ready`, then download it; its file is kept for 7 days. An `nport` export covers listed funds with every holding and unlisted funds as holders only (`coverage.scope`), while the `nport` bulk files hold every fund.
-         *
-         *     Retry with the same `Idempotency-Key` to replay the first answer with `200`. Each new export counts against the account's daily export limit, and only a few exports may run at a time; over either the request is refused (`429`). Returns `503` while bulk data is switched off.
+         *     Existing export metadata remains readable when the bulk catalog is enabled.
          */
         post: operations["createBulkExport"];
         delete?: never;
@@ -1915,13 +1911,11 @@ export interface paths {
         };
         /**
          * Get a company export download URL
-         * @description Get a short-lived download URL for a ready company export.
+         * @description Get a company export download URL when bulk delivery is available.
          *
-         *     The answer names the `url`, its `expires_at` and the file's `filename`, `bytes`, `sha256` and `content_type`. The URL is valid for 15 minutes at most, never past the export's own expiry, and grants access to this one file only: do not store or share it.
+         *     Bulk delivery is held while delivery limits are unverified. An otherwise eligible request returns `503 unavailable`, no URL and no charge. Read the export metadata instead.
          *
-         *     Returns `409` while the export is not `ready`, and `404` once it expired (its file was deleted) or for an unknown id or another account's export.
-         *
-         *     Each call counts against the account's daily download limit; over it the request is refused until the next UTC day. Returns `503` while bulk data is switched off.
+         *     A prior bearer URL may still work until expiry. Authorization lifetime does not grant a byte or concurrency allowance.
          */
         get: operations["getBulkExportDownload"];
         put?: never;
@@ -1969,11 +1963,11 @@ export interface paths {
          * List 13F position changes in a stock or a fund
          * @description List quarterly changes in who holds a security on Form 13F.
          *
-         *     Select the security with `symbol` and optionally narrow to a manager with `filer`. By default the comparison uses the latest quarter whose filing deadline has passed and the quarter before it.
+         *     Select `symbol` and optionally `filer`. The default current quarter is the latest whose filing deadline has passed. Use `period_end=2026-09-30` for an adjacent pair; add `prior_period_end=2026-03-31` for an explicit pair. `period_end.gte` and `period_end.lte` bound the current quarter, and `meta.periods` lists availability for each adjacent pair.
          *
-         *     Only changes supported by both snapshots appear. Missing evidence can leave coverage `partial`. Follow `next_cursor` when `has_more` is true, even on a short page.
+         *     With `comparison=previous_available`, keep the adjacent quarter if usable; otherwise use the same manager’s nearest verified comparable report in retained history, only if intervening reports are known unavailable. The baseline may precede the lower bound. Without proof there is no numeric change and coverage may be `partial`. Do not combine this option with `prior_period_end`.
          *
-         *     For a change history pass `period_end.gte` and / or `period_end.lte` instead of `period_end`: every consecutive quarter pair in the range, newest pair first, each row naming its `as_of` and `prior_as_of`, and `meta.periods` with each pair's availability. A pair with a missing quarter yields no buy or sale.
+         *     Opt-in omits `meta.periods`. Row dates (`prior_period_end` and `period_end`, also `prior_as_of` and `as_of`) identify reports, not trades. If the reports used by a cursor change, `409 restart_required` means restart without a cursor. One page may compare March to September for one manager and June to September for another. Follow `next_cursor` when `has_more`, even on a short page.
          */
         get: operations["listHolderChanges"];
         put?: never;
@@ -2021,11 +2015,11 @@ export interface paths {
          * List a 13F manager's position changes
          * @description List changes between a 13F manager's quarterly portfolios.
          *
-         *     Pass the manager's CIK and select `period_end`. By default the comparison uses the preceding quarter. Use `prior_period_end` to compare another snapshot.
+         *     Pass the manager’s CIK. Use `period_end=2026-09-30` for an adjacent pair; add `prior_period_end=2026-03-31` for an explicit pair. `period_end.gte` and `period_end.lte` bound the current quarter, and `meta.periods` lists availability for each adjacent pair.
          *
-         *     A change requires evidence from both snapshots. If a snapshot is missing, the page can be empty with `meta.coverage.state` set to `partial`.
+         *     With `comparison=previous_available`, keep the adjacent quarter if usable; otherwise use the same manager’s nearest verified comparable report in retained history, only if intervening reports are known unavailable. The baseline may precede the lower bound. Without proof there is no numeric change and coverage may be `partial`. Do not combine this option with `prior_period_end`.
          *
-         *     For a change history pass `period_end.gte` and / or `period_end.lte` instead of `period_end`: every consecutive quarter pair in the range, newest pair first, each row naming its `as_of` and `prior_as_of`, and `meta.periods` with each pair's availability. A pair with a missing quarter yields no buy or sale.
+         *     Opt-in omits `meta.periods`. Row dates (`prior_period_end` and `period_end`, also `prior_as_of` and `as_of`) identify reports, not trades. If the reports used by a cursor change, `409 restart_required` means restart without a cursor. A missing snapshot can produce an empty page with `meta.coverage.state` set to `partial`.
          */
         get: operations["listFilerHoldingChanges"];
         put?: never;
@@ -2419,11 +2413,9 @@ export interface paths {
         };
         /**
          * Get an event's slides
-         * @description Get the presentation slides for a company event.
+         * @description Get the slides for an event when slide delivery is available.
          *
-         *     Use `pages` to select a page or range. The response links to each slide image. Request `include=markdown` for page text or `include=timeline` to see when slides changed during the call.
-         *
-         *     An event without a deck returns `404 not_found`. If slide media is unavailable, the request returns `503 unavailable`.
+         *     Slide and deck delivery is held while delivery limits are unverified. An otherwise eligible request returns `503 unavailable` with no charge or retry time. Use the issuer’s original link in investor-document metadata when available.
          */
         get: operations["getSlides"];
         put?: never;
@@ -2443,9 +2435,9 @@ export interface paths {
         };
         /**
          * Get an event's recording
-         * @description Get a permanent link to a company's recorded call.
+         * @description Get an event recording when archived audio delivery is available.
          *
-         *     Use the URL to play the recording. A missing or unreleased recording and a company audio opt-out all return the same `403 forbidden` response. An unknown event returns `404 not_found`.
+         *     Archived audio delivery is held while delivery limits are unverified. An otherwise eligible request returns `503 unavailable` with no charge or retry time. Use the event transcript instead.
          */
         get: operations["getAudio"];
         put?: never;
@@ -2465,11 +2457,11 @@ export interface paths {
         };
         /**
          * Get an event's live audio URL
-         * @description Get an expiring HLS playlist for a company's live call.
+         * @description Get a live audio playlist URL when live audio delivery is available.
          *
-         *     The playlist can be issued while the stream is `available` and after it has `ended`. Use `expires_at` to see when to request a fresh link. When the status is `not_started` or `disabled`, both `url` and `expires_at` are null.
+         *     Live audio delivery is held while delivery limits are unverified. An otherwise eligible initial or renewal request returns `503 unavailable` with no playlist or retry time; it incurs no charge and spends no delivery allowance. Use the issuer webcast link in the event metadata when available.
          *
-         *     An audio opt-out returns `403 forbidden`. An unknown event or missing stream record returns `404 not_found`. If playlist signing is unavailable, the request returns `503 unavailable`.
+         *     An authorization charge does not purchase connection time, bytes or segment requests.
          */
         get: operations["getLiveAudio"];
         put?: never;
@@ -2537,7 +2529,11 @@ export interface paths {
          * Get an event's speech prosody
          * @description Get measures of how each speaker delivered a call.
          *
-         *     The measures use the audio to describe delivery, including speaking pace and pitch. Read the whole call by default or restrict `section` to `prepared` or `qa`. A missing transcript or a section with no processed measures returns `404 not_found`.
+         *     Read the whole call or restrict `section` to `prepared` or `qa`. A missing transcript or a section with no processed measures returns `404 not_found`.
+         *
+         *     The base charge is 1 credit; 1,001–2,000 speaker rows cost 2. Admission may reserve the maximum; `X-Credits-Charged` reports the actual charge. A matching conditional request costs zero.
+         *
+         *     A section over 2,000 rows or 8 MiB uncompressed returns `503 unavailable` with no partial rows or charge. Try a narrower section.
          */
         get: operations["getProsody"];
         put?: never;
@@ -2583,11 +2579,11 @@ export interface paths {
          * Get an event's transcript
          * @description Get a call transcript as a sequence of speaker turns.
          *
-         *     Read the current version or select a published `version`. The raw layer supports `include=words`. With `layer=cleaned`, word timings, turn end times and speaker confidence are unavailable.
+         *     Read the current version or choose `version`. The raw layer supports `include=words`; the cleaned layer omits word timings, turn end times and speaker confidence. A missing transcript, version or cleaned layer returns `404 not_found`.
          *
-         *     The call-relative `qa_start_ms` can begin when a host opens submitted questions. An invitation to submit questions during the introduction stays in prepared remarks. The boundary is null for a live version, a Q&A opening turn without a timestamp or a call with no detected Q&A.
+         *     The call-relative `qa_start_ms` can begin when a host opens submitted questions, not when the host invites them. It is null on a live version, an untimed opening turn or a call with no detected Q&A. Branded PDF delivery is held; `pdf` is null, and the text charge does not include download delivery.
          *
-         *     A missing transcript, unavailable version or missing cleaned layer returns `404 not_found`.
+         *     The base charge is 5 credits; with `include=words`, 1,001–2,000 turns cost 6. Matching conditional requests cost zero. A word-inclusive transcript over 2,000 turns or 8 MiB uncompressed returns `503 unavailable` with no partial turns or charge. Try another version or transcript-text.
          */
         get: operations["getTranscript"];
         put?: never;
@@ -2631,11 +2627,9 @@ export interface paths {
         };
         /**
          * List an event's transcript versions
-         * @description List the published versions of an event's transcript.
+         * @description List the published versions of an event’s transcript, oldest first.
          *
-         *     Versions appear oldest first. A later version can incorporate corrections after the call. Use its number to retrieve that text or compare it with another version. A PDF link is included when available.
-         *
-         *     An event without a published transcript returns an empty list.
+         *     Use the version number to retrieve that text or compare it with another version. An event without a published transcript returns an empty list. Branded PDF delivery is held, so `pdf` is null.
          */
         get: operations["listTranscriptVersions"];
         put?: never;
@@ -2681,11 +2675,11 @@ export interface paths {
          * Search transcripts
          * @description Search call transcripts and slides for cited passages.
          *
-         *     Use keywords or `mode=literal` for exact, case-sensitive text. Search one company, a comma list of up to 50, or omit `company` for every company. An `event` narrows the search to one call. Without a company or event the window defaults to the last 365 days. With a scope it includes every matching call unless dates narrow it.
+         *     Use keywords or `mode=literal` for exact, case-sensitive text. Search up to 50 comma-separated companies or omit `company` for all. Set `event` for one call. Without company or event the window defaults to 365 days; a scoped search covers all its calls unless narrowed by dates.
          *
-         *     One page of at most 8 hits, ordered by relevance (exact mode: newest first). `has_more` is always false. Narrow the search to find other passages. For a common word across every company or more than 10 companies without an event, results are the most relevant of the newest 1,000 matching passages. A search scoped to one event or up to 10 companies ranks its whole scope.
+         *     A single page has at most 8 hits by relevance (literal: newest first); `has_more` is always false. Without an event, common words across all or over 10 companies rank the newest 1,000 matches; narrower scopes rank all matches. Audio and slide-image URLs are null while delivery is held; event identifiers, timestamps and page numbers still locate passages.
          *
-         *     `503 unavailable` means the search is switched off (detail “Transcript search is not enabled”) or the text query timed out. For a timeout, retry once after `Retry-After` or narrow by company, date or type. A 503 is not billed.
+         *     A `503 unavailable` is not billed. The detail “Transcript search is not enabled” means search is switched off. On timeout, retry once after `Retry-After` or narrow by company, date or type.
          */
         get: operations["searchTranscripts"];
         put?: never;
@@ -2808,6 +2802,8 @@ export interface paths {
          *     Select a `company` or `event` for materials from its investor relations library and calls, including presentations. Use kinds from `GET /v1/catalog/document-kinds` to narrow the list.
          *
          *     This collection covers company publications. SEC filing documents are available under Filings at `GET /v1/document-versions/{version_id}`.
+         *
+         *     Issuer and SEC source citations are separate from mirrors. `url` and `pages_url` are null while mirrored delivery is held; `source_url` links to the origin and its own terms.
          */
         get: operations["listInvestorDocuments"];
         put?: never;
@@ -2827,11 +2823,11 @@ export interface paths {
         };
         /**
          * Get an investor document
-         * @description Get an investor document from a company or call.
+         * @description Get investor-document metadata and a public issuer or SEC source citation.
          *
-         *     Use the document ID from `GET /v1/investor-documents`. Request `expand=pages` to include available page text. Without the expansion, `pages` is null.
+         *     The linked upstream site serves its own bytes. `url` and `pages_url` are null while mirror downloads are held.
          *
-         *     An unknown or unavailable document returns `404 not_found`.
+         *     Set `expand=pages` to include up to 2 MB of page text in the authenticated response for the normal read charge, not to issue a download. `pages` is null if missing, unavailable or too large. An unknown document returns `404 not_found`.
          */
         get: operations["getInvestorDocument"];
         put?: never;
@@ -2853,9 +2849,9 @@ export interface paths {
          * Search investor documents
          * @description Search investor documents for passages with page numbers.
          *
-         *     Search investor relations and call materials by keyword, or use `mode=literal` for exact text. Narrow the search to one company or selected document kinds.
+         *     Use keywords or `mode=literal` for exact text. Narrow to one company or selected kinds. The response is a single page of up to 20 hits.
          *
-         *     The response returns a single page of up to 20 hits. Search returns `503 unavailable` when it is switched off.
+         *     `source_url` cites the original issuer or SEC source, which serves its own bytes. The mirror `url` is null while delivery is held. Search returns `503 unavailable` when switched off.
          */
         get: operations["searchInvestorDocuments"];
         put?: never;
@@ -2877,11 +2873,11 @@ export interface paths {
          * List news items
          * @description List news items for a company, an earnings event or every company.
          *
-         *     Supply `company` for mentions or `event` for earnings news matched to that call's company and fiscal period or conference time. Supply both to intersect the results. Items appear newest first.
+         *     Supply `company` for mentions or `event` for earnings news matched to the company and fiscal period or conference time. Supply both to intersect the results. Items appear newest first.
          *
-         *     Without `company` and `event`, the list includes every company's items, newest first. It starts six New York calendar days before today. Move the window with `published_at.*` and use `kind`, `topic` and `sort` to filter and order items. A published window wider than seven New York days returns 400 `invalid_parameter`.
+         *     Without `company` and `event`, the list starts six New York calendar days before today. Move the window with `published_at.*`; use `kind`, `topic` and `sort` to filter and order items. A published window wider than seven New York days returns `400 invalid_parameter`.
          *
-         *     The list covers issuer publications and public records. Follow an item's ID to `GET /v1/news/{id}/text` for the available Invinite summary.
+         *     The list covers issuer publications and public records. Follow the ID to `GET /v1/news/{id}/text` for the available Invinite summary. The publisher citation remains usable; branded PDF delivery is held and `pdf` is null.
          */
         get: operations["listNews"];
         put?: never;
@@ -2901,9 +2897,9 @@ export interface paths {
         };
         /**
          * Get a news item
-         * @description Get a news item with its headline and source attribution.
+         * @description Get a news item with its headline and publisher attribution.
          *
-         *     Use the item's ID from `GET /v1/news`. A PDF link is included when a PDF is available for this revision. Read the summary at `GET /v1/news/{id}/text`. An unknown or unavailable item returns `404 not_found`.
+         *     Use the ID from `GET /v1/news`. Read the summary at `GET /v1/news/{id}/text`. The publisher citation remains usable, but `pdf` is null while branded delivery is held. An unknown item returns `404 not_found`.
          */
         get: operations["getNewsItem"];
         put?: never;
@@ -3005,7 +3001,7 @@ export interface paths {
          *
          *     Set context.asset_class to disambiguate price instruments; commodities require the explicit commodity class. Otherwise a listed security takes precedence over a same-ticker coin. Listing, own-registrant and coverage metadata follows the same directory and compatibility policy as alert writes.
          *
-         *     A failed directory or coverage read returns 503 instead of an unknown or optimistic result. This read creates no alerts.
+         *     A failed directory or coverage read returns `503` rather than an unknown or optimistic result. This read creates no alerts and does not enable evaluation or delivery.
          */
         post: operations["resolveAlertSubjects"];
         delete?: never;
@@ -3025,21 +3021,21 @@ export interface paths {
          * List alerts
          * @description List your account’s alert rules, oldest first.
          *
-         *     Use `symbol` to find rules for an instrument or `webhook_id` to find rules that send to a particular webhook. Each page includes the account’s alert quota usage in `meta.quota`. Returns `503` when the alerts platform is switched off.
+         *     Use `symbol` to find rules for an instrument or `webhook_id` to find rules that send to a particular webhook. Each page includes the account’s alert quota usage in `meta.quota`. Returns `503` when the alerts platform is switched off. Set `type=macro` to list rules on economic releases.
          *
-         *     Set type=macro to list rules on economic releases.
+         *     Inspection and cleanup do not enable evaluation or delivery. Historical status and quota counts describe stored configurations, not rule execution.
          */
         get: operations["listAlerts"];
         put?: never;
         /**
          * Create an alert
-         * @description Create an alert that fires when its condition is met.
+         * @description Create an alert that fires when its condition is met; this operation is currently held for Data accounts.
          *
-         *     Retry with the same `Idempotency-Key` to replay the response. A live `client_reference_id` returns unchanged with `200`. Set `validate_only=true` for validation without saving (`204`). The platform switch returns `503` when off.
+         *     The hold remains while evaluation and delivery limits are unverified. Otherwise eligible requests return `503 unavailable`, with no new work or debit and no activation date or retry window. Ineligible accounts receive `403`.
          *
-         *     Companies use `ciks` / `symbols` (100 combined), or `cik` / `symbol` for single-company types. Instrument types watch one `symbol` with optional `asset_class`. Filing keyword, fundamental metric and earnings results require processed coverage; transcript keywords follow captured calls.
+         *     Retry with the same `Idempotency-Key` to replay the response. A live `client_reference_id` returns unchanged with `200`; `validate_only=true` validates without saving (`204`). Use `ciks` / `symbols` (100 combined) or `cik` / `symbol` for single-company types. Instrument types take one `symbol` and optional `asset_class`.
          *
-         *     ETFs support filing, filing keyword, dividends and dividend countdowns, plus instrument alerts; company earnings, fundamentals and news refuse ETFs. See each typed condition schema for required fields. Macro rules select releases, revisions, families, series or a threshold in the published unit.
+         *     Processed coverage is required for filing keyword, fundamental metric and earnings results; transcript keywords follow captured calls. ETFs support filing, filing keyword, dividends, dividend countdowns and instrument alerts, not company earnings, fundamentals or news. Macro rules select releases, revisions, families, series or thresholds in the published unit.
          */
         post: operations["createAlert"];
         delete?: never;
@@ -3066,16 +3062,20 @@ export interface paths {
         post?: never;
         /**
          * Delete an alert
-         * @description Delete an alert and stop future evaluations.
+         * @description Delete an alert and stop any future evaluations of that rule.
          *
          *     Its recorded events remain available through `GET /v1/alerts/{id}/events` after deletion. Returns `503` when the alerts platform is switched off.
+         *
+         *     Inspection and cleanup do not enable evaluation or delivery. Historical status and quota counts describe stored configurations, not rule execution.
          */
         delete: operations["deleteAlert"];
         options?: never;
         head?: never;
         /**
          * Update an alert
-         * @description Update the rule or delivery settings of one alert.
+         * @description Update the rule or delivery settings of one alert; this operation is currently held for Data accounts.
+         *
+         *     The hold remains while evaluation and delivery limits are unverified. Otherwise eligible requests return `503 unavailable`, with no new work or debit and no activation date or retry window. Ineligible accounts receive `403`.
          *
          *     A supplied `condition`, `trigger` or `webhook_ids` replaces that part of the rule. The alert keeps its type. Send the `version` from your last read to reject a concurrent edit with `409`. Returns `503` when the alerts platform is switched off.
          *
@@ -3098,6 +3098,8 @@ export interface paths {
          * @description Pause an active or scheduled alert in your account.
          *
          *     Pausing stops new fires and leaves queued deliveries in place. A manual pause can end at the trigger’s `pause_until` time. Returns `503` when the alerts platform is switched off.
+         *
+         *     Inspection and cleanup do not enable evaluation or delivery. Historical status and quota counts describe stored configurations, not rule execution.
          */
         post: operations["pauseAlert"];
         delete?: never;
@@ -3117,7 +3119,9 @@ export interface paths {
         put?: never;
         /**
          * Resume an alert
-         * @description Resume evaluation of a paused or triggered alert.
+         * @description Resume evaluation of a paused or triggered alert; this operation is currently held for Data accounts.
+         *
+         *     The hold remains while evaluation and delivery limits are unverified. Otherwise eligible requests return `503 unavailable`, with no new work or debit and no activation date or retry window. Ineligible accounts receive `403`.
          *
          *     The alert becomes active, or scheduled if `activate_at` is in the future. Resuming leaves queued deliveries in place. An alert that is already active or scheduled keeps its state. Returns `503` when the alerts platform is switched off.
          */
@@ -3139,11 +3143,11 @@ export interface paths {
         put?: never;
         /**
          * Change alerts in bulk
-         * @description Change multiple alerts in a single request.
+         * @description Change multiple alerts in a single request; this operation is currently held for Data accounts.
          *
-         *     Submit up to 500 items. Use `upsert` with `client_reference_id` to create or update a rule. Results follow input order, and each successful change survives a failure in another item. Returns `503` when the alerts platform is switched off.
+         *     The hold remains while evaluation and delivery limits are unverified. Otherwise eligible requests return `503 unavailable`, with no new work or debit and no activation date or retry window. Ineligible accounts receive `403`.
          *
-         *     Macro items use the same conditions and admission rules as single writes.
+         *     Submit up to 500 items. Use `upsert` with `client_reference_id` to create or update a rule. Results follow input order, and each successful change survives a failure in another item. Returns `503` when the alerts platform is switched off. Macro items use the same conditions and admission rules as single writes.
          */
         post: operations["batchAlerts"];
         delete?: never;
@@ -3163,9 +3167,9 @@ export interface paths {
          * List alert events
          * @description List events from your account’s alert feed.
          *
-         *     Events arrive oldest first in commit order. To resume after an event you processed, pass its ID in `after`. Narrow the feed to a specific alert or end user when needed. Returns `503` when the alerts platform is switched off.
+         *     Events arrive oldest first in commit order. To resume after an event you processed, pass its ID in `after`. Narrow the feed to a specific alert or end user when needed. Returns `503` when the alerts platform is switched off. A macro rule fire is an account event; its reason identifies the source edition and matching observations.
          *
-         *     A macro rule fire is an account event. Its reason identifies the source edition and matching observations.
+         *     Inspection and cleanup do not enable evaluation or delivery. Historical status and quota counts describe stored configurations, not rule execution.
          */
         get: operations["listAlertEvents"];
         put?: never;
@@ -3210,6 +3214,8 @@ export interface paths {
          * @description List the recorded events for one alert rule.
          *
          *     Events appear oldest first and remain readable after the alert is deleted. Use `after` to continue from an event you already processed. Returns `503` when the alerts platform is switched off.
+         *
+         *     Inspection and cleanup do not enable evaluation or delivery. Historical status and quota counts describe stored configurations, not rule execution.
          */
         get: operations["listAlertEventsForAlert"];
         put?: never;
@@ -3231,7 +3237,9 @@ export interface paths {
         put?: never;
         /**
          * Send a test event
-         * @description Send a test event through an alert’s webhooks.
+         * @description Send a test event through an alert’s webhooks; this operation is currently held for Data accounts.
+         *
+         *     The hold remains while evaluation and delivery limits are unverified. Otherwise eligible requests return `503 unavailable`, with no new work or debit and no activation date or retry window. Ineligible accounts receive `403`.
          *
          *     The test appears in the feed as `alert.fired` with `data.test` set to `true`. It queues delivery to active webhooks and leaves the alert’s fire count unchanged. The `202` response identifies the event. Returns `503` when the alerts platform is switched off.
          */
@@ -3253,7 +3261,9 @@ export interface paths {
         put?: never;
         /**
          * Evaluate a news alert condition
-         * @description Evaluate a saved news condition against one customer-visible historical news article.
+         * @description Evaluate a saved news condition against one customer-visible historical news article; this operation is currently held for Data accounts.
+         *
+         *     The hold remains while evaluation and delivery limits are unverified. Otherwise eligible requests return `503 unavailable`, with no new work or debit and no activation date or retry window. Ineligible accounts receive `403`.
          *
          *     Keyword checks evaluate one alert in isolation. The test does not run gates, create events, change state or execute actions.
          */
@@ -3275,7 +3285,9 @@ export interface paths {
         put?: never;
         /**
          * Evaluate a filing alert condition
-         * @description Evaluate a saved filing condition against one retained delivered filing event.
+         * @description Evaluate a saved filing condition against one retained delivered filing event; this operation is currently held for Data accounts.
+         *
+         *     The hold remains while evaluation and delivery limits are unverified. Otherwise eligible requests return `503 unavailable`, with no new work or debit and no activation date or retry window. Ineligible accounts receive `403`.
          *
          *     Keyword checks use the currently stored filing sections, not a historical text version. Missing source evidence is unavailable. The test does not run gates, change state, deliver events or execute actions.
          */
@@ -3297,7 +3309,9 @@ export interface paths {
         put?: never;
         /**
          * Evaluate a historical volume condition
-         * @description Evaluate a saved volume condition against one completed historical minute.
+         * @description Evaluate a saved volume condition against one completed historical minute; this operation is currently held for Data accounts.
+         *
+         *     The hold remains while evaluation and delivery limits are unverified. Otherwise eligible requests return `503 unavailable`, with no new work or debit and no activation date or retry window. Ineligible accounts receive `403`.
          *
          *     Only US-stock one-minute flat-mean or median baselines are supported. Historical bars come from stored instrument candles and can differ from the live Massive and stream sources. Missing bars are unavailable. The test does not evaluate live state or run gates, delivery or actions.
          */
@@ -3319,7 +3333,9 @@ export interface paths {
         put?: never;
         /**
          * Backtest the current script condition
-         * @description Backtest a saved script or indicator condition against one completed historical minute.
+         * @description Backtest a saved script or indicator condition against one completed historical minute; this operation is currently held for Data accounts.
+         *
+         *     The hold remains while evaluation and delivery limits are unverified. Otherwise eligible requests return `503 unavailable`, with no new work or debit and no activation date or retry window. Ineligible accounts receive `403`.
          *
          *     The current script versions run from a cold state using stored one-minute US stock candles in an isolated worker. This is not a reconstruction of past live state. Secondary feeds and pre-close evaluation are unsupported. No live state, gates, delivery or actions are changed.
          */
@@ -3341,7 +3357,9 @@ export interface paths {
         put?: never;
         /**
          * Evaluate a retained market event condition
-         * @description Evaluate a saved market event condition against one retained delivered event part.
+         * @description Evaluate a saved market event condition against one retained delivered event part; this operation is currently held for Data accounts.
+         *
+         *     The hold remains while evaluation and delivery limits are unverified. Otherwise eligible requests return `503 unavailable`, with no new work or debit and no activation date or retry window. Ineligible accounts receive `403`.
          *
          *     The exact event part and current platform condition are checked with the production matcher. Events older than alert eligibility or missing evidence are unavailable. Dynamic automation scope, gates, delivery and actions are not checked.
          */
@@ -3363,7 +3381,9 @@ export interface paths {
         put?: never;
         /**
          * Evaluate an immutable macro edition condition
-         * @description Evaluate a saved macro condition against one committed immutable release edition.
+         * @description Evaluate a saved macro condition against one committed immutable release edition; this operation is currently held for Data accounts.
+         *
+         *     The hold remains while evaluation and delivery limits are unverified. Otherwise eligible requests return `503 unavailable`, with no new work or debit and no activation date or retry window. Ineligible accounts receive `403`.
          *
          *     The scoped evaluator reads the exact event and watermark using the production matcher. Older ineligible editions, missing evidence or more than 60000 readings are unavailable. Gates, delivery and actions are not checked.
          */
@@ -3383,15 +3403,19 @@ export interface paths {
         };
         /**
          * List webhooks
-         * @description List your account’s webhook endpoints, oldest first.
+         * @description List the webhook endpoints in your account, oldest first.
          *
          *     Use the webhook IDs to filter alerts by `webhook_id`. The list includes each endpoint’s status and a hint for its signing secret. Returns `503` when the alerts platform is switched off.
+         *
+         *     Inspection and cleanup do not enable evaluation or delivery. Historical status and quota counts describe stored configurations, not rule execution.
          */
         get: operations["listWebhooks"];
         put?: never;
         /**
          * Create a webhook
-         * @description Create a webhook endpoint for alert deliveries.
+         * @description Create a webhook endpoint for alert deliveries; this operation is currently held for Data accounts.
+         *
+         *     The hold remains while evaluation and delivery limits are unverified. Otherwise eligible requests return `503 unavailable`, with no new work or debit and no activation date or retry window. Ineligible accounts receive `403`.
          *
          *     Supply a public HTTPS endpoint on port 443. Save the Standard Webhooks signing secret from the creation response. A later read returns only its hint. Use `Idempotency-Key` when retrying the same request. Returns `503` when the alerts platform is switched off.
          */
@@ -3423,13 +3447,17 @@ export interface paths {
          * @description Delete a webhook endpoint from your account.
          *
          *     The webhook is removed from each alert that used it. Those alerts keep their other webhooks. Returns `503` when the alerts platform is switched off.
+         *
+         *     Inspection and cleanup do not enable evaluation or delivery. Historical status and quota counts describe stored configurations, not rule execution.
          */
         delete: operations["deleteWebhook"];
         options?: never;
         head?: never;
         /**
          * Update a webhook
-         * @description Update how a webhook endpoint receives alerts.
+         * @description Update how a webhook endpoint receives alerts; this operation is currently held for Data accounts.
+         *
+         *     The hold remains while evaluation and delivery limits are unverified. Otherwise eligible requests return `503 unavailable`, with no new work or debit and no activation date or retry window. Ineligible accounts receive `403`.
          *
          *     Set `status` to `active` to re-enable a disabled webhook and reset its consecutive failure count. Returns `503` when the alerts platform is switched off.
          */
@@ -3447,7 +3475,9 @@ export interface paths {
         put?: never;
         /**
          * Rotate a webhook's secret
-         * @description Rotate the signing secret for a webhook endpoint.
+         * @description Rotate the signing secret for a webhook endpoint; this operation is currently held for Data accounts.
+         *
+         *     The hold remains while evaluation and delivery limits are unverified. Otherwise eligible requests return `503 unavailable`, with no new work or debit and no activation date or retry window. Ineligible accounts receive `403`.
          *
          *     Save the new secret from this response. Deliveries carry signatures from both secrets for 24 hours. Use `previous_secret_expires_at` to see when the overlap ends. Returns `503` when the alerts platform is switched off.
          */
@@ -3469,7 +3499,9 @@ export interface paths {
         put?: never;
         /**
          * Send a test delivery
-         * @description Send a signed test event to one webhook endpoint.
+         * @description Send a signed test event to one webhook endpoint; this operation is currently held for Data accounts.
+         *
+         *     The hold remains while evaluation and delivery limits are unverified. Otherwise eligible requests return `503 unavailable`, with no new work or debit and no activation date or retry window. Ineligible accounts receive `403`.
          *
          *     The `202` response identifies the queued event and delivery. Check the delivery log for its outcome. A disabled webhook returns `409`. If a test is rate limited, follow `Retry-After`. Returns `503` when the alerts platform is switched off.
          */
@@ -3492,6 +3524,8 @@ export interface paths {
          * @description List webhook deliveries for one webhook, newest first.
          *
          *     Use the event ID to find the related payload. Failed attempts include their outcome and a next attempt time when a retry is scheduled. Returns `503` when the alerts platform is switched off.
+         *
+         *     Inspection and cleanup do not enable evaluation or delivery. Historical status and quota counts describe stored configurations, not rule execution.
          */
         get: operations["listWebhookDeliveries"];
         put?: never;
@@ -3514,6 +3548,8 @@ export interface paths {
          * @description List the end users associated with your alerts.
          *
          *     Users appear in order by `external_user_id`, the ID from your own system. Use `q` to match an ID prefix or `status` to find users in the same state. Returns `503` when the alerts platform is switched off.
+         *
+         *     Inspection and cleanup do not enable evaluation or delivery. Historical status and quota counts describe stored configurations, not rule execution.
          */
         get: operations["listAlertUsers"];
         put?: never;
@@ -3547,13 +3583,17 @@ export interface paths {
          *     Erasure removes the user’s live alerts from service, clears their identifying references and metadata, and cancels open deliveries. It also removes the user’s events, delivery history and fire counters.
          *
          *     The response reports what this call removed. If it returns `deleting`, cleanup continues in the background and new alerts for this ID receive `409` until it finishes. Returns `503` when the alerts platform is switched off.
+         *
+         *     Inspection and cleanup do not enable evaluation or delivery. Historical status and quota counts describe stored configurations, not rule execution.
          */
         delete: operations["deleteAlertUser"];
         options?: never;
         head?: never;
         /**
          * Create or update an end user
-         * @description Update an end user’s alert settings or create the user.
+         * @description Update an end user’s alert settings or create the user; this operation is currently held for Data accounts.
+         *
+         *     The hold remains while evaluation and delivery limits are unverified. Otherwise eligible requests return `503 unavailable`, with no new work or debit and no activation date or retry window. Ineligible accounts receive `403`.
          *
          *     Supply your `external_user_id` in the path. A `null` limit clears the user’s override. Lowering a limit preserves existing alerts and restricts new ones. Returns `503` when the alerts platform is switched off.
          */
@@ -3571,7 +3611,9 @@ export interface paths {
         put?: never;
         /**
          * Create or update end users in bulk
-         * @description Update or create several alert users in one request.
+         * @description Update or create several alert users in one request; this operation is currently held for Data accounts.
+         *
+         *     The hold remains while evaluation and delivery limits are unverified. Otherwise eligible requests return `503 unavailable`, with no new work or debit and no activation date or retry window. Ineligible accounts receive `403`.
          *
          *     Supply your `external_user_id` for each of up to 500 users. Each result identifies its input item and reports its own outcome. Successful updates survive another item’s failure. Returns `503` when the alerts platform is switched off.
          */
@@ -3593,7 +3635,9 @@ export interface paths {
         put?: never;
         /**
          * Pause an end user
-         * @description Pause an end user and suspend their alert rules.
+         * @description Pause an end user and suspend their alert rules; this operation is currently held for Data accounts.
+         *
+         *     The hold remains while evaluation and delivery limits are unverified. Otherwise eligible requests return `503 unavailable`, with no new work or debit and no activation date or retry window. Ineligible accounts receive `403`.
          *
          *     The pause covers active and scheduled alerts and holds alerts whose `pause_until` would otherwise rearm them. Creating or resuming an alert for this user returns `403` while the user is paused. An unknown ID creates a paused user. Returns `503` when the alerts platform is switched off.
          */
@@ -3615,7 +3659,9 @@ export interface paths {
         put?: never;
         /**
          * Resume an end user
-         * @description Resume an end user and the alerts their pause suspended.
+         * @description Resume an end user and the alerts their pause suspended; this operation is currently held for Data accounts.
+         *
+         *     The hold remains while evaluation and delivery limits are unverified. Otherwise eligible requests return `503 unavailable`, with no new work or debit and no activation date or retry window. Ineligible accounts receive `403`.
          *
          *     Alerts that the user’s pause suspended resume according to their schedules. A separate manual pause stays in effect. Resuming an unknown ID returns `404`. Returns `503` when the alerts platform is switched off.
          */
@@ -3638,12 +3684,16 @@ export interface paths {
          * @description List the hosted chartlang scripts in your account.
          *
          *     Scripts appear oldest first. Each entry includes its latest version so you can inspect the most recent compile result. Returns `503` when the alerts platform is switched off. Returns `503` when hosted scripts are switched off.
+         *
+         *     Inspection and cleanup do not enable evaluation or delivery. Historical status and quota counts describe stored configurations, not rule execution.
          */
         get: operations["listScripts"];
         put?: never;
         /**
          * Upload a script
-         * @description Upload a hosted chartlang script and compile its first version.
+         * @description Upload a hosted chartlang script and compile its first version; this operation is currently held for Data accounts.
+         *
+         *     The hold remains while evaluation and delivery limits are unverified. Otherwise eligible requests return `503 unavailable`, with no new work or debit and no activation date or retry window. Ineligible accounts receive `403`.
          *
          *     Compilation errors still create version 1. Check `latest_version.status` and its diagnostics before using the version in a script alert. A busy compiler can return `429` or `503` with `Retry-After`. Returns `503` when the alerts platform is switched off. Returns `503` when hosted scripts are switched off.
          */
@@ -3675,6 +3725,8 @@ export interface paths {
          * @description Delete a hosted script that alerts no longer use.
          *
          *     Deletion returns `409` if a live alert uses any version directly or as an input to another script. Remove those references before deleting the script. Returns `503` when the alerts platform is switched off. Returns `503` when hosted scripts are switched off.
+         *
+         *     Inspection and cleanup do not enable evaluation or delivery. Historical status and quota counts describe stored configurations, not rule execution.
          */
         delete: operations["deleteScript"];
         options?: never;
@@ -3694,12 +3746,16 @@ export interface paths {
          * @description List the versions of a hosted script in upload order.
          *
          *     Compare the source and compile results across versions. Use the ID of a successfully compiled version when configuring a script alert. Returns `503` when the alerts platform is switched off. Returns `503` when hosted scripts are switched off.
+         *
+         *     Inspection and cleanup do not enable evaluation or delivery. Historical status and quota counts describe stored configurations, not rule execution.
          */
         get: operations["listScriptVersions"];
         put?: never;
         /**
          * Upload a new script version
-         * @description Upload and compile a new version of a hosted script.
+         * @description Upload and compile a new version of a hosted script; this operation is currently held for Data accounts.
+         *
+         *     The hold remains while evaluation and delivery limits are unverified. Otherwise eligible requests return `503 unavailable`, with no new work or debit and no activation date or retry window. Ineligible accounts receive `403`.
          *
          *     Existing alerts keep their selected versions. Inspect `status` and the diagnostics on the new version before pointing an alert to it. Returns `503` when the alerts platform is switched off. Returns `503` when hosted scripts are switched off.
          */
@@ -3722,6 +3778,8 @@ export interface paths {
          * @description List built-in templates for indicator alerts.
          *
          *     Use the template key and its input defaults to configure an `indicator` condition. The template also includes its chartlang source. Returns `503` when the alerts platform is switched off. Returns `503` when hosted scripts are switched off.
+         *
+         *     Inspection and cleanup do not enable evaluation or delivery. Historical status and quota counts describe stored configurations, not rule execution.
          */
         get: operations["listAlertTemplates"];
         put?: never;
@@ -6537,7 +6595,7 @@ export interface components {
             description: string | null;
             /** @description The document version serving its content (`GET /v1/document-versions/{id}`) */
             current_version_id: string | null;
-            /** @description Permanent public URL of the original */
+            /** @description Mirrored original reference; null while mirror delivery is held. Use the filing’s EDGAR index citation. */
             source_url: string | null;
         };
         /**
@@ -6747,7 +6805,7 @@ export interface components {
             document_spans?: {
                 [key: string]: unknown;
             }[];
-            /** @description version_id, accession, filename and the original’s permanent `source.url` */
+            /** @description Version, accession and filename identify the passage. The mirrored `source.url` is null while delivery is held; fetch the document version for the original SEC citation. */
             citation?: {
                 [key: string]: unknown;
             };
@@ -7218,7 +7276,7 @@ export interface components {
             figure: {
                 [key: string]: unknown;
             };
-            /** @description Permanent image URL and size */
+            /** @description Mirrored figure image. Null while mirror delivery is held. */
             image: {
                 [key: string]: unknown;
             } | null;
@@ -7263,7 +7321,7 @@ export interface components {
             source_sha256: string | null;
             /** @description Annotated-rendition alias */
             legacy_id: string | null;
-            /** @description Annotated rendition URL */
+            /** @description Mirrored annotated rendition. Null while mirror delivery is held. */
             rendition_url: string | null;
         };
         /**
@@ -7381,7 +7439,7 @@ export interface components {
         };
         /**
          * HolderChange
-         * @description A quarter-over-quarter change of one 13F manager's position in one security (only changes the store can prove)
+         * @description A change between two quarterly reports for one 13F manager's position in one security (only changes the store can prove)
          */
         HolderChange: {
             /** @description Who holds the position: a 13F manager (`institution`) or a fund (`fund`: an ETF, a closed-end fund, a mutual fund; an unlisted fund has `symbols: []`) */
@@ -7446,6 +7504,16 @@ export interface components {
              * @description The quarter end it is compared with; null when the store does not state it
              */
             prior_as_of: string | null;
+            /**
+             * Format: date
+             * @description With comparison=previous_available only: the current report's quarter end.
+             */
+            period_end?: string;
+            /**
+             * Format: date
+             * @description With comparison=previous_available only: the actual prior report's quarter end for this manager.
+             */
+            prior_period_end?: string;
             /**
              * Format: date
              * @description Filing date of the current 13F report; null when the store does not state it
@@ -8058,7 +8126,7 @@ export interface components {
              * @example https://www.sec.gov/Archives/edgar/data/320193/000010290925000123/0000102909-25-000123-index.htm
              */
             filing_url: string;
-            /** @description Permanent public URL of the original document; null while it is not public */
+            /** @description Mirrored original document; null while mirror delivery is held. Use the EDGAR filing citation. */
             source_url: string | null;
         };
         /**
@@ -8216,7 +8284,7 @@ export interface components {
              * @example https://www.sec.gov/Archives/edgar/data/320193/000195917325006421/0001959173-25-006421-index.htm
              */
             filing_url: string;
-            /** @description Permanent public URL of the original document; null while it is not public */
+            /** @description Mirrored original document; null while mirror delivery is held. Use the EDGAR filing citation. */
             source_url: string | null;
         };
         /**
@@ -8502,7 +8570,7 @@ export interface components {
                  * @description Filing date (YYYY-MM-DD); null when the filing is not archived
                  */
                 filing_date: string | null;
-                /** @description URL to the archived filing HTML; null when the filing is not archived */
+                /** @description Existing accession-matched SEC citation, if known. The owned filing HTML mirror is withheld. */
                 html_url: string | null;
             }[];
             /** @description The issuer lifecycle's IPO-pending entry of this registration ("Pre-IPO, proposed XYZ (exchange)"), matched by CIK and track; null when the track has none. Proposed symbols stay attributes, never a listing */
@@ -9514,7 +9582,7 @@ export interface components {
             layer: "raw" | "cleaned";
             /**
              * PdfDocument
-             * @description Permanent URL of the branded PDF of this version; shared, immutable, deleted on takedown. Carries the notice page; see /status/licensing → PDF documents. Null = no PDF (not rendered yet, or none for this version)
+             * @description Branded PDF reference. Null while delivery is held or no PDF exists for this version.
              */
             pdf: {
                 /**
@@ -9637,7 +9705,7 @@ export interface components {
             change_note: string | null;
             /**
              * PdfDocument
-             * @description Permanent URL of the branded PDF of this version; shared, immutable, deleted on takedown. Carries the notice page; see /status/licensing → PDF documents. Null = no PDF (not rendered yet, or none for this version)
+             * @description Branded PDF reference. Null while delivery is held or no PDF exists for this version.
              */
             pdf: {
                 /**
@@ -9738,13 +9806,13 @@ export interface components {
             /** @description Relevance per mode: lexical = BM25 (an answer attached to its question scores 0.99 × the question), else ts_rank_cd (4 decimals), literal = 0 (hits are ordered newest call first) */
             score: number;
             match: components["schemas"]["HitMatch"];
-            /** @description The recording's permanent URL opening at the passage (#t=<seconds>); null without the PRO plan, without a servable recording, without start_ms or for an audio opt-out. */
+            /** @description Recording reference for the passage. Null while archived audio delivery is unavailable. */
             audio_url: string | null;
             /** @description Slide of a presentation passage; null for spoken passages */
             slide: {
                 /** @description 1-based page of the deck */
                 page: number;
-                /** @description Permanent public page image URL; null without the PRO plan or without an image */
+                /** @description Slide image reference. Null while slide delivery is unavailable. */
                 image_url: string | null;
             } | null;
         };
@@ -10301,7 +10369,7 @@ export interface components {
             content_type: string | null;
             /** @description File size */
             bytes: number | null;
-            /** @description With `expand=pages` on the member route */
+            /** @description Text inlined only with `expand=pages`, up to 2 MB. Null when absent, unavailable or too large. */
             pages: {
                 [key: string]: unknown;
             }[] | null;
@@ -10310,9 +10378,9 @@ export interface components {
              * @enum {string|null}
              */
             link_status: "live" | "expired" | null;
-            /** @description Permanent public download URL; null for a link-only row (use source_url) */
+            /** @description Mirror download reference; null while delivery is held. Use source_url for the original. */
             url: string | null;
-            /** @description Permanent public URL of the per-page text (JSON); null before the text was extracted */
+            /** @description Mirror reference for per-page text. Null while delivery is held. */
             pages_url: string | null;
             /**
              * Format: date-time
@@ -10377,7 +10445,9 @@ export interface components {
              * @enum {string|null}
              */
             category: "earnings" | "events" | "reports" | "presentations" | "governance" | "esg" | "shareholder" | "other" | null;
-            /** @description Permanent public URL of the stored file; null for a link-only row */
+            /** @description Original issuer or SEC source citation. The linked site serves its own bytes. */
+            source_url?: string;
+            /** @description Mirror reference, null while mirror delivery is held. */
             url: string | null;
         };
         /** NewsItem */
@@ -10530,7 +10600,7 @@ export interface components {
             };
             /**
              * PdfDocument
-             * @description Permanent URL of the branded PDF of the item's current revision; shared, immutable, deleted on takedown. Carries the notice page; see /status/licensing → PDF documents. Null = no PDF (not rendered yet, or the item is ineligible / denied)
+             * @description Branded PDF reference for the current revision. Null while delivery is held or no PDF is available.
              */
             pdf: {
                 /**
@@ -22855,16 +22925,17 @@ export interface operations {
                      *       "policy_version": "2026-12-draft-3",
                      *       "resale": "Invinite data may be used inside the licensee's own organisation from LITE and, from STANDARD, shown and redistributed inside the licensee's own product (on screen, in exports and in embedded widgets) with attribution (\"Source: Invinite\"). Passing the data on through the licensee's own API is an ENTERPRISE right, granted in the contract. It may never be resold, relicensed, white-labelled or offered as a data feed as the licensee's own data, at any tier, under any contract.",
                      *       "notes": {
-                     *         "internal_use": "Every paid plan and pay-as-you-go credits may use the data inside the licensee's own organisation: analysis, internal tools and dashboards for the licensee's own staff. Nothing is shown or passed to third parties below STANDARD.",
+                     *         "internal_use": "Subject to the applicable dataset terms, internal use includes analysis, internal tools, internal agent use and dashboards for the licensee’s own staff, including on Lite. An internal-use grant is not an indexing, training, display or redistribution grant.",
                      *         "display": "Show the data to the licensee's own users, with attribution; from STANDARD. The FREE plan is for evaluation: its data may be read and tested, not shown to the licensee's users. LITE and pay-as-you-go credits are internal use.",
                      *         "redistribute": "Pass the data on inside the licensee's product (on screen, exports, embedded widgets) with attribution; never through an API and never as a stand-alone data product.",
                      *         "redistribute_api": "Return the data in the licensee's own API responses, with attribution in the response that carries it. Granted in an Enterprise contract; the resale rule applies unchanged.",
-                     *         "rag": "Use the text as retrieval context in a customer-facing product.",
-                     *         "train": "Model training is an Enterprise right, granted in the contract.",
+                     *         "rag": "Creating a retained index or retrieval store, including an internal one, requires separate written permission for its datasets, retention and deletion. An internal-use grant does not confer it.",
+                     *         "train": "Model training requires an explicit dataset and purpose grant in the applicable contract.",
+                     *         "offer_scope": "Endpoint access or a route license label alone does not grant retention, indexing, display, redistribution or training. Display, product redistribution and API redistribution are distinct permissions. A bring-your-own-key integration does not confer partner resale rights.",
                      *         "audio": "Audio files carry a forensic watermark that identifies the recording. Audio is subject to per-company takedown and may not be re-hosted.",
                      *         "sec_data": "Figures and filings originate from SEC EDGAR; the standardisation, mapping and derived metrics are Invinite's.",
                      *         "news": "News text is Invinite's own summary of the issuer's or the SEC's publication (the publisher's text and media are never served); the licensee shows the attribution (publisher, source URL and date) next to it; the resale rule applies.",
-                     *         "pdf_documents": "Branded PDFs of transcripts and news items are permanent URLs to one shared file per version. They may be shown, downloaded and forwarded unmodified with the notice page intact; the resale rule applies unchanged. News PDFs carry Invinite's summary of the issuer's or the SEC's publication under the attribution stated on their notice page; a PDF disappears when the item is taken down or its source's reuse is denied."
+                     *         "pdf_documents": "New branded transcript and news PDF references are not issued while delivery is held. A previously issued permanent URL may still work until the original object and its cached copies are removed. A previously authorized PDF may be shown, downloaded and forwarded unmodified under the applicable license with its notice page intact; the resale rule applies unchanged. News PDFs carry Invinite's summary under the attribution on the notice page."
                      *       },
                      *       "rights": [
                      *         "display",
@@ -22961,6 +23032,7 @@ export interface operations {
                             sec_data: string;
                             news: string;
                             pdf_documents: string;
+                            offer_scope: string;
                         };
                         rights: ("display" | "redistribute" | "rag" | "train" | "audio" | "redistribute_api" | "resell")[];
                         tiers: {
@@ -28055,7 +28127,11 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description The resource */
+            /**
+             * @description Candidate: inspection and cleanup do not enable evaluation or delivery. Historical status and quota counts describe stored configurations, not the execution of a rule.
+             *
+             *     The resource
+             */
             200: {
                 headers: {
                     "X-Request-Id": components["headers"]["X-Request-Id"];
@@ -32087,7 +32163,7 @@ export interface operations {
                      *           "type": "10-K",
                      *           "description": "10-K",
                      *           "current_version_id": "8be0b759-1a9d-5f89-8308-bd86185f5e1f",
-                     *           "source_url": "https://storage.invinite.com/sec/4765d5384d6b2195ff48ff775f9244f9/aapl-20260926.htm"
+                     *           "source_url": null
                      *         }
                      *       ],
                      *       "parties": [
@@ -32506,7 +32582,7 @@ export interface operations {
                      *             "accession": "0000320193-25-000079",
                      *             "filename": "aapl-20250927.htm",
                      *             "source": {
-                     *               "url": "https://storage.invinite.com/sec/18cf21cf542b9c42832192ccfdaef882/aapl-20250927.htm"
+                     *               "url": null
                      *             }
                      *           }
                      *         }
@@ -33182,7 +33258,6 @@ export interface operations {
                      *         "declared_width": 680,
                      *         "height": 900,
                      *         "image_filename": "aapl-20260926_g2.jpg",
-                     *         "image_key": "sec/4765d5384d6b2195ff48ff775f9244f9/aapl-20260926_g2.jpg",
                      *         "image_sha256": "4acfe5a82a765c03c4e3c3c6c3ce6ab6194ba61c8877e4bc6a03e1d7dc2b29b5",
                      *         "image_status": "stored",
                      *         "mime": "image/jpeg",
@@ -33190,9 +33265,7 @@ export interface operations {
                      *         "src": "aapl-20260926_g2.jpg",
                      *         "width": 1360
                      *       },
-                     *       "image": {
-                     *         "url": "https://storage.invinite.com/sec/4765d5384d6b2195ff48ff775f9244f9/aapl-20260926_g2.jpg"
-                     *       },
+                     *       "image": null,
                      *       "citation": {
                      *         "version_id": "8be0b759-1a9d-5f89-8308-bd86185f5e1f",
                      *         "block_id": "b00280",
@@ -33289,7 +33362,7 @@ export interface operations {
                      *           "pdf_box": null,
                      *           "source_sha256": "bc6e71908b83b5260b23271176e4b8b709094670cb0f3bd8a9a44a9c91df8cbb",
                      *           "legacy_id": "f-1124",
-                     *           "rendition_url": "https://storage.invinite.com/filing_htmls/cc8314ba120a95c0f0e5a59df49834f5/320193_0000320193-26-000026_10-K_2026-11-03.html"
+                     *           "rendition_url": null
                      *         }
                      *       ],
                      *       "has_more": true,
@@ -33501,7 +33574,7 @@ export interface operations {
                 content: {
                     /**
                      * @example {
-                     *       "url": "https://ACCOUNT.r2.cloudflarestorage.com/BUCKET/KEY?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Signature=REDACTED",
+                     *       "url": "https://media.example.invalid/bulk-file.csv.gz",
                      *       "expires_at": "2026-11-26T22:38:33.537Z",
                      *       "filename": "sec-f13-01jun2026-31aug2026-parsed-v1.csv.gz",
                      *       "bytes": 117411336,
@@ -33869,7 +33942,7 @@ export interface operations {
                 content: {
                     /**
                      * @example {
-                     *       "url": "https://ACCOUNT.r2.cloudflarestorage.com/BUCKET/KEY?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Signature=REDACTED",
+                     *       "url": "https://media.example.invalid/bulk-file.csv.gz",
                      *       "expires_at": "2026-11-26T22:38:34.411Z",
                      *       "filename": "sec-f13-export-2025-01-01-2025-06-30.parquet",
                      *       "bytes": 748632,
@@ -34116,7 +34189,7 @@ export interface operations {
                  */
                 symbol: string;
                 /**
-                 * @description Manager CIK, comma list (1–50): only those managers' changes
+                 * @description Manager CIK, comma list (1–50): only those managers' changes. With comparison=previous_available or a range, pass a single CIK or omit filer.
                  * @example 0000102909
                  */
                 filer?: string;
@@ -34126,12 +34199,17 @@ export interface operations {
                  */
                 period_end?: string;
                 /**
-                 * @description Quarter compared against (default the previous one); not with period_end.gte / period_end.lte
+                 * @description Quarter compared against (default the previous one); not with comparison or period_end.gte / period_end.lte
                  * @example 2026-03-31
                  */
                 prior_period_end?: string;
                 /**
-                 * @description With a range `filer` takes one CIK. 13F change history: the oldest current quarter of a range (a calendar quarter end; default the upper bound minus 39 quarters). Each quarter of the range is compared with the quarter before it; the rows of every pair come newest pair first and meta.periods lists each pair's availability. At most 40 quarters; not with period_end or prior_period_end. Each page is billed as one call: 13F history is still being loaded (to 8 quarters), and a quarter not loaded yet reads quarter_unavailable, so keep the range to the quarters you need.
+                 * @description Opt in to each manager's nearest verified comparable prior report when intervening reports are known unavailable. Omit for the adjacent quarter. Not with prior_period_end.
+                 * @example previous_available
+                 */
+                comparison?: "previous_available";
+                /**
+                 * @description With a range `filer` takes one CIK. 13F change history: the oldest current quarter of a range (a calendar quarter end; default the upper bound minus 39 quarters). The range bounds the current date only; the rows come newest current quarter first. Without comparison, each quarter is compared with the quarter before it. At most 40 quarters; not with period_end or prior_period_end. Each page is billed as one call: 13F history is still being loaded (to 8 quarters), and a quarter not loaded yet reads quarter_unavailable, so keep the range to the quarters you need.
                  * @example 2026-06-30
                  */
                 "period_end.gte"?: string;
@@ -34245,7 +34323,7 @@ export interface operations {
                         /** @description Page metadata */
                         meta: {
                             coverage?: components["schemas"]["MetaCoverage"];
-                            /** @description Only with period_end.gte / period_end.lte: every quarter pair of the range, newest first, with what the store holds for it */
+                            /** @description For adjacent-quarter ranges: every quarter pair with its availability, newest first. For opt-in ranges, see the actual dates on each row and meta.coverage for aggregate availability. */
                             periods?: components["schemas"]["MetaPeriodPair"][];
                         };
                     };
@@ -34257,6 +34335,7 @@ export interface operations {
             402: components["responses"]["PaymentRequired"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
             429: components["responses"]["TooManyRequests"];
             500: components["responses"]["InternalError"];
             503: components["responses"]["ServiceUnavailable"];
@@ -34435,12 +34514,17 @@ export interface operations {
                  */
                 period_end?: string;
                 /**
-                 * @description Quarter compared against (default the previous one); not with period_end.gte / period_end.lte
+                 * @description Quarter compared against (default the previous one); not with comparison or period_end.gte / period_end.lte
                  * @example 2026-03-31
                  */
                 prior_period_end?: string;
                 /**
-                 * @description 13F change history: the oldest current quarter of a range (a calendar quarter end; default the upper bound minus 39 quarters). Each quarter of the range is compared with the quarter before it; the rows of every pair come newest pair first and meta.periods lists each pair's availability. At most 40 quarters; not with period_end or prior_period_end. Each page is billed as one call: 13F history is still being loaded (to 8 quarters), and a quarter not loaded yet reads quarter_unavailable, so keep the range to the quarters you need.
+                 * @description Opt in to each manager's nearest verified comparable prior report when intervening reports are known unavailable. Omit for the adjacent quarter. Not with prior_period_end.
+                 * @example previous_available
+                 */
+                comparison?: "previous_available";
+                /**
+                 * @description 13F change history: the oldest current quarter of a range (a calendar quarter end; default the upper bound minus 39 quarters). The range bounds the current date only; the rows come newest current quarter first. Without comparison, each quarter is compared with the quarter before it. At most 40 quarters; not with period_end or prior_period_end. Each page is billed as one call: 13F history is still being loaded (to 8 quarters), and a quarter not loaded yet reads quarter_unavailable, so keep the range to the quarters you need.
                  * @example 2026-06-30
                  */
                 "period_end.gte"?: string;
@@ -34560,7 +34644,7 @@ export interface operations {
                         /** @description Page metadata */
                         meta: {
                             coverage?: components["schemas"]["MetaCoverage"];
-                            /** @description Only with period_end.gte / period_end.lte: every quarter pair of the range, newest first, with what the store holds for it */
+                            /** @description For adjacent-quarter ranges: every quarter pair with its availability, newest first. For opt-in ranges, see the actual dates on each row and meta.coverage for aggregate availability. */
                             periods?: components["schemas"]["MetaPeriodPair"][];
                         };
                     };
@@ -34572,6 +34656,7 @@ export interface operations {
             402: components["responses"]["PaymentRequired"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
             429: components["responses"]["TooManyRequests"];
             500: components["responses"]["InternalError"];
             503: components["responses"]["ServiceUnavailable"];
@@ -36549,7 +36634,7 @@ export interface operations {
                      *               "signal": "registration",
                      *               "filed_at": "2026-10-26T13:00:11.000Z",
                      *               "filing_date": "2026-10-26",
-                     *               "html_url": "https://storage.invinite.com/filing_htmls/2130357_0001628280-26-067168_S-1_2026-10-26.html"
+                     *               "html_url": null
                      *             }
                      *           ],
                      *           "ipo_pending": {
@@ -37516,7 +37601,7 @@ export interface operations {
                      *         "conference_date": "2026-07-29T00:00:00.000Z"
                      *       },
                      *       "deck": {
-                     *         "url": "https://storage.invinite.com/earnings_events/us/789019/earnings/fy2026/q4/q4-fy2026-earnings-presentation.pdf",
+                     *         "url": "https://media.example.invalid/deck.pdf",
                      *         "pages": 23,
                      *         "origin": "ir_page",
                      *         "source_url": "https://cdn-dynmedia-1.microsoft.com/is/content/microsoftcorp/SlidesFY26Q4.pptx"
@@ -37525,7 +37610,7 @@ export interface operations {
                      *         {
                      *           "page": 1,
                      *           "title": null,
-                     *           "image_url": "https://storage.invinite.com/earnings_events/us/789019/earnings/fy2026/q4/slides/q4-fy2026-earnings-presentation/page-001.webp",
+                     *           "image_url": "https://media.example.invalid/slide.png",
                      *           "markdown": null
                      *         }
                      *       ],
@@ -37587,7 +37672,7 @@ export interface operations {
                      *         "symbol": "MSFT",
                      *         "conference_date": "2026-07-29T00:00:00.000Z"
                      *       },
-                     *       "url": "https://storage.invinite.com/earnings_events/us/789019/earnings/fy2026/q4/audio/q4-fy2026-earnings-call-510kqr.mp3",
+                     *       "url": "https://media.example.invalid/recording.mp3",
                      *       "duration_seconds": 3919,
                      *       "bytes": 31350117,
                      *       "codec": "mp3"
@@ -38077,14 +38162,7 @@ export interface operations {
                      *       "word_count": 9372,
                      *       "qa_start_ms": 2298917,
                      *       "layer": "raw",
-                     *       "pdf": {
-                     *         "url": "https://storage.invinite.com/earnings_events/us/789019/earnings/fy2026/q4/transcript-v6.pdf",
-                     *         "version": 6,
-                     *         "sha256": "50159713ebd76f19e01b323ed7ccc53eb194148c533f2ed644118f8c09b6ba52",
-                     *         "bytes": 80417,
-                     *         "pages": 14,
-                     *         "generated_at": "2026-11-01T23:39:36.048Z"
-                     *       },
+                     *       "pdf": null,
                      *       "turns": [
                      *         {
                      *           "speaker_label": "spk00",
@@ -38252,14 +38330,7 @@ export interface operations {
                      *           "published_at": "2026-10-08T17:34:32.507Z",
                      *           "word_count": 9372,
                      *           "change_note": "Speaker names assigned",
-                     *           "pdf": {
-                     *             "url": "https://storage.invinite.com/earnings_events/us/789019/earnings/fy2026/q4/transcript-v3.pdf",
-                     *             "version": 3,
-                     *             "sha256": "e1d777843ae18c33e86254260d18f58bfe65bb33cff758323b8f1763342076a5",
-                     *             "bytes": 80285,
-                     *             "pages": 14,
-                     *             "generated_at": "2026-11-01T23:42:38.503Z"
-                     *           }
+                     *           "pdf": null
                      *         }
                      *       ],
                      *       "has_more": false,
@@ -38499,7 +38570,7 @@ export interface operations {
                      *               }
                      *             ]
                      *           },
-                     *           "audio_url": "https://storage.invinite.com/earnings_events/us/320193/earnings/fy2026/q4/audio/q4-fy2026-earnings-call-3289xa.mp3#t=1905",
+                     *           "audio_url": null,
                      *           "slide": null
                      *         }
                      *       ],
@@ -38598,7 +38669,7 @@ export interface operations {
                  */
                 basis?: string;
                 /**
-                 * @description `false` = only items with at least one finite low, high or midpoint (zero and negative values count); `true` = only items without a number: statements and explicit withdrawals; default both
+                 * @description `false` = only items with at least one finite low, high or midpoint (zero and negative values count); `true` = only numberless statements and explicit withdrawals. Omit this parameter to apply no qualitative filter, including otherwise eligible legacy items that match neither explicit filter.
                  * @example false
                  */
                 qualitative?: boolean;
@@ -39207,8 +39278,8 @@ export interface operations {
                      *           "bytes": 154706,
                      *           "pages": null,
                      *           "link_status": null,
-                     *           "url": "https://storage.invinite.com/earnings_events/us/320193/reports/2026/5940a7fad378e0453d6f70ed9653dd0d/2026-annual-report.pdf",
-                     *           "pages_url": "https://storage.invinite.com/earnings_events/us/320193/reports/2026/5940a7fad378e0453d6f70ed9653dd0d/text/2026-annual-report.pdf.pages.json",
+                     *           "url": null,
+                     *           "pages_url": null,
                      *           "created_at": "2026-11-07T11:01:44.345Z",
                      *           "updated_at": "2026-11-10T01:12:23.779Z",
                      *           "accession_number": null,
@@ -39436,7 +39507,7 @@ export interface operations {
                      *           "group": "esg/2026",
                      *           "group_label": "ESG 2026",
                      *           "category": "esg",
-                     *           "url": "https://storage.invinite.com/earnings_events/us/320193/esg/2026/annual-green-bond-impact-report-fiscal-year-2025-update.pdf"
+                     *           "url": null
                      *         }
                      *       ],
                      *       "has_more": false,
@@ -39640,14 +39711,7 @@ export interface operations {
                      *             "edgar": null,
                      *             "statement": "Summary written by Invinite from the publication above; not the publisher's text. Source and date above."
                      *           },
-                     *           "pdf": {
-                     *             "url": "https://storage.invinite.com/earnings_events/news/us/320193/ca2e41f16f2e858e602fe955b1552f12/AAPL-2026-11-10-apple-tv-introduces-new-sign-language-interpretation-feature.pdf",
-                     *             "version": 1,
-                     *             "sha256": "f051fe6569fadce33148dbc84f657a68a660c794d3386e11b9aa6f834caeb3f4",
-                     *             "bytes": 23362,
-                     *             "pages": 4,
-                     *             "generated_at": "2026-11-10T16:12:41.210Z"
-                     *           }
+                     *           "pdf": null
                      *         }
                      *       ],
                      *       "has_more": true,
@@ -39793,14 +39857,7 @@ export interface operations {
                      *         },
                      *         "statement": "Summary written by Invinite from the publication above; not the publisher's text. Source and date above."
                      *       },
-                     *       "pdf": {
-                     *         "url": "https://storage.invinite.com/earnings_events/news/us/63908/08c86854a426827937f1062c90f5e260/MCD-2026-11-04-mcdonald-s-reports-third-quarter-2026-results.pdf",
-                     *         "version": 1,
-                     *         "sha256": "b7661694ca034a0bc2a93b8d72e682080a766499f46cca6b0fdd5d16a9bb1efa",
-                     *         "bytes": 27975,
-                     *         "pages": 5,
-                     *         "generated_at": "2026-11-08T12:00:56.268Z"
-                     *       }
+                     *       "pdf": null
                      *     }
                      */
                     "application/json": components["schemas"]["NewsItem"];
@@ -40421,7 +40478,9 @@ export interface operations {
             header?: never;
             path: {
                 /**
-                 * @description Alert id
+                 * @description Candidate: inspection and cleanup do not enable evaluation or delivery. Historical status and quota counts describe stored configurations, not the execution of a rule.
+                 *
+                 *     Alert id
                  * @example alt_01JD2Q5Z8K3M7N9P4R6T1V0W2X
                  */
                 id: string;
@@ -40887,7 +40946,9 @@ export interface operations {
             header?: never;
             path: {
                 /**
-                 * @description Alert event id
+                 * @description Candidate: inspection and cleanup do not enable evaluation or delivery. Historical status and quota counts describe stored configurations, not the execution of a rule.
+                 *
+                 *     Alert event id
                  * @example evt_01JD2Q6A1B2C3D4E5F6G7H8J9K
                  */
                 id: string;
@@ -41793,7 +41854,9 @@ export interface operations {
             header?: never;
             path: {
                 /**
-                 * @description Webhook id
+                 * @description Candidate: inspection and cleanup do not enable evaluation or delivery. Historical status and quota counts describe stored configurations, not the execution of a rule.
+                 *
+                 *     Webhook id
                  * @example whk_01JD2Q4X7Y8Z9A0B1C2D3E4F5G
                  */
                 id: string;
@@ -42284,7 +42347,9 @@ export interface operations {
             header?: never;
             path: {
                 /**
-                 * @description Your end user's id (URL-encoded; any character, 1–200)
+                 * @description Candidate: inspection and cleanup do not enable evaluation or delivery. Historical status and quota counts describe stored configurations, not the execution of a rule.
+                 *
+                 *     Your end user's id (URL-encoded; any character, 1–200)
                  * @example user_8812
                  */
                 external_user_id: string;
@@ -42737,7 +42802,9 @@ export interface operations {
             header?: never;
             path: {
                 /**
-                 * @description Script id
+                 * @description Candidate: inspection and cleanup do not enable evaluation or delivery. Historical status and quota counts describe stored configurations, not the execution of a rule.
+                 *
+                 *     Script id
                  * @example scr_01JD2Q4X7Y8Z9A0B1C2D3E4F5G
                  */
                 id: string;

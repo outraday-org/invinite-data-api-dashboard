@@ -42,6 +42,7 @@ import { IN_PLACE, optionalAccession, optionalDay, optionalEnum, optionalFlag, o
  */
 const filerSearchSchema = z.object({
     changes: optionalFlag(),
+    comparison: optionalEnum(["previous_available"]),
     ctypes: optionalText(60),
     docs: optionalAccession(),
     form: optionalText(20),
@@ -125,6 +126,7 @@ function SecFilerPage() {
     // The position changes cost a request: asked on a click, for the portfolio's quarter (else the newest due one).
     const changes = useFilerHoldingChangesInfinite({
         cik: search.changes ? cik : "",
+        comparison: search.comparison,
         limit: CHANGES_PAGE,
         periodEnd: period ?? undefined,
         range: requestRange,
@@ -307,14 +309,29 @@ function SecFilerPage() {
                             </Button>
                         )}
                         description={search.changes
-                            ? (range
-                                    ? `Every quarter from ${formatDay(range.from)} to ${range.to ? formatDay(range.to) : "the latest due one"} vs the one before, newest first`
-                                    : period ? `Quarter ending ${formatDay(period)} vs the one before` : "The latest due quarter vs the one before")
-                            : "What the manager bought, added, trimmed and sold against the quarter before, asked on a click."}
+                            ? `${range
+                                ? `Current quarters from ${formatDay(range.from)} to ${range.to ? formatDay(range.to) : "the latest due quarter"}, newest first.`
+                                : period ? `Current quarter ending ${formatDay(period)}.` : "Current quarter: the latest due quarter."} Each row shows the reporting dates compared.`
+                            : "Changes in the manager’s reported positions between 13F reports. Each row shows the reporting dates compared."}
                         title="Position changes"
                     >
                         {search.changes && (
                             <div className="flex flex-col gap-3" data-testid="position-changes">
+                                <FilterField label="Compared with">
+                                    {id => (
+                                        <FilterSelect
+                                            aria-label="Comparison baseline"
+                                            className="w-full"
+                                            id={id}
+                                            onValueChange={value => onChange({ comparison: value === "previous_available" ? value : undefined })}
+                                            options={[
+                                                { label: "The previous quarter", value: "previous" },
+                                                { label: "Previous available report", value: "previous_available" },
+                                            ]}
+                                            value={search.comparison ?? "previous"}
+                                        />
+                                    )}
+                                </FilterField>
                                 <ChangeTypeChips onChange={types => onChange({ ctypes: changeTypesParam(types) })} value={changeTypes} />
                                 <HolderChangesList
                                     exportScope={`cik-${cik}`}
