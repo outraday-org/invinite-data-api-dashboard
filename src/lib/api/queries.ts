@@ -74,6 +74,7 @@ import type {
     V2DisplaySign,
     V2DividendsResponse,
     V2DividendsSort,
+    V2DividendSummary,
     V2DividendTypeCatalogResponse,
     V2DocumentFigureResponse,
     V2DocumentKindCatalogResponse,
@@ -265,6 +266,7 @@ import {
     getV2Company,
     getV2Datasets,
     getV2Dividends,
+    getV2DividendSummary,
     getV2DocumentFigure,
     getV2DocumentSections,
     getV2DocumentVersion,
@@ -795,6 +797,17 @@ export function useV2DividendsInfinite(input: V2DividendsInput) {
         errorMessage: null,
         fetchPage: (cursor, apiKey) => getV2Dividends({ data: { ...input, apiKey, cursor: cursor ?? undefined } }),
         queryKey: ["v2", "dividends", input.symbol, input.exDateGte ?? "", input.exDateLte ?? "", input.sort ?? "", input.limit ?? ""],
+        staleTime: V2_STALE_MS,
+    });
+}
+
+/** The prepared summary of one listing; a 404 `not_covered` or a plan refusal is a state of the card. */
+export function useV2DividendSummary(symbol: string) {
+    return useEarningsQuery<V2DividendSummary>({
+        enabled: symbol.trim().length > 0,
+        errorMessage: null,
+        load: apiKey => getV2DividendSummary({ data: { apiKey, symbol } }),
+        queryKey: ["v2", "dividend-summary", symbol],
         staleTime: V2_STALE_MS,
     });
 }

@@ -108,6 +108,7 @@ export type SecSearchMode = NonNullable<ApiQuery<"/v1/search/filings">["mode"]>;
 // page by `cursor` (the same filters, no offset); errors are RFC 9457 problems (`ApiRequestError.requestId`).
 export type V2CompanyResponse = ApiResponse<"/v1/companies/{company}", "get">;
 export type V2DividendsResponse = ApiResponse<"/v1/dividends", "get">;
+export type V2DividendSummary = ApiResponse<"/v1/dividends/summary", "get">;
 export type V2SplitsResponse = ApiResponse<"/v1/splits", "get">;
 export type V2MarketHolidaysResponse = ApiResponse<"/v1/market-holidays", "get">;
 /** `lifecycle` is free JSON in the spec (snake_case: phase, kind, first_public_seen_at, registration_tracks, …). */
