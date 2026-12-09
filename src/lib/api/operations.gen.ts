@@ -15468,6 +15468,38 @@ export const OPERATIONS = {
         summary: "Get a company",
         tier: "free",
     },
+    getDividendSummary: {
+        cli: {
+            action: "summary",
+            group: "dividends",
+            positional: "symbol",
+        },
+        credits: 1,
+        docsUrl: "https://data.invinite.com/docs/get--_v1_dividends_summary",
+        freeTrial: true,
+        method: "GET",
+        path: "/v1/dividends/summary",
+        sdk: {
+            body: null,
+            className: "CorporateActionsApi",
+            params: {
+                fields: {
+                    kind: "string",
+                    py: "fields",
+                    ts: "fields",
+                },
+                symbol: {
+                    kind: "string",
+                    py: "symbol",
+                    ts: "symbol",
+                },
+            },
+            py: "get_dividend_summary",
+            ts: "getDividendSummary",
+        },
+        summary: "Get dividend summary",
+        tier: "lite",
+    },
     getDocumentFigure: {
         cli: {
             action: "figure",
@@ -23211,6 +23243,7 @@ export const OPERATION_IDS_BY_ROUTE: Readonly<Record<string, OperationId>> = {
     "GET /v1/companies/{company}": "getCompany",
     "GET /v1/datasets": "listDatasets",
     "GET /v1/dividends": "listDividends",
+    "GET /v1/dividends/summary": "getDividendSummary",
     "GET /v1/document-versions/{version_id}": "getDocumentVersion",
     "GET /v1/document-versions/{version_id}/figures/{block_id}": "getDocumentFigure",
     "GET /v1/document-versions/{version_id}/sections": "listDocumentSections",
@@ -31162,7 +31195,7 @@ const SHARED_WEBHOOK_313 = [
         name: "cap",
         required: true,
         schema: {
-            description: "Fires per UTC day of the Enterprise deal (`fires_per_day`)",
+            description: "Logged matches per UTC day",
             type: "integer",
         },
     },
@@ -31170,7 +31203,7 @@ const SHARED_WEBHOOK_313 = [
         name: "tier",
         required: true,
         schema: {
-            description: "The account's tier — `enterprise`: only an Enterprise deal sets a daily fire cap",
+            description: "The account's tier; `enterprise` when the contract sets its own limit",
             enum: [
                 "free",
                 "lite",
@@ -31184,7 +31217,7 @@ const SHARED_WEBHOOK_313 = [
 ];
 
 const SHARED_WEBHOOK_312 = {
-    description: "The account reached the daily fire cap of its Enterprise deal (`fires_per_day`; no plan has a daily cap), once per UTC day, to every active webhook. Further fires of the day stay on the pull feed with `delivery_skipped: fire_cap`; deliveries resume at 00:00 UTC. An end user's own cap has its own event, `alert_user.fire_cap_reached`",
+    description: "The account reached its daily match limit, sent once per UTC day to every active webhook. Further matches of that day are neither logged nor delivered; matching resumes at 00:00 UTC. An end user's own cap has its own event, `alert_user.fire_cap_reached`",
     fields: SHARED_WEBHOOK_313,
     type: "object",
 };

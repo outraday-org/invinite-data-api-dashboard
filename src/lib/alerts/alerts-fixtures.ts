@@ -107,7 +107,7 @@ export const ALERT_INDICATOR = fixtureAlert("indicator", {
 export const ALERTS_PAGE_FIXTURE: AlertsListResponse = {
     data: [ALERT_FILING, ALERT_NEWS_KEYWORD, ALERT_EARNINGS_CALL, ALERT_DIVIDEND, ALERT_FUNDAMENTAL, ALERT_PRICE, ALERT_INDICATOR],
     has_more: true,
-    meta: { quota: { active_alerts: 6, active_alerts_limit: 100, fires_per_day_limit: 1000, script_alerts: 1, script_alerts_limit: 10 } },
+    meta: { quota: { active_alerts: 6, active_alerts_limit: 100, delivery_attempts_per_day_limit: 5000, fires_per_day_limit: 1000, script_alerts: 1, script_alerts_limit: 10 } },
     next_cursor: "cur_2",
 };
 

@@ -27,6 +27,7 @@ import type {
     V2DateKind,
     V2DividendsResponse,
     V2DividendsSort,
+    V2DividendSummary,
     V2DividendTypeCatalogResponse,
     V2DocumentFigureResponse,
     V2DocumentKindCatalogResponse,
@@ -558,6 +559,18 @@ export const getV2Dividends = createServerFn({ method: "POST" })
 
         const { data: res, error, response } = await createApiClient(apiKey).GET("/v1/dividends", {
             params: { query: v2Query({ cursor, "ex_date.gte": exDateGte, "ex_date.lte": exDateLte, limit, sort, symbol }) },
+        });
+
+        if (error) throwApiError(error, response);
+
+        return res;
+    });
+
+export const getV2DividendSummary = createServerFn({ method: "POST" })
+    .inputValidator(z.object({ apiKey: apiKeySchema, symbol: symbolSchema }))
+    .handler(async ({ data }): Promise<V2DividendSummary> => {
+        const { data: res, error, response } = await createApiClient(data.apiKey).GET("/v1/dividends/summary", {
+            params: { query: { symbol: data.symbol } },
         });
 
         if (error) throwApiError(error, response);

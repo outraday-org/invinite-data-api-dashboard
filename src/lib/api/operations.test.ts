@@ -18,8 +18,8 @@ const specOperations = Object.entries(spec.paths).flatMap(([path, item]) =>
 const explicitFreeTrial = specOperations.some(({ operation }) => operation["x-free-trial"] === true);
 
 describe("operations.gen.ts (pnpm generate:api)", () => {
-    it("has one entry per operation of openapi.json (170)", () => {
-        expect(specOperations).toHaveLength(170);
+    it("has one entry per operation of openapi.json (171)", () => {
+        expect(specOperations).toHaveLength(171);
 
         expect(Object.keys(OPERATIONS)).toHaveLength(specOperations.length);
     });

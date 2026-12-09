@@ -2,7 +2,7 @@
 import type { ColumnDef } from "@tanstack/react-table";
 import type { ReactNode } from "react";
 
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 
 import type { PointInTime } from "@/lib/api/financial-history";
@@ -74,6 +74,15 @@ const operatorNames: Record<ScreenOperator, string> = {
     not_null: "Present",
 };
 
+/** Confirmed dividend year counts get minimum shortcuts beside the editable value. */
+const confirmedYearFields = new Set([
+    "dividend_growth_years_confirmed",
+    "dividend_no_cut_years_confirmed",
+    "dividend_paid_years_confirmed",
+]);
+
+const yearShortcuts = [5, 10];
+
 type FieldLabel = (key: string) => string;
 
 function screenFieldLabels(catalog: ReadonlyArray<ScreenField>): FieldLabel {
@@ -111,6 +120,12 @@ const catalogColumns: Array<ColumnDef<ScreenField>> = [
     { cell: ({ row }) => row.original.unit ?? DASH, header: "Unit", id: "unit" },
     { cell: ({ row }) => row.original.supported_bases.join(", "), header: "Bases", id: "bases" },
     { cell: ({ row }) => row.original.operators.map(op => operatorNames[op]).join(", "), header: "Operators", id: "operators" },
+    { cell: ({ row }) => row.original.time_basis?.replaceAll("_", " ") ?? DASH, header: "Time basis", id: "time_basis" },
+    {
+        cell: ({ row }) => <span className="block min-w-36 max-w-64 whitespace-normal">{row.original.coverage_note ?? DASH}</span>,
+        header: "Coverage",
+        id: "coverage_note",
+    },
 ];
 
 function Condition({
@@ -206,6 +221,23 @@ function Condition({
                             </FilterField>
                         )
                     : null}
+            {field && confirmedYearFields.has(field.key) && field.operators.includes("gte")
+                ? (
+                        <div className="col-span-full flex flex-wrap items-center gap-2">
+                            {yearShortcuts.map(years => (
+                                <Button
+                                    key={years}
+                                    onClick={() => onChange({ field: field.key, operator: "gte", values: [String(years)] })}
+                                    type="button"
+                                    variant="outline"
+                                >
+                                    {`At least ${years} years`}
+                                </Button>
+                            ))}
+                            <p className="text-muted-foreground text-xs">With incomplete history a count is only a lower bound, or missing.</p>
+                        </div>
+                    )
+                : null}
             <FilterBar.Trailing>
                 <Button onClick={onRemove} type="button" variant="outline">{`Remove filter ${index + 1}`}</Button>
             </FilterBar.Trailing>
@@ -284,6 +316,10 @@ export function ScreenView({
 
     const [formError, setFormError] = useState<string>();
 
+    const [restartedKey, setRestartedKey] = useState<string>();
+
+    const queryClient = useQueryClient();
+
     const [previousView, setPreviousView] = useState({ asOf: routeAsOf, tab });
 
     if (previousView.tab !== tab || previousView.asOf !== routeAsOf) {
@@ -331,7 +367,23 @@ export function ScreenView({
         queryFn: async () => {
             if (!page) throw new Error("Select a Screen or Matrix request.");
 
-            const answer = await adapter.request(page.request);
+            let answer: Awaited<ReturnType<typeof adapter.request>>;
+
+            try {
+                answer = await adapter.request(page.request);
+            }
+            catch (error) {
+                // A cursor expires when the paged rows change: drop the cached first page and read it again.
+                if (page.cursor !== null && fromSerialized(error)?.code === "cursor_mismatch") {
+                    queryClient.removeQueries({ exact: true, queryKey: ["screen-request", page.queryKey[0], page.key, null] });
+
+                    setPager(current => current?.key === page.key ? undefined : current);
+
+                    setRestartedKey(page.key);
+                }
+
+                throw error;
+            }
 
             if (!page.asOf) return answer;
 
@@ -348,6 +400,8 @@ export function ScreenView({
     });
 
     const resetResults = () => {
+        setRestartedKey(undefined);
+
         setSelection(undefined);
 
         setPager(undefined);
@@ -548,6 +602,7 @@ export function ScreenView({
                                     {page
                                         ? (
                                                 <>
+                                                    {restartedKey === page.key ? <Notice title="The data was refreshed while paging. The results restarted at page 1." /> : null}
                                                     <DataTable
                                                         columns={resultColumns(selected, catalog, companyLink, fieldLabel, Boolean(page.asOf))}
                                                         emptyIsGenuine={!coverage || coverage.state === "complete"}

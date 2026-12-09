@@ -8,13 +8,14 @@ import type { V2Dividend, V2DividendsResponse, V2DividendsSort } from "@/lib/api
 
 import { AlertEntryPoints, ENTRY_TYPES } from "@/components/alerts/create-alert-button";
 import { DividendHistory } from "@/components/charts/dividend-history";
+import { DividendSummaryView } from "@/components/dividends/dividend-summary";
 import { DataTable } from "@/components/ui/data-table";
 import { DayRange } from "@/components/ui/day-range";
 import { FilterBar, FilterField } from "@/components/ui/filter-bar";
 import { FilterSelect } from "@/components/ui/filter-select";
 import { PageHeader } from "@/components/ui/page-header";
 import { RequestErrorState } from "@/components/ui/request-error-state";
-import { useV2DividendsInfinite } from "@/lib/api/queries";
+import { useV2DividendsInfinite, useV2DividendSummary } from "@/lib/api/queries";
 import { DASH, formatDay, formatMoney } from "@/lib/format";
 import { tickerHead } from "@/lib/layout";
 import { rawCatalogLabel, useDividendTypeNames } from "@/lib/reference/catalog-labels";
@@ -147,12 +148,15 @@ function DividendsPage() {
 
     const { data, error, fetchNextPage, hasNextPage, isFetchingNextPage, isLoading } = useV2DividendsInfinite(dividendsRequest(ticker, search));
 
+    const summary = useV2DividendSummary(ticker);
+
     // The day range counts once; a sort other than the default counts too.
     const activeCount = Number(Boolean(search.from || search.to)) + Number(Boolean(search.sort));
 
     return (
         <div className="flex flex-col gap-6">
             <PageHeader actions={<AlertEntryPoints symbol={ticker} types={ENTRY_TYPES.dividends} />} description="Cash dividends; filter by ex-dividend date and sort by ex-date or pay date." title="Dividends" />
+            <DividendSummaryView error={summary.error} isLoading={summary.isLoading} summary={summary.data} />
             <FilterBar activeCount={activeCount} onReset={() => onChange({ from: undefined, sort: undefined, to: undefined })}>
                 <FilterField label="Ex-date" span={2}>
                     <DayRange from={search.from} labels={{ from: "Ex-date from", to: "Ex-date to" }} onChange={onChange} to={search.to} />

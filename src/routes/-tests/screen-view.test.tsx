@@ -231,7 +231,7 @@ describe("Screen and Matrix synthetic fixture view", () => {
         await screen.findByRole("columnheader", { name: "Name" });
 
         expect(screen.getAllByRole("columnheader").map(column => column.textContent)).toEqual([
-            "Field", "Name", "Kind", "Unit", "Bases", "Operators",
+            "Field", "Name", "Kind", "Unit", "Bases", "Operators", "Time basis", "Coverage",
         ]);
 
         const row = within(screen.getByRole("row", { name: /^ratio_gross_margin_pct / }));
@@ -324,6 +324,42 @@ describe("Screen and Matrix synthetic fixture view", () => {
         expect(screen.getByRole("button", { name: "Filter 1 field" })).toHaveAccessibleDescription("Sector");
 
         expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    });
+
+    it("fills the editable minimum from a year shortcut and restarts at page one on an expired cursor", async () => {
+        const years: ScreenField = { ...gross, key: "dividend_no_cut_years_confirmed", kind: "dividend", supported_bases: ["ttm"], unit: "years" };
+
+        const { catalog, request } = setup({ initialDraft: { ...draft, columns: [], filters: [{ field: years.key, operator: "gte", values: [""] }] } });
+
+        catalog.mockReset().mockResolvedValue({ data: [years], has_more: false, next_cursor: null });
+
+        request.mockResolvedValueOnce({ data: [company("FIXOLD", "1")], next_cursor: "fixture-next" })
+            .mockRejectedValueOnce(new ApiRequestError(400, { error: "cursor_mismatch", message: "Rows changed" }))
+            .mockResolvedValueOnce({ data: [company("FIXFRESH", "2")], next_cursor: null });
+
+        fireEvent.click(await screen.findByRole("button", { name: "At least 10 years" }));
+
+        expect(screen.getByLabelText("Filter 1 value")).toHaveValue("10");
+
+        fireEvent.change(screen.getByLabelText("Filter 1 value"), { target: { value: "7" } });
+
+        fireEvent.click(screen.getByRole("button", { name: "At least 5 years" }));
+
+        expect(screen.getByLabelText("Filter 1 value")).toHaveValue("5");
+
+        await runScreen();
+
+        fireEvent.click(await screen.findByRole("button", { name: "Next" }));
+
+        expect(await screen.findByRole("link", { name: "FIXFRESH" })).toBeInTheDocument();
+
+        expect(screen.queryByText("Page 2")).not.toBeInTheDocument();
+
+        expect(screen.getByText(/restarted at page 1/)).toBeInTheDocument();
+
+        expect(request.mock.calls.map(([input]) => input.query)).toEqual([{ limit: 2 }, { cursor: "fixture-next", limit: 2 }, { limit: 2 }]);
+
+        expect(request.mock.calls[0]?.[0]).toMatchObject({ body: { filters: [{ field: years.key, op: "gte", value: 5 }] } });
     });
 
     it("keeps a late fixture response from advancing the current request", async () => {
