@@ -1,6 +1,7 @@
 import type { components, operations } from "../api/schema";
 import type { KeysetPager } from "../keyset-pager";
 
+import { asOfDay } from "../api/financial-history";
 import { firstPage, nextPage, pageCursor, pagerFor } from "../keyset-pager";
 
 export type ScreenField = components["schemas"]["ScreenFieldEntry"];
@@ -12,6 +13,7 @@ export type ScreenOperator = ScreenFilter["op"];
 export type ScreenFilterDraft = { field: string; operator: ScreenOperator; values: ReadonlyArray<string> };
 
 export type ScreenDraft = {
+    asOf?: string;
     basis: ScreenBasis;
     columns: ReadonlyArray<string>;
     filters: ReadonlyArray<ScreenFilterDraft>;
@@ -131,6 +133,8 @@ function wireFilter(field: ScreenField, draft: ScreenFilterDraft): null | Screen
 }
 
 export function buildScreenBody(draft: ScreenDraft, catalog: ReadonlyArray<ScreenField>): Selection<ScreenBody> {
+    if (draft.asOf && !asOfDay.safeParse(draft.asOf).success) return invalid("Enter a valid as-of date.");
+
     const choices = screenFieldChoices(catalog, draft.basis);
 
     if (draft.filters.length < 1 || draft.filters.length > 20) return invalid("Choose 1 to 20 filters.");
@@ -163,6 +167,7 @@ export function buildScreenBody(draft: ScreenDraft, catalog: ReadonlyArray<Scree
     return {
         ok: true,
         value: {
+            ...(draft.asOf ? { as_of: draft.asOf } : {}),
             basis: draft.basis,
             columns: [...draft.columns],
             filters,
@@ -173,14 +178,17 @@ export function buildScreenBody(draft: ScreenDraft, catalog: ReadonlyArray<Scree
     };
 }
 
-type MatrixQuery = { basis: ScreenBasis; company: string; metrics: string };
+type MatrixQuery = { as_of?: string; basis: ScreenBasis; company: string; metrics: string };
 
 export function buildScreenMatrixQuery(
     basis: ScreenBasis,
     companies: ReadonlyArray<string>,
     metrics: ReadonlyArray<string>,
     catalog: ReadonlyArray<ScreenField>,
+    asOf?: string,
 ): Selection<MatrixQuery> {
+    if (asOf && !asOfDay.safeParse(asOf).success) return invalid("Enter a valid as-of date.");
+
     const subjects = companies.map(company => company.trim());
 
     if (subjects.length < 1 || subjects.length > 50 || subjects.some(company => !company || company.includes(",")))
@@ -191,7 +199,7 @@ export function buildScreenMatrixQuery(
     if (metrics.length < 1 || metrics.length > 30 || metrics.some(metric => !columns.some(field => field.key === metric)))
         return invalid("Choose 1 to 30 metrics available for this basis.");
 
-    return { ok: true, value: { basis, company: subjects.join(","), metrics: metrics.join(",") } };
+    return { ok: true, value: { ...(asOf ? { as_of: asOf } : {}), basis, company: subjects.join(","), metrics: metrics.join(",") } };
 }
 
 type CatalogPage = { data: ReadonlyArray<ScreenField>; has_more: boolean; next_cursor: null | string };
@@ -244,6 +252,8 @@ export function screenPage(
 
     const key = JSON.stringify([selection.operation, criteria, limit, accountRevision]);
 
+    const asOf = criteria.as_of;
+
     const pager = savedPager ? pagerFor(savedPager, key) : firstPage(key);
 
     const cursor = pageCursor(pager);
@@ -254,7 +264,7 @@ export function screenPage(
         ? { body: selection.body, operation: selection.operation, query: pageQuery }
         : { operation: selection.operation, query: { ...selection.query, ...pageQuery } };
 
-    return { cursor, key, pager, queryKey: [selection.operation, key, cursor] as const, request };
+    return { asOf, cursor, key, pager, queryKey: [selection.operation, key, cursor] as const, request };
 }
 
 /** A late response from a different request, account or page cannot advance the current pager. */

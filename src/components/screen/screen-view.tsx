@@ -5,11 +5,14 @@ import type { ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 
+import type { PointInTime } from "@/lib/api/financial-history";
+import type { ScreenCompaniesResponse } from "@/lib/api/types";
 import type { KeysetPager } from "@/lib/keyset-pager";
 import type { ScreenBasis, ScreenDraft, ScreenField, ScreenFilterDraft, ScreenOperator } from "@/lib/screen/screen-state";
 
 import { Button } from "@/components/ui/button";
 import { DataTable } from "@/components/ui/data-table";
+import { DateInput } from "@/components/ui/date-input";
 import { DropdownMultiSelect, DropdownSelect } from "@/components/ui/dropdown-select";
 import { FilterBar, FilterField } from "@/components/ui/filter-bar";
 import { FilterSelect } from "@/components/ui/filter-select";
@@ -20,24 +23,35 @@ import { PageHeader } from "@/components/ui/page-header";
 import { RequestErrorState } from "@/components/ui/request-error-state";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { fromSerialized } from "@/lib/api/errors";
+import { matchesPointInTime, requireHistoricalEcho } from "@/lib/api/financial-history";
 import { DASH, formatDay, formatNumber } from "@/lib/format";
 import { pageNumber, previousPage } from "@/lib/keyset-pager";
 import { screenFieldName } from "@/lib/screen/screen-field-names";
 import { advanceScreenPage, buildScreenBody, buildScreenMatrixQuery, editScreenFilter, loadScreenFields, screenDraftForBasis, screenFieldChoices, screenFilterInput, screenPage } from "@/lib/screen/screen-state";
 
-type Tab = "catalog" | "matrix" | "screen";
+export type ScreenTab = "catalog" | "matrix" | "screen";
 type Selection = Parameters<typeof screenPage>[0];
 type Company = { cik: string; ticker: null | string };
 type ResultRow = {
     basis: ScreenBasis;
     company: Company;
     currency: null | string;
+    identity_as_of?: ScreenCompaniesResponse["data"][number]["identity_as_of"];
     period_end: null | string;
     values: Record<string, number | undefined>;
 };
+type ScreenResult = {
+    data: Array<ResultRow>;
+    meta?: {
+        coverage?: { state: string };
+        point_in_time?: null | PointInTime;
+        universe?: { as_of: string; rows: number };
+    };
+    next_cursor: null | string;
+};
 type ScreenAdapter = {
     catalog: Parameters<typeof loadScreenFields>[0];
-    request: (input: ReturnType<typeof screenPage>["request"]) => Promise<{ data: Array<ResultRow>; next_cursor: null | string }>;
+    request: (input: ReturnType<typeof screenPage>["request"]) => Promise<ScreenResult>;
 };
 
 const bases: Array<{ label: string; value: ScreenBasis }> = [
@@ -236,11 +250,23 @@ function resultColumns(
     catalog: ReadonlyArray<ScreenField>,
     companyLink: (company: Company) => ReactNode,
     fieldLabel: FieldLabel,
+    historical: boolean,
 ): Array<ColumnDef<ResultRow>> {
     return [
         { cell: ({ row }) => companyLink(row.original.company), header: "Company", id: "company" },
         { cell: ({ row }) => formatDay(row.original.period_end), header: "Period end", id: "period_end" },
         { accessorKey: "basis", header: "Basis" },
+        ...(historical
+            ? [{
+                    cell: ({ row }: { row: { original: ResultRow } }) => {
+                        const identity = row.original.identity_as_of;
+
+                        return identity === "filing" ? "At filing" : identity === "current" ? "Current" : DASH;
+                    },
+                    header: "Company identity",
+                    id: "identity_as_of",
+                }]
+            : []),
         { cell: ({ row }) => row.original.currency ?? DASH, header: "Currency", id: "currency" },
         ...selected.map<ColumnDef<ResultRow>>((key) => {
             const unit = catalog.find(field => field.key === key)?.unit;
@@ -257,19 +283,28 @@ function resultColumns(
 }
 
 export function ScreenView({
-    accountRevision = 0, adapter, companyLink, initialCompanies = "", initialDraft, initialTab = "screen", pageSize = 20,
+    accountRevision = 0, adapter, asOf: routeAsOf, companyLink, initialCompanies = "", initialDraft, initialTab = "screen",
+    onAsOfChange, onTabChange, pageSize = 20, tab: routeTab,
 }: {
     adapter: ScreenAdapter;
     companyLink: (company: Company) => ReactNode;
     initialDraft: ScreenDraft;
     initialCompanies?: string;
-    initialTab?: Tab;
+    initialTab?: ScreenTab;
+    asOf?: string;
+    onAsOfChange?: (day: string | undefined) => void;
+    onTabChange?: (tab: ScreenTab) => void;
+    tab?: ScreenTab;
     pageSize?: number;
     accountRevision?: number;
 }) {
-    const [tab, setTab] = useState<Tab>(initialTab);
+    const [localTab, setLocalTab] = useState<ScreenTab>(initialTab);
 
-    const [draft, setDraft] = useState(initialDraft);
+    const tab = routeTab ?? localTab;
+
+    const [draft, setDraft] = useState(() => onAsOfChange ? { ...initialDraft, asOf: routeAsOf } : initialDraft);
+
+    const asOf = draft.asOf;
 
     const [companies, setCompanies] = useState(initialCompanies);
 
@@ -284,6 +319,24 @@ export function ScreenView({
     const [restartedKey, setRestartedKey] = useState<string>();
 
     const queryClient = useQueryClient();
+
+    const [previousView, setPreviousView] = useState({ asOf: routeAsOf, tab });
+
+    if (previousView.tab !== tab || previousView.asOf !== routeAsOf) {
+        setPreviousView({ asOf: routeAsOf, tab });
+
+        const externalDateChange = onAsOfChange && previousView.asOf !== routeAsOf && asOf !== routeAsOf;
+
+        if (externalDateChange) setDraft({ ...draft, asOf: routeAsOf });
+
+        if (externalDateChange || previousView.tab !== tab) {
+            setSelection(undefined);
+
+            setPager(undefined);
+
+            setFormError(undefined);
+        }
+    }
 
     const catalogQuery = useQuery({
         queryFn: () => loadScreenFields(adapter.catalog),
@@ -314,8 +367,10 @@ export function ScreenView({
         queryFn: async () => {
             if (!page) throw new Error("Select a Screen or Matrix request.");
 
+            let answer: Awaited<ReturnType<typeof adapter.request>>;
+
             try {
-                return await adapter.request(page.request);
+                answer = await adapter.request(page.request);
             }
             catch (error) {
                 // A cursor expires when the paged rows change: drop the cached first page and read it again.
@@ -329,6 +384,14 @@ export function ScreenView({
 
                 throw error;
             }
+
+            if (!page.asOf) return answer;
+
+            const matches = page.request.operation === "screenCompanies"
+                ? answer.meta?.universe?.as_of === page.asOf
+                : matchesPointInTime(answer.meta?.point_in_time, { asOf: page.asOf });
+
+            return requireHistoricalEcho(answer, matches);
         },
         queryKey: ["screen-request", ...(page?.queryKey ?? [])],
         refetchOnReconnect: false,
@@ -386,7 +449,7 @@ export function ScreenView({
             else refuse(next.message);
         }
         else {
-            const next = buildScreenMatrixQuery(draft.basis, companies.split(","), matrixMetrics, catalog);
+            const next = buildScreenMatrixQuery(draft.basis, companies.split(","), matrixMetrics, catalog, asOf);
 
             if (next.ok) commit({ operation: "listMetricsMatrix", query: next.value });
             else refuse(next.message);
@@ -395,7 +458,7 @@ export function ScreenView({
 
     const failure = (error: unknown) => (
         <RequestErrorState
-            error={error}
+            error={fromSerialized(error) ?? error}
             notFound={{ title: "No coverage for these companies" }}
             tier={{ title: "Screen and Matrix require PRO" }}
             title="Screen request failed"
@@ -406,15 +469,22 @@ export function ScreenView({
 
     const nextCursor = result.data?.next_cursor ?? null;
 
+    const coverage = result.data?.meta?.coverage;
+
+    const changeDate = (day?: string) => {
+        editDraft({ ...draft, asOf: day });
+
+        onAsOfChange?.(day);
+    };
+
     return (
         <section className="flex flex-col gap-4">
             <PageHeader description="Filter prepared company metrics or compare named companies." title="Company screen" />
             <Tabs
                 onValueChange={(value) => {
                     if (value === "screen" || value === "matrix" || value === "catalog") {
-                        setTab(value);
-
-                        resetResults();
+                        if (onTabChange) onTabChange(value);
+                        else setLocalTab(value);
                     }
                 }}
                 value={tab}
@@ -435,9 +505,12 @@ export function ScreenView({
                     {catalogQuery.isSuccess && tab !== "catalog"
                         ? (
                                 <>
-                                    <FilterBar>
+                                    <FilterBar activeCount={asOf ? 1 : 0} onReset={() => changeDate()}>
                                         <FilterField label="Basis">
                                             {id => <FilterSelect aria-label="Basis" className="w-full" id={id} onValueChange={changeBasis} options={bases} value={draft.basis} />}
+                                        </FilterField>
+                                        <FilterField label="As of">
+                                            {id => <DateInput className="w-full" id={id} onValueCommit={value => changeDate(value || undefined)} title="As filed on or before this New York day" value={asOf ?? ""} />}
                                         </FilterField>
                                         {tab === "matrix"
                                             ? (
@@ -478,6 +551,19 @@ export function ScreenView({
                                             )}
                                         </FilterField>
                                     </FilterBar>
+                                    {asOf && (
+                                        <Notice badge="Point in time" title={`As filed on or before ${formatDay(asOf)} (New York)`}>
+                                            <div className="flex flex-wrap items-center gap-3">
+                                                <span>Historical values use the retained company roster. Identity is current unless marked as filed.</span>
+                                                <Button onClick={() => changeDate()} size="sm" type="button" variant="outline">Back to current</Button>
+                                            </div>
+                                        </Notice>
+                                    )}
+                                    {asOf && coverage && coverage.state !== "complete" && (
+                                        <Notice title={coverage.state === "pending" ? "Historical coverage is pending" : "Historical coverage is incomplete"} tone="warn">
+                                            Some companies or periods are missing from the archived coverage.
+                                        </Notice>
+                                    )}
                                     {tab === "screen"
                                         ? (
                                                 <>
@@ -518,9 +604,11 @@ export function ScreenView({
                                                 <>
                                                     {restartedKey === page.key ? <Notice title="The data was refreshed while paging. The results restarted at page 1." /> : null}
                                                     <DataTable
-                                                        columns={resultColumns(selected, catalog, companyLink, fieldLabel)}
+                                                        columns={resultColumns(selected, catalog, companyLink, fieldLabel, Boolean(page.asOf))}
+                                                        emptyIsGenuine={!coverage || coverage.state === "complete"}
                                                         emptyText="No companies match this request."
                                                         errorState={result.isError ? failure(result.error) : null}
+                                                        exportConfig={page.asOf ? { dataset: tab, scope: "companies", selection: { as_of: page.asOf } } : undefined}
                                                         getRowId={row => row.company.cik}
                                                         isLoading={result.isLoading}
                                                         rows={result.data?.data ?? []}

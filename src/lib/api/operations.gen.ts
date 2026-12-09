@@ -31195,7 +31195,7 @@ const SHARED_WEBHOOK_313 = [
         name: "cap",
         required: true,
         schema: {
-            description: "Fires per UTC day of the Enterprise deal (`fires_per_day`)",
+            description: "Logged matches per UTC day",
             type: "integer",
         },
     },
@@ -31203,7 +31203,7 @@ const SHARED_WEBHOOK_313 = [
         name: "tier",
         required: true,
         schema: {
-            description: "The account's tier — `enterprise`: only an Enterprise deal sets a daily fire cap",
+            description: "The account's tier; `enterprise` when the contract sets its own limit",
             enum: [
                 "free",
                 "lite",
@@ -31217,7 +31217,7 @@ const SHARED_WEBHOOK_313 = [
 ];
 
 const SHARED_WEBHOOK_312 = {
-    description: "The account reached the daily fire cap of its Enterprise deal (`fires_per_day`; no plan has a daily cap), once per UTC day, to every active webhook. Further fires of the day stay on the pull feed with `delivery_skipped: fire_cap`; deliveries resume at 00:00 UTC. An end user's own cap has its own event, `alert_user.fire_cap_reached`",
+    description: "The account reached its daily match limit, sent once per UTC day to every active webhook. Further matches of that day are neither logged nor delivered; matching resumes at 00:00 UTC. An end user's own cap has its own event, `alert_user.fire_cap_reached`",
     fields: SHARED_WEBHOOK_313,
     type: "object",
 };

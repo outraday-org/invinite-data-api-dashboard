@@ -8,6 +8,7 @@ import type { V2IposInput } from "@/lib/api/queries";
 import type { V2Ipo, V2IposResponse, V2IpoStage } from "@/lib/api/types";
 
 import { ENTRY_TYPES, MarketAlertEntryPoints } from "@/components/alerts/create-alert-button";
+import { IpoFinancialsPanel } from "@/components/ipo/ipo-financials-panel";
 import { SecReadinessNotice } from "@/components/sec/sec-readiness-notice";
 import { V2MetaLine } from "@/components/sec/v2-meta-line";
 import { Badge } from "@/components/ui/badge";
@@ -20,7 +21,7 @@ import { PageContainer } from "@/components/ui/page-container";
 import { PageHeader } from "@/components/ui/page-header";
 import { Section } from "@/components/ui/section";
 import { Stat, StatGrid } from "@/components/ui/stat";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useIpo, useV2IposInfinite } from "@/lib/api/queries";
 import { V2_IPO_REGISTRATION_STAGES, V2_IPO_STAGES } from "@/lib/api/v2";
 import { zonedDate } from "@/lib/earnings/format";
@@ -139,7 +140,7 @@ export function ipoSymbolText(ipo: Pick<V2Ipo, "company" | "proposed_symbols" | 
     return ipo.proposed_symbols.length > 0 ? `${ipo.proposed_symbols.join(", ")} (proposed)` : "—";
 }
 
-const COLUMNS: Array<ColumnDef<V2Ipo>> = [
+const ipoColumns = (openFinancials?: (ipo: V2Ipo) => void): Array<ColumnDef<V2Ipo>> => [
     {
         accessorKey: "listing_date",
         cell: ({ row }) => formatDay(row.original.listing_date),
@@ -221,7 +222,13 @@ const COLUMNS: Array<ColumnDef<V2Ipo>> = [
     },
     {
         cell: ({ row }) => {
-            const { listing, registration } = row.original.sources;
+            const ipo = row.original;
+
+            const { listing, registration } = ipo.sources;
+
+            const available = ipo.has_financials === true;
+
+            const inspectable = available || (ipo.has_financials !== false && registration?.form_family === "S-1");
 
             return (
                 <div className="flex flex-wrap gap-1">
@@ -231,6 +238,18 @@ const COLUMNS: Array<ColumnDef<V2Ipo>> = [
                         </Badge>
                     )}
                     {listing && <Badge title="Listing calendar" variant="secondary">Listing</Badge>}
+                    {available && !openFinancials && <Badge variant="outline">Financials</Badge>}
+                    {inspectable && openFinancials && (
+                        <Badge
+                            aria-label={`View registration statements for ${ipo.issuer_name || ipo.ipo_id}`}
+                            className="cursor-pointer hover:bg-muted"
+                            onClick={() => openFinancials(ipo)}
+                            render={<button type="button" />}
+                            variant={available ? "outline" : "ghost"}
+                        >
+                            {available ? "Financials" : "View statements"}
+                        </Badge>
+                    )}
                 </div>
             );
         },
@@ -247,6 +266,7 @@ export function IposView({
     isLoading,
     onLoadMore,
     onOpen,
+    onOpenFinancials,
     pages,
 }: {
     error: unknown;
@@ -256,6 +276,7 @@ export function IposView({
     onLoadMore: () => void;
     /** A row click (`newTab`: ⌘ / Ctrl): the page routes it by `ipoRowTarget`. */
     onOpen?: (ipo: V2Ipo, newTab: boolean) => void;
+    onOpenFinancials?: (ipo: V2Ipo) => void;
     pages: ReadonlyArray<V2IposResponse>;
 }) {
     const rows = React.useMemo(() => pages.flatMap(page => page.data), [pages]);
@@ -269,7 +290,7 @@ export function IposView({
             <SecReadinessNotice coverage={meta?.coverage} />
             <V2MetaLine meta={meta} />
             <DataTable
-                columns={COLUMNS}
+                columns={ipoColumns(onOpenFinancials)}
                 emptyIsGenuine={isV2GenuineEmpty(meta?.coverage)}
                 emptyText="No IPOs match these filters."
                 hasNextPage={hasNextPage}
@@ -395,19 +416,42 @@ export function IpoDetail({ ipo }: { ipo: V2Ipo }) {
     );
 }
 
-function IpoDetailDialog({ ipo, onClose }: { ipo: null | V2Ipo; onClose: () => void }) {
-    const { data, error } = useIpo(ipo?.ipo_id ?? "");
+type IpoDetailTab = "financials" | "overview";
 
-    const shown = data ?? ipo;
+function IpoOverviewPanel({ ipo }: { ipo: V2Ipo }) {
+    const { data, error } = useIpo(ipo.ipo_id);
 
     return (
+        <>
+            <IpoDetail ipo={data ?? ipo} />
+            {error ? <SecReadinessNotice error={error} title="Failed to refresh the offering" /> : null}
+        </>
+    );
+}
+
+export function IpoDetailTabs({ initialTab, ipo }: { initialTab: IpoDetailTab; ipo: V2Ipo }) {
+    const [activeTab, setActiveTab] = React.useState(initialTab);
+
+    return (
+        <Tabs onValueChange={value => setActiveTab(value === "financials" ? "financials" : "overview")} value={activeTab}>
+            <TabsList aria-label="Offering detail" variant="line">
+                <TabsTrigger value="overview">Overview</TabsTrigger>
+                <TabsTrigger value="financials">Financials</TabsTrigger>
+            </TabsList>
+            <TabsContent value="overview">{activeTab === "overview" && <IpoOverviewPanel ipo={ipo} />}</TabsContent>
+            <TabsContent value="financials">{activeTab === "financials" && <IpoFinancialsPanel ipo={ipo} />}</TabsContent>
+        </Tabs>
+    );
+}
+
+function IpoDetailDialog({ initialTab, ipo, onClose }: { initialTab: IpoDetailTab; ipo: null | V2Ipo; onClose: () => void }) {
+    return (
         <Dialog onOpenChange={open => !open && onClose()} open={ipo !== null}>
-            <DialogContent className="sm:max-w-2xl">
+            <DialogContent className="max-h-[85dvh] overflow-y-auto sm:max-w-4xl">
                 <DialogHeader>
-                    <DialogTitle>{shown?.issuer_name ?? "Offering"}</DialogTitle>
+                    <DialogTitle>{ipo?.issuer_name ?? "Offering"}</DialogTitle>
                 </DialogHeader>
-                {shown && <IpoDetail ipo={shown} />}
-                {error ? <SecReadinessNotice error={error} title="Failed to refresh the offering" /> : null}
+                {ipo && <IpoDetailTabs initialTab={initialTab} ipo={ipo} key={`${ipo.ipo_id}:${initialTab}`} />}
             </DialogContent>
         </Dialog>
     );
@@ -463,7 +507,7 @@ function IposPage() {
 
     const [today] = React.useState(newYorkToday);
 
-    const [open, setOpen] = React.useState<null | V2Ipo>(null);
+    const [open, setOpen] = React.useState<null | { ipo: V2Ipo; tab: IpoDetailTab }>(null);
 
     const dated = useV2IposInfinite(ipoRequest(search, today));
 
@@ -492,7 +536,7 @@ function IposPage() {
         const target = ipoRowTarget(ipo);
 
         if (target.kind === "detail") {
-            setOpen(ipo);
+            setOpen({ ipo, tab: "overview" });
 
             return;
         }
@@ -563,9 +607,10 @@ function IposPage() {
                 isLoading={dated.isLoading}
                 onLoadMore={() => void (dated.hasNextPage ? dated.fetchNextPage() : tailNext?.fetchNextPage())}
                 onOpen={openRow}
+                onOpenFinancials={ipo => setOpen({ ipo, tab: "financials" })}
                 pages={pages}
             />
-            <IpoDetailDialog ipo={open} onClose={() => setOpen(null)} />
+            <IpoDetailDialog initialTab={open?.tab ?? "overview"} ipo={open?.ipo ?? null} onClose={() => setOpen(null)} />
         </PageContainer>
     );
 }

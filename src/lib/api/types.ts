@@ -1,4 +1,4 @@
-import type { paths } from "./schema";
+import type { components, paths } from "./schema";
 
 // Helper type to extract successful JSON response from a path
 type SuccessfulResponse<TOperation>
@@ -286,6 +286,7 @@ export type V2StandardizedPresentationResponse = ApiResponse<"/v1/financials/sta
 export type V2AsReportedResponse = ApiResponse<"/v1/financials/as-reported", "get">;
 export type V2AsReportedDetailedResponse = SecJson<ApiResponse<"/v1/financials/as-reported/detailed", "get">>;
 export type V2AsReportedPresentationResponse = ApiResponse<"/v1/financials/as-reported/presentation", "get">;
+export type DerivedFilingSource = components["schemas"]["DerivedFilingSource"];
 export type V2RatiosResponse = ApiResponse<"/v1/metrics/ratios", "get">;
 export type V2GrowthResponse = ApiResponse<"/v1/metrics/growth", "get">;
 /** Official published response; runtime activation follows its generated contract capability. */
@@ -296,6 +297,9 @@ export type V2SegmentsResponse = ApiResponse<"/v1/segments", "get">;
 export type V2SegmentsDetailedResponse = ApiResponse<"/v1/segments/detailed", "get">;
 /** The mapping rule, operands and source facts are free JSON in the spec: narrowed to `JsonValue`. */
 export type V2FactResponse = SecJson<ApiResponse<"/v1/facts/{fact_id}", "get">>;
+
+export type ScreenCompaniesResponse = ApiResponse<"/v1/screen", "post">;
+export type ScreenMatrixResponse = ApiResponse<"/v1/metrics/matrix", "get">;
 
 /** `standardized` | `as-reported` (the path segment of the statement operations). */
 export type V2FinancialsBasis = "as-reported" | "standardized";
@@ -350,6 +354,8 @@ export type V2Plan = V2Me["plan"];
 export type V2Usage = ApiResponse<"/v1/me/usage", "get">;
 /** One offering (`GET /v1/ipos/{ipo_id}`): the list's row, asked again for the detail dialog. */
 export type V2IpoDetail = ApiResponse<"/v1/ipos/{ipo_id}", "get">;
+export type V2IpoFinancials = ApiResponse<"/v1/ipos/{ipo_id}/financials", "get">;
+export type V2IpoFinancialPeriod = V2IpoFinancials["periods"][number];
 export type V2InstrumentsSort = NonNullable<ApiQuery<"/v1/instruments">["sort"]>;
 /** `is_active` of `/v1/instruments` and `/v1/funds` (Data API 12.0): `true` (the API default) = listed today, `false` = delisted, `all` = both. */
 export type V2ActiveFilter = NonNullable<ApiQuery<"/v1/instruments">["is_active"]>;

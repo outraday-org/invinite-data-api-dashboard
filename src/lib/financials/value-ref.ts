@@ -163,7 +163,7 @@ const FILED_DAY = new Intl.DateTimeFormat("sv-SE", {
 });
 
 /** The source filing observed by the statement cannot postdate the requested New York day. */
-export function sourceInScope(source: V2StatementPeriod["source"], scope?: { asOf?: string }) {
+export function sourceInScope(source: Pick<V2StatementPeriod["source"], "filed_at">, scope?: { asOf?: string }) {
     if (!scope?.asOf) return true;
 
     const filedAt = Date.parse(source.filed_at);

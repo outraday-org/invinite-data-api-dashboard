@@ -4,6 +4,7 @@ import type { MetricsListState } from "@/components/financial-metrics/metrics-li
 import type { SecPanelTarget } from "@/components/sec/sec-source-panel";
 import type { SegmentedFinancialsSegmentId, V2SegmentsResponse } from "@/lib/api/types";
 
+import { ExportMenu } from "@/components/api/export-menu";
 import { MetricsListBody, PeriodTableFrame } from "@/components/financial-metrics/metrics-list-body";
 import { PeriodTypeButtons } from "@/components/financials-presentation/period-type-buttons";
 import { SecSourceDialog } from "@/components/sec/sec-source-panel";
@@ -14,14 +15,16 @@ import { FilterSelect } from "@/components/ui/filter-select";
 import { Notice } from "@/components/ui/notice";
 import { SegmentedButtons } from "@/components/ui/segmented-buttons";
 import { useV2SegmentsDetailedInfinite, useV2SegmentsInfinite } from "@/lib/api/queries";
+import { exportHistory } from "@/lib/financials/history-display";
 import { isInstantSegmentId } from "@/lib/financials/segment-metrics";
 import { completePeriodsOnly, periodLabels, segmentLines } from "@/lib/financials/statements";
 
 import type { FinancialsTabProps } from "./financials-frame";
 
-import { financialsFilterCount, FinancialsFrame, FISCAL_YEAR_FILTER } from "./financials-frame";
+import { FINANCIAL_HISTORY_FILTERS, financialsFilterCount, FinancialsFrame } from "./financials-frame";
 import { useFinancialsSearch } from "./financials-search";
 import { FiscalYearRange } from "./fiscal-year-range";
+import { PointInTimeBanner, PointInTimeControls } from "./point-in-time";
 import { SegmentSelect, toSegmentId } from "./segment-select";
 import { SegmentedFinancialsTable } from "./segmented-financials-table";
 import { segmentFilterOptions, SegmentsDetailedView, withAll } from "./segments-detailed";
@@ -55,6 +58,18 @@ export function SegmentsView({
 
     const hiddenAll = loaded.length > 0 && shown.length === 0;
 
+    const pointInTime = pages.at(0)?.meta.point_in_time;
+
+    const actions = (
+        <ExportMenu
+            config={{ dataset: "segments", scope: shown.at(0)?.company.ticker ?? "financials", selection: exportHistory(pointInTime) }}
+            failed={Boolean(state.error)}
+            hasNextPage={false}
+            isFetchingNextPage={false}
+            rows={shown}
+        />
+    );
+
     return (
         <MetricsListBody
             coverage={pages.at(0)?.meta.coverage}
@@ -74,7 +89,7 @@ export function SegmentsView({
                             </div>
                         </PeriodTableFrame>
                     )
-                : <SegmentedFinancialsTable periodLabels={labels} rows={rows} />}
+                : <SegmentedFinancialsTable actions={actions} periodLabels={labels} pointInTime={pointInTime} rows={rows} />}
         </MetricsListBody>
     );
 }
@@ -105,14 +120,18 @@ export function SegmentsFinancials({ tabs, ticker }: FinancialsTabProps) {
     // `?layout=detailed` = the PRO lineage list; anything else (summary, a statement tab's presentation) the summary.
     const layout: SegmentsLayout = search.layout === "detailed" ? "detailed" : "summary";
 
-    const [source, setSource] = React.useState<null | SecPanelTarget>(null);
+    const sourceScope = JSON.stringify([ticker, layout, periodType, search.asOf, search.filing]);
 
-    const openFiling = React.useCallback((accession: string) => setSource({ accession, kind: "filing" }), []);
+    const [source, setSource] = React.useState<null | { scope: string; target: SecPanelTarget }>(null);
+
+    const openFiling = React.useCallback((accession: string) => setSource({ scope: sourceScope, target: { accession, kind: "filing" } }), [sourceScope]);
 
     // Every selection participates in both the request and cache key; Standard never calls the PRO endpoint.
     const filters = {
+        asOf: search.asOf,
         axis: search.axis ? [search.axis] : undefined,
         company: ticker,
+        filing: search.filing,
         fiscalYearGte: search.fyFrom,
         fiscalYearLte: search.fyTo,
         followLinks: search.followLinks ? true : undefined,
@@ -127,16 +146,18 @@ export function SegmentsFinancials({ tabs, ticker }: FinancialsTabProps) {
 
     const detailed = useV2SegmentsDetailedInfinite({ ...filters, company: layout === "detailed" ? ticker : "", limit: SEGMENTS_DETAILED_PAGE });
 
+    const pages = layout === "summary" ? summary.data?.pages : detailed.data?.pages;
+
     const loadedRows = React.useMemo(
-        () => (layout === "summary" ? summary.data?.pages.flatMap(page => page.data) : detailed.data?.pages.flatMap(page => page.data)) ?? [],
-        [detailed.data, layout, summary.data],
+        () => pages?.flatMap(page => page.data) ?? [],
+        [pages],
     );
 
     const options = React.useMemo(() => segmentFilterOptions(loadedRows, { axis: search.axis, metric: search.metric }), [loadedRows, search.axis, search.metric]);
 
     return (
         <FinancialsFrame
-            activeCount={financialsFilterCount(search, [["segment"], ["metric"], ["axis"], ["followLinks"], FISCAL_YEAR_FILTER])}
+            activeCount={financialsFilterCount(search, [["segment"], ["metric"], ["axis"], ["followLinks"], ...FINANCIAL_HISTORY_FILTERS])}
             description={layout === "detailed"
                 ? `Each segment fact with its reported concept, the filing's caption and the filing (${tierLabel("listSegmentsDetailed")}).`
                 : "Segment values as reported, with each member kept separate. Reconciliation details are available in Detailed."}
@@ -179,6 +200,7 @@ export function SegmentsFinancials({ tabs, ticker }: FinancialsTabProps) {
                     <FilterField label="Fiscal years">
                         <FiscalYearRange from={search.fyFrom} onChange={update} to={search.fyTo} />
                     </FilterField>
+                    <PointInTimeControls asOf={search.asOf} directAccession filing={search.filing} onChange={update} />
                     <FilterField label="Segment history">
                         <Button
                             aria-pressed={search.followLinks === true}
@@ -191,7 +213,7 @@ export function SegmentsFinancials({ tabs, ticker }: FinancialsTabProps) {
                     </FilterField>
                 </>
             )}
-            onReset={() => update({ axis: undefined, chart: undefined, followLinks: undefined, fyFrom: undefined, fyTo: undefined, metric: undefined, segment: undefined })}
+            onReset={() => update({ asOf: undefined, axis: undefined, chart: undefined, filing: undefined, followLinks: undefined, fyFrom: undefined, fyTo: undefined, metric: undefined, segment: undefined })}
             tabs={tabs}
             what={(
                 <>
@@ -205,6 +227,7 @@ export function SegmentsFinancials({ tabs, ticker }: FinancialsTabProps) {
                 </>
             )}
         >
+            <PointInTimeBanner onClear={() => update({ asOf: undefined, filing: undefined })} pointInTime={pages?.at(0)?.meta.point_in_time} selection={search} />
             {instant && <Notice title="Period-end balances">Assets and goodwill are shown only for filed quarterly or annual periods. They are never added into YTD or TTM values.</Notice>}
             {search.followLinks && <Notice title="Following proved member links">Earlier source members remain separate under their successor. Merge components are not summed; split links are not followed. The proof covers stated comparative periods, not numerical equivalence across all history.</Notice>}
             {layout === "detailed"
@@ -232,7 +255,7 @@ export function SegmentsFinancials({ tabs, ticker }: FinancialsTabProps) {
                             segmentId={segmentId}
                         />
                     )}
-            <SecSourceDialog onClose={() => setSource(null)} target={source} />
+            <SecSourceDialog onClose={() => setSource(null)} target={source?.scope === sourceScope ? source.target : null} />
         </FinancialsFrame>
     );
 }

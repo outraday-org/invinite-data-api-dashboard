@@ -1,6 +1,7 @@
 import { ChevronDown, ChevronRight } from "lucide-react";
 import * as React from "react";
 
+import type { PointInTime } from "@/lib/api/financial-history";
 import type { AsReportedDetailedPeriodTarget, AsReportedPageScope } from "@/lib/api/queries";
 import type { StatementType } from "@/lib/api/types";
 
@@ -9,6 +10,7 @@ import { ChartRowButton, MetricChartDialog } from "@/components/metric-chart/met
 import { useChartSelection } from "@/components/metric-chart/use-chart-selection";
 import { MetricCatalogLink } from "@/components/reference/metric-catalog-link";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { pointInTimeLabel } from "@/lib/financials/history-display";
 import { PERIOD_CELL, STATEMENT_LABEL_CELL, STICKY_FIRST_CELL } from "@/lib/layout";
 import { cn, formatNumberEnCompact, formatPercentCompact } from "@/lib/utils";
 
@@ -28,14 +30,18 @@ import { addFactTypes, flattenToValueMap, mergedTreeRows } from "./utils";
  * the toolbar row beside `toolbar`, the currency and hint line).
  */
 export function FinancialsPresentationTable({
+    actions,
     asReported = false,
     periods,
+    pointInTime,
     reportedScope,
     statement,
     toolbar,
 }: {
+    actions?: React.ReactNode;
     asReported?: boolean;
     periods: Array<PresentationPeriod>;
+    pointInTime?: null | PointInTime;
     reportedScope?: AsReportedPageScope;
     statement: StatementType;
     toolbar?: React.ReactNode;
@@ -179,12 +185,17 @@ export function FinancialsPresentationTable({
     return (
         <>
             <PeriodTableFrame
-                actions={isCollapsible
+                actions={actions || isCollapsible
                     ? (
-                            <ExpandCollapseButtons
-                                onCollapseAll={() => asReported ? setCollapsed(new Set(allExpandableIds)) : setExpanded(new Set())}
-                                onExpandAll={() => asReported ? setCollapsed(new Set()) : setExpanded(new Set(allExpandableIds))}
-                            />
+                            <>
+                                {actions}
+                                {isCollapsible && (
+                                    <ExpandCollapseButtons
+                                        onCollapseAll={() => asReported ? setCollapsed(new Set(allExpandableIds)) : setExpanded(new Set())}
+                                        onExpandAll={() => asReported ? setCollapsed(new Set()) : setExpanded(new Set(allExpandableIds))}
+                                    />
+                                )}
+                            </>
                         )
                     : undefined}
                 toolbar={toolbar}
@@ -305,6 +316,7 @@ export function FinancialsPresentationTable({
                             value: selectedRow.values[period],
                         }))
                     : []}
+                description={pointInTimeLabel(pointInTime)}
                 formatValue={selectedRow ? getFormatValue(selectedRow.metricId) : undefined}
                 metricLabel={selectedRow?.label ?? ""}
                 onOpenChange={(open) => {

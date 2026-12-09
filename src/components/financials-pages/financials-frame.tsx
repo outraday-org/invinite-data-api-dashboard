@@ -15,11 +15,8 @@ function flatten(node: React.ReactNode): Array<React.ReactNode> {
 /** The props of every Financials tab body: the route's tab row (rendered under the page header) and the instrument. */
 export type FinancialsTabProps = { tabs: React.ReactNode; ticker: string };
 
-/** The "when" filters of the statement tabs: the fiscal-year window (one filter), as of, from filing. */
-export const STATEMENT_FILTERS: ReadonlyArray<ReadonlyArray<keyof FinancialsSearch>> = [["fyFrom", "fyTo"], ["asOf"], ["filing"]];
-
-/** The fiscal-year window, the one "when" filter of the metrics tabs. */
-export const FISCAL_YEAR_FILTER: ReadonlyArray<keyof FinancialsSearch> = ["fyFrom", "fyTo"];
+/** The "when" filters shared by all Financials tabs: the fiscal-year window (one filter), as of, from filing. */
+export const FINANCIAL_HISTORY_FILTERS: ReadonlyArray<ReadonlyArray<keyof FinancialsSearch>> = [["fyFrom", "fyTo"], ["asOf"], ["filing"]];
 
 /** How many of the given URL filters are set (a "from – to" pair counts once): the `FilterBar`'s "Filters · n". */
 export function financialsFilterCount(search: FinancialsSearch, groups: ReadonlyArray<ReadonlyArray<keyof FinancialsSearch>>) {

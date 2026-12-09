@@ -3746,9 +3746,9 @@
   "provenance": {
     "repository": "https://github.com/outraday-org/invinite-data-api",
     "version": "1.0.0",
-    "specSha256": "3d5ffd25bb5f3fe50c7b92ef31bccb0ecb05f41e2d2f296efe70de359dc784c8",
+    "specSha256": "9fbee8f3c0b48e77717564e6322af129ef0dd0de3bbe9d72ac81c4a2ecbfd24c",
     "sourceHashes": {
-      "openapi.json": "3d5ffd25bb5f3fe50c7b92ef31bccb0ecb05f41e2d2f296efe70de359dc784c8",
+      "openapi.json": "9fbee8f3c0b48e77717564e6322af129ef0dd0de3bbe9d72ac81c4a2ecbfd24c",
       "package.json": "7cc4fbc0510e8c3879924180b120c39be7090443354782db24e04aa30325a805",
       "scripts/alert-field-manifest.ts": "23f995e46cd9fb1c39e8a4c1459721038e6e8e752f5e8b0ff9585be9f41bba25",
       "scripts/export-reference.ts": "a979572f332c516fbd64da9e1733f43b1060488a9e95ef94a2bd03a33d9125fa",
@@ -3786,7 +3786,7 @@
       "src/lib/macro/catalog.ts": "2130d3a030bd3d5f1fc5bc6099a2fc35942f68033ad98058620d30177f7e9be8",
       "src/lib/news/constants.ts": "f071269c4d6e3a97f2247dd2694d26227dc4a571d3933938bc79af18022ef7f3"
     },
-    "revision": "529487b333b8ae412bf9b557c874b4e3fc6a4a5b",
-    "fingerprint": "3ed8a2a34f38787bbe4ba99336687b106968a79fffc8f61024c5ab5d5a4092b7"
+    "revision": "92c31d4b508f53ecfe517df50373d26914520e9f",
+    "fingerprint": "0beebe5cf9486bf45ae510bce7af2ebc8cbb6dedc02632dbd03a6dd0a5e6969c"
   }
 }
