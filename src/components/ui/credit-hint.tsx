@@ -7,7 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { OPERATIONS } from "@/lib/api/operations.gen";
 import { useMe } from "@/lib/api/queries";
-import { planReaches } from "@/lib/api/request-meta";
+import { operationPlanReaches } from "@/lib/api/request-meta";
 import { formatNumber } from "@/lib/format";
 
 /** The plan names a badge shows (the operation's `x-tier`; every member of the generated `PLAN_ORDER`). */
@@ -27,17 +27,16 @@ export function tierLabel(operationId: OperationId): null | string {
 }
 
 /**
- * The cost line of an operation from its `x-credits` (the spec's rule: + 1 credit per started 1,000 rows beyond the
- * first 1,000); null for an operation without a cost. `unit` names what one request is ("page", "request").
+ * The base cost in the pinned spec, not the debit. `unit` names what one request is ("page", "request").
  */
 export function creditText(operationId: OperationId, unit: "page" | "request" = "page"): null | string {
     const credits = OPERATIONS[operationId].credits;
 
     if (credits === null) return null;
 
-    if (credits === 0) return `Free: 0 credits per ${unit}`;
+    if (credits === 0) return `0 base credits per ${unit}`;
 
-    return `${formatNumber(credits)} ${credits === 1 ? "credit" : "credits"} per ${unit} (+1 per 1,000 rows beyond the first 1,000)`;
+    return `${formatNumber(credits)} base ${credits === 1 ? "credit" : "credits"} per ${unit}. The actual charge may differ.`;
 }
 
 /** A billed control with its cost in a tooltip (`render` = the control, e.g. a `Button`). */
@@ -60,16 +59,14 @@ export function CreditHint({ children, operationId, render, unit }: {
 }
 
 /**
- * Whether the key's plan reaches an operation (`useMe()`'s plan vs its `x-tier` and path, `planReaches`); null while
+ * Whether the key's plan reaches an operation (`useMe()`'s plan vs the generated operation, `operationPlanReaches`); null while
  * the plan is unknown. A page that defaults to a higher-tier view uses it to start below the plan instead of asking
  * for a refusal.
  */
 export function usePlanAllows(operationId: OperationId): boolean | null {
     const { data: me } = useMe();
 
-    const operation = OPERATIONS[operationId];
-
-    return me ? planReaches(me.plan, operation.tier, operation.path) : null;
+    return me ? operationPlanReaches(me.plan, operationId) : null;
 }
 
 function PlanBadgeForPlan({ operationId, tier }: { operationId: OperationId; tier: OperationTier }) {
@@ -80,7 +77,11 @@ function PlanBadgeForPlan({ operationId, tier }: { operationId: OperationId; tie
 
     const label = TIER_BADGE_LABELS[tier];
 
-    if (planReaches(me.plan, tier, OPERATIONS[operationId].path)) {
+    const reaches = operationPlanReaches(me.plan, operationId);
+
+    if (reaches === null) return null;
+
+    if (reaches) {
         // A FREE key reaches it as the trial; beyond the trial it needs the paid plan the operation names.
         return me.plan === "free"
             ? <Badge className="ml-1" title={`Part of the Free trial; needs the ${label} plan beyond it`} variant="outline">Free trial</Badge>
@@ -95,8 +96,7 @@ function PlanBadgeForPlan({ operationId, tier }: { operationId: OperationId; tie
 }
 
 /**
- * The plan badge of a billed control, shown BEFORE any request (`useMe()`'s plan against the operation's `x-tier` and
- * path, `planReaches`): the paid plan (LITE / STANDARD / PRO / ENTERPRISE) when the key's plan does not reach it,
+ * The nominal plan badge of a billed control, shown before any request: the paid plan (LITE / STANDARD / PRO / ENTERPRISE) when the key's plan does not reach it,
  * "Free trial" for a FREE key on an operation the trial reaches. Nothing for a FREE-tier operation, when the plan
  * includes it, while the plan is unknown, or outside a query client (pure view tests).
  */

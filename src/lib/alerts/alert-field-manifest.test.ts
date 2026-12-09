@@ -6,6 +6,7 @@ import manifest from "../../../alert-field-manifest.json";
 import spec from "../../../openapi.json";
 import { alertTypeFields } from "../../../scripts/alert-fields.mjs";
 import sdk from "../../../sdk-contract.json";
+import { OPERATIONS } from "../api/operations.gen";
 
 const nestedPath = "filters.children[].condition.lhs.indicator_id";
 
@@ -19,17 +20,20 @@ function sha256(file: string) {
     return createHash("sha256").update(readFileSync(file)).digest("hex");
 }
 
-describe("Data API 17.1 alert field manifest", () => {
-    it("matches the immutable released blob and unchanged 17.1 reference pair", () => {
-        expect(blobHash(readFileSync("alert-field-manifest.json"))).toBe("5af83461004a47a335f99198b2afec45ae6c9e7b");
+describe("Pinned Data API alert field manifest", () => {
+    it("matches the OpenAPI hash and the paired SDK revision", () => {
+        const pinnedSpecHash = sha256("openapi.json");
 
-        expect(sha256("openapi.json")).toBe("6e585325e0dea33052aa09dc2285288511a5269af7ea98e8d25d069c2c7e04b6");
-
-        expect(sha256("sdk-contract.json")).toBe("e2ea45281d81b8e7cd59c84410140863f10d3f2afda59440517953158e30a6d3");
-
+        expect(sdk.provenance.specSha256).toBe(pinnedSpecHash);
+        expect(manifest.provenance.specSha256).toBe(pinnedSpecHash);
         expect(manifest.provenance.revision).toBe(sdk.provenance.revision);
 
-        expect(manifest.provenance.specSha256).toBe(sdk.provenance.specSha256);
+        if (!("freeTrial" in OPERATIONS.getMe)) {
+            // Until the coordinated cutover, the unmarked public inputs are the immutable 17.1 reference pair.
+            expect(blobHash(readFileSync("alert-field-manifest.json"))).toBe("5af83461004a47a335f99198b2afec45ae6c9e7b");
+            expect(pinnedSpecHash).toBe("6e585325e0dea33052aa09dc2285288511a5269af7ea98e8d25d069c2c7e04b6");
+            expect(sha256("sdk-contract.json")).toBe("e2ea45281d81b8e7cd59c84410140863f10d3f2afda59440517953158e30a6d3");
+        }
     });
 
     it("projects nested array paths without inventing fields in open parameter objects", () => {

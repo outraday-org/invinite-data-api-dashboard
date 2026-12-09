@@ -7,6 +7,8 @@ import type {
 import { ALERT_TYPE_FIELDS } from "@/lib/api/operations.gen";
 import { isRecord } from "@/lib/guards";
 
+import fieldHelp from "./alert-field-help.generated.json";
+
 import type { AlertField } from "../../../scripts/alert-fields.mjs";
 
 export type FieldKind
@@ -18,6 +20,7 @@ export type FieldKind
 
 export type FieldSpec = {
     help: string;
+    sharedHelp?: string;
     kind: FieldKind;
     label: string;
     max?: number;
@@ -39,14 +42,16 @@ type Presentation = Partial<
     >
 >;
 
+const fieldHelpByPath = new Map(Object.entries(fieldHelp));
+
+export const alertFieldHelpCopy = (path: string): string | undefined => fieldHelpByPath.get(path);
+
 /** Presentation only. Applicability, shape, required fields, options and bounds come from ALERT_TYPE_FIELDS. */
 export const FIELD_SPECS: Partial<Record<AlertConditionField, Presentation>> = {
     alert_ids: {
-        help: "Only these of the **script's alerts** (its version's alert ids); **empty = all**.",
         label: "Script alert ids",
     },
     amount_change: {
-        help: "Only a dividend whose amount moved by **at least min_pct percent** (direction **raise / cut / any**).",
         label: "Amount change",
         placeholder: "{\"direction\": \"raise\", \"min_pct\": 5}",
     },
@@ -55,16 +60,13 @@ export const FIELD_SPECS: Partial<Record<AlertConditionField, Presentation>> = {
         label: "Asset class",
     },
     at: {
-        help: "The date and time of the **once reminder**, in this device’s time zone.",
         kind: "datetime",
         label: "When",
     },
     baseline: {
-        help: "The opening gap compares the open with the prior close, once per session. A rolling window compares with an earlier price.",
         label: "From baseline",
     },
     baseline_mode: {
-        help: "The volume baseline: **mean or median** of the previous bars, or **rvol_slot** = the same time-of-day bar of earlier sessions (default **flat_mean**).",
         label: "Compared against",
     },
     cik: { help: "The company by **CIK** (**1–10 digits**).", label: "CIK" },
@@ -73,42 +75,35 @@ export const FIELD_SPECS: Partial<Record<AlertConditionField, Presentation>> = {
         label: "CIKs",
     },
     codes: {
-        help: "Form 4 transaction codes (**P purchase**, **S sale**, **A grant**, **M option exercise**, …); the same matching transaction must carry one.",
         label: "Transaction codes",
     },
     condition: {
-        help: "A structured trigger lhs <comparator> rhs at **each bar close** (instead of a template).",
         label: "Structured condition",
         placeholder:
             "{\"lhs\": {\"kind\": \"indicator\", \"indicator_id\": \"rsi\", \"series_key\": \"rsi\"}, \"comparator\": \"crossing_up\", \"rhs\": {\"kind\": \"value\", \"value\": 30}}",
     },
     crossing: {
-        help: "Up or down across the **percent threshold**, compared with a **known matched prior reporting person**.",
         label: "Threshold crossing",
     },
     days: {
-        help: "Choose the local days for this reminder. Daily with no selection means every day.",
         kind: "weekday-list",
         label: "Days",
     },
     days_before: {
-        help: "Days before the event (**0 = on the day**).",
         label: "Days before",
     },
-    direction: { help: "Which **move** fires.", label: "Direction" },
+    direction: { help: "", label: "Direction" },
     dividend_types: {
-        help: "Only these **dividend types**.",
         label: "Dividend types",
     },
-    earnings_only: { help: "Only **earnings news**.", label: "Earnings news only" },
+    earnings_only: { label: "Earnings news only" },
     evaluation: {
         help: "When it evaluates: **bar_close** (default) or **pre_close** = offset_minutes before the US session close.",
         label: "Evaluation",
         placeholder: "{\"kind\": \"pre_close\", \"offset_minutes\": 15}",
     },
-    event: { help: "The **event** counted down to.", label: "Event" },
+    event: { help: "", label: "Event" },
     events: {
-        help: "**Call lifecycle events** (transcript_provisional / transcript_corrected / documents_updated need **PRO**; guidance_flash / keyword_hit **PRO**).",
         label: "Earnings calls",
     },
     filters: {
@@ -116,9 +111,8 @@ export const FIELD_SPECS: Partial<Record<AlertConditionField, Presentation>> = {
         label: "Filters",
         placeholder: "{\"op\": \"and\", \"children\": []}",
     },
-    form_categories: { help: "**Filing categories**.", label: "Filing categories" },
+    form_categories: { label: "Filing categories" },
     form_types: {
-        help: "Choose **SEC form types**, or add a code.\n\n**Spaces within a form name** are preserved.",
         label: "Form types",
         splitOnCommasOnly: true,
     },
@@ -127,15 +121,12 @@ export const FIELD_SPECS: Partial<Record<AlertConditionField, Presentation>> = {
         label: "Frequency",
     },
     include_amendments: {
-        help: "Also **amendments** (/A).",
         label: "Include amendments",
     },
     include_derivatives: {
-        help: "Include **derivative transactions** (**default no**).",
         label: "Include derivative transactions",
     },
     inputs: {
-        help: "Values for the script's **declared inputs** (absent = the **defaults**).",
         label: "Script inputs",
         placeholder: "{\"length\": 14}",
     },
@@ -144,11 +135,9 @@ export const FIELD_SPECS: Partial<Record<AlertConditionField, Presentation>> = {
         label: "Interval",
     },
     is_spac: {
-        help: "Leave unset for either; a yes/no filter requires a **known SPAC classification**.",
         label: "SPAC",
     },
     items: {
-        help: "**8-K items** the filing states (2.02 results, 5.02 officer changes, …).\n\nImplies the 8-K family; a filing whose items are **not known yet** never matches.",
         label: "8-K items",
     },
     keywords: {
@@ -156,29 +145,21 @@ export const FIELD_SPECS: Partial<Record<AlertConditionField, Presentation>> = {
         label: "Keywords",
         splitOnCommasOnly: true,
     },
-    kinds: {
-        help: "**News**: the news kinds. **Dividend**: declared / ex_date / payment.",
-        label: "Kinds",
-    },
-    level: { help: "The **price level** (**> 0**).", label: "Price" },
+    kinds: { help: "", label: "Kinds" },
+    level: { help: "", label: "Price" },
     lookback_bars: {
-        help: "Bars in the baseline, **5–200** (rvol_slot: sessions, **2–20**).",
         label: "Look-back",
     },
     macro_events: {
-        help: "Choose **releases**, **revisions**, or both.",
         label: "Publication events",
     },
     macro_families: {
-        help: "An empty selection includes **all four families**.",
         label: "Macro families",
     },
     macro_series_ids: {
-        help: "An empty selection includes **every series** in the selected families.",
         label: "Series and tenors",
     },
     macro_threshold: {
-        help: "Match a **published value or change**.",
         label: "Numeric threshold",
     },
     managers: {
@@ -187,38 +168,29 @@ export const FIELD_SPECS: Partial<Record<AlertConditionField, Presentation>> = {
     },
     match: { help: "**Any** or **all** keywords (**default any**).", label: "Match" },
     mention_delta_rule: {
-        help: "Requires a comparable **previous call**. Choose the direction and the minimum change in mentions. No previous call means no match.",
         label: "Mention change",
         placeholder: "{\"direction\": \"up\", \"min_delta\": 3}",
     },
     min_change_pct: {
-        help: "Absolute share change against a positive **known prior holding**; a complete sold-out has **zero current shares**.",
         label: "Minimum change (%)",
     },
     min_market_value_usd: {
-        help: "**Form 144 proposed-sale value** only; **unknown totals** cannot meet the minimum.",
         label: "Minimum market value (USD)",
     },
     min_mentions: {
-        help: "Fire at **this many mentions**.",
         label: "At least N mentions",
     },
     min_percent_of_class: {
-        help: "An **inclusive minimum**, or the threshold crossed when **Crossing** is set.",
         label: "Percent of class threshold",
     },
     min_value_usd: {
-        help: "Insiders: **absolute shares × price**; holder changes: **current value**, or **prior value** for a sold-out position.\n\nUnknown values cannot meet the minimum.",
         label: "Minimum value (USD)",
     },
     minutes_before: {
         help: "Minutes **before the call starts** (event earnings_call only).",
         label: "Minutes before",
     },
-    mode: {
-        help: "**relative** = a closed bar's volume ≥ multiple × its baseline; **absolute** = ≥ threshold; **session** = today's volume ≥ multiple × the 20-**session** average.",
-        label: "Mode",
-    },
+    mode: { label: "Mode" },
     multiple: {
         help: "Volume multiple of the **baseline** (**relative / session**).",
         label: "Multiple",
@@ -229,56 +201,46 @@ export const FIELD_SPECS: Partial<Record<AlertConditionField, Presentation>> = {
         placeholder: "[]",
     },
     notify_on_date_change: {
-        help: "Tell when the **event date moves** (**default yes**).",
         label: "Tell me when the date moves",
     },
     offsets_days: {
-        help: "A ladder of days before (comma list, **0–90**).",
         label: "Also remind",
     },
     operator: {
-        help: "Crossing requires a move through the level. **Above** and **Below** can also fire at once if the price is already on that side.",
         label: "Operator",
     },
     owners: {
         help: "Pick the selected issuers’ reporting owners by name.",
         label: "Insiders",
     },
-    pct: { help: "The move in **percent of the baseline**.", label: "Move (%)" },
+    pct: { help: "", label: "Move (%)" },
     price_direction: {
         help: "Only bars that **closed up / down** (default any).",
         label: "Price on that bar",
     },
     reason_codes: {
-        help: "Only these **halt reason codes**.",
         label: "Halt reasons",
     },
     relationships: {
-        help: "Match the relationship as filed. Choose a suggestion or add custom text.",
         label: "Relationship to the issuer",
         splitOnCommasOnly: true,
     },
     report_kinds: {
-        help: "**Results reports** to fire on.",
         label: "Report phases",
     },
     roles: {
-        help: "The **same matching transaction** must name one of these roles.",
         label: "Insider role",
     },
     rules: {
-        help: "**AND-combined** metric thresholds (**1–5**; metric ids of GET /v1/catalog/metrics, value a decimal string).",
         label: "Rules",
         placeholder:
             "[{\"metric_id\": \"is_total_revenue\", \"period_type\": \"quarterly\", \"operator\": \"gt\", \"value\": \"1000000000\"}]",
     },
     schedule: {
-        help: "**13D** or **13G**; leave unset to **include both**.",
         label: "SEC schedule",
     },
     scope: { help: "**Where** keywords are searched.", label: "Scope" },
     script_version_id: {
-        help: "The **script version** evaluated (scv_…, **status ok**, of a script of this account).",
         label: "Script version id",
     },
     series_inputs: {
@@ -287,20 +249,17 @@ export const FIELD_SPECS: Partial<Record<AlertConditionField, Presentation>> = {
         placeholder: "{}",
     },
     sides: {
-        help: "**Acquired** means buy; **disposed** means sell, using the filing's own code.",
         label: "Trade side",
     },
-    sources: { help: "**News sources**.", label: "News sources" },
-    speaker_roles: { help: "Only these **speakers**.", label: "Who said it" },
+    sources: { label: "News sources" },
+    speaker_roles: { label: "Who said it" },
     stage: {
-        help: "**detected** = the moment the SEC publishes it (every filer); **processed** = after Invinite's processing.",
         label: "Stage",
     },
     stages: {
-        help: "Choose the **IPO registration stages** to follow.",
         label: "IPO stages",
     },
-    statuses: { help: "**Halt** or **resumption** (**empty = both**).", label: "Status" },
+    statuses: { label: "Status" },
     symbol: {
         help: "The **company by ticker**; price types, script and indicator: the **instrument** (a US stock / ETF ticker, a crypto slug or ticker, XAUUSD / XAGUSD).",
         label: "Symbol",
@@ -337,34 +296,22 @@ export const FIELD_SPECS: Partial<Record<AlertConditionField, Presentation>> = {
         label: "Rolling window in minutes",
     },
     yield_rule: {
-        help: "Only when the yield (percent) is **above / below**.",
         label: "Yield rule",
         placeholder: "{\"comparator\": \"above\", \"pct\": 4}",
     },
     yoy_rules: {
-        help: "**Year-over-year** growth gates (signed percent; **at most 2**).",
         label: "Growth rules",
         placeholder: "[{\"metric\": \"eps\", \"comparator\": \"above\", \"pct\": 10}]",
     },
 };
 
 const TRIGGER_PRESENTATION: Partial<Record<AlertTriggerField, Presentation>> = {
-    activate_at: { help: "The alert stays **scheduled** until this time." },
-    cooldown_bars: {
-        help: "Minimum **bars between fires**, measured by the bar start times and the interval. Overnight gaps and weekends count as elapsed time.\n\nFor calendar bars (**1d**, **1w**, or **1mo**), a bar shorter than its nominal interval still counts if it falls within half a bar of the interval.",
-        label: "Cooldown (bars)",
-    },
+    cooldown_bars: { label: "Cooldown (bars)" },
     cooldown_seconds: {
-        help: "Minimum **seconds between fires**, up to **366 days**.",
         label: "Cooldown (seconds)",
     },
     delete_on_expiry: { help: "**Delete** the alert on its expiration date instead of leaving it marked **expired**. Requires an expiration date." },
-    expires_at: { help: "The alert becomes **expired** at this time." },
-    max_fires: { help: "The alert becomes **triggered** after this many fires.", label: "Max fires" },
-    mode: {
-        help: "**Once** stops the alert after the first fire.\n\n**Every time** keeps it active for future matches and is the default.",
-        label: "Mode",
-    },
+    max_fires: { label: "Max fires" },
     pause_until: { help: "**No fires** are delivered until this time." },
     rearm: { help: "Controls when a crossed level **arms again**.", label: "Re-arm" },
     rearm_distance_pct: { help: "How far, in **percent of the level**, price must move back before the alert can arm again.", label: "Re-arm distance (%)" },
@@ -394,30 +341,9 @@ export function presentField(
 const TYPE_PRESENTATION: Partial<
     Record<AlertType, Partial<Record<AlertConditionField, Presentation>>>
 > = {
-    beneficial_ownership: {
-        include_amendments: {
-            help: "Include **Schedule 13D / 13G amendments** (default yes).",
-        },
-    },
-    holder_change: {
-        kinds: {
-            help: "Choose **new**, **increased**, **decreased** or **sold-out** positions.",
-            label: "Position changes",
-        },
-        min_change_pct: {
-            help: "Compares the current and prior 13F snapshots. A **new position** has no prior percentage baseline. A complete **sold-out position** has zero current shares.",
-        },
-        min_value_usd: {
-            help: "**Current position value**, or **prior value** for a sold-out position.\n\nAn **unknown value** cannot meet the minimum.",
-        },
-    },
-    insider_trade: {
-        min_value_usd: {
-            help: "Absolute **shares × price** on the **same matching transaction**.\n\nAn **unknown price** cannot meet the minimum.",
-        },
-    },
-    news: {
-        earnings_only: { help: "Use with **Results date** to match results-date stories classified as earnings news." },
+    holder_change: { kinds: { label: "Position changes" } },
+    news_keyword: {
+        earnings_only: { help: "Limit matches to earnings news. With this enabled, keywords are optional." },
     },
 };
 
@@ -482,14 +408,20 @@ const schemaDefaultFor = (
 export function conditionFieldsFor(
     type: AlertType,
 ): ReadonlyArray<ConditionFieldSpec> {
-    return ALERT_TYPE_FIELDS[type].condition.map(field => ({
-        ...presentField(field, {
-            ...FIELD_SPECS[field.name],
-            ...TYPE_PRESENTATION[type]?.[field.name],
-        }),
-        defaultValue: schemaDefaultFor(type, "condition", field.name),
-        name: field.name,
-    }));
+    return ALERT_TYPE_FIELDS[type].condition.map((field) => {
+        const sharedHelp = alertFieldHelpCopy(`${type}.${field.name}`)
+            ?? (field.name === "sources" ? alertFieldHelpCopy("news.sources") : undefined);
+        return {
+            ...presentField(field, {
+                ...FIELD_SPECS[field.name],
+                ...TYPE_PRESENTATION[type]?.[field.name],
+                ...(sharedHelp ? { help: sharedHelp } : {}),
+            }),
+            defaultValue: schemaDefaultFor(type, "condition", field.name),
+            name: field.name,
+            sharedHelp,
+        };
+    });
 }
 
 export const CONDITION_FIELDS = Object.fromEntries(
@@ -529,11 +461,18 @@ export function triggerFieldsFor(
 ): ReadonlyArray<TriggerFieldSpec> {
     return ALERT_TYPE_FIELDS[type].trigger
         .filter(field => field.name !== "active_window")
-        .map(field => ({
-            ...presentField(field, TRIGGER_PRESENTATION[field.name]),
-            defaultValue: schemaDefaultFor(type, "trigger", field.name),
-            name: field.name,
-        }));
+        .map((field) => {
+            const sharedHelp = alertFieldHelpCopy(`trigger.${field.name}`);
+            return {
+                ...presentField(field, {
+                    ...TRIGGER_PRESENTATION[field.name],
+                    ...(sharedHelp ? { help: sharedHelp } : {}),
+                }),
+                defaultValue: schemaDefaultFor(type, "trigger", field.name),
+                name: field.name,
+                sharedHelp,
+            };
+        });
 }
 
 // The active-window editor also gets its choices from the generated trigger schema.

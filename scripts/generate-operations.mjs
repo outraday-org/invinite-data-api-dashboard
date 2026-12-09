@@ -30,14 +30,14 @@ const sdkContract = JSON.parse(readFileSync(resolve(root, "sdk-contract.json"), 
 
 const alertFieldManifest = JSON.parse(readFileSync(resolve(root, "alert-field-manifest.json"), "utf8"));
 
+if (sdkContract.provenance?.specSha256 !== specSha256 || !sdkContract.provenance.revision) {
+    throw new Error("sdk-contract.json was exported for another openapi.json: adopt both from the same API reference bundle");
+}
+
 if (alertFieldManifest.provenance?.repository !== "https://github.com/outraday-org/invinite-data-api"
     || alertFieldManifest.provenance.specSha256 !== specSha256
     || alertFieldManifest.provenance.revision !== sdkContract.provenance?.revision) {
     throw new Error("alert-field-manifest.json was exported for another API reference: adopt the OpenAPI, SDK contract and manifest together");
-}
-
-if (sdkContract.provenance?.specSha256 && sdkContract.provenance.specSha256 !== specSha256) {
-    throw new Error("sdk-contract.json was exported for another openapi.json: adopt both from the same API reference bundle");
 }
 
 /** A parameter's value kind: how the SDK code writes it (the SDKs type numbers, booleans and dates). */
@@ -113,6 +113,11 @@ const tierOf = (id, operation) => {
     return tier;
 };
 
+// This extension is intentionally sparse. Its absence on an individual operation means excluded once the
+// producer has adopted it; the unmarked published contract keeps the legacy eligibility rules until cutover.
+const hasFreeTrialMarker = Object.values(spec.paths).some(item =>
+    [...METHODS, "ws"].some(method => item[method]?.["x-free-trial"] === true));
+
 const operations = {};
 
 const routes = {};
@@ -131,6 +136,10 @@ for (const [path, item] of Object.entries(spec.paths)) {
 
         const cli = operation["x-cli"];
 
+        if (operation["x-free-trial"] !== undefined && typeof operation["x-free-trial"] !== "boolean") {
+            throw new Error(`${id}: x-free-trial must be a boolean`);
+        }
+
         operations[id] = {
             cli: cli
                 ? {
@@ -141,6 +150,7 @@ for (const [path, item] of Object.entries(spec.paths)) {
                 : null,
             credits: typeof operation["x-credits"] === "number" ? operation["x-credits"] : null,
             docsUrl: docsUrl(method, path),
+            ...(hasFreeTrialMarker ? { freeTrial: operation["x-free-trial"] === true } : {}),
             method: method.toUpperCase(),
             path,
             sdk: sdkOf(id, operation, item),
@@ -161,13 +171,8 @@ const streamTier = tierOf(stream.operationId, stream);
 
 if (!streamTier) throw new Error(`${stream.operationId}: ws /v1/stream has no x-tier`);
 
-/**
- * The route tiers in access order: `/v1/me`'s plans (the spec's enum order) that some operation's `x-tier` names. An
- * account plan no route requires (`payg`, credits without a plan) is not a rung of the ladder; `planReaches` (`request-meta.ts`) ranks it.
- */
-const usedTiers = new Set([...Object.values(operations).map(operation => operation.tier), streamTier]);
-
-const planOrder = accountPlans.filter(plan => usedTiers.has(plan));
+// Keep Standard in access order even if no operation has that minimum tier. PAYG has no rung of its own.
+const planOrder = accountPlans.filter(plan => plan !== "payg");
 
 const sortedEntries = object => Object.fromEntries(Object.entries(object).sort(([a], [b]) => a.localeCompare(b)));
 
@@ -267,6 +272,7 @@ export type Operation = {
     cli: null | OperationCli;
     credits: null | number;
     docsUrl: string;
+    freeTrial?: boolean;
     method: OperationMethod;
     path: string;
     sdk: null | OperationSdk;
@@ -291,7 +297,7 @@ export const OPERATION_IDS_BY_ROUTE: Readonly<Record<string, OperationId>> = ${J
 /** The plan the live stream (\`ws /v1/stream\`, \`${stream.operationId}\`) and each of its channels need. */
 export const STREAM_TIER: OperationTier = ${JSON.stringify(streamTier)};
 
-/** The route tiers in access order: \`/v1/me\`'s \`plan\` values (the spec's enum order) that an \`x-tier\` names. */
+/** The route tiers in access order: \`/v1/me\`'s \`plan\` values in order, excluding PAYG. */
 export const PLAN_ORDER = ${JSON.stringify(planOrder)} as const;
 
 /** The webhook payloads of \`x-webhooks\` in the spec's order (\`scripts/webhooks.mjs\`). */

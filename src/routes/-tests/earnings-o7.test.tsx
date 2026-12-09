@@ -7,6 +7,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { V2InvestorDocumentResponse } from "@/lib/api/types";
 
+import { searchBaseCostText } from "@/components/search/search-box";
 import { ApiRequestError } from "@/lib/api/errors";
 import { AAPL_Q4_EVENT, EXPIRED_ESTIMATE_EVENT, MARKET_SEARCH_ANSWER, NVDA_REVENUE_HISTORY } from "@/lib/earnings/o7-earnings-fixtures";
 import { CallHeader } from "@/routes/$ticker/earnings-calls/-components/call-header";
@@ -93,7 +94,7 @@ describe("Cross-company transcript search", () => {
     it("states the base request cost separately from the result limit", () => {
         render(<TranscriptSearchHeader />);
 
-        expect(screen.getByText(/at most 8 passages per search \(1 credit base cost per request\)/)).toBeTruthy();
+        expect(screen.getByText(`at most 8 passages per search (${searchBaseCostText("searchTranscripts")})`, { exact: false })).toBeTruthy();
     });
 
     it("shows a full page with each hit's company and says how to narrow", () => {

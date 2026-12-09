@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { SearchCoverage, V2TranscriptSearchHit, V2TranscriptSearchResponse } from "@/lib/api/types";
 
+import { searchBaseCostText } from "@/components/search/search-box";
 import { useV2TranscriptSearch } from "@/lib/api/queries";
 import { AskResults, AskThisCall, SpanHighlightedText } from "@/routes/$ticker/earnings-calls/-components/ask-this-call";
 
@@ -318,7 +319,7 @@ describe("AskThisCall", () => {
         render(<AskThisCall scope={SCOPE} />);
 
         // The desktop and mobile layouts each render the same hint.
-        expect(screen.getAllByText("1 credit base cost per request")).toHaveLength(2);
+        expect(screen.getAllByText(searchBaseCostText("searchTranscripts"))).toHaveLength(2);
 
         fireEvent.change(screen.getByRole("textbox", { name: "Search this call" }), { target: { value: "gross margin" } });
 

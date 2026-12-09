@@ -307,6 +307,79 @@ describe("13F changes (`/v1/holder-changes`)", () => {
         expect(changePercentText(null)).toBe("—");
     });
 
+    it("shows mixed comparison dates from each row, not legacy aliases or response metadata", () => {
+        const legacy = V2_HOLDER_CHANGES.data[0];
+
+        const actual = { ...legacy, period_end: "2026-09-30" };
+
+        const data = [
+            { ...actual, prior_period_end: "2026-03-31" },
+            { ...actual, prior_period_end: "2026-06-30" },
+            { ...legacy, as_of: "2026-06-30", prior_as_of: "2025-12-31" },
+        ];
+
+        render(<HolderChangesList state={{ ...list, error: null, pages: [{ ...V2_HOLDER_CHANGES, data }] }} />);
+
+        expect(screen.getByRole("columnheader", { name: "Comparison period" })).toBeInTheDocument();
+
+        const pairs = within(screen.getByRole("table")).getAllByRole("cell").filter(cell => within(cell).queryByText("→"));
+
+        const dates = pairs.map(cell => Array.from(cell.querySelectorAll("time"), time => [time.dateTime, time.textContent]));
+
+        expect(dates).toEqual([
+            ["2026-03-31", "2026-09-30"].map(date => [date, formatDay(date)]),
+            ["2026-06-30", "2026-09-30"].map(date => [date, formatDay(date)]),
+            ["2025-12-31", "2026-06-30"].map(date => [date, formatDay(date)]),
+        ]);
+
+        expect(screen.queryByText(/QoQ|quarter-over-quarter/i)).toBeNull();
+    });
+
+    it("renders a proven zero but not a delta with an unknown actual endpoint; legacy deltas stay visible", () => {
+        const legacy = V2_HOLDER_CHANGES.data[0];
+
+        const zero = {
+            ...legacy,
+            period_end: "2026-09-30",
+            prior_period_end: "2026-03-31",
+            shares_change: 0,
+            shares_change_pct: 0,
+            type: "unchanged" as const,
+            value_change_usd: 0,
+        };
+
+        const data = [
+            zero,
+            { ...zero, prior_period_end: null },
+            { ...zero, period_end: null },
+            { ...legacy, prior_as_of: null },
+        ];
+
+        render(<HolderChangesList state={{ ...list, error: null, pages: [{ ...V2_HOLDER_CHANGES, data }] }} />);
+
+        const [, proved, noPrior, noCurrent, legacyUnknownDate] = within(screen.getByRole("table")).getAllByRole("row");
+
+        expect(within(proved).getByText("Unchanged")).toBeInTheDocument();
+
+        expect(within(proved).getByText("0%")).toBeInTheDocument();
+
+        for (const row of [noPrior, noCurrent]) {
+            expect(within(row).getByText("Unknown")).toBeInTheDocument();
+
+            expect(within(row).getByText("Unavailable")).toBeInTheDocument();
+
+            expect(within(row).queryByText("0%")).toBeNull();
+        }
+
+        expect(within(noPrior).queryByText(formatDay(legacy.prior_as_of))).toBeNull();
+
+        expect(within(noCurrent).queryByText(formatDay(legacy.as_of))).toBeNull();
+
+        expect(within(legacyUnknownDate).getByText("Unknown")).toBeInTheDocument();
+
+        expect(within(legacyUnknownDate).getByText("+0.36%")).toBeInTheDocument();
+    });
+
     it("a manager's position changes name the security, the compared quarter and the unit; export + Load more", () => {
         render(<HolderChangesList exportScope="cik-102909" state={{ ...list, error: null, hasNextPage: true, pages: [V2_FILER_HOLDING_CHANGES] }} subject="security" />);
 

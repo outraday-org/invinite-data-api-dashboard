@@ -35,8 +35,8 @@ export function loadAllText(operationId: OperationId | undefined, loaded: number
     const credits = operationId ? OPERATIONS[operationId].credits : null;
 
     const cost = credits === null
-        ? "Each page is billed."
-        : `Each page costs ${formatNumber(credits)} ${credits === 1 ? "credit" : "credits"} (${OPERATIONS[operationId!].summary}), so at most ${formatNumber(credits * LOAD_ALL_MAX_PAGES)} credits.`;
+        ? "The base cost is not listed."
+        : `Base estimate: ${formatNumber(credits)} ${credits === 1 ? "credit" : "credits"} per page (${OPERATIONS[operationId!].summary}), or ${formatNumber(credits * LOAD_ALL_MAX_PAGES)} credits for ${LOAD_ALL_MAX_PAGES} pages before any adjustments. The actual charge may differ.`;
 
     return `${formatNumber(loaded)} rows are loaded. The API states no total, so the number of pages is unknown: up to ${LOAD_ALL_MAX_PAGES} more pages are loaded one after another. ${cost}`;
 }

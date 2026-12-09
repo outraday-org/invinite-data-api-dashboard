@@ -10,7 +10,7 @@ import { Section } from "@/components/ui/section";
 import { Skeleton } from "@/components/ui/skeleton";
 import { PLAN_LABELS } from "@/lib/account";
 import { useApiLicensing, useApiStatus } from "@/lib/api/queries";
-import { planReaches } from "@/lib/api/request-meta";
+import { canInferRouteEligibility, planReaches } from "@/lib/api/request-meta";
 import { DASH, formatInstant, formatNumber } from "@/lib/format";
 import { LICENSING_PAGE_URL, STATUS_PAGE_URL } from "@/lib/public-hosts";
 import { useOverallStatus } from "@/lib/reference/public-status";
@@ -204,7 +204,7 @@ const REACH_COLUMNS: Array<ColumnDef<ReachRow>> = [
     { cell: ({ row }) => FAMILY_LABELS[row.original.family], header: "Product", id: "family" },
     {
         cell: ({ row }) => <div className="text-right tabular-nums">{`${formatNumber(row.original.reachable)} of ${formatNumber(row.original.total)}`}</div>,
-        header: () => <div className="text-right">Routes on your plan</div>,
+        header: () => <div className="text-right">Tier-eligible routes</div>,
         id: "reachable",
     },
 ];
@@ -229,7 +229,7 @@ export function LicensingView({ licensing, plan }: { licensing: V2Licensing; pla
             )}
             description={(
                 <>
-                    {"What your plan may do with the data. "}
+                    {"What your plan may do with the data. Tier eligibility does not guarantee delivery availability. "}
                     {externalLink(LICENSING_PAGE_URL, "Full licensing matrix")}
                 </>
             )}
@@ -248,7 +248,9 @@ export function LicensingView({ licensing, plan }: { licensing: V2Licensing; pla
             </ul>
             <p className="text-muted-foreground text-xs">{licensing.resale}</p>
             <p className="text-muted-foreground text-xs" data-testid="licensing-internal-use">{licensing.notes.internal_use}</p>
-            <DataTable columns={REACH_COLUMNS} emptyText="The policy lists no routes." exportConfig={{ dataset: "licensing-routes", scope: plan }} isLoading={false} rows={familyReach(licensing.families, plan)} />
+            {canInferRouteEligibility(plan)
+                ? <DataTable columns={REACH_COLUMNS} emptyText="The policy lists no routes." exportConfig={{ dataset: "licensing-routes", scope: plan }} isLoading={false} rows={familyReach(licensing.families, plan)} />
+                : <p className="text-muted-foreground text-sm">The API does not publish route eligibility for this account plan.</p>}
         </Section>
     );
 }

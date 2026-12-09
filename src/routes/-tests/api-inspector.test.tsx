@@ -535,6 +535,6 @@ describe("Export", () => {
 
         expect(loadAllText("listDividends", 412)).toContain("412 rows are loaded");
 
-        expect(loadAllText("listDividends", 412)).toContain("Each page costs 1 credit (List dividends), so at most 25 credits.");
+        expect(loadAllText("listDividends", 412)).toContain("Base estimate: 1 credit per page (List dividends), or 25 credits for 25 pages before any adjustments.");
     });
 });

@@ -5,6 +5,7 @@ import type * as Recharts from "recharts";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { tierLabel } from "@/components/ui/credit-hint";
 import { ApiRequestError } from "@/lib/api/errors";
 import { useV2GuidanceInfinite } from "@/lib/api/queries";
 import { GUIDANCE_POINT_VALUES, KPI_SERIES_POINTS, LEGACY_GUIDANCE, NON_GAAP_GAP, NON_GAAP_RECONCILED, NON_GAAP_UNCHECKED, QUALITATIVE_GUIDANCE, SYNTHETIC_WITHDRAWAL } from "@/lib/earnings/extraction-fixtures";
@@ -74,7 +75,7 @@ describe("NonGaapView (call page · Non-GAAP tab)", () => {
 
         rerender(<NonGaapView error={new ApiRequestError(403, { error: "plan_required", message: "PRO plan required" })} figures={[]} isLoading={false} />);
 
-        expect(screen.getByText("PRO plan required")).toBeInTheDocument();
+        expect(screen.getByText(`${tierLabel("listNonGaapMetrics")} plan required`)).toBeInTheDocument();
 
         rerender(<NonGaapView error={new ApiRequestError(500, { error: "internal", message: "boom" })} figures={[]} isLoading={false} />);
 
@@ -136,7 +137,7 @@ describe("KpiSeriesView (call page · KPI series tab)", () => {
 
         rerender(<KpiSeriesView error={new ApiRequestError(403, { error: "plan_required", message: "PRO plan required" })} isLoading={false} onSegmentChange={vi.fn()} points={[]} segment={null} />);
 
-        expect(screen.getByText("PRO plan required")).toBeInTheDocument();
+        expect(screen.getByText(`${tierLabel("listKpiSeries")} plan required`)).toBeInTheDocument();
     });
 });
 

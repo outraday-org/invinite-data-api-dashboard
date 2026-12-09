@@ -6,6 +6,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { SearchCoverage, V2InvestorDocumentSearchHit, V2InvestorDocumentSearchResponse } from "@/lib/api/types";
 
+import { tierLabel } from "@/components/ui/credit-hint";
+import { searchBaseCostText } from "@/components/search/search-box";
 import { ApiRequestError } from "@/lib/api/errors";
 import { useV2InvestorDocumentSearch } from "@/lib/api/queries";
 import { SEARCH_MODES } from "@/lib/earnings/labels";
@@ -140,7 +142,7 @@ describe("DocumentSearchResults", () => {
 
         expect(screen.getByText("Your plan does not include document search")).toBeInTheDocument();
 
-        expect(screen.getByText("PRO")).toBeInTheDocument();
+        expect(screen.getByText(tierLabel("searchInvestorDocuments") ?? "Plan")).toBeInTheDocument();
     });
 
     it("falls back to term highlighting for a hit without spans and notes failed passages", () => {
@@ -196,7 +198,7 @@ describe("DocumentSearch", () => {
 
         render(<DocumentSearch identifier="ACME" />);
 
-        expect(screen.getByText("1 credit base cost per request")).toBeTruthy();
+        expect(screen.getByText(searchBaseCostText("searchInvestorDocuments"))).toBeTruthy();
 
         expect(screen.getByRole("button", { name: "Keyword" })).toHaveAttribute("aria-pressed", "true");
 

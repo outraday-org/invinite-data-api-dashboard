@@ -334,7 +334,7 @@ function HoldersPage() {
                     )}
                     {ranged && (
                         <div className="text-muted-foreground text-xs" data-testid="range-scope">
-                            {`${range.quarters} quarter${range.quarters === 1 ? "" : "s"}, each compared with the quarter before it, newest first. Each page is one call.`}
+                            {`${range.quarters} current quarter${range.quarters === 1 ? "" : "s"}, newest first. Each row shows the reporting dates compared. Each page is one call.`}
                         </div>
                     )}
                     <HolderChangesList exportScope={ticker} state={listState(changes)} />

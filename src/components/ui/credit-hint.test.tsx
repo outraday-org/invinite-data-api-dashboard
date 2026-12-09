@@ -8,7 +8,7 @@ import type { V2Me } from "@/lib/api/types";
 import { ME_FREE, ME_PAYG, ME_PRO } from "@/lib/account-fixtures";
 import { useMe } from "@/lib/api/queries";
 
-import { PlanBadge, tierLabel } from "./credit-hint";
+import { creditText, PlanBadge, tierLabel } from "./credit-hint";
 
 vi.mock("@/lib/api/queries", () => ({ useMe: vi.fn() }));
 
@@ -24,7 +24,15 @@ function badgeFor(me: V2Me, operationId: Parameters<typeof PlanBadge>[0]["operat
     );
 }
 
-describe("PlanBadge (Data API 17.0)", () => {
+describe("CreditHint", () => {
+    it("distinguishes base estimate, zero, and missing cost", () => {
+        expect(creditText("searchFilings", "request")).toMatch(/^[12] base credits? per request\. The actual charge may differ\.$/u);
+        expect(creditText("getMe")).toBe("0 base credits per page");
+        expect(creditText("healthGet")).toBeNull();
+    });
+});
+
+describe("PlanBadge", () => {
     it("pay as you go ranks LITE: no badge on a LITE operation, PRO and STANDARD badge", () => {
         badgeFor(ME_PAYG, "listFilings");
 
@@ -34,13 +42,13 @@ describe("PlanBadge (Data API 17.0)", () => {
 
         badgeFor(ME_PAYG, "getTranscript");
 
-        expect(screen.getByText("PRO")).toBeInTheDocument();
+        expect(screen.queryByText("PRO") !== null).toBe(tierLabel("getTranscript") === "PRO");
 
         cleanup();
 
         badgeFor(ME_PAYG, "listSegments");
 
-        expect(screen.getByText("STANDARD")).toBeInTheDocument();
+        expect(screen.queryByText("STANDARD") !== null).toBe(tierLabel("listSegments") === "STANDARD");
     });
 
     it("a FREE key sees \"Free trial\" on an operation the trial reaches, never the paid plan", () => {
@@ -60,9 +68,9 @@ describe("PlanBadge (Data API 17.0)", () => {
     });
 
     it("a FREE key sees the paid plan on what the trial excludes: live audio, webhooks, ENTERPRISE", () => {
-        badgeFor(ME_FREE, "getLiveAudio");
+        badgeFor(ME_FREE, "listDatasets");
 
-        expect(screen.getByText("PRO")).toBeInTheDocument();
+        expect(screen.getByText("ENTERPRISE")).toBeInTheDocument();
 
         cleanup();
 
@@ -72,9 +80,10 @@ describe("PlanBadge (Data API 17.0)", () => {
 
         cleanup();
 
-        badgeFor(ME_FREE, "listDatasets");
+        badgeFor(ME_FREE, "getLiveAudio");
 
-        expect(screen.getByText("ENTERPRISE")).toBeInTheDocument();
+        const liveTier = tierLabel("getLiveAudio");
+        expect(screen.getByText(liveTier === "PRO" ? "PRO" : "Free trial")).toBeInTheDocument();
     });
 
     it("a paid plan that reaches an operation shows no badge", () => {

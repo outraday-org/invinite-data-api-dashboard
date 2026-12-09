@@ -40,6 +40,12 @@ export function reconnectDelayMs(attempt: number) {
 /** The stop after the last reconnect failed. */
 export const CONNECTION_LOST: StreamStop = { kind: "error", message: "The live feed connection was lost; switch Live on again to retry" };
 
+/** Admission is held; the server also uses 1013 for retryable authentication, account and connection-budget failures. */
+export const streamDeliveryHeld = ({ code, reason }: Pick<CloseEvent, "code" | "reason">) =>
+    code === 1013 && reason === "unavailable: Stream delivery limits unverified; use REST reads";
+
+export const STREAM_DELIVERY_HELD_TEXT = "Live delivery is unavailable. Use the REST view for published data.";
+
 /** `/v1/stream` admission close codes (IDA `routes/websocket`): final. `planMessage` names the feed the plan lacks. */
 export function admissionCloses(planMessage: string): Partial<Record<number, StreamStop>> {
     return {
@@ -202,6 +208,12 @@ const connect = (connection: Connection) => {
             if (connections.get(connection.url) === connection) connections.delete(connection.url);
 
             clearTimeout(connection.lingerTimer);
+
+            return;
+        }
+
+        if (streamDeliveryHeld(event)) {
+            endConnection(connection, () => ({ kind: "unavailable", message: STREAM_DELIVERY_HELD_TEXT }));
 
             return;
         }

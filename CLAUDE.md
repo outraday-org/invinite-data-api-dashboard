@@ -596,11 +596,17 @@ File-based routing with TanStack Router. The route tree is auto-generated in `ro
 ### API inspector, export, URL state (backend `tasks/data-api-dashboard` O6)
 
 - **Operations table** `src/lib/api/operations.gen.ts` (generated, committed after `pnpm run check`): `pnpm generate:api`
-  = `openapi-typescript` + `node scripts/generate-operations.mjs`. One entry per operation of `openapi.json` (133,
-  `operations.test.ts` counts them): method, path template, summary, `credits` (`x-credits`, null for `/health`,
+  = `openapi-typescript` + `node scripts/generate-operations.mjs`. One entry per HTTP operation of `openapi.json`
+  (`operations.test.ts` counts them): method, path template, summary, `credits` (`x-credits`, null for `/health`,
   `/status*`), `tier` (`x-tier`), `cli` (`x-cli` group / action / positional), `docsUrl`
   (`https://data.invinite.com/docs/<method>--<path, / → _>`); `OPERATION_IDS_BY_ROUTE` (`"GET /v1/funds/{fund}"` → id);
-  `PLAN_ORDER` = `/v1/me`'s `plan` enum minus the plans no `x-tier` names (the route tiers in access order — `payg` is an account plan, not a rung); `OperationTier` = a member of it — the generator FAILS on an `x-tier` outside the enum, by operationId, never copies it through; an account plan is gated by `planReaches(plan, tier, path)` alone (`request-meta.ts`, the one place: `free` ranks `pro`, `payg` `lite`; the path is REQUIRED — FREE's exclusions `freeExcluded` = `FREE_EXCLUDED_PATHS`, DERIVED from the spec (`getLiveAudio` + every `WebhooksApi` operation, the API's `FREE_EXCLUDED_ROUTES`), plus `/v1/stream`; there is no path-less form); a FREE key on an operation the trial reaches sees a "Free trial" badge (`PlanBadge`), the paid plan otherwise; `STREAM_TIER` = the `ws /v1/stream` operation's `x-tier` (the live feeds' plan notices read it); a badge reads `TIER_BADGE_LABELS` / `tierLabel(operationId)` (`credit-hint.tsx`), never a typed "(PRO)". Regenerated only by O6, A2's spec adoption and A3.
+  `PLAN_ORDER` is `/v1/me`'s enum minus PAYG, even if a plan is not any operation's minimum tier. A trial-marked pin
+  omits legacy PAYG floors, so endpoint previews and licensing route totals defer to the API instead of equating PAYG
+  with Lite as in 17.1. `operationPlanReaches` uses the generated method-specific `freeTrial` marker; only the old
+  unmarked pin uses the historical Free rules. Licensing carries paths without methods, so `planReaches` never
+  counts mixed or unknown candidate paths as trial eligible. Eligibility does not certify delivery: HTTP media 503 is
+  final and the stream's hold-specific `1013` stops reconnecting (other 1013 reasons can retry). `STREAM_TIER` names
+  the socket's plan floor, not its delivery status.
 - **Request descriptors — nothing to register**: `client.server.ts` records every Data API answer of a server function
   call (openapi-fetch middleware → `AsyncLocalStorage`: method, the concrete path + query AS SENT, status,
   `X-Request-Id`, `X-Credits-Charged`; never a request header, so never the key) and the global function middleware
@@ -1246,8 +1252,8 @@ SDK generation/packaging/publication and API/MCP reference export belong to
 `invinite-data-api`; CLI command/reference export belongs to `invinite-data-cli`.
 This example dashboard retains its UI, server-side API consumption and
 `generate:api` frontend type projection. Its `openapi.json` is a pinned consumer
-artifact: adopt `reference/openapi.json` from a versioned API reference bundle,
-then regenerate its local types and run mocked tests. No SDK generator or source
+artifact: adopt `reference/openapi.json`, `reference/sdk-contract.json`, and `reference/alert-field-manifest.json` from the same versioned API reference bundle,
+then regenerate its local types and run mocked tests. Candidate pins stay separate until the API cutover. No SDK generator or source
 introspection of sibling checkouts belongs here. An ownership-only SDK move does
 not require a dashboard spec refresh or runtime deployment.
 

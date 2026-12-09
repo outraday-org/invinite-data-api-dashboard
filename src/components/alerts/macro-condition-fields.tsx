@@ -8,6 +8,8 @@ import { Input } from "@/components/ui/input";
 import { familyLabels, isMacroSeries, MACRO_EVENTS, MACRO_FAMILIES, MACRO_METRIC_LABELS, MACRO_OPERATOR_LABELS, macroChoices, macroScopeOf, proposeMacroScope, readMacroThreshold, thresholdFields } from "@/lib/alerts/macro-condition";
 import { ALERT_TYPE_FIELDS, MACRO_ALERT_SERIES } from "@/lib/api/operations.gen";
 
+import { alertFieldHelpCopy } from "@/lib/alerts/condition-fields";
+
 import { AlertFieldHelp } from "./alert-field-help";
 
 const eventsRequired = ALERT_TYPE_FIELDS.macro.condition.find(field => field.name === "macro_events")?.required;
@@ -50,18 +52,7 @@ export function MacroConditionFields({ errors, onChange, state }: { state: Alert
                     <span className="inline-flex items-center gap-1 whitespace-nowrap">
                         <span id={`${fieldId}-events`}>Events</span>
                         {eventsRequired && <span aria-label="Required" className="text-destructive">*</span>}
-                        <AlertFieldHelp label="Events">
-                            <p>
-                                A
-                                <strong>release</strong>
-                                {" "}
-                                publishes a new observation. A
-                                <strong>revision</strong>
-                                {" "}
-                                updates a previously published observation.
-                            </p>
-                            <p>Choose which publications can fire this alert.</p>
-                        </AlertFieldHelp>
+                        <AlertFieldHelp label="Events">{alertFieldHelpCopy("macro.macro_events")}</AlertFieldHelp>
                     </span>
                 </legend>
                 <DropdownMultiSelect
@@ -79,18 +70,7 @@ export function MacroConditionFields({ errors, onChange, state }: { state: Alert
                 <legend className="font-medium">
                     <span className="inline-flex items-center gap-1 whitespace-nowrap">
                         <span id={`${fieldId}-families`}>Families</span>
-                        <AlertFieldHelp label="Families">
-                            <p>
-                                Filter by
-                                <strong>dataset</strong>
-                                , such as inflation, labour or Treasury yields.
-                            </p>
-                            <p>
-                                Leave this empty to include
-                                <strong>every family</strong>
-                                .
-                            </p>
-                        </AlertFieldHelp>
+                        <AlertFieldHelp label="Families">{alertFieldHelpCopy("macro.macro_families")}</AlertFieldHelp>
                     </span>
                 </legend>
                 <DropdownMultiSelect
@@ -106,14 +86,7 @@ export function MacroConditionFields({ errors, onChange, state }: { state: Alert
             <div className="flex flex-col gap-1 sm:col-span-2">
                 <div className="flex items-center gap-1 whitespace-nowrap">
                     <span className="font-medium">Series</span>
-                    <AlertFieldHelp label="Series">
-                        <p>
-                            Watch
-                            <strong>individual series</strong>
-                            , such as headline CPI or the 10-year Treasury yield.
-                        </p>
-                        <p>To remove the series filter, explicitly allow any series. This does not remove a family filter.</p>
-                    </AlertFieldHelp>
+                    <AlertFieldHelp label="Series">{alertFieldHelpCopy("macro.macro_series_ids")}</AlertFieldHelp>
                 </div>
                 <DropdownMultiSelect
                     aria-describedby={conflict || seriesError ? `${fieldId}-series-status` : undefined}
@@ -144,18 +117,7 @@ export function MacroConditionFields({ errors, onChange, state }: { state: Alert
                 <legend className="font-medium">
                     <span className="inline-flex items-center gap-1 whitespace-nowrap">
                         <span id={`${fieldId}-threshold`}>Numeric threshold</span>
-                        <AlertFieldHelp label="Numeric threshold">
-                            <p>
-                                Use a
-                                <strong>numeric comparison</strong>
-                                {" "}
-                                on one series to fire only when its published value or change meets the threshold.
-                            </p>
-                            <p>
-                                <strong>Without a threshold</strong>
-                                , every matching publication can fire.
-                            </p>
-                        </AlertFieldHelp>
+                        <AlertFieldHelp label="Numeric threshold">{alertFieldHelpCopy("macro.macro_threshold")}</AlertFieldHelp>
                     </span>
                 </legend>
                 <div className="grid gap-1">

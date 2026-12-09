@@ -57,6 +57,20 @@ describe("/account (`/v1/me`, `/v1/me/usage`)", () => {
         expect(screen.getByText("$0.00")).toBeInTheDocument();
     });
 
+    it("renders API-supplied limits and a missing prepaid balance without inventing a price", () => {
+        const me = {
+            ...ME_PRO,
+            credits: { ...ME_PRO.credits, prepaid_balance_usd: null, resets_at: null },
+            limits: { ...ME_PRO.limits, requests_per_second: 7, requests_per_minute: 53 },
+            plan: "free" as const,
+        };
+        render(<><AccountPlanLine me={me} /><AccountSummary me={me} /></>);
+
+        expect(screen.getByText("7 req/s · 53 req/min")).toBeInTheDocument();
+        expect(screen.getByText("No reset")).toBeInTheDocument();
+        expect(screen.getByText("—")).toBeInTheDocument();
+    });
+
     it("shows the Macro family returned for a Free catalog key", () => {
         render(<AccountFamilies me={{ ...ME_PRO, allowed_families: ["Macro"], plan: "free" }} />);
 

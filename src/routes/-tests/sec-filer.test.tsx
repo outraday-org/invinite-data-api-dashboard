@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { V2FilerHoldingChangesResponse, V2FilerHoldingsResponse, V2FilerResponse } from "@/lib/api/types";
 
+import { tierLabel } from "@/components/ui/credit-hint";
 import { HolderChangesList } from "@/components/sec/holder-views";
 import { cikOf, SecFilerMatches } from "@/components/sec/sec-filer-lookup";
 import {
@@ -595,7 +596,7 @@ describe("manager quarter responses", () => {
 
         const { unmount } = render(<HolderChangesList state={{ ...state, error }} subject="security" />);
 
-        expect(screen.getByText("PRO")).toBeVisible();
+        expect(screen.getByText(tierLabel("listFilerHoldingChanges") ?? "Plan")).toBeVisible();
 
         expect(screen.getByText("Your plan does not include the SEC document store")).toBeVisible();
 

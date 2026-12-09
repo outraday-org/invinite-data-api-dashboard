@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { SecSearchCoverage, V2FilingSearchHit, V2FilingSearchResponse } from "@/lib/api/types";
 
+import { searchBaseCostText } from "@/components/search/search-box";
 import { matchesText, SEARCH_TIMEOUT_ADVICE, SEC_SEARCH_OFF, SecFilingSearch, SecSearchResults } from "@/components/sec/sec-filing-search";
 import { ApiRequestError } from "@/lib/api/errors";
 import { useV2FilingSearchInfinite } from "@/lib/api/queries";
@@ -160,7 +161,7 @@ describe("SecFilingSearch", () => {
 
         render(<SecFilingSearch onOpen={() => undefined} symbol="AAPL" />);
 
-        expect(screen.getByText("1 credit base cost per request. No charge if there are no hits and no lexical index coverage. Filters apply on Search.")).toBeTruthy();
+        expect(screen.getByText(`${searchBaseCostText("searchFilings")}. No charge if there are no hits and no lexical index coverage. Filters apply on Search.`)).toBeTruthy();
 
         fireEvent.change(screen.getByLabelText("Search AAPL's SEC filings"), { target: { value: "going concern" } });
 

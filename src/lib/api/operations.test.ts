@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 
 import { OPERATION_IDS_BY_ROUTE, OPERATIONS, PLAN_ORDER } from "./operations.gen";
 
-type SpecOperation = { "operationId": string; "x-credits"?: number; "x-tier"?: string };
+type SpecOperation = { "operationId": string; "x-credits"?: number; "x-free-trial"?: boolean; "x-tier"?: string };
 
 const spec = JSON.parse(readFileSync(resolve(__dirname, "../../../openapi.json"), "utf8")) as {
     paths: Record<string, Record<string, SpecOperation>>;
@@ -14,6 +14,8 @@ const specOperations = Object.entries(spec.paths).flatMap(([path, item]) =>
     Object.entries(item)
         .filter(([method]) => ["delete", "get", "patch", "post", "put"].includes(method))
         .map(([method, operation]) => ({ method: method.toUpperCase(), operation, path })));
+
+const explicitFreeTrial = specOperations.some(({ operation }) => operation["x-free-trial"] === true);
 
 describe("operations.gen.ts (pnpm generate:api)", () => {
     it("has one entry per operation of openapi.json (169)", () => {
@@ -32,6 +34,8 @@ describe("operations.gen.ts (pnpm generate:api)", () => {
 
             expect(entry.credits).toBe(operation["x-credits"] ?? null);
 
+            expect("freeTrial" in entry ? entry.freeTrial : undefined).toBe(explicitFreeTrial ? operation["x-free-trial"] === true : undefined);
+
             expect(entry.tier).toBe(operation["x-tier"] ?? null);
 
             expect(OPERATION_IDS_BY_ROUTE[`${method} ${path}`]).toBe(operation.operationId);
@@ -39,8 +43,8 @@ describe("operations.gen.ts (pnpm generate:api)", () => {
     });
 
     it.each(["searchFilings", "searchInvestorDocuments", "searchNews", "searchTranscripts"] as const)(
-        "pins %s to a one-credit base price",
-        operationId => expect(OPERATIONS[operationId].credits).toBe(1),
+        "projects the contract search base price for %s",
+        operationId => expect(OPERATIONS[operationId].credits).toBe(explicitFreeTrial ? 2 : 1),
     );
 
     it("derives inventory inspector, cost and SDK metadata from the adopted operation", () => {
@@ -59,7 +63,7 @@ describe("operations.gen.ts (pnpm generate:api)", () => {
         expect(PLAN_ORDER).toEqual(["free", "lite", "standard", "pro", "enterprise"]);
     });
 
-    it("PLAN_ORDER is /v1/me's plan enum minus the plans no x-tier names (payg is an account plan, not a rung)", () => {
+    it("PLAN_ORDER is /v1/me's plan enum excluding PAYG, which is an account plan and not a rung", () => {
         const contract = JSON.parse(readFileSync(resolve(__dirname, "../../../openapi.json"), "utf8")) as {
             components: { schemas: { Me: { properties: { plan: { enum: Array<string> } } } } };
         };

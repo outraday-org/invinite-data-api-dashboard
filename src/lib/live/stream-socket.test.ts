@@ -102,6 +102,33 @@ describe("openStreamSocket (one socket per tab)", () => {
         expect(FakeSocket.all[0].sent).toEqual([{ channel: "news", type: "subscribe" }]);
     });
 
+    it("a held stream stops all subscribers without an automatic retry", () => {
+        const news = feed("news");
+        const filings = feed("filings");
+
+        openStreamSocket(URL, news);
+        openStreamSocket(URL, filings);
+        FakeSocket.all[0].emit("close", { code: 1013, reason: "unavailable: Stream delivery limits unverified; use REST reads" });
+        vi.advanceTimersByTime(60_000);
+
+        expect(FakeSocket.all).toHaveLength(1);
+        expect(news.onStop).toHaveBeenCalledWith(expect.objectContaining({ kind: "unavailable" }));
+        expect(filings.onStop).toHaveBeenCalledWith(expect.objectContaining({ kind: "unavailable" }));
+        expect(news.onRetrying).not.toHaveBeenCalled();
+    });
+
+    it("still retries a 1013 with a transient account-status reason", () => {
+        const news = feed("news");
+
+        openStreamSocket(URL, news);
+        FakeSocket.all[0].emit("close", { code: 1013, reason: "unavailable: Account status temporarily unavailable; retry in a few seconds" });
+        vi.advanceTimersByTime(1_000);
+
+        expect(FakeSocket.all).toHaveLength(2);
+        expect(news.onRetrying).toHaveBeenCalledOnce();
+        expect(news.onStop).not.toHaveBeenCalled();
+    });
+
     it("a feed joining an open socket is told it is open after it holds its handle", async () => {
         openStreamSocket(URL, feed("news"));
 

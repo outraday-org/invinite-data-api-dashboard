@@ -103,6 +103,7 @@ import {
 import { alertFormSummaryCard } from "@/lib/alerts/alert-form-summary";
 import { personIssuersOf } from "@/lib/alerts/alert-person-options";
 import {
+    alertFieldHelpCopy,
     ACTIVE_WINDOW_DAYS,
     ACTIVE_WINDOW_UNITS,
     CONDITION_FIELDS,
@@ -184,6 +185,7 @@ export function FieldShell({
     help,
     helpMode = "always",
     helpPopover,
+    helpRange,
     htmlFor,
     label,
     required,
@@ -195,6 +197,7 @@ export function FieldShell({
     help?: React.ReactNode;
     helpMode?: "always" | "popup";
     helpPopover?: React.ReactNode;
+    helpRange?: string;
     htmlFor?: string;
     label: string;
     required?: boolean;
@@ -239,6 +242,7 @@ export function FieldShell({
                 )}
             </div>
             {children}
+            {helpRange ? <p className="text-muted-foreground text-xs" id={`${helpId}-range`}>{helpRange}</p> : null}
             {help && (
                 <div
                     className={cn(
@@ -726,7 +730,7 @@ export function FieldInput({
                             )}
                     {spec.label}
                 </label>
-                <AlertFieldHelp label={spec.label}>{spec.help}</AlertFieldHelp>
+                {spec.help ? <AlertFieldHelp label={spec.label}>{spec.help}</AlertFieldHelp> : null}
                 {error && <p className="text-destructive basis-full text-xs" id={`${id}-error`} role="alert">{error}</p>}
             </div>
         );
@@ -1009,7 +1013,7 @@ export function FieldInput({
 
             const numberInput = (
                 <Input
-                    aria-describedby={sessionMultiplier ? `${unitId} ${helpId}${error ? ` ${id}-error` : ""}` : helpId}
+                    aria-describedby={sessionMultiplier ? `${unitId} ${helpId}${error ? ` ${id}-error` : ""}` : [spec.help || (range && !spec.sharedHelp) ? helpId : undefined, spec.sharedHelp && range ? `${helpId}-range` : undefined].filter(Boolean).join(" ") || undefined}
                     aria-invalid={invalid}
                     aria-required={dynamicallyRequired}
                     id={id}
@@ -1053,34 +1057,14 @@ export function FieldInput({
     return (
         <FieldShell
             error={error}
-            help={range && !sessionMultiplier ? `${spec.help} **${range.trim()}**` : spec.help}
+            help={range && !sessionMultiplier && !spec.sharedHelp ? [spec.help, `**${range.trim()}**`].filter(Boolean).join(" ") : spec.help}
+            helpRange={!sessionMultiplier && spec.sharedHelp ? range.trim() || undefined : undefined}
             helpMode={helpIsPinned(spec) ? "always" : "popup"}
-            helpPopover={
-                fieldKey === "condition.stage" && alertType === "filing"
-                    ? (
-                            <div className="flex flex-col gap-2">
-                                <p>
-                                    <strong>Detected</strong>
-                                    {" "}
-                                    is used when a saved alert has no Stage. It fires
-                                    when the SEC feed first detects the filing, before processing.
-                                    An 8-K item filter can match only events with known items.
-                                </p>
-                                <p>
-                                    <strong>Processed</strong>
-                                    {" "}
-                                    is selected for new alerts. It waits until Invinite has
-                                    processed the filing. It is available only for
-                                    filings covered by that processing.
-                                </p>
-                            </div>
-                        )
-                    : undefined
-            }
+            helpPopover={!sessionMultiplier ? spec.sharedHelp : undefined}
             htmlFor={grouped ? undefined : id}
             label={spec.label}
             required={dynamicallyRequired}
-            showHelpIcon={!sessionMultiplier}
+            showHelpIcon={!sessionMultiplier && Boolean(spec.help)}
             wide={WIDE_KINDS.has(spec.kind)}
         >
             {input}
@@ -1459,8 +1443,8 @@ function IndicatorPresetFields({ draft, error, onChange, onCustomize }: {
     onChange: (value: NonNullable<AlertFormState["indicatorPreset"]>) => void;
     onCustomize: () => void;
 }) {
-    const numberField = (id: string, label: string, value: string, change: (next: string) => void, min: number, step: "any" | number) => (
-        <FieldShell htmlFor={id} label={label} required>
+    const numberField = (id: string, label: string, value: string, change: (next: string) => void, min: number, step: "any" | number, help?: string) => (
+        <FieldShell helpPopover={help} htmlFor={id} label={label} required>
             <Input id={id} min={min} onChange={event => change(event.target.value)} step={step} type="number" value={value} />
         </FieldShell>
     );
@@ -1478,12 +1462,12 @@ function IndicatorPresetFields({ draft, error, onChange, onCustomize }: {
                         />
                     </FieldShell>
                     {numberField(fieldId("preset-magnitude"), "Magnitude (%)", draft.magnitudePct, magnitudePct => onChange({ ...draft, magnitudePct }), 0, "any")}
-                    {numberField(fieldId("preset-bars"), "Lookback bars", draft.bars, bars => onChange({ ...draft, bars }), 1, 1)}
+                    {numberField(fieldId("preset-bars"), "Lookback bars", draft.bars, bars => onChange({ ...draft, bars }), 1, 1, alertFieldHelpCopy("priceMovement.window"))}
                 </>
             )}
             {draft.preset === "volume" && (
                 <>
-                    <FieldShell htmlFor={fieldId("preset-volume-comparator")} label="Volume" required>
+                    <FieldShell helpPopover={alertFieldHelpCopy("volume.comparator")} htmlFor={fieldId("preset-volume-comparator")} label="Volume" required>
                         <DropdownSelect
                             aria-label="Volume"
                             id={fieldId("preset-volume-comparator")}
@@ -1517,7 +1501,7 @@ function IndicatorPresetFields({ draft, error, onChange, onCustomize }: {
                         onChange={(lookbackWeeks) => {
                             if (typeof lookbackWeeks === "string") onChange({ ...draft, lookbackWeeks });
                         }}
-                        spec={{ help: "In weeks, evaluated on daily bars.", kind: "integer", label: "Look-back", min: 1, presets: [{ label: "1M", value: "4" }, { label: "3M", value: "13" }, { label: "6M", value: "26" }, { label: "1Y", value: "52" }],
+                        spec={{ help: "", sharedHelp: alertFieldHelpCopy("rangeHighLow.lookback"), kind: "integer", label: "Look-back", min: 1, presets: [{ label: "1M", value: "4" }, { label: "3M", value: "13" }, { label: "6M", value: "26" }, { label: "1Y", value: "52" }],
                             required: true }}
                         value={draft.lookbackWeeks}
                     />
@@ -1931,7 +1915,7 @@ export function AlertFormView({
 
         if (spec.name === "offsets_days" && spec.maxItems) {
             return (
-                <FieldShell error={error} help={spec.help} htmlFor={id} key={spec.name} label={spec.label} wide>
+                <FieldShell error={error} help={spec.help} helpPopover={spec.sharedHelp} htmlFor={id} key={spec.name} label={spec.label} wide>
                     <CountdownOffsets
                         id={id}
                         maxItems={spec.maxItems}
@@ -1947,7 +1931,7 @@ export function AlertFormView({
             const raw = state.condition[spec.name];
 
             return (
-                <FieldShell error={error} help={spec.help} htmlFor={id} key={spec.name} label={spec.label} wide>
+                <FieldShell error={error} help={spec.help} helpPopover={spec.sharedHelp} htmlFor={id} key={spec.name} label={spec.label} wide>
                     <AlertPersonPicker
                         describedBy={`${id}-help${error ? ` ${id}-error` : ""}`}
                         field={personField}
@@ -1980,7 +1964,7 @@ export function AlertFormView({
                 : FORM_144_RELATIONSHIP_OPTIONS;
 
             return (
-                <FieldShell error={error} help={spec.help} htmlFor={isSource ? undefined : id} key={spec.name} label={spec.label} wide>
+                <FieldShell error={error} help={spec.help} helpPopover={spec.sharedHelp} htmlFor={isSource ? undefined : id} key={spec.name} label={spec.label} wide>
                     {isSource
                         ? (
                                 <ToggleChips label={spec.label} onChange={value => changeConditionField(spec.name, value)} options={choices} value={values} />
@@ -2033,6 +2017,7 @@ export function AlertFormView({
                 <FieldShell
                     error={error}
                     help={spec.help}
+                    helpPopover={spec.sharedHelp}
                     htmlFor={id}
                     key={spec.name}
                     label={spec.label}
@@ -2068,7 +2053,7 @@ export function AlertFormView({
             return (
                 <FieldShell
                     error={errors["condition.script_version_id"]}
-                    help="A compiled version of one of your scripts (Scripts tab)."
+                    helpPopover={spec.sharedHelp}
                     htmlFor={fieldId("condition.script_version_id")}
                     key={spec.name}
                     label="Script version"
@@ -2097,7 +2082,7 @@ export function AlertFormView({
                 const ids = [...new Set([...selected, ...version.alert_ids])];
 
                 return (
-                    <FieldShell help={spec.help} key={spec.name} label="Fires on" wide>
+                    <FieldShell helpPopover={spec.help} key={spec.name} label="Fires on" wide>
                         <CheckboxGroup
                             label="Fires on"
                             onChange={next => setText(next.join("\n"))}
@@ -2124,7 +2109,7 @@ export function AlertFormView({
             return (
                 <FieldShell
                     error={errors["condition.inputs"]}
-                    help="The inputs the version declares; an empty field keeps its default."
+                    helpPopover={alertFieldHelpCopy("script.inputs")}
                     key={spec.name}
                     label="Inputs"
                     wide

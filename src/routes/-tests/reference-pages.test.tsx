@@ -11,6 +11,7 @@ import { CompaniesList, companiesSort } from "@/components/reference/companies-l
 import { FiscalPeriodsView, latestFiscalYearEnd } from "@/components/reference/fiscal-periods-card";
 import { MetricCatalogLink } from "@/components/reference/metric-catalog-link";
 import { ApiRequestError } from "@/lib/api/errors";
+import { OPERATIONS } from "@/lib/api/operations.gen";
 import { KPI_CATALOG_ROWS } from "@/lib/earnings/extraction-fixtures";
 import {
     AAPL_FISCAL_PERIODS,
@@ -405,16 +406,21 @@ describe("licensing below STANDARD (Data API 17.0)", () => {
 
         expect(screen.getByText("Pay as you go plan")).toBeInTheDocument();
 
-        expect(familyReach(V2_LICENSING.families, "payg")).toEqual(familyReach(V2_LICENSING.families, "lite"));
-
-        expect(familyReach(V2_LICENSING.families, "payg")[1]).toMatchObject({ reachable: 0, total: 2 });
+        if ("freeTrial" in OPERATIONS.getMe) {
+            expect(screen.getByText("The API does not publish route eligibility for this account plan.")).toBeInTheDocument();
+            expect(screen.queryByText("Tier-eligible routes")).toBeNull();
+        }
+        else {
+            expect(familyReach(V2_LICENSING.families, "payg")).toEqual(familyReach(V2_LICENSING.families, "lite"));
+            expect(familyReach(V2_LICENSING.families, "payg")[1]).toMatchObject({ reachable: 0, total: 2 });
+        }
     });
 
-    it("the Free trial reaches what PRO reaches except live audio, webhooks and the stream", () => {
+    it("counts nominal Free trial eligibility without claiming media is available", () => {
         expect(familyReach(V2_LICENSING.families, "free")).toEqual([
             { family: "company", reachable: 2, total: 2 },
             { family: "financials", reachable: 2, total: 2 },
-            { family: "earnings_calls", reachable: 1, total: 2 },
+            { family: "earnings_calls", reachable: "freeTrial" in OPERATIONS.getMe ? 2 : 1, total: 2 },
             { family: "alerts", reachable: 0, total: 2 },
             { family: "websocket", reachable: 0, total: 1 },
         ]);

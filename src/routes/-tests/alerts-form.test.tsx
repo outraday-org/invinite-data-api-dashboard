@@ -40,6 +40,7 @@ import {
     SCRIPT_V2_OK,
     TEMPLATES_FIXTURE,
 } from "@/lib/alerts/alerts-fixtures";
+import { ALERT_TYPES, ALERT_TYPE_PICKER_INFO } from "@/lib/alerts/labels";
 import { CONDITION_FIELDS } from "@/lib/alerts/condition-fields";
 import { ApiRequestError } from "@/lib/api/errors";
 import { ALERT_TYPE_FIELDS } from "@/lib/api/operations.gen";
@@ -878,7 +879,9 @@ describe("AlertFormView (one form from the field map)", () => {
 
         expect(explanation).toBeVisible();
 
-        expect(screen.getByRole("button", { name: "About Price" })).toBeVisible();
+        expect(explanation).toHaveTextContent("requires the price to move through the level");
+        fireEvent.keyDown(explanation, { key: "Escape" });
+        expect(screen.queryByRole("button", { name: "About Price" })).toBeNull();
 
         const levelHelpId = screen.getByLabelText("Price").getAttribute("aria-describedby");
 
@@ -886,9 +889,29 @@ describe("AlertFormView (one form from the field map)", () => {
 
         expect(levelHelp).toBeVisible();
 
-        expect(levelHelp).toHaveTextContent(/price|level/i);
+        expect(levelHelp).toHaveTextContent("at least");
 
         expect(levelHelp).not.toHaveTextContent("**");
+    });
+
+    it.each(ALERT_TYPES)("renders the %s editor without a label-only info popover", (type) => {
+        render(view({ state: emptyAlertForm(type) }));
+        expect(screen.getByRole("button", { name: "Alert type" })).toHaveTextContent(ALERT_TYPE_PICKER_INFO[type].label);
+        for (const trigger of screen.queryAllByRole("button", { name: /^About /u })) {
+            const label = trigger.getAttribute("aria-label")?.slice("About ".length);
+            fireEvent.click(trigger);
+            const popup = screen.getByRole("dialog", { name: `About ${label}` });
+            expect(popup.textContent?.trim().replace(/[.。]$/u, "")).not.toBe(label);
+            fireEvent.keyDown(popup, { key: "Escape" });
+        }
+    });
+
+    it("explains the SEC categories and the effect of an empty selection", async () => {
+        render(view({ state: emptyAlertForm("filing") }));
+        fireEvent.click(screen.getByRole("button", { name: "About Filing categories" }));
+        const help = await screen.findByRole("dialog", { name: "About Filing categories" });
+        expect(help).toHaveTextContent("groups of SEC filing forms");
+        expect(help).toHaveTextContent("Leave this empty to allow every category");
     });
 
     it("renders longer field help as separate paragraphs", async () => {
@@ -901,8 +924,8 @@ describe("AlertFormView (one form from the field map)", () => {
         expect(within(explanation).getAllByRole("paragraph")).toHaveLength(2);
 
         expect(Array.from(explanation.querySelectorAll("strong"), term => term.textContent)).toEqual([
-            "SEC form types",
-            "Spaces within a form name",
+            "SEC form codes",
+            "both filters",
         ]);
     });
 
@@ -1874,7 +1897,7 @@ describe("coupled Filing and Macro edits", () => {
 
         fireEvent.click(screen.getByRole("button", { name: "About Stage" }));
 
-        expect(await screen.findByRole("dialog", { name: "About Stage" })).toHaveTextContent("known items");
+        expect(await screen.findByRole("dialog", { name: "About Stage" })).toHaveTextContent("selected item is already known");
 
         fireEvent.keyDown(screen.getByRole("dialog", { name: "About Stage" }), { key: "Escape" });
 

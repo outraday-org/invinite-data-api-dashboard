@@ -327,40 +327,79 @@ export function HeldSecurityCell({ className = "truncate", security }: { classNa
 const CHANGE_SUBJECT_COLUMNS: Record<"holder" | "security", ColumnDef<V2HolderChange>> = {
     holder: { cell: ({ row }) => <HolderCell holder={row.original.holder} />, header: "Institution", id: "holder" },
     security: {
-        cell: ({ row }) => <HeldSecurityCell security={row.original.security} />,
+        cell: ({ row }) => <HeldSecurityCell className="max-w-40 truncate sm:max-w-56" security={row.original.security} />,
         header: "Security",
         id: "security",
     },
 };
 
-/**
- * The columns of a change list; `subject` = who / what the row names besides the change. The subject comes first: it is
- * the column a wide table pins while it scrolls sideways; the quarter's dates (the same on most rows) close the row.
- */
+/** Use only the dates returned on the row; an explicitly unknown actual endpoint is not a legacy date. */
+function comparedPeriods(row: V2HolderChange) {
+    const hasActualCurrent = "period_end" in row;
+
+    const hasActualPrior = "prior_period_end" in row;
+
+    const current = hasActualCurrent ? row.period_end : row.as_of;
+
+    const prior = hasActualPrior ? row.prior_period_end : row.prior_as_of;
+
+    const to = typeof current === "string" && current ? current : null;
+
+    const from = typeof prior === "string" && prior ? prior : null;
+
+    // Legacy responses can carry a computed delta without stating the comparison date. Keep those values as served.
+    const canShowChange = (!hasActualCurrent && !hasActualPrior) || (from !== null && to !== null && from < to);
+
+    return { canShowChange, from, to };
+}
+
+function ComparisonDate({ value }: { value: null | string }) {
+    return value ? <time dateTime={value}>{day(value)}</time> : <span className="text-muted-foreground">Unknown</span>;
+}
+
+function ComparisonInterval({ change }: { change: V2HolderChange }) {
+    const { from, to } = comparedPeriods(change);
+
+    return (
+        <div className="flex flex-col gap-y-0.5 sm:flex-row sm:gap-x-1">
+            <ComparisonDate value={from} />
+            <span className="inline-flex gap-x-1">
+                <span aria-hidden>→</span>
+                <span className="sr-only">to</span>
+                <ComparisonDate value={to} />
+            </span>
+        </div>
+    );
+}
+
+/** Put each row's interval next to its subject, before the scrollable measures. */
 function changeColumns(subject: "holder" | "security"): Array<ColumnDef<V2HolderChange>> {
     return [
         CHANGE_SUBJECT_COLUMNS[subject],
-        { cell: ({ row }) => CHANGE_TYPE_LABELS[row.original.type], header: "Type", id: "type" },
+        { cell: ({ row }) => <ComparisonInterval change={row.original} />, header: "Comparison period", id: "comparison_period" },
+        { cell: ({ row }) => comparedPeriods(row.original).canShowChange ? CHANGE_TYPE_LABELS[row.original.type] : "Unavailable", header: "Type", id: "type" },
         ...CHANGE_VALUE_COLUMNS,
-        { cell: ({ row }) => day(row.original.as_of), header: "Period end", id: "as_of" },
-        { cell: ({ row }) => day(row.original.prior_as_of), header: "Compared with", id: "prior_as_of" },
         { cell: ({ row }) => day(row.original.filing_date), header: "Filed", id: "filing_date" },
     ];
 }
 
+function changeMeasure(row: V2HolderChange, formatted: string) {
+    return right(comparedPeriods(row).canShowChange ? formatted : "—");
+}
+
 const CHANGE_VALUE_COLUMNS: Array<ColumnDef<V2HolderChange>> = [
     {
-        cell: ({ row }) => right(money(row.original.value_change_usd)),
+        cell: ({ row }) => changeMeasure(row.original, money(row.original.value_change_usd)),
         header: () => <div className="text-right">Change $</div>,
         id: "value_change_usd",
     },
     {
-        cell: ({ row }) => right(count(row.original.shares_change)),
+        cell: ({ row }) => changeMeasure(row.original, count(row.original.shares_change)),
         header: () => <div className="text-right">Change shares</div>,
         id: "shares_change",
     },
     {
-        cell: ({ row }) => right(changePercentText(row.original.shares_change_pct)),
+        cell: ({ row }) => changeMeasure(row.original, changePercentText(row.original.shares_change_pct)),
         header: () => <div className="text-right">Change %</div>,
         id: "shares_change_pct",
     },
@@ -391,7 +430,7 @@ const HOLDER_CHANGE_COLUMNS = changeColumns("holder");
 const FILER_CHANGE_COLUMNS = changeColumns("security");
 
 /**
- * 13F position changes vs the prior quarter: a security's holders (`/v1/holder-changes`, `subject` holder) or one
+ * 13F position changes between reporting dates: a security's holders (`/v1/holder-changes`, `subject` holder) or one
  * manager's positions (`/v1/filers/{cik}/holding-changes`, `subject` security).
  */
 export function HolderChangesList({

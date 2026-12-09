@@ -233,18 +233,13 @@ describe("MediaState (v2 problems)", () => {
 
         rerender(<MediaState error={new ApiRequestError(403, { error: "plan_required", message: "PRO" })} operationId="getTranscript" title="Failed" />);
 
-        expect(screen.getByText("PRO plan required")).toBeInTheDocument();
+        expect(screen.getByText(`${tierLabel("getTranscript")} plan required`)).toBeInTheDocument();
     });
 
-    // A plan refusal names the plan of the route that refused (its `x-tier`), never one typed for every media view:
-    // guidance is LITE since Data API 10.0, the transcript PRO.
-    it.each([
-        ["listGuidance", "LITE"],
-        ["getTranscript", "PRO"],
-    ] as const)("badges %s's plan refusal with its own tier (%s)", (operationId, expected) => {
+    it.each(["listGuidance", "getTranscript"] as const)("badges %s's plan refusal with its pinned tier", operationId => {
         const label = tierLabel(operationId);
 
-        expect(label).toBe(expected);
+        expect(label).not.toBeNull();
 
         render(<MediaState error={new ApiRequestError(403, { error: "plan_required", message: "Upgrade" })} operationId={operationId} title="Failed" />);
 

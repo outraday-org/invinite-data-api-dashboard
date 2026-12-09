@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { NewsSearch } from "@/lib/news/labels";
 import type { useNewsList } from "@/routes/$ticker/news/-components/use-news-list";
 
+import { searchBaseCostText } from "@/components/search/search-box";
 import { ApiRequestError } from "@/lib/api/errors";
 import { useV2NewsSearchInfinite } from "@/lib/api/queries";
 import { newsSearchPage } from "@/lib/news/news-fixtures";
@@ -43,7 +44,7 @@ describe("shared news view", () => {
 
         expect(screen.queryByText("List controls")).toBeNull();
 
-        expect(screen.getByText("1 credit base cost per request")).toBeTruthy();
+        expect(screen.getByText(searchBaseCostText("searchNews"))).toBeTruthy();
 
         expect(screen.getAllByTestId("news-hit")).toHaveLength(2);
 
