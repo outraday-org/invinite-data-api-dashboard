@@ -1314,6 +1314,8 @@ export interface paths {
          * @description List a company's financial ratios by fiscal period.
          *
          *     Select an annual, quarterly, year-to-date or trailing twelve-month `period`. Use `category` to request groups such as profitability, liquidity or efficiency (turnover and days ratios), and a `fiscal_year` range to narrow the history. The newest periods appear first.
+         *
+         *     Use `as_of` or `filing` (not both) for the latest rendering of each period at that cutoff, using today's calculation rules; only covered companies contribute rows. A missing closing price omits valuation ratios (reason `missing_price`).
          */
         get: operations["listRatios"];
         put?: never;
@@ -1336,6 +1338,8 @@ export interface paths {
          * @description List changes in a company's metrics between fiscal periods.
          *
          *     Choose a `period` and fiscal year range. Growth compares with the same period a year earlier by default. Use `basis=qoq` for a quarter-over-quarter comparison. Rates are fractions, so `0.1` means ten percent.
+         *
+         *     Use `as_of` or `filing` (not both) for the latest rendering of each period at that cutoff, using today's calculation rules; only covered companies contribute rows.
          */
         get: operations["listGrowth"];
         put?: never;
@@ -1361,7 +1365,7 @@ export interface paths {
          *
          *     Use `expand=calculations` for typed outcomes, selected financial endpoints and evaluated periods that have no numeric CAGR. Classical CAGR requires positive endpoints. An unevaluated or stale explanation is `not_evaluated`; absence does not establish a calculation failure. Endpoint amounts retain their financial units and are not percentages.
          *
-         *     For a covered company a nonannual period returns an empty page with the coverage reason `period_not_computed`.
+         *     For a covered company a nonannual period returns an empty page with the coverage reason `period_not_computed`. Use `as_of` or `filing` (not both) for history at a filing cutoff; expanded outcomes follow it.
          */
         get: operations["listCagr"];
         put?: never;
@@ -1387,7 +1391,7 @@ export interface paths {
          *
          *     Segment operating income need not sum to consolidated income. PRO detailed rows carry roles and reconciles_to_total; the basic route does not establish reconciliation. Assets/goodwill are period-end balances: no TTM/YTD. Fiscal-Q4 quarterly rows exist only where the enriched filing holds one.
          *
-         *     follow_links keeps original rows and adds one-hop rename/merge predecessor copies before the successor first_period_end; never splits or sums. Keep source_row_id plus target dimensions when pivoting merge components. Links require filed proof and reach only as far as stored per-filing vintages.
+         *     follow_links keeps original rows and adds one-hop rename/merge predecessor copies before the successor first_period_end; never splits or sums. Keep source_row_id plus target dimensions when pivoting merge components. Links require filed proof and reach only as far as stored per-filing vintages. Use `as_of` or `filing` (not both) for history at a filing cutoff.
          */
         get: operations["listSegments"];
         put?: never;
@@ -1413,7 +1417,7 @@ export interface paths {
          *
          *     Segment operating income need not sum to consolidated income. PRO detailed rows carry roles and reconciles_to_total; the basic route does not establish reconciliation. Assets/goodwill are period-end balances: no TTM/YTD. Fiscal-Q4 quarterly rows exist only where the enriched filing holds one.
          *
-         *     follow_links keeps original rows and adds one-hop rename/merge predecessor copies before the successor first_period_end; never splits or sums. Keep source_row_id plus target dimensions when pivoting merge components. Links require filed proof and reach only as far as stored per-filing vintages.
+         *     follow_links keeps original rows and adds one-hop rename/merge predecessor copies before the successor first_period_end; never splits or sums. Keep source_row_id plus target dimensions when pivoting merge components. Links require filed proof and reach only as far as stored per-filing vintages. Use `as_of` or `filing` (not both) for history at a filing cutoff.
          */
         get: operations["listSegmentsDetailed"];
         put?: never;
@@ -1460,6 +1464,10 @@ export interface paths {
          * @description List operating companies that match prepared annual, trailing-twelve-month or single-quarter financial filters.
          *
          *     Combine one to twenty filters. Values use the units from GET /v1/catalog/screen-fields: 10% growth is 10 here. Annual growth supports YoY only; TTM and quarterly QoQ compare with the same basis one quarter earlier. Submit the same body with the next cursor in the query.
+         *
+         *     Set as_of in the request body to screen archived snapshots; the period age is measured from that date. A snapshot reflects a 10-K, 10-Q, qualifying earnings release 8-K or other covered report. Historical values use today’s calculation rules and split basis.
+         *
+         *     Companies with unresolved archive gaps at the cutoff are omitted. Coverage describes the retained roster, which may differ from the companies listed on that date; identity_as_of names the archived identity.
          */
         post: operations["screenCompanies"];
         delete?: never;
@@ -1480,6 +1488,10 @@ export interface paths {
          * @description Compare selected metrics across named companies using one common period basis.
          *
          *     Growth and CAGR are percentage points, and a covered company remains in the result when some requested values are missing. A company with no prepared period for that basis is excluded.
+         *
+         *     Set as_of to compare archived snapshots; a snapshot reflects a 10-K, 10-Q, qualifying earnings release 8-K or other covered report, with today’s calculation rules and split basis. Use a CIK for an eligible company whose ticker has changed.
+         *
+         *     Companies with unresolved archive gaps at the cutoff are omitted. Coverage describes the retained roster, which may differ from the companies listed on that date; identity_as_of names the archived identity.
          */
         get: operations["listMetricsMatrix"];
         put?: never;
@@ -2262,6 +2274,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/ipos/{ipo_id}/financials": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get pre-IPO financial statements
+         * @description Get the structured financial statements as filed for one S-1 offering.
+         *
+         *     Periods are stated by date, not by fiscal label. Amendments replace earlier statements where available. To read a retained filing from the same offering, pass its exact `filing` accession. These periods do not appear in `/v1/financials/*`.
+         *
+         *     Coverage is limited to S-1 and S-1/A filings with admissible structured statements. A listing-only offering or a filing shown not to contain structured statements returns `not_covered` with `meta.reason` `no_structured_statements`. An unresolved publication returns pending or partial coverage, not a claim of absence.
+         */
+        get: operations["getIpoFinancials"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/offerings": {
         parameters: {
             query?: never;
@@ -3029,9 +3065,9 @@ export interface paths {
         put?: never;
         /**
          * Create an alert
-         * @description Create an alert that fires when its condition is met; this operation is currently held for Data accounts.
+         * @description Create an alert that fires when its condition is met.
          *
-         *     The hold remains while evaluation and delivery limits are unverified. Otherwise eligible requests return `503 unavailable`, with no new work or debit and no activation date or retry window. Ineligible accounts receive `403`.
+         *     Pilot accounts can create filtered filing alerts and enabled US macro alerts. Use a form or 8-K item filter to watch all companies. Other types return `400 invalid_parameter`. Above the daily fire cap, matches leave no log or delivery. Otherwise eligible held requests return `503 unavailable`; ineligible accounts receive `403`.
          *
          *     Retry with the same `Idempotency-Key` to replay the response. A live `client_reference_id` returns unchanged with `200`; `validate_only=true` validates without saving (`204`). Use `ciks` / `symbols` (100 combined) or `cik` / `symbol` for single-company types. Instrument types take one `symbol` and optional `asset_class`.
          *
@@ -3413,9 +3449,9 @@ export interface paths {
         put?: never;
         /**
          * Create a webhook
-         * @description Create a webhook endpoint for alert deliveries; this operation is currently held for Data accounts.
+         * @description Create a webhook endpoint for alert deliveries.
          *
-         *     The hold remains while evaluation and delivery limits are unverified. Otherwise eligible requests return `503 unavailable`, with no new work or debit and no activation date or retry window. Ineligible accounts receive `403`.
+         *     Data webhook creation remains held except for the account-scoped alerts pilot. Otherwise eligible held requests return `503 unavailable`, with no new work or debit. Ineligible accounts receive `403`.
          *
          *     Supply a public HTTPS endpoint on port 443. Save the Standard Webhooks signing secret from the creation response. A later read returns only its hint. Use `Idempotency-Key` when retrying the same request. Returns `503` when the alerts platform is switched off.
          */
@@ -3499,9 +3535,9 @@ export interface paths {
         put?: never;
         /**
          * Send a test delivery
-         * @description Send a signed test event to one webhook endpoint; this operation is currently held for Data accounts.
+         * @description Send a signed test event to one webhook endpoint.
          *
-         *     The hold remains while evaluation and delivery limits are unverified. Otherwise eligible requests return `503 unavailable`, with no new work or debit and no activation date or retry window. Ineligible accounts receive `403`.
+         *     Data webhook tests remain held except for the account-scoped alerts pilot. Each outbound pilot event attempt, including a retry, spends one slot from the account's UTC-day delivery budget. Otherwise eligible held requests return `503 unavailable`, with no new work or debit. Ineligible accounts receive `403`.
          *
          *     The `202` response identifies the queued event and delivery. Check the delivery log for its outcome. A disabled webhook returns `409`. If a test is rate limited, follow `Retry-After`. Returns `503` when the alerts platform is switched off.
          */
@@ -3946,7 +3982,7 @@ export interface components {
             /** @description While pending: seconds after which a retry is likely to find rows */
             retry_after_s?: number | null;
             /**
-             * @description Why a complete scope holds no rows by design; absent otherwise. period_not_computed = the metric is not computed for the requested period type (see the operation's period parameter)
+             * @description Reason for a coverage state when supplied. period_not_computed = the metric is not computed for the requested period type. missing_price = historical valuation ratios are absent for one or more periods with no eligible closing price.
              * @example period_not_computed
              */
             reason?: string;
@@ -5965,6 +6001,30 @@ export interface components {
                     [key: string]: number;
                 };
             };
+            source?: components["schemas"]["DerivedFilingSource"];
+        };
+        /**
+         * DerivedFilingSource
+         * @description The filing that triggered this historical version of the derived period.
+         */
+        DerivedFilingSource: {
+            /**
+             * @description Accession of the triggering filing
+             * @example 0000320193-25-000079
+             */
+            accession: string;
+            /**
+             * @description SEC form of the triggering filing
+             * @example 10-K
+             */
+            form: string | null;
+            /**
+             * Format: date-time
+             * @description When EDGAR accepted the triggering filing
+             */
+            filed_at: string;
+            /** @description Whether the triggering filing carries a preliminary earnings release */
+            is_preliminary: boolean;
         };
         /**
          * GrowthPeriod
@@ -6011,6 +6071,7 @@ export interface components {
             facts: {
                 [key: string]: number;
             };
+            source?: components["schemas"]["DerivedFilingSource"];
         };
         /**
          * CagrPeriod
@@ -6061,6 +6122,7 @@ export interface components {
             calculations?: {
                 [key: string]: components["schemas"]["CagrCalculation"];
             };
+            source?: components["schemas"]["DerivedFilingSource"];
         };
         /**
          * CagrCalculation
@@ -6287,6 +6349,7 @@ export interface components {
             source_member?: string | null;
             /** @description Present only when follow_links=true: the original derived financial_facts_segmented row identifier, not a raw SEC fact id. Combine with dimensions to distinguish multiple linked targets; never merge components by target and period alone. */
             source_row_id?: string;
+            source?: components["schemas"]["DerivedFilingSource"];
         };
         /**
          * SegmentDetailed
@@ -6364,6 +6427,7 @@ export interface components {
             predecessors?: components["schemas"]["SegmentMemberLink"][];
             /** @description Proved successors of the displayed member; empty if none. */
             successors?: components["schemas"]["SegmentMemberLink"][];
+            source?: components["schemas"]["DerivedFilingSource"];
         };
         /**
          * SegmentMemberLink
@@ -8482,6 +8546,8 @@ export interface components {
                 registration: components["schemas"]["IpoRegistration"] | null;
                 listing: components["schemas"]["IpoListing"] | null;
             };
+            /** @description True when structured financial statements are available for this offering, false for a listing-only offering or proven absence, and null when availability is not established (including pending publication or a read failure). */
+            has_financials?: boolean | null;
         };
         /** IpoRegistration */
         IpoRegistration: {
@@ -8656,6 +8722,217 @@ export interface components {
             total_offer_size: number | null;
             /** @description CUSIP; null when Massive has no value */
             us_code: string | null;
+        };
+        /**
+         * IpoFinancials
+         * @description The bounded statement periods of the selected offering, with coverage of that selection.
+         */
+        IpoFinancials: {
+            /** @description As-filed periods, newest period end first. */
+            periods: components["schemas"]["IpoFinancialPeriod"][];
+            /** @description Coverage of the requested offering, filing and statement filter. */
+            meta: {
+                coverage: {
+                    /** @enum {string} */
+                    state: "complete" | "partial" | "pending";
+                    /** @enum {string} */
+                    reason?: "registration_publication_failed" | "registration_scope_unresolved";
+                };
+            };
+            /** @description Verified HTML gaps for the selected accession or the current offering; an omitted list does not imply complete coverage. */
+            coverage_gaps?: components["schemas"]["IpoFinancialCoverageGap"][];
+        };
+        /**
+         * IpoFinancialPeriod
+         * @description One statement as filed for a specific period.
+         */
+        IpoFinancialPeriod: {
+            /**
+             * @description Statement kind.
+             * @enum {string}
+             */
+            statement: "income" | "balance" | "cash_flow";
+            /**
+             * @description The evidenced period kind, independent of whether the start date is known.
+             * @enum {string}
+             */
+            period_kind: "instant" | "duration";
+            /**
+             * Format: date
+             * @description Evidenced start date, or null for an instant or an unstated duration start.
+             */
+            period_start: string | null;
+            /**
+             * Format: date
+             * @description End date or instant of the reported period.
+             */
+            period_end: string;
+            /** @description Evidenced length in months, which can be known even when a duration start is unstated. */
+            duration_months: number | null;
+            /** @description Evidenced reporting currency when available, otherwise null. */
+            currency: string | null;
+            source: components["schemas"]["IpoFinancialSource"];
+            /** @description Facts in source order. */
+            facts: components["schemas"]["IpoFinancialFact"][];
+            /**
+             * @description Witnessed basis of this HTML balance period; absent when not known.
+             * @enum {string}
+             */
+            balance_basis?: "annual" | "interim";
+            /** @description Observed HTML cash-flow openings whose native date is unproved; excluded from dated facts and availability. */
+            undated_positions?: components["schemas"]["IpoFinancialUndatedPosition"][];
+        };
+        /**
+         * IpoFinancialSource
+         * @description The filing and structured source of these values.
+         */
+        IpoFinancialSource: {
+            /**
+             * @description SEC accession.
+             * @example 0001520138-26-000519
+             */
+            accession: string;
+            /**
+             * @description Registration form.
+             * @enum {string}
+             */
+            form: "S-1" | "S-1/A";
+            /**
+             * Format: date-time
+             * @description Filing timestamp.
+             */
+            filed_at: string;
+            /**
+             * @description Structured source. `html` cites a statement read from the prospectus HTML.
+             * @enum {string}
+             */
+            kind: "fsn" | "inline_xbrl" | "arelle" | "html";
+        };
+        /**
+         * IpoFinancialFact
+         * @description One as-filed source cell, in source order.
+         */
+        IpoFinancialFact: {
+            /** @description Source concept name. */
+            concept: string;
+            /** @description Label if available. */
+            label: string | null;
+            /**
+             * @description Exact signed decimal as filed; do not convert to a binary floating-point number.
+             * @example -123456789012345.67
+             */
+            value: string;
+            /**
+             * @description Source unit as printed or tagged, including $ when the filing does not establish a currency.
+             * @example USD
+             */
+            unit: string;
+            /** @description Standardized metric identifier if mapped; the value is still as filed. */
+            metric_id: string | null;
+            /**
+             * Format: date
+             * @description Source-cell start date when it differs from the statement window. Null with a native end denotes an instant.
+             */
+            native_start: string | null;
+            /**
+             * Format: date
+             * @description Source-cell end date when it differs from the statement window. Null means use the enclosing period dates.
+             */
+            native_end: string | null;
+        };
+        /**
+         * IpoFinancialUndatedPosition
+         * @description Observed opening amount with no proved date, separate from dated statement facts.
+         */
+        IpoFinancialUndatedPosition: {
+            /** @description Source concept name. */
+            concept: string;
+            /** @description Label if available. */
+            label: string | null;
+            /**
+             * @description Exact signed decimal as filed; do not convert to a binary floating-point number.
+             * @example -123456789012345.67
+             */
+            value: string;
+            /**
+             * @description Source unit as printed or tagged, including $ when the filing does not establish a currency.
+             * @example USD
+             */
+            unit: string;
+            /** @description Standardized metric identifier if mapped; the value is still as filed. */
+            metric_id: string | null;
+            /** @description Witnessed source ordinal, not an array index. */
+            order: number;
+            /** @enum {string} */
+            native_context: "opening_cash_unknown_date";
+            citation: components["schemas"]["IpoFinancialPositionCitation"];
+        };
+        /**
+         * IpoFinancialPositionCitation
+         * @description Exact filing and witnessed printed ordinal, not an array index.
+         */
+        IpoFinancialPositionCitation: {
+            /**
+             * @description SEC accession.
+             * @example 0001520138-26-000519
+             */
+            accession: string;
+            /** @description Witnessed source ordinal, not an array index. */
+            order: number;
+        };
+        /**
+         * IpoFinancialCoverageGap
+         * @description Verified limitation of one HTML filing and statement, optionally tied to a proved occurrence.
+         */
+        IpoFinancialCoverageGap: {
+            /**
+             * @description SEC accession.
+             * @example 0001520138-26-000519
+             */
+            accession: string;
+            /** @enum {string} */
+            code: "missing_comparable_balance" | "unknown_duration_start" | "unknown_opening_cash_date" | "unproved_statement_window";
+            /**
+             * @description Statement kind.
+             * @enum {string}
+             */
+            statement: "income" | "balance" | "cash_flow";
+            window: components["schemas"]["IpoFinancialCoverageWindow"] | null;
+            /** @description Witnessed source ordinal, not an array index. */
+            fact_order?: number;
+        };
+        /**
+         * IpoFinancialCoverageWindow
+         * @description Proved occurrence of a statement; null start does not imply an instant.
+         */
+        IpoFinancialCoverageWindow: {
+            /**
+             * @description Statement kind.
+             * @enum {string}
+             */
+            statement: "income" | "balance" | "cash_flow";
+            /**
+             * @description The evidenced period kind, independent of whether the start date is known.
+             * @enum {string}
+             */
+            period_kind: "instant" | "duration";
+            /**
+             * Format: date
+             * @description Evidenced start date, or null for an instant or an unstated duration start.
+             */
+            period_start: string | null;
+            /**
+             * Format: date
+             * @description End date or instant of the reported period.
+             */
+            period_end: string;
+            /** @description Evidenced length in months, which can be known even when a duration start is unstated. */
+            duration_months?: number | null;
+            /**
+             * @description Witnessed basis of this HTML balance period; absent when not known.
+             * @enum {string}
+             */
+            balance_basis?: "annual" | "interim";
         };
         /**
          * Offering
@@ -14202,7 +14479,7 @@ export interface components {
         };
         /**
          * AlertQuotaUsage
-         * @description The account's CURRENT alert limits and their use (every page of GET /v1/alerts carries it, whatever the filters): the plan's defaults, or the limits an ENTERPRISE contract sets instead. Alerts with status active, paused or scheduled count; script and indicator alerts are a subset with their own limit. Plan defaults (active / script): FREE 0 / 0, LITE 50 / 5, STANDARD 500 / 50, PRO 2,000 / 500, ENTERPRISE 2,000 / 500. No plan has a daily fire cap: fires_per_day_limit is null unless an ENTERPRISE contract sets one Macro rules count toward the ordinary active-alert limit.
+         * @description The account's CURRENT alert limits and their use (every page of GET /v1/alerts carries it, whatever the filters): the plan's defaults, or the limits an ENTERPRISE contract sets instead. Alerts with status active, paused or scheduled count; script and indicator alerts are a subset with their own limit. Plan defaults (active / script): FREE 0 / 0, LITE 50 / 5, STANDARD 500 / 50, PRO 2,000 / 500, ENTERPRISE 2,000 / 500. No plan has a daily fire cap by default. Daily fire caps apply to the filing pilot or an Enterprise override. Macro rules count toward the ordinary active-alert limit.
          */
         AlertQuotaUsage: {
             /** @description Alerts that count against the quota (active, paused, scheduled) */
@@ -14213,8 +14490,19 @@ export interface components {
             script_alerts: number;
             /** @description The account's script / indicator alert limit now: the plan's default, or the ENTERPRISE contract's */
             script_alerts_limit: number;
-            /** @description Fires per UTC day before webhook deliveries pause (events are still logged); null = no cap (every plan; only an ENTERPRISE contract sets one) */
+            /** @description Fires per UTC day. Pilot matches above the cap are not logged or queued. Other Enterprise overrides suppress webhook delivery only. Null means no cap. */
             fires_per_day_limit: number | null;
+            /**
+             * @description Present only on eligible pilot accounts. Create filing rules for selected companies or with a market-wide filter.
+             * @enum {string}
+             */
+            create_mode?: "filing_pilot";
+            /** @description Present and true when the pilot can create US macro alerts within the same account caps. */
+            macro_alerts?: boolean;
+            /** @description Present and true when pilot filing rules may cover all companies with a form or item filter. */
+            market_wide_filing?: boolean;
+            /** @description Pilot delivery allowance per UTC day across destinations. Each event sent, including each retry, spends one attempt. On exhaustion, queued deliveries wait. */
+            delivery_attempts_per_day_limit?: number;
         };
         /**
          * @description filing: see FilingAlertConditionInput for the condition and cross-field rules. US ETF tickers are accepted, including trust series; series alerts match only their own events.
@@ -21588,6 +21876,12 @@ export interface components {
             exchange: string;
             sector: string | null;
             industry: string | null;
+            /**
+             * @description Present on archived rows. Filing means the identity was observed at the filing cutoff. Current means current or last-known identity was used for the archive.
+             * @example current
+             * @enum {string}
+             */
+            identity_as_of?: "filing" | "current";
         };
         /** ScreenFilter */
         ScreenFilter: {
@@ -21608,6 +21902,12 @@ export interface components {
             values: {
                 [key: string]: number;
             };
+            /**
+             * @description Present on archived rows. Filing means the identity was observed at the filing cutoff. Current means current or last-known identity was used for the archive.
+             * @example current
+             * @enum {string}
+             */
+            identity_as_of?: "filing" | "current";
         };
         /** ScreenFieldEntry */
         ScreenFieldEntry: {
@@ -30583,6 +30883,16 @@ export interface operations {
                  * @example eyJ2IjoyfQ
                  */
                 cursor?: string;
+                /**
+                 * @description Point in time: the newest rendering of each period filed on or before this day
+                 * @example 2025-01-31
+                 */
+                as_of?: string;
+                /**
+                 * @description Pin the rendering of one filing (accession)
+                 * @example 0000320193-25-000079
+                 */
+                filing?: string;
             };
             header?: never;
             path?: never;
@@ -30699,6 +31009,16 @@ export interface operations {
                         meta: {
                             coverage?: components["schemas"]["MetaCoverage"];
                             source?: components["schemas"]["MetaSource"];
+                            /** @description The point-in-time selector of the page; null = current */
+                            point_in_time?: {
+                                /**
+                                 * Format: date
+                                 * @description as_of
+                                 */
+                                as_of: string | null;
+                                /** @description filing */
+                                filing: string | null;
+                            } | null;
                         };
                     };
                 };
@@ -30772,6 +31092,16 @@ export interface operations {
                  * @example eyJ2IjoyfQ
                  */
                 cursor?: string;
+                /**
+                 * @description Point in time: the newest rendering of each period filed on or before this day
+                 * @example 2025-01-31
+                 */
+                as_of?: string;
+                /**
+                 * @description Pin the rendering of one filing (accession)
+                 * @example 0000320193-25-000079
+                 */
+                filing?: string;
             };
             header?: never;
             path?: never;
@@ -30862,6 +31192,16 @@ export interface operations {
                         meta: {
                             coverage?: components["schemas"]["MetaCoverage"];
                             source?: components["schemas"]["MetaSource"];
+                            /** @description The point-in-time selector of the page; null = current */
+                            point_in_time?: {
+                                /**
+                                 * Format: date
+                                 * @description as_of
+                                 */
+                                as_of: string | null;
+                                /** @description filing */
+                                filing: string | null;
+                            } | null;
                         };
                     };
                 };
@@ -30940,6 +31280,16 @@ export interface operations {
                  * @example calculations
                  */
                 expand?: "calculations";
+                /**
+                 * @description Point in time: the newest rendering of each period filed on or before this day
+                 * @example 2025-01-31
+                 */
+                as_of?: string;
+                /**
+                 * @description Pin the rendering of one filing (accession)
+                 * @example 0000320193-25-000079
+                 */
+                filing?: string;
             };
             header?: never;
             path?: never;
@@ -31029,6 +31379,16 @@ export interface operations {
                         meta: {
                             coverage?: components["schemas"]["MetaCoverage"];
                             source?: components["schemas"]["MetaSource"];
+                            /** @description The point-in-time selector of the page; null = current */
+                            point_in_time?: {
+                                /**
+                                 * Format: date
+                                 * @description as_of
+                                 */
+                                as_of: string | null;
+                                /** @description filing */
+                                filing: string | null;
+                            } | null;
                         };
                     };
                 };
@@ -31117,6 +31477,16 @@ export interface operations {
                  * @example eyJ2IjoyfQ
                  */
                 cursor?: string;
+                /**
+                 * @description Point in time: the newest rendering of each period filed on or before this day
+                 * @example 2025-01-31
+                 */
+                as_of?: string;
+                /**
+                 * @description Pin the rendering of one filing (accession)
+                 * @example 0000320193-25-000079
+                 */
+                filing?: string;
             };
             header?: never;
             path?: never;
@@ -31202,6 +31572,16 @@ export interface operations {
                         meta: {
                             coverage?: components["schemas"]["MetaCoverage"];
                             source?: components["schemas"]["MetaSource"];
+                            /** @description The point-in-time selector of the page; null = current */
+                            point_in_time?: {
+                                /**
+                                 * Format: date
+                                 * @description as_of
+                                 */
+                                as_of: string | null;
+                                /** @description filing */
+                                filing: string | null;
+                            } | null;
                         };
                     };
                 };
@@ -31290,6 +31670,16 @@ export interface operations {
                  * @example eyJ2IjoyfQ
                  */
                 cursor?: string;
+                /**
+                 * @description Point in time: the newest rendering of each period filed on or before this day
+                 * @example 2025-01-31
+                 */
+                as_of?: string;
+                /**
+                 * @description Pin the rendering of one filing (accession)
+                 * @example 0000320193-25-000079
+                 */
+                filing?: string;
             };
             header?: never;
             path?: never;
@@ -31384,6 +31774,16 @@ export interface operations {
                         meta: {
                             coverage?: components["schemas"]["MetaCoverage"];
                             source?: components["schemas"]["MetaSource"];
+                            /** @description The point-in-time selector of the page; null = current */
+                            point_in_time?: {
+                                /**
+                                 * Format: date
+                                 * @description as_of
+                                 */
+                                as_of: string | null;
+                                /** @description filing */
+                                filing: string | null;
+                            } | null;
                         };
                     };
                 };
@@ -31593,6 +31993,11 @@ export interface operations {
                     include_delisted?: boolean;
                     /** @default 18 */
                     max_period_age_months?: number;
+                    /**
+                     * Format: date
+                     * @description Use the latest archived company snapshot filed through the end of this New York calendar day.
+                     */
+                    as_of?: string;
                 };
             };
         };
@@ -31668,8 +32073,12 @@ export interface operations {
                             coverage?: components["schemas"]["MetaCoverage"];
                             source?: components["schemas"]["MetaSource"];
                             universe: {
+                                /** @description Count of eligible snapshots before user filters. For a dated request this comes from the retained archive and can be incomplete. */
                                 rows: number;
-                                /** Format: date */
+                                /**
+                                 * Format: date
+                                 * @description The requested New York date, or the current New York date when the selector is omitted.
+                                 */
                                 as_of: string;
                             };
                         };
@@ -31718,6 +32127,11 @@ export interface operations {
                  * @example eyJ2IjoyfQ
                  */
                 cursor?: string;
+                /**
+                 * @description Use the latest archived company snapshot filed through the end of this New York calendar day.
+                 * @example 2025-01-31
+                 */
+                as_of?: string;
             };
             header?: never;
             path?: never;
@@ -31788,6 +32202,16 @@ export interface operations {
                         meta: {
                             coverage?: components["schemas"]["MetaCoverage"];
                             source?: components["schemas"]["MetaSource"];
+                            /** @description Present when a New York as_of date is requested. Matrix only supports date selection. */
+                            point_in_time?: {
+                                /**
+                                 * Format: date
+                                 * @description as_of
+                                 */
+                                as_of: string | null;
+                                /** @description filing */
+                                filing: string | null;
+                            } | null;
                         };
                     };
                 };
@@ -36677,6 +37101,69 @@ export interface operations {
                 };
             };
             304: components["responses"]["NotModified"];
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            402: components["responses"]["PaymentRequired"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    getIpoFinancials: {
+        parameters: {
+            query?: {
+                /**
+                 * @description Only return this kind of statement.
+                 * @example income
+                 */
+                statement?: "income" | "balance" | "cash_flow";
+                /**
+                 * @description Exact accession from this offering. Omit to use the current publication.
+                 * @example 0001520138-26-000519
+                 */
+                filing?: string;
+                /**
+                 * @description Comma list of root-level fields to keep (R7)
+                 * @example periods,meta
+                 */
+                fields?: string;
+            };
+            header?: never;
+            path: {
+                /**
+                 * @description The stable offering ID returned by GET /v1/ipos.
+                 * @example r-0002156369-333-299903
+                 */
+                ipo_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A page of rows */
+            200: {
+                headers: {
+                    "X-Request-Id": components["headers"]["X-Request-Id"];
+                    ETag: components["headers"]["ETag"];
+                    "Cache-Control": components["headers"]["Cache-Control"];
+                    "X-Credits-Charged": components["headers"]["X-Credits-Charged"];
+                    "X-Credits-Remaining": components["headers"]["X-Credits-Remaining"];
+                    "X-RateLimit-Limit-Second": components["headers"]["X-RateLimit-Limit-Second"];
+                    "X-RateLimit-Remaining-Second": components["headers"]["X-RateLimit-Remaining-Second"];
+                    "X-RateLimit-Limit-Minute": components["headers"]["X-RateLimit-Limit-Minute"];
+                    "X-RateLimit-Remaining-Minute": components["headers"]["X-RateLimit-Remaining-Minute"];
+                    "X-RateLimit-Reset": components["headers"]["X-RateLimit-Reset"];
+                    RateLimit: components["headers"]["RateLimit"];
+                    "RateLimit-Policy": components["headers"]["RateLimit-Policy"];
+                    Link: components["headers"]["Link"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IpoFinancials"];
+                };
+            };
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
             402: components["responses"]["PaymentRequired"];

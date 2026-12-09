@@ -2,8 +2,11 @@ import { createServerFn } from "@tanstack/react-start";
 import { getRequest } from "@tanstack/react-start/server";
 import { z } from "zod";
 
+import type { ScreenCompaniesResponse, ScreenMatrixResponse } from "./types";
+
 import { createApiClient } from "./client.server";
 import { throwApiError } from "./errors";
+import { asOfDay } from "./financial-history";
 import { apiKeySchema, pageInput } from "./server-schemas";
 
 const basis = z.enum(["annual", "quarterly", "ttm"]);
@@ -11,6 +14,7 @@ const basis = z.enum(["annual", "quarterly", "ttm"]);
 const operand = z.union([z.number(), z.string(), z.array(z.number()), z.array(z.string())]);
 
 const screenBody = z.strictObject({
+    as_of: asOfDay.optional(),
     basis: basis.optional(),
     columns: z.array(z.string().min(1)).max(30).optional(),
     filters: z.array(z.strictObject({
@@ -24,6 +28,7 @@ const screenBody = z.strictObject({
 });
 
 const matrixQuery = z.strictObject({
+    as_of: asOfDay.optional(),
     basis,
     company: z.string().trim().min(1),
     metrics: z.string().trim().min(1),
@@ -32,7 +37,7 @@ const matrixQuery = z.strictObject({
 
 export const getScreenPage = createServerFn({ method: "POST" })
     .inputValidator(z.strictObject({ apiKey: apiKeySchema, body: screenBody, query: z.strictObject(pageInput) }))
-    .handler(async ({ data }) => {
+    .handler(async ({ data }): Promise<ScreenCompaniesResponse> => {
         const { data: result, error, response } = await createApiClient(data.apiKey).POST("/v1/screen", {
             body: data.body,
             params: { query: data.query },
@@ -46,7 +51,7 @@ export const getScreenPage = createServerFn({ method: "POST" })
 
 export const getScreenMatrixPage = createServerFn({ method: "POST" })
     .inputValidator(z.strictObject({ apiKey: apiKeySchema, query: matrixQuery }))
-    .handler(async ({ data }) => {
+    .handler(async ({ data }): Promise<ScreenMatrixResponse> => {
         const { data: result, error, response } = await createApiClient(data.apiKey).GET("/v1/metrics/matrix", {
             params: { query: data.query },
             signal: getRequest().signal,

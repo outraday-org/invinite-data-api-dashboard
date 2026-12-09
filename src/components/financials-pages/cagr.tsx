@@ -4,12 +4,14 @@ import type { MetricsTableRow } from "@/components/financial-metrics/financial-m
 import type { MetricsListState } from "@/components/financial-metrics/metrics-list-body";
 import type { V2CagrCalculation, V2CagrHorizon, V2CagrPeriod, V2CagrResponse } from "@/lib/api/types";
 
+import { ExportMenu } from "@/components/api/export-menu";
 import { FinancialMetricsTable } from "@/components/financial-metrics/financial-metrics-table";
 import { MetricsListBody } from "@/components/financial-metrics/metrics-list-body";
 import { FilterField } from "@/components/ui/filter-bar";
 import { FilterSelect } from "@/components/ui/filter-select";
 import { cagrCalculationsSupported } from "@/lib/api/cagr-capability";
 import { useV2CagrInfinite } from "@/lib/api/queries";
+import { exportHistory } from "@/lib/financials/history-display";
 import { financialMetricLabel } from "@/lib/financials/metric-labels";
 import { periodLabel } from "@/lib/financials/statements";
 import { formatFractionPercentCompact } from "@/lib/utils";
@@ -17,9 +19,10 @@ import { formatFractionPercentCompact } from "@/lib/utils";
 import type { FinancialsTabProps } from "./financials-frame";
 
 import { CagrCell } from "./cagr-cell";
-import { financialsFilterCount, FinancialsFrame, FISCAL_YEAR_FILTER } from "./financials-frame";
+import { FINANCIAL_HISTORY_FILTERS, financialsFilterCount, FinancialsFrame } from "./financials-frame";
 import { useFinancialsSearch } from "./financials-search";
 import { FiscalYearRange } from "./fiscal-year-range";
+import { PointInTimeBanner, PointInTimeControls } from "./point-in-time";
 
 /** Periods per page of `/v1/metrics/cagr`: one row per period and horizon (every horizon = three rows per period). */
 const CAGR_PERIODS = 8;
@@ -71,7 +74,7 @@ export function cagrRows(periods: ReadonlyArray<V2CagrPeriod>): Array<CagrTableR
             let row = rowMap.get(key);
 
             if (!row) {
-                row = { calculations: {}, horizon: period.horizon, key, label: `${financialMetricLabel(metricId)} (${period.horizon}Y CAGR)`, metricId, values: {} };
+                row = { calculations: {}, horizon: period.horizon, key, label: `${financialMetricLabel(metricId)} (${period.horizon}Y CAGR)`, metricId, sources: {}, values: {} };
 
                 rowMap.set(key, row);
             }
@@ -79,6 +82,8 @@ export function cagrRows(periods: ReadonlyArray<V2CagrPeriod>): Array<CagrTableR
             const calculation = period.calculations?.[metricId];
 
             row.calculations[label] = calculation;
+
+            if (row.sources && period.source) row.sources[label] = period.source;
 
             row.values[label] = calculation && calculation.status !== "computed" && calculation.status !== "not_evaluated"
                 ? undefined
@@ -101,6 +106,18 @@ export function CagrView({ pages, ...state }: MetricsListState & { pages: Readon
 
     const rows = React.useMemo(() => cagrRows(periods), [periods]);
 
+    const pointInTime = pages.at(0)?.meta.point_in_time;
+
+    const actions = (
+        <ExportMenu
+            config={{ dataset: "cagr", scope: periods.at(0)?.company.ticker ?? "financials", selection: exportHistory(pointInTime) }}
+            failed={Boolean(state.error)}
+            hasNextPage={false}
+            isFetchingNextPage={false}
+            rows={periods}
+        />
+    );
+
     return (
         <MetricsListBody
             coverage={pages.at(0)?.meta.coverage}
@@ -111,9 +128,11 @@ export function CagrView({ pages, ...state }: MetricsListState & { pages: Readon
             title="Failed to load CAGR financials"
         >
             <FinancialMetricsTable
+                actions={actions}
                 connectNulls={false}
                 formatValue={formatFractionPercentCompact}
                 periodLabels={labels}
+                pointInTime={pointInTime}
                 renderCell={(row, period, value) => <CagrCell calculation={row.calculations[period]} horizon={row.horizon} metric={row.label} period={period} value={value} />}
                 rows={rows}
             />
@@ -129,8 +148,10 @@ export function CagrFinancials({ tabs, ticker }: FinancialsTabProps) {
 
     // The API computes CAGR from annual periods only, regardless of the other tabs' period filter.
     const { data, error, fetchNextPage, hasNextPage, isFetchingNextPage, isLoading } = useV2CagrInfinite({
+        asOf: search.asOf,
         company: ticker,
         expand: cagrCalculationsSupported() ? "calculations" : undefined,
+        filing: search.filing,
         fiscalYearGte: search.fyFrom,
         fiscalYearLte: search.fyTo,
         horizon: HORIZONS[horizon],
@@ -140,19 +161,23 @@ export function CagrFinancials({ tabs, ticker }: FinancialsTabProps) {
 
     return (
         <FinancialsFrame
-            activeCount={financialsFilterCount(search, [FISCAL_YEAR_FILTER])}
+            activeCount={financialsFilterCount(search, FINANCIAL_HISTORY_FILTERS)}
             description="Compound annual growth rates by metric."
             filters={(
-                <FilterField label="Fiscal years">
-                    <FiscalYearRange from={search.fyFrom} onChange={update} to={search.fyTo} />
-                </FilterField>
+                <>
+                    <FilterField label="Fiscal years">
+                        <FiscalYearRange from={search.fyFrom} onChange={update} to={search.fyTo} />
+                    </FilterField>
+                    <PointInTimeControls asOf={search.asOf} directAccession filing={search.filing} onChange={update} />
+                </>
             )}
-            onReset={() => update({ fyFrom: undefined, fyTo: undefined })}
+            onReset={() => update({ asOf: undefined, filing: undefined, fyFrom: undefined, fyTo: undefined })}
             tabs={tabs}
             what={(
                 <FilterSelect aria-label="Horizon" className="w-[160px]" onValueChange={value => update({ horizon: value === "all" ? undefined : value })} options={cagrPeriodOptions} value={horizon} />
             )}
         >
+            <PointInTimeBanner onClear={() => update({ asOf: undefined, filing: undefined })} pointInTime={data?.pages.at(0)?.meta.point_in_time} selection={search} />
             <CagrView
                 error={error}
                 hasNextPage={hasNextPage}

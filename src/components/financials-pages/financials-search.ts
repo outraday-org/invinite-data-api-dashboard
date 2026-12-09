@@ -4,8 +4,9 @@ import { z } from "zod";
 
 import type { V2DisplaySign, V2FinancialsView, V2GrowthBasis } from "@/lib/api/types";
 
+import { filingAccession } from "@/lib/api/financial-history";
 import { V2_RATIO_CATEGORIES, V2_STATEMENTS } from "@/lib/api/v2";
-import { IN_PLACE, optionalAccession, optionalDay, optionalEnum, optionalFlag, optionalInt, optionalText } from "@/lib/url-state";
+import { IN_PLACE, optionalDay, optionalEnum, optionalFlag, optionalInt, optionalText } from "@/lib/url-state";
 
 /** `?view=` of `/$ticker/financials`: one tab per former financial page. */
 export const FINANCIAL_VIEW_VALUES = ["standardized", "as-reported", "ratios", "growth", "cagr", "segments"] as const;
@@ -14,7 +15,7 @@ export const FINANCIAL_VIEW_VALUES = ["standardized", "as-reported", "ratios", "
  * Every filter of the Financials route's tabs (O6 URL state; a tab change keeps every filter but the chart — `tabSearch`): `statement`, `period`,
  * `layout` (summary / detailed / presentation — `view` is the tab; the Segments tab: summary / detailed), `reportedOnly`
  * + `sign` (as reported), `category` (ratios), `basis` (growth), `horizon` (CAGR), `segment` + `metric` + `axis` + `followLinks`
- * (segments), the point in time `asOf` / `filing` (statements), the fiscal-year window `fyFrom` / `fyTo` (every tab)
+ * (segments), the point in time `asOf` / `filing` (every tab), the fiscal-year window `fyFrom` / `fyTo` (every tab)
  * and `chart` = the charted row's key (a metric ID, an as-reported concept or member, or a segment line).
  */
 export const financialsSearchSchema = z.object({
@@ -24,7 +25,7 @@ export const financialsSearchSchema = z.object({
     category: optionalEnum(V2_RATIO_CATEGORIES),
     // Member keys and followed segment keys carry complete dimension identities and can outgrow a metric ID.
     chart: z.string().min(1).optional().catch(undefined),
-    filing: optionalAccession(),
+    filing: filingAccession.optional().catch(undefined),
     followLinks: optionalFlag(),
     fyFrom: optionalInt(1900, 2200),
     fyTo: optionalInt(1900, 2200),
@@ -72,7 +73,7 @@ export function useFinancialsSearch() {
     const navigate = useNavigate({ from: "/$ticker/financials" });
 
     // Stable across the page's re-renders.
-    const update = React.useCallback((patch: FinancialsSearch) => void navigate({ ...IN_PLACE, search: prev => ({ ...prev, ...patch }) }), [navigate]);
+    const update = React.useCallback((patch: FinancialsSearch) => void navigate({ ...IN_PLACE, search: prev => ({ ...prev, chart: undefined, ...patch }) }), [navigate]);
 
     return [search, update] as const;
 }

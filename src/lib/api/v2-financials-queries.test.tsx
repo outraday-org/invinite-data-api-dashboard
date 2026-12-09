@@ -290,15 +290,23 @@ describe("O7 group 4: point in time, fiscal years, detailed segments, fact place
     });
 
     it("as_of / filing and the fiscal-year window reach the statement operation; each selector is its own cache entry", async () => {
-        vi.mocked(getV2Standardized).mockResolvedValue(V2_STANDARDIZED_AS_OF);
+        vi.mocked(getV2Standardized).mockResolvedValue({
+            ...V2_STANDARDIZED_AS_OF,
+            meta: { ...V2_STANDARDIZED_AS_OF.meta, point_in_time: { as_of: "2026-09-01", filing: null } },
+        });
 
         const input = { basis: "standardized", company: "AAPL", fiscalYearGte: 2020, fiscalYearLte: 2024, period: "annual", view: "summary" } as const;
 
-        const first = renderHook(() => useV2FinancialsInfinite({ ...input, asOf: "2026-05-01" }), { wrapper });
+        const first = renderHook(() => useV2FinancialsInfinite({ ...input, asOf: "2026-09-01" }), { wrapper });
 
         await waitFor(() => expect(first.result.current.data?.pages).toHaveLength(1));
 
-        expect(vi.mocked(getV2Standardized).mock.lastCall?.[0]?.data).toMatchObject({ asOf: "2026-05-01", fiscalYearGte: 2020, fiscalYearLte: 2024 });
+        expect(vi.mocked(getV2Standardized).mock.lastCall?.[0]?.data).toMatchObject({ asOf: "2026-09-01", fiscalYearGte: 2020, fiscalYearLte: 2024 });
+
+        vi.mocked(getV2Standardized).mockResolvedValue({
+            ...V2_STANDARDIZED_AS_OF,
+            meta: { ...V2_STANDARDIZED_AS_OF.meta, point_in_time: { as_of: null, filing: "0000320193-26-000052" } },
+        });
 
         const pinned = renderHook(() => useV2FinancialsInfinite({ ...input, filing: "0000320193-26-000052" }), { wrapper });
 

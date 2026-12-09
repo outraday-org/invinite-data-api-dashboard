@@ -102,6 +102,24 @@ describe("Screen server transport", () => {
         await expect(getScreenPage({ data: { apiKey: "test-key", body, query: {} } })).rejects.toMatchObject({ code, status });
     });
 
+    it("rejects a query date on Screen and invalid calendar dates in either request", async () => {
+        const fetch = vi.fn();
+
+        vi.stubGlobal("fetch", fetch);
+
+        const query = { as_of: "2026-04-02", limit: 2 };
+
+        await expect(getScreenPage({ data: { apiKey: "test-key", body, query } })).rejects.toThrow();
+
+        await expect(getScreenPage({ data: { apiKey: "test-key", body: { ...body, as_of: "2026-02-29" }, query: {} } })).rejects.toThrow();
+
+        await expect(getScreenMatrixPage({ data: {
+            apiKey: "test-key", query: { as_of: "2026-02-29", basis: "annual", company: "AAPL", metrics: "is_total_revenue" },
+        } })).rejects.toThrow();
+
+        expect(fetch).not.toHaveBeenCalled();
+    });
+
     it("rejects a cursor put in the POST body without fetching", async () => {
         const fetch = vi.fn();
 
