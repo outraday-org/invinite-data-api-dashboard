@@ -15956,6 +15956,48 @@ export const OPERATIONS = {
         summary: "Get an offering",
         tier: "lite",
     },
+    getIpoFinancials: {
+        cli: {
+            action: "financials",
+            group: "ipos",
+            positional: "ipo_id",
+        },
+        credits: 1,
+        docsUrl: "https://data.invinite.com/docs/get--_v1_ipos_{ipo_id}_financials",
+        freeTrial: true,
+        method: "GET",
+        path: "/v1/ipos/{ipo_id}/financials",
+        sdk: {
+            body: null,
+            className: "OfferingsApi",
+            params: {
+                fields: {
+                    kind: "string",
+                    py: "fields",
+                    ts: "fields",
+                },
+                filing: {
+                    kind: "string",
+                    py: "filing",
+                    ts: "filing",
+                },
+                ipo_id: {
+                    kind: "string",
+                    py: "ipo_id",
+                    ts: "ipoId",
+                },
+                statement: {
+                    kind: "string",
+                    py: "statement",
+                    ts: "statement",
+                },
+            },
+            py: "get_ipo_financials",
+            ts: "getIpoFinancials",
+        },
+        summary: "Get pre-IPO financial statements",
+        tier: "lite",
+    },
     getLiveAudio: {
         cli: {
             action: "live-audio",
@@ -23228,6 +23270,7 @@ export const OPERATION_IDS_BY_ROUTE: Readonly<Record<string, OperationId>> = {
     "GET /v1/investor-documents/{document_id}": "getInvestorDocument",
     "GET /v1/ipos": "listIpos",
     "GET /v1/ipos/{ipo_id}": "getIpo",
+    "GET /v1/ipos/{ipo_id}/financials": "getIpoFinancials",
     "GET /v1/kpi-series": "listKpiSeries",
     "GET /v1/kpis": "listKpis",
     "GET /v1/macro/gdp": "listMacroGdp",

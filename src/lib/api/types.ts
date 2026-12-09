@@ -353,6 +353,8 @@ export type V2Plan = V2Me["plan"];
 export type V2Usage = ApiResponse<"/v1/me/usage", "get">;
 /** One offering (`GET /v1/ipos/{ipo_id}`): the list's row, asked again for the detail dialog. */
 export type V2IpoDetail = ApiResponse<"/v1/ipos/{ipo_id}", "get">;
+export type V2IpoFinancials = ApiResponse<"/v1/ipos/{ipo_id}/financials", "get">;
+export type V2IpoFinancialPeriod = V2IpoFinancials["periods"][number];
 export type V2InstrumentsSort = NonNullable<ApiQuery<"/v1/instruments">["sort"]>;
 /** `is_active` of `/v1/instruments` and `/v1/funds` (Data API 12.0): `true` (the API default) = listed today, `false` = delisted, `all` = both. */
 export type V2ActiveFilter = NonNullable<ApiQuery<"/v1/instruments">["is_active"]>;

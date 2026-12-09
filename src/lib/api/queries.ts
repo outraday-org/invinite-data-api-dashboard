@@ -151,6 +151,7 @@ import type {
     V2InvestorDocumentsResponse,
     V2InvestorDocumentsSort,
     V2IpoDetail,
+    V2IpoFinancials,
     V2IposResponse,
     V2IposSort,
     V2IpoStage,
@@ -247,6 +248,7 @@ import {
     getInstrument,
     getInstruments,
     getIpo,
+    getIpoFinancials,
     getKpiCatalog,
     getMappingRules,
     getMe,
@@ -2558,6 +2560,19 @@ export function useIpo(ipoId: string) {
         errorMessage: null,
         load: apiKey => getIpo({ data: { apiKey, ipoId } }),
         queryKey: ["v2", "ipo", ipoId],
+        staleTime: SEC_STALE_MS,
+    });
+}
+
+/** Fetch only when the Financials tab is opened; do not poll a potentially billed read. */
+export function useIpoFinancials(ipoId: string) {
+    return useEarningsQuery<V2IpoFinancials>({
+        enabled: ipoId.length > 0,
+        errorMessage: null,
+        load: apiKey => getIpoFinancials({ data: { apiKey, ipoId } }),
+        queryKey: ["v2", "ipo-financials", ipoId],
+        refetchOnReconnect: false,
+        refetchOnWindowFocus: false,
         staleTime: SEC_STALE_MS,
     });
 }

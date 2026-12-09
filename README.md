@@ -74,6 +74,16 @@ and operation metadata.
 runs, the others are skipped) so `pnpm install` / `pnpm run` do not stop on
 `ERR_PNPM_IGNORED_BUILDS`.
 
+### Pre-IPO Financials
+
+The IPO calendar's **Financials** badge opens registration statements without changing its row navigation. The detail tab
+shows the income statement, balance sheet and cash flow statement by period end, with signed as-filed values, source-cell
+date overrides and filing citations. A **Prospectus HTML** source badge identifies the filing source when available.
+A duration with an unstated start shows the observed end and supported length beside “Start not stated.” A printed `$`
+unit does not establish a reporting currency. Verified partial HTML gaps cite their filing and window; undated opening cash
+is shown separately from dated facts and totals. Witnessed annual and interim balances remain separate. An unresolved
+registration is not presented as an offering without statements.
+
 ## Slides
 
 Open a call’s Slides tab to browse its presentation, zoom, or show the extracted text. “Find historical slides” looks for the same fiscal quarter in up to four earlier years. A comparison needs a unique matching title supported by both slides’ headings. Conflicting headings or insufficient text show an explanation instead of a guessed counterpart. After selecting a match, browse the historical deck independently.

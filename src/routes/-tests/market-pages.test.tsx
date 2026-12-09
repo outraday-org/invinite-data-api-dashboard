@@ -13,7 +13,7 @@ import { V2_IPOS } from "@/lib/sec/v2-fixtures";
 import { CalendarFilters } from "@/routes/$ticker/earnings-calls/-components/calendar-filters";
 import { CalendarWeekStrip } from "@/routes/$ticker/earnings-calls/-components/calendar-week-strip";
 import { CalendarView } from "@/routes/earnings-calendar";
-import { IpoDetail, ipoListedTicker, ipoRequest, ipoRowTarget, IposView, undatedPages, upcomingUndatedRequests } from "@/routes/ipo-calendar";
+import { IpoDetail, IpoDetailTabs, ipoListedTicker, ipoRequest, ipoRowTarget, IposView, undatedPages, upcomingUndatedRequests } from "@/routes/ipo-calendar";
 import { LiveCallsView, nextCallsOf } from "@/routes/live-calls";
 import { holidayStatus, MarketHolidaysView } from "@/routes/market-holidays";
 
@@ -25,7 +25,9 @@ vi.mock("@tanstack/react-router", () => ({
 }));
 
 // Keep the server functions (TanStack Start) unloaded.
-vi.mock("@/lib/api/queries", () => ({}));
+const ipoMocks = vi.hoisted(() => ({ useIpo: vi.fn(), useIpoFinancials: vi.fn() }));
+
+vi.mock("@/lib/api/queries", () => ipoMocks);
 
 vi.mock("@/routes/$ticker/earnings-calls/-components/live-now-strip", () => ({ LiveNowStrip: () => null }));
 
@@ -292,6 +294,37 @@ describe("/ipo-calendar (`/v1/ipos`, `/v1/ipos/{ipo_id}`)", () => {
         expect(onOpen).toHaveBeenCalledWith(V2_IPOS.data[0], false);
     });
 
+    it("opens Financials from a positive badge without replacing the calendar row's navigation", () => {
+        const onOpen = vi.fn();
+
+        const onOpenFinancials = vi.fn();
+
+        const ordinary = { ...V2_IPOS.data[0], has_financials: true };
+
+        const pending = { ...ordinary, has_financials: null, ipo_id: "r-0002156369-333-320002", issuer_name: "Pending Corp" };
+
+        const listingOnly = {
+            ...ordinary, has_financials: false, ipo_id: "l-LISTED", issuer_name: "Listed Corp",
+            sources: { ...ordinary.sources, registration: null },
+        };
+
+        render(<IposView error={null} hasNextPage={false} isFetchingNextPage={false} isLoading={false} onLoadMore={() => undefined} onOpen={onOpen} onOpenFinancials={onOpenFinancials} pages={[{ ...V2_IPOS, data: [ordinary, pending, listingOnly] }]} />);
+
+        const button = screen.getByRole("button", { name: `View registration statements for ${ordinary.issuer_name}` });
+
+        expect(button).toHaveTextContent("Financials");
+
+        expect(screen.getByRole("button", { name: "View registration statements for Pending Corp" })).toHaveTextContent("View statements");
+
+        expect(screen.queryByRole("button", { name: "View registration statements for Listed Corp" })).toBeNull();
+
+        fireEvent.click(button);
+
+        expect(onOpenFinancials).toHaveBeenCalledWith(ordinary);
+
+        expect(onOpen).not.toHaveBeenCalled();
+    });
+
     it("a row goes to the listed company, else the issuer's filer page, else the detail; a proposed ticker is no link", () => {
         const base = V2_IPOS.data[0];
 
@@ -307,6 +340,36 @@ describe("/ipo-calendar (`/v1/ipos`, `/v1/ipos/{ipo_id}`)", () => {
         expect(ipoRowTarget({ ...base, company: { cik: "0002156369", ticker: null }, stage: "registered" })).toEqual({ cik: "2156369", kind: "filer" });
 
         expect(ipoRowTarget({ ...base, company: null, sources: { listing, registration: null }, stage: "announced" })).toEqual({ kind: "detail" });
+    });
+
+    it("does not ask for registration financials until the detail's Financials tab opens", () => {
+        ipoMocks.useIpo.mockClear().mockReturnValue({ data: null, error: null });
+
+        ipoMocks.useIpoFinancials.mockClear().mockReturnValue({ data: null, error: null, isPending: true });
+
+        const ipo = { ...V2_IPOS.data[0], has_financials: true };
+
+        render(<IpoDetailTabs initialTab="overview" ipo={ipo} />);
+
+        expect(ipoMocks.useIpoFinancials).not.toHaveBeenCalled();
+
+        fireEvent.click(screen.getByRole("tab", { name: "Financials" }));
+
+        expect(ipoMocks.useIpoFinancials).toHaveBeenLastCalledWith(ipo.ipo_id);
+    });
+
+    it("does not ask for offering detail when entering through a Financials badge", () => {
+        ipoMocks.useIpo.mockClear();
+
+        ipoMocks.useIpoFinancials.mockClear().mockReturnValue({ data: null, error: null, isPending: true });
+
+        const ipo = { ...V2_IPOS.data[0], has_financials: true };
+
+        render(<IpoDetailTabs initialTab="financials" ipo={ipo} />);
+
+        expect(ipoMocks.useIpo).not.toHaveBeenCalled();
+
+        expect(ipoMocks.useIpoFinancials).toHaveBeenLastCalledWith(ipo.ipo_id);
     });
 
     it("the detail lists the stage timestamps and pricing", () => {

@@ -96,6 +96,7 @@ import type {
     V2InvestorDocumentsResponse,
     V2InvestorDocumentsSort,
     V2IpoDetail,
+    V2IpoFinancials,
     V2IposResponse,
     V2IposSort,
     V2KpiCatalogResponse,
@@ -1960,6 +1961,19 @@ export const getIpo = createServerFn({ method: "POST" })
     .inputValidator(z.object({ apiKey: apiKeySchema, ipoId: z.string().trim().min(1).max(200) }))
     .handler(async ({ data }): Promise<V2IpoDetail> => {
         const { data: res, error, response } = await createApiClient(data.apiKey).GET("/v1/ipos/{ipo_id}", {
+            params: { path: { ipo_id: data.ipoId } },
+        });
+
+        if (error) throwApiError(error, response);
+
+        return res;
+    });
+
+/** As-filed registration statements, looked up by offering rather than symbol. */
+export const getIpoFinancials = createServerFn({ method: "POST" })
+    .inputValidator(z.object({ apiKey: apiKeySchema, ipoId: z.string().regex(/^[rl]-[A-Za-z0-9.-]{1,80}$/u) }))
+    .handler(async ({ data }): Promise<V2IpoFinancials> => {
+        const { data: res, error, response } = await createApiClient(data.apiKey).GET("/v1/ipos/{ipo_id}/financials", {
             params: { path: { ipo_id: data.ipoId } },
         });
 
