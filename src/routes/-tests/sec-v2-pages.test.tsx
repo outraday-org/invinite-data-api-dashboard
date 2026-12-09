@@ -380,8 +380,13 @@ describe("13F changes (`/v1/holder-changes`)", () => {
         expect(within(legacyUnknownDate).getByText("+0.36%")).toBeInTheDocument();
     });
 
-    it("a manager's position changes name the security, the compared quarter and the unit; export + Load more", () => {
-        render(<HolderChangesList exportScope="cik-102909" state={{ ...list, error: null, hasNextPage: true, pages: [V2_FILER_HOLDING_CHANGES] }} subject="security" />);
+    it("a manager's position changes name the security, the actual dates and the unit; export + Load more", () => {
+        const page = {
+            ...V2_FILER_HOLDING_CHANGES,
+            data: V2_FILER_HOLDING_CHANGES.data.map(change => ({ ...change, period_end: "2026-09-30", prior_period_end: "2026-03-31" })),
+        };
+
+        render(<HolderChangesList exportScope="cik-102909" state={{ ...list, error: null, hasNextPage: true, pages: [page] }} subject="security" />);
 
         expect(screen.getByRole("columnheader", { name: "Security" })).toBeInTheDocument();
 
@@ -393,7 +398,11 @@ describe("13F changes (`/v1/holder-changes`)", () => {
 
         expect(within(sold).getByText("-100%")).toBeInTheDocument();
 
-        expect(within(sold).getByText(formatDay("2026-06-30"))).toBeInTheDocument();
+        expect(within(sold).getByText(formatDay("2026-03-31"))).toBeInTheDocument();
+
+        expect(within(sold).getByText(formatDay("2026-09-30"))).toBeInTheDocument();
+
+        expect(within(sold).getByText("SH")).toBeInTheDocument();
 
         expect(screen.getByRole("button", { name: /export/i })).toBeInTheDocument();
 
