@@ -1,4 +1,4 @@
-import type { paths } from "./schema";
+import type { components, paths } from "./schema";
 
 // Helper type to extract successful JSON response from a path
 type SuccessfulResponse<TOperation>
@@ -285,6 +285,7 @@ export type V2StandardizedPresentationResponse = ApiResponse<"/v1/financials/sta
 export type V2AsReportedResponse = ApiResponse<"/v1/financials/as-reported", "get">;
 export type V2AsReportedDetailedResponse = SecJson<ApiResponse<"/v1/financials/as-reported/detailed", "get">>;
 export type V2AsReportedPresentationResponse = ApiResponse<"/v1/financials/as-reported/presentation", "get">;
+export type DerivedFilingSource = components["schemas"]["DerivedFilingSource"];
 export type V2RatiosResponse = ApiResponse<"/v1/metrics/ratios", "get">;
 export type V2GrowthResponse = ApiResponse<"/v1/metrics/growth", "get">;
 /** Official published response; runtime activation follows its generated contract capability. */
@@ -295,6 +296,9 @@ export type V2SegmentsResponse = ApiResponse<"/v1/segments", "get">;
 export type V2SegmentsDetailedResponse = ApiResponse<"/v1/segments/detailed", "get">;
 /** The mapping rule, operands and source facts are free JSON in the spec: narrowed to `JsonValue`. */
 export type V2FactResponse = SecJson<ApiResponse<"/v1/facts/{fact_id}", "get">>;
+
+export type ScreenCompaniesResponse = ApiResponse<"/v1/screen", "post">;
+export type ScreenMatrixResponse = ApiResponse<"/v1/metrics/matrix", "get">;
 
 /** `standardized` | `as-reported` (the path segment of the statement operations). */
 export type V2FinancialsBasis = "as-reported" | "standardized";

@@ -28,6 +28,8 @@ export type ExportConfig<TRow> = {
     columns?: ReadonlyArray<ExportColumn<TRow>>;
     dataset: string;
     scope: string;
+    /** Identifies the historical selection in each exported row when the API puts it above the rows. */
+    selection?: { as_of?: string; filing?: string };
 };
 
 /** The confirm text of "load all" (pure, tested). */
@@ -118,6 +120,8 @@ export function ExportMenu<TRow>({
 
     const canLoadAll = hasNextPage && !!onLoadMore;
 
+    const exportRows = config.selection ? rows.map(row => ({ ...row, selection: config.selection })) : rows;
+
     const name = (extension: "csv" | "json") => exportFileName(config.scope, config.dataset, extension);
 
     return (
@@ -130,10 +134,10 @@ export function ExportMenu<TRow>({
                 <DropdownMenuContent align="end" className="min-w-56">
                     <DropdownMenuGroup>
                         <DropdownMenuLabel>{`${formatNumber(rows.length)} rows loaded${hasNextPage ? " (more available)" : ""}`}</DropdownMenuLabel>
-                        <DropdownMenuItem disabled={rows.length === 0} onClick={() => downloadCsv(rows, name("csv"), config.columns)}>
+                        <DropdownMenuItem disabled={rows.length === 0} onClick={() => downloadCsv(exportRows, name("csv"), config.columns)}>
                             CSV (.csv)
                         </DropdownMenuItem>
-                        <DropdownMenuItem disabled={rows.length === 0} onClick={() => downloadJson(rows, name("json"))}>
+                        <DropdownMenuItem disabled={rows.length === 0} onClick={() => downloadJson(exportRows, name("json"))}>
                             JSON (.json)
                         </DropdownMenuItem>
                     </DropdownMenuGroup>

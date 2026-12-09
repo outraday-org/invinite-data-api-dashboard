@@ -159,6 +159,7 @@ import { OFFERING_ID_PATTERN } from "../sec/ownership";
 import { cagrCalculationsSupported } from "./cagr-capability";
 import { createApiClient } from "./client.server";
 import { throwApiError } from "./errors";
+import { asOfDay, exclusivePointInTime, filingAccession, pointInTimeValidation } from "./financial-history";
 import { GUIDANCE_KIND_FILTERS } from "./guidance-contract";
 import { isIndicatorCatalogCursor } from "./indicator-catalog-pagination";
 import { apiKeySchema, cursorSchema, pageLimitSchema } from "./server-schemas";
@@ -1621,8 +1622,10 @@ const fiscalYearSchema = z.number().int().min(1900).max(2200).optional();
 
 const v2PeriodListSchema = z.object({
     apiKey: apiKeySchema,
+    asOf: asOfDay.optional(),
     company: z.string().trim().min(1),
     cursor: cursorSchema,
+    filing: filingAccession.optional(),
     fiscalYearGt: fiscalYearSchema,
     fiscalYearGte: fiscalYearSchema,
     fiscalYearLt: fiscalYearSchema,
@@ -1636,8 +1639,10 @@ type V2PeriodListInput = z.infer<typeof v2PeriodListSchema>;
 
 /** The shared query of every period list: company, period type, the fiscal-year window, sort, limit, cursor. */
 const periodListQuery = (data: V2PeriodListInput) => ({
+    "as_of": data.asOf,
     "company": data.company,
     "cursor": data.cursor,
+    "filing": data.filing,
     "fiscal_year.gt": data.fiscalYearGt,
     "fiscal_year.gte": data.fiscalYearGte,
     "fiscal_year.lt": data.fiscalYearLt,
@@ -1648,10 +1653,6 @@ const periodListQuery = (data: V2PeriodListInput) => ({
 });
 
 const v2StandardizedSchema = v2PeriodListSchema.extend({
-    /** Point in time: the newest rendering of each period filed on or before this day (`YYYY-MM-DD`). */
-    asOf: z.string().trim().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
-    /** Pin the rendering of one filing. */
-    filing: accessionSchema.optional(),
     fiscalQuarter: z.number().int().min(1).max(4).optional(),
     fiscalYear: fiscalYearSchema,
     /** Any of; omitted = all three. */
@@ -1669,8 +1670,6 @@ type V2AsReportedInput = z.infer<typeof v2AsReportedSchema>;
 
 const standardizedQuery = (data: V2StandardizedInput) => v2Query({
     ...periodListQuery(data),
-    as_of: data.asOf,
-    filing: data.filing,
     fiscal_quarter: data.fiscalQuarter,
     fiscal_year: data.fiscalYear,
     statement: v2Expand(data.statement),
@@ -1715,7 +1714,7 @@ export const getFinancialFilings = createServerFn({ method: "POST" })
 
 /** Standardized statements, summary: `facts` = `{metric_id: value}`. */
 export const getV2Standardized = createServerFn({ method: "POST" })
-    .inputValidator(v2StandardizedSchema)
+    .inputValidator(v2StandardizedSchema.refine(exclusivePointInTime, pointInTimeValidation))
     .handler(async ({ data }): Promise<V2StandardizedResponse> => {
         const { data: res, error, response } = await createApiClient(data.apiKey).GET("/v1/financials/standardized", {
             params: { query: standardizedQuery(data) },
@@ -1728,7 +1727,7 @@ export const getV2Standardized = createServerFn({ method: "POST" })
 
 /** Standardized statements with lineage (PRO): `facts` = `{metric_id: {value, unit, fact_id, formula, …}}`. */
 export const getV2StandardizedDetailed = createServerFn({ method: "POST" })
-    .inputValidator(v2StandardizedSchema)
+    .inputValidator(v2StandardizedSchema.refine(exclusivePointInTime, pointInTimeValidation))
     .handler(async ({ data }): Promise<V2StandardizedDetailedResponse> => {
         const { data: res, error, response } = await createApiClient(data.apiKey).GET("/v1/financials/standardized/detailed", {
             params: { query: standardizedQuery(data) },
@@ -1741,7 +1740,7 @@ export const getV2StandardizedDetailed = createServerFn({ method: "POST" })
 
 /** Standardized statements as a presentation tree (PRO): `facts` = `[{metric_id, value, children?}]`. */
 export const getV2StandardizedPresentation = createServerFn({ method: "POST" })
-    .inputValidator(v2StandardizedSchema)
+    .inputValidator(v2StandardizedSchema.refine(exclusivePointInTime, pointInTimeValidation))
     .handler(async ({ data }): Promise<V2StandardizedPresentationResponse> => {
         const { data: res, error, response } = await createApiClient(data.apiKey).GET("/v1/financials/standardized/presentation", {
             params: { query: standardizedQuery(data) },
@@ -1754,7 +1753,7 @@ export const getV2StandardizedPresentation = createServerFn({ method: "POST" })
 
 /** As-reported statements, summary: `facts` = `{concept: {value, derived}}`. */
 export const getV2AsReported = createServerFn({ method: "POST" })
-    .inputValidator(v2AsReportedSchema)
+    .inputValidator(v2AsReportedSchema.refine(exclusivePointInTime, pointInTimeValidation))
     .handler(async ({ data }): Promise<V2AsReportedResponse> => {
         const { data: res, error, response } = await createApiClient(data.apiKey).GET("/v1/financials/as-reported", {
             params: { query: asReportedQuery(data) },
@@ -1767,7 +1766,7 @@ export const getV2AsReported = createServerFn({ method: "POST" })
 
 /** As-reported statements with labels and lineage (PRO). */
 export const getV2AsReportedDetailed = createServerFn({ method: "POST" })
-    .inputValidator(v2AsReportedSchema)
+    .inputValidator(v2AsReportedSchema.refine(exclusivePointInTime, pointInTimeValidation))
     .handler(async ({ data }): Promise<V2AsReportedDetailedResponse> => {
         const { data: res, error, response } = await createApiClient(data.apiKey).GET("/v1/financials/as-reported/detailed", {
             params: { query: asReportedQuery(data) },
@@ -1780,7 +1779,7 @@ export const getV2AsReportedDetailed = createServerFn({ method: "POST" })
 
 /** As-reported statements as the filer's presentation tree (PRO): `[{concept, label, value?, depth, is_total?, children?}]`. */
 export const getV2AsReportedPresentation = createServerFn({ method: "POST" })
-    .inputValidator(v2AsReportedSchema)
+    .inputValidator(v2AsReportedSchema.refine(exclusivePointInTime, pointInTimeValidation))
     .handler(async ({ data }): Promise<V2AsReportedPresentationResponse> => {
         const { data: res, error, response } = await createApiClient(data.apiKey).GET("/v1/financials/as-reported/presentation", {
             params: { query: asReportedQuery(data) },
@@ -1793,7 +1792,7 @@ export const getV2AsReportedPresentation = createServerFn({ method: "POST" })
 
 /** Ratios per period, `{category: {metric_id: value}}` (`category` any of; v1's `solvency` = `leverage`). */
 export const getV2Ratios = createServerFn({ method: "POST" })
-    .inputValidator(v2PeriodListSchema.extend({ category: z.array(z.enum(V2_RATIO_CATEGORIES)).optional() }))
+    .inputValidator(v2PeriodListSchema.extend({ category: z.array(z.enum(V2_RATIO_CATEGORIES)).optional() }).refine(exclusivePointInTime, pointInTimeValidation))
     .handler(async ({ data }): Promise<V2RatiosResponse> => {
         const { data: res, error, response } = await createApiClient(data.apiKey).GET("/v1/metrics/ratios", {
             params: { query: v2Query({ ...periodListQuery(data), category: v2Expand(data.category) }) },
@@ -1806,7 +1805,7 @@ export const getV2Ratios = createServerFn({ method: "POST" })
 
 /** Growth per period and basis (`basis` yoy | qoq, v1 `growth_type`; omitted = both, one row each). */
 export const getV2Growth = createServerFn({ method: "POST" })
-    .inputValidator(v2PeriodListSchema.extend({ basis: z.enum(["yoy", "qoq"]).optional() }))
+    .inputValidator(v2PeriodListSchema.extend({ basis: z.enum(["yoy", "qoq"]).optional() }).refine(exclusivePointInTime, pointInTimeValidation))
     .handler(async ({ data }): Promise<V2GrowthResponse> => {
         const { data: res, error, response } = await createApiClient(data.apiKey).GET("/v1/metrics/growth", {
             params: { query: v2Query({ ...periodListQuery(data), basis: data.basis }) },
@@ -1822,7 +1821,7 @@ export const getV2Cagr = createServerFn({ method: "POST" })
     .inputValidator(v2PeriodListSchema.extend({
         expand: z.literal("calculations").optional().refine(value => value === undefined || cagrCalculationsSupported(), "CAGR explanations are not supported by the installed API contract"),
         horizon: z.union([z.literal(3), z.literal(5), z.literal(10)]).optional(),
-    }))
+    }).refine(exclusivePointInTime, pointInTimeValidation))
     .handler(async ({ data }): Promise<V2CagrResponse> => {
         const { data: res, error, response } = await createApiClient(data.apiKey).GET("/v1/metrics/cagr", {
             params: { query: v2Query({ ...periodListQuery(data), expand: data.expand, horizon: data.horizon }) },
@@ -1854,7 +1853,7 @@ const segmentsQuery = (data: V2SegmentsInput) => v2Query({
 
 /** Segment facts, one row each (`metric_id`, `segment_id`, `value`, `dimensions[]`). */
 export const getV2Segments = createServerFn({ method: "POST" })
-    .inputValidator(v2SegmentsSchema)
+    .inputValidator(v2SegmentsSchema.refine(exclusivePointInTime, pointInTimeValidation))
     .handler(async ({ data }): Promise<V2SegmentsResponse> => {
         const { data: res, error, response } = await createApiClient(data.apiKey).GET("/v1/segments", {
             params: { query: segmentsQuery(data) },
@@ -1867,7 +1866,7 @@ export const getV2Segments = createServerFn({ method: "POST" })
 
 /** Segment facts with lineage (PRO): adds `metric` (the XBRL concept), `accession`, `html_tag_id`, `html_label`, `unit`. */
 export const getV2SegmentsDetailed = createServerFn({ method: "POST" })
-    .inputValidator(v2SegmentsSchema)
+    .inputValidator(v2SegmentsSchema.refine(exclusivePointInTime, pointInTimeValidation))
     .handler(async ({ data }): Promise<V2SegmentsDetailedResponse> => {
         const { data: res, error, response } = await createApiClient(data.apiKey).GET("/v1/segments/detailed", {
             params: { query: segmentsQuery(data) },

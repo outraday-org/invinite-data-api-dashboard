@@ -5,9 +5,11 @@ import type { OperationId } from "@/lib/api/operations.gen";
 import type { AsReportedPageScope } from "@/lib/api/queries";
 import type { StatementType, V2FinancialsBasis, V2FinancialsView, V2StatementPeriod, V2StatementsResponse } from "@/lib/api/types";
 
+import { ExportMenu } from "@/components/api/export-menu";
 import { MetricsListBody } from "@/components/financial-metrics/metrics-list-body";
 import { PlanBadge } from "@/components/ui/credit-hint";
 import { SegmentedButtons } from "@/components/ui/segmented-buttons";
+import { exportHistory } from "@/lib/financials/history-display";
 import { hasStatement, presentationPeriods, statementColumns, statementLines } from "@/lib/financials/statements";
 
 import { FinancialsFlatTable } from "./financials-flat-table";
@@ -86,7 +88,21 @@ export function FinancialsStatementsView({
 
     const meta = pages.at(0)?.meta;
 
-    const scopeKey = basis === "as-reported" ? JSON.stringify([statement, view, reportedScope]) : undefined;
+    const pointInTime = meta?.point_in_time;
+
+    const scopeKey = JSON.stringify([statement, view, reportedScope, pointInTime]);
+
+    const selection = exportHistory(pointInTime);
+
+    const actions = selection && (
+        <ExportMenu
+            config={{ dataset: `${basis}-${statement}-presentation`, scope: rows.at(0)?.company.ticker ?? "financials", selection }}
+            failed={Boolean(state.error)}
+            hasNextPage={false}
+            isFetchingNextPage={false}
+            rows={rows}
+        />
+    );
 
     // The line above the table: the currency and where "Explain this number" lives (the tree adds Expand / Collapse).
     const toolbar = (
@@ -108,8 +124,8 @@ export function FinancialsStatementsView({
             toolbar={view === "presentation" ? undefined : toolbar}
         >
             {view === "presentation"
-                ? <FinancialsPresentationTable asReported={basis === "as-reported"} key={scopeKey} periods={trees} reportedScope={reportedScope} statement={statement} toolbar={toolbar} />
-                : <FinancialsFlatTable cik={rows.at(0)?.company.cik ?? null} columns={columns} filedValues={basis === "as-reported"} key={scopeKey} lines={lines} reportedScope={reportedScope} rows={rows} />}
+                ? <FinancialsPresentationTable actions={actions} asReported={basis === "as-reported"} key={scopeKey} periods={trees} pointInTime={pointInTime} reportedScope={reportedScope} statement={statement} toolbar={toolbar} />
+                : <FinancialsFlatTable cik={rows.at(0)?.company.cik ?? null} columns={columns} filedValues={basis === "as-reported"} key={scopeKey} lines={lines} pointInTime={pointInTime} reportedScope={reportedScope} rows={rows} />}
         </MetricsListBody>
     );
 }

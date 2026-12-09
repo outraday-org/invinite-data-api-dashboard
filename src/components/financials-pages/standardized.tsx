@@ -12,7 +12,7 @@ import { useV2FinancialsInfinite } from "@/lib/api/queries";
 
 import type { FinancialsTabProps } from "./financials-frame";
 
-import { financialsFilterCount, FinancialsFrame, STATEMENT_FILTERS } from "./financials-frame";
+import { FINANCIAL_HISTORY_FILTERS, financialsFilterCount, FinancialsFrame } from "./financials-frame";
 import { useFinancialsSearch } from "./financials-search";
 import { FiscalYearRange } from "./fiscal-year-range";
 import { CompanyPointInTimeControls, PointInTimeBanner } from "./point-in-time";
@@ -74,7 +74,7 @@ export function StandardizedFinancials({ tabs, ticker }: FinancialsTabProps) {
 
     return (
         <FinancialsFrame
-            activeCount={financialsFilterCount(search, STATEMENT_FILTERS)}
+            activeCount={financialsFilterCount(search, FINANCIAL_HISTORY_FILTERS)}
             description={VIEW_SUBTITLES[view]}
             filters={(
                 <>
@@ -94,7 +94,7 @@ export function StandardizedFinancials({ tabs, ticker }: FinancialsTabProps) {
                 </>
             )}
         >
-            <PointInTimeBanner onClear={() => update({ asOf: undefined, filing: undefined })} pointInTime={pages.at(0)?.meta.point_in_time} />
+            <PointInTimeBanner onClear={() => update({ asOf: undefined, filing: undefined })} pointInTime={pages.at(0)?.meta.point_in_time} selection={search} />
             <FinancialsStatementsView
                 basis="standardized"
                 error={error}

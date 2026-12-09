@@ -17533,6 +17533,11 @@ export const OPERATIONS = {
             body: null,
             className: "MetricsApi",
             params: {
+                "as_of": {
+                    kind: "date",
+                    py: "as_of",
+                    ts: "asOf",
+                },
                 "company": {
                     kind: "string",
                     py: "company",
@@ -17552,6 +17557,11 @@ export const OPERATIONS = {
                     kind: "string",
                     py: "fields",
                     ts: "fields",
+                },
+                "filing": {
+                    kind: "string",
+                    py: "filing",
+                    ts: "filing",
                 },
                 "fiscal_year.gt": {
                     kind: "number",
@@ -18940,6 +18950,11 @@ export const OPERATIONS = {
             body: null,
             className: "MetricsApi",
             params: {
+                "as_of": {
+                    kind: "date",
+                    py: "as_of",
+                    ts: "asOf",
+                },
                 "basis": {
                     kind: "string",
                     py: "basis",
@@ -18959,6 +18974,11 @@ export const OPERATIONS = {
                     kind: "string",
                     py: "fields",
                     ts: "fields",
+                },
+                "filing": {
+                    kind: "string",
+                    py: "filing",
+                    ts: "filing",
                 },
                 "fiscal_year.gt": {
                     kind: "number",
@@ -20495,6 +20515,11 @@ export const OPERATIONS = {
             body: null,
             className: "MetricsApi",
             params: {
+                as_of: {
+                    kind: "date",
+                    py: "as_of",
+                    ts: "asOf",
+                },
                 basis: {
                     kind: "string",
                     py: "basis",
@@ -20991,6 +21016,11 @@ export const OPERATIONS = {
             body: null,
             className: "MetricsApi",
             params: {
+                "as_of": {
+                    kind: "date",
+                    py: "as_of",
+                    ts: "asOf",
+                },
                 "category": {
                     kind: "string",
                     py: "category",
@@ -21010,6 +21040,11 @@ export const OPERATIONS = {
                     kind: "string",
                     py: "fields",
                     ts: "fields",
+                },
+                "filing": {
+                    kind: "string",
+                    py: "filing",
+                    ts: "filing",
                 },
                 "fiscal_year.gt": {
                     kind: "number",
@@ -21253,6 +21288,11 @@ export const OPERATIONS = {
             body: null,
             className: "FinancialsApi",
             params: {
+                "as_of": {
+                    kind: "date",
+                    py: "as_of",
+                    ts: "asOf",
+                },
                 "axis": {
                     kind: "string",
                     py: "axis",
@@ -21272,6 +21312,11 @@ export const OPERATIONS = {
                     kind: "string",
                     py: "fields",
                     ts: "fields",
+                },
+                "filing": {
+                    kind: "string",
+                    py: "filing",
+                    ts: "filing",
                 },
                 "fiscal_year.gt": {
                     kind: "number",
@@ -21345,6 +21390,11 @@ export const OPERATIONS = {
             body: null,
             className: "FinancialsApi",
             params: {
+                "as_of": {
+                    kind: "date",
+                    py: "as_of",
+                    ts: "asOf",
+                },
                 "axis": {
                     kind: "string",
                     py: "axis",
@@ -21364,6 +21414,11 @@ export const OPERATIONS = {
                     kind: "string",
                     py: "fields",
                     ts: "fields",
+                },
+                "filing": {
+                    kind: "string",
+                    py: "filing",
+                    ts: "filing",
                 },
                 "fiscal_year.gt": {
                     kind: "number",

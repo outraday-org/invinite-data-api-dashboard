@@ -3,6 +3,7 @@
  * period (segments: per fact) → table columns (periods, newest first) × rows (metrics / concepts / segments).
  */
 import type {
+    DerivedFilingSource,
     StatementType,
     V2AsReportedDetailedFact,
     V2AsReportedDetailedMemberFact,
@@ -270,6 +271,7 @@ export type SegmentLine = {
     segmentId: string;
     sourceMember: null | string;
     sourceRows: Record<string, string | undefined>;
+    sources?: Record<string, DerivedFilingSource | undefined>;
     viaLink: boolean;
     values: Record<string, number | undefined>;
 };
@@ -360,6 +362,12 @@ export function segmentLines(segments: ReadonlyArray<V2Segment>): Array<SegmentL
         line.values[label] = segment.value;
 
         line.sourceRows[label] = segment.source_row_id;
+
+        if (segment.source) {
+            line.sources ??= {};
+
+            line.sources[label] = segment.source;
+        }
     }
 
     return [...lines.values()].sort((a, b) =>

@@ -5,11 +5,13 @@ import * as React from "react";
 import { toast } from "sonner";
 
 import type { AlertPersonField, AlertPersonFold } from "@/lib/alerts/alert-person-options";
+import type { PointInTime, PointInTimeSelection } from "@/lib/api/financial-history";
 import type { AssetGroupCategory } from "@/lib/earnings/documents";
 import type { ValueLookup } from "@/lib/financials/value-ref";
 import type { SecState } from "@/lib/sec/readiness";
 
 import { INSIDER_TRADES_CAP, MANAGERS_CAP, managersOfHolders, mergePeople, ownersOfTrades } from "@/lib/alerts/alert-person-options";
+import { exclusivePointInTime, filingAccession, matchesPointInTime, requireHistoricalEcho } from "@/lib/api/financial-history";
 import { deniedAvailability } from "@/lib/earnings/event-availability";
 import { LIVE_MEMBERSHIP_MAX_AGE_MS } from "@/lib/earnings/live-membership";
 import { sourceInScope } from "@/lib/financials/value-ref";
@@ -2208,12 +2210,12 @@ export function useV2FinancialsInfinite(input: V2FinancialsInput) {
     const asReported = input.basis === "as-reported";
 
     return useEarningsInfinite<V2StatementsResponse>({
-        enabled: input.company.trim().length > 0,
+        enabled: input.company.trim().length > 0 && exclusivePointInTime(input),
         errorMessage: null,
         fetchPage: async (cursor, apiKey) => {
             const response = await fetchStatementsPage(input, cursor, apiKey);
 
-            if (asReported && (input.filing || input.asOf) && !matchesReportedScope(response, input)) {
+            if ((input.filing || input.asOf) && !matchesReportedScope(response, input)) {
                 rejectReportedResponse(response, "The statement response did not identify the selected filing or date.");
             }
 
@@ -2240,18 +2242,35 @@ export function useV2FinancialsInfinite(input: V2FinancialsInput) {
     });
 }
 
-type V2PeriodListInput = { company: string; fiscalYearGte?: number; fiscalYearLte?: number; limit?: number; period: FiscalPeriodType };
+type V2PeriodListInput = PointInTimeSelection & { company: string; fiscalYearGte?: number; fiscalYearLte?: number; limit?: number; period: FiscalPeriodType };
 
 /** The fiscal-year window's query-key entries ("" = unset). */
 const fiscalYearKey = (input: V2PeriodListInput) => [input.fiscalYearGte ?? "", input.fiscalYearLte ?? ""];
 
+/** A historical page must echo its selection before any rows enter the query cache. */
+async function readDerivedPage<T extends {
+    data: ReadonlyArray<{ source?: { accession: string; filed_at: string } }>;
+    meta: { point_in_time?: null | PointInTime };
+}>(result: Promise<T>, input: PointInTimeSelection): Promise<T> {
+    const page = await result;
+
+    const filing = input.filing ? filingAccession.safeParse(input.filing).data : undefined;
+
+    const sourcesMatch = (!input.asOf && !input.filing) || page.data.every(({ source }) =>
+        source && sourceInScope(source, input) && (!filing || source.accession === filing));
+
+    return requireHistoricalEcho(page, matchesPointInTime(page.meta.point_in_time, input) && sourcesMatch);
+}
+
+const pointInTimeKey = (input: PointInTimeSelection) => [input.asOf ?? "", input.filing ?? ""];
+
 /** Ratios per period by cursor (`category` any of). */
 export function useV2RatiosInfinite(input: V2PeriodListInput & { category?: Array<V2RatioCategory> }) {
     return useEarningsInfinite<V2RatiosResponse>({
-        enabled: input.company.trim().length > 0,
+        enabled: input.company.trim().length > 0 && exclusivePointInTime(input),
         errorMessage: null,
-        fetchPage: (cursor, apiKey) => getV2Ratios({ data: { ...input, apiKey, cursor: cursor ?? undefined } }),
-        queryKey: ["v2", "metrics", "ratios", input.company, input.period, key(input.category), input.limit ?? "", ...fiscalYearKey(input)],
+        fetchPage: (cursor, apiKey) => readDerivedPage(getV2Ratios({ data: { ...input, apiKey, cursor: cursor ?? undefined } }), input),
+        queryKey: ["v2", "metrics", "ratios", input.company, input.period, key(input.category), input.limit ?? "", ...fiscalYearKey(input), ...pointInTimeKey(input)],
         refetchInterval: refetchWhileCoveragePending,
         staleTime: FINANCIALS_STALE_MS,
     });
@@ -2260,10 +2279,10 @@ export function useV2RatiosInfinite(input: V2PeriodListInput & { category?: Arra
 /** Growth per period by cursor (`basis` omitted = both bases, one row each). */
 export function useV2GrowthInfinite(input: V2PeriodListInput & { basis?: V2GrowthBasis }) {
     return useEarningsInfinite<V2GrowthResponse>({
-        enabled: input.company.trim().length > 0,
+        enabled: input.company.trim().length > 0 && exclusivePointInTime(input),
         errorMessage: null,
-        fetchPage: (cursor, apiKey) => getV2Growth({ data: { ...input, apiKey, cursor: cursor ?? undefined } }),
-        queryKey: ["v2", "metrics", "growth", input.company, input.period, input.basis ?? "", input.limit ?? "", ...fiscalYearKey(input)],
+        fetchPage: (cursor, apiKey) => readDerivedPage(getV2Growth({ data: { ...input, apiKey, cursor: cursor ?? undefined } }), input),
+        queryKey: ["v2", "metrics", "growth", input.company, input.period, input.basis ?? "", input.limit ?? "", ...fiscalYearKey(input), ...pointInTimeKey(input)],
         refetchInterval: refetchWhileCoveragePending,
         staleTime: FINANCIALS_STALE_MS,
     });
@@ -2272,10 +2291,10 @@ export function useV2GrowthInfinite(input: V2PeriodListInput & { basis?: V2Growt
 /** CAGR per period by cursor (`horizon` omitted = every horizon, one row each). */
 export function useV2CagrInfinite(input: V2PeriodListInput & { expand?: V2CagrExpansion; horizon?: V2CagrHorizon }) {
     return useEarningsInfinite<V2CagrResponse>({
-        enabled: input.company.trim().length > 0,
+        enabled: input.company.trim().length > 0 && exclusivePointInTime(input),
         errorMessage: null,
-        fetchPage: (cursor, apiKey) => getV2Cagr({ data: { ...input, apiKey, cursor: cursor ?? undefined } }),
-        queryKey: ["v2", "metrics", "cagr", input.company, input.period, input.horizon ?? "", input.expand ?? "", input.limit ?? "", ...fiscalYearKey(input)],
+        fetchPage: (cursor, apiKey) => readDerivedPage(getV2Cagr({ data: { ...input, apiKey, cursor: cursor ?? undefined } }), input),
+        queryKey: ["v2", "metrics", "cagr", input.company, input.period, input.horizon ?? "", input.expand ?? "", input.limit ?? "", ...fiscalYearKey(input), ...pointInTimeKey(input)],
         refetchInterval: refetchWhileCoveragePending,
         staleTime: FINANCIALS_STALE_MS,
     });
@@ -2291,10 +2310,10 @@ export type V2SegmentsInput = V2PeriodListInput & {
 /** Segment facts by cursor (one row per fact). */
 export function useV2SegmentsInfinite(input: V2SegmentsInput) {
     return useEarningsInfinite<V2SegmentsResponse>({
-        enabled: input.company.trim().length > 0,
+        enabled: input.company.trim().length > 0 && exclusivePointInTime(input),
         errorMessage: null,
-        fetchPage: (cursor, apiKey) => getV2Segments({ data: { ...input, apiKey, cursor: cursor ?? undefined } }),
-        queryKey: ["v2", "segments", input.company, input.period, key(input.metric), key(input.axis), key(input.segmentIds), input.followLinks ?? false, input.limit ?? "", ...fiscalYearKey(input)],
+        fetchPage: (cursor, apiKey) => readDerivedPage(getV2Segments({ data: { ...input, apiKey, cursor: cursor ?? undefined } }), input),
+        queryKey: ["v2", "segments", input.company, input.period, key(input.metric), key(input.axis), key(input.segmentIds), input.followLinks ?? false, input.limit ?? "", ...fiscalYearKey(input), ...pointInTimeKey(input)],
         refetchInterval: refetchWhileCoveragePending,
         staleTime: FINANCIALS_STALE_MS,
     });
@@ -2303,10 +2322,10 @@ export function useV2SegmentsInfinite(input: V2SegmentsInput) {
 /** Segment facts with lineage (PRO) by cursor. */
 export function useV2SegmentsDetailedInfinite(input: V2SegmentsInput) {
     return useEarningsInfinite<V2SegmentsDetailedResponse>({
-        enabled: input.company.trim().length > 0,
+        enabled: input.company.trim().length > 0 && exclusivePointInTime(input),
         errorMessage: null,
-        fetchPage: (cursor, apiKey) => getV2SegmentsDetailed({ data: { ...input, apiKey, cursor: cursor ?? undefined } }),
-        queryKey: ["v2", "segments", "detailed", input.company, input.period, key(input.metric), key(input.axis), key(input.segmentIds), input.followLinks ?? false, input.limit ?? "", ...fiscalYearKey(input)],
+        fetchPage: (cursor, apiKey) => readDerivedPage(getV2SegmentsDetailed({ data: { ...input, apiKey, cursor: cursor ?? undefined } }), input),
+        queryKey: ["v2", "segments", "detailed", input.company, input.period, key(input.metric), key(input.axis), key(input.segmentIds), input.followLinks ?? false, input.limit ?? "", ...fiscalYearKey(input), ...pointInTimeKey(input)],
         refetchInterval: refetchWhileCoveragePending,
         staleTime: FINANCIALS_STALE_MS,
     });
@@ -2370,7 +2389,7 @@ export type AsReportedDetailedPeriodTarget = AsReportedPageScope & {
 function matchesReportedScope(response: V2StatementsResponse, scope: ReportedLookupScope | undefined) {
     const actual = response.meta.point_in_time;
 
-    return (actual?.as_of ?? undefined) === scope?.asOf && (actual?.filing ?? undefined) === scope?.filing
+    return matchesPointInTime(actual, scope ?? {})
         && response.data.every(row => sourceInScope(row.source, scope));
 }
 

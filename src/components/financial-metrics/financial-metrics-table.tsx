@@ -1,9 +1,13 @@
 import type { ReactNode } from "react";
 
+import type { PointInTime } from "@/lib/api/financial-history";
+import type { DerivedFilingSource } from "@/lib/api/types";
+
 import { ChartRowButton, MetricChartDialog } from "@/components/metric-chart/metric-chart-dialog";
 import { useChartSelection } from "@/components/metric-chart/use-chart-selection";
 import { MetricCatalogLink } from "@/components/reference/metric-catalog-link";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { derivedSourceText, pointInTimeLabel } from "@/lib/financials/history-display";
 import { PERIOD_CELL, STATEMENT_LABEL_CELL, STICKY_FIRST_CELL } from "@/lib/layout";
 import { cn, formatNumberEnCompact } from "@/lib/utils";
 
@@ -16,6 +20,7 @@ export type MetricsTableRow = {
     /** The catalog metric the row shows (its label links `/catalog`). */
     metricId?: string;
     formatValue?: (value: number) => string;
+    sources?: Record<string, DerivedFilingSource | undefined>;
     values: Record<string, number | undefined>;
 };
 
@@ -25,19 +30,23 @@ export function chartName(row: MetricsTableRow) {
 }
 
 export function FinancialMetricsTable<TRow extends MetricsTableRow>({
+    actions,
     connectNulls = true,
     formatValue,
     groupLabel = "Category",
     labelHeader = "Metric",
     periodLabels,
+    pointInTime,
     renderCell,
     rows,
 }: {
+    actions?: ReactNode;
     connectNulls?: boolean;
     formatValue?: (value: number) => string;
     groupLabel?: string;
     labelHeader?: string;
     periodLabels: Array<string>;
+    pointInTime?: null | PointInTime;
     rows: Array<TRow>;
     renderCell?: (row: TRow, period: string, value: number | undefined) => ReactNode;
 }) {
@@ -47,7 +56,7 @@ export function FinancialMetricsTable<TRow extends MetricsTableRow>({
 
     return (
         <>
-            <PeriodTableFrame>
+            <PeriodTableFrame actions={actions}>
                 <Table>
                     <TableHeader>
                         <TableRow>
@@ -100,7 +109,7 @@ export function FinancialMetricsTable<TRow extends MetricsTableRow>({
                                     const val = row.values[label];
 
                                     return (
-                                        <TableCell className={PERIOD_CELL} key={`${row.key}:${label}`}>
+                                        <TableCell className={PERIOD_CELL} key={`${row.key}:${label}`} title={derivedSourceText(row.sources?.[label])}>
                                             {renderCell
                                                 ? renderCell(row, label, val)
                                                 : (
@@ -128,6 +137,7 @@ export function FinancialMetricsTable<TRow extends MetricsTableRow>({
                             value: selectedRow.values[period],
                         }))
                     : []}
+                description={pointInTimeLabel(pointInTime)}
                 formatValue={selectedRow?.formatValue ?? formatValue}
                 metricLabel={selectedRow ? chartName(selectedRow) : ""}
                 onOpenChange={(open) => {

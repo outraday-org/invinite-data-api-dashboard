@@ -4,21 +4,24 @@ import type { MetricsTableRow } from "@/components/financial-metrics/financial-m
 import type { MetricsListState } from "@/components/financial-metrics/metrics-list-body";
 import type { V2GrowthBasis, V2GrowthPeriod, V2GrowthResponse } from "@/lib/api/types";
 
+import { ExportMenu } from "@/components/api/export-menu";
 import { FinancialMetricsTable } from "@/components/financial-metrics/financial-metrics-table";
 import { MetricsListBody } from "@/components/financial-metrics/metrics-list-body";
 import { PeriodTypeButtons } from "@/components/financials-presentation/period-type-buttons";
 import { FilterField } from "@/components/ui/filter-bar";
 import { FilterSelect } from "@/components/ui/filter-select";
 import { useV2GrowthInfinite } from "@/lib/api/queries";
+import { exportHistory } from "@/lib/financials/history-display";
 import { financialMetricLabel } from "@/lib/financials/metric-labels";
 import { completePeriodsOnly, periodLabel, periodLabels } from "@/lib/financials/statements";
 import { formatFractionPercentCompact } from "@/lib/utils";
 
 import type { FinancialsTabProps } from "./financials-frame";
 
-import { financialsFilterCount, FinancialsFrame, FISCAL_YEAR_FILTER } from "./financials-frame";
+import { FINANCIAL_HISTORY_FILTERS, financialsFilterCount, FinancialsFrame } from "./financials-frame";
 import { useFinancialsSearch } from "./financials-search";
 import { FiscalYearRange } from "./fiscal-year-range";
+import { PointInTimeBanner, PointInTimeControls } from "./point-in-time";
 
 /** Periods per page of `/v1/metrics/growth`: one row per period and basis (both bases = two rows per period). */
 const GROWTH_PERIODS = 8;
@@ -46,12 +49,14 @@ export function growthRows(periods: ReadonlyArray<V2GrowthPeriod>): Array<Metric
             let row = rowMap.get(key);
 
             if (!row) {
-                row = { key, label: `${financialMetricLabel(metricId)} (${BASIS_SHORT_LABELS[period.basis]})`, metricId, values: {} };
+                row = { key, label: `${financialMetricLabel(metricId)} (${BASIS_SHORT_LABELS[period.basis]})`, metricId, sources: {}, values: {} };
 
                 rowMap.set(key, row);
             }
 
             row.values[label] = value;
+
+            if (row.sources && period.source) row.sources[label] = period.source;
         }
     }
 
@@ -69,6 +74,18 @@ export function GrowthView({ pages, ...state }: MetricsListState & { pages: Read
 
     const rows = React.useMemo(() => growthRows(periods), [periods]);
 
+    const pointInTime = pages.at(0)?.meta.point_in_time;
+
+    const actions = (
+        <ExportMenu
+            config={{ dataset: "growth", scope: periods.at(0)?.company.ticker ?? "financials", selection: exportHistory(pointInTime) }}
+            failed={Boolean(state.error)}
+            hasNextPage={false}
+            isFetchingNextPage={false}
+            rows={periods}
+        />
+    );
+
     return (
         <MetricsListBody
             coverage={pages.at(0)?.meta.coverage}
@@ -78,7 +95,7 @@ export function GrowthView({ pages, ...state }: MetricsListState & { pages: Read
             state={state}
             title="Failed to load growth financials"
         >
-            <FinancialMetricsTable formatValue={formatFractionPercentCompact} periodLabels={labels} rows={rows} />
+            <FinancialMetricsTable actions={actions} formatValue={formatFractionPercentCompact} periodLabels={labels} pointInTime={pointInTime} rows={rows} />
         </MetricsListBody>
     );
 }
@@ -93,8 +110,10 @@ export function GrowthFinancials({ tabs, ticker }: FinancialsTabProps) {
 
     // `/v1/metrics/growth?company=<ticker>&period=<type>[&basis=yoy|qoq]` (v1 `growth_type`), newest first.
     const { data, error, fetchNextPage, hasNextPage, isFetchingNextPage, isLoading } = useV2GrowthInfinite({
+        asOf: search.asOf,
         basis: basis === ALL ? undefined : basis,
         company: ticker,
+        filing: search.filing,
         fiscalYearGte: search.fyFrom,
         fiscalYearLte: search.fyTo,
         limit: basis === ALL ? GROWTH_PERIODS * 2 : GROWTH_PERIODS,
@@ -103,14 +122,17 @@ export function GrowthFinancials({ tabs, ticker }: FinancialsTabProps) {
 
     return (
         <FinancialsFrame
-            activeCount={financialsFilterCount(search, [FISCAL_YEAR_FILTER])}
+            activeCount={financialsFilterCount(search, FINANCIAL_HISTORY_FILTERS)}
             description="Period-over-period growth metrics (YoY / QoQ)."
             filters={(
-                <FilterField label="Fiscal years">
-                    <FiscalYearRange from={search.fyFrom} onChange={update} to={search.fyTo} />
-                </FilterField>
+                <>
+                    <FilterField label="Fiscal years">
+                        <FiscalYearRange from={search.fyFrom} onChange={update} to={search.fyTo} />
+                    </FilterField>
+                    <PointInTimeControls asOf={search.asOf} directAccession filing={search.filing} onChange={update} />
+                </>
             )}
-            onReset={() => update({ fyFrom: undefined, fyTo: undefined })}
+            onReset={() => update({ asOf: undefined, filing: undefined, fyFrom: undefined, fyTo: undefined })}
             tabs={tabs}
             what={(
                 <>
@@ -119,6 +141,7 @@ export function GrowthFinancials({ tabs, ticker }: FinancialsTabProps) {
                 </>
             )}
         >
+            <PointInTimeBanner onClear={() => update({ asOf: undefined, filing: undefined })} pointInTime={data?.pages.at(0)?.meta.point_in_time} selection={search} />
             <GrowthView
                 error={error}
                 hasNextPage={hasNextPage}

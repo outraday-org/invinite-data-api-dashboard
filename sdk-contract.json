@@ -1833,7 +1833,9 @@
         "sort",
         "fields",
         "limit",
-        "cursor"
+        "cursor",
+        "as_of",
+        "filing"
       ],
       "hasBody": false,
       "className": "MetricsApi",
@@ -1855,7 +1857,9 @@
         "sort",
         "fields",
         "limit",
-        "cursor"
+        "cursor",
+        "as_of",
+        "filing"
       ],
       "hasBody": false,
       "className": "MetricsApi",
@@ -1878,7 +1882,9 @@
         "fields",
         "limit",
         "cursor",
-        "expand"
+        "expand",
+        "as_of",
+        "filing"
       ],
       "hasBody": false,
       "className": "MetricsApi",
@@ -1903,7 +1909,9 @@
         "sort",
         "fields",
         "limit",
-        "cursor"
+        "cursor",
+        "as_of",
+        "filing"
       ],
       "hasBody": false,
       "className": "FinancialsApi",
@@ -1928,7 +1936,9 @@
         "sort",
         "fields",
         "limit",
-        "cursor"
+        "cursor",
+        "as_of",
+        "filing"
       ],
       "hasBody": false,
       "className": "FinancialsApi",
@@ -1978,7 +1988,8 @@
         "basis",
         "fields",
         "limit",
-        "cursor"
+        "cursor",
+        "as_of"
       ],
       "hasBody": false,
       "className": "MetricsApi",
@@ -3777,6 +3788,7 @@
       "CreateVolumeSpikeAlertRequest",
       "CreateWebhookRequest",
       "Dataset",
+      "DerivedFilingSource",
       "Dimension",
       "Dividend",
       "DividendAlert",
@@ -4168,6 +4180,7 @@
       "ListPeople200Response",
       "ListQa200Response",
       "ListRatios200Response",
+      "ListRatios200ResponseMeta",
       "ListScreenFields200Response",
       "ListScriptVersions200Response",
       "ListScripts200Response",
@@ -4564,6 +4577,7 @@
       "CreateVolumeSpikeAlertRequest",
       "CreateWebhookRequest",
       "Dataset",
+      "DerivedFilingSource",
       "Dimension",
       "Dividend",
       "DividendAlert",
@@ -4955,6 +4969,7 @@
       "ListPeople200Response",
       "ListQa200Response",
       "ListRatios200Response",
+      "ListRatios200ResponseMeta",
       "ListScreenFields200Response",
       "ListScriptVersions200Response",
       "ListScripts200Response",
@@ -5219,9 +5234,9 @@
   "provenance": {
     "repository": "https://github.com/outraday-org/invinite-data-api",
     "version": "1.0.0",
-    "specSha256": "ac352eb1a55768f9d3ec9c8c47f26b4b5b78896e36f64730807ecd42df95aef0",
+    "specSha256": "269126ed619dd504544e0a8fa6b75887a16082e52f19a6b8b1c5992f4d4b9e4d",
     "sourceHashes": {
-      "openapi.json": "ac352eb1a55768f9d3ec9c8c47f26b4b5b78896e36f64730807ecd42df95aef0",
+      "openapi.json": "269126ed619dd504544e0a8fa6b75887a16082e52f19a6b8b1c5992f4d4b9e4d",
       "openapitools.json": "0350a3db0a0a0adf49a7c7cdefe7eff466964480780e911b197763d202db1390",
       "package.json": "7cc4fbc0510e8c3879924180b120c39be7090443354782db24e04aa30325a805",
       "scripts/check-data-sdk-names.ts": "0c0b3da0a1f4350532162dac83069a5c1f6f7e7859e6bae7f9b0d7cc4dbe140d",
@@ -5229,8 +5244,8 @@
       "scripts/reference-artifacts.ts": "0ef8e67cb5454a3f50f43de77b0be1aebb7897164ddf3f5288b58dc7d0f47255",
       "sdks/data/config/python.json": "f38535bb1ef4da9409ce5a36b935dc708adab8c059f98199094bc620bf845791",
       "sdks/data/config/typescript.json": "6d7f95d2e9e2aa4121e4a87ef894480d271d647d0a391063417ee550f8430abb",
-      "sdks/data/readme/python.md": "c43741b5684c9b8644331be32a72562c5d1787b24f799a966e08f728d4593953",
-      "sdks/data/readme/typescript.md": "bede81dfba9d180e736ca1d3ab7b980924e81ef21f620a83615b539dd2f9154b",
+      "sdks/data/readme/python.md": "7788e5673df351b9282b02212a071d870de366c70026167e4af03459f2262704",
+      "sdks/data/readme/typescript.md": "2888b8fd7ea25fdbf5d9444a233277790fa269279e8aa987b3089078631dbc5a",
       "sdks/data/sdk-naming.ts": "76bcc0b4c1e5a35d5bf6098f7ab0fa0aea4e56a2bcca5f2be68a911d8d90b6eb",
       "sdks/data/templates/python/errors.mustache": "d5ec344532b707b5d4d7984af7cf80c0c16f04506b4e5771a1c31ab28d2ed576",
       "sdks/data/templates/python/model_enum.mustache": "47451800505362f2e36b2c12710dc0d8b6071a01fbbe7147b60da39b09fe4b59",
@@ -5249,7 +5264,7 @@
       "sdks/data/templates/typescript/pagination.mustache": "190dc450794bc089117af5b5c2f7b2ff707dc2bf6175e49465c393cdba89b395",
       "sdks/data/templates/typescript/webhooks.mustache": "ccac959040569b6b0077e4f0d2ea12faeba39059576588ddd6f0bffda21274da"
     },
-    "revision": "c0aa345c64777caa0c98462108cdc089206a30b9",
-    "fingerprint": "26ab57ee94761b5239d8c945aaf86bc53042bbb11116b63268eb858c77c88103"
+    "revision": "f5d20afdb83544a91216f3d8e4654c0f4d49d31c",
+    "fingerprint": "390b052c3d6f1e3d17d50ae012f83011c675a985a9f51eecad252d0777b43764"
   }
 }

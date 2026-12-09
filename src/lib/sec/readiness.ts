@@ -166,6 +166,7 @@ const REASON_TEXT: Partial<Record<string, string>> = {
     issuer_lifecycle_provider_not_registered: "Issuer lifecycle is not switched on yet",
     lifecycle_evidence_pending: "Some lifecycle evidence is still being processed",
     lifecycle_not_reduced: "The lifecycle evidence is not reduced yet",
+    missing_price: "Valuation ratios are missing for periods with no eligible closing price",
     no_market_evidence: "No market evidence for this filer yet (needs review)",
     search_provider_not_registered: "SEC filing search is not switched on yet",
     sec_store_not_configured: "The SEC store is not connected to this API",
