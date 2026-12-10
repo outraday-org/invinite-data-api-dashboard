@@ -94,6 +94,11 @@ function displayScale(printedScale: string): { exponent: number; word: string } 
     return word === undefined ? { exponent: 0, word: "" } : { exponent: printedScale.length - 1, word };
 }
 
+/** The power of ten a table's amounts are divided by for display (`debtScheduleUnitText` names it). */
+export function debtScheduleDisplayExponent(table: Pick<V2DebtScheduleTable, "printed_scale">): number {
+    return displayScale(table.printed_scale).exponent;
+}
+
 /** The unit the table's amounts are shown in: the currency and the printed scale ("USD millions"). */
 export function debtScheduleUnitText(table: Pick<V2DebtScheduleTable, "currency" | "printed_scale">): string {
     const { word } = displayScale(table.printed_scale);

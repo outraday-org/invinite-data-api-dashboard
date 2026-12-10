@@ -6,11 +6,13 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { ApiRequestError } from "@/lib/api/errors";
 import {
     AAPL_DEBT_SCHEDULE_10K,
+    AAPL_DEBT_SCHEDULE_10K_2026,
     AAPL_DEBT_SCHEDULE_NO_DISCLOSURE_10Q,
     AAPL_DEBT_SCHEDULE_PARTIAL_10Q,
     AAPL_DEBT_SCHEDULES,
     DEBT_SCHEDULE_UNSUPPORTED_READ,
     DEBT_SCHEDULES_PENDING,
+    KO_DEBT_SCHEDULE_10K_2025,
     UNSUPPORTED_ACCESSION,
 } from "@/lib/financials/debt-schedule-fixtures";
 import {
@@ -189,6 +191,24 @@ describe("Financials · Debt schedules tab", () => {
         expect(within(row).getAllByRole("cell").map(cell => cell.textContent)).toEqual(["Term debt", "8,784", "10,500", "11,250", "9,250", "8,750", "54,331"]);
 
         expect(within(row).getByText("8,784")).toHaveAttribute("title", "8,784,000,000 USD (exact)");
+    });
+
+    it("each printed table has its own total and chart; a table without a remainder says why it has no total", () => {
+        const { unmount } = render(<DebtSchedulesView onSelect={vi.fn()} pages={[AAPL_DEBT_SCHEDULES]} selection={{ filing: AAPL_DEBT_SCHEDULE_10K_2026, kind: "listed" }} state={idle} ticker="AAPL" />);
+
+        expect(screen.getByTestId("debt-schedule-total")).toHaveTextContent("Total 78,678USD millions");
+
+        expect(screen.getByRole("group", { name: "Term notes maturities chart (USD millions)" })).toBeInTheDocument();
+
+        unmount();
+
+        render(<DebtSchedulesView onSelect={vi.fn()} pages={[AAPL_DEBT_SCHEDULES]} selection={{ filing: KO_DEBT_SCHEDULE_10K_2025, kind: "listed" }} state={idle} ticker="KO" />);
+
+        const totals = screen.getAllByTestId("debt-schedule-total").map(line => line.textContent);
+
+        expect(totals).toEqual(["Total 44,386USD millions· printed dashes (—) add no amount", "No total: the table prints no remainder bucket (Thereafter), so later maturities are not in it."]);
+
+        expect(screen.getAllByRole("group", { name: /maturities chart/ })).toHaveLength(2);
     });
 
     it("partial: says so with the reason; a dash is a dash, a reported zero is 0, an unprinted bucket is blank", () => {
