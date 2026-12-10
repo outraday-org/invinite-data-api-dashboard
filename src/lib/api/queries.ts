@@ -73,6 +73,8 @@ import type {
     V2CompanyResponse,
     V2DatasetsResponse,
     V2DateKind,
+    V2DebtSchedulePeriod,
+    V2DebtSchedulesResponse,
     V2DisplaySign,
     V2DividendsResponse,
     V2DividendsSort,
@@ -269,6 +271,7 @@ import {
     getV2Cagr,
     getV2Company,
     getV2Datasets,
+    getV2DebtSchedules,
     getV2Dividends,
     getV2DividendSummary,
     getV2DocumentFigure,
@@ -2382,6 +2385,40 @@ export function useFinancialVintages(target: FinancialVintagesTarget | null) {
         queryKey: ["v2", "financial-vintages", target?.company ?? "", target?.concept ?? "", target?.member ?? "", target?.periodEnd ?? "", target?.periodStart ?? ""],
         refetchOnReconnect: false,
         refetchOnWindowFocus: false,
+        staleTime: FINANCIALS_STALE_MS,
+    });
+}
+
+export type V2DebtSchedulesInput = { company: string; limit?: number; period?: V2DebtSchedulePeriod };
+
+/**
+ * The published debt maturity outcomes of one company's 10-K / 10-Q filings, newest report first, by cursor
+ * (`GET /v1/financials/debt-schedules`, the API's default window of 3,660 days). Status-aware: the tab renders the
+ * plan gate, 404 `not_covered` and 503 `unavailable` (reads switched off); a pending first page is asked again.
+ */
+export function useV2DebtSchedulesInfinite(input: V2DebtSchedulesInput) {
+    return useEarningsInfinite<V2DebtSchedulesResponse>({
+        enabled: input.company.trim().length > 0,
+        errorMessage: null,
+        fetchPage: (cursor, apiKey) => getV2DebtSchedules({ data: { ...input, apiKey, cursor: cursor ?? undefined } }),
+        queryKey: ["v2", "debt-schedules", input.company, input.period ?? "", input.limit ?? ""],
+        refetchInterval: refetchWhileCoveragePending,
+        staleTime: FINANCIALS_STALE_MS,
+    });
+}
+
+/**
+ * One filing's debt maturity outcome by accession (`accession=`; "" = idle): its row, or — for a filing whose table
+ * could not be read (`unsupported`, never listed in a window) — an empty page whose `meta.coverage.reason` says why.
+ */
+export function useV2DebtScheduleFiling(company: string, accession: string) {
+    return useEarningsQuery<V2DebtSchedulesResponse>({
+        enabled: company.trim().length > 0 && accession.length > 0,
+        errorMessage: null,
+        load: apiKey => getV2DebtSchedules({ data: { accession, apiKey, company, limit: 1 } }),
+        queryKey: ["v2", "debt-schedule", company, accession],
+        // A filing the store is still reading is asked again, like a pending list.
+        refetchInterval: query => (query.state.data?.meta.coverage?.state === "pending" ? SEC_PENDING_REFETCH_MS : false),
         staleTime: FINANCIALS_STALE_MS,
     });
 }

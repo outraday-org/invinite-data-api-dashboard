@@ -17778,6 +17778,68 @@ export const OPERATIONS = {
         summary: "List SEC dataset releases",
         tier: "enterprise",
     },
+    listDebtSchedules: {
+        cli: {
+            action: "debt-schedules",
+            group: "financials",
+            positional: "company",
+        },
+        credits: 1,
+        docsUrl: "https://data.invinite.com/docs/get--_v1_financials_debt-schedules",
+        freeTrial: true,
+        method: "GET",
+        path: "/v1/financials/debt-schedules",
+        sdk: {
+            body: null,
+            className: "FinancialsApi",
+            params: {
+                "accession": {
+                    kind: "string",
+                    py: "accession",
+                    ts: "accession",
+                },
+                "company": {
+                    kind: "string",
+                    py: "company",
+                    ts: "company",
+                },
+                "cursor": {
+                    kind: "string",
+                    py: "cursor",
+                    ts: "cursor",
+                },
+                "fields": {
+                    kind: "string",
+                    py: "fields",
+                    ts: "fields",
+                },
+                "limit": {
+                    kind: "number",
+                    py: "limit",
+                    ts: "limit",
+                },
+                "period": {
+                    kind: "string",
+                    py: "period",
+                    ts: "period",
+                },
+                "period_end.gte": {
+                    kind: "date",
+                    py: "period_end_gte",
+                    ts: "periodEndGte",
+                },
+                "period_end.lte": {
+                    kind: "date",
+                    py: "period_end_lte",
+                    ts: "periodEndLte",
+                },
+            },
+            py: "list_debt_schedules",
+            ts: "listDebtSchedules",
+        },
+        summary: "List debt maturity schedules",
+        tier: "lite",
+    },
     listDividends: {
         cli: {
             action: "list",
@@ -23277,6 +23339,7 @@ export const OPERATION_IDS_BY_ROUTE: Readonly<Record<string, OperationId>> = {
     "GET /v1/financials/as-reported": "getAsReportedFinancials",
     "GET /v1/financials/as-reported/detailed": "getAsReportedFinancialsDetailed",
     "GET /v1/financials/as-reported/presentation": "getAsReportedFinancialsPresentation",
+    "GET /v1/financials/debt-schedules": "listDebtSchedules",
     "GET /v1/financials/filings": "listFinancialFilings",
     "GET /v1/financials/standardized": "getStandardizedFinancials",
     "GET /v1/financials/standardized/detailed": "getStandardizedFinancialsDetailed",

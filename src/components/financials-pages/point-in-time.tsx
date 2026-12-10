@@ -177,7 +177,8 @@ function RenderingPicker({ choices, disabled, filing, id, onChange }: {
     );
 }
 
-function AccessionEntry({ filing, id, onChange }: { filing?: string; id: string; onChange: (accession: string) => void }) {
+/** One SEC accession typed in (dashed or 18 digits), applied on submit; an invalid one is named, never sent. */
+export function AccessionEntry({ filing, id, onChange }: { filing?: string; id: string; onChange: (accession: string) => void }) {
     const [draft, setDraft] = React.useState(filing ?? "");
 
     const [invalid, setInvalid] = React.useState(false);
