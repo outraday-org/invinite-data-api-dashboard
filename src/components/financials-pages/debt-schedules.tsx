@@ -2,6 +2,7 @@ import type { ColumnDef } from "@tanstack/react-table";
 
 import type { MetricsListState } from "@/components/financial-metrics/metrics-list-body";
 import type { V2DebtScheduleFiling, V2DebtSchedulePeriod, V2DebtSchedulesResponse, V2DebtScheduleTable } from "@/lib/api/types";
+import type { DebtScheduleTotal } from "@/lib/financials/debt-schedule-totals";
 import type { DebtScheduleAccessionOutcome, DebtScheduleStatus } from "@/lib/financials/debt-schedules";
 
 import { FinancialsStateNotice } from "@/components/financial-metrics/metrics-list-body";
@@ -9,13 +10,13 @@ import { Badge } from "@/components/ui/badge";
 import { tierLabel } from "@/components/ui/credit-hint";
 import { DataTable } from "@/components/ui/data-table";
 import { DropdownSelect } from "@/components/ui/dropdown-select";
-import { FilterField } from "@/components/ui/filter-bar";
 import { Notice } from "@/components/ui/notice";
 import { Section } from "@/components/ui/section";
 import { SegmentedButtons } from "@/components/ui/segmented-buttons";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useV2DebtScheduleFiling, useV2DebtSchedulesInfinite } from "@/lib/api/queries";
+import { debtScheduleSummary } from "@/lib/financials/debt-schedule-totals";
 import {
     DEBT_SCHEDULE_STATUS_LABELS,
     DEBT_SCHEDULE_STATUS_MEANINGS,
@@ -29,6 +30,7 @@ import {
     debtScheduleScopeLabel,
     debtScheduleSourceUrl,
     debtScheduleUnitText,
+    shiftDecimal,
 } from "@/lib/financials/debt-schedules";
 import { DASH, formatDay, formatInstant } from "@/lib/format";
 import { PERIOD_CELL, STATEMENT_LABEL_CELL, STICKY_FIRST_CELL } from "@/lib/layout";
@@ -37,9 +39,9 @@ import { cn } from "@/lib/utils";
 
 import type { FinancialsTabProps } from "./financials-frame";
 
+import { DebtScheduleChart } from "./debt-schedule-chart";
 import { FinancialsFrame } from "./financials-frame";
 import { useFinancialsSearch } from "./financials-search";
-import { AccessionEntry } from "./point-in-time";
 
 /** Filings per page: the contract's maximum, so the default ten-year window is one request. */
 const DEBT_SCHEDULES_PAGE = 50;
@@ -86,8 +88,10 @@ function SourceLink({ url }: { url: null | string | undefined }) {
 }
 
 /** One printed maturity table: rows as printed (indented under their parent, a filer's subtotal in bold), buckets as columns. */
-export function DebtScheduleTableView({ table }: { table: V2DebtScheduleTable }) {
+export function DebtScheduleTableView({ status, table }: { status: V2DebtScheduleFiling["status"]; table: V2DebtScheduleTable }) {
     const columns = debtScheduleColumns(table);
+
+    const summary = debtScheduleSummary(table, status);
 
     const unit = debtScheduleUnitText(table);
 
@@ -99,6 +103,8 @@ export function DebtScheduleTableView({ table }: { table: V2DebtScheduleTable })
             description={`${debtScheduleBasisLabel(table.basis)} · ${unit} · as of ${formatDay(table.as_of)}`}
             title={scope}
         >
+            <DebtScheduleTotalLine total={summary.total} unit={unit} />
+            <DebtScheduleChart bars={summary.bars} title={scope} unit={unit} />
             <Table aria-label={`${scope} maturities (${unit})`}>
                 <TableHeader>
                     <TableRow>
@@ -132,6 +138,19 @@ export function DebtScheduleTableView({ table }: { table: V2DebtScheduleTable })
                 </TableBody>
             </Table>
         </Section>
+    );
+}
+
+/** A table's total in its unit, exact ("Total 78,678 USD millions"), or why it has none. */
+export function DebtScheduleTotalLine({ total, unit }: { total: DebtScheduleTotal; unit: string }) {
+    if (total.kind === "none") return <p className="text-muted-foreground text-xs" data-testid="debt-schedule-total">{total.reason}</p>;
+
+    return (
+        <p className="flex flex-wrap items-baseline gap-x-2" data-testid="debt-schedule-total" title={`${shiftDecimal(total.amount, 0)} (exact, in the currency)`}>
+            <span className="font-semibold">{`Total ${total.text}`}</span>
+            <span className="text-muted-foreground text-xs">{unit}</span>
+            {total.dashes && <span className="text-muted-foreground text-xs">· printed dashes (—) add no amount</span>}
+        </p>
     );
 }
 
@@ -170,7 +189,7 @@ export function DebtScheduleFilingView({ filing }: { filing: V2DebtScheduleFilin
                 </Notice>
             )}
             {filing.status !== "no_disclosure" && filing.schedules.map((table, index) => (
-                <DebtScheduleTableView key={`${table.scope}:${index}`} table={table} />
+                <DebtScheduleTableView key={`${table.scope}:${index}`} status={filing.status} table={table} />
             ))}
         </div>
     );
@@ -350,11 +369,7 @@ export function DebtSchedulesFinancials({ tabs, ticker }: FinancialsTabProps) {
         <FinancialsFrame
             activeCount={search.report ? 1 : 0}
             description={`Debt maturities as printed in each 10-K and 10-Q: the filing's own buckets, unit and status${tier ? ` (${tier})` : ""}.`}
-            filters={(
-                <FilterField label="Filing accession">
-                    {id => <AccessionEntry filing={search.report} id={id} key={search.report ?? ""} onChange={accession => update({ report: accession })} />}
-                </FilterField>
-            )}
+            filters={null}
             onReset={() => update({ report: undefined })}
             tabs={tabs}
             what={(
