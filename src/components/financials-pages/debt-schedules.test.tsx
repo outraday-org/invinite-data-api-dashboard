@@ -16,12 +16,18 @@ import {
     UNSUPPORTED_ACCESSION,
 } from "@/lib/financials/debt-schedule-fixtures";
 import {
+    DEBT_SCHEDULE_NOT_COVERED_TEXT,
+    DEBT_SCHEDULE_PENDING_MAX_READS,
+    DEBT_SCHEDULE_PENDING_REFETCH_MS,
     debtScheduleAccessionOutcome,
     debtScheduleAmountCell,
     debtScheduleColumns,
+    debtSchedulePendingRefetch,
     debtScheduleRowDepth,
     debtScheduleSourceUrl,
     debtScheduleUnitText,
+    debtScheduleUnlistedAccession,
+    isDebtScheduleNotCovered,
     shiftDecimal,
 } from "@/lib/financials/debt-schedules";
 
@@ -59,6 +65,14 @@ const noRead = { data: null, error: null, isLoading: false };
 const problem = (status: number, code: string, detail: string) => new ApiRequestError(status, { error: code, message: detail });
 
 const tableNamed = (name: RegExp) => screen.getByRole("table", { name });
+
+/** A company outside the coverage: the API's empty pending page with the not-covered reason. */
+const NOT_COVERED_PAGE = {
+    data: [],
+    has_more: false,
+    meta: { coverage: { reason: "debt_schedule_publication_missing", state: "pending" as const } },
+    next_cursor: null,
+};
 
 describe("debt schedule model", () => {
     it("shifts exact decimal strings by the printed scale without a float", () => {
@@ -141,6 +155,48 @@ describe("debt schedule model", () => {
             kind: "accession",
             outcome: { kind: "unsupported", reason: "unproved_schedule" },
         });
+    });
+});
+
+describe("debt schedule polling and deep links", () => {
+    it("polls a pending answer a few times, never for a company outside coverage", () => {
+        expect(isDebtScheduleNotCovered(NOT_COVERED_PAGE)).toBe(true);
+
+        expect(isDebtScheduleNotCovered(DEBT_SCHEDULES_PENDING)).toBe(false);
+
+        expect(debtSchedulePendingRefetch(NOT_COVERED_PAGE, 1)).toBe(false);
+
+        expect(debtSchedulePendingRefetch(DEBT_SCHEDULES_PENDING, 1)).toBe(DEBT_SCHEDULE_PENDING_REFETCH_MS);
+
+        expect(debtSchedulePendingRefetch(DEBT_SCHEDULES_PENDING, DEBT_SCHEDULE_PENDING_MAX_READS - 1)).toBe(DEBT_SCHEDULE_PENDING_REFETCH_MS);
+
+        expect(debtSchedulePendingRefetch(DEBT_SCHEDULES_PENDING, DEBT_SCHEDULE_PENDING_MAX_READS)).toBe(false);
+
+        expect(debtSchedulePendingRefetch(AAPL_DEBT_SCHEDULES, 1)).toBe(false);
+
+        expect(debtSchedulePendingRefetch(null, 0)).toBe(false);
+
+        // The same reason beside rows is no "not covered": the rows show, and a pending page is still asked again.
+        expect(isDebtScheduleNotCovered({ ...NOT_COVERED_PAGE, data: AAPL_DEBT_SCHEDULES.data })).toBe(false);
+    });
+
+    it("reads a deep-linked accession only once the list answered without an error", () => {
+        const filings = AAPL_DEBT_SCHEDULES.data;
+
+        const settled = { error: null, firstPage: AAPL_DEBT_SCHEDULES, isLoading: false };
+
+        expect(debtScheduleUnlistedAccession(filings, UNSUPPORTED_ACCESSION, settled)).toBe(UNSUPPORTED_ACCESSION);
+
+        expect(debtScheduleUnlistedAccession(filings, AAPL_DEBT_SCHEDULE_10K.accession, settled)).toBe("");
+
+        expect(debtScheduleUnlistedAccession(filings, undefined, settled)).toBe("");
+
+        expect(debtScheduleUnlistedAccession([], UNSUPPORTED_ACCESSION, { error: null, firstPage: undefined, isLoading: true })).toBe("");
+
+        // A 403 on the list is said once: no second read by accession that fails the same way.
+        expect(debtScheduleUnlistedAccession([], UNSUPPORTED_ACCESSION, { error: problem(403, "plan_required", "This read needs the LITE plan"), firstPage: undefined, isLoading: false })).toBe("");
+
+        expect(debtScheduleUnlistedAccession([], UNSUPPORTED_ACCESSION, { error: null, firstPage: NOT_COVERED_PAGE, isLoading: false })).toBe("");
     });
 });
 
@@ -229,9 +285,12 @@ describe("Financials · Debt schedules tab", () => {
         expect(within(notes).getByText("—")).toHaveAttribute("title", "Printed as a dash: no amount");
 
         // The subtotal prints no "Thereafter": blank, never 0.
-        expect(within(total).getAllByRole("cell").map(cell => cell.textContent)).toEqual(["Term debt", "21,750", "40,000", ""]);
+        // Visibly blank; screen readers hear "Not printed".
+        expect(within(total).getAllByRole("cell").map(cell => cell.textContent)).toEqual(["Term debt", "21,750", "40,000", "Not printed"]);
 
         expect(within(total).getAllByRole("cell").at(-1)).toHaveAttribute("title", "Not printed in this row");
+
+        expect(within(total).getByText("Not printed")).toHaveClass("sr-only");
     });
 
     it("no_disclosure: a notice and no table, never zeros", () => {
@@ -319,6 +378,8 @@ describe("Financials · Debt schedules tab", () => {
             ["Sep 29, 2018", "10-K", "Ready", "1"],
         ]);
 
+        expect(rows.map(row => row.getAttribute("aria-selected"))).toEqual(["true", null, null]);
+
         fireEvent.click(rows[2]);
 
         expect(onSelect).toHaveBeenCalledWith(AAPL_DEBT_SCHEDULE_10K.accession);
@@ -354,5 +415,17 @@ describe("Financials · Debt schedules tab", () => {
         expect(screen.getByText(/Debt schedules are being prepared/)).toBeInTheDocument();
 
         expect(screen.queryByText(/No 10-K or 10-Q filing/)).toBeNull();
+    });
+
+    it("a company outside coverage: a plain not-covered notice, no pending title, no report table", () => {
+        render(<DebtSchedulesView onSelect={vi.fn()} pages={[NOT_COVERED_PAGE]} selection={{ kind: "none" }} state={idle} ticker="ZZZ" />);
+
+        expect(screen.getByText(DEBT_SCHEDULE_NOT_COVERED_TEXT)).toBeInTheDocument();
+
+        expect(screen.getByText("Not covered")).toBeInTheDocument();
+
+        expect(screen.queryByText(/being prepared/)).toBeNull();
+
+        expect(screen.queryByRole("table")).toBeNull();
     });
 });
