@@ -2114,6 +2114,32 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/financials/debt-schedules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List debt maturity schedules
+         * @description List the debt maturity schedules a company printed in its 10-K and 10-Q filings, newest report first.
+         *
+         *     Each row is one filing: `status` `ready` (the maturity table was read), `partial` (read only in part) or `no_disclosure` (the filing prints no maturity table). Buckets keep the printed labels (a year, a range, `Thereafter`) in printed order.
+         *
+         *     Amounts are exact decimal strings in `currency`, already multiplied by the printed scale. A printed dash is `amount: null` with `amount_status: dash`, never a zero.
+         *
+         *     Without `accession` the window spans at most 3,660 days (default: the 3,660 days ending today) and lists the filings with a published outcome. With `accession` one filing is read; a filing whose table could not be read answers an empty page with `meta.coverage.reason`.
+         */
+        get: operations["listDebtSchedules"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/financials/filings": {
         parameters: {
             query?: never;
@@ -3165,7 +3191,7 @@ export interface paths {
          *
          *     Growth and CAGR are percentage points, and a covered company remains in the result when some requested values are missing. A company with no prepared period for that basis is excluded. A data refresh expires the cursor; repeat the request without it.
          *
-         *     Set as_of to compare archived snapshots; a snapshot reflects a 10-K, 10-Q, qualifying earnings release 8-K or other covered report, with today’s calculation rules and split basis. Use a CIK for an eligible company whose ticker has changed.
+         *     Set as_of to compare archived snapshots; a snapshot reflects a 10-K, 10-Q, qualifying earnings release 8-K or other covered report, with today’s calculation rules and split basis. Debt maturity fields (TTM only) then use the newest maturity table filed before that date. Use a CIK for an eligible company whose ticker has changed.
          *
          *     Companies with unresolved archive gaps at the cutoff are omitted. Coverage describes the retained roster, which may differ from the companies listed on that date; identity_as_of names the archived identity.
          */
@@ -3427,7 +3453,7 @@ export interface paths {
          *
          *     Combine one to twenty filters. Values use the units from GET /v1/catalog/screen-fields: 10% growth is 10 here. Annual growth supports YoY only; TTM and quarterly QoQ compare with the same basis one quarter earlier. Submit the same body with the next cursor in the query. Valuation and dividend fields are current TTM values without history. A data refresh expires the cursor.
          *
-         *     Set as_of in the request body to screen archived snapshots; the period age is measured from that date. A snapshot reflects a 10-K, 10-Q, qualifying earnings release 8-K or other covered report. Historical values use today’s calculation rules and split basis.
+         *     Set as_of in the request body to screen archived snapshots; the period age is measured from that date. A snapshot reflects a 10-K, 10-Q, qualifying earnings release 8-K or other covered report. Historical values use today’s calculation rules and split basis. Debt maturity fields (TTM only) then use the newest maturity table filed before that date.
          *
          *     Companies with unresolved archive gaps at the cutoff are omitted. Coverage describes the retained roster, which may differ from the companies listed on that date; identity_as_of names the archived identity.
          */
@@ -6340,6 +6366,139 @@ export interface components {
             unit: null | string;
             /** @description true for the filing whose value the financial statements serve today */
             is_current: boolean;
+        };
+        /**
+         * DebtScheduleFiling
+         * @description The debt maturity schedules one 10-K / 10-Q filing printed, or the outcome that it printed none
+         */
+        DebtScheduleFiling: {
+            /**
+             * @description Accession of the filing
+             * @example 0000320193-18-000145
+             */
+            accession: string;
+            /**
+             * @description Form
+             * @example 10-K
+             * @enum {string}
+             */
+            form: "10-K" | "10-K/A" | "10-Q" | "10-Q/A";
+            /**
+             * Format: date
+             * @description End of the reporting period the filing covers
+             * @example 2018-09-29
+             */
+            period_end: string;
+            /**
+             * Format: date-time
+             * @description SEC acceptance time; null when not known
+             * @example 2018-11-05T13:04:28Z
+             */
+            filed_at: null | string;
+            /**
+             * @description ready = the maturity table was read; partial = read only in part; no_disclosure = the filing prints no maturity table (`schedules` is empty)
+             * @example ready
+             * @enum {string}
+             */
+            status: "no_disclosure" | "partial" | "ready";
+            /** @description Why a filing is not ready (no_maturity_disclosure for no_disclosure); null when ready */
+            reason: null | string;
+            /**
+             * @description The filing's primary document on SEC EDGAR, the source the schedules were read from
+             * @example https://www.sec.gov/Archives/edgar/data/320193/000032019318000145/a10-k20189292018.htm
+             */
+            source_url: string;
+            /** @description The maturity tables the filing printed */
+            schedules: Array<components["schemas"]["DebtScheduleTable"]>;
+        };
+        /**
+         * DebtScheduleTable
+         * @description One printed maturity table of a filing, with the borrowings it covers and the meaning of its amounts
+         */
+        DebtScheduleTable: {
+            /**
+             * @description The borrowings the table covers, as the filing identifies them: term_notes, aggregate_debt, long_term_debt_excluding_finance_leases, secured_and_unsecured_debt, borrowings_by_rate_group, contractual_long_term_debt or long_term_debt_tagged (a table tagged with the principal maturity concepts)
+             * @example term_notes
+             */
+            scope: string;
+            /**
+             * @description What the amounts are: principal, or expected_cash_payments_excluding_noncash_debt
+             * @example principal
+             * @enum {string}
+             */
+            basis: "expected_cash_payments_excluding_noncash_debt" | "principal";
+            /**
+             * @description ISO 4217 currency of the amounts
+             * @example USD
+             */
+            currency: string;
+            /**
+             * Format: date
+             * @description The date the schedule is stated as of
+             * @example 2018-09-29
+             */
+            as_of: string;
+            /**
+             * @description The scale the table is printed in (1000 = in thousands); the amounts are already multiplied by it
+             * @example 1000000
+             */
+            printed_scale: string;
+            /** @description The printed rows in printed order */
+            rows: Array<components["schemas"]["DebtScheduleRow"]>;
+        };
+        /**
+         * DebtScheduleRow
+         * @description One printed row of a maturity table and its buckets in printed order
+         */
+        DebtScheduleRow: {
+            /**
+             * @description The row's label as printed; null for a table with one unlabelled row
+             * @example Term debt
+             */
+            label: null | string;
+            /**
+             * @description reported_category = a printed row of amounts; reported_subtotal = the filer's own subtotal of other rows
+             * @example reported_category
+             * @enum {string}
+             */
+            kind: "reported_category" | "reported_subtotal";
+            /** @description The label of the printed row this row is part of; null for a top-level row */
+            parent_label: null | string;
+            /** @description The row's buckets in printed order */
+            buckets: Array<components["schemas"]["DebtScheduleBucket"]>;
+        };
+        /**
+         * DebtScheduleBucket
+         * @description One printed maturity bucket: a year, a range or the remainder, as the filing labels it
+         */
+        DebtScheduleBucket: {
+            /**
+             * @description The bucket's label as printed
+             * @example 2019
+             */
+            label: string;
+            /**
+             * @description How the label names the bucket: fiscal_year, printed_year, rolling (a duration such as `Within one year`), printed_range (`2021 - 2022`) or thereafter
+             * @example fiscal_year
+             * @enum {string}
+             */
+            kind: "fiscal_year" | "printed_range" | "printed_year" | "rolling" | "thereafter";
+            /**
+             * @description Exact amount as a decimal string in the schedule's currency, multiplied by the printed scale; null for a printed dash
+             * @example 8784000000
+             */
+            amount: null | string;
+            /**
+             * @description reported = a printed number (zero included); dash = the filing prints a dash
+             * @example reported
+             * @enum {string}
+             */
+            amount_status: "dash" | "reported";
+            /**
+             * @description The XBRL concept tagging the printed amount; null when the cell is not tagged
+             * @example us-gaap:LongTermDebtMaturitiesRepaymentsOfPrincipalInNextTwelveMonths
+             */
+            concept: null | string;
         };
         /**
          * RatioPeriod
@@ -22286,18 +22445,18 @@ export interface components {
         ScreenFieldEntry: {
             key: string;
             /** @enum {string} */
-            kind: "cagr" | "dividend" | "flow" | "growth" | "identity" | "ratio" | "stock" | "valuation";
+            kind: "cagr" | "debt" | "dividend" | "flow" | "growth" | "identity" | "ratio" | "stock" | "valuation";
             unit: null | string;
             supported_bases: Array<"annual" | "quarterly" | "ttm">;
             operators: Array<"between" | "eq" | "gt" | "gte" | "in" | "is_null" | "lt" | "lte" | "ne" | "not_in" | "not_null">;
             projectable: boolean;
             sortable: boolean;
             /**
-             * @description When the value is measured. financial_period follows the requested basis; latest_close is the newest eligible daily close with trailing-twelve-month operands; completed_calendar_years counts whole calendar years of dividend events. null for an identity field
+             * @description When the value is measured. financial_period follows the requested basis; latest_close is the newest eligible daily close with trailing-twelve-month operands; completed_calendar_years counts whole calendar years of dividend events; filed_disclosure is the report date of the newest qualifying table filed in a 10-K or 10-Q. null for an identity field
              * @example latest_close
              * @enum {string|null}
              */
-            time_basis?: "completed_calendar_years" | "financial_period" | "latest_close" | null;
+            time_basis?: "completed_calendar_years" | "filed_disclosure" | "financial_period" | "latest_close" | null;
             /**
              * @description percentage_points: 10 means 10%. null for an identity field
              * @example ones
@@ -32424,6 +32583,101 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             402: components["responses"]["PaymentRequired"];
             403: components["responses"]["Forbidden"];
+            429: components["responses"]["TooManyRequests"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    listDebtSchedules: {
+        parameters: {
+            query: {
+                /**
+                 * @description Ticker (`AAPL`) or CIK of ONE company (all digits, any padding). Required.
+                 * @example AAPL
+                 */
+                "company": string;
+                /**
+                 * @description One 10-K / 10-Q filing (or its amendment) by accession; the date window is then optional
+                 * @example 0000320193-18-000145
+                 */
+                "accession"?: string;
+                /**
+                 * @description annual = 10-K and 10-K/A, quarterly = 10-Q and 10-Q/A; omitted = both
+                 * @example annual
+                 */
+                "period"?: "annual" | "quarterly";
+                /**
+                 * @description Reports whose period ended on or after this date (default: 3,659 days before the upper bound)
+                 * @example 2016-01-01
+                 */
+                "period_end.gte"?: string;
+                /**
+                 * @description Reports whose period ended on or before this date (default: today, New York; or 3,659 days after period_end.gte)
+                 * @example 2025-12-31
+                 */
+                "period_end.lte"?: string;
+                /**
+                 * @description Comma list of root-level fields to keep (R7)
+                 * @example fiscal_year,period_end
+                 */
+                "fields"?: string;
+                /**
+                 * @description Filings per page (default 10, max 50)
+                 * @example 10
+                 */
+                "limit"?: number;
+                /**
+                 * @description Opaque `next_cursor` of the previous page; reuse it with the SAME filters (changed filters → 400 cursor_mismatch)
+                 * @example eyJ2IjoyfQ
+                 */
+                "cursor"?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A page of rows */
+            200: {
+                headers: {
+                    "X-Request-Id": components["headers"]["X-Request-Id"];
+                    "ETag": components["headers"]["ETag"];
+                    "Cache-Control": components["headers"]["Cache-Control"];
+                    "X-Credits-Charged": components["headers"]["X-Credits-Charged"];
+                    "X-Credits-Remaining": components["headers"]["X-Credits-Remaining"];
+                    "X-RateLimit-Limit-Second": components["headers"]["X-RateLimit-Limit-Second"];
+                    "X-RateLimit-Remaining-Second": components["headers"]["X-RateLimit-Remaining-Second"];
+                    "X-RateLimit-Limit-Minute": components["headers"]["X-RateLimit-Limit-Minute"];
+                    "X-RateLimit-Remaining-Minute": components["headers"]["X-RateLimit-Remaining-Minute"];
+                    "X-RateLimit-Reset": components["headers"]["X-RateLimit-Reset"];
+                    "RateLimit": components["headers"]["RateLimit"];
+                    "RateLimit-Policy": components["headers"]["RateLimit-Policy"];
+                    "Link": components["headers"]["Link"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description The rows of this page */
+                        data: Array<components["schemas"]["DebtScheduleFiling"]>;
+                        /** @description true when a next page exists */
+                        has_more: boolean;
+                        /** @description Opaque cursor of the next page; null on the last page */
+                        next_cursor: null | string;
+                        /** @description Page metadata */
+                        meta: {
+                            coverage?: components["schemas"]["MetaCoverage"];
+                            source?: components["schemas"]["MetaSource"];
+                        };
+                    };
+                };
+            };
+            304: components["responses"]["NotModified"];
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            402: components["responses"]["PaymentRequired"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
             429: components["responses"]["TooManyRequests"];
             500: components["responses"]["InternalError"];
             503: components["responses"]["ServiceUnavailable"];

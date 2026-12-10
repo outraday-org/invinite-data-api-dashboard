@@ -6,6 +6,7 @@ import type { FinancialsTabProps } from "./financials-frame";
 
 import { AsReportedFinancials } from "./as-reported";
 import { CagrFinancials } from "./cagr";
+import { DebtSchedulesFinancials } from "./debt-schedules";
 import { FINANCIAL_VIEW_VALUES } from "./financials-search";
 import { GrowthFinancials } from "./growth";
 import { RatiosFinancials } from "./ratios";
@@ -30,6 +31,8 @@ export const FINANCIAL_VIEWS: ReadonlyArray<{
     { Body: GrowthFinancials, dataset: "metrics", label: "Growth", value: "growth" },
     { Body: CagrFinancials, dataset: "metrics", label: "CAGR", value: "cagr" },
     { Body: SegmentsFinancials, dataset: "segments", label: "Segments", value: "segments" },
+    // `listDebtSchedules` belongs to the `financials` dataset (the API's OPERATION_DATASETS).
+    { Body: DebtSchedulesFinancials, dataset: "financials", label: "Debt schedules", value: "debt-schedules" },
 ];
 
 /** The tabs an instrument's `datasets` serve (every tab while the datasets are unknown). */
