@@ -5323,18 +5323,18 @@
   "provenance": {
     "repository": "https://github.com/outraday-org/invinite-data-api",
     "version": "1.0.0",
-    "specSha256": "ab52cff8b40e09484a59871082beb076515350ff6072d8d6e0cf795160f98d85",
+    "specSha256": "1f8f28e94ca2745f0579199888b713419db0bbfb9540ae91872297fc124ab10a",
     "sourceHashes": {
-      "openapi.json": "ab52cff8b40e09484a59871082beb076515350ff6072d8d6e0cf795160f98d85",
+      "openapi.json": "1f8f28e94ca2745f0579199888b713419db0bbfb9540ae91872297fc124ab10a",
       "openapitools.json": "0350a3db0a0a0adf49a7c7cdefe7eff466964480780e911b197763d202db1390",
-      "package.json": "7cc4fbc0510e8c3879924180b120c39be7090443354782db24e04aa30325a805",
+      "package.json": "10dc6464b99336435a3c8fdca3e3bf974a7173990536188abaac8424f6d2a506",
       "scripts/check-data-sdk-names.ts": "0c0b3da0a1f4350532162dac83069a5c1f6f7e7859e6bae7f9b0d7cc4dbe140d",
       "scripts/prepare-data-sdk-spec.mjs": "c4980e45f5e86668fc9761dd3bf44d348035710be1c9f3f210f2982b7f6c4815",
       "scripts/reference-artifacts.ts": "0ef8e67cb5454a3f50f43de77b0be1aebb7897164ddf3f5288b58dc7d0f47255",
       "sdks/data/config/python.json": "f38535bb1ef4da9409ce5a36b935dc708adab8c059f98199094bc620bf845791",
       "sdks/data/config/typescript.json": "6d7f95d2e9e2aa4121e4a87ef894480d271d647d0a391063417ee550f8430abb",
-      "sdks/data/readme/python.md": "80728baf609f340ca7ac543e6c9a2718c081884d791bc03bfcc80e0fec0974a5",
-      "sdks/data/readme/typescript.md": "6d80c9d0107c444f24443c40f2aa2d60ea08c61d4d6dad13ebd7214f660f3338",
+      "sdks/data/readme/python.md": "99165c8cc996bb359fa7155ec041aac4ca30f4491771ac7a1dbc24a706f0a93b",
+      "sdks/data/readme/typescript.md": "30c370c984d6f4c7b71aa15f314f1cdf7cb28f8bc53cbf72c3190da33f4049d5",
       "sdks/data/sdk-naming.ts": "76bcc0b4c1e5a35d5bf6098f7ab0fa0aea4e56a2bcca5f2be68a911d8d90b6eb",
       "sdks/data/templates/python/errors.mustache": "d5ec344532b707b5d4d7984af7cf80c0c16f04506b4e5771a1c31ab28d2ed576",
       "sdks/data/templates/python/model_enum.mustache": "47451800505362f2e36b2c12710dc0d8b6071a01fbbe7147b60da39b09fe4b59",
@@ -5353,7 +5353,7 @@
       "sdks/data/templates/typescript/pagination.mustache": "190dc450794bc089117af5b5c2f7b2ff707dc2bf6175e49465c393cdba89b395",
       "sdks/data/templates/typescript/webhooks.mustache": "ccac959040569b6b0077e4f0d2ea12faeba39059576588ddd6f0bffda21274da"
     },
-    "revision": "34a4662a64b22b15ad9f2d73078242b1b2e4deef",
-    "fingerprint": "88c1feed2f2d6a6feb4929f018608731ccf32689d038a81ddba0eaceb49cb5fc"
+    "revision": "dd1ca305be8fced9dcba779701743ffe0af36297",
+    "fingerprint": "4eb2090480bfea841f48a7acc16cb4e2167e221ccf8ef7dc7bbed07efddbb5c2"
   }
 }
