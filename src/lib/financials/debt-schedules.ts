@@ -207,3 +207,47 @@ export function debtScheduleAccessionOutcome(page: Pick<V2DebtSchedulesResponse,
 
     return coverage?.reason ? { kind: "unsupported", reason: coverage.reason } : { kind: "not_found" };
 }
+
+/**
+ * The API's reason on an empty pending page of a company with no stored debt maturity outcome: the reads cover a
+ * limited set of large US issuers, so for every other company this answer never changes — no polling.
+ */
+export const DEBT_SCHEDULE_NOT_COVERED_REASON = "debt_schedule_publication_missing";
+
+export const DEBT_SCHEDULE_NOT_COVERED_TEXT = "Debt maturity schedules are read for a limited set of large US companies; this company is not covered yet.";
+
+/** A page that says the company is outside the debt schedule coverage: pending, no rows, the not-covered reason. */
+export function isDebtScheduleNotCovered(page: null | Pick<V2DebtSchedulesResponse, "data" | "meta"> | undefined): boolean {
+    return Boolean(page && page.data.length === 0 && page.meta.coverage?.state === "pending" && page.meta.coverage.reason === DEBT_SCHEDULE_NOT_COVERED_REASON);
+}
+
+/** Interval of the re-reads of a pending debt schedule answer. */
+export const DEBT_SCHEDULE_PENDING_REFETCH_MS = 30 * 1000;
+
+/** Answers read while pending before the tab stops asking (5 minutes at 30 s). */
+export const DEBT_SCHEDULE_PENDING_MAX_READS = 10;
+
+/**
+ * The refetch interval of a debt schedule read (list or accession) from its first page and how many answers it has
+ * had: none unless pending, none for a company outside coverage, none after `DEBT_SCHEDULE_PENDING_MAX_READS`.
+ */
+export function debtSchedulePendingRefetch(page: null | Pick<V2DebtSchedulesResponse, "data" | "meta"> | undefined, reads: number): false | number {
+    if (page?.meta.coverage?.state !== "pending" || isDebtScheduleNotCovered(page)) return false;
+
+    return reads < DEBT_SCHEDULE_PENDING_MAX_READS ? DEBT_SCHEDULE_PENDING_REFETCH_MS : false;
+}
+
+/**
+ * The accession a deep link must read on its own: the selected `report` when the list has answered without an error
+ * (a failed list never fires a second read that fails the same way), does not hold it, and does not say the company is
+ * outside coverage; else "" (idle).
+ */
+export function debtScheduleUnlistedAccession(
+    filings: ReadonlyArray<Pick<V2DebtScheduleFiling, "accession">>,
+    report: string | undefined,
+    list: { error: unknown; firstPage: null | Pick<V2DebtSchedulesResponse, "data" | "meta"> | undefined; isLoading: boolean },
+): string {
+    if (!report || list.isLoading || list.error || isDebtScheduleNotCovered(list.firstPage)) return "";
+
+    return filings.some(filing => filing.accession === report) ? "" : report;
+}

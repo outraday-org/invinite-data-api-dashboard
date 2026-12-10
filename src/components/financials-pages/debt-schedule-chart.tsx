@@ -33,6 +33,9 @@ export function DebtScheduleChart({ bars, title, unit }: { bars: ReadonlyArray<D
 
     const hasGap = bars.some(bar => bar.state !== "amount");
 
+    // A negative bucket (e.g. a printed discount) needs an axis below zero; otherwise the axis starts at 0.
+    const hasNegative = bars.some(bar => bar.value !== null && bar.value < 0);
+
     return (
         <div aria-label={`${title} maturities chart (${unit})`} role="group">
             <ChartFrame
@@ -43,7 +46,7 @@ export function DebtScheduleChart({ bars, title, unit }: { bars: ReadonlyArray<D
                 <BarChart accessibilityLayer data={[...bars]} margin={CHART_MARGIN}>
                     <CartesianGrid stroke={GRID_STROKE} vertical={false} />
                     <XAxis axisLine={false} dataKey="label" height={40} interval={0} tick={props => <BucketTick {...props} bars={bars} />} tickLine={false} />
-                    <YAxis axisLine={false} domain={[0, "auto"]} tick={AXIS_TICK} tickFormatter={value => formatNumber(Number(value), { maximumFractionDigits: 1, notation: "compact" })} tickLine={false} width={64} />
+                    <YAxis axisLine={false} domain={hasNegative ? ["auto", "auto"] : [0, "auto"]} tick={AXIS_TICK} tickFormatter={value => formatNumber(Number(value), { maximumFractionDigits: 1, notation: "compact" })} tickLine={false} width={64} />
                     <Tooltip
                         content={({ active, label }) => {
                             const bar = active ? bars.find(candidate => candidate.label === label) : undefined;

@@ -14,6 +14,7 @@ import { INSIDER_TRADES_CAP, MANAGERS_CAP, managersOfHolders, mergePeople, owner
 import { exclusivePointInTime, filingAccession, matchesPointInTime, requireHistoricalEcho } from "@/lib/api/financial-history";
 import { deniedAvailability } from "@/lib/earnings/event-availability";
 import { LIVE_MEMBERSHIP_MAX_AGE_MS } from "@/lib/earnings/live-membership";
+import { debtSchedulePendingRefetch } from "@/lib/financials/debt-schedules";
 import { sourceInScope } from "@/lib/financials/value-ref";
 import { isSymbolParam } from "@/lib/instruments";
 import { marketWindowAnchor, marketWindowBounds, marketWindowProblem, newsSearchWindowProblem } from "@/lib/news/market-window";
@@ -449,7 +450,7 @@ export function useEarningsInfinite<TPage extends { next_cursor?: null | string 
     /** Opt out of automatic refresh of already loaded pages while still allowing an uncached first read. */
     refetchCachedPages?: false;
     /** Asked again while the loaded pages say so (e.g. `meta.coverage.state` pending: `refetchWhileCoveragePending`). */
-    refetchInterval?: (query: { state: { data?: InfiniteData<TPage, null | string> } }) => false | number;
+    refetchInterval?: (query: { state: { data?: InfiniteData<TPage, null | string>; dataUpdateCount: number } }) => false | number;
     staleTime: number;
 }) {
     const { apiKey, apiKeyUpdatedAt, hasHydrated } = useApiKey();
@@ -2394,7 +2395,8 @@ export type V2DebtSchedulesInput = { company: string; limit?: number; period?: V
 /**
  * The published debt maturity outcomes of one company's 10-K / 10-Q filings, newest report first, by cursor
  * (`GET /v1/financials/debt-schedules`, the API's default window of 3,660 days). Status-aware: the tab renders the
- * plan gate, 404 `not_covered` and 503 `unavailable` (reads switched off); a pending first page is asked again.
+ * plan gate, 404 `not_covered` and 503 `unavailable` (reads switched off); a pending first page is asked again a few
+ * times (`debtSchedulePendingRefetch`), never for a company outside coverage (`debt_schedule_publication_missing`).
  */
 export function useV2DebtSchedulesInfinite(input: V2DebtSchedulesInput) {
     return useEarningsInfinite<V2DebtSchedulesResponse>({
@@ -2402,7 +2404,7 @@ export function useV2DebtSchedulesInfinite(input: V2DebtSchedulesInput) {
         errorMessage: null,
         fetchPage: (cursor, apiKey) => getV2DebtSchedules({ data: { ...input, apiKey, cursor: cursor ?? undefined } }),
         queryKey: ["v2", "debt-schedules", input.company, input.period ?? "", input.limit ?? ""],
-        refetchInterval: refetchWhileCoveragePending,
+        refetchInterval: query => debtSchedulePendingRefetch(query.state.data?.pages.at(0), query.state.dataUpdateCount),
         staleTime: FINANCIALS_STALE_MS,
     });
 }
@@ -2417,8 +2419,8 @@ export function useV2DebtScheduleFiling(company: string, accession: string) {
         errorMessage: null,
         load: apiKey => getV2DebtSchedules({ data: { accession, apiKey, company, limit: 1 } }),
         queryKey: ["v2", "debt-schedule", company, accession],
-        // A filing the store is still reading is asked again, like a pending list.
-        refetchInterval: query => (query.state.data?.meta.coverage?.state === "pending" ? SEC_PENDING_REFETCH_MS : false),
+        // A filing the store is still reading is asked again, like a pending list (capped, never outside coverage).
+        refetchInterval: query => debtSchedulePendingRefetch(query.state.data, query.state.dataUpdateCount),
         staleTime: FINANCIALS_STALE_MS,
     });
 }

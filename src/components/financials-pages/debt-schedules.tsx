@@ -18,6 +18,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { useV2DebtScheduleFiling, useV2DebtSchedulesInfinite } from "@/lib/api/queries";
 import { debtScheduleSummary } from "@/lib/financials/debt-schedule-totals";
 import {
+    DEBT_SCHEDULE_NOT_COVERED_TEXT,
     DEBT_SCHEDULE_STATUS_LABELS,
     DEBT_SCHEDULE_STATUS_MEANINGS,
     debtScheduleAccessionOutcome,
@@ -30,6 +31,8 @@ import {
     debtScheduleScopeLabel,
     debtScheduleSourceUrl,
     debtScheduleUnitText,
+    debtScheduleUnlistedAccession,
+    isDebtScheduleNotCovered,
     shiftDecimal,
 } from "@/lib/financials/debt-schedules";
 import { DASH, formatDay, formatInstant } from "@/lib/format";
@@ -48,7 +51,7 @@ const DEBT_SCHEDULES_PAGE = 50;
 
 const ALL = "all";
 
-const PENDING_TITLE = "Debt schedules are being prepared — asked again in 30 s";
+const PENDING_TITLE = "Debt schedules are being prepared — asked again every 30 s for a few minutes";
 
 /** The forms a report filter lists. */
 const REPORT_FORMS: Record<typeof ALL | V2DebtSchedulePeriod, string> = { all: "10-K and 10-Q", annual: "10-K", quarterly: "10-Q" };
@@ -126,7 +129,13 @@ export function DebtScheduleTableView({ status, table }: { status: V2DebtSchedul
                                 {columns.map((column) => {
                                     const bucket = row.buckets.find(candidate => candidate.label === column);
 
-                                    if (!bucket) return <TableCell className={PERIOD_CELL} key={column} title="Not printed in this row" />;
+                                    if (!bucket) {
+                                        return (
+                                            <TableCell className={PERIOD_CELL} key={column} title="Not printed in this row">
+                                                <span className="sr-only">Not printed</span>
+                                            </TableCell>
+                                        );
+                                    }
 
                                     const cell = debtScheduleAmountCell(bucket, table);
 
@@ -258,6 +267,15 @@ export function DebtSchedulesView({
 
     if (isLoading && pages.length === 0 && selection.kind !== "accession") return <Skeleton className="h-64 w-full" />;
 
+    // A company outside the coverage: one plain notice, no report table (the answer never changes, nothing is polled).
+    if (filings.length === 0 && isDebtScheduleNotCovered(pages.at(0))) {
+        return (
+            <Notice badge="Coverage" title="Not covered">
+                {DEBT_SCHEDULE_NOT_COVERED_TEXT}
+            </Notice>
+        );
+    }
+
     return (
         <div className="flex flex-col gap-8">
             <FinancialsStateNotice coverage={coverage} pendingTitle={PENDING_TITLE} title="Failed to load debt schedules" />
@@ -283,6 +301,7 @@ export function DebtSchedulesView({
                     operationId="listDebtSchedules"
                     rowClassName={filing => (selection.kind === "listed" && selection.filing.accession === filing.accession ? "bg-muted" : undefined)}
                     rows={filings}
+                    rowSelected={filing => selection.kind === "listed" && selection.filing.accession === filing.accession}
                 />
             </Section>
         </div>
@@ -346,14 +365,20 @@ export function DebtSchedulesFinancials({ tabs, ticker }: FinancialsTabProps) {
 
     const filings = pages.flatMap(page => page.data);
 
-    // A selected filing the loaded list lacks is read by accession — only once the list has answered (no duplicate charge).
-    const listSettled = !list.isLoading;
+    // A selected filing the loaded list lacks is read by accession — only once the list has answered without an error
+    // (no duplicate charge, a 403 said once) and not for a company outside coverage.
+    const listSettled = !list.isLoading && !list.error;
 
-    const unlisted = search.report && listSettled && !filings.some(filing => filing.accession === search.report) ? search.report : "";
+    const unlisted = debtScheduleUnlistedAccession(filings, search.report, { error: list.error, firstPage: pages.at(0), isLoading: list.isLoading });
 
     const read = useV2DebtScheduleFiling(ticker, unlisted);
 
-    const selection = debtScheduleSelection(filings, search.report, { data: read.data, error: read.error, isLoading: read.isLoading || (Boolean(search.report) && !listSettled) });
+    // A failed list or a company outside coverage selects nothing more: the list's own notice says it once.
+    const listOnly = Boolean(list.error) || isDebtScheduleNotCovered(pages.at(0));
+
+    const selection = listOnly && !filings.some(filing => filing.accession === search.report)
+        ? { kind: "none" as const }
+        : debtScheduleSelection(filings, search.report, { data: read.data, error: read.error, isLoading: read.isLoading || (Boolean(search.report) && !listSettled) });
 
     const selectedAccession = selection.kind === "listed" ? selection.filing.accession : search.report;
 
