@@ -2769,11 +2769,13 @@ export interface paths {
         };
         /**
          * Get pre-IPO financial statements
-         * @description Get the structured financial statements as filed for one S-1 offering.
+         * @description Get the structured financial statements as filed in one offering's registration statement.
          *
          *     Periods are stated by date, not by fiscal label. Amendments replace earlier statements where available. To read a retained filing from the same offering, pass its exact `filing` accession. These periods do not appear in `/v1/financials/*`.
          *
-         *     Coverage is limited to S-1 and S-1/A filings with admissible structured statements. A listing-only offering or a filing shown not to contain structured statements returns `not_covered` with `meta.reason` `no_structured_statements`. An unresolved publication returns pending or partial coverage, not a claim of absence.
+         *     Coverage is limited to registration statements with admissible structured statements; an offering on a registration form that is not covered returns `not_covered` with `meta.reason` `registration_form_not_supported`. Values are in the statement's own reporting currency (`currency`), which need not be USD.
+         *
+         *     A listing-only offering or a filing shown not to contain structured statements returns `not_covered` with `meta.reason` `no_structured_statements`. An unresolved publication returns pending or partial coverage, not a claim of absence.
          */
         get: operations["getIpoFinancials"];
         put?: never;
@@ -9310,7 +9312,7 @@ export interface components {
             period_end: string;
             /** @description Evidenced length in months, which can be known even when a duration start is unstated. */
             duration_months: null | number;
-            /** @description Evidenced reporting currency when available, otherwise null. */
+            /** @description The statement's reporting currency (ISO 4217, for example USD, EUR or CNY) as stated in the filing; never a convenience translation, and a bare $ is never read as USD. Null when the currency is not established. */
             currency: null | string;
             source: components["schemas"]["IpoFinancialSource"];
             /** @description Facts in source order. */
@@ -9337,7 +9339,7 @@ export interface components {
              * @description Registration form.
              * @enum {string}
              */
-            form: "S-1" | "S-1/A";
+            form: "F-1" | "F-1/A" | "S-1" | "S-1/A";
             /**
              * Format: date-time
              * @description Filing timestamp.
@@ -32657,6 +32659,59 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "data": [
+                     *         {
+                     *           "accession": "0000320193-26-000026",
+                     *           "form": "10-K",
+                     *           "period_end": "2026-09-26",
+                     *           "filed_at": "2026-11-03T13:05:15Z",
+                     *           "status": "ready",
+                     *           "reason": null,
+                     *           "source_url": "https://www.sec.gov/Archives/edgar/data/320193/000032019326000026/aapl-20260926.htm",
+                     *           "schedules": [
+                     *             {
+                     *               "scope": "term_notes",
+                     *               "basis": "principal",
+                     *               "currency": "USD",
+                     *               "as_of": "2026-09-26",
+                     *               "printed_scale": "1000000",
+                     *               "rows": [
+                     *                 {
+                     *                   "label": null,
+                     *                   "kind": "reported_category",
+                     *                   "parent_label": null,
+                     *                   "buckets": [
+                     *                     {
+                     *                       "label": "2027",
+                     *                       "kind": "printed_year",
+                     *                       "amount": "9991000000",
+                     *                       "amount_status": "reported",
+                     *                       "concept": "{http://fasb.org/us-gaap/2026}LongTermDebtMaturitiesRepaymentsOfPrincipalInNextTwelveMonths"
+                     *                     }
+                     *                   ]
+                     *                 }
+                     *               ]
+                     *             }
+                     *           ]
+                     *         }
+                     *       ],
+                     *       "has_more": false,
+                     *       "next_cursor": null,
+                     *       "meta": {
+                     *         "coverage": {
+                     *           "state": "complete"
+                     *         },
+                     *         "source": {
+                     *           "dataset_release": null,
+                     *           "version_id": null,
+                     *           "accession": null,
+                     *           "fetched_at": null
+                     *         }
+                     *       }
+                     *     }
+                     */
                     "application/json": {
                         /** @description The rows of this page */
                         data: Array<components["schemas"]["DebtScheduleFiling"]>;
