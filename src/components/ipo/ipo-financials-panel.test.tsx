@@ -84,6 +84,29 @@ describe("IPO Financials", () => {
         expect(table.getAllByText(/Inline XBRL/)).toHaveLength(2);
     });
 
+    it("shows a foreign issuer's F-1 period in its stated ISO currency, never as dollars", () => {
+        const foreign = {
+            ...thisYear,
+            currency: "CNY",
+            facts: [{ ...thisYear.facts[0], concept: "ifrs-full:ProfitLoss", label: "Loss for the year", native_end: null, unit: "CNY", value: "-4567.80" }],
+            source: { ...thisYear.source, form: "F-1" },
+        } satisfies V2IpoFinancialPeriod;
+
+        render(<IpoFinancialsResult data={current([foreign])} />);
+
+        const table = within(screen.getByRole("table", { name: "Income statement" }));
+
+        expect(table.getAllByRole("columnheader")[1]).toHaveTextContent("CNY");
+
+        expect(table.getByRole("rowheader", { name: /Loss for the year/ })).toHaveTextContent("(CNY)");
+
+        expect(table.getByText("-4567.80")).toBeInTheDocument();
+
+        expect(table.getByText(/F-1/)).toBeInTheDocument();
+
+        expect(table.queryByText(/\$|USD/)).toBeNull();
+    });
+
     it("labels prospectus HTML beside its accession without inferring a reporting currency", () => {
         const prospectus = { ...thisYear, currency: null, source: { ...thisYear.source, kind: "html" } } satisfies V2IpoFinancialPeriod;
 

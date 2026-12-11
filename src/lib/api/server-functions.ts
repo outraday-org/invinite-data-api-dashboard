@@ -25,6 +25,8 @@ import type {
     V2CompanyResponse,
     V2DatasetsResponse,
     V2DateKind,
+    V2DebtSchedulePeriod,
+    V2DebtSchedulesResponse,
     V2DividendsResponse,
     V2DividendsSort,
     V2DividendSummary,
@@ -1937,6 +1939,33 @@ export const getFinancialVintages = createServerFn({ method: "POST" })
         });
 
         const { data: res, error, response } = await readWithInstantFallback(read, data.periodStart, data.cursor);
+
+        if (error) throwApiError(error, response);
+
+        return res;
+    });
+
+/** The contract's page cap of `/v1/financials/debt-schedules` (`limit` 1–50). */
+const DEBT_SCHEDULES_MAX_LIMIT = 50;
+
+/**
+ * The printed debt maturity schedules of ONE company's 10-K / 10-Q filings, newest report first
+ * (`GET /v1/financials/debt-schedules`): without `accession` the window of published outcomes (the API's default: the
+ * 3,660 days ending today), with it one filing — an unread table answers an empty page naming `meta.coverage.reason`.
+ */
+export const getV2DebtSchedules = createServerFn({ method: "POST" })
+    .inputValidator(z.object({
+        accession: filingAccession.optional(),
+        apiKey: apiKeySchema,
+        company: z.string().trim().min(1),
+        cursor: cursorSchema,
+        limit: z.number().int().min(1).max(DEBT_SCHEDULES_MAX_LIMIT).optional(),
+        period: z.enum(["annual", "quarterly"] as const satisfies ReadonlyArray<V2DebtSchedulePeriod>).optional(),
+    }))
+    .handler(async ({ data }): Promise<V2DebtSchedulesResponse> => {
+        const { data: res, error, response } = await createApiClient(data.apiKey).GET("/v1/financials/debt-schedules", {
+            params: { query: v2Query({ accession: data.accession, company: data.company, cursor: data.cursor, limit: data.limit, period: data.period }) },
+        });
 
         if (error) throwApiError(error, response);
 

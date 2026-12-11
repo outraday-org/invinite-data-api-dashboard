@@ -10,7 +10,7 @@ import { tickerHead, WRAPPING_TABS_LIST_CLASS } from "@/lib/layout";
 import { IN_PLACE } from "@/lib/url-state";
 
 /**
- * The one Financials page of an instrument: `?view=standardized|as-reported|ratios|growth|cagr|segments` (default
+ * The one Financials page of an instrument: `?view=standardized|as-reported|ratios|growth|cagr|segments|debt-schedules` (default
  * standardized) as line tabs under the page header "Financials" (each tab body renders the header, the tab row it is
  * handed, its two toolbar rows and its table — ui-redesign task 9); a tab whose dataset the instrument's `datasets` lack
  * is hidden. The former six routes

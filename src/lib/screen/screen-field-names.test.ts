@@ -3,8 +3,8 @@ import { describe, expect, it } from "vitest";
 import reference from "./reference/screen-field-names.json";
 import { knownMetricName, knownScreenFieldName, screenFieldName } from "./screen-field-names";
 
-// Verified against src/files/screen_metrics.csv at Data API commit 529487b3.
-const PINNED_REGISTRY_SHA = "57ea75c55319d18c97f4a1318547e41b67e6229077044515ab399e6bb13dca10";
+// Verified against src/files/screen_metrics.csv at Data API commit 706a9515 (the six debt maturity keys published).
+const PINNED_REGISTRY_SHA = "81325bcd4d50d1a18482b465b2e29b3d814a4747589e4054a3bcba86a3597873";
 
 describe("pinned screen field names", () => {
     it("matches the registry pin and the producer's payload fingerprint", async () => {

@@ -135,6 +135,7 @@ export function DataTable<TRow>({
     operationId,
     rowClassName,
     rows,
+    rowSelected,
     skeletonBelowRows = false,
     stickyFirstColumn = false,
     toolbarMeta,
@@ -173,6 +174,8 @@ export function DataTable<TRow>({
     operationId?: OperationId;
     rowClassName?: (row: TRow) => string | undefined;
     rows: Array<TRow>;
+    /** The selected row (e.g. the one shown above the table): `aria-selected` on it, nothing on the others. */
+    rowSelected?: (row: TRow) => boolean;
     skeletonBelowRows?: boolean;
     stickyFirstColumn?: boolean;
     /** A meta / coverage line in the toolbar, after the count. */
@@ -271,6 +274,7 @@ export function DataTable<TRow>({
                                         </TableRow>
                                     )}
                                     <TableRow
+                                        aria-selected={rowSelected?.(row.original) || undefined}
                                         className={cn(onRowClick && "cursor-pointer", rowClassName?.(row.original))}
                                         onClick={onRowClick
                                             ? (event) => {

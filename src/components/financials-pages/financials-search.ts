@@ -2,21 +2,23 @@ import { useNavigate, useSearch } from "@tanstack/react-router";
 import * as React from "react";
 import { z } from "zod";
 
-import type { V2DisplaySign, V2FinancialsView, V2GrowthBasis } from "@/lib/api/types";
+import type { V2DebtSchedulePeriod, V2DisplaySign, V2FinancialsView, V2GrowthBasis } from "@/lib/api/types";
 
 import { filingAccession } from "@/lib/api/financial-history";
 import { V2_RATIO_CATEGORIES, V2_STATEMENTS } from "@/lib/api/v2";
 import { IN_PLACE, optionalDay, optionalEnum, optionalFlag, optionalInt, optionalText } from "@/lib/url-state";
 
 /** `?view=` of `/$ticker/financials`: one tab per former financial page. */
-export const FINANCIAL_VIEW_VALUES = ["standardized", "as-reported", "ratios", "growth", "cagr", "segments"] as const;
+export const FINANCIAL_VIEW_VALUES = ["standardized", "as-reported", "ratios", "growth", "cagr", "segments", "debt-schedules"] as const;
 
 /**
  * Every filter of the Financials route's tabs (O6 URL state; a tab change keeps every filter but the chart — `tabSearch`): `statement`, `period`,
  * `layout` (summary / detailed / presentation — `view` is the tab; the Segments tab: summary / detailed), `reportedOnly`
  * + `sign` (as reported), `category` (ratios), `basis` (growth), `horizon` (CAGR), `segment` + `metric` + `axis` + `followLinks`
- * (segments), the point in time `asOf` / `filing` (every tab), the fiscal-year window `fyFrom` / `fyTo` (every tab)
- * and `chart` = the charted row's key (a metric ID, an as-reported concept or member, or a segment line).
+ * (segments), the point in time `asOf` / `filing` (every tab but debt schedules), the fiscal-year window `fyFrom` /
+ * `fyTo` (the same tabs), `report` (one filing's accession) + `reportPeriod` (annual = 10-K, quarterly = 10-Q; absent =
+ * both) of the debt schedules tab, and `chart` = the charted row's key (a metric ID, an as-reported concept or member,
+ * or a segment line).
  */
 export const financialsSearchSchema = z.object({
     asOf: optionalDay(),
@@ -34,7 +36,10 @@ export const financialsSearchSchema = z.object({
     layout: optionalEnum(["summary", "detailed", "presentation"] as const satisfies ReadonlyArray<V2FinancialsView>),
     metric: optionalText(200),
     period: optionalEnum(["quarterly", "annual", "ytd", "ttm"]),
+    // The debt schedules tab's filing: its own parameter, so it never becomes another tab's point in time (`filing`).
+    report: filingAccession.optional().catch(undefined),
     reportedOnly: optionalFlag(),
+    reportPeriod: optionalEnum(["annual", "quarterly"] as const satisfies ReadonlyArray<V2DebtSchedulePeriod>),
     segment: optionalText(100),
     sign: optionalEnum(["as_filed", "cash_flow_direction"] as const satisfies ReadonlyArray<V2DisplaySign>),
     statement: optionalEnum(V2_STATEMENTS),

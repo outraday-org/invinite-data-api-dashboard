@@ -328,6 +328,14 @@ export type V2AsReportedPresentationNode = NonNullable<V2AsReportedPresentationR
 /** Every filing that stated a value for one as-reported concept and period, oldest first (Data API 11.2). */
 export type V2FinancialVintagesResponse = ApiResponse<"/v1/financials/vintages", "get">;
 export type V2FinancialVintage = V2FinancialVintagesResponse["data"][number];
+/** The printed debt maturity schedules of one company's 10-K / 10-Q filings, newest report first (backend debt-schedules task 7). */
+export type V2DebtSchedulesResponse = ApiResponse<"/v1/financials/debt-schedules", "get">;
+export type V2DebtScheduleFiling = V2DebtSchedulesResponse["data"][number];
+export type V2DebtScheduleTable = V2DebtScheduleFiling["schedules"][number];
+export type V2DebtScheduleRow = V2DebtScheduleTable["rows"][number];
+export type V2DebtScheduleBucket = V2DebtScheduleRow["buckets"][number];
+/** `period=`: annual = 10-K and 10-K/A, quarterly = 10-Q and 10-Q/A; omitted = both. */
+export type V2DebtSchedulePeriod = NonNullable<ApiQuery<"/v1/financials/debt-schedules">["period"]>;
 export type V2DisplaySign = NonNullable<ApiQuery<"/v1/financials/as-reported">["display_sign"]>;
 export type V2RatioPeriod = V2RatiosResponse["data"][number];
 /** `category=` (any of); v1's `solvency` is the contract's `leverage`. */
