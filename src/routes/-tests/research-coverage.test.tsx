@@ -13,9 +13,11 @@ import { ApiRequestError } from "@/lib/api/errors";
 import { V2_FILER_HOLDING_CHANGES, V2_FILER_HOLDINGS, V2_HOLDER_CHANGES, V2_HOLDERS_13F, V2_HOLDERS_OVERVIEW } from "@/lib/sec/v2-fixtures";
 
 vi.mock("@tanstack/react-router", () => ({
-    Link: ({ children, params, to }: { children: React.ReactNode; params: Record<string, string>; to: string }) => (
-        <a href={Object.entries(params).reduce((path, [key, value]) => path.replace(`$${key}`, value), to)}>{children}</a>
-    ),
+    Link: ({ children, params = {}, search = {}, to }: { children: React.ReactNode; params?: Record<string, string>; search?: Record<string, string | undefined>; to: string }) => {
+        const query = new URLSearchParams(Object.entries(search).filter((entry): entry is [string, string] => entry[1] !== undefined)).toString();
+
+        return <a href={`${Object.entries(params).reduce((path, [key, value]) => path.replace(`$${key}`, value), to)}${query ? `?${query}` : ""}`}>{children}</a>;
+    },
 }));
 
 afterEach(cleanup);

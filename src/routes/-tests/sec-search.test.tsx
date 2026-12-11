@@ -242,7 +242,7 @@ describe("market-wide search and filters (O7 group 3)", () => {
         expect(screen.queryByTestId("search-matches")).toBeNull();
     });
 
-    it("marketWide without a symbol can submit; form, items and the date range are sent on Search only", () => {
+    it("marketWide without a symbol can submit; form, items, exhibit types and the date range are sent on Search only", () => {
         vi.mocked(useV2FilingSearchInfinite).mockReturnValue(idle as unknown as ReturnType<typeof useV2FilingSearchInfinite>);
 
         const onFiltersChange = vi.fn();
@@ -255,6 +255,8 @@ describe("market-wide search and filters (O7 group 3)", () => {
 
         fireEvent.change(screen.getByLabelText("Section items"), { target: { value: "2.02" } });
 
+        fireEvent.change(screen.getByLabelText("Exhibit types"), { target: { value: " EX-21.1 " } });
+
         fireEvent.change(screen.getByLabelText("Search filed from"), { target: { value: "2026-11-01" } });
 
         fireEvent.blur(screen.getByLabelText("Search filed from"));
@@ -264,11 +266,11 @@ describe("market-wide search and filters (O7 group 3)", () => {
 
         fireEvent.click(screen.getByRole("button", { name: /Search/ }));
 
-        expect(onFiltersChange).toHaveBeenCalledWith({ form: "8-K", from: "2026-11-01", item: "2.02", to: undefined });
+        expect(onFiltersChange).toHaveBeenCalledWith({ exhibitType: "EX-21.1", form: "8-K", from: "2026-11-01", item: "2.02", to: undefined });
 
         // One submit = one request with the query AND its filters (the URL's copy, still `{}` here, is not read).
         expect(vi.mocked(useV2FilingSearchInfinite).mock.calls.filter(([input]) => input.q === "tariff").map(([input]) => input))
-            .toEqual([expect.objectContaining({ form: "8-K", from: "2026-11-01", item: "2.02", marketWide: true, q: "tariff", symbol: "" })]);
+            .toEqual([expect.objectContaining({ exhibitType: "EX-21.1", form: "8-K", from: "2026-11-01", item: "2.02", marketWide: true, q: "tariff", symbol: "" })]);
     });
 
     it("without onFiltersChange the box keeps the submitted filters itself", () => {

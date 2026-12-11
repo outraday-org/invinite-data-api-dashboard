@@ -43,10 +43,18 @@ export type V2FundWeight = V2FundWeightsResponse["data"][number];
 export type V2FundWeightDimension = V2FundWeight["dimension"];
 /** `meta.reason` of the composition and the weights (one vocabulary; the weights add `weights_unavailable`). */
 export type V2FundCompositionReason = NonNullable<V2FundWeightsResponse["meta"]["reason"]>;
-/** Who holds a security: one row schema for 13F managers, N-PORT funds and ETF issuer files. */
+/**
+ * Who holds a security (Data API 19.0, `Holder` discriminated by `source`): a position row (`HolderPosition`) for 13F
+ * managers, N-PORT funds and ETF issuer files, a slim row (`BeneficialHolder`) for the 13D / 13G holders of 5 % or more.
+ */
 export type V2HoldersResponse = ApiResponse<"/v1/holders", "get">;
 export type V2Holder = V2HoldersResponse["data"][number];
 export type V2HolderSource = V2Holder["source"];
+/** A position of a 13F manager, an N-PORT fund or an ETF issuer file (also a 13F manager's portfolio row). */
+export type V2HolderPosition = Exclude<V2Holder, { source: "13dg" }>;
+export type V2HolderPositionSource = V2HolderPosition["source"];
+/** A current Schedule 13D / 13G filing of 5 % or more of a class: one row per filing (`source` `13dg`). */
+export type V2BeneficialHolder = Extract<V2Holder, { source: "13dg" }>;
 /** One source of the overview (no `source=`, owner decision 12). */
 export type V2HolderSection = NonNullable<V2HoldersResponse["meta"]["sections"]>[number];
 export type V2HolderSectionState = V2HolderSection["state"];
@@ -60,7 +68,7 @@ export type V2MetaPeriod = NonNullable<V2HoldersResponse["meta"]["periods"]>[num
 /** One compared quarter pair of a 13F range: `meta.periods[]` of the change lists. */
 export type V2MetaPeriodPair = NonNullable<V2HolderChangesResponse["meta"]["periods"]>[number];
 export type V2PeriodAvailability = V2MetaPeriod["availability"];
-/** A 13F manager's portfolio (the same `Holder` row). */
+/** A 13F manager's portfolio (`HolderPosition` rows). */
 export type V2FilerHoldingsResponse = ApiResponse<"/v1/filers/{cik}/holdings", "get">;
 
 // A JSON value. The spec types free-form fields (`InvestorDocument.pages[]`, SEC nested objects) as `unknown`, which a
@@ -493,7 +501,8 @@ export type V2OfferingDetail = ApiResponse<"/v1/offerings/{offering_id}", "get">
 export type V2FilerHoldingChangesResponse = ApiResponse<"/v1/filers/{cik}/holding-changes", "get">;
 export type V2FundAdviser = V2Fund["advisers"][number];
 
-// Ownership forms (Data API 11.5, tag Ownership): Schedule 13D / 13G filings and Form 144 notices (`/ownership-filings`).
+// Ownership forms (Data API 11.5, tag Ownership; market-wide windows, chain notes and executed trades since 19.0):
+// Schedule 13D / 13G filings and Form 144 notices (`/ownership-filings`).
 /** A page of Schedule 13D (activist) / 13G (passive) filings (`GET /v1/beneficial-ownership`). */
 export type V2BeneficialOwnershipResponse = ApiResponse<"/v1/beneficial-ownership", "get">;
 export type V2BeneficialOwnershipFiling = V2BeneficialOwnershipResponse["data"][number];
@@ -503,6 +512,8 @@ export type V2BeneficialOwnershipType = NonNullable<ApiQuery<"/v1/beneficial-own
 /** A page of Form 144 notices of a PROPOSED sale (`GET /v1/insider-sale-notices`). */
 export type V2InsiderSaleNoticesResponse = ApiResponse<"/v1/insider-sale-notices", "get">;
 export type V2InsiderSaleNotice = V2InsiderSaleNoticesResponse["data"][number];
+/** A Form 4 sale matched to a notice (`executed_trades`, Data API 19.0): a hint, matched by issuer, seller and 90 days. */
+export type V2InsiderSaleNoticeTrade = V2InsiderSaleNotice["executed_trades"][number];
 
 // Alerts (Data API 13.0): discriminated rule, request and stored-event unions. SecJson narrows only nested free JSON
 // (metadata, script inputs and similar extension points) to serializable JsonValue for server functions.

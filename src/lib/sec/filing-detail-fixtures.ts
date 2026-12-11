@@ -55,6 +55,8 @@ export const FILING_NOTES: V2FilingNotesResponse = {
 
 export const FILING_HOLDINGS_13F: V2FilingHoldingsResponse = {
     data: [{
+        acceptance_precision: "stated",
+        accepted_at: "2026-08-14T16:05:31Z",
         accession_number: "0001193125-26-352200",
         as_of: "2026-06-30",
         asset_cat: null,

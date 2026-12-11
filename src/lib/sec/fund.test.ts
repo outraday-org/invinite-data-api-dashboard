@@ -14,6 +14,7 @@ import {
     fundWeightsByDimension,
     HOLDER_SECTION_STATE_LABELS,
     HOLDER_SOURCE_LABELS,
+    HOLDER_SOURCE_NOTES,
     holderReasonText,
     netAssetsScopeText,
 } from "@/lib/sec/fund";
@@ -118,7 +119,12 @@ describe("every contract enum value has its label", () => {
     });
 
     it("holder sources and overview section states", () => {
-        expect(Object.keys(HOLDER_SOURCE_LABELS).sort()).toEqual(enumOf(schema("Holder").properties?.source).sort());
+        // `Holder` is a union by `source` (Data API 19.0): the position sources and the 13D / 13G row.
+        const sources = [...enumOf(schema("HolderPosition").properties?.source), ...enumOf(schema("BeneficialHolder").properties?.source)];
+
+        expect(Object.keys(HOLDER_SOURCE_LABELS).sort()).toEqual(sources.sort());
+
+        expect(Object.keys(HOLDER_SOURCE_NOTES).sort()).toEqual(sources.sort());
 
         const section = metaOf("/v1/holders").properties?.sections?.items;
 

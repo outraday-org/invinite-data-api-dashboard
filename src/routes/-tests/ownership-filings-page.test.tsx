@@ -10,9 +10,11 @@ import { V2_BENEFICIAL_OWNERSHIP, V2_INSIDER_SALE_NOTICES } from "@/lib/sec/v2-f
 
 vi.mock("@tanstack/react-router", () => ({
     createFileRoute: () => (options: Record<string, unknown>) => ({ options }),
-    Link: ({ children, params, to }: { children: React.ReactNode; params?: Record<string, string>; to: string }) => (
-        <a href={Object.entries(params ?? {}).reduce((path, [key, value]) => path.replace(`$${key}`, value), to)}>{children}</a>
-    ),
+    Link: ({ children, params = {}, search = {}, to }: { children: React.ReactNode; params?: Record<string, string>; search?: Record<string, string | undefined>; to: string }) => {
+        const query = new URLSearchParams(Object.entries(search).filter((entry): entry is [string, string] => entry[1] !== undefined)).toString();
+
+        return <a href={`${Object.entries(params).reduce((path, [key, value]) => path.replace(`$${key}`, value), to)}${query ? `?${query}` : ""}`}>{children}</a>;
+    },
 }));
 
 afterEach(cleanup);
@@ -43,8 +45,15 @@ describe("/ownership-filings · 13D / 13G (`GET /v1/beneficial-ownership`)", () 
 
         expect(within(latest).getByRole("link", { name: "EDGAR" })).toHaveAttribute("href", V2_BENEFICIAL_OWNERSHIP.data[0].filing_url);
 
-        // The filing it follows reads as superseded (the full chain, row by row).
-        expect(screen.getByText("Superseded").closest("tr")).toHaveTextContent("150,000,000 sh · 9.5%");
+        // The filing it follows reads as superseded (the full chain, row by row), names the filing that superseded it
+        // and its own predecessor with how that is known (`supersedes_note`, Data API 19.0).
+        const superseded = screen.getByText("Superseded").closest("tr")!;
+
+        expect(superseded).toHaveTextContent("150,000,000 sh · 9.5%");
+
+        expect(within(superseded).getByText("superseded by 0000102909-25-000123")).toBeInTheDocument();
+
+        expect(within(superseded).getByTitle(/amendment states/)).toHaveTextContent("after 0000102909-23-000500 · stated");
 
         expect(screen.getByRole("button", { name: /load more/i })).toBeInTheDocument();
 
@@ -62,7 +71,7 @@ describe("/ownership-filings · 13D / 13G (`GET /v1/beneficial-ownership`)", () 
     });
 
     it("a refused request (400) is a state, never an empty table", () => {
-        render(<BeneficialOwnershipList {...list} error={new ApiRequestError(400, { error: "invalid_parameter", message: "company or filer is required" })} pages={[]} />);
+        render(<BeneficialOwnershipList {...list} error={new ApiRequestError(400, { error: "invalid_parameter", message: "the filed window spans at most 7 days without company or filer" })} pages={[]} />);
 
         expect(screen.queryByRole("table")).toBeNull();
 
@@ -90,7 +99,15 @@ describe("/ownership-filings · Form 144 (`GET /v1/insider-sale-notices`)", () =
 
         expect(within(amendment).getByText("144/A")).toBeInTheDocument();
 
+        expect(screen.getByText("Replaces 0001959173-25-006421")).toHaveAttribute("title", expect.stringMatching(/amendment states/));
+
+        // The seller's matched Form 4 sale (`executed_trades`, Data API 19.0) opens the trade on the insider page.
+        expect(within(within(amendment).getByTestId("executed-trades")).getByRole("link", { name: "Oct 6, 2025 · 100,000 sh @ $257.80 ($25,780,000)" }))
+            .toHaveAttribute("href", `/AAPL/insider-trades?trade=${encodeURIComponent(V2_INSIDER_SALE_NOTICES.data[0].executed_trades[0].id)}`);
+
         const original = screen.getByText("Replaced by 0001959173-25-006500").closest("tr")!;
+
+        expect(within(original).getByText("None matched")).toBeInTheDocument();
 
         expect(within(original).getByRole("link", { name: "EDGAR" })).toHaveAttribute("href", V2_INSIDER_SALE_NOTICES.data[1].filing_url);
 

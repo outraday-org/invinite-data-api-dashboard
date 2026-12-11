@@ -5,11 +5,13 @@ import * as React from "react";
 
 import type { ListState } from "@/lib/api/list-state";
 import type {
+    V2BeneficialHolder,
     V2FilerHoldingChangesResponse,
     V2Holder,
     V2HolderChange,
     V2HolderChangesResponse,
     V2HolderChangeType,
+    V2HolderPosition,
     V2HolderSection,
     V2HolderSource,
     V2HoldersResponse,
@@ -26,7 +28,7 @@ import { Button } from "@/components/ui/button";
 import { DataTable, right } from "@/components/ui/data-table";
 import { Section } from "@/components/ui/section";
 import { Skeleton } from "@/components/ui/skeleton";
-import { formatDay } from "@/lib/format";
+import { formatDay, formatInstant } from "@/lib/format";
 import {
     HOLDER_SECTION_STATE_LABELS,
     HOLDER_SOURCE_LABELS,
@@ -34,14 +36,17 @@ import {
     holderReasonText,
 } from "@/lib/sec/fund";
 import { holderDistribution } from "@/lib/sec/ownership-distribution";
+import { beneficialDetailsSearch, percentOfClassText, SCHEDULE_LABELS } from "@/lib/sec/ownership-forms";
 import { latestProcessedFilingText } from "@/lib/sec/readiness";
 import { formatNumberEn } from "@/lib/utils";
 
 /**
- * Who holds a security (Data API 7.0, `/v1/holders`, owner decision 12): ONE row schema (`Holder`) for the three
- * sources — 13F managers, N-PORT funds, ETF issuer files — rendered by one table whose columns follow the source.
- * Without `source=` the API answers an overview: each source's top rows one after another in `data`, described by
- * `meta.sections[]`; the sources overlap, so they are never merged or summed. Pure views (state in, markup out).
+ * Who holds a security (Data API 7.0, `/v1/holders`, owner decision 12; `Holder` is a union discriminated by `source`
+ * since 19.0): a position row (`HolderPosition`) for 13F managers, N-PORT funds and ETF issuer files, and a slim row
+ * (`BeneficialHolder`) for the 13D / 13G holders of 5 % or more (`13dg`: one row per current filing, percent of class,
+ * no value). One table whose columns follow the source. Without `source=` the API answers an overview: each source's
+ * top rows one after another in `data`, described by `meta.sections[]`; the sources overlap, so they are never merged
+ * or summed. Pure views (state in, markup out).
  */
 
 const day = (value: null | string | undefined) => formatDay(value);
@@ -51,7 +56,7 @@ const day = (value: null | string | undefined) => formatDay(value);
  * unlisted fund (no resource in the contract, decision 13) is marked "Unlisted" and links its trust's filer page
  * (`holder.cik` = the registrant), the series id in the tooltip.
  */
-export function HolderCell({ holder }: { holder: V2Holder["holder"] }) {
+export function HolderCell({ holder }: { holder: V2HolderPosition["holder"] }) {
     const name = holder.name ?? holder.registrant_name ?? holder.cik ?? holder.fund_key ?? "—";
 
     const title = [holder.registrant_name, holder.series_id ?? holder.fund_key, holder.cik ? `CIK ${holder.cik}` : null]
@@ -101,7 +106,7 @@ export function HolderCell({ holder }: { holder: V2Holder["holder"] }) {
     );
 }
 
-function HolderTickers({ holder }: { holder: V2Holder["holder"] }) {
+function HolderTickers({ holder }: { holder: V2HolderPosition["holder"] }) {
     if (holder.symbols.length === 0) return <>{holder.class_tickers?.join(", ") || "—"}</>;
 
     return (
@@ -117,15 +122,39 @@ function HolderTickers({ holder }: { holder: V2Holder["holder"] }) {
 }
 
 /** "SH · Put": the unit and an option's side. */
-export const sharesTypeText = (row: Pick<V2Holder, "put_call" | "shares_type">) => [row.shares_type, row.put_call].filter(Boolean).join(" · ") || "—";
+export const sharesTypeText = (row: Pick<V2HolderPosition, "put_call" | "shares_type">) => [row.shares_type, row.put_call].filter(Boolean).join(" · ") || "—";
+
+/** A cell of the position sources (13F, N-PORT, issuer files); a 13D / 13G row never sits in their tables ("—"). */
+const positionCell = (render: (row: V2HolderPosition) => React.ReactNode) => ({ row }: { row: { original: V2Holder } }) =>
+    (row.original.source === "13dg" ? "—" : render(row.original));
+
+/** A cell of the 13D / 13G source; a position row never sits in its table ("—"). */
+const beneficialCell = (render: (row: V2BeneficialHolder) => React.ReactNode) => ({ row }: { row: { original: V2Holder } }) =>
+    (row.original.source === "13dg" ? render(row.original) : "—");
 
 const AS_OF: ColumnDef<V2Holder> = { cell: ({ row }) => day(row.original.as_of), header: "As of", id: "as_of" };
 
 const FILED: ColumnDef<V2Holder> = { cell: ({ row }) => day(row.original.filing_date), header: "Filed", id: "filing_date" };
 
-const HOLDER: ColumnDef<V2Holder> = { cell: ({ row }) => <HolderCell holder={row.original.holder} />, header: "Holder", id: "holder" };
+/**
+ * When EDGAR accepted the 13F filing (`accepted_at`, Data API 19.0): the instant, else "Filing date only" (a 13F loaded
+ * from the SEC data set states its filing date only, `acceptance_precision` `filing_date_only`).
+ */
+export function AcceptedCell({ acceptedAt }: { acceptedAt: null | string | undefined }) {
+    return acceptedAt
+        ? <span className="whitespace-nowrap tabular-nums">{formatInstant(acceptedAt)}</span>
+        : <span className="text-muted-foreground" title="Only the filing date is known (a 13F loaded from the SEC data set)">Filing date only</span>;
+}
 
-const TICKERS: ColumnDef<V2Holder> = { cell: ({ row }) => <HolderTickers holder={row.original.holder} />, header: "Tickers", id: "tickers" };
+const ACCEPTED: ColumnDef<V2Holder> = {
+    cell: positionCell(row => <AcceptedCell acceptedAt={row.accepted_at} />),
+    header: () => <span title="When EDGAR accepted the 13F filing">Accepted</span>,
+    id: "accepted_at",
+};
+
+const HOLDER: ColumnDef<V2Holder> = { cell: positionCell(row => <HolderCell holder={row.holder} />), header: "Holder", id: "holder" };
+
+const TICKERS: ColumnDef<V2Holder> = { cell: positionCell(row => <HolderTickers holder={row.holder} />), header: "Tickers", id: "tickers" };
 
 const SHARES: ColumnDef<V2Holder> = {
     cell: ({ row }) => right(count(row.original.shares)),
@@ -133,16 +162,16 @@ const SHARES: ColumnDef<V2Holder> = {
     id: "shares",
 };
 
-const SHARES_TYPE: ColumnDef<V2Holder> = { cell: ({ row }) => sharesTypeText(row.original), header: "Unit", id: "shares_type" };
+const SHARES_TYPE: ColumnDef<V2Holder> = { cell: positionCell(row => sharesTypeText(row)), header: "Unit", id: "shares_type" };
 
 const VALUE: ColumnDef<V2Holder> = {
-    cell: ({ row }) => right(money(row.original.value_usd)),
+    cell: positionCell(row => right(money(row.value_usd))),
     header: () => <div className="text-right">Value</div>,
     id: "value_usd",
 };
 
 const WEIGHT: ColumnDef<V2Holder> = {
-    cell: ({ row }) => right(weightText(row.original.weight_pct)),
+    cell: positionCell(row => right(weightText(row.weight_pct))),
     header: () => <div className="text-right">% of fund</div>,
     id: "weight_pct",
 };
@@ -153,7 +182,7 @@ const DISCRETION_LABELS: Record<string, string> = { DFND: "Shared (defined)", OT
 export const discretionText = (code: null | string | undefined) => (code ? (DISCRETION_LABELS[code] ?? code) : "—");
 
 /** 13F voting authority (shares): "Sole 1,200 · Shared 0 · None 300"; null on N-PORT and issuer-file rows (exact: a title, `/sec/$cik`). */
-export function votingText(voting: V2Holder["voting_authority"]): string {
+export function votingText(voting: V2HolderPosition["voting_authority"]): string {
     if (!voting) return "—";
 
     const parts: Array<[string, null | number]> = [["Sole", voting.sole], ["Shared", voting.shared], ["None", voting.none]];
@@ -161,7 +190,7 @@ export function votingText(voting: V2Holder["voting_authority"]): string {
     return parts.map(([label, value]) => `${label} ${count(value)}`).join(" · ");
 }
 
-const DISCRETION: ColumnDef<V2Holder> = { cell: ({ row }) => discretionText(row.original.investment_discretion), header: "Discretion", id: "investment_discretion" };
+const DISCRETION: ColumnDef<V2Holder> = { cell: positionCell(row => discretionText(row.investment_discretion)), header: "Discretion", id: "investment_discretion" };
 
 const compactShares = new Intl.NumberFormat("en-US", { maximumSignificantDigits: 3, notation: "compact" });
 
@@ -175,7 +204,7 @@ const VOTING_ORDER = "Voting authority in shares: sole · shared · none";
  * widest cell of the 13F table): three right-aligned compact numbers on a fixed grid, so they align from row to row; the
  * exact counts in the cell's title and as its screen-reader text (the header names the order the same way).
  */
-export function VotingCell({ voting }: { voting: V2Holder["voting_authority"] }) {
+export function VotingCell({ voting }: { voting: V2HolderPosition["voting_authority"] }) {
     if (!voting) return <span>—</span>;
 
     const exact = votingText(voting);
@@ -191,7 +220,7 @@ export function VotingCell({ voting }: { voting: V2Holder["voting_authority"] })
 }
 
 const VOTING: ColumnDef<V2Holder> = {
-    cell: ({ row }) => <VotingCell voting={row.original.voting_authority} />,
+    cell: positionCell(row => <VotingCell voting={row.voting_authority} />),
     header: () => (
         <div className="grid grid-cols-[repeat(3,3rem)] justify-end gap-x-1 text-right" title={VOTING_ORDER}>
             <span className="sr-only">Voting authority (sole, shared, none)</span>
@@ -218,16 +247,84 @@ export function FilingLink({ url }: { url: null | string | undefined }) {
 const FILING: ColumnDef<V2Holder> = { cell: ({ row }) => <FilingLink url={row.original.filing_url} />, header: "Filing", id: "filing_url" };
 
 /**
+ * A 13D / 13G holder: the first reporting person of the cover pages (its filer page when it has an EDGAR CIK), "+ n"
+ * for the other members of a group (one row per filing: a group's members state the group's holding, never added).
+ */
+export function BeneficialHolderCell({ row }: { row: V2BeneficialHolder }) {
+    const cik = filerCikParam(row.holder.cik);
+
+    const name = row.holder.name?.trim() || (cik ? `CIK ${cik}` : "—");
+
+    const others = row.group_size - 1;
+
+    return (
+        <div className="flex max-w-40 min-w-0 items-center gap-2 sm:max-w-56">
+            {cik
+                ? <Link className="truncate font-medium underline-offset-4 hover:underline" params={{ cik }} title={`Reporting person · CIK ${cik}: its filer page`} to="/sec/$cik">{name}</Link>
+                : <span className="truncate font-medium">{name}</span>}
+            {others > 0 && (
+                <Badge title={`A group of ${row.group_size} reporting persons; the percent is the group's, not a sum`} variant="outline">
+                    {`+${others} in group`}
+                </Badge>
+            )}
+        </div>
+    );
+}
+
+/** The holder's current filings on the company with every reporting person (`details` → `/ownership-filings`). */
+export function BeneficialDetailsLink({ details }: { details: string }) {
+    const search = beneficialDetailsSearch(details);
+
+    if (!search) return <span>—</span>;
+
+    return (
+        <Link className="text-primary underline-offset-4 hover:underline" search={search} title="The filing with every reporting person and item" to="/ownership-filings">
+            Details
+        </Link>
+    );
+}
+
+const BENEFICIAL_HOLDER: ColumnDef<V2Holder> = { cell: beneficialCell(row => <BeneficialHolderCell row={row} />), header: "Holder", id: "holder" };
+
+const SCHEDULE: ColumnDef<V2Holder> = {
+    cell: beneficialCell(row => <Badge variant={row.schedule === "13D" ? "secondary" : "outline"}>{SCHEDULE_LABELS[row.schedule]}</Badge>),
+    header: "Schedule",
+    id: "schedule",
+};
+
+const PERCENT_OF_CLASS: ColumnDef<V2Holder> = {
+    cell: beneficialCell(row => right(percentOfClassText(row.percent_of_class))),
+    header: () => <div className="text-right">% of class</div>,
+    id: "percent_of_class",
+};
+
+const EVENT_DATE: ColumnDef<V2Holder> = {
+    cell: ({ row }) => day(row.original.as_of),
+    header: () => <span title="The date of the event that required the filing">Event date</span>,
+    id: "as_of",
+};
+
+const FILED_ACCEPTED: ColumnDef<V2Holder> = {
+    cell: ({ row }) => <span title={row.original.accepted_at ? `Accepted ${formatInstant(row.original.accepted_at)}` : undefined}>{day(row.original.filing_date)}</span>,
+    header: "Filed",
+    id: "filing_date",
+};
+
+const DETAILS: ColumnDef<V2Holder> = { cell: beneficialCell(row => <BeneficialDetailsLink details={row.details} />), header: "Details", id: "details" };
+
+/**
  * The columns of one source, the holder first (pinned while the table is cut): 13F has no fund weight or tickers; an
- * issuer file has no filing.
+ * issuer file has no filing; a 13D / 13G holder has a percent of class instead of a value.
  */
 export const HOLDER_COLUMNS: Record<V2HolderSource, Array<ColumnDef<V2Holder>>> = {
-    "13f": [HOLDER, AS_OF, FILED, SHARES, SHARES_TYPE, VALUE, DISCRETION, VOTING, FILING],
+    "13dg": [BENEFICIAL_HOLDER, SCHEDULE, PERCENT_OF_CLASS, SHARES, EVENT_DATE, FILED_ACCEPTED, FILING, DETAILS],
+    "13f": [HOLDER, AS_OF, FILED, ACCEPTED, SHARES, SHARES_TYPE, VALUE, DISCRETION, VOTING, FILING],
     "issuer_file": [HOLDER, AS_OF, TICKERS, SHARES, VALUE, WEIGHT],
     "nport": [HOLDER, AS_OF, FILED, TICKERS, SHARES, SHARES_TYPE, VALUE, WEIGHT, FILING],
 };
 
 const EMPTY_TEXT: Record<V2HolderSource, string> = {
+    "13dg": "No current Schedule 13D / 13G filing names a holder of 5 % or more of this security.",
     "13f": "No institutional holders reported for this quarter.",
     "issuer_file": "No ETF with an issuer holdings file holds this security.",
     "nport": "No fund reported this security in its latest N-PORT report.",
@@ -271,7 +368,7 @@ export function HoldersList({
 
     return (
         <div>
-            {!range && state.pages.some(page => page.data.length > 0) && <HolderPie rows={state.pages.flatMap(page => page.data)} />}
+            {!range && source !== "13dg" && state.pages.some(page => page.data.length > 0) && <HolderPie rows={state.pages.flatMap(page => page.data)} />}
             <SecListFrame<V2Holder>
                 columns={columns}
                 emptyText={range ? "No institutional holders reported in these quarters." : EMPTY_TEXT[source]}
@@ -314,7 +411,7 @@ export function changePercentText(fraction: null | number) {
 }
 
 /** A held security: its ticker (links its page, else its issuer's filer page) and its name. */
-export function HeldSecurityCell({ className = "truncate", security }: { className?: string; security: V2Holder["security"] }) {
+export function HeldSecurityCell({ className = "truncate", security }: { className?: string; security: V2HolderPosition["security"] }) {
     return (
         <div className={className}>
             <SecurityLink className="font-medium" security={security}>{security.symbol ?? security.name ?? "—"}</SecurityLink>
@@ -385,7 +482,11 @@ function changeColumns(subject: "holder" | "security"): Array<ColumnDef<V2Holder
         { cell: ({ row }) => <ComparisonInterval change={row.original} />, header: "Comparison period", id: "comparison_period" },
         { cell: ({ row }) => comparedPeriods(row.original).canShowChange ? CHANGE_TYPE_LABELS[row.original.type] : "Unavailable", header: "Type", id: "type" },
         ...CHANGE_VALUE_COLUMNS,
-        { cell: ({ row }) => day(row.original.filing_date), header: "Filed", id: "filing_date" },
+        {
+            cell: ({ row }) => <span title={row.original.accepted_at ? `Accepted ${formatInstant(row.original.accepted_at)}` : undefined}>{day(row.original.filing_date)}</span>,
+            header: "Filed",
+            id: "filing_date",
+        },
     ];
 }
 
@@ -504,7 +605,7 @@ function HolderSectionView({ onShowAll, rows, section }: { onShowAll: (source: V
                 title={HOLDER_SOURCE_LABELS[section.source]}
             >
                 {answered13f && (section.state === "partial" || section.state === "pending") && <SecReadinessNotice coverage={{ state: section.state }} researchView="holders" />}
-                {rows.length > 0 && <HolderPie rows={rows} />}
+                {rows.length > 0 && section.source !== "13dg" && <HolderPie rows={rows} />}
                 {rows.length > 0 && (
                     <DataTable
                         columns={HOLDER_COLUMNS[section.source]}

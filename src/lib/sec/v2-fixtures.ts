@@ -7,6 +7,7 @@
  * 7.0 for the holder and fund rows).
  */
 import type {
+    V2BeneficialHolder,
     V2BeneficialOwnershipResponse,
     V2DocumentVersionResponse,
     V2FilerHoldingChangesResponse,
@@ -17,8 +18,8 @@ import type {
     V2FilingsResponse,
     V2FundPositionsResponse,
     V2FundWeightsResponse,
-    V2Holder,
     V2HolderChangesResponse,
+    V2HolderPosition,
     V2HoldersResponse,
     V2InsiderHoldingsResponse,
     V2InsiderSaleNoticesResponse,
@@ -188,7 +189,9 @@ const VANGUARD = {
     type: "institution" as const,
 };
 
-const THIRTEEN_F_ROW: V2Holder = {
+const THIRTEEN_F_ROW: V2HolderPosition = {
+    acceptance_precision: "stated",
+    accepted_at: "2026-11-13T16:32:05Z",
     accession_number: "0000102909-26-000123",
     as_of: "2026-09-30",
     asset_cat: null,
@@ -207,7 +210,9 @@ const THIRTEEN_F_ROW: V2Holder = {
 };
 
 /** An N-PORT row of a listed fund that also has an issuer file (`issuer_file_as_of`, owner decision 12). */
-const NPORT_VOO_ROW: V2Holder = {
+const NPORT_VOO_ROW: V2HolderPosition = {
+    acceptance_precision: "filing_date_only",
+    accepted_at: null,
     accession_number: "0001752724-26-123456",
     as_of: "2026-06-30",
     asset_cat: "EC",
@@ -236,7 +241,7 @@ const NPORT_VOO_ROW: V2Holder = {
 };
 
 /** An unlisted fund is a holder row only (decision 13): `symbols: []`, no link. */
-const NPORT_UNLISTED_ROW: V2Holder = {
+const NPORT_UNLISTED_ROW: V2HolderPosition = {
     ...NPORT_VOO_ROW,
     accession_number: "0000035315-26-000777",
     holder: {
@@ -255,7 +260,9 @@ const NPORT_UNLISTED_ROW: V2Holder = {
     weight_pct: 9.4,
 };
 
-const ISSUER_FILE_SPY_ROW: V2Holder = {
+const ISSUER_FILE_SPY_ROW: V2HolderPosition = {
+    acceptance_precision: "filing_date_only",
+    accepted_at: null,
     accession_number: null,
     as_of: "2026-11-13",
     asset_cat: null,
@@ -319,9 +326,36 @@ export const V2_HOLDERS_ISSUER_FILE: V2HoldersResponse = {
     next_cursor: null,
 };
 
+/**
+ * A current Schedule 13G of 5 % or more (`source` `13dg`, Data API 19.0): one row per filing, the group's percent (the
+ * largest any reporting person states), `details` = its `/v1/beneficial-ownership` path.
+ */
+const BENEFICIAL_13DG_ROW: V2BeneficialHolder = {
+    accepted_at: "2026-02-12T16:05:11Z",
+    accession_number: "0000102909-26-000101",
+    as_of: "2025-12-31",
+    details: "/v1/beneficial-ownership?company=0000320193&filer=0000102909",
+    filing_date: "2026-02-12",
+    filing_url: "https://www.sec.gov/Archives/edgar/data/320193/000010290926000101/0000102909-26-000101-index.htm",
+    group_size: 3,
+    holder: { cik: "0000102909", name: "VANGUARD GROUP INC" },
+    percent_of_class: 9.92,
+    schedule: "13G",
+    shares: 1_475_000_000,
+    source: "13dg",
+};
+
+/** `GET /v1/holders?symbol=AAPL&source=13dg`: the current 13D / 13G filings by percent of class. */
+export const V2_HOLDERS_13DG: V2HoldersResponse = {
+    data: [BENEFICIAL_13DG_ROW, { ...BENEFICIAL_13DG_ROW, accession_number: "0001086364-26-000044", details: "/v1/beneficial-ownership?company=0000320193", group_size: 1, holder: { cik: null, name: "A PERSON WITHOUT A CIK" }, percent_of_class: 5.1, schedule: "13D", shares: null }],
+    has_more: false,
+    meta: { coverage: { state: "complete" }, sections: null, source: "13dg" },
+    next_cursor: null,
+};
+
 /** `GET /v1/holders?symbol=AAPL` (no `source`): the overview, one section per source, rows one after another. */
 export const V2_HOLDERS_OVERVIEW: V2HoldersResponse = {
-    data: [THIRTEEN_F_ROW, NPORT_VOO_ROW, ISSUER_FILE_SPY_ROW],
+    data: [THIRTEEN_F_ROW, NPORT_VOO_ROW, ISSUER_FILE_SPY_ROW, BENEFICIAL_13DG_ROW],
     has_more: false,
     meta: {
         coverage: { state: "complete" },
@@ -330,6 +364,7 @@ export const V2_HOLDERS_OVERVIEW: V2HoldersResponse = {
             { as_of: "2026-09-30", has_more: true, reason: null, rows: 1, source: "13f", state: "complete", total: null },
             { as_of: "2026-06-30", has_more: true, reason: null, rows: 1, source: "nport", state: "complete", total: 774 },
             { as_of: "2026-11-13", has_more: false, reason: null, rows: 1, source: "issuer_file", state: "complete", total: 1 },
+            { as_of: "2026-02-12", has_more: false, reason: null, rows: 1, source: "13dg", state: "complete", total: 1 },
         ],
         source: null,
     },
@@ -358,7 +393,7 @@ export const V2_HOLDERS_PENDING: V2HoldersResponse = {
     next_cursor: null,
 };
 
-/** `GET /v1/filers/102909/holdings`: a manager's portfolio, the same `Holder` row. */
+/** `GET /v1/filers/102909/holdings`: a manager's portfolio (`HolderPosition` rows). */
 export const V2_FILER_HOLDINGS: V2FilerHoldingsResponse = {
     data: [THIRTEEN_F_ROW],
     has_more: false,
@@ -372,6 +407,8 @@ export const V2_FILER_HOLDINGS: V2FilerHoldingsResponse = {
 
 export const V2_HOLDER_CHANGES: V2HolderChangesResponse = {
     data: [{
+        acceptance_precision: "stated",
+        accepted_at: "2026-11-13T16:32:05Z",
         accession_number: "0000102909-26-000123",
         as_of: "2026-09-30",
         filing_date: null,
@@ -976,7 +1013,9 @@ export const V2_BENEFICIAL_OWNERSHIP: V2BeneficialOwnershipResponse = {
             purpose: null,
             schedule: "13G",
             source_url: null,
+            superseded_by: null,
             supersedes_accession: "0000102909-24-000877",
+            supersedes_note: "chain",
         },
         {
             accepted_at: "2024-11-08T14:00:00Z",
@@ -1012,7 +1051,9 @@ export const V2_BENEFICIAL_OWNERSHIP: V2BeneficialOwnershipResponse = {
             purpose: null,
             schedule: "13G",
             source_url: null,
-            supersedes_accession: null,
+            superseded_by: "0000102909-25-000123",
+            supersedes_accession: "0000102909-23-000500",
+            supersedes_note: "stated",
         },
         {
             accepted_at: null,
@@ -1033,7 +1074,9 @@ export const V2_BENEFICIAL_OWNERSHIP: V2BeneficialOwnershipResponse = {
             purpose: null,
             schedule: "13D",
             source_url: null,
+            superseded_by: null,
             supersedes_accession: null,
+            supersedes_note: "none",
         },
     ],
     has_more: true,
@@ -1041,7 +1084,10 @@ export const V2_BENEFICIAL_OWNERSHIP: V2BeneficialOwnershipResponse = {
     next_cursor: "c2",
 };
 
-/** Form 144 notices (Data API 11.5, the contract's shape): an original replaced by an amendment, and that amendment. */
+/**
+ * Form 144 notices (Data API 11.5, the contract's shape): an original replaced by an amendment, and that amendment
+ * (`replaces_note` stated); the amendment's matched Form 4 sale (`executed_trades`, Data API 19.0).
+ */
 export const V2_INSIDER_SALE_NOTICES: V2InsiderSaleNoticesResponse = {
     data: [
         {
@@ -1050,6 +1096,10 @@ export const V2_INSIDER_SALE_NOTICES: V2InsiderSaleNoticesResponse = {
             acquisitions: [],
             company: AAPL,
             company_name: "Apple Inc.",
+            executed_trades: [
+                { accession_number: "0001140361-25-043484", id: "a5bb573e79089a2ada1ba1ac1418d291:fefc0d0e43e4a3453f1e:0", price: 257.8, shares: 100000, transaction_date: "2025-10-06", value: 25780000 },
+            ],
+            executed_trades_match: "issuer_owner_window",
             filed_at: "2025-10-03",
             filer: { cik: "0001214156", name: "COOK TIMOTHY D" },
             filing_url: "https://www.sec.gov/Archives/edgar/data/320193/000195917325006500/0001959173-25-006500-index.htm",
@@ -1063,6 +1113,7 @@ export const V2_INSIDER_SALE_NOTICES: V2InsiderSaleNoticesResponse = {
             remarks: null,
             replaced_by: null,
             replaces_accession: "0001959173-25-006421",
+            replaces_note: "stated",
             sales_past_3_months: [],
             securities: [
                 { approximate_sale_date: "2025-10-06", broker: "Morgan Stanley Smith Barney LLC", class_title: "Common", exchange: "NASDAQ", market_value: 25780000, shares_outstanding: 14840390000, shares_to_sell: 100000 },
@@ -1075,6 +1126,8 @@ export const V2_INSIDER_SALE_NOTICES: V2InsiderSaleNoticesResponse = {
             acquisitions: [],
             company: AAPL,
             company_name: "Apple Inc.",
+            executed_trades: [],
+            executed_trades_match: "issuer_owner_window",
             filed_at: "2025-10-02",
             filer: { cik: "0001214156", name: "COOK TIMOTHY D" },
             filing_url: "https://www.sec.gov/Archives/edgar/data/320193/000195917325006421/0001959173-25-006421-index.htm",
@@ -1088,6 +1141,7 @@ export const V2_INSIDER_SALE_NOTICES: V2InsiderSaleNoticesResponse = {
             remarks: null,
             replaced_by: "0001959173-25-006500",
             replaces_accession: null,
+            replaces_note: null,
             sales_past_3_months: [],
             securities: [
                 { approximate_sale_date: "2025-10-06", broker: "Morgan Stanley Smith Barney LLC", class_title: "Common", exchange: "NASDAQ", market_value: 25000000, shares_outstanding: 14840390000, shares_to_sell: 100000 },
@@ -1106,8 +1160,8 @@ export const V2_INSIDER_SALE_NOTICES: V2InsiderSaleNoticesResponse = {
  */
 export const V2_HOLDERS_13F_RANGE: V2HoldersResponse = {
     data: [
-        V2_HOLDERS_13F.data[0],
-        { ...V2_HOLDERS_13F.data[0], as_of: "2026-06-30", filing_date: "2026-08-14", shares: 1_385_000_000, value_usd: 380_000_000_000 },
+        THIRTEEN_F_ROW,
+        { ...THIRTEEN_F_ROW, acceptance_precision: "filing_date_only", accepted_at: null, as_of: "2026-06-30", filing_date: "2026-08-14", shares: 1_385_000_000, value_usd: 380_000_000_000 },
     ],
     has_more: true,
     meta: {
