@@ -34,7 +34,7 @@ import { useLiveFilingsFeed } from "@/routes/$ticker/filings/-components/use-liv
  * `?live=false` (the live feed off; on by default when the key's plan reaches the stream, `useLiveDefault`;
  * `?live=true` switches it on otherwise; the old `?paused=true` still reads as off), `?form=` (the list's forms, comma
  * list: sent to `/v1/filings` as `form` and applied to the live frames in the browser), the market-wide search's filters
- * `?searchForm=&searchItem=&filedFrom=&filedTo=` (applied on Search) and
+ * `?searchForm=&searchItem=&searchExhibit=&filedFrom=&filedTo=` (applied on Search) and
  * `?source=<version id>&block=<block id>` (a hit's cited passage).
  */
 /** `?searchItem=7`: the router reads a bare number as a number (JSON search values); a section id is text. */
@@ -48,6 +48,7 @@ const filingsSearchSchema = z.object({
     live: optionalFlag(),
     /** Before 2026-11-27 the switch was `?paused=true`: an old link still turns it off. */
     paused: optionalFlag(),
+    searchExhibit: optionalText(200),
     searchForm: optionalText(20),
     searchItem: sectionItemsParam,
     source: z.uuid().optional().catch(undefined),
@@ -288,9 +289,9 @@ function FilingsPage() {
                 title="Search every filer"
             >
                 <SecFilingSearch
-                    filters={{ form: search.searchForm, from: search.filedFrom, item: search.searchItem, to: search.filedTo }}
+                    filters={{ exhibitType: search.searchExhibit, form: search.searchForm, from: search.filedFrom, item: search.searchItem, to: search.filedTo }}
                     marketWide
-                    onFiltersChange={filters => onChange({ filedFrom: filters.from, filedTo: filters.to, searchForm: filters.form, searchItem: filters.item })}
+                    onFiltersChange={filters => onChange({ filedFrom: filters.from, filedTo: filters.to, searchExhibit: filters.exhibitType, searchForm: filters.form, searchItem: filters.item })}
                     onOpen={(target) => {
                         if (target.kind === "citation") onChange({ block: target.blockId, source: target.versionId });
                     }}

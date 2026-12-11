@@ -11,7 +11,7 @@ import type {
     V2FilerPrivateOfferings,
     V2FilerResponse,
     V2FilingsResponse,
-    V2Holder,
+    V2HolderPosition,
     V2Offering,
     V2OfferingsResponse,
 } from "@/lib/api/types";
@@ -28,7 +28,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { ApiRequestError, isTierError } from "@/lib/api/errors";
 import { formerTickerText } from "@/lib/api/v2";
-import { fiscalYearEndText, formatDay, formatMoneyCompact } from "@/lib/format";
+import { fiscalYearEndText, formatDay, formatInstant, formatMoneyCompact } from "@/lib/format";
 import { netAssetsScopeText } from "@/lib/sec/fund";
 import { combinedCoverage, isV2GenuineEmpty, rangePeriodsOf, researchCoverage } from "@/lib/sec/readiness";
 import { listOf, reviewStatusOf, scalarEntries } from "@/lib/sec/source";
@@ -36,7 +36,7 @@ import { formatFractionPercentCompact, formatNumberEn } from "@/lib/utils";
 
 import type { SecPanelTarget } from "./sec-source-panel";
 
-import { discretionText, FilingLink, HeldSecurityCell, sharesTypeText, votingText } from "./holder-views";
+import { AcceptedCell, discretionText, FilingLink, HeldSecurityCell, sharesTypeText, votingText } from "./holder-views";
 import { QuarterRangeNotices, SecReadinessNotice } from "./sec-readiness-notice";
 import { filerCikParam } from "./security-link";
 import { V2MetaLine } from "./v2-meta-line";
@@ -635,7 +635,7 @@ export function SecFilingsView({
 
 const usd = new Intl.NumberFormat("en", { currency: "USD", maximumFractionDigits: 0, style: "currency" });
 
-const PORTFOLIO_COLUMNS: Array<ColumnDef<V2Holder>> = [
+const PORTFOLIO_COLUMNS: Array<ColumnDef<V2HolderPosition>> = [
     {
         cell: ({ row }) => <HeldSecurityCell className="max-w-[280px] truncate" security={row.original.security} />,
         header: "Company",
@@ -669,10 +669,11 @@ const PORTFOLIO_COLUMNS: Array<ColumnDef<V2Holder>> = [
  * A quarter range's portfolio (Data API 15.4): the positions of every quarter, newest quarter first; the quarter end
  * and the row's own 13F filing follow the security, so a position reads as a series down the table.
  */
-const RANGE_PORTFOLIO_COLUMNS: Array<ColumnDef<V2Holder>> = [
+const RANGE_PORTFOLIO_COLUMNS: Array<ColumnDef<V2HolderPosition>> = [
     PORTFOLIO_COLUMNS[0],
     { cell: ({ row }) => formatDay(row.original.as_of), header: "Quarter end", id: "as_of" },
     ...PORTFOLIO_COLUMNS.slice(1),
+    { cell: ({ row }) => <AcceptedCell acceptedAt={row.original.accepted_at} />, header: "Accepted", id: "accepted_at" },
     { cell: ({ row }) => <FilingLink url={row.original.filing_url} />, header: "Filing", id: "filing_url" },
 ];
 
@@ -722,6 +723,7 @@ export function SecPortfolioView({
             {filing && (
                 <div className="text-muted-foreground flex flex-wrap items-center gap-2 text-xs" data-testid="portfolio-filing">
                     <span>{`13F filed ${formatDay(filing.filing_date)}`}</span>
+                    <span>{filing.accepted_at ? `accepted ${formatInstant(filing.accepted_at)}` : "acceptance time not known (filing date only)"}</span>
                     {filing.accession_number && <Copyable className="tabular-nums" label="Copy accession number" value={filing.accession_number} />}
                     <FilingLink url={filing.filing_url} />
                 </div>

@@ -199,3 +199,16 @@ export const INSTRUMENT_TYPE_PLURALS: Record<V2InstrumentType, string> = {
     etn: "ETNs",
     stock: "Stocks",
 };
+
+/**
+ * A typed security identifier → the `/v1/instruments` lookup (Data API 19.0): 12 characters = `isin` (a US ISIN, `US` +
+ * the CUSIP + a check digit), anything else = `cusip` (9 characters with its check digit); spaces dropped, upper case.
+ * The API checks the format and the check digit (400 with its own message); none typed = undefined.
+ */
+export function instrumentIdentifier(text: string | undefined): undefined | { cusip: string } | { isin: string } {
+    const value = text?.replace(/\s+/gu, "").toUpperCase();
+
+    if (!value) return undefined;
+
+    return value.length === 12 ? { isin: value } : { cusip: value };
+}

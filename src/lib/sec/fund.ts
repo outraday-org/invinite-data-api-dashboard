@@ -141,10 +141,11 @@ export function netAssetsScopeText(scope: V2Fund["net_assets_scope"]): null | st
     return null;
 }
 
-// Holders (`/v1/holders`, owner decision 12): three sources, never merged.
+// Holders (`/v1/holders`, owner decision 12): one section per source (13F, N-PORT, issuer files, 13D / 13G), never merged.
 
 /** The tab / section title of each holder source. */
 export const HOLDER_SOURCE_LABELS: Record<V2HolderSource, string> = {
+    "13dg": "5 % holders (13D / 13G)",
     "13f": "Institutions (13F)",
     "issuer_file": "ETFs (issuer files)",
     "nport": "Funds (N-PORT)",
@@ -152,6 +153,7 @@ export const HOLDER_SOURCE_LABELS: Record<V2HolderSource, string> = {
 
 /** What each source is, in one line (the overview's section subtitle). */
 export const HOLDER_SOURCE_NOTES: Record<V2HolderSource, string> = {
+    "13dg": "Current Schedule 13D (activist) / 13G (passive) filings of 5 % or more of a class, by percent of class — one row per filing, a group counted once.",
     "13f": "Managers' quarterly 13F reports, by quarter end.",
     "issuer_file": "ETFs' own daily / monthly holdings files — only the ETFs with an issuer file, not every ETF.",
     "nport": "Funds' public N-PORT reports, each fund's latest report.",

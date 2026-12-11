@@ -11,6 +11,7 @@ import { DebouncedInput } from "@/components/navigation/debounced-input";
 import { CompaniesList, companiesSort } from "@/components/reference/companies-list";
 import { SecReadinessNotice } from "@/components/sec/sec-readiness-notice";
 import { Badge } from "@/components/ui/badge";
+import { Copyable } from "@/components/ui/copy-button";
 import { DataTable } from "@/components/ui/data-table";
 import { FilterBar, FilterField } from "@/components/ui/filter-bar";
 import { FilterSelect } from "@/components/ui/filter-select";
@@ -20,7 +21,7 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useCompaniesInfinite, useInstrumentsInfinite, useSectorCatalogInfinite } from "@/lib/api/queries";
 import { useAutoLoadPages } from "@/lib/api/use-auto-load-pages";
 import { formatDay } from "@/lib/format";
-import { activeFilterValue, EXCHANGE_LABELS, FUND_STRUCTURE_LABELS, INSTRUMENT_TABS, INSTRUMENT_TYPE_PLURALS, instrumentBadges, LISTED_FILTER_OPTIONS, LISTED_FILTERS, LISTED_TODAY } from "@/lib/instruments";
+import { activeFilterValue, EXCHANGE_LABELS, FUND_STRUCTURE_LABELS, INSTRUMENT_TABS, INSTRUMENT_TYPE_PLURALS, instrumentBadges, instrumentIdentifier, LISTED_FILTER_OPTIONS, LISTED_FILTERS, LISTED_TODAY } from "@/lib/instruments";
 import { titleHead, WRAPPING_TABS_LIST_CLASS } from "@/lib/layout";
 import { isV2GenuineEmpty } from "@/lib/sec/readiness";
 
@@ -32,6 +33,8 @@ const instrumentsSearchSchema = z.object({
     /** Absent = listed today (Data API 12.0's default); `all` = listed and delisted. An old `?active=listed` reads as absent. */
     active: z.enum(LISTED_FILTERS).optional().catch(undefined),
     exchange: z.string().regex(/^[A-Z]{4}$/).optional().catch(undefined),
+    /** A CUSIP (9 characters) or a US ISIN (12) as typed (Data API 19.0, instrument tabs only; the API checks it). */
+    id: z.string().trim().min(1).max(20).optional().catch(undefined),
     q: z.string().trim().min(1).max(100).optional().catch(undefined),
     /**
      * Companies tab (`GET /v1/companies`) only: any text here; it filters only when `/v1/catalog/sectors` names it
@@ -100,6 +103,11 @@ const COLUMNS: Array<ColumnDef<V2Instrument>> = [
         id: "type",
     },
     { cell: ({ row }) => <span title="Exchange (MIC)">{row.original.exchange ?? "—"}</span>, header: "Exchange", id: "exchange" },
+    {
+        cell: ({ row }) => (row.original.cusip ? <Copyable className="tabular-nums" label="Copy CUSIP" value={row.original.cusip} /> : "—"),
+        header: () => <span title="A fund's or ETN's own CUSIP, a stock's share-class CUSIP when exactly one is known">CUSIP</span>,
+        id: "cusip",
+    },
     { cell: ({ row }) => formatDay(row.original.list_date), header: "Listed", id: "list_date" },
 ];
 
@@ -135,11 +143,12 @@ export function InstrumentsList({ error, hasNextPage, isFetchingNextPage, isLoad
     );
 }
 
-/** The request of a search state (`type` from the tab; the structure filter applies to funds only). */
+/** The request of a search state (`type` from the tab; the structure filter applies to funds only; `id` = a CUSIP / ISIN lookup). */
 export function instrumentsRequest(search: InstrumentsSearch) {
     const type = search.type && search.type !== ALL ? [search.type] : undefined;
 
     return {
+        ...instrumentIdentifier(search.id),
         exchange: search.exchange,
         isActive: activeFilterValue(search.active),
         limit: 50,
@@ -226,7 +235,8 @@ function CompaniesTabBody({ search, sectors }: { search: InstrumentsSearch; sect
 
 /**
  * Every exchange-traded US symbol (`GET /v1/instruments`): tabs All / Stocks / ETFs / Closed-end funds / ETNs, filters
- * structure, exchange and listed (today by default, or with the delisted ones, or delisted only), a ticker / name search and the sort, all in the URL; a row opens its page.
+ * structure, exchange and listed (today by default, or with the delisted ones, or delisted only), a ticker / name search,
+ * a CUSIP / ISIN lookup (`?id=`, Data API 19.0) and the sort, all in the URL; a row opens its page.
  * The Companies tab (`?view=companies`, O7 group 7) lists `GET /v1/companies` instead: the operating companies with
  * sector, fiscal year end and CIK, filtered by the same search, exchange and sort plus the sector.
  */
@@ -254,13 +264,13 @@ function InstrumentsPage() {
     return (
         <PageContainer>
             <PageHeader
-                description="Every exchange-traded US symbol the Data API knows: stocks, ETFs, closed-end funds and ETNs."
+                description="Every exchange-traded US symbol the Data API knows: stocks, ETFs, closed-end funds and ETNs. Look one up by ticker, name, CUSIP or ISIN."
                 title="Instruments"
             />
             <Tabs
                 // The Companies tab drops the instrument-only filters; a type tab drops the sector.
                 onValueChange={value => onChange(value === COMPANIES
-                    ? { active: undefined, structure: undefined, type: undefined, view: COMPANIES }
+                    ? { active: undefined, id: undefined, structure: undefined, type: undefined, view: COMPANIES }
                     : { sector: undefined, type: value === ALL ? undefined : value as InstrumentTab, view: undefined })}
                 value={companiesTab ? COMPANIES : tab}
             >
@@ -269,12 +279,26 @@ function InstrumentsPage() {
                 </TabsList>
             </Tabs>
             <FilterBar
-                activeCount={[search.q, fundTab ? search.structure : undefined, search.exchange, companiesTab ? sector : search.active, search.sort].filter(value => value !== undefined).length}
-                onReset={() => onChange({ active: undefined, exchange: undefined, q: undefined, sector: undefined, sort: undefined, structure: undefined })}
+                activeCount={[search.q, companiesTab ? undefined : search.id, fundTab ? search.structure : undefined, search.exchange, companiesTab ? sector : search.active, search.sort].filter(value => value !== undefined).length}
+                onReset={() => onChange({ active: undefined, exchange: undefined, id: undefined, q: undefined, sector: undefined, sort: undefined, structure: undefined })}
             >
                 <FilterField label="Search" span={2}>
                     {id => <DebouncedInput aria-label="Search instruments" className="w-full" id={id} onCommit={q => onChange({ q: q || undefined })} placeholder="Ticker or name" value={search.q ?? ""} />}
                 </FilterField>
+                {!companiesTab && (
+                    <FilterField label="CUSIP / ISIN">
+                        {id => (
+                            <DebouncedInput
+                                aria-label="CUSIP or ISIN"
+                                className="w-full"
+                                id={id}
+                                onCommit={value => onChange({ id: value.trim() || undefined })}
+                                placeholder="e.g. 037833100"
+                                value={search.id ?? ""}
+                            />
+                        )}
+                    </FilterField>
+                )}
                 {fundTab && (
                     <FilterField label="Structure">
                         {id => <FilterSelect aria-label="Structure" className="w-full" id={id} onValueChange={value => onChange({ structure: value === ALL ? undefined : value })} options={STRUCTURE_OPTIONS} value={search.structure ?? ALL} />}

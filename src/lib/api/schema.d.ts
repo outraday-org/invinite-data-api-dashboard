@@ -679,9 +679,9 @@ export interface paths {
          *
          *     Schedule 13D is the activist form: the holder may seek to influence the company. Schedule 13G is the passive form. A 13G is a cover filing of one holder above 5 % of one class, not a portfolio position; for a manager's positions use GET /v1/holders (13F). Each row is one filing with every reporting person of its cover pages.
          *
-         *     Use `company` for the filings on a company or `filer` for one reporting person's filings across companies; one of the two is required. `current=true` (the default) lists only the latest filing per company, primary reporting person and class; `current=false` lists the whole amendment chain, linked by `supersedes_accession`. Rows run from the newest filing to the oldest.
+         *     Use `company` for the filings on a company or `filer` for one reporting person's filings across companies; without either, every company's filings of a filed window of at most 7 days (`filed_at.*`, default the last 7 days). `current=true` (the default) lists the latest filing per company, primary reporting person and class; `current=false` the whole chain (`supersedes_accession`, `superseded_by`).
          *
-         *     With several companies or persons, results follow the requested order, newest filings first within each. Coverage: structured filings since 2024-12-18 (the first day of mandatory XML), for listed subject companies only; older filings are not served.
+         *     Rows run from the newest filing to the oldest, scope by scope in the requested order. Coverage: listed subject companies, from the first structured filing day (2024-12-18); `meta.coverage.state` says whether every filing of the requested scope is loaded and `meta.coverage_start` from which filing date on.
          */
         get: operations["listBeneficialOwnershipFilings"];
         put?: never;
@@ -2075,7 +2075,7 @@ export interface paths {
          *
          *     Choose an annual, quarterly, year-to-date or trailing twelve-month `period`. Use `as_of` to read the figures available on a date or `filing` to pin one accession.
          *
-         *     Where available, `accession` and `html_tag_id` locate the value in the filing. A changed value or caption can also carry the original figure or label and the filing that first reported it.
+         *     Where available, `accession` and `html_tag_id` locate the value in the filing. A changed value or caption can also carry the original figure or label and the filing that first reported it. `calculation` lists the lines the filer's calculation sums into a line, with their weights.
          *
          *     Includes the breakdown rows printed on the statement (for example Products / Services). A member key identifies the same line across periods; presentation uses key on every node and summary/detailed use member_facts. Point-in-time requests (as_of or filing) return the members of the selected version; an older version not yet replayed returns none.
          */
@@ -2099,7 +2099,7 @@ export interface paths {
          * As-reported statements as the filer's tree
          * @description Get a statement tree in the filer's own presentation order.
          *
-         *     Select `annual`, `quarterly`, `ytd` or `ttm` with `period`. The tree follows the filer's grouping and labels, with child concepts nested beneath their headings.
+         *     Select `annual`, `quarterly`, `ytd` or `ttm` with `period`. The tree follows the filer's grouping and labels, with child concepts nested beneath their headings. A valued node can carry `calculation`, the lines the filer's calculation sums into it, with their weights.
          *
          *     Set `as_of` for the presentation available on a date, or `filing` to render the statements from one accession.
          *
@@ -2201,7 +2201,7 @@ export interface paths {
          *
          *     Choose a company and set `period` to annual, quarterly, year-to-date or trailing twelve months. Use `as_of` for figures available by a particular day or `filing` for one accession.
          *
-         *     Follow a value's `fact_id` to `GET /v1/facts/{fact_id}` for its calculation and source facts. When available, `accession` identifies the filing and `html_tag_id` locates the value in its HTML.
+         *     Follow a value's `fact_id` to `GET /v1/facts/{fact_id}` for its calculation and source facts. When available, `accession` identifies the filing and `html_tag_id` locates the value in its HTML. `calculation` lists the catalog metrics that make up a metric, with their weights.
          */
         get: operations["getStandardizedFinancialsDetailed"];
         put?: never;
@@ -2225,7 +2225,7 @@ export interface paths {
          *
          *     Set `period` to `annual`, `quarterly`, `ytd` or `ttm` and narrow by `statement` or `fiscal_year`. Use `as_of` to view the tree as of a date, or `filing` for a single accession.
          *
-         *     Each statement nests its child metrics under their parents in standard display order. Use this view to render a comparable statement layout across companies.
+         *     Each statement nests its child metrics under their parents in standard display order. Use this view to render a comparable statement layout across companies. A node can carry `calculation`, the catalog metrics that make it up, with their weights.
          */
         get: operations["getStandardizedFinancialsPresentation"];
         put?: never;
@@ -2439,13 +2439,13 @@ export interface paths {
         };
         /**
          * List who holds a stock or a fund
-         * @description List the managers and funds that hold a security.
+         * @description List the managers, funds and 5 % holders that hold a security.
          *
-         *     Look up a stock, fund or ETN with `symbol`. The overview gives each source its own section ordered by position value. Check `meta.sections` for each section's date and whether more rows are available. Choose one `source` to page through it.
+         *     Look up a stock, fund or ETN with `symbol`. The overview gives each source its own section in order: 13F managers, N-PORT funds and ETF issuer files by position value, then 13D / 13G holders by percent of class. Check `meta.sections` for each section's date and whether more rows are available. Choose one `source` to page through it.
          *
-         *     `13f` shows managers at quarter end. `nport` uses each fund's latest public report on or before `period_end`. `issuer_file` uses the newest ETF holdings file. The same underlying position can appear in more than one source, so adding their totals can double-count it.
+         *     `13f` shows managers at quarter end. `nport` uses each fund's latest public report on or before `period_end`. `issuer_file` uses the newest ETF holdings file. `13dg` lists a stock's or closed-end fund's current Schedule 13D / 13G filings of 5 % or more. One position can appear in several sources, so adding their totals can double-count it.
          *
-         *     For 13F history pass `source=13f` with `period_end.gte` and / or `period_end.lte` instead of `period_end`: the rows of every quarter in the range, newest quarter first, and `meta.periods` with each quarter's availability. A quarter the store does not hold is listed as `quarter_unavailable`, never skipped.
+         *     For 13F history pass `source=13f` with `period_end.gte` and / or `period_end.lte` instead of `period_end`: the rows of every quarter in the range, newest quarter first, and `meta.periods` with each quarter's availability.
          */
         get: operations["listHolders"];
         put?: never;
@@ -2557,11 +2557,11 @@ export interface paths {
          * List insider sale notices (Form 144)
          * @description List the Form 144 notices of a proposed sale of restricted or control securities of a listed company.
          *
-         *     A notice is a proposed sale, not an executed one: the seller may sell less or nothing. Executed trades are reported on Form 4 (GET /v1/insider-trades). Each row is one notice with the securities to be sold, how they were acquired and the seller's sales of the past three months.
+         *     A notice is a proposed sale, not an executed one: the seller may sell less or nothing. Executed trades are reported on Form 4 (GET /v1/insider-trades); `executed_trades` lists the seller's Form 4 sales that match a notice. Each row is one notice with the securities to be sold, how they were acquired and the seller's sales of the past three months.
          *
-         *     An amendment (144/A) names the notice it replaces in `replaces_accession`, and the replaced notice names its newest replacement in `replaced_by`.
+         *     An amendment (144/A) names the notice it replaces in `replaces_accession` (how it is known: `replaces_note`), and the replaced notice names its newest replacement in `replaced_by`.
          *
-         *     Use `company` for an issuer's notices or `owner` for one seller's notices across issuers (one of the two is required). Rows run from the newest filing to the oldest; with several companies or sellers, results follow the requested order, newest notices first within each. Coverage: electronic notices since 2023-04-13, for listed issuers only.
+         *     Use `company` for an issuer's notices or `owner` for one seller's notices across issuers. Without either, the notices on every issuer of a filed window of at most 7 days are listed (`filed_at.*`, default the last 7 days). Rows run newest filing first, scope by scope in the requested order. Coverage: listed issuers, from the first electronic notice day (2023-04-13); see `meta.coverage`.
          */
         get: operations["listInsiderSaleNotices"];
         put?: never;
@@ -2629,9 +2629,11 @@ export interface paths {
          * List instruments
          * @description List US stocks, ETFs, closed-end funds and ETNs.
          *
-         *     Search by ticker prefix or part of a name with `q`. Results are symbols listed today, in ticker order. Use `is_active=all` to include delisted symbols, `is_active=false` for delisted ones only.
+         *     Search by ticker prefix or part of a name with `q`, or look a security up by its identifier with `cusip` or `isin` (one of the two; a US ISIN is `US` + the CUSIP + a check digit). Results are symbols listed today, in ticker order. Use `is_active=all` to include delisted symbols, `is_active=false` for delisted ones only.
          *
          *     Each instrument identifies its eligible datasets. Delisted rows name only the historical families served for their verified identity; their current instrument record remains available. A stock points to its company and a fund to its fund profile.
+         *
+         *     An identifier is matched in this order, and the first source that names a listed instrument answers: the CUSIP stored on a fund's or ETN's own listing; a share class's CUSIP (its ticker, else its company's primary listing); the CUSIP of the SEC registrant (its primary listing). An identifier without a match returns an empty page; a malformed one or a wrong check digit is a 400.
          */
         get: operations["listInstruments"];
         put?: never;
@@ -3571,9 +3573,9 @@ export interface paths {
          * Search filings
          * @description Search SEC filing passages and get citations for matches.
          *
-         *     Use `mode=lexical` for ranked keywords and quoted phrases or `mode=literal` for exact characters. Narrow the search with `symbol`, `form`, `item` or a filing date range. Company and market-wide searches return up to 50 hits per page.
+         *     Use `mode=lexical` for ranked keywords and quoted phrases or `mode=literal` for exact characters. Narrow the search with `symbol`, `form`, `item`, `exhibit_type` (exhibit documents such as `EX-21.1`) or a filing date range. Company and market-wide searches return up to 50 hits per page.
          *
-         *     Each hit cites a document version and source. For a search across issuers, check `meta.index.matches.cap` and the narrowing hint if the match set was capped.
+         *     Each hit cites a document version and source. For a search across issuers, check `meta.index.matches.cap` and the narrowing hint if the match set was capped. A search narrowed by `item` or `exhibit_type` is never capped: those filters bound the documents searched.
          *
          *     An empty result with complete index coverage means no match. Check `meta.index` for partial coverage or forms outside the index. If `lexical` is null or `lexical.indexed` is zero and the page is empty, no document was searched.
          */
@@ -4174,6 +4176,11 @@ export interface components {
             symbol: string;
             /** @description Name */
             name: null | string;
+            /**
+             * @description The listing's CUSIP: a fund's or ETN's own stored CUSIP, a stock's share-class CUSIP when exactly one is known; null otherwise (`cusip=` also finds a company by its registrant CUSIP)
+             * @example 037833100
+             */
+            cusip: null | string;
             /**
              * @description `stock` (an operating company's listing: GET /v1/companies), `etf` or `closed_end_fund` (a fund: GET /v1/funds), `etn` (an exchange-traded note: an instrument only)
              * @enum {string}
@@ -5792,6 +5799,8 @@ export interface components {
             html_tag_id: null | string;
             /** @description Metric id of the parent line */
             parent_id: null | string;
+            /** @description The catalog metrics that make up this metric, with the weights the standardized calculation uses when it builds a missing total from them. A total the filer reported can differ from Σ `weight` × the terms' values (a term the filer does not state, or a part the catalog does not classify): treat the difference as a remainder. A term may name a metric that is not in this response (`metrics`, or no value this period). Absent when the metric has none or the rendering predates the field */
+            calculation?: Array<components["schemas"]["StandardizedCalculationTerm"]>;
             /** @description The number as filed when `value` differs from it: `value` is on today's split basis for per-share and weighted share counts, this is the filer's figure on the basis of its own filing; null when they are equal */
             value_as_reported: null | number;
             /** @description The stock-split factor applied to the filed number to reach `value` (0.25 = a 4-for-1 split since the filing for a per-share value); null when no split applies */
@@ -5838,6 +5847,22 @@ export interface components {
             fiscal_year?: null | number;
             /** @description Fiscal quarter */
             fiscal_quarter?: null | number;
+        };
+        /**
+         * StandardizedCalculationTerm
+         * @description One term of a standardized metric's calculation
+         */
+        StandardizedCalculationTerm: {
+            /**
+             * @description The child metric's id
+             * @example bs_gross_property_plant_and_equipment
+             */
+            metric_id: string;
+            /**
+             * @description The multiplier of the child's value in the sum (1 adds it, -1 subtracts it; other values are possible)
+             * @example 1
+             */
+            weight: number;
         };
         /**
          * StandardizedPresentationPeriod
@@ -5903,6 +5928,8 @@ export interface components {
             metric_id: string;
             /** @description Numeric value for the metric */
             value: number;
+            /** @description The catalog metrics that make up this metric, with the weights the standardized calculation uses when it builds a missing total from them. A total the filer reported can differ from Σ `weight` × the terms' values (a term the filer does not state, or a part the catalog does not classify): treat the difference as a remainder. A term may name a metric that is not in this response (`metrics`, or no value this period). Absent when the metric has none or the rendering predates the field */
+            calculation?: Array<components["schemas"]["StandardizedCalculationTerm"]>;
             /** @description Nested child facts with facts schema (only present if there are children) */
             children?: Array<components["schemas"]["StandardizedPresentationFact"]>;
         };
@@ -6112,6 +6139,8 @@ export interface components {
                 /** @description The formula's operands */
                 members: Array<components["schemas"]["FormulaMember"]>;
             };
+            /** @description The lines the filer's calculation linkbase sums into this line, as filed: `value` = Σ `weight` × the term's `value`, up to rounding, when every term has a value this period. Weights follow `display_sign`. A term may name a line that is not in this response (`metrics`, `reported_only`, or no value this period). Absent when the filer states no calculation for the line or the rendering predates the field */
+            calculation?: Array<components["schemas"]["AsReportedCalculationTerm"]>;
             /** @description Accession number of the filing that holds the value */
             accession: null | string;
             /** @description Anchor of the fact in the filing's HTML (null on a derived fact) */
@@ -6131,6 +6160,22 @@ export interface components {
             value_as_reported: null | number;
             /** @description The stock-split factor applied to the filed number to reach `value` (0.25 = a 4-for-1 split since the filing for a per-share value); null when no split applies */
             split_factor: null | number;
+        };
+        /**
+         * AsReportedCalculationTerm
+         * @description One term of an as-reported line's calculation
+         */
+        AsReportedCalculationTerm: {
+            /**
+             * @description The child line's concept (local name, as the keys of `facts`)
+             * @example AccountsReceivableNetCurrent
+             */
+            concept: string;
+            /**
+             * @description The multiplier of the child's value in the sum (1 adds it, -1 subtracts it; other values are possible)
+             * @example 1
+             */
+            weight: number;
         };
         /**
          * AsReportedDetailedMemberFact
@@ -6308,6 +6353,8 @@ export interface components {
             derived?: boolean;
             /** @description Set with `value`: the company's own caption of the line item (null when not extracted) */
             company_label?: null | string;
+            /** @description Set with `value`: the lines the filer's calculation linkbase sums into this line, as filed: `value` = Σ `weight` × the term's `value`, up to rounding, when every term has a value this period. Weights follow `display_sign`. A term may name a line that is not in this response (`metrics`, `reported_only`, or no value this period). Absent when the filer states no calculation for the line or the rendering predates the field */
+            calculation?: Array<components["schemas"]["AsReportedCalculationTerm"]>;
             /** @description Depth level in the tree structure (0 for root items) */
             depth: number;
             /** @description Indicates if this item is a total (sum of siblings) */
@@ -7207,7 +7254,7 @@ export interface components {
         };
         /**
          * FiledHolding
-         * @description One reported line of one 13F-HR or NPORT-P filing, as filed (no issuer resolution). Same fields as `Holder`, so a filing's lines read like the holder lists
+         * @description One reported line of one 13F-HR or NPORT-P filing, as filed (no issuer resolution). The same fields as a `HolderPosition`, so a filing's lines read like the holder lists
          */
         FiledHolding: {
             /** @description Who holds the position: a 13F manager (`institution`) or a fund (`fund`: an ETF, a closed-end fund, a mutual fund; an unlisted fund has `symbols: []`) */
@@ -7272,6 +7319,18 @@ export interface components {
              * @description Filing date of the report (13F, N-PORT); null for an issuer file
              */
             filing_date?: null | string;
+            /**
+             * Format: date-time
+             * @description 13F: when EDGAR accepted the filing; null when it is not known (see `acceptance_precision`) and on NPORT-P lines
+             * @example 2026-08-07T16:32:05Z
+             */
+            accepted_at: null | string;
+            /**
+             * @description stated = `accepted_at` is EDGAR's stated acceptance time; filing_date_only = no acceptance time is known (a 13F loaded from the SEC data set states its filing date only, N-PORT and issuer-file rows) and `accepted_at` is null
+             * @example stated
+             * @enum {string}
+             */
+            acceptance_precision: "filing_date_only" | "stated";
             /** @description The SEC filing (13F, NPORT-P); null for an issuer file */
             accession_number: null | string;
             /** @description The filing's EDGAR index page; null for an issuer file */
@@ -7931,11 +7990,12 @@ export interface components {
             /** @description Mirror reference; counts against the daily SEC mirror budget and is null past it. */
             rendition_url: null | string;
         };
+        Holder: components["schemas"]["BeneficialHolder"] | components["schemas"]["HolderPosition"];
         /**
-         * Holder
-         * @description One position of one holder in one security, as one source reports it (13F manager, N-PORT fund, ETF issuer file). The same row answers who holds a security (GET /v1/holders) and what a manager holds (GET /v1/filers/{cik}/holdings); rows are never summed across holders or sources
+         * HolderPosition
+         * @description One position of one holder in one security, as a 13F manager, an N-PORT fund or an ETF issuer file reports it. The same row answers who holds a security (GET /v1/holders, sources 13f / nport / issuer_file) and what a manager holds (GET /v1/filers/{cik}/holdings); rows are never summed across holders or sources
          */
-        Holder: {
+        HolderPosition: {
             /** @description Who holds the position: a 13F manager (`institution`) or a fund (`fund`: an ETF, a closed-end fund, a mutual fund; an unlisted fund has `symbols: []`) */
             holder: {
                 /**
@@ -7984,7 +8044,7 @@ export interface components {
                 resolution?: null | string;
             };
             /**
-             * @description 13f = a manager's quarterly 13F report, nport = a fund's public N-PORT report, issuer_file = an ETF's own daily / monthly holdings file
+             * @description 13f = a manager's quarterly 13F report, nport = a fund's public N-PORT report, issuer_file = an ETF's own daily / monthly holdings file (enum property replaced by openapi-typescript)
              * @enum {string}
              */
             source: "13f" | "issuer_file" | "nport";
@@ -7998,6 +8058,18 @@ export interface components {
              * @description Filing date of the report: 13F the base filing of the effective snapshot, N-PORT the NPORT-P's SEC filing date; null for an issuer file
              */
             filing_date?: null | string;
+            /**
+             * Format: date-time
+             * @description 13F: when EDGAR accepted the filing the row comes from (the base filing of the effective snapshot); null when only its filing date is known (see `acceptance_precision`) and on N-PORT and issuer-file rows
+             * @example 2026-08-07T16:32:05Z
+             */
+            accepted_at: null | string;
+            /**
+             * @description stated = `accepted_at` is EDGAR's stated acceptance time; filing_date_only = no acceptance time is known (a 13F loaded from the SEC data set states its filing date only, N-PORT and issuer-file rows) and `accepted_at` is null
+             * @example stated
+             * @enum {string}
+             */
+            acceptance_precision: "filing_date_only" | "stated";
             /** @description The SEC filing (13F, NPORT-P); null for an issuer file */
             accession_number: null | string;
             /** @description The filing's EDGAR index page; null for an issuer file */
@@ -8025,6 +8097,74 @@ export interface components {
                 /** @description Votes with no authority */
                 none: null | number;
             };
+        };
+        /**
+         * BeneficialHolder
+         * @description A holder of 5 % or more of a class of the security by its current Schedule 13D / 13G filing (GET /v1/holders, source 13dg): one row per filing, a group of reporting persons is one row. The filing itself is on GET /v1/beneficial-ownership (`details`)
+         */
+        BeneficialHolder: {
+            /** @description The first reporting person of the filing's cover pages (for a group, its first member) */
+            holder: {
+                /**
+                 * @description The reporting person's name as filed
+                 * @example VANGUARD GROUP INC
+                 */
+                name: null | string;
+                /**
+                 * @description The reporting person's CIK, 10 digits; null for a person without an EDGAR CIK
+                 * @example 0000102909
+                 */
+                cik: null | string;
+            };
+            /**
+             * @description 13dg = a current Schedule 13D / 13G filing (enum property replaced by openapi-typescript)
+             * @enum {string}
+             */
+            source: "13dg";
+            /**
+             * @description How many reporting persons the cover pages name (1 for a single holder)
+             * @example 1
+             */
+            group_size: number;
+            /**
+             * @description 13D = activist (the holder may seek to influence the company); 13G = passive
+             * @enum {string}
+             */
+            schedule: "13D" | "13G";
+            /**
+             * @description Percent of the class held: the largest percent any reporting person of the cover states (a group's members state the group's holding, so they are never added)
+             * @example 9.92
+             */
+            percent_of_class: null | number;
+            /**
+             * @description Aggregate amount of that reporting person (shares of the class)
+             * @example 153451954
+             */
+            shares: null | number;
+            /**
+             * Format: date
+             * @description The event date of the filing (crossing 5 %, a change); null when not stated
+             */
+            as_of: null | string;
+            /**
+             * Format: date
+             * @description Filing date
+             */
+            filing_date: string;
+            /**
+             * Format: date-time
+             * @description When EDGAR accepted the filing; null when not known
+             */
+            accepted_at: null | string;
+            /** @description Accession of the filing */
+            accession_number: string;
+            /** @description The filing's EDGAR index page */
+            filing_url: string;
+            /**
+             * @description Path of the holder's current filings on the company with every reporting person and item (GET /v1/beneficial-ownership with `company` and `filer`); when the holder has no CIK, `company` only, which lists every current filing on the company
+             * @example /v1/beneficial-ownership?company=0000320193&filer=0000102909
+             */
+            details: string;
         };
         /**
          * MetaPeriod
@@ -8126,6 +8266,18 @@ export interface components {
              * @description Filing date of the current 13F report; null when the store does not state it
              */
             filing_date?: null | string;
+            /**
+             * Format: date-time
+             * @description When EDGAR accepted the current quarter's filing (`filing_date` / `accession_number`); null when only its filing date is known or the position has no current report (sold out), see `acceptance_precision`
+             * @example 2026-08-07T16:32:05Z
+             */
+            accepted_at: null | string;
+            /**
+             * @description stated = `accepted_at` is EDGAR's stated acceptance time; filing_date_only = no acceptance time is known (a 13F loaded from the SEC data set states its filing date only) and `accepted_at` is null
+             * @example stated
+             * @enum {string}
+             */
+            acceptance_precision: "filing_date_only" | "stated";
             /** @description The current 13F filing (its base filing) */
             accession_number?: null | string;
             /** @description Current position size (0 when sold out) */
@@ -8706,10 +8858,20 @@ export interface components {
              */
             cusip: null | string;
             /**
-             * @description The previous filing of the same company, primary reporting person and class (the amendment chain); null for the first filing of the chain
+             * @description The filing this one follows (`supersedes_note` says how it is known): the previous filing of the same company, primary reporting person and class, or an amendment's stated or registry predecessor, which may be a filing this API does not serve; null when none is known
              * @example 0000102909-24-000877
              */
             supersedes_accession: null | string;
+            /**
+             * @description How `supersedes_accession` is known: chain = the previous served filing of the same company, primary reporting person and class; stated = the previous accession the amendment states; registry = the one latest earlier SEC filing of the same schedule naming the company and the primary reporting person; ambiguous:<n> = n candidates, none chosen; none = no predecessor (an original filing)
+             * @example chain
+             */
+            supersedes_note: string;
+            /**
+             * @description The next served filing of the same company, primary reporting person and class; null for the latest filing of the chain
+             * @example 0000102909-26-000101
+             */
+            superseded_by: null | string;
             /**
              * @description true when no later filing of the same company, primary reporting person and class exists (the latest state of the chain)
              * @example true
@@ -8856,8 +9018,13 @@ export interface components {
              * @example 2025-10-02T16:31:08Z
              */
             accepted_at: null | string;
-            /** @description On an amendment: the notice it replaces; null when none is named or the reference is ambiguous */
+            /** @description On an amendment: the notice it replaces (`replaces_note` says how it is known), which may be a notice this API does not serve; null when none is known or the reference is ambiguous */
             replaces_accession: null | string;
+            /**
+             * @description On an amendment, how `replaces_accession` is known: stated = the previous accession the amendment states; matched = the nearest earlier served notice of the same seller and class; registry = the one latest earlier SEC Form 144 of the same issuer and seller; ambiguous:<n> = n candidates, none chosen; none = no predecessor found. null on an original notice
+             * @example stated
+             */
+            replaces_note: null | string;
             /** @description The newest amendment that replaces this notice; null when none does */
             replaced_by: null | string;
             /**
@@ -8880,6 +9047,14 @@ export interface components {
             acquisitions: Array<components["schemas"]["InsiderSaleNoticeAcquisition"]>;
             /** @description The seller's sales of the issuer's securities in the past three months */
             sales_past_3_months: Array<components["schemas"]["InsiderSaleNoticeSale"]>;
+            /** @description The Form 4 open-market sales that match the notice (see `executed_trades_match`): the seller's non-derivative sales of the issuer's securities with a transaction date from the notice date (else the filing date) to 90 days after, oldest first, at most 20; [] without a seller CIK or a match. A hint, not a link the filer states */
+            executed_trades: Array<components["schemas"]["InsiderSaleNoticeTrade"]>;
+            /**
+             * @description How `executed_trades` were matched: issuer_owner_window = same issuer, the seller is the Form 4 reporting owner, transaction date within 90 days of the notice
+             * @example issuer_owner_window
+             * @enum {string}
+             */
+            executed_trades_match: "issuer_owner_window";
             /**
              * @description parsed = the structured XML was read; no_structured_document = the filing has no XML form (its values are null); failed = the XML could not be read (its values are null)
              * @example parsed
@@ -9036,6 +9211,43 @@ export interface components {
              * @example 24183848.42
              */
             gross_proceeds: null | number;
+        };
+        /**
+         * InsiderSaleNoticeTrade
+         * @description A Form 4 sale matched to a Form 144 notice (GET /v1/insider-trades/{id} reads the trade)
+         */
+        InsiderSaleNoticeTrade: {
+            /**
+             * @description The insider trade's id (GET /v1/insider-trades/{id})
+             * @example a5bb573e79089a2ada1ba1ac1418d291:fefc0d0e43e4a3453f1e:0
+             */
+            id: string;
+            /**
+             * @description Accession of the Form 4
+             * @example 0001140361-26-043484
+             */
+            accession_number: string;
+            /**
+             * Format: date
+             * @description Date of the sale
+             * @example 2026-11-10
+             */
+            transaction_date: null | string;
+            /**
+             * @description Shares sold
+             * @example 2399
+             */
+            shares: null | number;
+            /**
+             * @description Price per share in USD
+             * @example 351.36
+             */
+            price: null | number;
+            /**
+             * @description Value of the sale in USD as reported
+             * @example 842913
+             */
+            value: null | number;
         };
         /**
          * Ipo
@@ -25131,7 +25343,7 @@ export interface operations {
                  */
                 "reported_only"?: boolean;
                 /**
-                 * @description as_filed (default) or re-apply the cash-flow credit-balance negation
+                 * @description as_filed (default) or re-apply the cash-flow credit-balance negation; `calculation` weights follow the served signs
                  * @example as_filed
                  */
                 "display_sign"?: "as_filed" | "cash_flow_direction";
@@ -25387,7 +25599,7 @@ export interface operations {
                  */
                 "reported_only"?: boolean;
                 /**
-                 * @description as_filed (default) or re-apply the cash-flow credit-balance negation
+                 * @description as_filed (default) or re-apply the cash-flow credit-balance negation; `calculation` weights follow the served signs
                  * @example as_filed
                  */
                 "display_sign"?: "as_filed" | "cash_flow_direction";
@@ -27312,6 +27524,7 @@ export interface operations {
                      * @example {
                      *       "symbol": "TQQQ",
                      *       "name": "ProShares  UltraPro QQQ",
+                     *       "cusip": "74347X831",
                      *       "type": "etf",
                      *       "structure": "registered_fund",
                      *       "exchange": "XNAS",
@@ -31758,12 +31971,12 @@ export interface operations {
         parameters: {
             query?: {
                 /**
-                 * @description Ticker (`AAPL`) or CIK of a company (all digits, any padding); a comma list of 1–50 reads several companies in one request (R2). A fund is not a company (GET /v1/funds): an ETF, closed-end fund or ETN answers one 404 `not_covered` naming what is served for it (`datasets` of GET /v1/instruments/{symbol}); a closed-end fund is served where its type has the family (earnings events, IPOs, Form D offerings, beneficial ownership filings). In a mixed list the served subjects answer. One of the scope filters of this list is required.
+                 * @description Ticker (`AAPL`) or CIK of a company (all digits, any padding); a comma list of 1–50 reads several companies in one request (R2). A fund is not a company (GET /v1/funds): an ETF, closed-end fund or ETN answers one 404 `not_covered` naming what is served for it (`datasets` of GET /v1/instruments/{symbol}); a closed-end fund is served where its type has the family (earnings events, IPOs, Form D offerings, beneficial ownership filings). In a mixed list the served subjects answer. Optional: without `company` and the person filter (`filer` / `owner`), the list reads every company's filings of a filed window of at most 7 days (`filed_at.*`, default the last 7 days).
                  * @example AAPL
                  */
                 "company"?: string;
                 /**
-                 * @description Reporting-person CIK (all digits, any padding): that person's filings across companies; a comma list of 1–50 reads several persons. One of `company` / `filer` is required; both = the persons' filings on those companies
+                 * @description Reporting-person CIK (all digits, any padding): that person's filings across companies; a comma list of 1–50 reads several persons. With `company` too = the persons' filings on those companies; without `company` and `filer` = every company's filings of a filed window of at most 7 days
                  * @example 0000102909
                  */
                 "filer"?: string;
@@ -31778,7 +31991,7 @@ export interface operations {
                  */
                 "current"?: boolean;
                 /**
-                 * @description `filed_at` on or after this date (the filing date)
+                 * @description `filed_at` on or after this date (the filing date). Without a company and a person: the window's first day (default 6 days before the upper bound), the window spans at most 7 days
                  * @example 2025-01-01
                  */
                 "filed_at.gte"?: string;
@@ -31788,7 +32001,7 @@ export interface operations {
                  */
                 "filed_at.gt"?: string;
                 /**
-                 * @description `filed_at` on or before this date (the filing date)
+                 * @description `filed_at` on or before this date (the filing date). Without a company and a person: the window's last day (default open, today)
                  * @example 2025-01-01
                  */
                 "filed_at.lte"?: string;
@@ -31847,42 +32060,44 @@ export interface operations {
                      * @example {
                      *       "data": [
                      *         {
-                     *           "accession_number": "0000950157-26-001110",
+                     *           "accession_number": "0001167557-26-000270",
                      *           "company": {
                      *             "cik": "0001632127",
                      *             "ticker": "CABO"
                      *           },
                      *           "company_name": "Cable One, Inc.",
-                     *           "form": "SCHEDULE 13D/A",
-                     *           "schedule": "13D",
-                     *           "is_amendment": true,
-                     *           "amendment_no": 7,
-                     *           "event_date": "2026-10-16",
-                     *           "filed_at": "2026-10-19",
-                     *           "accepted_at": "2026-10-20T01:48:39Z",
-                     *           "class_title": "Common Stock, par value $0.01 per share",
+                     *           "form": "SCHEDULE 13G",
+                     *           "schedule": "13G",
+                     *           "is_amendment": false,
+                     *           "amendment_no": null,
+                     *           "event_date": "2026-09-30",
+                     *           "filed_at": "2026-11-13",
+                     *           "accepted_at": "2026-11-13T14:43:04Z",
+                     *           "class_title": "Common Stock, par value $0.01",
                      *           "cusip": "12685J105",
-                     *           "supersedes_accession": "0000950157-26-001101",
+                     *           "supersedes_accession": null,
+                     *           "supersedes_note": "none",
+                     *           "superseded_by": null,
                      *           "is_current": true,
                      *           "holders": [
                      *             {
-                     *               "filer_cik": "0001018401",
-                     *               "name": "Donald E. Graham",
-                     *               "type_of_person": "IN",
+                     *               "filer_cik": "0001167557",
+                     *               "name": "AQR Capital Management, LLC",
+                     *               "type_of_person": "IA",
                      *               "citizenship": "X1",
-                     *               "sole_voting_power": 55811,
-                     *               "shared_voting_power": 227071,
-                     *               "sole_dispositive_power": 55811,
-                     *               "shared_dispositive_power": 227071,
-                     *               "aggregate_amount": 282882,
-                     *               "percent_of_class": 4.99,
-                     *               "source_of_funds": "OO",
-                     *               "is_group_member": false
+                     *               "sole_voting_power": 0,
+                     *               "shared_voting_power": 307738,
+                     *               "sole_dispositive_power": 0,
+                     *               "shared_dispositive_power": 307738,
+                     *               "aggregate_amount": 307738,
+                     *               "percent_of_class": 5.42,
+                     *               "source_of_funds": null,
+                     *               "is_group_member": null
                      *             }
                      *           ],
                      *           "purpose": null,
                      *           "parse_state": "parsed",
-                     *           "filing_url": "https://www.sec.gov/Archives/edgar/data/1632127/000095015726001110/0000950157-26-001110-index.htm",
+                     *           "filing_url": "https://www.sec.gov/Archives/edgar/data/1632127/000116755726000270/0001167557-26-000270-index.htm",
                      *           "source_url": null
                      *         }
                      *       ],
@@ -31890,13 +32105,10 @@ export interface operations {
                      *       "next_cursor": null,
                      *       "meta": {
                      *         "coverage": {
-                     *           "state": "complete",
-                     *           "through": null,
-                     *           "retry_after_s": null,
-                     *           "reason": "period_not_computed"
+                     *           "state": "partial"
                      *         },
-                     *         "pinned_at": "2026-11-26T06:48:11.734Z",
-                     *         "coverage_start": "2024-12-18"
+                     *         "pinned_at": "2026-12-11T17:01:22.103Z",
+                     *         "coverage_start": "2026-08-15"
                      *       }
                      *     }
                      */
@@ -31917,7 +32129,7 @@ export interface operations {
                             pinned_at?: null | string;
                             /**
                              * Format: date
-                             * @description First filing date of the structured history (2024-12-18)
+                             * @description First filing date from which every filing of the requested scope is served (the first structured day when none is missing); with several scopes the latest of theirs
                              */
                             coverage_start?: null | string;
                         };
@@ -33788,6 +34000,8 @@ export interface operations {
                      *           "as_of": "2026-09-30",
                      *           "prior_as_of": "2026-06-30",
                      *           "filing_date": "2026-11-13",
+                     *           "accepted_at": "2026-11-13T20:52:08Z",
+                     *           "acceptance_precision": "stated",
                      *           "accession_number": "0002012383-26-003985",
                      *           "shares": 10328096,
                      *           "shares_prior": 0,
@@ -33796,7 +34010,9 @@ export interface operations {
                      *           "shares_type": "SH",
                      *           "value_usd": 185079471,
                      *           "value_change_usd": 185079471,
-                     *           "put_call": null
+                     *           "put_call": null,
+                     *           "period_end": "2026-11-12",
+                     *           "prior_period_end": "2026-11-12"
                      *         }
                      *       ],
                      *       "has_more": true,
@@ -33804,8 +34020,16 @@ export interface operations {
                      *       "meta": {
                      *         "coverage": {
                      *           "state": "partial",
-                     *           "latest_processed_filing_date": "2026-11-25"
-                     *         }
+                     *           "latest_processed_filing_date": "2026-12-11"
+                     *         },
+                     *         "periods": [
+                     *           {
+                     *             "period_end": "2026-09-30",
+                     *             "prior_period_end": "2026-06-30",
+                     *             "availability": "complete",
+                     *             "prior_availability": "complete"
+                     *           }
+                     *         ]
                      *       }
                      *     }
                      */
@@ -33939,6 +34163,8 @@ export interface operations {
                      *           "source": "13f",
                      *           "as_of": "2026-09-30",
                      *           "filing_date": "2026-11-13",
+                     *           "accepted_at": "2026-11-13T20:52:08Z",
+                     *           "acceptance_precision": "stated",
                      *           "accession_number": "0002012383-26-003985",
                      *           "filing_url": "https://www.sec.gov/Archives/edgar/data/2012383/000201238326003985/0002012383-26-003985-index.htm",
                      *           "shares": 1940885915,
@@ -33956,20 +34182,26 @@ export interface operations {
                      *         }
                      *       ],
                      *       "has_more": true,
-                     *       "next_cursor": "eyJ2IjoyLCJhZnRlciI6WzAsImV5SjJJam94TENKeElqb2laamt3TVdNek0yTmlPRFZoTVRrNE1qSTFPVFUyTURVMklpd2ljQ0k2SWpJd01qWXRNVEV0TWpsVU1UVTZNRGM2TURVdU9EQXpNRFU0S3pBd09qQXdJaXdpYXlJNld5SXpOak16T0RJNE1EQTFNeUlzSWpJd01USXpPRE1pTENJMU56WXpObEV4TURSOGNHOXph…",
+                     *       "next_cursor": "eyJ2IjoyLCJhZnRlciI6WzAsImV5SjJJam94TENKeElqb2laamt3TVdNek0yTmlPRFZoTVRrNE1qSTFPVFUyTURVMklpd2ljQ0k2SWpJd01qWXRNVEl0TVRGVU1UYzZNREU2TVRndU1EUTBNemcyS3pBd09qQXdJaXdpYXlJNld5SXpOak16T0RJNE1EQTFNeUlzSWpJd01USXpPRE1pTENJMU56WXpObEV4TURSOGNHOXph…",
                      *       "meta": {
                      *         "coverage": {
-                     *           "state": "partial",
-                     *           "latest_processed_filing_date": "2026-11-25"
+                     *           "state": "complete",
+                     *           "latest_processed_filing_date": "2026-12-11"
                      *         },
-                     *         "pinned_at": "2026-11-29T15:07:05.803Z",
-                     *         "counting": "One row per manager and position as that manager reported it in its effective 13F snapshot (amendments applied); rows are never summed across managers"
+                     *         "pinned_at": "2026-12-11T17:01:18.044Z",
+                     *         "counting": "One row per manager and position as that manager reported it in its effective 13F snapshot (amendments applied); rows are never summed across managers",
+                     *         "periods": [
+                     *           {
+                     *             "period_end": "2026-09-30",
+                     *             "availability": "complete"
+                     *           }
+                     *         ]
                      *       }
                      *     }
                      */
                     "application/json": {
                         /** @description The rows of this page */
-                        data: Array<components["schemas"]["Holder"]>;
+                        data: Array<components["schemas"]["HolderPosition"]>;
                         /** @description true when a next page exists */
                         has_more: boolean;
                         /** @description Opaque cursor of the next page; null on the last page */
@@ -34284,6 +34516,8 @@ export interface operations {
                      *           "source": "13f",
                      *           "as_of": "2026-06-30",
                      *           "filing_date": "2026-08-07",
+                     *           "accepted_at": null,
+                     *           "acceptance_precision": "filing_date_only",
                      *           "accession_number": "0002012383-26-003238",
                      *           "filing_url": "https://www.sec.gov/Archives/edgar/data/2012383/000201238326003238/0002012383-26-003238-index.htm",
                      *           "shares": 451400,
@@ -34304,9 +34538,7 @@ export interface operations {
                      *       "next_cursor": "eyJ2IjoyLCJhZnRlciI6WzAsIjEzMTQxNDYyMSIsMjUsMCwwXSwiZiI6IjZjYmFjOTMwNjI4ZTk2NzEifQ",
                      *       "meta": {
                      *         "coverage": {
-                     *           "state": "complete",
-                     *           "through": null,
-                     *           "retry_after_s": null
+                     *           "state": "complete"
                      *         },
                      *         "source": {
                      *           "accession": "0002012383-26-003238",
@@ -36162,8 +36394,8 @@ export interface operations {
                      *         {
                      *           "holder": {
                      *             "type": "institution",
-                     *             "name": "SUN LIFE FINANCIAL INC",
-                     *             "cik": "0001097362",
+                     *             "name": "SANDLER CAPITAL MANAGEMENT",
+                     *             "cik": "0001000742",
                      *             "registrant_name": null,
                      *             "fund_key": null,
                      *             "series_id": null,
@@ -36183,25 +36415,37 @@ export interface operations {
                      *           "type": "new",
                      *           "as_of": "2026-09-30",
                      *           "prior_as_of": "2026-06-30",
-                     *           "filing_date": "2026-11-13",
-                     *           "accession_number": "0001104659-26-126705",
-                     *           "shares": 169140,
+                     *           "filing_date": "2026-11-17",
+                     *           "accepted_at": "2026-11-17T21:51:34Z",
+                     *           "acceptance_precision": "stated",
+                     *           "accession_number": "0001140361-26-044535",
+                     *           "shares": 14360,
                      *           "shares_prior": 0,
-                     *           "shares_change": 169140,
+                     *           "shares_change": 14360,
                      *           "shares_change_pct": 1,
                      *           "shares_type": "SH",
-                     *           "value_usd": 38628000,
-                     *           "value_change_usd": 38628000,
-                     *           "put_call": null
+                     *           "value_usd": 3279537,
+                     *           "value_change_usd": 3279537,
+                     *           "put_call": null,
+                     *           "period_end": "2026-11-12",
+                     *           "prior_period_end": "2026-11-12"
                      *         }
                      *       ],
-                     *       "has_more": false,
-                     *       "next_cursor": null,
+                     *       "has_more": true,
+                     *       "next_cursor": "eyJ2IjoyLCJhZnRlciI6WzAsIiIsMjUsMjUsMjAwXSwiZiI6IjljYjc0ZTA1NDZjYWM2ZGQifQ",
                      *       "meta": {
                      *         "coverage": {
                      *           "state": "partial",
-                     *           "latest_processed_filing_date": "2026-11-25"
-                     *         }
+                     *           "latest_processed_filing_date": "2026-12-11"
+                     *         },
+                     *         "periods": [
+                     *           {
+                     *             "period_end": "2026-09-30",
+                     *             "prior_period_end": "2026-06-30",
+                     *             "availability": "complete",
+                     *             "prior_availability": "complete"
+                     *           }
+                     *         ]
                      *       }
                      *     }
                      */
@@ -36242,12 +36486,12 @@ export interface operations {
                  */
                 "symbol": string;
                 /**
-                 * @description One source: `13f`, `nport` or `issuer_file` (its full list, paged); without it the overview of all three
+                 * @description One source: `13f`, `nport`, `issuer_file` or `13dg` (its full list, paged); without it the overview of every source
                  * @example 13f
                  */
-                "source"?: "13f" | "issuer_file" | "nport";
+                "source"?: "13dg" | "13f" | "issuer_file" | "nport";
                 /**
-                 * @description 13F: the quarter end (default the newest whose 13F deadline, 45 days, has passed); N-PORT: each fund's latest report on or before it (default today); not with period_end.gte / period_end.lte
+                 * @description 13F: the quarter end (default the newest whose 13F deadline, 45 days, has passed); N-PORT: each fund's latest report on or before it (default today); not with period_end.gte / period_end.lte, source=issuer_file or source=13dg
                  * @example 2026-06-30
                  */
                 "period_end"?: string;
@@ -36317,58 +36561,42 @@ export interface operations {
                      *       "data": [
                      *         {
                      *           "holder": {
-                     *             "type": "institution",
-                     *             "name": "BlackRock, Inc.",
-                     *             "cik": "0002012383",
-                     *             "registrant_name": null,
-                     *             "fund_key": null,
-                     *             "series_id": null,
-                     *             "class_tickers": [],
-                     *             "symbols": [],
-                     *             "issuer_file_as_of": null
+                     *             "name": "Viking Capital Corp./ON",
+                     *             "cik": "0002169621"
                      *           },
-                     *           "security": {
-                     *             "symbol": "NVDA",
-                     *             "name": "NVIDIA CORP",
-                     *             "cik": "0001045810",
-                     *             "cusip": "67066G104",
-                     *             "isin": null,
-                     *             "fund_key": null,
-                     *             "resolution": null
-                     *           },
-                     *           "source": "13f",
-                     *           "as_of": "2026-09-30",
-                     *           "filing_date": "2026-11-13",
-                     *           "accession_number": "0002012383-26-003985",
-                     *           "filing_url": "https://www.sec.gov/Archives/edgar/data/2012383/000201238326003985/0002012383-26-003985-index.htm",
-                     *           "shares": 1940885915,
-                     *           "shares_type": "SH",
-                     *           "value_usd": 443259525419,
-                     *           "weight_pct": null,
-                     *           "asset_cat": null,
-                     *           "put_call": null,
-                     *           "investment_discretion": "SOLE",
-                     *           "voting_authority": {
-                     *             "sole": 1754986398,
-                     *             "shared": 0,
-                     *             "none": 185899518
-                     *           }
+                     *           "source": "13dg",
+                     *           "group_size": 1,
+                     *           "schedule": "13G",
+                     *           "percent_of_class": 22.9,
+                     *           "shares": 20009097,
+                     *           "as_of": "2026-11-25",
+                     *           "filing_date": "2026-12-10",
+                     *           "accepted_at": "2026-12-10T16:42:28Z",
+                     *           "accession_number": "0002169621-26-000001",
+                     *           "filing_url": "https://www.sec.gov/Archives/edgar/data/1504678/000216962126000001/0002169621-26-000001-index.htm",
+                     *           "details": "/v1/beneficial-ownership?company=0001504678&filer=0002169621"
                      *         }
                      *       ],
-                     *       "has_more": true,
-                     *       "next_cursor": "eyJ2IjoyLCJhZnRlciI6WzAsImV5SjJJam94TENKeElqb2lPRFV3T1RZM1pXWXhNVEpoTkdZNFlUWXhNVFEzTW1aaElpd2ljQ0k2SWpJd01qWXRNVEV0TWpsVU1UVTZNRGM2TURFdU9UUTNOelF6S3pBd09qQXdJaXdpYXlJNld5SXpOamt3TmpnNU9ESXpJaXdpTnpJd05qY3lJaXdpTmpjd05qWkhNVEEwZkhCdmMybDBh…",
+                     *       "has_more": false,
+                     *       "next_cursor": null,
                      *       "meta": {
                      *         "coverage": {
-                     *           "state": "partial",
-                     *           "latest_processed_filing_date": "2026-11-25"
+                     *           "state": "complete"
                      *         },
-                     *         "source": "13f",
-                     *         "pinned_at": "2026-11-29T15:07:01.947Z",
-                     *         "counting": "One row per manager and position as that manager reported it in its effective 13F snapshot (amendments applied); rows are never summed across managers",
+                     *         "source": "13dg",
+                     *         "pinned_at": "2026-12-11T17:02:00.366Z",
+                     *         "coverage_start": "2024-12-18",
+                     *         "counting": "One row per current Schedule 13D / 13G filing of 5 % or more, its largest stated percent of class; a group of reporting persons is one row, rows are never summed across filings",
                      *         "funds_with_issuer_file": null,
-                     *         "reason": "coverage_partial",
+                     *         "reason": null,
                      *         "snapshot_changed": null,
-                     *         "sections": null
+                     *         "sections": null,
+                     *         "periods": [
+                     *           {
+                     *             "period_end": "2026-09-30",
+                     *             "availability": "complete"
+                     *           }
+                     *         ]
                      *       }
                      *     }
                      */
@@ -36386,12 +36614,17 @@ export interface operations {
                              * @description The source of every row (source=); null for the overview (each section names its own)
                              * @enum {string|null}
                              */
-                            source?: "13f" | "issuer_file" | "nport" | null;
+                            source?: "13dg" | "13f" | "issuer_file" | "nport" | null;
                             /**
                              * Format: date-time
                              * @description The research snapshot the page reads
                              */
                             pinned_at?: null | string;
+                            /**
+                             * Format: date
+                             * @description source=13dg only: the first filing date from which every Schedule 13D / 13G filing on the company is served
+                             */
+                            coverage_start?: null | string;
                             /** @description How positions are counted (the documented rule of the source) */
                             counting?: null | string;
                             /** @description issuer_file: how many ETFs the store reads an issuer file for (the funds this source can name) */
@@ -36403,12 +36636,12 @@ export interface operations {
                             /** @description The overview (no source=): one entry per source in the order of `data`; null with source= */
                             sections?: Array<{
                                 /**
-                                 * @description 13f, nport or issuer_file
+                                 * @description 13f, nport, issuer_file or 13dg
                                  * @enum {string}
                                  */
-                                source: "13f" | "issuer_file" | "nport";
+                                source: "13dg" | "13f" | "issuer_file" | "nport";
                                 /**
-                                 * @description complete / partial / pending as `meta.coverage.state`; not_covered = this source knows no holder of the security (or cannot tell it apart, see `reason`); unavailable = the source is switched off or out (retry later)
+                                 * @description complete / partial / pending as `meta.coverage.state`; not_covered = this source knows no holder of the security (or cannot tell it apart, see `reason`; 13dg: an ETF or an ETN has no Schedule 13D / 13G section); unavailable = the source is switched off or out (retry later)
                                  * @enum {string}
                                  */
                                 state: "complete" | "not_covered" | "partial" | "pending" | "unavailable";
@@ -36416,10 +36649,10 @@ export interface operations {
                                 reason?: null | string;
                                 /**
                                  * Format: date
-                                 * @description The newest date of this source's rows (13F: the quarter read; N-PORT: the newest report; issuer file: the newest file)
+                                 * @description The newest date of this source's rows (13F: the quarter read; N-PORT: the newest report; issuer file: the newest file; 13dg: the newest event date)
                                  */
                                 as_of: null | string;
-                                /** @description How many rows this source's whole list has (13F positions, N-PORT funds, ETFs with an issuer file), as the source counts them; null when it could not count */
+                                /** @description How many rows this source's whole list has (13F positions, N-PORT funds, ETFs with an issuer file, 13D / 13G holders), as the source counts them; null when it could not count */
                                 total: null | number;
                                 /** @description Rows of this source in `data` */
                                 rows: number;
@@ -36430,6 +36663,11 @@ export interface operations {
                                  * @description The answered 13F section only: latest processed filing date in its reporting-quarter coverage scope, not its as_of quarter or a completeness boundary. Absent on refused sections and other sources.
                                  */
                                 latest_processed_filing_date?: null | string;
+                                /**
+                                 * Format: date
+                                 * @description The answered 13dg section only: the first filing date from which every Schedule 13D / 13G filing on the company is served. Absent on other sections
+                                 */
+                                coverage_start?: null | string;
                             }> | null;
                             /** @description Only with period_end.gte / period_end.lte: every quarter of the range, newest first, with what the store holds for it */
                             periods?: Array<components["schemas"]["MetaPeriod"]>;
@@ -37394,17 +37632,17 @@ export interface operations {
         parameters: {
             query?: {
                 /**
-                 * @description Ticker (`AAPL`) or CIK of a company (all digits, any padding); a comma list of 1–50 reads several companies in one request (R2). A fund is not a company (GET /v1/funds): an ETF, closed-end fund or ETN answers one 404 `not_covered` naming what is served for it (`datasets` of GET /v1/instruments/{symbol}); a closed-end fund is served where its type has the family (earnings events, IPOs, Form D offerings, beneficial ownership filings). In a mixed list the served subjects answer. One of the scope filters of this list is required.
+                 * @description Ticker (`AAPL`) or CIK of a company (all digits, any padding); a comma list of 1–50 reads several companies in one request (R2). A fund is not a company (GET /v1/funds): an ETF, closed-end fund or ETN answers one 404 `not_covered` naming what is served for it (`datasets` of GET /v1/instruments/{symbol}); a closed-end fund is served where its type has the family (earnings events, IPOs, Form D offerings, beneficial ownership filings). In a mixed list the served subjects answer. Optional: without `company` and the person filter (`filer` / `owner`), the list reads every company's filings of a filed window of at most 7 days (`filed_at.*`, default the last 7 days).
                  * @example AAPL
                  */
                 "company"?: string;
                 /**
-                 * @description Seller CIK (all digits, any padding): that person's notices across issuers; a comma list of 1–50 reads several sellers. One of `company` / `owner` is required; both = the sellers' notices on those companies
+                 * @description Seller CIK (all digits, any padding): that person's notices across issuers; a comma list of 1–50 reads several sellers. With `company` too = the sellers' notices on those companies; without `company` and `owner` = every issuer's notices of a filed window of at most 7 days
                  * @example 0001214156
                  */
                 "owner"?: string;
                 /**
-                 * @description `filed_at` on or after this date (the filing date)
+                 * @description `filed_at` on or after this date (the filing date). Without a company and a person: the window's first day (default 6 days before the upper bound), the window spans at most 7 days
                  * @example 2025-01-01
                  */
                 "filed_at.gte"?: string;
@@ -37414,7 +37652,7 @@ export interface operations {
                  */
                 "filed_at.gt"?: string;
                 /**
-                 * @description `filed_at` on or before this date (the filing date)
+                 * @description `filed_at` on or before this date (the filing date). Without a company and a person: the window's last day (default open, today)
                  * @example 2025-01-01
                  */
                 "filed_at.lte"?: string;
@@ -37473,64 +37711,76 @@ export interface operations {
                      * @example {
                      *       "data": [
                      *         {
-                     *           "accession_number": "0000080424-26-000259",
+                     *           "accession_number": "0000080424-26-000274",
                      *           "company": {
                      *             "cik": "0000080424",
                      *             "ticker": "PG"
                      *           },
                      *           "company_name": "PROCTER & GAMBLE Co",
                      *           "filer": {
-                     *             "cik": "0002110932",
-                     *             "name": "Gama Paul"
+                     *             "cik": "0002134647",
+                     *             "name": "Abd El Hak Hesham"
                      *           },
                      *           "relationships": [
                      *             "Officer"
                      *           ],
                      *           "form": "144",
                      *           "is_amendment": false,
-                     *           "notice_date": "2026-10-22",
-                     *           "filed_at": "2026-10-22",
-                     *           "accepted_at": "2026-10-22T21:04:11Z",
+                     *           "notice_date": "2026-11-09",
+                     *           "filed_at": "2026-11-09",
+                     *           "accepted_at": "2026-11-09T19:08:45Z",
                      *           "replaces_accession": null,
+                     *           "replaces_note": null,
                      *           "replaced_by": null,
                      *           "plan_adoption_dates": [],
                      *           "nothing_sold_past_3_months": false,
-                     *           "remarks": "1) Aggregate market value based on average of high and low price on October 21, 2026.",
+                     *           "remarks": "1) Aggregate market value based on average of high and low price on November 6, 2026.",
                      *           "securities": [
                      *             {
                      *               "class_title": "Common Stock",
                      *               "broker": "Morgan Stanley Smith Barney LLC Executive Financial Services",
-                     *               "shares_to_sell": 14623,
-                     *               "market_value": 2306558.91,
-                     *               "shares_outstanding": 2324433060,
-                     *               "approximate_sale_date": "2026-10-23",
+                     *               "shares_to_sell": 2250,
+                     *               "market_value": 370080,
+                     *               "shares_outstanding": 2317783143,
+                     *               "approximate_sale_date": "2026-11-10",
                      *               "exchange": "NYSE"
                      *             }
                      *           ],
                      *           "acquisitions": [
                      *             {
                      *               "class_title": "Common Stock",
-                     *               "acquired_date": "2026-10-01",
-                     *               "nature_of_acquisition": "Restricted Stock Unit Award",
+                     *               "acquired_date": "2025-08-18",
+                     *               "nature_of_acquisition": "Performance Stock Program Award",
                      *               "acquired_from": "The Procter & Gamble Company",
                      *               "is_gift": false,
                      *               "donor_acquired_date": null,
-                     *               "amount_acquired": 12517,
-                     *               "payment_date": "2026-10-01",
+                     *               "amount_acquired": 10731,
+                     *               "payment_date": "2025-08-18",
                      *               "nature_of_payment": "NA"
                      *             }
                      *           ],
                      *           "sales_past_3_months": [
                      *             {
-                     *               "seller_name": "Paul Gama",
+                     *               "seller_name": "Hesham Abd El Hak",
                      *               "class_title": "Common Stock",
-                     *               "sale_date": "2026-10-05",
-                     *               "amount_sold": 2225,
-                     *               "gross_proceeds": 323381.56
+                     *               "sale_date": "2026-08-20",
+                     *               "amount_sold": 1936,
+                     *               "gross_proceeds": 278377.44
                      *             }
                      *           ],
+                     *           "executed_trades": [
+                     *             {
+                     *               "id": "e16fc430cfa7c6de090343539a4aab64:898ca6e0634f4f5f1591:0",
+                     *               "accession_number": "0000080424-26-000275",
+                     *               "transaction_date": "2026-11-12",
+                     *               "shares": 2250,
+                     *               "price": 168.47,
+                     *               "value": 379058
+                     *             }
+                     *           ],
+                     *           "executed_trades_match": "issuer_owner_window",
                      *           "parse_state": "parsed",
-                     *           "filing_url": "https://www.sec.gov/Archives/edgar/data/80424/000008042426000259/0000080424-26-000259-index.htm",
+                     *           "filing_url": "https://www.sec.gov/Archives/edgar/data/80424/000008042426000274/0000080424-26-000274-index.htm",
                      *           "source_url": null
                      *         }
                      *       ],
@@ -37538,12 +37788,9 @@ export interface operations {
                      *       "next_cursor": null,
                      *       "meta": {
                      *         "coverage": {
-                     *           "state": "complete",
-                     *           "through": null,
-                     *           "retry_after_s": null,
-                     *           "reason": "period_not_computed"
+                     *           "state": "complete"
                      *         },
-                     *         "pinned_at": "2026-11-26T06:48:11.960Z",
+                     *         "pinned_at": "2026-12-11T17:01:24.218Z",
                      *         "coverage_start": "2023-04-13"
                      *       }
                      *     }
@@ -37565,7 +37812,7 @@ export interface operations {
                             pinned_at?: null | string;
                             /**
                              * Format: date
-                             * @description First filing date of the electronic history (2023-04-13)
+                             * @description First filing date from which every filing of the requested scope is served (the first structured day when none is missing); with several scopes the latest of theirs
                              */
                             coverage_start?: null | string;
                         };
@@ -37844,6 +38091,16 @@ export interface operations {
                  */
                 q?: string;
                 /**
+                 * @description 9-character CUSIP with its check digit (case-insensitive); not with `isin`
+                 * @example 543518104
+                 */
+                cusip?: string;
+                /**
+                 * @description 12-character US ISIN with its check digit (case-insensitive); not with `cusip`
+                 * @example US5435181046
+                 */
+                isin?: string;
+                /**
                  * @description Instrument type, comma list (`stock`, `etf`, `closed_end_fund`, `etn`)
                  * @example etf
                  */
@@ -37915,6 +38172,7 @@ export interface operations {
                      *         {
                      *           "symbol": "TQQQ",
                      *           "name": "ProShares  UltraPro QQQ",
+                     *           "cusip": "74347X831",
                      *           "type": "etf",
                      *           "structure": "registered_fund",
                      *           "exchange": "XNAS",
@@ -42769,6 +43027,11 @@ export interface operations {
                  * @example 1A
                  */
                 "item"?: string;
+                /**
+                 * @description Exhibit document types, comma list of up to 20 (`EX-21.1` subsidiaries, `EX-10.1` a material contract; case-insensitive); only those exhibits are searched
+                 * @example EX-21.1
+                 */
+                "exhibit_type"?: string;
                 /**
                  * @description `filed_at` on or after this value
                  * @example 2025-01-01

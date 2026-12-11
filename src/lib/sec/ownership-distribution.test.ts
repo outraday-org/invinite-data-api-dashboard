@@ -1,11 +1,18 @@
 import { describe, expect, it } from "vitest";
 
-import type { V2Holder, V2InsiderHolding } from "@/lib/api/types";
+import type { V2Holder, V2HolderPosition, V2InsiderHolding } from "@/lib/api/types";
 
 import { holderDistribution, insiderShareEquivalent, largestOwnershipSlices } from "@/lib/sec/ownership-distribution";
-import { V2_HOLDERS_13F, V2_HOLDERS_NPORT, V2_INSIDER_HOLDINGS } from "@/lib/sec/v2-fixtures";
+import { V2_HOLDERS_13DG, V2_HOLDERS_13F, V2_HOLDERS_NPORT, V2_INSIDER_HOLDINGS } from "@/lib/sec/v2-fixtures";
 
-const holder = (patch: Partial<V2Holder> = {}): V2Holder => ({ ...V2_HOLDERS_13F.data[0], ...patch });
+/** A fixture row of a position source (13F, N-PORT, issuer file). */
+function position(row: undefined | V2Holder): V2HolderPosition {
+    if (!row || row.source === "13dg") throw new Error("not a position row");
+
+    return row;
+}
+
+const holder = (patch: Partial<V2HolderPosition> = {}): V2HolderPosition => ({ ...position(V2_HOLDERS_13F.data[0]), ...patch });
 
 const insider = (patch: Partial<V2InsiderHolding> = {}): V2InsiderHolding => ({ ...V2_INSIDER_HOLDINGS.data[0], ...patch });
 
@@ -24,7 +31,7 @@ describe("holder share distributions", () => {
     });
 
     it("uses share units for N-PORT and keeps series separate even under the same trust", () => {
-        const row = V2_HOLDERS_NPORT.data[0];
+        const row = position(V2_HOLDERS_NPORT.data[0]);
 
         expect(holderDistribution([
             { ...row, shares: 30 },
@@ -36,6 +43,10 @@ describe("holder share distributions", () => {
 
     it("does not merge source identities", () => {
         expect(holderDistribution([holder(), holder({ source: "issuer_file" })])).toHaveLength(2);
+    });
+
+    it("leaves out 13D / 13G rows: a percent of class is not a position", () => {
+        expect(holderDistribution([...V2_HOLDERS_13DG.data, holder()])).toHaveLength(1);
     });
 });
 
