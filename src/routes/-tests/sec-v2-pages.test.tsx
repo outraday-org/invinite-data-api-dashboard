@@ -65,7 +65,10 @@ describe("Holders, one source (`/v1/holders?source=`)", () => {
         expect(within(chart).getAllByText("100%", { exact: true }).length).toBeGreaterThan(0);
 
         // A 13F manager links its filer page (its portfolio).
-        expect(screen.getByRole("link", { name: "VANGUARD GROUP INC" })).toHaveAttribute("href", "/sec/102909");
+        expect(within(screen.getByRole("table")).getByRole("link", { name: "VANGUARD GROUP INC" })).toHaveAttribute("href", "/sec/102909");
+
+        // The chart's name links the same page.
+        expect(within(chart).getByRole("link", { name: "VANGUARD GROUP INC" })).toHaveAttribute("href", "/sec/102909");
 
         expect(screen.getByText("$412,000,000,000")).toBeInTheDocument();
 
@@ -85,11 +88,11 @@ describe("Holders, one source (`/v1/holders?source=`)", () => {
     it("N-PORT: a listed fund links to its page and names its fresher issuer file; an unlisted fund is marked and links its trust", () => {
         render(<HoldersList source="nport" state={{ ...list, error: null, pages: [V2_HOLDERS_NPORT] }} />);
 
-        expect(screen.getByRole("link", { name: "Vanguard 500 Index Fund" })).toHaveAttribute("href", "/VOO");
+        expect(within(screen.getByRole("table")).getByRole("link", { name: "Vanguard 500 Index Fund" })).toHaveAttribute("href", "/VOO");
 
         expect(screen.getByText("Issuer file Oct 31, 2026")).toBeInTheDocument();
 
-        expect(screen.getByRole("link", { name: "Fidelity Contrafund" })).toHaveAttribute("href", "/sec/35315");
+        expect(within(screen.getByRole("table")).getByRole("link", { name: "Fidelity Contrafund" })).toHaveAttribute("href", "/sec/35315");
 
         const unlisted = within(screen.getByRole("table")).getByText("Fidelity Contrafund").closest("tr")!;
 
@@ -107,7 +110,7 @@ describe("Holders, one source (`/v1/holders?source=`)", () => {
     it("issuer files: the scope line says it is not every ETF", () => {
         render(<HoldersList source="issuer_file" state={{ ...list, error: null, pages: [V2_HOLDERS_ISSUER_FILE] }} />);
 
-        expect(screen.getByRole("link", { name: "SPDR S&P 500 ETF Trust" })).toHaveAttribute("href", "/SPY");
+        expect(within(screen.getByRole("table")).getByRole("link", { name: "SPDR S&P 500 ETF Trust" })).toHaveAttribute("href", "/SPY");
 
         expect(screen.getByTestId("holders-note")).toHaveTextContent("7 ETFs — not every ETF");
 
@@ -252,7 +255,7 @@ describe("Holders overview (`/v1/holders` without `source`, owner decision 12)",
 
         expect(within(thirteenF).getByText("1 shown, more available")).toBeInTheDocument();
 
-        expect(within(thirteenF).getByRole("link", { name: "VANGUARD GROUP INC" })).toBeInTheDocument();
+        expect(within(within(thirteenF).getByRole("table")).getByRole("link", { name: "VANGUARD GROUP INC" })).toBeInTheDocument();
 
         expect(within(thirteenF).queryByText("Vanguard 500 Index Fund")).toBeNull();
 
@@ -260,7 +263,7 @@ describe("Holders overview (`/v1/holders` without `source`, owner decision 12)",
 
         expect(within(nport).getByText("1 shown of 774")).toBeInTheDocument();
 
-        expect(within(nport).getByRole("link", { name: "Vanguard 500 Index Fund" })).toBeInTheDocument();
+        expect(within(within(nport).getByRole("table")).getByRole("link", { name: "Vanguard 500 Index Fund" })).toBeInTheDocument();
 
         const issuer = screen.getByTestId("holders-section-issuer_file");
 

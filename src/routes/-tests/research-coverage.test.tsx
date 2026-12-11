@@ -98,7 +98,7 @@ describe("13F coverage in the actual list components", () => {
 
         rerender(<HoldersList source="13f" state={{ ...list, error: new ApiRequestError(503, { error: "unavailable", message: "Source unavailable" }), pages: [holders({ state: "partial" })] }} />);
 
-        expect(screen.getByRole("link", { name: "VANGUARD GROUP INC" })).toBeInTheDocument();
+        expect(within(screen.getByRole("table")).getByRole("link", { name: "VANGUARD GROUP INC" })).toBeInTheDocument();
 
         expect(screen.getByText("Source unavailable")).toBeInTheDocument();
     });

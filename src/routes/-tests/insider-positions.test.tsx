@@ -481,6 +481,11 @@ it("charts loaded amounts when summaries are omitted and groups smaller contribu
 
     expect(within(chart()).getByText("Other loaded positions")).toBeInTheDocument();
 
+    // An insider's name opens their filer page; the combined remainder is no single filer.
+    expect(within(chart()).getByRole("link", { name: "Loaded insider 0" })).toHaveAttribute("href", expect.stringMatching(/^\/sec\/\d+$/));
+
+    expect(within(chart()).queryByRole("link", { name: "Other loaded positions" })).not.toBeInTheDocument();
+
     expect(within(chart()).getByText("28 chartable shares across the loaded positions")).toBeInTheDocument();
 });
 

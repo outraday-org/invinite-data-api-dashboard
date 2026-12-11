@@ -2,6 +2,7 @@ import { Pie, PieChart, ResponsiveContainer, Tooltip } from "recharts";
 
 import type { OwnershipSlice } from "@/lib/sec/ownership-distribution";
 
+import { SecurityLink } from "@/components/sec/security-link";
 import { formatShares } from "@/lib/format";
 import { largestOwnershipSlices } from "@/lib/sec/ownership-distribution";
 
@@ -136,7 +137,9 @@ export function OwnershipPie({ description, rows, scope, title, totalLabel = "Lo
                                 {slices.map(slice => (
                                     <li className="min-w-0" key={slice.id}>
                                         <div className="flex min-w-0 items-baseline gap-3">
-                                            <span className="min-w-0 flex-1 truncate font-medium" title={slice.name}>{slice.name}</span>
+                                            <span className="min-w-0 flex-1 truncate font-medium" title={slice.name}>
+                                                {slice.link ? <SecurityLink security={slice.link}>{slice.name}</SecurityLink> : slice.name}
+                                            </span>
                                             {showPie
                                                 ? (
                                                         <>

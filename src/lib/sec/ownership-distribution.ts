@@ -1,6 +1,7 @@
 import type { V2Holder, V2InsiderHolding } from "@/lib/api/types";
 
-export type OwnershipSlice = { id: string; name: string; value: number };
+/** `link` = the page the slice's name opens (as in the tables); a combined "Other" slice has none. */
+export type OwnershipSlice = { id: string; link?: { cik?: null | string; symbol?: null | string }; name: string; value: number };
 
 const positive = (value: null | number): value is number => value != null && Number.isFinite(value) && value > 0;
 
@@ -33,6 +34,8 @@ export function holderDistribution(rows: ReadonlyArray<V2Holder>): Array<Ownersh
 
         holders.set(id, {
             id,
+            // As `HolderCell`: a 13F manager opens its filer page, a listed fund its own page, an unlisted one its trust's.
+            link: { cik: holder.cik, symbol: holder.type === "institution" ? null : holder.symbols.at(0) },
             name: holder.name ?? holder.registrant_name ?? id,
             value: (previous?.value ?? 0) + row.shares,
         });

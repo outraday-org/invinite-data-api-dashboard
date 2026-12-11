@@ -20,7 +20,7 @@ describe("holder share distributions", () => {
             holder({ shares: Number.NaN }),
             holder({ shares: -10 }),
             holder({ shares: 0 }),
-        ])).toEqual([{ id: "13f:0000102909", name: "VANGUARD GROUP INC", value: 100 }]);
+        ])).toEqual([{ id: "13f:0000102909", link: { cik: "0000102909", symbol: null }, name: "VANGUARD GROUP INC", value: 100 }]);
     });
 
     it("uses share units for N-PORT and keeps series separate even under the same trust", () => {

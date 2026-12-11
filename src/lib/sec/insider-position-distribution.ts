@@ -2,7 +2,7 @@ import type { InsiderResolvedPosition } from "@/lib/api/types";
 
 type Parts = [stock: bigint, potential: bigint, target: bigint];
 
-type Owner = { id: string; name: string; parts: Parts };
+type Owner = { cik?: string; id: string; name: string; parts: Parts };
 
 const sum = (parts: Parts) => parts[0] + parts[1] + parts[2];
 
@@ -54,7 +54,7 @@ export function loadedPositionDistribution(rows: ReadonlyArray<InsiderResolvedPo
             ? [0n, 0n, units]
             : row.is_derivative ? [0n, units, 0n] : [units, 0n, 0n];
 
-        owners.set(id, { id, name: row.owner.name ?? previous?.name ?? `CIK ${row.owner.cik}`, parts: previous ? add(previous.parts, parts) : parts });
+        owners.set(id, { cik: row.owner.cik, id, name: row.owner.name ?? previous?.name ?? `CIK ${row.owner.cik}`, parts: previous ? add(previous.parts, parts) : parts });
     }
 
     const ranked = [...owners.values()].sort((a, b) => {
@@ -82,10 +82,10 @@ export function loadedPositionDistribution(rows: ReadonlyArray<InsiderResolvedPo
     };
 
     return {
-        slices: ranked.map(({ id, name, parts }) => {
+        slices: ranked.map(({ cik, id, name, parts }) => {
             const total = decimal(sum(parts));
 
-            return { id, name, parts: { potential: decimal(parts[1]), stock: decimal(parts[0]), target: decimal(parts[2]), total }, value: Number(total) };
+            return { id, link: cik ? { cik } : undefined, name, parts: { potential: decimal(parts[1]), stock: decimal(parts[0]), target: decimal(parts[2]), total }, value: Number(total) };
         }),
         total: decimal(combined),
     };
