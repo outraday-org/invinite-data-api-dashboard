@@ -3,13 +3,15 @@ import * as React from "react";
 import { z } from "zod";
 
 import type { V2DebtSchedulePeriod, V2DisplaySign, V2FinancialsView, V2GrowthBasis } from "@/lib/api/types";
+import type { FlowBasis } from "@/lib/financials/flow/types";
 
 import { filingAccession } from "@/lib/api/financial-history";
 import { V2_RATIO_CATEGORIES, V2_STATEMENTS } from "@/lib/api/v2";
+import { FLOW_SEGMENT_CHOICES } from "@/lib/financials/flow/segments";
 import { IN_PLACE, optionalDay, optionalEnum, optionalFlag, optionalInt, optionalText } from "@/lib/url-state";
 
 /** `?view=` of `/$ticker/financials`: one tab per former financial page. */
-export const FINANCIAL_VIEW_VALUES = ["standardized", "as-reported", "ratios", "growth", "cagr", "segments", "debt-schedules"] as const;
+export const FINANCIAL_VIEW_VALUES = ["standardized", "as-reported", "flow", "ratios", "growth", "cagr", "segments", "debt-schedules"] as const;
 
 /**
  * Every filter of the Financials route's tabs (O6 URL state; a tab change keeps every filter but the chart — `tabSearch`): `statement`, `period`,
@@ -18,7 +20,8 @@ export const FINANCIAL_VIEW_VALUES = ["standardized", "as-reported", "ratios", "
  * (segments), the point in time `asOf` / `filing` (every tab but debt schedules), the fiscal-year window `fyFrom` /
  * `fyTo` (the same tabs), `report` (one filing's accession) + `reportPeriod` (annual = 10-K, quarterly = 10-Q; absent =
  * both) of the debt schedules tab, and `chart` = the charted row's key (a metric ID, an as-reported concept or member,
- * or a segment line).
+ * or a segment line). The Flow tab adds `flowBasis` (as reported | standardized; absent = as reported) and `flowSegments`
+ * (the segment inputs: business | product | geographic; absent = off).
  */
 export const financialsSearchSchema = z.object({
     asOf: optionalDay(),
@@ -28,6 +31,8 @@ export const financialsSearchSchema = z.object({
     // Member keys and followed segment keys carry complete dimension identities and can outgrow a metric ID.
     chart: z.string().min(1).optional().catch(undefined),
     filing: filingAccession.optional().catch(undefined),
+    flowBasis: optionalEnum(["as-reported", "standardized"] as const satisfies ReadonlyArray<FlowBasis>),
+    flowSegments: optionalEnum(FLOW_SEGMENT_CHOICES),
     followLinks: optionalFlag(),
     fyFrom: optionalInt(1900, 2200),
     fyTo: optionalInt(1900, 2200),

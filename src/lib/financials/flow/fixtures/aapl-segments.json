@@ -1,0 +1,373 @@
+{
+ "_source": "GET /v1/segments?company=AAPL&period=quarterly (live Data API 18.5.0, 2026-12-11), the FY2026 Q4 revenue rows",
+ "data": [
+  {
+   "company": {
+    "cik": "0000320193",
+    "ticker": "AAPL"
+   },
+   "fiscal_year": 2026,
+   "fiscal_quarter": 4,
+   "period": "quarterly",
+   "period_start": "2026-06-28",
+   "period_end": "2026-09-26",
+   "calendar_year": 2026,
+   "calendar_quarter": 3,
+   "metric_id": "is_total_revenue",
+   "segment_id": "seg_revenue_product",
+   "value": 8300000000,
+   "currency": "USD",
+   "dimensions": [
+    {
+     "axis": "srt:ProductOrServiceAxis",
+     "member": "aapl:WearablesHomeandAccessoriesMember"
+    }
+   ]
+  },
+  {
+   "company": {
+    "cik": "0000320193",
+    "ticker": "AAPL"
+   },
+   "fiscal_year": 2026,
+   "fiscal_quarter": 4,
+   "period": "quarterly",
+   "period_start": "2026-06-28",
+   "period_end": "2026-09-26",
+   "calendar_year": 2026,
+   "calendar_quarter": 3,
+   "metric_id": "is_total_revenue",
+   "segment_id": "seg_revenue_product",
+   "value": 31573000000,
+   "currency": "USD",
+   "dimensions": [
+    {
+     "axis": "srt:ProductOrServiceAxis",
+     "member": "us-gaap:ServiceMember"
+    }
+   ]
+  },
+  {
+   "company": {
+    "cik": "0000320193",
+    "ticker": "AAPL"
+   },
+   "fiscal_year": 2026,
+   "fiscal_quarter": 4,
+   "period": "quarterly",
+   "period_start": "2026-06-28",
+   "period_end": "2026-09-26",
+   "calendar_year": 2026,
+   "calendar_quarter": 3,
+   "metric_id": "is_total_revenue",
+   "segment_id": "seg_revenue_product",
+   "value": 82904000000,
+   "currency": "USD",
+   "dimensions": [
+    {
+     "axis": "srt:ProductOrServiceAxis",
+     "member": "us-gaap:ProductMember"
+    }
+   ]
+  },
+  {
+   "company": {
+    "cik": "0000320193",
+    "ticker": "AAPL"
+   },
+   "fiscal_year": 2026,
+   "fiscal_quarter": 4,
+   "period": "quarterly",
+   "period_start": "2026-06-28",
+   "period_end": "2026-09-26",
+   "calendar_year": 2026,
+   "calendar_quarter": 3,
+   "metric_id": "is_total_revenue",
+   "segment_id": "seg_revenue_product",
+   "value": 10792000000,
+   "currency": "USD",
+   "dimensions": [
+    {
+     "axis": "srt:ProductOrServiceAxis",
+     "member": "aapl:MacMember"
+    }
+   ]
+  },
+  {
+   "company": {
+    "cik": "0000320193",
+    "ticker": "AAPL"
+   },
+   "fiscal_year": 2026,
+   "fiscal_quarter": 4,
+   "period": "quarterly",
+   "period_start": "2026-06-28",
+   "period_end": "2026-09-26",
+   "calendar_year": 2026,
+   "calendar_quarter": 3,
+   "metric_id": "is_total_revenue",
+   "segment_id": "seg_revenue_product",
+   "value": 57583000000,
+   "currency": "USD",
+   "dimensions": [
+    {
+     "axis": "srt:ProductOrServiceAxis",
+     "member": "aapl:IPhoneMember"
+    }
+   ]
+  },
+  {
+   "company": {
+    "cik": "0000320193",
+    "ticker": "AAPL"
+   },
+   "fiscal_year": 2026,
+   "fiscal_quarter": 4,
+   "period": "quarterly",
+   "period_start": "2026-06-28",
+   "period_end": "2026-09-26",
+   "calendar_year": 2026,
+   "calendar_quarter": 3,
+   "metric_id": "is_total_revenue",
+   "segment_id": "seg_revenue_product",
+   "value": 6229000000,
+   "currency": "USD",
+   "dimensions": [
+    {
+     "axis": "srt:ProductOrServiceAxis",
+     "member": "aapl:IPadMember"
+    }
+   ]
+  },
+  {
+   "company": {
+    "cik": "0000320193",
+    "ticker": "AAPL"
+   },
+   "fiscal_year": 2026,
+   "fiscal_quarter": 4,
+   "period": "quarterly",
+   "period_start": "2026-06-28",
+   "period_end": "2026-09-26",
+   "calendar_year": 2026,
+   "calendar_quarter": 3,
+   "metric_id": "is_total_revenue",
+   "segment_id": "seg_revenue_business_segment",
+   "value": 9710000000,
+   "currency": "USD",
+   "dimensions": [
+    {
+     "axis": "us-gaap:StatementBusinessSegmentsAxis",
+     "member": "aapl:RestOfAsiaPacificSegmentMember"
+    }
+   ]
+  },
+  {
+   "company": {
+    "cik": "0000320193",
+    "ticker": "AAPL"
+   },
+   "fiscal_year": 2026,
+   "fiscal_quarter": 4,
+   "period": "quarterly",
+   "period_start": "2026-06-28",
+   "period_end": "2026-09-26",
+   "calendar_year": 2026,
+   "calendar_quarter": 3,
+   "metric_id": "is_total_revenue",
+   "segment_id": "seg_revenue_business_segment",
+   "value": 6540000000,
+   "currency": "USD",
+   "dimensions": [
+    {
+     "axis": "us-gaap:StatementBusinessSegmentsAxis",
+     "member": "aapl:JapanSegmentMember"
+    }
+   ]
+  },
+  {
+   "company": {
+    "cik": "0000320193",
+    "ticker": "AAPL"
+   },
+   "fiscal_year": 2026,
+   "fiscal_quarter": 4,
+   "period": "quarterly",
+   "period_start": "2026-06-28",
+   "period_end": "2026-09-26",
+   "calendar_year": 2026,
+   "calendar_quarter": 3,
+   "metric_id": "is_total_revenue",
+   "segment_id": "seg_revenue_business_segment",
+   "value": 17539000000,
+   "currency": "USD",
+   "dimensions": [
+    {
+     "axis": "us-gaap:StatementBusinessSegmentsAxis",
+     "member": "aapl:GreaterChinaSegmentMember"
+    }
+   ]
+  },
+  {
+   "company": {
+    "cik": "0000320193",
+    "ticker": "AAPL"
+   },
+   "fiscal_year": 2026,
+   "fiscal_quarter": 4,
+   "period": "quarterly",
+   "period_start": "2026-06-28",
+   "period_end": "2026-09-26",
+   "calendar_year": 2026,
+   "calendar_quarter": 3,
+   "metric_id": "is_total_revenue",
+   "segment_id": "seg_revenue_business_segment",
+   "value": 32008000000,
+   "currency": "USD",
+   "dimensions": [
+    {
+     "axis": "us-gaap:StatementBusinessSegmentsAxis",
+     "member": "aapl:EuropeSegmentMember"
+    }
+   ]
+  },
+  {
+   "company": {
+    "cik": "0000320193",
+    "ticker": "AAPL"
+   },
+   "fiscal_year": 2026,
+   "fiscal_quarter": 4,
+   "period": "quarterly",
+   "period_start": "2026-06-28",
+   "period_end": "2026-09-26",
+   "calendar_year": 2026,
+   "calendar_quarter": 3,
+   "metric_id": "is_total_revenue",
+   "segment_id": "seg_revenue_business_segment",
+   "value": 48680000000,
+   "currency": "USD",
+   "dimensions": [
+    {
+     "axis": "us-gaap:StatementBusinessSegmentsAxis",
+     "member": "aapl:AmericasSegmentMember"
+    }
+   ]
+  },
+  {
+   "company": {
+    "cik": "0000320193",
+    "ticker": "AAPL"
+   },
+   "fiscal_year": 2026,
+   "fiscal_quarter": 4,
+   "period": "quarterly",
+   "period_start": "2026-06-28",
+   "period_end": "2026-09-26",
+   "calendar_year": 2026,
+   "calendar_quarter": 3,
+   "metric_id": "is_revenue_from_contract_with_customer",
+   "segment_id": "seg_revenue_business_segment",
+   "value": 9710000000,
+   "currency": "USD",
+   "dimensions": [
+    {
+     "axis": "us-gaap:StatementBusinessSegmentsAxis",
+     "member": "aapl:RestOfAsiaPacificSegmentMember"
+    }
+   ]
+  },
+  {
+   "company": {
+    "cik": "0000320193",
+    "ticker": "AAPL"
+   },
+   "fiscal_year": 2026,
+   "fiscal_quarter": 4,
+   "period": "quarterly",
+   "period_start": "2026-06-28",
+   "period_end": "2026-09-26",
+   "calendar_year": 2026,
+   "calendar_quarter": 3,
+   "metric_id": "is_revenue_from_contract_with_customer",
+   "segment_id": "seg_revenue_business_segment",
+   "value": 6540000000,
+   "currency": "USD",
+   "dimensions": [
+    {
+     "axis": "us-gaap:StatementBusinessSegmentsAxis",
+     "member": "aapl:JapanSegmentMember"
+    }
+   ]
+  },
+  {
+   "company": {
+    "cik": "0000320193",
+    "ticker": "AAPL"
+   },
+   "fiscal_year": 2026,
+   "fiscal_quarter": 4,
+   "period": "quarterly",
+   "period_start": "2026-06-28",
+   "period_end": "2026-09-26",
+   "calendar_year": 2026,
+   "calendar_quarter": 3,
+   "metric_id": "is_revenue_from_contract_with_customer",
+   "segment_id": "seg_revenue_business_segment",
+   "value": 17539000000,
+   "currency": "USD",
+   "dimensions": [
+    {
+     "axis": "us-gaap:StatementBusinessSegmentsAxis",
+     "member": "aapl:GreaterChinaSegmentMember"
+    }
+   ]
+  },
+  {
+   "company": {
+    "cik": "0000320193",
+    "ticker": "AAPL"
+   },
+   "fiscal_year": 2026,
+   "fiscal_quarter": 4,
+   "period": "quarterly",
+   "period_start": "2026-06-28",
+   "period_end": "2026-09-26",
+   "calendar_year": 2026,
+   "calendar_quarter": 3,
+   "metric_id": "is_revenue_from_contract_with_customer",
+   "segment_id": "seg_revenue_business_segment",
+   "value": 32008000000,
+   "currency": "USD",
+   "dimensions": [
+    {
+     "axis": "us-gaap:StatementBusinessSegmentsAxis",
+     "member": "aapl:EuropeSegmentMember"
+    }
+   ]
+  },
+  {
+   "company": {
+    "cik": "0000320193",
+    "ticker": "AAPL"
+   },
+   "fiscal_year": 2026,
+   "fiscal_quarter": 4,
+   "period": "quarterly",
+   "period_start": "2026-06-28",
+   "period_end": "2026-09-26",
+   "calendar_year": 2026,
+   "calendar_quarter": 3,
+   "metric_id": "is_revenue_from_contract_with_customer",
+   "segment_id": "seg_revenue_business_segment",
+   "value": 48680000000,
+   "currency": "USD",
+   "dimensions": [
+    {
+     "axis": "us-gaap:StatementBusinessSegmentsAxis",
+     "member": "aapl:AmericasSegmentMember"
+    }
+   ]
+  }
+ ]
+}

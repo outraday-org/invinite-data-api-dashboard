@@ -3748,6 +3748,7 @@
       "AnnouncementCounterpartiesInner",
       "AnnouncementItem",
       "AnnouncementProductsInner",
+      "AsReportedCalculationTerm",
       "AsReportedDetailedLineItem",
       "AsReportedDetailedMemberFact",
       "AsReportedDetailedPeriod",
@@ -4431,6 +4432,7 @@
       "SlidesSlidesInner",
       "SlidesTimelineInner",
       "Split",
+      "StandardizedCalculationTerm",
       "StandardizedDetailedFact",
       "StandardizedDetailedFactFormula",
       "StandardizedDetailedPeriod",
@@ -4558,6 +4560,7 @@
       "AnnouncementCounterpartiesInner",
       "AnnouncementItem",
       "AnnouncementProductsInner",
+      "AsReportedCalculationTerm",
       "AsReportedDetailedLineItem",
       "AsReportedDetailedMemberFact",
       "AsReportedDetailedPeriod",
@@ -5241,6 +5244,7 @@
       "SlidesSlidesInner",
       "SlidesTimelineInner",
       "Split",
+      "StandardizedCalculationTerm",
       "StandardizedDetailedFact",
       "StandardizedDetailedFactFormula",
       "StandardizedDetailedPeriod",
@@ -5323,9 +5327,9 @@
   "provenance": {
     "repository": "https://github.com/outraday-org/invinite-data-api",
     "version": "1.0.0",
-    "specSha256": "1f8f28e94ca2745f0579199888b713419db0bbfb9540ae91872297fc124ab10a",
+    "specSha256": "9cdb385fe799c59f90e3bbc17168c61c3e04a9e802b432eaaaa7a498b5c1ff92",
     "sourceHashes": {
-      "openapi.json": "1f8f28e94ca2745f0579199888b713419db0bbfb9540ae91872297fc124ab10a",
+      "openapi.json": "9cdb385fe799c59f90e3bbc17168c61c3e04a9e802b432eaaaa7a498b5c1ff92",
       "openapitools.json": "0350a3db0a0a0adf49a7c7cdefe7eff466964480780e911b197763d202db1390",
       "package.json": "10dc6464b99336435a3c8fdca3e3bf974a7173990536188abaac8424f6d2a506",
       "scripts/check-data-sdk-names.ts": "0c0b3da0a1f4350532162dac83069a5c1f6f7e7859e6bae7f9b0d7cc4dbe140d",
@@ -5353,7 +5357,7 @@
       "sdks/data/templates/typescript/pagination.mustache": "190dc450794bc089117af5b5c2f7b2ff707dc2bf6175e49465c393cdba89b395",
       "sdks/data/templates/typescript/webhooks.mustache": "ccac959040569b6b0077e4f0d2ea12faeba39059576588ddd6f0bffda21274da"
     },
-    "revision": "dd1ca305be8fced9dcba779701743ffe0af36297",
-    "fingerprint": "4eb2090480bfea841f48a7acc16cb4e2167e221ccf8ef7dc7bbed07efddbb5c2"
+    "revision": "f234fcb757a89c7fe0086d8a164a11d7a7bf69ad",
+    "fingerprint": "bb2b6e8b6ce4fde012e745b83bb3ffa6e70447ec02d9bfaccfa430543d354903"
   }
 }

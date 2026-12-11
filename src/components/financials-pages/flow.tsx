@@ -1,0 +1,278 @@
+import { ChevronLeft, ChevronRight, Download } from "lucide-react";
+import * as React from "react";
+import { toast } from "sonner";
+
+import type { FiscalPeriodType, StatementType, V2Segment, V2StatementPeriod } from "@/lib/api/types";
+import type { FlowSegmentChoice } from "@/lib/financials/flow/segments";
+import type { FlowBasis, FlowGraph } from "@/lib/financials/flow/types";
+
+import { FinancialsStateNotice } from "@/components/financial-metrics/metrics-list-body";
+import { FlowDiagram } from "@/components/financials-flow/flow-diagram";
+import { PeriodTypeButtons } from "@/components/financials-presentation/period-type-buttons";
+import { StatementSelect } from "@/components/financials-presentation/statement-select";
+import { Button } from "@/components/ui/button";
+import { tierLabel } from "@/components/ui/credit-hint";
+import { FilterField } from "@/components/ui/filter-bar";
+import { FilterSelect } from "@/components/ui/filter-select";
+import { Notice } from "@/components/ui/notice";
+import { SegmentedButtons } from "@/components/ui/segmented-buttons";
+import { Skeleton } from "@/components/ui/skeleton";
+import { errorDescription } from "@/lib/api/errors";
+import { useV2FinancialsInfinite, useV2SegmentsInfinite } from "@/lib/api/queries";
+import { buildFlowGraph, NO_CALCULATION_TEXT } from "@/lib/financials/flow/build-flow-graph";
+import { exportFlowPng, flowPngFileName } from "@/lib/financials/flow/export-png";
+import { flowCurrency, flowFactsOf, hasCalculation } from "@/lib/financials/flow/from-api";
+import { flowSegmentId, flowSegmentOptions, withSegmentInputs } from "@/lib/financials/flow/segments";
+import { flowSpecFor } from "@/lib/financials/flow/statement-specs";
+import { isInstantSegmentId } from "@/lib/financials/segment-metrics";
+import { filingSourceText } from "@/lib/financials/statements";
+import { formatDay } from "@/lib/format";
+import { statementLabel } from "@/lib/reference/catalog";
+
+import type { FinancialsTabProps } from "./financials-frame";
+
+import { financialsFilterCount, FinancialsFrame } from "./financials-frame";
+import { useFinancialsSearch } from "./financials-search";
+import { CompanyPointInTimeControls, PointInTimeBanner } from "./point-in-time";
+
+/** Periods per page of the detailed statement (the same page size as the statement tabs). */
+export const FLOW_PAGE = 8;
+
+const BASIS_OPTIONS: Array<{ label: string; value: FlowBasis }> = [
+    { label: "As reported", value: "as-reported" },
+    { label: "Standardized", value: "standardized" },
+];
+
+const DETAILED_OPERATIONS = { "as-reported": "getAsReportedFinancialsDetailed", "standardized": "getStandardizedFinancialsDetailed" } as const;
+
+/** "FY2026 Q2" (quarterly / YTD / TTM) or "FY2026" (annual): the task's compact form, not `periodLabel`'s table header. */
+export function flowPeriodText(row: Pick<V2StatementPeriod, "fiscal_quarter" | "fiscal_year" | "period">) {
+    return row.period === "annual" || !row.fiscal_quarter ? `FY${row.fiscal_year}` : `FY${row.fiscal_year} Q${row.fiscal_quarter}`;
+}
+
+/** The toolbar's period line: "FY2026 Q2 · 10-Q · filed 2026-01-28". */
+export function flowPeriodLabel(row: V2StatementPeriod) {
+    return `${flowPeriodText(row)} · ${row.source.form} · filed ${formatDay(row.source.filed_at)}`;
+}
+
+/** The segment rows for the drawn period (none unless a segment input is chosen; goodwill only quarterly / annual). */
+function useFlowSegments({ asOf, choice, filing, period, row, statement, ticker }: {
+    asOf?: string;
+    choice: FlowSegmentChoice;
+    filing?: string;
+    period: FiscalPeriodType;
+    row: undefined | V2StatementPeriod;
+    statement: StatementType;
+    ticker: string;
+}) {
+    const segmentId = flowSegmentId(statement, choice);
+
+    const periodAllowed = !segmentId || !isInstantSegmentId(segmentId) || period === "annual" || period === "quarterly";
+
+    const active = Boolean(segmentId && row && periodAllowed);
+
+    const query = useV2SegmentsInfinite({
+        asOf,
+        // "" = idle: no request (and no credit) unless a segment input is chosen.
+        company: active ? ticker : "",
+        filing,
+        fiscalYearGte: row?.fiscal_year,
+        fiscalYearLte: row?.fiscal_year,
+        limit: 200,
+        period,
+        segmentIds: segmentId ? [segmentId] : undefined,
+    });
+
+    const rows: Array<V2Segment> = React.useMemo(() => query.data?.pages.flatMap(page => page.data) ?? [], [query.data]);
+
+    return { active, error: active ? query.error : null, isLoading: active && query.isLoading, periodAllowed, rows, segmentId };
+}
+
+/** The page body of the Financials route's Flow tab (`/$ticker/financials?view=flow`). */
+export function FlowFinancials({ tabs, ticker }: FinancialsTabProps) {
+    const [search, update] = useFinancialsSearch();
+
+    const statement = search.statement ?? "income-statement";
+
+    const period = search.period ?? "quarterly";
+
+    const basis: FlowBasis = search.flowBasis ?? "as-reported";
+
+    const choice: FlowSegmentChoice = search.flowSegments ?? "off";
+
+    // As filed (`displaySign` undefined): the same cache entry as the as-reported tab's Detailed view without a fiscal-year window.
+    const { data, error, fetchNextPage, hasNextPage, isFetchingNextPage, isLoading } = useV2FinancialsInfinite({
+        asOf: search.asOf,
+        basis,
+        company: ticker,
+        displaySign: undefined,
+        filing: search.filing,
+        limit: FLOW_PAGE,
+        period,
+        statement: [statement],
+        view: "detailed",
+    });
+
+    const pages = React.useMemo(() => data?.pages ?? [], [data]);
+
+    const rows = React.useMemo(() => pages.flatMap(page => page.data as Array<V2StatementPeriod>), [pages]);
+
+    // The shown period: 0 = the newest loaded row; a changed scope starts at the newest again.
+    const scope = `${ticker}|${basis}|${statement}|${period}|${search.asOf ?? ""}|${search.filing ?? ""}`;
+
+    const [cursor, setCursor] = React.useState({ index: 0, scope });
+
+    const index = cursor.scope === scope ? cursor.index : 0;
+
+    const row = rows.at(index);
+
+    const older = () => {
+        const next = index + 1;
+
+        if (next >= rows.length && hasNextPage) void fetchNextPage();
+
+        setCursor({ index: next, scope });
+    };
+
+    const canOlder = index + 1 < rows.length || hasNextPage;
+
+    const segments = useFlowSegments({ asOf: search.asOf, choice, filing: search.filing, period, row, statement, ticker });
+
+    const currency = flowCurrency(row, statement);
+
+    const facts = React.useMemo(() => flowFactsOf(row, statement, basis), [row, statement, basis]);
+
+    const graph: FlowGraph = React.useMemo(() => {
+        const built = buildFlowGraph(facts, flowSpecFor(basis, statement, facts), currency);
+
+        if (!row || !segments.active || segments.isLoading || segments.error) return built;
+
+        return withSegmentInputs(built, segments.rows, statement, choice, row, currency);
+    }, [basis, choice, currency, facts, row, segments.active, segments.error, segments.isLoading, segments.rows, statement]);
+
+    const svgRef = React.useRef<SVGSVGElement>(null);
+
+    const [saving, setSaving] = React.useState(false);
+
+    const savePng = async () => {
+        if (!svgRef.current || !row) return;
+
+        setSaving(true);
+
+        try {
+            await exportFlowPng(svgRef.current, flowPngFileName({ basis, fiscalQuarter: row.fiscal_quarter, fiscalYear: row.fiscal_year, period: row.period, statement, ticker }));
+        }
+        catch (failure) {
+            toast.error("Save as PNG failed", { description: failure instanceof Error ? failure.message : undefined });
+        }
+        finally {
+            setSaving(false);
+        }
+    };
+
+    const segmentOptions = flowSegmentOptions(statement);
+
+    const shownChoice = segmentOptions.some(option => option.value === choice) ? choice : "off";
+
+    const calculated = hasCalculation(facts);
+
+    const drawn = graph.links.length > 0;
+
+    // "balance sheet" / "income statement" / "cash flow" (in a sentence)
+    const statementName = statementLabel(statement).toLowerCase();
+
+    const title = row ? `${ticker} ${statementName} ${basis === "standardized" ? "standardized" : "as reported"}, ${flowPeriodText(row)}` : ticker;
+
+    const body = (() => {
+        if (isLoading || (!row && isFetchingNextPage)) return <Skeleton aria-label="Loading the statement" className="h-[560px] w-full" />;
+
+        if (error) return <FinancialsStateNotice error={error} pendingTitle="Statements are being prepared — asked again in 30 s" title="Unable to load the statement" />;
+
+        const coverage = pages.at(0)?.meta.coverage;
+
+        if (coverage && coverage.state === "pending") return <FinancialsStateNotice coverage={coverage} pendingTitle="Statements are being prepared — asked again in 30 s" title="Unable to load the statement" />;
+
+        if (!row) return (
+            <Notice title="No statement for this period">
+                {`There is no ${statementName} for this company and period type${search.asOf || search.filing ? " at the chosen point in time" : ""}.`}
+            </Notice>
+        );
+
+        if (facts.size === 0) return (
+            <Notice title="No statement for this period">{`This period states no ${statementName}.`}</Notice>
+        );
+
+        if (!calculated) return <Notice title="No calculation relationships">{NO_CALCULATION_TEXT}</Notice>;
+
+        if (!drawn) return <Notice title="Nothing to draw">No total of this statement carries parts with a value this period.</Notice>;
+
+        return <FlowDiagram currency={currency} graph={graph} svgRef={svgRef} title={title} />;
+    })();
+
+    return (
+        <FinancialsFrame
+            activeCount={financialsFilterCount(search, [["asOf"], ["filing"], ["flowSegments"]])}
+            description={`How each total of the statement is made up, from the calculation relationships of the detailed statements (${tierLabel(DETAILED_OPERATIONS[basis]) ?? "every plan"})`}
+            filters={(
+                <>
+                    <CompanyPointInTimeControls asOf={search.asOf} basis={basis === "standardized" ? "standardized" : "as_reported"} company={ticker} filing={search.filing} onChange={update} period={period} statement={statement} />
+                    <FilterField label="Segments">
+                        {id => (
+                            <FilterSelect
+                                aria-label="Segment inputs"
+                                className="w-full"
+                                disabled={segmentOptions.length < 2}
+                                id={id}
+                                onValueChange={value => update({ flowSegments: value === "off" ? undefined : value })}
+                                options={segmentOptions}
+                                value={shownChoice}
+                            />
+                        )}
+                    </FilterField>
+                </>
+            )}
+            onReset={() => update({ asOf: undefined, filing: undefined, flowSegments: undefined })}
+            tabs={tabs}
+            what={(
+                <>
+                    <SegmentedButtons aria-label="Basis" onChange={value => update({ flowBasis: value === "as-reported" ? undefined : value })} options={BASIS_OPTIONS} value={basis} />
+                    <StatementSelect onValueChange={value => update({ statement: value === "income-statement" ? undefined : value })} value={statement} />
+                    <PeriodTypeButtons onValueChange={value => update({ period: value === "quarterly" ? undefined : value })} value={period} />
+                </>
+            )}
+        >
+            <PointInTimeBanner onClear={() => update({ asOf: undefined, filing: undefined })} pointInTime={pages.at(0)?.meta.point_in_time} selection={search} />
+            <div className="flex flex-wrap items-center justify-between gap-2" data-slot="flow-toolbar">
+                <div aria-label="Fiscal period" className="flex min-w-0 items-center gap-1" role="group">
+                    <Button aria-label="Older period" disabled={!canOlder || isLoading || isFetchingNextPage} onClick={older} size="icon-sm" variant="outline">
+                        <ChevronLeft aria-hidden="true" />
+                    </Button>
+                    <span aria-live="polite" className="min-w-0 truncate px-2 text-sm" title={row ? filingSourceText(row.source) : undefined}>
+                        {row ? flowPeriodLabel(row) : isFetchingNextPage || isLoading ? "Loading…" : "—"}
+                    </span>
+                    <Button aria-label="Newer period" disabled={index === 0} onClick={() => setCursor({ index: Math.max(0, index - 1), scope })} size="icon-sm" variant="outline">
+                        <ChevronRight aria-hidden="true" />
+                    </Button>
+                </div>
+                <Button disabled={!drawn || saving} onClick={() => void savePng()} size="sm" variant="outline">
+                    <Download aria-hidden="true" />
+                    Save as PNG
+                </Button>
+            </div>
+            {body}
+            {row && calculated && (
+                <div className="text-muted-foreground space-y-2 text-xs">
+                    {segments.segmentId && !segments.periodAllowed && <p>Goodwill by segment is a period-end value: shown for quarterly and annual periods only.</p>}
+                    {segments.error instanceof Error && <p>{`Segment inputs could not be loaded: ${errorDescription(segments.error)}`}</p>}
+                    {segments.isLoading && <p>Loading segment inputs…</p>}
+                    {graph.notes.length > 0 && (
+                        <ul aria-label="Notes" className="list-disc space-y-1 pl-4">
+                            {graph.notes.map((note, position) => <li key={`${note.kind}:${position}`}>{note.text}</li>)}
+                        </ul>
+                    )}
+                    <p data-slot="flow-source">{`Source: ${filingSourceText(row.source)}`}</p>
+                </div>
+            )}
+        </FinancialsFrame>
+    );
+}

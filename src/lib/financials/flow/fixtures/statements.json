@@ -1,0 +1,5887 @@
+{
+ "_source": "Rendered 2026-12-11 by invinite-data-api render.ts (renderAsReported / renderStandardized, view detailed, display_sign as_filed) from its src/routes/v2/financials/fixtures (backend statement-sankey task 3, release 18.6.0 candidate); trimmed to the fields the Flow builder reads.",
+ "AAPL FY2026 Q4": {
+  "accession": {
+   "income-statement": "0000320193-26-000026",
+   "balance-sheet": "0000320193-26-000026",
+   "cash-flow": "0000320193-26-000026"
+  },
+  "as-reported": {
+   "income-statement": {
+    "RevenueFromContractWithCustomerExcludingAssessedTax": {
+     "value": 114477000000,
+     "label": "Net sales",
+     "company_label": null
+    },
+    "CostOfGoodsAndServicesSold": {
+     "value": 59657000000,
+     "label": "Cost of sales",
+     "company_label": null
+    },
+    "GrossProfit": {
+     "value": 54820000000,
+     "label": "Gross margin",
+     "company_label": null,
+     "calculation": [
+      {
+       "concept": "RevenueFromContractWithCustomerExcludingAssessedTax",
+       "weight": 1
+      },
+      {
+       "concept": "CostOfGoodsAndServicesSold",
+       "weight": -1
+      }
+     ]
+    },
+    "ResearchAndDevelopmentExpense": {
+     "value": 11730000000,
+     "label": "Research and development",
+     "company_label": null
+    },
+    "SellingGeneralAndAdministrativeExpense": {
+     "value": 7459000000,
+     "label": "Selling, general and administrative",
+     "company_label": null
+    },
+    "OperatingExpenses": {
+     "value": 19189000000,
+     "label": "Total operating expenses",
+     "company_label": null,
+     "calculation": [
+      {
+       "concept": "ResearchAndDevelopmentExpense",
+       "weight": 1
+      },
+      {
+       "concept": "SellingGeneralAndAdministrativeExpense",
+       "weight": 1
+      }
+     ]
+    },
+    "OperatingIncomeLoss": {
+     "value": 35631000000,
+     "label": "Operating income",
+     "company_label": null,
+     "calculation": [
+      {
+       "concept": "GrossProfit",
+       "weight": 1
+      },
+      {
+       "concept": "OperatingExpenses",
+       "weight": -1
+      }
+     ]
+    },
+    "NonoperatingIncomeExpense": {
+     "value": 504000000,
+     "label": "Other income/(expense), net",
+     "company_label": null
+    },
+    "IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest": {
+     "value": 36135000000,
+     "label": "Income before provision for income taxes",
+     "company_label": null,
+     "calculation": [
+      {
+       "concept": "OperatingIncomeLoss",
+       "weight": 1
+      },
+      {
+       "concept": "NonoperatingIncomeExpense",
+       "weight": 1
+      }
+     ]
+    },
+    "IncomeTaxExpenseBenefit": {
+     "value": 5424000000,
+     "label": "Provision for income taxes",
+     "company_label": null
+    },
+    "NetIncomeLoss": {
+     "value": 30711000000,
+     "label": "Net income",
+     "company_label": null,
+     "calculation": [
+      {
+       "concept": "IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest",
+       "weight": 1
+      },
+      {
+       "concept": "IncomeTaxExpenseBenefit",
+       "weight": -1
+      }
+     ]
+    },
+    "EarningsPerShareBasic": {
+     "value": 2.1099999999999994,
+     "label": "Basic (in dollars per share)",
+     "company_label": null
+    },
+    "EarningsPerShareDiluted": {
+     "value": 2.110000000000001,
+     "label": "Diluted (in dollars per share)",
+     "company_label": null
+    },
+    "WeightedAverageNumberOfSharesOutstandingBasic": {
+     "value": 14570194000,
+     "label": "Basic (in shares)",
+     "company_label": null
+    },
+    "WeightedAverageNumberOfDilutedSharesOutstanding": {
+     "value": 14630319000,
+     "label": "Diluted (in shares)",
+     "company_label": null
+    }
+   },
+   "balance-sheet": {
+    "CashAndCashEquivalentsAtCarryingValue": {
+     "value": 36305000000,
+     "label": "Cash and cash equivalents",
+     "company_label": null
+    },
+    "MarketableSecuritiesCurrent": {
+     "value": 20417000000,
+     "label": "Marketable securities",
+     "company_label": null
+    },
+    "AccountsReceivableNetCurrent": {
+     "value": 43817000000,
+     "label": "Accounts receivable, net",
+     "company_label": null
+    },
+    "NontradeReceivablesCurrent": {
+     "value": 39896000000,
+     "label": "Vendor non-trade receivables",
+     "company_label": null
+    },
+    "InventoryNet": {
+     "value": 14541000000,
+     "label": "Inventories",
+     "company_label": null
+    },
+    "OtherAssetsCurrent": {
+     "value": 18881000000,
+     "label": "Other current assets",
+     "company_label": null
+    },
+    "AssetsCurrent": {
+     "value": 173857000000,
+     "label": "Total current assets",
+     "company_label": null,
+     "calculation": [
+      {
+       "concept": "CashAndCashEquivalentsAtCarryingValue",
+       "weight": 1
+      },
+      {
+       "concept": "MarketableSecuritiesCurrent",
+       "weight": 1
+      },
+      {
+       "concept": "AccountsReceivableNetCurrent",
+       "weight": 1
+      },
+      {
+       "concept": "NontradeReceivablesCurrent",
+       "weight": 1
+      },
+      {
+       "concept": "InventoryNet",
+       "weight": 1
+      },
+      {
+       "concept": "OtherAssetsCurrent",
+       "weight": 1
+      }
+     ]
+    },
+    "MarketableSecuritiesNoncurrent": {
+     "value": 80213000000,
+     "label": "Marketable securities",
+     "company_label": null
+    },
+    "PropertyPlantAndEquipmentNet": {
+     "value": 52084000000,
+     "label": "Property, plant and equipment, net",
+     "company_label": null
+    },
+    "IntangibleAssetExcludingGoodwillAfterAccumulatedAmortizationNoncurrent": {
+     "value": 20278000000,
+     "label": "Non-current portion of intangible assets",
+     "company_label": null
+    },
+    "OtherAssetsNoncurrent": {
+     "value": 78116000000,
+     "label": "Other non-current assets",
+     "company_label": null
+    },
+    "AssetsNoncurrent": {
+     "value": 230691000000,
+     "label": "Total non-current assets",
+     "company_label": null,
+     "calculation": [
+      {
+       "concept": "MarketableSecuritiesNoncurrent",
+       "weight": 1
+      },
+      {
+       "concept": "PropertyPlantAndEquipmentNet",
+       "weight": 1
+      },
+      {
+       "concept": "IntangibleAssetExcludingGoodwillAfterAccumulatedAmortizationNoncurrent",
+       "weight": 1
+      },
+      {
+       "concept": "OtherAssetsNoncurrent",
+       "weight": 1
+      }
+     ]
+    },
+    "Assets": {
+     "value": 404548000000,
+     "label": "Total assets",
+     "company_label": null,
+     "calculation": [
+      {
+       "concept": "AssetsCurrent",
+       "weight": 1
+      },
+      {
+       "concept": "AssetsNoncurrent",
+       "weight": 1
+      }
+     ]
+    },
+    "AccountsPayableCurrent": {
+     "value": 82252000000,
+     "label": "Accounts payable",
+     "company_label": null
+    },
+    "OtherLiabilitiesCurrent": {
+     "value": 66124000000,
+     "label": "Other current liabilities",
+     "company_label": null
+    },
+    "ContractWithCustomerLiabilityCurrent": {
+     "value": 9636000000,
+     "label": "Deferred revenue",
+     "company_label": null
+    },
+    "CommercialPaper": {
+     "value": 1997000000,
+     "label": "Commercial paper",
+     "company_label": null
+    },
+    "LongTermDebtCurrent": {
+     "value": 9906000000,
+     "label": "Term debt",
+     "company_label": null
+    },
+    "LiabilitiesCurrent": {
+     "value": 169915000000,
+     "label": "Total current liabilities",
+     "company_label": null,
+     "calculation": [
+      {
+       "concept": "AccountsPayableCurrent",
+       "weight": 1
+      },
+      {
+       "concept": "OtherLiabilitiesCurrent",
+       "weight": 1
+      },
+      {
+       "concept": "ContractWithCustomerLiabilityCurrent",
+       "weight": 1
+      },
+      {
+       "concept": "CommercialPaper",
+       "weight": 1
+      },
+      {
+       "concept": "LongTermDebtCurrent",
+       "weight": 1
+      }
+     ]
+    },
+    "LongTermDebtNoncurrent": {
+     "value": 68208000000,
+     "label": "Term debt",
+     "company_label": null
+    },
+    "OtherLiabilitiesNoncurrent": {
+     "value": 54332000000,
+     "label": "Other non-current liabilities",
+     "company_label": null
+    },
+    "LiabilitiesNoncurrent": {
+     "value": 122540000000,
+     "label": "Total non-current liabilities",
+     "company_label": null,
+     "calculation": [
+      {
+       "concept": "LongTermDebtNoncurrent",
+       "weight": 1
+      },
+      {
+       "concept": "OtherLiabilitiesNoncurrent",
+       "weight": 1
+      }
+     ]
+    },
+    "Liabilities": {
+     "value": 292455000000,
+     "label": "Total liabilities",
+     "company_label": null,
+     "calculation": [
+      {
+       "concept": "LiabilitiesCurrent",
+       "weight": 1
+      },
+      {
+       "concept": "LiabilitiesNoncurrent",
+       "weight": 1
+      }
+     ]
+    },
+    "CommonStocksIncludingAdditionalPaidInCapital": {
+     "value": 104815000000,
+     "label": "Common stock and additional paid-in capital, $0.00001 par value: 50,400,000 shares authorized; 14,532,259 and 14,773,260 shares issued and outstanding, respectively",
+     "company_label": null
+    },
+    "RetainedEarningsAccumulatedDeficit": {
+     "value": 13700000000,
+     "label": "Retained earnings/(Accumulated deficit)",
+     "company_label": null
+    },
+    "AccumulatedOtherComprehensiveIncomeLossNetOfTax": {
+     "value": -6422000000,
+     "label": "Accumulated other comprehensive loss",
+     "company_label": null
+    },
+    "StockholdersEquity": {
+     "value": 112093000000,
+     "label": "Total shareholders\u2019 equity",
+     "company_label": null,
+     "calculation": [
+      {
+       "concept": "CommonStocksIncludingAdditionalPaidInCapital",
+       "weight": 1
+      },
+      {
+       "concept": "RetainedEarningsAccumulatedDeficit",
+       "weight": 1
+      },
+      {
+       "concept": "AccumulatedOtherComprehensiveIncomeLossNetOfTax",
+       "weight": 1
+      }
+     ]
+    },
+    "LiabilitiesAndStockholdersEquity": {
+     "value": 404548000000,
+     "label": "Total liabilities and shareholders\u2019 equity",
+     "company_label": null,
+     "calculation": [
+      {
+       "concept": "Liabilities",
+       "weight": 1
+      },
+      {
+       "concept": "CommitmentsAndContingencies",
+       "weight": 1
+      },
+      {
+       "concept": "StockholdersEquity",
+       "weight": 1
+      }
+     ]
+    }
+   },
+   "cash-flow": {
+    "NetIncomeLoss": {
+     "value": 30711000000,
+     "label": "Net income",
+     "company_label": null
+    },
+    "DepreciationDepletionAndAmortization": {
+     "value": 3450000000,
+     "label": "Depreciation and amortization",
+     "company_label": null
+    },
+    "ShareBasedCompensation": {
+     "value": 3266000000,
+     "label": "Share-based compensation expense",
+     "company_label": null
+    },
+    "OtherNoncashIncomeExpense": {
+     "value": -2605000000,
+     "label": "Other",
+     "company_label": null
+    },
+    "IncreaseDecreaseInAccountsReceivable": {
+     "value": 12310000000,
+     "label": "Accounts receivable, net",
+     "company_label": null
+    },
+    "IncreaseDecreaseInOtherReceivables": {
+     "value": 12387000000,
+     "label": "Vendor non-trade receivables",
+     "company_label": null
+    },
+    "IncreaseDecreaseInInventories": {
+     "value": 3444000000,
+     "label": "Inventories",
+     "company_label": null
+    },
+    "IncreaseDecreaseInOtherOperatingAssets": {
+     "value": 4851000000,
+     "label": "Other current and non-current assets",
+     "company_label": null
+    },
+    "IncreaseDecreaseInAccountsPayable": {
+     "value": 17374000000,
+     "label": "Accounts payable",
+     "company_label": null
+    },
+    "IncreaseDecreaseInOtherOperatingLiabilities": {
+     "value": 3687000000,
+     "label": "Other current and non-current liabilities",
+     "company_label": null
+    },
+    "NetCashProvidedByUsedInOperatingActivities": {
+     "value": 28101000000,
+     "label": "Cash generated by operating activities",
+     "company_label": null,
+     "calculation": [
+      {
+       "concept": "NetIncomeLoss",
+       "weight": 1
+      },
+      {
+       "concept": "DepreciationDepletionAndAmortization",
+       "weight": 1
+      },
+      {
+       "concept": "ShareBasedCompensation",
+       "weight": 1
+      },
+      {
+       "concept": "OtherNoncashIncomeExpense",
+       "weight": -1
+      },
+      {
+       "concept": "IncreaseDecreaseInAccountsReceivable",
+       "weight": -1
+      },
+      {
+       "concept": "IncreaseDecreaseInOtherReceivables",
+       "weight": -1
+      },
+      {
+       "concept": "IncreaseDecreaseInInventories",
+       "weight": -1
+      },
+      {
+       "concept": "IncreaseDecreaseInOtherOperatingAssets",
+       "weight": -1
+      },
+      {
+       "concept": "IncreaseDecreaseInAccountsPayable",
+       "weight": 1
+      },
+      {
+       "concept": "IncreaseDecreaseInOtherOperatingLiabilities",
+       "weight": 1
+      }
+     ]
+    },
+    "PaymentsToAcquireAvailableForSaleSecuritiesDebt": {
+     "value": 6193000000,
+     "label": "Purchases of marketable securities",
+     "company_label": null
+    },
+    "ProceedsFromMaturitiesPrepaymentsAndCallsOfAvailableForSaleSecurities": {
+     "value": 8311000000,
+     "label": "Proceeds from maturities of marketable securities",
+     "company_label": null
+    },
+    "ProceedsFromSaleOfAvailableForSaleSecuritiesDebt": {
+     "value": 2264000000,
+     "label": "Proceeds from sales of marketable securities",
+     "company_label": null
+    },
+    "PaymentsToAcquirePropertyPlantAndEquipment": {
+     "value": 2242000000,
+     "label": "Payments for acquisition of property, plant and equipment",
+     "company_label": null
+    },
+    "PaymentsForProceedsFromOtherInvestingActivities": {
+     "value": 609000000,
+     "label": "Other",
+     "company_label": null
+    },
+    "NetCashProvidedByUsedInInvestingActivities": {
+     "value": 1531000000,
+     "label": "Cash generated by/(used in) investing activities",
+     "company_label": null,
+     "calculation": [
+      {
+       "concept": "PaymentsToAcquireAvailableForSaleSecuritiesDebt",
+       "weight": -1
+      },
+      {
+       "concept": "ProceedsFromMaturitiesPrepaymentsAndCallsOfAvailableForSaleSecurities",
+       "weight": 1
+      },
+      {
+       "concept": "ProceedsFromSaleOfAvailableForSaleSecuritiesDebt",
+       "weight": 1
+      },
+      {
+       "concept": "PaymentsToAcquirePropertyPlantAndEquipment",
+       "weight": -1
+      },
+      {
+       "concept": "PaymentsForProceedsFromOtherInvestingActivities",
+       "weight": -1
+      }
+     ]
+    },
+    "PaymentsRelatedToTaxWithholdingForShareBasedCompensation": {
+     "value": 331000000,
+     "label": "Payments for taxes related to net share settlement of equity awards",
+     "company_label": null
+    },
+    "PaymentsOfDividends": {
+     "value": 3943000000,
+     "label": "Payments for dividends and dividend equivalents",
+     "company_label": null
+    },
+    "PaymentsForRepurchaseOfCommonStock": {
+     "value": 24296000000,
+     "label": "Repurchases of common stock",
+     "company_label": null
+    },
+    "ProceedsFromIssuanceOfLongTermDebt": {
+     "value": 0,
+     "label": "Proceeds from issuance of term debt, net",
+     "company_label": null
+    },
+    "RepaymentsOfLongTermDebt": {
+     "value": 4250000000,
+     "label": "Repayments of term debt",
+     "company_label": null
+    },
+    "ProceedsFromRepaymentsOfCommercialPaper": {
+     "value": 0,
+     "label": "Proceeds from/(Repayments of) commercial paper, net",
+     "company_label": null
+    },
+    "ProceedsFromPaymentsForOtherFinancingActivities": {
+     "value": -51000000,
+     "label": "Other",
+     "company_label": null
+    },
+    "NetCashProvidedByUsedInFinancingActivities": {
+     "value": -32871000000,
+     "label": "Cash used in financing activities",
+     "company_label": null,
+     "calculation": [
+      {
+       "concept": "PaymentsRelatedToTaxWithholdingForShareBasedCompensation",
+       "weight": -1
+      },
+      {
+       "concept": "PaymentsOfDividends",
+       "weight": -1
+      },
+      {
+       "concept": "PaymentsForRepurchaseOfCommonStock",
+       "weight": -1
+      },
+      {
+       "concept": "ProceedsFromIssuanceOfLongTermDebt",
+       "weight": 1
+      },
+      {
+       "concept": "RepaymentsOfLongTermDebt",
+       "weight": -1
+      },
+      {
+       "concept": "ProceedsFromRepaymentsOfCommercialPaper",
+       "weight": 1
+      },
+      {
+       "concept": "ProceedsFromPaymentsForOtherFinancingActivities",
+       "weight": 1
+      }
+     ]
+    },
+    "CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalentsPeriodIncreaseDecreaseIncludingExchangeRateEffect": {
+     "value": -3239000000,
+     "label": "Increase/(Decrease) in cash, cash equivalents, and restricted cash and cash equivalents",
+     "company_label": null,
+     "calculation": [
+      {
+       "concept": "NetCashProvidedByUsedInOperatingActivities",
+       "weight": 1
+      },
+      {
+       "concept": "NetCashProvidedByUsedInInvestingActivities",
+       "weight": 1
+      },
+      {
+       "concept": "NetCashProvidedByUsedInFinancingActivities",
+       "weight": 1
+      }
+     ]
+    },
+    "ProceedsFromRepaymentsOfShortTermDebtMaturingInThreeMonthsOrLess": {
+     "value": 0,
+     "label": "Proceeds from/(Repayments of) commercial paper, net",
+     "company_label": null
+    },
+    "ProceedsFromShortTermDebtMaturingInMoreThanThreeMonths": {
+     "value": 0,
+     "label": "Proceeds from commercial paper",
+     "company_label": null
+    },
+    "RepaymentsOfShortTermDebtMaturingInMoreThanThreeMonths": {
+     "value": 0,
+     "label": "Repayments of commercial paper",
+     "company_label": null
+    },
+    "ProceedsFromRepaymentsOfShortTermDebtMaturingInMoreThanThreeMonths": {
+     "value": 0,
+     "label": "Proceeds from/(Repayments of) commercial paper, net",
+     "company_label": null
+    }
+   }
+  },
+  "standardized": {
+   "income-statement": {
+    "is_total_revenue": {
+     "value": 114477000000,
+     "unit": "usd",
+     "calculation": [
+      {
+       "metric_id": "is_revenue_from_contract_with_customer",
+       "weight": 1
+      },
+      {
+       "metric_id": "is_sublease_income",
+       "weight": 1
+      },
+      {
+       "metric_id": "is_net_premiums_earned",
+       "weight": 1
+      }
+     ]
+    },
+    "is_revenue_from_contract_with_customer": {
+     "value": 114477000000,
+     "unit": "usd"
+    },
+    "is_cost_of_revenue": {
+     "value": 59657000000,
+     "unit": "usd",
+     "calculation": [
+      {
+       "metric_id": "is_cost_of_product_and_service_sold",
+       "weight": 1
+      },
+      {
+       "metric_id": "is_financing_interest_expense",
+       "weight": 1
+      },
+      {
+       "metric_id": "is_direct_costs_of_leased_and_rented_property",
+       "weight": 1
+      },
+      {
+       "metric_id": "is_other_cost_of_revenue",
+       "weight": 1
+      }
+     ]
+    },
+    "is_cost_of_product_and_service_sold": {
+     "value": 59657000000,
+     "unit": "usd",
+     "calculation": [
+      {
+       "metric_id": "is_cost_of_goods_and_service_excl_depreciation_amortization",
+       "weight": 1
+      },
+      {
+       "metric_id": "is_depreciation_amortization_cost",
+       "weight": 1
+      }
+     ]
+    },
+    "is_other_cost_of_revenue": {
+     "value": 0,
+     "unit": "usd"
+    },
+    "is_gross_profit": {
+     "value": 54820000000,
+     "unit": "usd",
+     "calculation": [
+      {
+       "metric_id": "is_total_revenue",
+       "weight": 1
+      },
+      {
+       "metric_id": "is_cost_of_revenue",
+       "weight": -1
+      }
+     ]
+    },
+    "is_operating_expenses": {
+     "value": 19189000000,
+     "unit": "usd",
+     "calculation": [
+      {
+       "metric_id": "is_operating_costs_and_expenses",
+       "weight": 1
+      },
+      {
+       "metric_id": "is_selling_general_and_administrative_expenses",
+       "weight": 1
+      },
+      {
+       "metric_id": "is_other_operating_expenses",
+       "weight": 1
+      }
+     ]
+    },
+    "is_operating_costs_and_expenses": {
+     "value": 16630000000,
+     "unit": "usd",
+     "calculation": [
+      {
+       "metric_id": "is_research_and_development_expenses",
+       "weight": 1
+      },
+      {
+       "metric_id": "is_depreciation_and_amortization_expenses",
+       "weight": 1
+      },
+      {
+       "metric_id": "is_exploration_expenses",
+       "weight": 1
+      },
+      {
+       "metric_id": "is_other_operating_costs_and_expenses",
+       "weight": 1
+      }
+     ]
+    },
+    "is_research_and_development_expenses": {
+     "value": 11730000000,
+     "unit": "usd"
+    },
+    "is_other_operating_costs_and_expenses": {
+     "value": 4900000000,
+     "unit": "usd"
+    },
+    "is_selling_general_and_administrative_expenses": {
+     "value": 7459000000,
+     "unit": "usd",
+     "calculation": [
+      {
+       "metric_id": "is_selling_and_marketing_expenses",
+       "weight": 1
+      },
+      {
+       "metric_id": "is_general_and_administrative_expenses",
+       "weight": 1
+      },
+      {
+       "metric_id": "is_other_selling_general_and_administrative_expenses",
+       "weight": 1
+      }
+     ]
+    },
+    "is_selling_and_marketing_expenses": {
+     "value": 5502000000,
+     "unit": "usd"
+    },
+    "is_general_and_administrative_expenses": {
+     "value": 1957000000,
+     "unit": "usd"
+    },
+    "is_other_operating_expenses": {
+     "value": -4900000000,
+     "unit": "usd"
+    },
+    "is_costs_and_expenses": {
+     "value": 78846000000,
+     "unit": "usd",
+     "calculation": [
+      {
+       "metric_id": "is_cost_of_revenue",
+       "weight": 1
+      },
+      {
+       "metric_id": "is_operating_expenses",
+       "weight": 1
+      }
+     ]
+    },
+    "is_operating_income": {
+     "value": 35631000000,
+     "unit": "usd",
+     "calculation": [
+      {
+       "metric_id": "is_gross_profit",
+       "weight": 1
+      },
+      {
+       "metric_id": "is_operating_expenses",
+       "weight": -1
+      }
+     ]
+    },
+    "is_non_operating_income": {
+     "value": 504000000,
+     "unit": "usd",
+     "calculation": [
+      {
+       "metric_id": "is_non_operating_gains_losses",
+       "weight": 1
+      },
+      {
+       "metric_id": "is_investment_income",
+       "weight": 1
+      },
+      {
+       "metric_id": "is_other_non_operating_income_expense",
+       "weight": 1
+      },
+      {
+       "metric_id": "is_total_other_non_operating_income",
+       "weight": 1
+      }
+     ]
+    },
+    "is_total_other_non_operating_income": {
+     "value": 504000000,
+     "unit": "usd"
+    },
+    "is_income_tax_expense": {
+     "value": 5424000000,
+     "unit": "usd"
+    },
+    "is_income_avail_to_common": {
+     "value": 30711000000,
+     "unit": "usd",
+     "calculation": [
+      {
+       "metric_id": "is_net_income",
+       "weight": 1
+      },
+      {
+       "metric_id": "is_preferred_stock_dividends_and_other_adjustments",
+       "weight": -1
+      },
+      {
+       "metric_id": "is_undistributed_earnings_loss",
+       "weight": -1
+      }
+     ]
+    },
+    "is_net_income": {
+     "value": 30711000000,
+     "unit": "usd",
+     "calculation": [
+      {
+       "metric_id": "is_income_incl_noncontrolling_interest",
+       "weight": 1
+      },
+      {
+       "metric_id": "is_income_attributable_to_nci",
+       "weight": -1
+      }
+     ]
+    },
+    "is_income_incl_noncontrolling_interest": {
+     "value": 30711000000,
+     "unit": "usd",
+     "calculation": [
+      {
+       "metric_id": "is_income_from_continuing_operations",
+       "weight": 1
+      },
+      {
+       "metric_id": "is_income_from_discontinued_operations",
+       "weight": 1
+      }
+     ]
+    },
+    "is_income_from_continuing_operations": {
+     "value": 30711000000,
+     "unit": "usd"
+    },
+    "is_ebt": {
+     "value": 36135000000,
+     "unit": "usd",
+     "calculation": [
+      {
+       "metric_id": "is_net_income",
+       "weight": 1
+      },
+      {
+       "metric_id": "is_income_tax_expense",
+       "weight": 1
+      },
+      {
+       "metric_id": "is_income_attributable_to_nci",
+       "weight": 1
+      },
+      {
+       "metric_id": "is_income_from_discontinued_operations",
+       "weight": -1
+      }
+     ]
+    },
+    "is_ebit": {
+     "value": 35631000000,
+     "unit": "usd",
+     "calculation": [
+      {
+       "metric_id": "is_operating_income",
+       "weight": 1
+      }
+     ]
+    },
+    "is_ebitda": {
+     "value": 39081000000,
+     "unit": "usd"
+    },
+    "is_basic_eps": {
+     "value": 2.1099999999999994,
+     "unit": "usdPerShare"
+    },
+    "is_diluted_eps": {
+     "value": 2.110000000000001,
+     "unit": "usdPerShare"
+    },
+    "is_total_revenue_per_share": {
+     "value": 7.8246,
+     "unit": "usdPerShare"
+    },
+    "is_basic_weighted_average_shares_outstanding": {
+     "value": 14570194000,
+     "unit": "shares"
+    },
+    "is_diluted_weighted_average_shares_outstanding": {
+     "value": 14630319000,
+     "unit": "shares"
+    },
+    "is_effective_tax_rate": {
+     "value": 15.01,
+     "unit": "percent"
+    }
+   },
+   "balance-sheet": {
+    "bs_total_assets": {
+     "value": 404548000000,
+     "unit": "usd",
+     "calculation": [
+      {
+       "metric_id": "bs_total_current_assets",
+       "weight": 1
+      },
+      {
+       "metric_id": "bs_total_noncurrent_assets",
+       "weight": 1
+      }
+     ]
+    },
+    "bs_total_current_assets": {
+     "value": 173857000000,
+     "unit": "usd",
+     "calculation": [
+      {
+       "metric_id": "bs_cash_and_cash_equivalents_and_st_investments",
+       "weight": 1
+      },
+      {
+       "metric_id": "bs_restricted_cash_and_investments_current",
+       "weight": 1
+      },
+      {
+       "metric_id": "bs_total_receivables_current",
+       "weight": 1
+      },
+      {
+       "metric_id": "bs_inventory_current",
+       "weight": 1
+      },
+      {
+       "metric_id": "bs_prepaid_expense_current",
+       "weight": 1
+      },
+      {
+       "metric_id": "bs_assets_held_for_sale_current",
+       "weight": 1
+      },
+      {
+       "metric_id": "bs_other_current_assets",
+       "weight": 1
+      }
+     ]
+    },
+    "bs_cash_and_cash_equivalents_and_st_investments": {
+     "value": 56722000000,
+     "unit": "usd",
+     "calculation": [
+      {
+       "metric_id": "bs_cash_and_cash_equivalents",
+       "weight": 1
+      },
+      {
+       "metric_id": "bs_short_term_investments",
+       "weight": 1
+      }
+     ]
+    },
+    "bs_cash_and_cash_equivalents": {
+     "value": 36305000000,
+     "unit": "usd",
+     "calculation": [
+      {
+       "metric_id": "bs_cash",
+       "weight": 1
+      },
+      {
+       "metric_id": "bs_cash_equivalents",
+       "weight": 1
+      }
+     ]
+    },
+    "bs_short_term_investments": {
+     "value": 20417000000,
+     "unit": "usd"
+    },
+    "bs_total_receivables_current": {
+     "value": 83713000000,
+     "unit": "usd",
+     "calculation": [
+      {
+       "metric_id": "bs_accounts_and_financing_receivable_current",
+       "weight": 1
+      },
+      {
+       "metric_id": "bs_nontrade_receivables_current",
+       "weight": 1
+      },
+      {
+       "metric_id": "bs_other_receivables_current",
+       "weight": 1
+      }
+     ]
+    },
+    "bs_accounts_and_financing_receivable_current": {
+     "value": 43817000000,
+     "unit": "usd",
+     "calculation": [
+      {
+       "metric_id": "bs_accounts_receivable_current",
+       "weight": 1
+      },
+      {
+       "metric_id": "bs_notes_and_loans_receivable_current",
+       "weight": 1
+      }
+     ]
+    },
+    "bs_accounts_receivable_current": {
+     "value": 43817000000,
+     "unit": "usd"
+    },
+    "bs_nontrade_receivables_current": {
+     "value": 39896000000,
+     "unit": "usd"
+    },
+    "bs_other_receivables_current": {
+     "value": 0,
+     "unit": "usd"
+    },
+    "bs_inventory_current": {
+     "value": 14541000000,
+     "unit": "usd"
+    },
+    "bs_other_current_assets": {
+     "value": 18881000000,
+     "unit": "usd"
+    },
+    "bs_total_noncurrent_assets": {
+     "value": 230691000000,
+     "unit": "usd",
+     "calculation": [
+      {
+       "metric_id": "bs_inventory_noncurrent",
+       "weight": 1
+      },
+      {
+       "metric_id": "bs_finance_lease_right_of_use_asset",
+       "weight": 1
+      },
+      {
+       "metric_id": "bs_operating_lease_right_of_use_asset",
+       "weight": 1
+      },
+      {
+       "metric_id": "bs_real_estate_inventory",
+       "weight": 1
+      },
+      {
+       "metric_id": "bs_nontrade_receivables_noncurrent",
+       "weight": 1
+      },
+      {
+       "metric_id": "bs_net_property_plant_and_equipment",
+       "weight": 1
+      },
+      {
+       "metric_id": "bs_long_term_investments_and_receivables",
+       "weight": 1
+      },
+      {
+       "metric_id": "bs_intangible_assets_incl_goodwill",
+       "weight": 1
+      },
+      {
+       "metric_id": "bs_prepaid_expense_noncurrent",
+       "weight": 1
+      },
+      {
+       "metric_id": "bs_restricted_cash_and_investments_noncurrent",
+       "weight": 1
+      },
+      {
+       "metric_id": "bs_deferred_income_tax_assets_net",
+       "weight": 1
+      },
+      {
+       "metric_id": "bs_other_noncurrent_assets",
+       "weight": 1
+      }
+     ]
+    },
+    "bs_finance_lease_right_of_use_asset": {
+     "value": 1179000000,
+     "unit": "usd"
+    },
+    "bs_operating_lease_right_of_use_asset": {
+     "value": 11636000000,
+     "unit": "usd"
+    },
+    "bs_net_property_plant_and_equipment": {
+     "value": 52084000000,
+     "unit": "usd",
+     "calculation": [
+      {
+       "metric_id": "bs_gross_property_plant_and_equipment",
+       "weight": 1
+      },
+      {
+       "metric_id": "bs_depreciation_amortization_of_property_plant_and_equipment",
+       "weight": -1
+      }
+     ]
+    },
+    "bs_gross_property_plant_and_equipment": {
+     "value": 129935000000,
+     "unit": "usd",
+     "calculation": [
+      {
+       "metric_id": "bs_land_and_improvements",
+       "weight": 1
+      },
+      {
+       "metric_id": "bs_buildings_and_improvements",
+       "weight": 1
+      },
+      {
+       "metric_id": "bs_machinery_and_equipment",
+       "weight": 1
+      },
+      {
+       "metric_id": "bs_furniture_and_fixtures",
+       "weight": 1
+      },
+      {
+       "metric_id": "bs_capitalized_computer_software",
+       "weight": 1
+      },
+      {
+       "metric_id": "bs_other_gross_property_plant_and_equipment",
+       "weight": 1
+      }
+     ]
+    },
+    "bs_other_gross_property_plant_and_equipment": {
+     "value": 129935000000,
+     "unit": "usd"
+    },
+    "bs_depreciation_amortization_of_property_plant_and_equipment": {
+     "value": 77851000000,
+     "unit": "usd"
+    },
+    "bs_long_term_investments_and_receivables": {
+     "value": 80213000000,
+     "unit": "usd",
+     "calculation": [
+      {
+       "metric_id": "bs_long_term_investments",
+       "weight": 1
+      },
+      {
+       "metric_id": "bs_accounts_and_financing_receivable_noncurrent",
+       "weight": 1
+      }
+     ]
+    },
+    "bs_long_term_investments": {
+     "value": 80213000000,
+     "unit": "usd",
+     "calculation": [
+      {
+       "metric_id": "bs_investments_in_affiliates_subsidiaries_associates_and_joint_ventures",
+       "weight": 1
+      },
+      {
+       "metric_id": "bs_debt_securities_noncurrent",
+       "weight": 1
+      },
+      {
+       "metric_id": "bs_equity_securities_noncurrent",
+       "weight": 1
+      },
+      {
+       "metric_id": "bs_marketable_securities_noncurrent",
+       "weight": 1
+      },
+      {
+       "metric_id": "bs_investments_in_physical_commodities",
+       "weight": 1
+      },
+      {
+       "metric_id": "bs_auction_rate_securities",
+       "weight": 1
+      },
+      {
+       "metric_id": "bs_other_long_term_investments",
+       "weight": 1
+      }
+     ]
+    },
+    "bs_marketable_securities_noncurrent": {
+     "value": 80213000000,
+     "unit": "usd"
+    },
+    "bs_intangible_assets_incl_goodwill": {
+     "value": 25700000000,
+     "unit": "usd",
+     "calculation": [
+      {
+       "metric_id": "bs_goodwill",
+       "weight": 1
+      },
+      {
+       "metric_id": "bs_intangible_assets_excl_goodwill",
+       "weight": 1
+      }
+     ]
+    },
+    "bs_intangible_assets_excl_goodwill": {
+     "value": 25700000000,
+     "unit": "usd",
+     "calculation": [
+      {
+       "metric_id": "bs_finite_lived_intangible_assets_net",
+       "weight": 1
+      },
+      {
+       "metric_id": "bs_indefinite_lived_intangible_assets",
+       "weight": 1
+      }
+     ]
+    },
+    "bs_deferred_income_tax_assets_net": {
+     "value": 20379000000,
+     "unit": "usd"
+    },
+    "bs_other_noncurrent_assets": {
+     "value": 39500000000,
+     "unit": "usd"
+    },
+    "bs_total_liabilities": {
+     "value": 292455000000,
+     "unit": "usd",
+     "calculation": [
+      {
+       "metric_id": "bs_total_current_liabilities",
+       "weight": 1
+      },
+      {
+       "metric_id": "bs_total_long_term_liabilities",
+       "weight": 1
+      }
+     ]
+    },
+    "bs_total_current_liabilities": {
+     "value": 169915000000,
+     "unit": "usd",
+     "calculation": [
+      {
+       "metric_id": "bs_accounts_payable_and_accrued_liabilities_current",
+       "weight": 1
+      },
+      {
+       "metric_id": "bs_deferred_revenue_current",
+       "weight": 1
+      },
+      {
+       "metric_id": "bs_debt_current",
+       "weight": 1
+      },
+      {
+       "metric_id": "bs_other_current_liabilities",
+       "weight": 1
+      }
+     ]
+    },
+    "bs_accounts_payable_and_accrued_liabilities_current": {
+     "value": 141382000000,
+     "unit": "usd",
+     "calculation": [
+      {
+       "metric_id": "bs_accounts_payable_current",
+       "weight": 1
+      },
+      {
+       "metric_id": "bs_accrued_liabilities_current",
+       "weight": 1
+      }
+     ]
+    },
+    "bs_accounts_payable_current": {
+     "value": 82252000000,
+     "unit": "usd",
+     "calculation": [
+      {
+       "metric_id": "bs_trade_accounts_payable_current",
+       "weight": 1
+      },
+      {
+       "metric_id": "bs_other_accounts_payable_current",
+       "weight": 1
+      }
+     ]
+    },
+    "bs_other_accounts_payable_current": {
+     "value": 82252000000,
+     "unit": "usd"
+    },
+    "bs_accrued_liabilities_current": {
+     "value": 59130000000,
+     "unit": "usd"
+    },
+    "bs_deferred_revenue_current": {
+     "value": 9636000000,
+     "unit": "usd"
+    },
+    "bs_debt_current": {
+     "value": 12603000000,
+     "unit": "usd",
+     "calculation": [
+      {
+       "metric_id": "bs_short_term_debt",
+       "weight": 1
+      },
+      {
+       "metric_id": "bs_long_term_debt_and_lease_obligation_current",
+       "weight": 1
+      },
+      {
+       "metric_id": "bs_federal_home_loan_bank_advances",
+       "weight": 1
+      }
+     ]
+    },
+    "bs_short_term_debt": {
+     "value": 1997000000,
+     "unit": "usd"
+    },
+    "bs_long_term_debt_and_lease_obligation_current": {
+     "value": 10606000000,
+     "unit": "usd",
+     "calculation": [
+      {
+       "metric_id": "bs_current_portion_of_long_term_debt",
+       "weight": 1
+      },
+      {
+       "metric_id": "bs_finance_lease_liability_current",
+       "weight": 1
+      }
+     ]
+    },
+    "bs_current_portion_of_long_term_debt": {
+     "value": 9906000000,
+     "unit": "usd"
+    },
+    "bs_finance_lease_liability_current": {
+     "value": 700000000,
+     "unit": "usd"
+    },
+    "bs_other_current_liabilities": {
+     "value": 6294000000,
+     "unit": "usd"
+    },
+    "bs_total_long_term_liabilities": {
+     "value": 122540000000,
+     "unit": "usd",
+     "calculation": [
+      {
+       "metric_id": "bs_long_term_debt_and_lease_obligation_noncurrent",
+       "weight": 1
+      },
+      {
+       "metric_id": "bs_liabilities_other_than_long_term_debt_noncurrent",
+       "weight": 1
+      }
+     ]
+    },
+    "bs_long_term_debt_and_lease_obligation_noncurrent": {
+     "value": 68964000000,
+     "unit": "usd",
+     "calculation": [
+      {
+       "metric_id": "bs_long_term_debt",
+       "weight": 1
+      },
+      {
+       "metric_id": "bs_finance_lease_liability_noncurrent",
+       "weight": 1
+      }
+     ]
+    },
+    "bs_long_term_debt": {
+     "value": 68208000000,
+     "unit": "usd"
+    },
+    "bs_finance_lease_liability_noncurrent": {
+     "value": 756000000,
+     "unit": "usd"
+    },
+    "bs_liabilities_other_than_long_term_debt_noncurrent": {
+     "value": 65690000000,
+     "unit": "usd",
+     "calculation": [
+      {
+       "metric_id": "bs_accounts_payable_and_accrued_liabilities_noncurrent",
+       "weight": 1
+      },
+      {
+       "metric_id": "bs_deferred_revenue_noncurrent",
+       "weight": 1
+      },
+      {
+       "metric_id": "bs_deferred_income_tax_liabilities_net",
+       "weight": 1
+      },
+      {
+       "metric_id": "bs_other_noncurrent_liabilities",
+       "weight": 1
+      }
+     ]
+    },
+    "bs_other_noncurrent_liabilities": {
+     "value": 65690000000,
+     "unit": "usd"
+    },
+    "bs_total_equity_incl_noncontrolling_interest": {
+     "value": 112093000000,
+     "unit": "usd",
+     "calculation": [
+      {
+       "metric_id": "bs_shareholders_equity_attributable_to_parent",
+       "weight": 1
+      },
+      {
+       "metric_id": "bs_equity_attributable_to_noncontrolling_interest",
+       "weight": 1
+      }
+     ]
+    },
+    "bs_shareholders_equity_attributable_to_parent": {
+     "value": 112093000000,
+     "unit": "usd",
+     "calculation": [
+      {
+       "metric_id": "bs_common_shareholders_equity_including_additional_paid_in_capital",
+       "weight": 1
+      },
+      {
+       "metric_id": "bs_preferred_shareholders_equity",
+       "weight": 1
+      },
+      {
+       "metric_id": "bs_treasury_shareholders_equity",
+       "weight": -1
+      },
+      {
+       "metric_id": "bs_accumulated_other_comprehensive_income_loss",
+       "weight": 1
+      },
+      {
+       "metric_id": "bs_retained_earnings_deficit",
+       "weight": 1
+      },
+      {
+       "metric_id": "bs_other_equity",
+       "weight": 1
+      }
+     ]
+    },
+    "bs_common_shareholders_equity_including_additional_paid_in_capital": {
+     "value": 104815000000,
+     "unit": "usd",
+     "calculation": [
+      {
+       "metric_id": "bs_common_shareholders_equity",
+       "weight": 1
+      },
+      {
+       "metric_id": "bs_additional_paid_in_capital",
+       "weight": 1
+      }
+     ]
+    },
+    "bs_accumulated_other_comprehensive_income_loss": {
+     "value": -6422000000,
+     "unit": "usd"
+    },
+    "bs_retained_earnings_deficit": {
+     "value": 13700000000,
+     "unit": "usd"
+    },
+    "bs_other_equity": {
+     "value": 0,
+     "unit": "usd"
+    },
+    "bs_total_liabilities_and_shareholders_equity": {
+     "value": 404548000000,
+     "unit": "usd"
+    },
+    "bs_net_tangible_assets": {
+     "value": 86393000000,
+     "unit": "usd",
+     "calculation": [
+      {
+       "metric_id": "bs_shareholders_equity_attributable_to_parent",
+       "weight": 1
+      },
+      {
+       "metric_id": "bs_intangible_assets_incl_goodwill",
+       "weight": -1
+      }
+     ]
+    },
+    "bs_working_capital": {
+     "value": 3942000000,
+     "unit": "usd",
+     "calculation": [
+      {
+       "metric_id": "bs_total_current_assets",
+       "weight": 1
+      },
+      {
+       "metric_id": "bs_total_current_liabilities",
+       "weight": -1
+      }
+     ]
+    },
+    "bs_total_debt_excl_lease_obligations": {
+     "value": 80111000000,
+     "unit": "usd"
+    },
+    "bs_total_debt_incl_lease_obligations": {
+     "value": 81567000000,
+     "unit": "usd"
+    },
+    "bs_total_debt_per_share": {
+     "value": 5.6128,
+     "unit": "usdPerShare"
+    },
+    "bs_net_debt": {
+     "value": 45262000000,
+     "unit": "usd",
+     "calculation": [
+      {
+       "metric_id": "bs_total_debt_incl_lease_obligations",
+       "weight": 1
+      },
+      {
+       "metric_id": "bs_cash_and_cash_equivalents",
+       "weight": -1
+      }
+     ]
+    },
+    "bs_net_debt_per_share": {
+     "value": 3.1146,
+     "unit": "usdPerShare"
+    },
+    "bs_invested_capital_excl_lease_obligations": {
+     "value": 135482000000,
+     "unit": "usd",
+     "calculation": [
+      {
+       "metric_id": "bs_total_equity_incl_noncontrolling_interest",
+       "weight": 1
+      },
+      {
+       "metric_id": "bs_total_debt_excl_lease_obligations",
+       "weight": 1
+      },
+      {
+       "metric_id": "bs_cash_and_cash_equivalents_and_st_investments",
+       "weight": -1
+      }
+     ]
+    },
+    "bs_invested_capital_incl_lease_obligations": {
+     "value": 136938000000,
+     "unit": "usd",
+     "calculation": [
+      {
+       "metric_id": "bs_total_equity_incl_noncontrolling_interest",
+       "weight": 1
+      },
+      {
+       "metric_id": "bs_total_debt_incl_lease_obligations",
+       "weight": 1
+      },
+      {
+       "metric_id": "bs_cash_and_cash_equivalents_and_st_investments",
+       "weight": -1
+      }
+     ]
+    },
+    "bs_tangible_book_value": {
+     "value": 86393000000,
+     "unit": "usd",
+     "calculation": [
+      {
+       "metric_id": "bs_shareholders_equity_attributable_to_parent",
+       "weight": 1
+      },
+      {
+       "metric_id": "bs_intangible_assets_incl_goodwill",
+       "weight": -1
+      }
+     ]
+    },
+    "bs_tangible_book_value_per_share": {
+     "value": 5.9449,
+     "unit": "usdPerShare"
+    },
+    "bs_common_stock_shares_outstanding": {
+     "value": 14532259000,
+     "unit": "shares"
+    },
+    "bs_common_stock_shares_issued": {
+     "value": 14532259000,
+     "unit": "shares"
+    }
+   },
+   "cash-flow": {
+    "cfs_cash_from_operating_activities": {
+     "value": 28101000000,
+     "unit": "usd",
+     "calculation": [
+      {
+       "metric_id": "cfs_cash_from_operating_activities_continuing_operations",
+       "weight": 1
+      },
+      {
+       "metric_id": "cfs_income_incl_noncontrolling_interest",
+       "weight": 1
+      },
+      {
+       "metric_id": "cfs_adjustments_to_reconcile_net_income_to_cash",
+       "weight": 1
+      },
+      {
+       "metric_id": "cfs_cash_from_operating_activities_discontinued_operations",
+       "weight": 1
+      },
+      {
+       "metric_id": "cfs_changes_in_operating_capital",
+       "weight": 1
+      },
+      {
+       "metric_id": "cfs_payments_proceeds_tenant_allowance",
+       "weight": 1
+      },
+      {
+       "metric_id": "cfs_payments_proceeds_other_deposits",
+       "weight": 1
+      },
+      {
+       "metric_id": "cfs_payment_for_purchase_of_investment",
+       "weight": 1
+      },
+      {
+       "metric_id": "cfs_proceeds_from_disposition_of_investment",
+       "weight": 1
+      },
+      {
+       "metric_id": "cfs_other_operating_activities",
+       "weight": 1
+      }
+     ]
+    },
+    "cfs_income_incl_noncontrolling_interest": {
+     "value": 30711000000,
+     "unit": "usd"
+    },
+    "cfs_adjustments_to_reconcile_net_income_to_cash": {
+     "value": 10600000000,
+     "unit": "usd",
+     "calculation": [
+      {
+       "metric_id": "cfs_depreciation_depletion_and_amortization",
+       "weight": 1
+      },
+      {
+       "metric_id": "cfs_accretion_expense",
+       "weight": 1
+      },
+      {
+       "metric_id": "cfs_inventory_and_lifo_effect",
+       "weight": 1
+      },
+      {
+       "metric_id": "cfs_provision_for_loan_lease_and_other_losses",
+       "weight": 1
+      },
+      {
+       "metric_id": "cfs_employee_benefit_and_share_based_compensation",
+       "weight": 1
+      },
+      {
+       "metric_id": "cfs_restructuring_costs_and_asset_impairment_charges",
+       "weight": 1
+      },
+      {
+       "metric_id": "cfs_gain_loss_on_sale_of_project",
+       "weight": 1
+      },
+      {
+       "metric_id": "cfs_gain_loss_on_disposition_of_assets",
+       "weight": 1
+      },
+      {
+       "metric_id": "cfs_deferred_income_taxes",
+       "weight": 1
+      },
+      {
+       "metric_id": "cfs_other_noncash_income_expense",
+       "weight": 1
+      },
+      {
+       "metric_id": "cfs_other_adjustments_to_net_income",
+       "weight": 1
+      }
+     ]
+    },
+    "cfs_depreciation_depletion_and_amortization": {
+     "value": 3450000000,
+     "unit": "usd",
+     "calculation": [
+      {
+       "metric_id": "cfs_depreciation",
+       "weight": 1
+      },
+      {
+       "metric_id": "cfs_amortization_of_intangible_assets",
+       "weight": 1
+      }
+     ]
+    },
+    "cfs_employee_benefit_and_share_based_compensation": {
+     "value": 3266000000,
+     "unit": "usd",
+     "calculation": [
+      {
+       "metric_id": "cfs_pension_and_other",
+       "weight": 1
+      },
+      {
+       "metric_id": "cfs_shared_based_compensation",
+       "weight": 1
+      }
+     ]
+    },
+    "cfs_shared_based_compensation": {
+     "value": 3266000000,
+     "unit": "usd"
+    },
+    "cfs_other_noncash_income_expense": {
+     "value": 2605000000,
+     "unit": "usd",
+     "calculation": [
+      {
+       "metric_id": "cfs_other_noncash_income",
+       "weight": 1
+      },
+      {
+       "metric_id": "cfs_other_noncash_expense",
+       "weight": 1
+      }
+     ]
+    },
+    "cfs_other_adjustments_to_net_income": {
+     "value": 1279000000,
+     "unit": "usd"
+    },
+    "cfs_changes_in_operating_capital": {
+     "value": -11931000000,
+     "unit": "usd",
+     "calculation": [
+      {
+       "metric_id": "cfs_changes_in_operating_assets",
+       "weight": 1
+      },
+      {
+       "metric_id": "cfs_changes_in_operating_liabilities",
+       "weight": 1
+      },
+      {
+       "metric_id": "cfs_changes_in_other_operating_capital",
+       "weight": 1
+      }
+     ]
+    },
+    "cfs_changes_in_operating_assets": {
+     "value": -32992000000,
+     "unit": "usd",
+     "calculation": [
+      {
+       "metric_id": "cfs_changes_in_trading_securities",
+       "weight": 1
+      },
+      {
+       "metric_id": "cfs_changes_in_receivables",
+       "weight": 1
+      },
+      {
+       "metric_id": "cfs_changes_in_inventories",
+       "weight": 1
+      },
+      {
+       "metric_id": "cfs_changes_in_prepaid_expense",
+       "weight": 1
+      },
+      {
+       "metric_id": "cfs_changes_in_other_operating_assets",
+       "weight": 1
+      }
+     ]
+    },
+    "cfs_changes_in_receivables": {
+     "value": -24697000000,
+     "unit": "usd"
+    },
+    "cfs_changes_in_inventories": {
+     "value": -3444000000,
+     "unit": "usd"
+    },
+    "cfs_changes_in_other_operating_assets": {
+     "value": 4851000000,
+     "unit": "usd"
+    },
+    "cfs_changes_in_operating_liabilities": {
+     "value": 21061000000,
+     "unit": "usd",
+     "calculation": [
+      {
+       "metric_id": "cfs_changes_in_accounts_payable_and_accrued_liabilities",
+       "weight": 1
+      },
+      {
+       "metric_id": "cfs_changes_in_deferred_liabilities",
+       "weight": 1
+      },
+      {
+       "metric_id": "cfs_changes_in_other_operating_liabilities",
+       "weight": 1
+      }
+     ]
+    },
+    "cfs_changes_in_accounts_payable_and_accrued_liabilities": {
+     "value": 17374000000,
+     "unit": "usd",
+     "calculation": [
+      {
+       "metric_id": "cfs_changes_in_accounts_payable",
+       "weight": 1
+      },
+      {
+       "metric_id": "cfs_changes_in_accrued_liabilities",
+       "weight": 1
+      },
+      {
+       "metric_id": "cfs_changes_in_other_accounts_payable_and_accrued_liabilities",
+       "weight": 1
+      }
+     ]
+    },
+    "cfs_changes_in_accounts_payable": {
+     "value": 17374000000,
+     "unit": "usd"
+    },
+    "cfs_changes_in_other_operating_liabilities": {
+     "value": 3687000000,
+     "unit": "usd"
+    },
+    "cfs_changes_in_other_operating_capital": {
+     "value": 0,
+     "unit": "usd"
+    },
+    "cfs_cash_from_investing_activities": {
+     "value": 1531000000,
+     "unit": "usd",
+     "calculation": [
+      {
+       "metric_id": "cfs_cash_from_investing_activities_continuing_operations",
+       "weight": 1
+      },
+      {
+       "metric_id": "cfs_cash_from_investing_activities_discontinued_operations",
+       "weight": 1
+      }
+     ]
+    },
+    "cfs_cash_from_investing_activities_continuing_operations": {
+     "value": 1531000000,
+     "unit": "usd",
+     "calculation": [
+      {
+       "metric_id": "cfs_payments_proceeds_productive_assets",
+       "weight": 1
+      },
+      {
+       "metric_id": "cfs_payments_proceeds_investments",
+       "weight": 1
+      },
+      {
+       "metric_id": "cfs_payments_proceeds_businesses",
+       "weight": 1
+      },
+      {
+       "metric_id": "cfs_other_investing_activities",
+       "weight": 1
+      }
+     ]
+    },
+    "cfs_payments_proceeds_productive_assets": {
+     "value": -2242000000,
+     "unit": "usd",
+     "calculation": [
+      {
+       "metric_id": "cfs_payments_to_real_estate",
+       "weight": 1
+      },
+      {
+       "metric_id": "cfs_payments_to_acquire_productive_assets",
+       "weight": 1
+      },
+      {
+       "metric_id": "cfs_proceeds_from_sale_of_productive_assets",
+       "weight": 1
+      }
+     ]
+    },
+    "cfs_payments_to_acquire_productive_assets": {
+     "value": -2242000000,
+     "unit": "usd",
+     "calculation": [
+      {
+       "metric_id": "cfs_payments_to_acquire_property_plant_and_equipment",
+       "weight": 1
+      },
+      {
+       "metric_id": "cfs_payments_for_software",
+       "weight": 1
+      },
+      {
+       "metric_id": "cfs_payments_to_acquire_intangible_assets",
+       "weight": 1
+      },
+      {
+       "metric_id": "cfs_payment_for_acquisition_of_crypto_asset",
+       "weight": 1
+      },
+      {
+       "metric_id": "cfs_payments_to_acquire_other_productive_assets",
+       "weight": 1
+      }
+     ]
+    },
+    "cfs_payments_to_acquire_property_plant_and_equipment": {
+     "value": -2242000000,
+     "unit": "usd"
+    },
+    "cfs_payments_to_acquire_other_productive_assets": {
+     "value": 0,
+     "unit": "usd"
+    },
+    "cfs_payments_proceeds_investments": {
+     "value": 4382000000,
+     "unit": "usd",
+     "calculation": [
+      {
+       "metric_id": "cfs_payments_to_acquire_investments",
+       "weight": 1
+      },
+      {
+       "metric_id": "cfs_proceeds_from_sale_of_investments",
+       "weight": 1
+      },
+      {
+       "metric_id": "cfs_payments_proceeds_loans_receivable",
+       "weight": 1
+      },
+      {
+       "metric_id": "cfs_payments_proceeds_real_estate_partnership",
+       "weight": 1
+      },
+      {
+       "metric_id": "cfs_proceeds_from_sale_of_real_estate",
+       "weight": 1
+      }
+     ]
+    },
+    "cfs_payments_to_acquire_investments": {
+     "value": -6193000000,
+     "unit": "usd"
+    },
+    "cfs_proceeds_from_sale_of_investments": {
+     "value": 10575000000,
+     "unit": "usd"
+    },
+    "cfs_other_investing_activities": {
+     "value": -609000000,
+     "unit": "usd"
+    },
+    "cfs_cash_from_financing_activities": {
+     "value": -32871000000,
+     "unit": "usd",
+     "calculation": [
+      {
+       "metric_id": "cfs_cash_from_financing_activities_continuing_operations",
+       "weight": 1
+      },
+      {
+       "metric_id": "cfs_cash_from_financing_activities_discontinued_operations",
+       "weight": 1
+      }
+     ]
+    },
+    "cfs_cash_from_financing_activities_continuing_operations": {
+     "value": -32871000000,
+     "unit": "usd",
+     "calculation": [
+      {
+       "metric_id": "cfs_proceeds_repayments_debt",
+       "weight": 1
+      },
+      {
+       "metric_id": "cfs_payment_of_financing_and_stock_issuance_cost",
+       "weight": 1
+      },
+      {
+       "metric_id": "cfs_proceeds_repurchase_equity",
+       "weight": 1
+      },
+      {
+       "metric_id": "cfs_payments_of_dividends",
+       "weight": 1
+      },
+      {
+       "metric_id": "cfs_other_financing_activities",
+       "weight": 1
+      }
+     ]
+    },
+    "cfs_proceeds_repayments_debt": {
+     "value": -4250000000,
+     "unit": "usd",
+     "calculation": [
+      {
+       "metric_id": "cfs_proceeds_repayments_short_term_debt",
+       "weight": 1
+      },
+      {
+       "metric_id": "cfs_proceeds_repayments_long_term_debt_and_capital_securities",
+       "weight": 1
+      },
+      {
+       "metric_id": "cfs_proceeds_repayments_other_debt",
+       "weight": 1
+      },
+      {
+       "metric_id": "cfs_proceeds_repayments_deposits_debt_retirements",
+       "weight": 1
+      }
+     ]
+    },
+    "cfs_proceeds_repayments_short_term_debt": {
+     "value": 0,
+     "unit": "usd",
+     "calculation": [
+      {
+       "metric_id": "cfs_proceeds_from_short_term_debt",
+       "weight": 1
+      },
+      {
+       "metric_id": "cfs_repayments_of_short_term_debt",
+       "weight": 1
+      },
+      {
+       "metric_id": "cfs_other_proceeds_repayments_short_term_debt",
+       "weight": 1
+      }
+     ]
+    },
+    "cfs_other_proceeds_repayments_short_term_debt": {
+     "value": 0,
+     "unit": "usd"
+    },
+    "cfs_proceeds_repayments_long_term_debt_and_capital_securities": {
+     "value": -4250000000,
+     "unit": "usd",
+     "calculation": [
+      {
+       "metric_id": "cfs_proceeds_from_issuance_of_long_term_debt_and_capital_securities",
+       "weight": 1
+      },
+      {
+       "metric_id": "cfs_repayments_of_long_term_debt_and_capital_securities",
+       "weight": 1
+      },
+      {
+       "metric_id": "cfs_proceeds_repayments_other_long_term_debt",
+       "weight": 1
+      }
+     ]
+    },
+    "cfs_proceeds_from_issuance_of_long_term_debt_and_capital_securities": {
+     "value": 0,
+     "unit": "usd",
+     "calculation": [
+      {
+       "metric_id": "cfs_proceeds_from_issuance_of_long_term_debt",
+       "weight": 1
+      },
+      {
+       "metric_id": "cfs_proceeds_from_issuance_of_capital_securities",
+       "weight": 1
+      }
+     ]
+    },
+    "cfs_proceeds_from_issuance_of_long_term_debt": {
+     "value": 0,
+     "unit": "usd"
+    },
+    "cfs_repayments_of_long_term_debt_and_capital_securities": {
+     "value": -4250000000,
+     "unit": "usd",
+     "calculation": [
+      {
+       "metric_id": "cfs_repayments_of_long_term_debt",
+       "weight": 1
+      },
+      {
+       "metric_id": "cfs_finance_lease_principal_payments",
+       "weight": 1
+      },
+      {
+       "metric_id": "cfs_repayments_of_capital_securities",
+       "weight": 1
+      }
+     ]
+    },
+    "cfs_repayments_of_long_term_debt": {
+     "value": -4250000000,
+     "unit": "usd"
+    },
+    "cfs_proceeds_repayments_other_long_term_debt": {
+     "value": 0,
+     "unit": "usd"
+    },
+    "cfs_proceeds_repurchase_equity": {
+     "value": -24296000000,
+     "unit": "usd",
+     "calculation": [
+      {
+       "metric_id": "cfs_proceeds_from_issuance_or_sale_of_equity",
+       "weight": 1
+      },
+      {
+       "metric_id": "cfs_payments_for_repurchase_of_equity",
+       "weight": 1
+      }
+     ]
+    },
+    "cfs_payments_for_repurchase_of_equity": {
+     "value": -24296000000,
+     "unit": "usd"
+    },
+    "cfs_payments_of_dividends": {
+     "value": -3943000000,
+     "unit": "usd",
+     "calculation": [
+      {
+       "metric_id": "cfs_payments_of_ordinary_dividends",
+       "weight": 1
+      },
+      {
+       "metric_id": "cfs_payments_of_capital_distribution",
+       "weight": 1
+      }
+     ]
+    },
+    "cfs_other_financing_activities": {
+     "value": -382000000,
+     "unit": "usd"
+    },
+    "cfs_cash_and_cash_equivalents_period_increase_decrease_including_exchange_rate_effect": {
+     "value": -3239000000,
+     "unit": "usd",
+     "calculation": [
+      {
+       "metric_id": "cfs_cash_and_cash_equivalents_period_increase_decrease_excluding_exchange_rate_effect",
+       "weight": 1
+      },
+      {
+       "metric_id": "cfs_effect_of_exchange_rate",
+       "weight": 1
+      }
+     ]
+    },
+    "cfs_cash_and_cash_equivalents_period_increase_decrease_excluding_exchange_rate_effect": {
+     "value": -3239000000,
+     "unit": "usd"
+    },
+    "cfs_capital_expenditures": {
+     "value": 2242000000,
+     "unit": "usd"
+    },
+    "cfs_net_income_taxes_paid": {
+     "value": -8033000000,
+     "unit": "usd",
+     "calculation": [
+      {
+       "metric_id": "cfs_income_taxes_paid",
+       "weight": 1
+      },
+      {
+       "metric_id": "cfs_proceeds_from_income_tax_refunds",
+       "weight": 1
+      }
+     ]
+    },
+    "cfs_free_cash_flow": {
+     "value": 25859000000,
+     "unit": "usd",
+     "calculation": [
+      {
+       "metric_id": "cfs_cash_from_operating_activities",
+       "weight": 1
+      },
+      {
+       "metric_id": "cfs_capital_expenditures",
+       "weight": -1
+      }
+     ]
+    },
+    "cfs_free_cash_flow_per_share": {
+     "value": 1.7675,
+     "unit": "usdPerShare"
+    },
+    "cfs_levered_free_cash_flow": {
+     "value": 21609000000,
+     "unit": "usd",
+     "calculation": [
+      {
+       "metric_id": "cfs_free_cash_flow",
+       "weight": 1
+      },
+      {
+       "metric_id": "cfs_repayments_of_long_term_debt",
+       "weight": 1
+      }
+     ]
+    },
+    "cfs_unlevered_free_cash_flow": {
+     "value": 25859000000,
+     "unit": "usd"
+    },
+    "cfs_dividend_per_share": {
+     "value": 0.2706,
+     "unit": "usdPerShare"
+    }
+   }
+  }
+ },
+ "NVDA FY2027 Q2": {
+  "accession": {
+   "income-statement": "0001045810-26-000075",
+   "balance-sheet": "0001045810-26-000075",
+   "cash-flow": "0001045810-26-000075"
+  },
+  "as-reported": {
+   "balance-sheet": {
+    "CashAndCashEquivalentsAtCarryingValue": {
+     "value": 22443000000,
+     "label": "Cash and cash equivalents",
+     "company_label": null
+    },
+    "DebtSecuritiesCurrent": {
+     "value": 34143000000,
+     "label": "Marketable debt securities",
+     "company_label": null
+    },
+    "EquitySecuritiesFvNi": {
+     "value": 42783000000,
+     "label": "Marketable equity securities",
+     "company_label": null
+    },
+    "AccountsReceivableNetCurrent": {
+     "value": 63059000000,
+     "label": "Accounts receivable, net",
+     "company_label": null
+    },
+    "InventoryNet": {
+     "value": 31575000000,
+     "label": "Inventories",
+     "company_label": null
+    },
+    "PrepaidExpenseAndOtherAssetsCurrent": {
+     "value": 3409000000,
+     "label": "Prepaid expenses and other current assets",
+     "company_label": null
+    },
+    "AssetsCurrent": {
+     "value": 197412000000,
+     "label": "Total current assets",
+     "company_label": null,
+     "calculation": [
+      {
+       "concept": "CashAndCashEquivalentsAtCarryingValue",
+       "weight": 1
+      },
+      {
+       "concept": "DebtSecuritiesCurrent",
+       "weight": 1
+      },
+      {
+       "concept": "EquitySecuritiesFvNi",
+       "weight": 1
+      },
+      {
+       "concept": "AccountsReceivableNetCurrent",
+       "weight": 1
+      },
+      {
+       "concept": "InventoryNet",
+       "weight": 1
+      },
+      {
+       "concept": "PrepaidExpenseAndOtherAssetsCurrent",
+       "weight": 1
+      }
+     ]
+    },
+    "PropertyPlantAndEquipmentNet": {
+     "value": 14285000000,
+     "label": "Property and equipment, net",
+     "company_label": null
+    },
+    "OperatingLeaseRightOfUseAsset": {
+     "value": 5390000000,
+     "label": "Operating lease assets",
+     "company_label": null
+    },
+    "Goodwill": {
+     "value": 21125000000,
+     "label": "Goodwill",
+     "company_label": null
+    },
+    "IntangibleAssetsNetExcludingGoodwill": {
+     "value": 2998000000,
+     "label": "Intangible assets, net",
+     "company_label": null
+    },
+    "DeferredIncomeTaxAssetsNet": {
+     "value": 12159000000,
+     "label": "Deferred income tax assets",
+     "company_label": null
+    },
+    "NonMarketableSecurities": {
+     "value": 51157000000,
+     "label": "Non-marketable securities",
+     "company_label": null
+    },
+    "OtherAssetsNoncurrent": {
+     "value": 15746000000,
+     "label": "Other assets",
+     "company_label": null
+    },
+    "Assets": {
+     "value": 320272000000,
+     "label": "Total assets",
+     "company_label": null,
+     "calculation": [
+      {
+       "concept": "AssetsCurrent",
+       "weight": 1
+      },
+      {
+       "concept": "PropertyPlantAndEquipmentNet",
+       "weight": 1
+      },
+      {
+       "concept": "OperatingLeaseRightOfUseAsset",
+       "weight": 1
+      },
+      {
+       "concept": "Goodwill",
+       "weight": 1
+      },
+      {
+       "concept": "IntangibleAssetsNetExcludingGoodwill",
+       "weight": 1
+      },
+      {
+       "concept": "DeferredIncomeTaxAssetsNet",
+       "weight": 1
+      },
+      {
+       "concept": "NonMarketableSecurities",
+       "weight": 1
+      },
+      {
+       "concept": "OtherAssetsNoncurrent",
+       "weight": 1
+      }
+     ]
+    },
+    "AccountsPayableCurrent": {
+     "value": 15059000000,
+     "label": "Accounts payable",
+     "company_label": null
+    },
+    "AccruedLiabilitiesCurrent": {
+     "value": 26960000000,
+     "label": "Accrued and other current liabilities",
+     "company_label": null
+    },
+    "DebtCurrent": {
+     "value": 1000000000,
+     "label": "Short-term debt",
+     "company_label": null
+    },
+    "LiabilitiesCurrent": {
+     "value": 43019000000,
+     "label": "Total current liabilities",
+     "company_label": null,
+     "calculation": [
+      {
+       "concept": "AccountsPayableCurrent",
+       "weight": 1
+      },
+      {
+       "concept": "DebtCurrent",
+       "weight": 1
+      },
+      {
+       "concept": "AccruedLiabilitiesCurrent",
+       "weight": 1
+      }
+     ]
+    },
+    "LongTermDebtNoncurrent": {
+     "value": 32366000000,
+     "label": "Long-term debt",
+     "company_label": null
+    },
+    "OperatingLeaseLiabilityNoncurrent": {
+     "value": 4985000000,
+     "label": "Long-term operating lease liabilities",
+     "company_label": null
+    },
+    "OtherLiabilitiesNoncurrent": {
+     "value": 10918000000,
+     "label": "Other long-term liabilities",
+     "company_label": null
+    },
+    "Liabilities": {
+     "value": 91288000000,
+     "label": "Total liabilities",
+     "company_label": null,
+     "calculation": [
+      {
+       "concept": "LiabilitiesCurrent",
+       "weight": 1
+      },
+      {
+       "concept": "LongTermDebtNoncurrent",
+       "weight": 1
+      },
+      {
+       "concept": "OperatingLeaseLiabilityNoncurrent",
+       "weight": 1
+      },
+      {
+       "concept": "OtherLiabilitiesNoncurrent",
+       "weight": 1
+      }
+     ]
+    },
+    "PreferredStockValueOutstanding": {
+     "value": 0,
+     "label": "Preferred stock",
+     "company_label": null
+    },
+    "CommonStockValue": {
+     "value": 24000000,
+     "label": "Common stock",
+     "company_label": null
+    },
+    "AdditionalPaidInCapital": {
+     "value": 9828000000,
+     "label": "Additional paid-in capital",
+     "company_label": null
+    },
+    "AccumulatedOtherComprehensiveIncomeLossNetOfTax": {
+     "value": -25000000,
+     "label": "Accumulated other comprehensive income (loss)",
+     "company_label": null
+    },
+    "RetainedEarningsAccumulatedDeficit": {
+     "value": 219157000000,
+     "label": "Retained earnings",
+     "company_label": null
+    },
+    "StockholdersEquity": {
+     "value": 228984000000,
+     "label": "Total shareholders\u2019 equity",
+     "company_label": null,
+     "calculation": [
+      {
+       "concept": "PreferredStockValueOutstanding",
+       "weight": 1
+      },
+      {
+       "concept": "CommonStockValue",
+       "weight": 1
+      },
+      {
+       "concept": "AdditionalPaidInCapital",
+       "weight": 1
+      },
+      {
+       "concept": "AccumulatedOtherComprehensiveIncomeLossNetOfTax",
+       "weight": 1
+      },
+      {
+       "concept": "RetainedEarningsAccumulatedDeficit",
+       "weight": 1
+      }
+     ]
+    },
+    "LiabilitiesAndStockholdersEquity": {
+     "value": 320272000000,
+     "label": "Total liabilities and shareholders\u2019 equity",
+     "company_label": null,
+     "calculation": [
+      {
+       "concept": "Liabilities",
+       "weight": 1
+      },
+      {
+       "concept": "CommitmentsAndContingencies",
+       "weight": 1
+      },
+      {
+       "concept": "StockholdersEquity",
+       "weight": 1
+      }
+     ]
+    }
+   },
+   "cash-flow": {
+    "NetIncomeLoss": {
+     "value": 59688000000,
+     "label": "Net income",
+     "company_label": null
+    },
+    "ShareBasedCompensation": {
+     "value": 2026000000,
+     "label": "Stock-based compensation expense",
+     "company_label": null
+    },
+    "DepreciationDepletionAndAmortization": {
+     "value": 1127000000,
+     "label": "Depreciation and amortization",
+     "company_label": null
+    },
+    "DeferredIncomeTaxExpenseBenefit": {
+     "value": -602000000,
+     "label": "Deferred income taxes",
+     "company_label": null
+    },
+    "OtherNoncashIncomeExpense": {
+     "value": -316000000,
+     "label": "Other",
+     "company_label": null
+    },
+    "IncreaseDecreaseInAccountsReceivable": {
+     "value": 22347000000,
+     "label": "Accounts receivable",
+     "company_label": null
+    },
+    "IncreaseDecreaseInInventories": {
+     "value": 5784000000,
+     "label": "Inventories",
+     "company_label": null
+    },
+    "IncreaseDecreaseInPrepaidDeferredExpenseAndOtherAssets": {
+     "value": 5497000000,
+     "label": "Prepaid expenses and other assets",
+     "company_label": null
+    },
+    "IncreaseDecreaseInAccountsPayable": {
+     "value": 1915000000,
+     "label": "Accounts payable",
+     "company_label": null
+    },
+    "IncreaseDecreaseInAccruedLiabilitiesAndOtherOperatingLiabilities": {
+     "value": 252000000,
+     "label": "Accrued and other current liabilities",
+     "company_label": null
+    },
+    "IncreaseDecreaseInOtherNoncurrentLiabilities": {
+     "value": 753000000,
+     "label": "Other long-term liabilities",
+     "company_label": null
+    },
+    "NetCashProvidedByUsedInOperatingActivities": {
+     "value": 24077000000,
+     "label": "Net cash provided by operating activities",
+     "company_label": null,
+     "calculation": [
+      {
+       "concept": "IncreaseDecreaseInInventories",
+       "weight": -1
+      },
+      {
+       "concept": "IncreaseDecreaseInAccruedLiabilitiesAndOtherOperatingLiabilities",
+       "weight": 1
+      },
+      {
+       "concept": "DeferredIncomeTaxExpenseBenefit",
+       "weight": 1
+      },
+      {
+       "concept": "DepreciationDepletionAndAmortization",
+       "weight": 1
+      },
+      {
+       "concept": "IncreaseDecreaseInAccountsPayable",
+       "weight": 1
+      },
+      {
+       "concept": "GainLossOnInvestments",
+       "weight": -1
+      },
+      {
+       "concept": "IncreaseDecreaseInPrepaidDeferredExpenseAndOtherAssets",
+       "weight": -1
+      },
+      {
+       "concept": "IncreaseDecreaseInAccountsReceivable",
+       "weight": -1
+      },
+      {
+       "concept": "OtherNoncashIncomeExpense",
+       "weight": -1
+      },
+      {
+       "concept": "ShareBasedCompensation",
+       "weight": 1
+      },
+      {
+       "concept": "IncreaseDecreaseInOtherNoncurrentLiabilities",
+       "weight": 1
+      },
+      {
+       "concept": "NetIncomeLoss",
+       "weight": 1
+      }
+     ]
+    },
+    "ProceedsFromSaleAndMaturityOfAvailableForSaleSecurities": {
+     "value": 24592000000,
+     "label": "Proceeds from sales and maturities of debt securities",
+     "company_label": null
+    },
+    "PaymentsToAcquireProductiveAssets": {
+     "value": 2677000000,
+     "label": "Purchases related to property and equipment and intangible assets",
+     "company_label": null
+    },
+    "PaymentsToAcquireBusinessesNetOfCashAcquired": {
+     "value": 211000000,
+     "label": "Acquisitions, net of cash acquired",
+     "company_label": null
+    },
+    "NetCashProvidedByUsedInInvestingActivities": {
+     "value": -8695000000,
+     "label": "Net cash used in investing activities",
+     "company_label": null,
+     "calculation": [
+      {
+       "concept": "ProceedsFromSaleAndMaturityOfAvailableForSaleSecurities",
+       "weight": 1
+      },
+      {
+       "concept": "ProceedsFromSaleOfEquitySecurities",
+       "weight": 1
+      },
+      {
+       "concept": "PaymentsToAcquireEquitySecurities",
+       "weight": -1
+      },
+      {
+       "concept": "PaymentsToAcquireAvailableForSaleSecuritiesDebt",
+       "weight": -1
+      },
+      {
+       "concept": "PaymentsToAcquireProductiveAssets",
+       "weight": -1
+      },
+      {
+       "concept": "PaymentsToAcquireBusinessesNetOfCashAcquired",
+       "weight": -1
+      },
+      {
+       "concept": "PaymentsForProceedsFromOtherInvestingActivities",
+       "weight": -1
+      }
+     ]
+    },
+    "ProceedsFromStockPlans": {
+     "value": 0,
+     "label": "Proceeds related to employee stock plans",
+     "company_label": null
+    },
+    "PaymentsForRepurchaseOfCommonStock": {
+     "value": 19732000000,
+     "label": "Payments related to repurchases of common stock",
+     "company_label": null
+    },
+    "PaymentsRelatedToTaxWithholdingForShareBasedCompensation": {
+     "value": 2402000000,
+     "label": "Payments related to employee stock plan taxes",
+     "company_label": null
+    },
+    "PaymentsForFinancedPropertyPlantAndEquipmentAndIntangibleAssetsFinancingActivities": {
+     "value": 59000000,
+     "label": "Principal payments on property and equipment and intangible assets",
+     "company_label": null
+    },
+    "ProceedsFromPaymentsForOtherFinancingActivities": {
+     "value": 112000000,
+     "label": "Other",
+     "company_label": null
+    },
+    "NetCashProvidedByUsedInFinancingActivities": {
+     "value": -6176000000,
+     "label": "Net cash used in financing activities",
+     "company_label": null,
+     "calculation": [
+      {
+       "concept": "ProceedsFromDebtNetOfIssuanceCosts",
+       "weight": 1
+      },
+      {
+       "concept": "ProceedsFromStockPlans",
+       "weight": 1
+      },
+      {
+       "concept": "PaymentsForRepurchaseOfCommonStock",
+       "weight": -1
+      },
+      {
+       "concept": "PaymentsOfDividends",
+       "weight": -1
+      },
+      {
+       "concept": "PaymentsRelatedToTaxWithholdingForShareBasedCompensation",
+       "weight": -1
+      },
+      {
+       "concept": "PaymentForDeferredConsiderationFinancingFinancingActivities",
+       "weight": -1
+      },
+      {
+       "concept": "PaymentsForFinancedPropertyPlantAndEquipmentAndIntangibleAssetsFinancingActivities",
+       "weight": -1
+      },
+      {
+       "concept": "ProceedsFromPaymentsForOtherFinancingActivities",
+       "weight": 1
+      }
+     ]
+    },
+    "CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalentsPeriodIncreaseDecreaseIncludingExchangeRateEffect": {
+     "value": 9206000000,
+     "label": "Change in cash and cash equivalents",
+     "company_label": null,
+     "calculation": [
+      {
+       "concept": "NetCashProvidedByUsedInFinancingActivities",
+       "weight": 1
+      },
+      {
+       "concept": "NetCashProvidedByUsedInInvestingActivities",
+       "weight": 1
+      },
+      {
+       "concept": "NetCashProvidedByUsedInOperatingActivities",
+       "weight": 1
+      }
+     ]
+    },
+    "DepreciationAndAmortization": {
+     "value": 237000000,
+     "label": null,
+     "company_label": null
+    }
+   }
+  },
+  "standardized": {
+   "income-statement": {
+    "is_total_revenue": {
+     "value": 96221000000,
+     "unit": "usd",
+     "calculation": [
+      {
+       "metric_id": "is_revenue_from_contract_with_customer",
+       "weight": 1
+      },
+      {
+       "metric_id": "is_sublease_income",
+       "weight": 1
+      },
+      {
+       "metric_id": "is_net_premiums_earned",
+       "weight": 1
+      }
+     ]
+    },
+    "is_cost_of_revenue": {
+     "value": 24079000000,
+     "unit": "usd",
+     "calculation": [
+      {
+       "metric_id": "is_cost_of_product_and_service_sold",
+       "weight": 1
+      },
+      {
+       "metric_id": "is_financing_interest_expense",
+       "weight": 1
+      },
+      {
+       "metric_id": "is_direct_costs_of_leased_and_rented_property",
+       "weight": 1
+      },
+      {
+       "metric_id": "is_other_cost_of_revenue",
+       "weight": 1
+      }
+     ]
+    },
+    "is_cost_of_product_and_service_sold": {
+     "value": 784000000,
+     "unit": "usd",
+     "calculation": [
+      {
+       "metric_id": "is_cost_of_goods_and_service_excl_depreciation_amortization",
+       "weight": 1
+      },
+      {
+       "metric_id": "is_depreciation_amortization_cost",
+       "weight": 1
+      }
+     ]
+    },
+    "is_cost_of_goods_and_service_excl_depreciation_amortization": {
+     "value": 784000000,
+     "unit": "usd"
+    },
+    "is_other_cost_of_revenue": {
+     "value": 23295000000,
+     "unit": "usd"
+    },
+    "is_gross_profit": {
+     "value": 72142000000,
+     "unit": "usd",
+     "calculation": [
+      {
+       "metric_id": "is_total_revenue",
+       "weight": 1
+      },
+      {
+       "metric_id": "is_cost_of_revenue",
+       "weight": -1
+      }
+     ]
+    },
+    "is_operating_expenses": {
+     "value": 8408000000,
+     "unit": "usd",
+     "calculation": [
+      {
+       "metric_id": "is_operating_costs_and_expenses",
+       "weight": 1
+      },
+      {
+       "metric_id": "is_selling_general_and_administrative_expenses",
+       "weight": 1
+      },
+      {
+       "metric_id": "is_other_operating_expenses",
+       "weight": 1
+      }
+     ]
+    },
+    "is_operating_costs_and_expenses": {
+     "value": 7291000000,
+     "unit": "usd",
+     "calculation": [
+      {
+       "metric_id": "is_research_and_development_expenses",
+       "weight": 1
+      },
+      {
+       "metric_id": "is_depreciation_and_amortization_expenses",
+       "weight": 1
+      },
+      {
+       "metric_id": "is_exploration_expenses",
+       "weight": 1
+      },
+      {
+       "metric_id": "is_other_operating_costs_and_expenses",
+       "weight": 1
+      }
+     ]
+    },
+    "is_research_and_development_expenses": {
+     "value": 7054000000,
+     "unit": "usd"
+    },
+    "is_depreciation_and_amortization_expenses": {
+     "value": 237000000,
+     "unit": "usd"
+    },
+    "is_other_operating_costs_and_expenses": {
+     "value": 0,
+     "unit": "usd"
+    },
+    "is_selling_general_and_administrative_expenses": {
+     "value": 1354000000,
+     "unit": "usd",
+     "calculation": [
+      {
+       "metric_id": "is_selling_and_marketing_expenses",
+       "weight": 1
+      },
+      {
+       "metric_id": "is_general_and_administrative_expenses",
+       "weight": 1
+      },
+      {
+       "metric_id": "is_other_selling_general_and_administrative_expenses",
+       "weight": 1
+      }
+     ]
+    },
+    "is_general_and_administrative_expenses": {
+     "value": 2027000000,
+     "unit": "usd"
+    },
+    "is_other_operating_expenses": {
+     "value": -237000000,
+     "unit": "usd"
+    },
+    "is_costs_and_expenses": {
+     "value": 32487000000,
+     "unit": "usd",
+     "calculation": [
+      {
+       "metric_id": "is_cost_of_revenue",
+       "weight": 1
+      },
+      {
+       "metric_id": "is_operating_expenses",
+       "weight": 1
+      }
+     ]
+    },
+    "is_operating_income": {
+     "value": 63734000000,
+     "unit": "usd",
+     "calculation": [
+      {
+       "metric_id": "is_gross_profit",
+       "weight": 1
+      },
+      {
+       "metric_id": "is_operating_expenses",
+       "weight": -1
+      }
+     ]
+    },
+    "is_non_operating_income": {
+     "value": 7773000000,
+     "unit": "usd",
+     "calculation": [
+      {
+       "metric_id": "is_non_operating_gains_losses",
+       "weight": 1
+      },
+      {
+       "metric_id": "is_investment_income",
+       "weight": 1
+      },
+      {
+       "metric_id": "is_other_non_operating_income_expense",
+       "weight": 1
+      },
+      {
+       "metric_id": "is_total_other_non_operating_income",
+       "weight": 1
+      }
+     ]
+    },
+    "is_non_operating_gains_losses": {
+     "value": 7771000000,
+     "unit": "usd"
+    },
+    "is_investment_income": {
+     "value": 8267000000,
+     "unit": "usd"
+    },
+    "is_other_non_operating_income_expense": {
+     "value": -267000000,
+     "unit": "usd",
+     "calculation": [
+      {
+       "metric_id": "is_other_non_operating_income",
+       "weight": 1
+      },
+      {
+       "metric_id": "is_other_non_operating_expense",
+       "weight": -1
+      }
+     ]
+    },
+    "is_total_other_non_operating_income": {
+     "value": -7998000000,
+     "unit": "usd"
+    },
+    "is_interest_and_debt_expense": {
+     "value": 227000000,
+     "unit": "usd",
+     "calculation": [
+      {
+       "metric_id": "is_interest_expense",
+       "weight": 1
+      },
+      {
+       "metric_id": "is_other_interest_and_debt_expense",
+       "weight": 1
+      }
+     ]
+    },
+    "is_interest_expense": {
+     "value": 227000000,
+     "unit": "usd"
+    },
+    "is_other_interest_and_debt_expense": {
+     "value": 0,
+     "unit": "usd"
+    },
+    "is_income_tax_expense": {
+     "value": 11819000000,
+     "unit": "usd"
+    },
+    "is_income_avail_to_common": {
+     "value": 59688000000,
+     "unit": "usd",
+     "calculation": [
+      {
+       "metric_id": "is_net_income",
+       "weight": 1
+      },
+      {
+       "metric_id": "is_preferred_stock_dividends_and_other_adjustments",
+       "weight": -1
+      },
+      {
+       "metric_id": "is_undistributed_earnings_loss",
+       "weight": -1
+      }
+     ]
+    },
+    "is_net_income": {
+     "value": 59688000000,
+     "unit": "usd",
+     "calculation": [
+      {
+       "metric_id": "is_income_incl_noncontrolling_interest",
+       "weight": 1
+      },
+      {
+       "metric_id": "is_income_attributable_to_nci",
+       "weight": -1
+      }
+     ]
+    },
+    "is_income_incl_noncontrolling_interest": {
+     "value": 59688000000,
+     "unit": "usd",
+     "calculation": [
+      {
+       "metric_id": "is_income_from_continuing_operations",
+       "weight": 1
+      },
+      {
+       "metric_id": "is_income_from_discontinued_operations",
+       "weight": 1
+      }
+     ]
+    },
+    "is_income_from_continuing_operations": {
+     "value": 59688000000,
+     "unit": "usd"
+    },
+    "is_ebt": {
+     "value": 71507000000,
+     "unit": "usd",
+     "calculation": [
+      {
+       "metric_id": "is_net_income",
+       "weight": 1
+      },
+      {
+       "metric_id": "is_income_tax_expense",
+       "weight": 1
+      },
+      {
+       "metric_id": "is_income_attributable_to_nci",
+       "weight": 1
+      },
+      {
+       "metric_id": "is_income_from_discontinued_operations",
+       "weight": -1
+      }
+     ]
+    },
+    "is_ebit": {
+     "value": 63734000000,
+     "unit": "usd",
+     "calculation": [
+      {
+       "metric_id": "is_operating_income",
+       "weight": 1
+      }
+     ]
+    },
+    "is_ebitda": {
+     "value": 63971000000,
+     "unit": "usd"
+    },
+    "is_basic_eps": {
+     "value": 2.47,
+     "unit": "usdPerShare"
+    },
+    "is_diluted_eps": {
+     "value": 2.46,
+     "unit": "usdPerShare"
+    },
+    "is_total_revenue_per_share": {
+     "value": 3.9622,
+     "unit": "usdPerShare"
+    },
+    "is_basic_weighted_average_shares_outstanding": {
+     "value": 24190000000,
+     "unit": "shares"
+    },
+    "is_diluted_weighted_average_shares_outstanding": {
+     "value": 24285000000,
+     "unit": "shares"
+    },
+    "is_effective_tax_rate": {
+     "value": 16.53,
+     "unit": "percent"
+    }
+   },
+   "balance-sheet": {
+    "bs_total_assets": {
+     "value": 320272000000,
+     "unit": "usd",
+     "calculation": [
+      {
+       "metric_id": "bs_total_current_assets",
+       "weight": 1
+      },
+      {
+       "metric_id": "bs_total_noncurrent_assets",
+       "weight": 1
+      }
+     ]
+    },
+    "bs_total_current_assets": {
+     "value": 197412000000,
+     "unit": "usd",
+     "calculation": [
+      {
+       "metric_id": "bs_cash_and_cash_equivalents_and_st_investments",
+       "weight": 1
+      },
+      {
+       "metric_id": "bs_restricted_cash_and_investments_current",
+       "weight": 1
+      },
+      {
+       "metric_id": "bs_total_receivables_current",
+       "weight": 1
+      },
+      {
+       "metric_id": "bs_inventory_current",
+       "weight": 1
+      },
+      {
+       "metric_id": "bs_prepaid_expense_current",
+       "weight": 1
+      },
+      {
+       "metric_id": "bs_assets_held_for_sale_current",
+       "weight": 1
+      },
+      {
+       "metric_id": "bs_other_current_assets",
+       "weight": 1
+      }
+     ]
+    },
+    "bs_cash_and_cash_equivalents_and_st_investments": {
+     "value": 99369000000,
+     "unit": "usd",
+     "calculation": [
+      {
+       "metric_id": "bs_cash_and_cash_equivalents",
+       "weight": 1
+      },
+      {
+       "metric_id": "bs_short_term_investments",
+       "weight": 1
+      }
+     ]
+    },
+    "bs_cash_and_cash_equivalents": {
+     "value": 22443000000,
+     "unit": "usd",
+     "calculation": [
+      {
+       "metric_id": "bs_cash",
+       "weight": 1
+      },
+      {
+       "metric_id": "bs_cash_equivalents",
+       "weight": 1
+      }
+     ]
+    },
+    "bs_short_term_investments": {
+     "value": 76926000000,
+     "unit": "usd"
+    },
+    "bs_total_receivables_current": {
+     "value": 63059000000,
+     "unit": "usd",
+     "calculation": [
+      {
+       "metric_id": "bs_accounts_and_financing_receivable_current",
+       "weight": 1
+      },
+      {
+       "metric_id": "bs_nontrade_receivables_current",
+       "weight": 1
+      },
+      {
+       "metric_id": "bs_other_receivables_current",
+       "weight": 1
+      }
+     ]
+    },
+    "bs_accounts_and_financing_receivable_current": {
+     "value": 63059000000,
+     "unit": "usd",
+     "calculation": [
+      {
+       "metric_id": "bs_accounts_receivable_current",
+       "weight": 1
+      },
+      {
+       "metric_id": "bs_notes_and_loans_receivable_current",
+       "weight": 1
+      }
+     ]
+    },
+    "bs_accounts_receivable_current": {
+     "value": 63059000000,
+     "unit": "usd"
+    },
+    "bs_other_receivables_current": {
+     "value": 0,
+     "unit": "usd"
+    },
+    "bs_inventory_current": {
+     "value": 31575000000,
+     "unit": "usd"
+    },
+    "bs_other_current_assets": {
+     "value": 3409000000,
+     "unit": "usd"
+    },
+    "bs_total_noncurrent_assets": {
+     "value": 71703000000,
+     "unit": "usd",
+     "calculation": [
+      {
+       "metric_id": "bs_inventory_noncurrent",
+       "weight": 1
+      },
+      {
+       "metric_id": "bs_finance_lease_right_of_use_asset",
+       "weight": 1
+      },
+      {
+       "metric_id": "bs_operating_lease_right_of_use_asset",
+       "weight": 1
+      },
+      {
+       "metric_id": "bs_real_estate_inventory",
+       "weight": 1
+      },
+      {
+       "metric_id": "bs_nontrade_receivables_noncurrent",
+       "weight": 1
+      },
+      {
+       "metric_id": "bs_net_property_plant_and_equipment",
+       "weight": 1
+      },
+      {
+       "metric_id": "bs_long_term_investments_and_receivables",
+       "weight": 1
+      },
+      {
+       "metric_id": "bs_intangible_assets_incl_goodwill",
+       "weight": 1
+      },
+      {
+       "metric_id": "bs_prepaid_expense_noncurrent",
+       "weight": 1
+      },
+      {
+       "metric_id": "bs_restricted_cash_and_investments_noncurrent",
+       "weight": 1
+      },
+      {
+       "metric_id": "bs_deferred_income_tax_assets_net",
+       "weight": 1
+      },
+      {
+       "metric_id": "bs_other_noncurrent_assets",
+       "weight": 1
+      }
+     ]
+    },
+    "bs_operating_lease_right_of_use_asset": {
+     "value": 5390000000,
+     "unit": "usd"
+    },
+    "bs_net_property_plant_and_equipment": {
+     "value": 14285000000,
+     "unit": "usd",
+     "calculation": [
+      {
+       "metric_id": "bs_gross_property_plant_and_equipment",
+       "weight": 1
+      },
+      {
+       "metric_id": "bs_depreciation_amortization_of_property_plant_and_equipment",
+       "weight": -1
+      }
+     ]
+    },
+    "bs_intangible_assets_incl_goodwill": {
+     "value": 24123000000,
+     "unit": "usd",
+     "calculation": [
+      {
+       "metric_id": "bs_goodwill",
+       "weight": 1
+      },
+      {
+       "metric_id": "bs_intangible_assets_excl_goodwill",
+       "weight": 1
+      }
+     ]
+    },
+    "bs_goodwill": {
+     "value": 21125000000,
+     "unit": "usd"
+    },
+    "bs_intangible_assets_excl_goodwill": {
+     "value": 2998000000,
+     "unit": "usd",
+     "calculation": [
+      {
+       "metric_id": "bs_finite_lived_intangible_assets_net",
+       "weight": 1
+      },
+      {
+       "metric_id": "bs_indefinite_lived_intangible_assets",
+       "weight": 1
+      }
+     ]
+    },
+    "bs_deferred_income_tax_assets_net": {
+     "value": 12159000000,
+     "unit": "usd"
+    },
+    "bs_other_noncurrent_assets": {
+     "value": 15746000000,
+     "unit": "usd"
+    },
+    "bs_total_liabilities": {
+     "value": 91288000000,
+     "unit": "usd",
+     "calculation": [
+      {
+       "metric_id": "bs_total_current_liabilities",
+       "weight": 1
+      },
+      {
+       "metric_id": "bs_total_long_term_liabilities",
+       "weight": 1
+      }
+     ]
+    },
+    "bs_total_current_liabilities": {
+     "value": 43019000000,
+     "unit": "usd",
+     "calculation": [
+      {
+       "metric_id": "bs_accounts_payable_and_accrued_liabilities_current",
+       "weight": 1
+      },
+      {
+       "metric_id": "bs_deferred_revenue_current",
+       "weight": 1
+      },
+      {
+       "metric_id": "bs_debt_current",
+       "weight": 1
+      },
+      {
+       "metric_id": "bs_other_current_liabilities",
+       "weight": 1
+      }
+     ]
+    },
+    "bs_accounts_payable_and_accrued_liabilities_current": {
+     "value": 42019000000,
+     "unit": "usd",
+     "calculation": [
+      {
+       "metric_id": "bs_accounts_payable_current",
+       "weight": 1
+      },
+      {
+       "metric_id": "bs_accrued_liabilities_current",
+       "weight": 1
+      }
+     ]
+    },
+    "bs_accounts_payable_current": {
+     "value": 15059000000,
+     "unit": "usd",
+     "calculation": [
+      {
+       "metric_id": "bs_trade_accounts_payable_current",
+       "weight": 1
+      },
+      {
+       "metric_id": "bs_other_accounts_payable_current",
+       "weight": 1
+      }
+     ]
+    },
+    "bs_other_accounts_payable_current": {
+     "value": 15059000000,
+     "unit": "usd"
+    },
+    "bs_accrued_liabilities_current": {
+     "value": 26960000000,
+     "unit": "usd"
+    },
+    "bs_deferred_revenue_current": {
+     "value": 4616000000,
+     "unit": "usd"
+    },
+    "bs_debt_current": {
+     "value": 1000000000,
+     "unit": "usd",
+     "calculation": [
+      {
+       "metric_id": "bs_short_term_debt",
+       "weight": 1
+      },
+      {
+       "metric_id": "bs_long_term_debt_and_lease_obligation_current",
+       "weight": 1
+      },
+      {
+       "metric_id": "bs_federal_home_loan_bank_advances",
+       "weight": 1
+      }
+     ]
+    },
+    "bs_long_term_debt_and_lease_obligation_current": {
+     "value": 1000000000,
+     "unit": "usd",
+     "calculation": [
+      {
+       "metric_id": "bs_current_portion_of_long_term_debt",
+       "weight": 1
+      },
+      {
+       "metric_id": "bs_finance_lease_liability_current",
+       "weight": 1
+      }
+     ]
+    },
+    "bs_current_portion_of_long_term_debt": {
+     "value": 1000000000,
+     "unit": "usd"
+    },
+    "bs_other_current_liabilities": {
+     "value": -4616000000,
+     "unit": "usd"
+    },
+    "bs_total_long_term_liabilities": {
+     "value": 57286000000,
+     "unit": "usd",
+     "calculation": [
+      {
+       "metric_id": "bs_long_term_debt_and_lease_obligation_noncurrent",
+       "weight": 1
+      },
+      {
+       "metric_id": "bs_liabilities_other_than_long_term_debt_noncurrent",
+       "weight": 1
+      }
+     ]
+    },
+    "bs_long_term_debt_and_lease_obligation_noncurrent": {
+     "value": 32366000000,
+     "unit": "usd",
+     "calculation": [
+      {
+       "metric_id": "bs_long_term_debt",
+       "weight": 1
+      },
+      {
+       "metric_id": "bs_finance_lease_liability_noncurrent",
+       "weight": 1
+      }
+     ]
+    },
+    "bs_long_term_debt": {
+     "value": 32366000000,
+     "unit": "usd"
+    },
+    "bs_liabilities_other_than_long_term_debt_noncurrent": {
+     "value": 24920000000,
+     "unit": "usd",
+     "calculation": [
+      {
+       "metric_id": "bs_accounts_payable_and_accrued_liabilities_noncurrent",
+       "weight": 1
+      },
+      {
+       "metric_id": "bs_deferred_revenue_noncurrent",
+       "weight": 1
+      },
+      {
+       "metric_id": "bs_deferred_income_tax_liabilities_net",
+       "weight": 1
+      },
+      {
+       "metric_id": "bs_other_noncurrent_liabilities",
+       "weight": 1
+      }
+     ]
+    },
+    "bs_accounts_payable_and_accrued_liabilities_noncurrent": {
+     "value": 5602000000,
+     "unit": "usd"
+    },
+    "bs_deferred_revenue_noncurrent": {
+     "value": 1796000000,
+     "unit": "usd"
+    },
+    "bs_deferred_income_tax_liabilities_net": {
+     "value": 1619000000,
+     "unit": "usd"
+    },
+    "bs_other_noncurrent_liabilities": {
+     "value": 15903000000,
+     "unit": "usd"
+    },
+    "bs_total_equity_incl_noncontrolling_interest": {
+     "value": 228984000000,
+     "unit": "usd",
+     "calculation": [
+      {
+       "metric_id": "bs_shareholders_equity_attributable_to_parent",
+       "weight": 1
+      },
+      {
+       "metric_id": "bs_equity_attributable_to_noncontrolling_interest",
+       "weight": 1
+      }
+     ]
+    },
+    "bs_shareholders_equity_attributable_to_parent": {
+     "value": 228984000000,
+     "unit": "usd",
+     "calculation": [
+      {
+       "metric_id": "bs_common_shareholders_equity_including_additional_paid_in_capital",
+       "weight": 1
+      },
+      {
+       "metric_id": "bs_preferred_shareholders_equity",
+       "weight": 1
+      },
+      {
+       "metric_id": "bs_treasury_shareholders_equity",
+       "weight": -1
+      },
+      {
+       "metric_id": "bs_accumulated_other_comprehensive_income_loss",
+       "weight": 1
+      },
+      {
+       "metric_id": "bs_retained_earnings_deficit",
+       "weight": 1
+      },
+      {
+       "metric_id": "bs_other_equity",
+       "weight": 1
+      }
+     ]
+    },
+    "bs_common_shareholders_equity_including_additional_paid_in_capital": {
+     "value": 9852000000,
+     "unit": "usd",
+     "calculation": [
+      {
+       "metric_id": "bs_common_shareholders_equity",
+       "weight": 1
+      },
+      {
+       "metric_id": "bs_additional_paid_in_capital",
+       "weight": 1
+      }
+     ]
+    },
+    "bs_common_shareholders_equity": {
+     "value": 24000000,
+     "unit": "usd"
+    },
+    "bs_additional_paid_in_capital": {
+     "value": 9828000000,
+     "unit": "usd"
+    },
+    "bs_accumulated_other_comprehensive_income_loss": {
+     "value": -25000000,
+     "unit": "usd"
+    },
+    "bs_retained_earnings_deficit": {
+     "value": 219157000000,
+     "unit": "usd"
+    },
+    "bs_other_equity": {
+     "value": 0,
+     "unit": "usd"
+    },
+    "bs_total_liabilities_and_shareholders_equity": {
+     "value": 320272000000,
+     "unit": "usd"
+    },
+    "bs_net_tangible_assets": {
+     "value": 204861000000,
+     "unit": "usd",
+     "calculation": [
+      {
+       "metric_id": "bs_shareholders_equity_attributable_to_parent",
+       "weight": 1
+      },
+      {
+       "metric_id": "bs_intangible_assets_incl_goodwill",
+       "weight": -1
+      }
+     ]
+    },
+    "bs_working_capital": {
+     "value": 154393000000,
+     "unit": "usd",
+     "calculation": [
+      {
+       "metric_id": "bs_total_current_assets",
+       "weight": 1
+      },
+      {
+       "metric_id": "bs_total_current_liabilities",
+       "weight": -1
+      }
+     ]
+    },
+    "bs_total_debt_excl_lease_obligations": {
+     "value": 33366000000,
+     "unit": "usd"
+    },
+    "bs_total_debt_incl_lease_obligations": {
+     "value": 33366000000,
+     "unit": "usd"
+    },
+    "bs_total_debt_per_share": {
+     "value": 1.3845,
+     "unit": "usdPerShare"
+    },
+    "bs_net_debt": {
+     "value": 10923000000,
+     "unit": "usd",
+     "calculation": [
+      {
+       "metric_id": "bs_total_debt_incl_lease_obligations",
+       "weight": 1
+      },
+      {
+       "metric_id": "bs_cash_and_cash_equivalents",
+       "weight": -1
+      }
+     ]
+    },
+    "bs_net_debt_per_share": {
+     "value": 0.4532,
+     "unit": "usdPerShare"
+    },
+    "bs_invested_capital_excl_lease_obligations": {
+     "value": 162981000000,
+     "unit": "usd",
+     "calculation": [
+      {
+       "metric_id": "bs_total_equity_incl_noncontrolling_interest",
+       "weight": 1
+      },
+      {
+       "metric_id": "bs_total_debt_excl_lease_obligations",
+       "weight": 1
+      },
+      {
+       "metric_id": "bs_cash_and_cash_equivalents_and_st_investments",
+       "weight": -1
+      }
+     ]
+    },
+    "bs_invested_capital_incl_lease_obligations": {
+     "value": 162981000000,
+     "unit": "usd",
+     "calculation": [
+      {
+       "metric_id": "bs_total_equity_incl_noncontrolling_interest",
+       "weight": 1
+      },
+      {
+       "metric_id": "bs_total_debt_incl_lease_obligations",
+       "weight": 1
+      },
+      {
+       "metric_id": "bs_cash_and_cash_equivalents_and_st_investments",
+       "weight": -1
+      }
+     ]
+    },
+    "bs_tangible_book_value": {
+     "value": 204861000000,
+     "unit": "usd",
+     "calculation": [
+      {
+       "metric_id": "bs_shareholders_equity_attributable_to_parent",
+       "weight": 1
+      },
+      {
+       "metric_id": "bs_intangible_assets_incl_goodwill",
+       "weight": -1
+      }
+     ]
+    },
+    "bs_tangible_book_value_per_share": {
+     "value": 8.5005,
+     "unit": "usdPerShare"
+    },
+    "bs_common_stock_shares_outstanding": {
+     "value": 24100000000,
+     "unit": "shares"
+    }
+   },
+   "cash-flow": {
+    "cfs_cash_from_operating_activities": {
+     "value": 24077000000,
+     "unit": "usd",
+     "calculation": [
+      {
+       "metric_id": "cfs_cash_from_operating_activities_continuing_operations",
+       "weight": 1
+      },
+      {
+       "metric_id": "cfs_income_incl_noncontrolling_interest",
+       "weight": 1
+      },
+      {
+       "metric_id": "cfs_adjustments_to_reconcile_net_income_to_cash",
+       "weight": 1
+      },
+      {
+       "metric_id": "cfs_cash_from_operating_activities_discontinued_operations",
+       "weight": 1
+      },
+      {
+       "metric_id": "cfs_changes_in_operating_capital",
+       "weight": 1
+      },
+      {
+       "metric_id": "cfs_payments_proceeds_tenant_allowance",
+       "weight": 1
+      },
+      {
+       "metric_id": "cfs_payments_proceeds_other_deposits",
+       "weight": 1
+      },
+      {
+       "metric_id": "cfs_payment_for_purchase_of_investment",
+       "weight": 1
+      },
+      {
+       "metric_id": "cfs_proceeds_from_disposition_of_investment",
+       "weight": 1
+      },
+      {
+       "metric_id": "cfs_other_operating_activities",
+       "weight": 1
+      }
+     ]
+    },
+    "cfs_income_incl_noncontrolling_interest": {
+     "value": 59688000000,
+     "unit": "usd"
+    },
+    "cfs_adjustments_to_reconcile_net_income_to_cash": {
+     "value": 0,
+     "unit": "usd",
+     "calculation": [
+      {
+       "metric_id": "cfs_depreciation_depletion_and_amortization",
+       "weight": 1
+      },
+      {
+       "metric_id": "cfs_accretion_expense",
+       "weight": 1
+      },
+      {
+       "metric_id": "cfs_inventory_and_lifo_effect",
+       "weight": 1
+      },
+      {
+       "metric_id": "cfs_provision_for_loan_lease_and_other_losses",
+       "weight": 1
+      },
+      {
+       "metric_id": "cfs_employee_benefit_and_share_based_compensation",
+       "weight": 1
+      },
+      {
+       "metric_id": "cfs_restructuring_costs_and_asset_impairment_charges",
+       "weight": 1
+      },
+      {
+       "metric_id": "cfs_gain_loss_on_sale_of_project",
+       "weight": 1
+      },
+      {
+       "metric_id": "cfs_gain_loss_on_disposition_of_assets",
+       "weight": 1
+      },
+      {
+       "metric_id": "cfs_deferred_income_taxes",
+       "weight": 1
+      },
+      {
+       "metric_id": "cfs_other_noncash_income_expense",
+       "weight": 1
+      },
+      {
+       "metric_id": "cfs_other_adjustments_to_net_income",
+       "weight": 1
+      }
+     ]
+    },
+    "cfs_depreciation_depletion_and_amortization": {
+     "value": 1127000000,
+     "unit": "usd",
+     "calculation": [
+      {
+       "metric_id": "cfs_depreciation",
+       "weight": 1
+      },
+      {
+       "metric_id": "cfs_amortization_of_intangible_assets",
+       "weight": 1
+      }
+     ]
+    },
+    "cfs_employee_benefit_and_share_based_compensation": {
+     "value": 2026000000,
+     "unit": "usd",
+     "calculation": [
+      {
+       "metric_id": "cfs_pension_and_other",
+       "weight": 1
+      },
+      {
+       "metric_id": "cfs_shared_based_compensation",
+       "weight": 1
+      }
+     ]
+    },
+    "cfs_shared_based_compensation": {
+     "value": 2026000000,
+     "unit": "usd"
+    },
+    "cfs_deferred_income_taxes": {
+     "value": -602000000,
+     "unit": "usd"
+    },
+    "cfs_other_noncash_income_expense": {
+     "value": 316000000,
+     "unit": "usd",
+     "calculation": [
+      {
+       "metric_id": "cfs_other_noncash_income",
+       "weight": 1
+      },
+      {
+       "metric_id": "cfs_other_noncash_expense",
+       "weight": 1
+      }
+     ]
+    },
+    "cfs_other_adjustments_to_net_income": {
+     "value": -2867000000,
+     "unit": "usd"
+    },
+    "cfs_changes_in_operating_capital": {
+     "value": -30960000000,
+     "unit": "usd",
+     "calculation": [
+      {
+       "metric_id": "cfs_changes_in_operating_assets",
+       "weight": 1
+      },
+      {
+       "metric_id": "cfs_changes_in_operating_liabilities",
+       "weight": 1
+      },
+      {
+       "metric_id": "cfs_changes_in_other_operating_capital",
+       "weight": 1
+      }
+     ]
+    },
+    "cfs_changes_in_operating_assets": {
+     "value": -33628000000,
+     "unit": "usd",
+     "calculation": [
+      {
+       "metric_id": "cfs_changes_in_trading_securities",
+       "weight": 1
+      },
+      {
+       "metric_id": "cfs_changes_in_receivables",
+       "weight": 1
+      },
+      {
+       "metric_id": "cfs_changes_in_inventories",
+       "weight": 1
+      },
+      {
+       "metric_id": "cfs_changes_in_prepaid_expense",
+       "weight": 1
+      },
+      {
+       "metric_id": "cfs_changes_in_other_operating_assets",
+       "weight": 1
+      }
+     ]
+    },
+    "cfs_changes_in_receivables": {
+     "value": -22347000000,
+     "unit": "usd"
+    },
+    "cfs_changes_in_inventories": {
+     "value": -5784000000,
+     "unit": "usd"
+    },
+    "cfs_changes_in_prepaid_expense": {
+     "value": -5497000000,
+     "unit": "usd"
+    },
+    "cfs_changes_in_other_operating_assets": {
+     "value": 0,
+     "unit": "usd"
+    },
+    "cfs_changes_in_operating_liabilities": {
+     "value": 2668000000,
+     "unit": "usd",
+     "calculation": [
+      {
+       "metric_id": "cfs_changes_in_accounts_payable_and_accrued_liabilities",
+       "weight": 1
+      },
+      {
+       "metric_id": "cfs_changes_in_deferred_liabilities",
+       "weight": 1
+      },
+      {
+       "metric_id": "cfs_changes_in_other_operating_liabilities",
+       "weight": 1
+      }
+     ]
+    },
+    "cfs_changes_in_accounts_payable_and_accrued_liabilities": {
+     "value": 1915000000,
+     "unit": "usd",
+     "calculation": [
+      {
+       "metric_id": "cfs_changes_in_accounts_payable",
+       "weight": 1
+      },
+      {
+       "metric_id": "cfs_changes_in_accrued_liabilities",
+       "weight": 1
+      },
+      {
+       "metric_id": "cfs_changes_in_other_accounts_payable_and_accrued_liabilities",
+       "weight": 1
+      }
+     ]
+    },
+    "cfs_changes_in_accounts_payable": {
+     "value": 1915000000,
+     "unit": "usd"
+    },
+    "cfs_changes_in_other_operating_liabilities": {
+     "value": 753000000,
+     "unit": "usd"
+    },
+    "cfs_changes_in_other_operating_capital": {
+     "value": 0,
+     "unit": "usd"
+    },
+    "cfs_cash_from_investing_activities": {
+     "value": -8695000000,
+     "unit": "usd",
+     "calculation": [
+      {
+       "metric_id": "cfs_cash_from_investing_activities_continuing_operations",
+       "weight": 1
+      },
+      {
+       "metric_id": "cfs_cash_from_investing_activities_discontinued_operations",
+       "weight": 1
+      }
+     ]
+    },
+    "cfs_cash_from_investing_activities_continuing_operations": {
+     "value": -88000000,
+     "unit": "usd",
+     "calculation": [
+      {
+       "metric_id": "cfs_payments_proceeds_productive_assets",
+       "weight": 1
+      },
+      {
+       "metric_id": "cfs_payments_proceeds_investments",
+       "weight": 1
+      },
+      {
+       "metric_id": "cfs_payments_proceeds_businesses",
+       "weight": 1
+      },
+      {
+       "metric_id": "cfs_other_investing_activities",
+       "weight": 1
+      }
+     ]
+    },
+    "cfs_payments_proceeds_productive_assets": {
+     "value": -2677000000,
+     "unit": "usd",
+     "calculation": [
+      {
+       "metric_id": "cfs_payments_to_real_estate",
+       "weight": 1
+      },
+      {
+       "metric_id": "cfs_payments_to_acquire_productive_assets",
+       "weight": 1
+      },
+      {
+       "metric_id": "cfs_proceeds_from_sale_of_productive_assets",
+       "weight": 1
+      }
+     ]
+    },
+    "cfs_payments_to_acquire_productive_assets": {
+     "value": -2677000000,
+     "unit": "usd",
+     "calculation": [
+      {
+       "metric_id": "cfs_payments_to_acquire_property_plant_and_equipment",
+       "weight": 1
+      },
+      {
+       "metric_id": "cfs_payments_for_software",
+       "weight": 1
+      },
+      {
+       "metric_id": "cfs_payments_to_acquire_intangible_assets",
+       "weight": 1
+      },
+      {
+       "metric_id": "cfs_payment_for_acquisition_of_crypto_asset",
+       "weight": 1
+      },
+      {
+       "metric_id": "cfs_payments_to_acquire_other_productive_assets",
+       "weight": 1
+      }
+     ]
+    },
+    "cfs_payments_to_acquire_other_productive_assets": {
+     "value": 2677000000,
+     "unit": "usd"
+    },
+    "cfs_payments_proceeds_investments": {
+     "value": 2815000000,
+     "unit": "usd",
+     "calculation": [
+      {
+       "metric_id": "cfs_payments_to_acquire_investments",
+       "weight": 1
+      },
+      {
+       "metric_id": "cfs_proceeds_from_sale_of_investments",
+       "weight": 1
+      },
+      {
+       "metric_id": "cfs_payments_proceeds_loans_receivable",
+       "weight": 1
+      },
+      {
+       "metric_id": "cfs_payments_proceeds_real_estate_partnership",
+       "weight": 1
+      },
+      {
+       "metric_id": "cfs_proceeds_from_sale_of_real_estate",
+       "weight": 1
+      }
+     ]
+    },
+    "cfs_proceeds_from_sale_of_investments": {
+     "value": 24592000000,
+     "unit": "usd"
+    },
+    "cfs_payments_proceeds_businesses": {
+     "value": -211000000,
+     "unit": "usd",
+     "calculation": [
+      {
+       "metric_id": "cfs_payments_to_acquire_businesses",
+       "weight": 1
+      }
+     ]
+    },
+    "cfs_other_investing_activities": {
+     "value": -15000000,
+     "unit": "usd"
+    },
+    "cfs_cash_from_financing_activities": {
+     "value": -6176000000,
+     "unit": "usd",
+     "calculation": [
+      {
+       "metric_id": "cfs_cash_from_financing_activities_continuing_operations",
+       "weight": 1
+      },
+      {
+       "metric_id": "cfs_cash_from_financing_activities_discontinued_operations",
+       "weight": 1
+      }
+     ]
+    },
+    "cfs_cash_from_financing_activities_continuing_operations": {
+     "value": 0,
+     "unit": "usd",
+     "calculation": [
+      {
+       "metric_id": "cfs_proceeds_repayments_debt",
+       "weight": 1
+      },
+      {
+       "metric_id": "cfs_payment_of_financing_and_stock_issuance_cost",
+       "weight": 1
+      },
+      {
+       "metric_id": "cfs_proceeds_repurchase_equity",
+       "weight": 1
+      },
+      {
+       "metric_id": "cfs_payments_of_dividends",
+       "weight": 1
+      },
+      {
+       "metric_id": "cfs_other_financing_activities",
+       "weight": 1
+      }
+     ]
+    },
+    "cfs_proceeds_repurchase_equity": {
+     "value": -19732000000,
+     "unit": "usd",
+     "calculation": [
+      {
+       "metric_id": "cfs_proceeds_from_issuance_or_sale_of_equity",
+       "weight": 1
+      },
+      {
+       "metric_id": "cfs_payments_for_repurchase_of_equity",
+       "weight": 1
+      }
+     ]
+    },
+    "cfs_proceeds_from_issuance_or_sale_of_equity": {
+     "value": 0,
+     "unit": "usd",
+     "calculation": [
+      {
+       "metric_id": "cfs_proceeds_from_issuance_of_common_stock",
+       "weight": 1
+      },
+      {
+       "metric_id": "cfs_proceeds_from_issuance_of_preferred_stock",
+       "weight": 1
+      },
+      {
+       "metric_id": "cfs_proceeds_from_issuance_or_sale_of_other_equity",
+       "weight": 1
+      }
+     ]
+    },
+    "cfs_proceeds_from_issuance_or_sale_of_other_equity": {
+     "value": 0,
+     "unit": "usd"
+    },
+    "cfs_payments_for_repurchase_of_equity": {
+     "value": -19732000000,
+     "unit": "usd"
+    },
+    "cfs_other_financing_activities": {
+     "value": 19732000000,
+     "unit": "usd"
+    },
+    "cfs_cash_and_cash_equivalents_period_increase_decrease_including_exchange_rate_effect": {
+     "value": 9206000000,
+     "unit": "usd",
+     "calculation": [
+      {
+       "metric_id": "cfs_cash_and_cash_equivalents_period_increase_decrease_excluding_exchange_rate_effect",
+       "weight": 1
+      },
+      {
+       "metric_id": "cfs_effect_of_exchange_rate",
+       "weight": 1
+      }
+     ]
+    },
+    "cfs_cash_and_cash_equivalents_period_increase_decrease_excluding_exchange_rate_effect": {
+     "value": 9206000000,
+     "unit": "usd"
+    },
+    "cfs_capital_expenditures": {
+     "value": 2677000000,
+     "unit": "usd"
+    },
+    "cfs_free_cash_flow": {
+     "value": 21400000000,
+     "unit": "usd",
+     "calculation": [
+      {
+       "metric_id": "cfs_cash_from_operating_activities",
+       "weight": 1
+      },
+      {
+       "metric_id": "cfs_capital_expenditures",
+       "weight": -1
+      }
+     ]
+    },
+    "cfs_free_cash_flow_per_share": {
+     "value": 0.8812,
+     "unit": "usdPerShare"
+    },
+    "cfs_levered_free_cash_flow": {
+     "value": 21400000000,
+     "unit": "usd",
+     "calculation": [
+      {
+       "metric_id": "cfs_free_cash_flow",
+       "weight": 1
+      },
+      {
+       "metric_id": "cfs_repayments_of_long_term_debt",
+       "weight": 1
+      }
+     ]
+    },
+    "cfs_unlevered_free_cash_flow": {
+     "value": 21400000000,
+     "unit": "usd"
+    }
+   }
+  }
+ },
+ "PNC FY2026 Q3": {
+  "accession": {
+   "income-statement": "0001628280-26-069377",
+   "balance-sheet": "0001628280-26-069377",
+   "cash-flow": "0001628280-26-069377"
+  },
+  "as-reported": {
+   "income-statement": {
+    "InterestAndFeeIncomeLoansAndLeases": {
+     "value": 5187000000,
+     "label": "Loans",
+     "company_label": null
+    },
+    "InterestAndDividendIncomeSecurities": {
+     "value": 1356000000,
+     "label": "Investment securities",
+     "company_label": null
+    },
+    "OtherInterestAndDividendIncome": {
+     "value": 461000000,
+     "label": "Other",
+     "company_label": null
+    },
+    "InterestAndDividendIncomeOperating": {
+     "value": 7004000000,
+     "label": "Total interest income",
+     "company_label": null,
+     "calculation": [
+      {
+       "concept": "InterestAndFeeIncomeLoansAndLeases",
+       "weight": 1
+      },
+      {
+       "concept": "InterestAndDividendIncomeSecurities",
+       "weight": 1
+      },
+      {
+       "concept": "OtherInterestAndDividendIncome",
+       "weight": 1
+      }
+     ]
+    },
+    "InterestExpenseDeposits": {
+     "value": 1799000000,
+     "label": "Deposits",
+     "company_label": null
+    },
+    "InterestExpenseBorrowings": {
+     "value": 999000000,
+     "label": "Borrowed funds",
+     "company_label": null
+    },
+    "InterestExpenseOperating": {
+     "value": 2798000000,
+     "label": "Total interest expense",
+     "company_label": null,
+     "calculation": [
+      {
+       "concept": "InterestExpenseDeposits",
+       "weight": 1
+      },
+      {
+       "concept": "InterestExpenseBorrowings",
+       "weight": 1
+      }
+     ]
+    },
+    "InterestIncomeExpenseNet": {
+     "value": 4206000000,
+     "label": "Net interest income",
+     "company_label": null,
+     "calculation": [
+      {
+       "concept": "InterestAndDividendIncomeOperating",
+       "weight": 1
+      },
+      {
+       "concept": "InterestExpenseOperating",
+       "weight": -1
+      }
+     ]
+    },
+    "BrokerageCommissionsRevenue": {
+     "value": 447000000,
+     "label": "Asset management and brokerage",
+     "company_label": null
+    },
+    "InvestmentBankingRevenue": {
+     "value": 433000000,
+     "label": "Capital markets and advisory",
+     "company_label": null
+    },
+    "CardAndCashManagementRevenue": {
+     "value": 769000000,
+     "label": "Card and cash management",
+     "company_label": null
+    },
+    "LendingAndDepositServicesRevenue": {
+     "value": 358000000,
+     "label": "Lending and deposit services",
+     "company_label": null
+    },
+    "ResidentialAndCommercialMortgageRevenue": {
+     "value": 135000000,
+     "label": "Residential and commercial mortgage",
+     "company_label": null
+    },
+    "GainLossOnVisaShareExchange": {
+     "value": 11000000,
+     "label": "Gains related to Visa share exchange",
+     "company_label": null
+    },
+    "DebtAndEquitySecuritiesGainLoss": {
+     "value": -1000000,
+     "label": "Securities gains (losses)",
+     "company_label": null
+    },
+    "NoninterestIncomeMiscellaneousOther": {
+     "value": 204000000,
+     "label": "Other",
+     "company_label": null
+    },
+    "NoninterestIncomeOther": {
+     "value": 214000000,
+     "label": "Total other income",
+     "company_label": null,
+     "calculation": [
+      {
+       "concept": "GainLossOnVisaShareExchange",
+       "weight": 1
+      },
+      {
+       "concept": "DebtAndEquitySecuritiesGainLoss",
+       "weight": 1
+      },
+      {
+       "concept": "NoninterestIncomeMiscellaneousOther",
+       "weight": 1
+      }
+     ]
+    },
+    "NoninterestIncome": {
+     "value": 2356000000,
+     "label": "Total noninterest income",
+     "company_label": null,
+     "calculation": [
+      {
+       "concept": "BrokerageCommissionsRevenue",
+       "weight": 1
+      },
+      {
+       "concept": "InvestmentBankingRevenue",
+       "weight": 1
+      },
+      {
+       "concept": "CardAndCashManagementRevenue",
+       "weight": 1
+      },
+      {
+       "concept": "LendingAndDepositServicesRevenue",
+       "weight": 1
+      },
+      {
+       "concept": "ResidentialAndCommercialMortgageRevenue",
+       "weight": 1
+      },
+      {
+       "concept": "NoninterestIncomeOther",
+       "weight": 1
+      }
+     ]
+    },
+    "Revenues": {
+     "value": 6562000000,
+     "label": "Total revenue",
+     "company_label": null,
+     "calculation": [
+      {
+       "concept": "NoninterestIncome",
+       "weight": 1
+      },
+      {
+       "concept": "InterestIncomeExpenseNet",
+       "weight": 1
+      }
+     ]
+    },
+    "FinancingReceivableCreditLossAndOffBalanceSheetCreditLossLiabilityExpenseRecovery": {
+     "value": 189000000,
+     "label": "Provision For Credit Losses",
+     "company_label": null
+    },
+    "LaborAndRelatedExpense": {
+     "value": 2031000000,
+     "label": "Personnel",
+     "company_label": null
+    },
+    "OccupancyNet": {
+     "value": 262000000,
+     "label": "Occupancy",
+     "company_label": null
+    },
+    "EquipmentExpense": {
+     "value": 435000000,
+     "label": "Equipment",
+     "company_label": null
+    },
+    "MarketingAndAdvertisingExpense": {
+     "value": 106000000,
+     "label": "Marketing",
+     "company_label": null
+    },
+    "OtherNoninterestExpense": {
+     "value": 917000000,
+     "label": "Other",
+     "company_label": null
+    },
+    "NoninterestExpense": {
+     "value": 3751000000,
+     "label": "Total noninterest expense",
+     "company_label": null,
+     "calculation": [
+      {
+       "concept": "LaborAndRelatedExpense",
+       "weight": 1
+      },
+      {
+       "concept": "OccupancyNet",
+       "weight": 1
+      },
+      {
+       "concept": "EquipmentExpense",
+       "weight": 1
+      },
+      {
+       "concept": "MarketingAndAdvertisingExpense",
+       "weight": 1
+      },
+      {
+       "concept": "OtherNoninterestExpense",
+       "weight": 1
+      }
+     ]
+    },
+    "IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest": {
+     "value": 2622000000,
+     "label": "Income before income taxes and noncontrolling interests",
+     "company_label": null,
+     "calculation": [
+      {
+       "concept": "NoninterestExpense",
+       "weight": -1
+      },
+      {
+       "concept": "FinancingReceivableCreditLossAndOffBalanceSheetCreditLossLiabilityExpenseRecovery",
+       "weight": -1
+      },
+      {
+       "concept": "Revenues",
+       "weight": 1
+      }
+     ]
+    },
+    "IncomeTaxExpenseBenefit": {
+     "value": 525000000,
+     "label": "Income taxes",
+     "company_label": null
+    },
+    "ProfitLoss": {
+     "value": 2097000000,
+     "label": "Net income",
+     "company_label": null,
+     "calculation": [
+      {
+       "concept": "IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest",
+       "weight": 1
+      },
+      {
+       "concept": "IncomeTaxExpenseBenefit",
+       "weight": -1
+      }
+     ]
+    },
+    "NetIncomeLossAttributableToNoncontrollingInterest": {
+     "value": 16000000,
+     "label": "Less: Net income attributable to noncontrolling interests",
+     "company_label": null
+    },
+    "PreferredStockDividendsIncomeStatementImpact": {
+     "value": 73000000,
+     "label": "Preferred stock dividends",
+     "company_label": null
+    },
+    "PreferredStockDiscountAccretionAndRedemptions": {
+     "value": 2000000,
+     "label": "Preferred stock discount accretion and redemptions",
+     "company_label": null
+    },
+    "NetIncomeLossAvailableToCommonStockholders": {
+     "value": 2006000000,
+     "label": "Net income attributable to common shareholders",
+     "company_label": null,
+     "calculation": [
+      {
+       "concept": "PreferredStockDiscountAccretionAndRedemptions",
+       "weight": -1
+      },
+      {
+       "concept": "NetIncomeLossAttributableToNoncontrollingInterest",
+       "weight": -1
+      },
+      {
+       "concept": "ProfitLoss",
+       "weight": 1
+      },
+      {
+       "concept": "PreferredStockDividendsIncomeStatementImpact",
+       "weight": -1
+      }
+     ]
+    },
+    "EarningsPerShareBasic": {
+     "value": 4.98,
+     "label": "Basic (in dollars per share)",
+     "company_label": null
+    },
+    "EarningsPerShareDiluted": {
+     "value": 4.97,
+     "label": "Diluted (in dollars per share)",
+     "company_label": null
+    },
+    "WeightedAverageNumberOfSharesOutstandingBasic": {
+     "value": 401000000,
+     "label": "Basic (in shares)",
+     "company_label": null
+    },
+    "WeightedAverageNumberOfDilutedSharesOutstanding": {
+     "value": 401000000,
+     "label": "Diluted (in shares)",
+     "company_label": null
+    },
+    "OtherComprehensiveIncomeLossCashFlowHedgeGainLossReclassificationBeforeTax": {
+     "value": 7000000,
+     "label": "Other amounts related to interest settlements on derivatives",
+     "company_label": null
+    },
+    "DividendsPreferredStock": {
+     "value": 73000000,
+     "label": null,
+     "company_label": null
+    },
+    "IncomeLossFromContinuingOperationsIncludingPortionAttributableToNoncontrollingInterest": {
+     "value": 2097000000,
+     "label": null,
+     "company_label": null
+    },
+    "InterestExpense": {
+     "value": 2798000000,
+     "label": null,
+     "company_label": null
+    },
+    "InterestRevenueExpenseNet": {
+     "value": 4206000000,
+     "label": null,
+     "company_label": null
+    },
+    "PreferredStockDividendsAndOtherAdjustments": {
+     "value": 73000000,
+     "label": null,
+     "company_label": null
+    }
+   },
+   "balance-sheet": {
+    "CashAndDueFromBanks": {
+     "value": 5755000000,
+     "label": "Cash and due from banks",
+     "company_label": null
+    },
+    "InterestBearingDepositsInBanks": {
+     "value": 24670000000,
+     "label": "Interest-earning deposits with banks",
+     "company_label": null
+    },
+    "LoansReceivableHeldForSaleNetNotPartOfDisposalGroup": {
+     "value": 2753000000,
+     "label": "Loans held for sale",
+     "company_label": null
+    },
+    "DebtSecuritiesAvailableForSaleExcludingAccruedInterest": {
+     "value": 67175000000,
+     "label": "Investment securities\u00a0\u2013\u00a0available-for-sale",
+     "company_label": null
+    },
+    "DebtSecuritiesHeldToMaturityExcludingAccruedInterestAfterAllowanceForCreditLoss": {
+     "value": 79195000000,
+     "label": "Investment securities\u00a0\u2013\u00a0held-to-maturity",
+     "company_label": null
+    },
+    "FinancingReceivableExcludingAccruedInterestBeforeAllowanceForCreditLoss": {
+     "value": 378792000000,
+     "label": "Loans",
+     "company_label": null
+    },
+    "FinancingReceivableAllowanceForCreditLossExcludingAccruedInterest": {
+     "value": 4536000000,
+     "label": "Allowance for loan and lease losses",
+     "company_label": null
+    },
+    "FinancingReceivableExcludingAccruedInterestAfterAllowanceForCreditLoss": {
+     "value": 374256000000,
+     "label": "Net loans",
+     "company_label": null,
+     "calculation": [
+      {
+       "concept": "FinancingReceivableExcludingAccruedInterestBeforeAllowanceForCreditLoss",
+       "weight": 1
+      },
+      {
+       "concept": "FinancingReceivableAllowanceForCreditLossExcludingAccruedInterest",
+       "weight": -1
+      }
+     ]
+    },
+    "EquityInvestments": {
+     "value": 12094000000,
+     "label": "Equity investments",
+     "company_label": null
+    },
+    "ServicingAssetAtFairValueAmount": {
+     "value": 4049000000,
+     "label": "Mortgage servicing rights",
+     "company_label": null
+    },
+    "Goodwill": {
+     "value": 13317000000,
+     "label": "Goodwill",
+     "company_label": null
+    },
+    "OtherAssets": {
+     "value": 44552000000,
+     "label": "Other",
+     "company_label": null
+    },
+    "Assets": {
+     "value": 627816000000,
+     "label": "Total assets",
+     "company_label": null,
+     "calculation": [
+      {
+       "concept": "CashAndDueFromBanks",
+       "weight": 1
+      },
+      {
+       "concept": "EquityInvestments",
+       "weight": 1
+      },
+      {
+       "concept": "DebtSecuritiesHeldToMaturityExcludingAccruedInterestAfterAllowanceForCreditLoss",
+       "weight": 1
+      },
+      {
+       "concept": "FinancingReceivableExcludingAccruedInterestAfterAllowanceForCreditLoss",
+       "weight": 1
+      },
+      {
+       "concept": "LoansReceivableHeldForSaleNetNotPartOfDisposalGroup",
+       "weight": 1
+      },
+      {
+       "concept": "InterestBearingDepositsInBanks",
+       "weight": 1
+      },
+      {
+       "concept": "ServicingAssetAtFairValueAmount",
+       "weight": 1
+      },
+      {
+       "concept": "DebtSecuritiesAvailableForSaleExcludingAccruedInterest",
+       "weight": 1
+      },
+      {
+       "concept": "OtherAssets",
+       "weight": 1
+      },
+      {
+       "concept": "Goodwill",
+       "weight": 1
+      }
+     ]
+    },
+    "NoninterestBearingDepositLiabilities": {
+     "value": 99720000000,
+     "label": "Noninterest-bearing",
+     "company_label": null
+    },
+    "InterestBearingDepositLiabilities": {
+     "value": 366642000000,
+     "label": "Interest-bearing",
+     "company_label": null
+    },
+    "Deposits": {
+     "value": 466362000000,
+     "label": "Total deposits",
+     "company_label": null,
+     "calculation": [
+      {
+       "concept": "NoninterestBearingDepositLiabilities",
+       "weight": 1
+      },
+      {
+       "concept": "InterestBearingDepositLiabilities",
+       "weight": 1
+      }
+     ]
+    },
+    "AdvancesFromFederalHomeLoanBanks": {
+     "value": 36512000000,
+     "label": "Federal Home Loan Bank advances",
+     "company_label": null
+    },
+    "SeniorNotes": {
+     "value": 36310000000,
+     "label": "Senior debt",
+     "company_label": null
+    },
+    "SubordinatedDebt": {
+     "value": 4239000000,
+     "label": "Subordinated debt",
+     "company_label": null
+    },
+    "OtherBorrowings": {
+     "value": 2696000000,
+     "label": "Other",
+     "company_label": null
+    },
+    "LongTermDebt": {
+     "value": 79757000000,
+     "label": "Total borrowed funds",
+     "company_label": null,
+     "calculation": [
+      {
+       "concept": "AdvancesFromFederalHomeLoanBanks",
+       "weight": 1
+      },
+      {
+       "concept": "SeniorNotes",
+       "weight": 1
+      },
+      {
+       "concept": "SubordinatedDebt",
+       "weight": 1
+      },
+      {
+       "concept": "OtherBorrowings",
+       "weight": 1
+      }
+     ]
+    },
+    "OffBalanceSheetCreditLossLiability": {
+     "value": 850000000,
+     "label": "Allowance for unfunded lending related commitments",
+     "company_label": null
+    },
+    "AccruedLiabilitiesAndOtherLiabilities": {
+     "value": 18437000000,
+     "label": "Accrued expenses and other liabilities",
+     "company_label": null
+    },
+    "Liabilities": {
+     "value": 565406000000,
+     "label": "Total liabilities",
+     "company_label": null,
+     "calculation": [
+      {
+       "concept": "Deposits",
+       "weight": 1
+      },
+      {
+       "concept": "LongTermDebt",
+       "weight": 1
+      },
+      {
+       "concept": "OffBalanceSheetCreditLossLiability",
+       "weight": 1
+      },
+      {
+       "concept": "AccruedLiabilitiesAndOtherLiabilities",
+       "weight": 1
+      }
+     ]
+    },
+    "PreferredStockValue": {
+     "value": 0,
+     "label": "Preferred stock",
+     "company_label": null
+    },
+    "CommonStockValue": {
+     "value": 2786000000,
+     "label": "Common stock ($5 par value, Authorized 800,000,000 shares, issued 557,291,841 and 543,497,966 shares)",
+     "company_label": null
+    },
+    "AdditionalPaidInCapital": {
+     "value": 22059000000,
+     "label": "Capital surplus",
+     "company_label": null
+    },
+    "RetainedEarningsAccumulatedDeficit": {
+     "value": 66715000000,
+     "label": "Retained earnings",
+     "company_label": null
+    },
+    "AccumulatedOtherComprehensiveIncomeLossNetOfTax": {
+     "value": -6472000000,
+     "label": "Accumulated other comprehensive income (loss)",
+     "company_label": null
+    },
+    "TreasuryStockCommonValue": {
+     "value": 22735000000,
+     "label": "Common stock held in treasury at cost: 160,049,284 and 153,084,091 shares",
+     "company_label": null
+    },
+    "StockholdersEquity": {
+     "value": 62353000000,
+     "label": "Total shareholders\u2019 equity",
+     "company_label": null,
+     "calculation": [
+      {
+       "concept": "CommonStockValue",
+       "weight": 1
+      },
+      {
+       "concept": "AdditionalPaidInCapital",
+       "weight": 1
+      },
+      {
+       "concept": "RetainedEarningsAccumulatedDeficit",
+       "weight": 1
+      },
+      {
+       "concept": "AccumulatedOtherComprehensiveIncomeLossNetOfTax",
+       "weight": 1
+      },
+      {
+       "concept": "TreasuryStockCommonValue",
+       "weight": -1
+      },
+      {
+       "concept": "PreferredStockValue",
+       "weight": 1
+      }
+     ]
+    },
+    "MinorityInterest": {
+     "value": 57000000,
+     "label": "Noncontrolling interests",
+     "company_label": null
+    },
+    "StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest": {
+     "value": 62410000000,
+     "label": "Total equity",
+     "company_label": null,
+     "calculation": [
+      {
+       "concept": "StockholdersEquity",
+       "weight": 1
+      },
+      {
+       "concept": "MinorityInterest",
+       "weight": 1
+      }
+     ]
+    },
+    "LiabilitiesAndStockholdersEquity": {
+     "value": 627816000000,
+     "label": "Total liabilities and equity",
+     "company_label": null,
+     "calculation": [
+      {
+       "concept": "Liabilities",
+       "weight": 1
+      },
+      {
+       "concept": "StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest",
+       "weight": 1
+      }
+     ]
+    },
+    "CommonStockParOrStatedValuePerShare": {
+     "value": 5,
+     "label": "Common stock, par value (in dollars per share)",
+     "company_label": null
+    },
+    "CommonStockSharesAuthorized": {
+     "value": 800000000,
+     "label": "Common stock, authorized (shares)",
+     "company_label": null
+    },
+    "CommonStockSharesIssued": {
+     "value": 557291841,
+     "label": "Common stock, issued (shares)",
+     "company_label": null
+    },
+    "TreasuryStockCommonShares": {
+     "value": 160049284,
+     "label": "Common stock held in treasury at cost (shares)",
+     "company_label": null
+    },
+    "InterestBearingDepositFairValueDisclosure": {
+     "value": 7600000000,
+     "label": "Interest-bearing deposit, fair value",
+     "company_label": null
+    },
+    "OtherBorrowedFundsFairValueDisclosure": {
+     "value": 100000000,
+     "label": "Other borrowed funds, fair value (less than)",
+     "company_label": null
+    },
+    "OtherLiabilitiesFairValueDisclosure": {
+     "value": 100000000,
+     "label": "Other liabilities",
+     "company_label": null
+    },
+    "ParValueOfPreferredStockOutstanding": {
+     "value": 500000,
+     "label": "Preferred stock, par value",
+     "company_label": null
+    },
+    "DebtAndCapitalLeaseObligations": {
+     "value": 79757000000,
+     "label": null,
+     "company_label": null
+    },
+    "NotesReceivableGross": {
+     "value": 378792000000,
+     "label": null,
+     "company_label": null
+    },
+    "TreasuryStockValue": {
+     "value": 22735000000,
+     "label": null,
+     "company_label": null
+    }
+   },
+   "cash-flow": {
+    "GainLossOnVisaShareExchange": {
+     "value": 11000000,
+     "label": "Gains related to Visa share exchange",
+     "company_label": null
+    },
+    "FinancingReceivableCreditLossAndOffBalanceSheetCreditLossLiabilityExpenseRecovery": {
+     "value": 189000000,
+     "label": "Provision For Credit Losses",
+     "company_label": null
+    },
+    "ProfitLoss": {
+     "value": 2097000000,
+     "label": "Net income",
+     "company_label": null
+    },
+    "RestrictedCash": {
+     "value": 752000000,
+     "label": "Restricted cash",
+     "company_label": null
+    }
+   }
+  },
+  "standardized": {
+   "income-statement": {
+    "is_total_revenue": {
+     "value": 6562000000,
+     "unit": "usd",
+     "calculation": [
+      {
+       "metric_id": "is_revenue_from_contract_with_customer",
+       "weight": 1
+      },
+      {
+       "metric_id": "is_sublease_income",
+       "weight": 1
+      },
+      {
+       "metric_id": "is_net_premiums_earned",
+       "weight": 1
+      }
+     ]
+    },
+    "is_gross_profit": {
+     "value": 6562000000,
+     "unit": "usd",
+     "calculation": [
+      {
+       "metric_id": "is_total_revenue",
+       "weight": 1
+      },
+      {
+       "metric_id": "is_cost_of_revenue",
+       "weight": -1
+      }
+     ]
+    },
+    "is_operating_expenses": {
+     "value": 169000000,
+     "unit": "usd",
+     "calculation": [
+      {
+       "metric_id": "is_operating_costs_and_expenses",
+       "weight": 1
+      },
+      {
+       "metric_id": "is_selling_general_and_administrative_expenses",
+       "weight": 1
+      },
+      {
+       "metric_id": "is_other_operating_expenses",
+       "weight": 1
+      }
+     ]
+    },
+    "is_operating_costs_and_expenses": {
+     "value": 63000000,
+     "unit": "usd",
+     "calculation": [
+      {
+       "metric_id": "is_research_and_development_expenses",
+       "weight": 1
+      },
+      {
+       "metric_id": "is_depreciation_and_amortization_expenses",
+       "weight": 1
+      },
+      {
+       "metric_id": "is_exploration_expenses",
+       "weight": 1
+      },
+      {
+       "metric_id": "is_other_operating_costs_and_expenses",
+       "weight": 1
+      }
+     ]
+    },
+    "is_other_operating_costs_and_expenses": {
+     "value": 63000000,
+     "unit": "usd"
+    },
+    "is_selling_general_and_administrative_expenses": {
+     "value": 106000000,
+     "unit": "usd",
+     "calculation": [
+      {
+       "metric_id": "is_selling_and_marketing_expenses",
+       "weight": 1
+      },
+      {
+       "metric_id": "is_general_and_administrative_expenses",
+       "weight": 1
+      },
+      {
+       "metric_id": "is_other_selling_general_and_administrative_expenses",
+       "weight": 1
+      }
+     ]
+    },
+    "is_selling_and_marketing_expenses": {
+     "value": 106000000,
+     "unit": "usd"
+    },
+    "is_other_operating_expenses": {
+     "value": 0,
+     "unit": "usd"
+    },
+    "is_costs_and_expenses": {
+     "value": 169000000,
+     "unit": "usd",
+     "calculation": [
+      {
+       "metric_id": "is_cost_of_revenue",
+       "weight": 1
+      },
+      {
+       "metric_id": "is_operating_expenses",
+       "weight": 1
+      }
+     ]
+    },
+    "is_operating_income": {
+     "value": 6393000000,
+     "unit": "usd",
+     "calculation": [
+      {
+       "metric_id": "is_gross_profit",
+       "weight": 1
+      },
+      {
+       "metric_id": "is_operating_expenses",
+       "weight": -1
+      }
+     ]
+    },
+    "is_interest_and_debt_expense": {
+     "value": 0,
+     "unit": "usd",
+     "calculation": [
+      {
+       "metric_id": "is_interest_expense",
+       "weight": 1
+      },
+      {
+       "metric_id": "is_other_interest_and_debt_expense",
+       "weight": 1
+      }
+     ]
+    },
+    "is_interest_expense": {
+     "value": 2798000000,
+     "unit": "usd"
+    },
+    "is_other_interest_and_debt_expense": {
+     "value": -2798000000,
+     "unit": "usd"
+    },
+    "is_income_tax_expense": {
+     "value": 525000000,
+     "unit": "usd"
+    },
+    "is_income_avail_to_common": {
+     "value": 1994000000,
+     "unit": "usd",
+     "calculation": [
+      {
+       "metric_id": "is_net_income",
+       "weight": 1
+      },
+      {
+       "metric_id": "is_preferred_stock_dividends_and_other_adjustments",
+       "weight": -1
+      },
+      {
+       "metric_id": "is_undistributed_earnings_loss",
+       "weight": -1
+      }
+     ]
+    },
+    "is_net_income": {
+     "value": 2081000000,
+     "unit": "usd",
+     "calculation": [
+      {
+       "metric_id": "is_income_incl_noncontrolling_interest",
+       "weight": 1
+      },
+      {
+       "metric_id": "is_income_attributable_to_nci",
+       "weight": -1
+      }
+     ]
+    },
+    "is_income_incl_noncontrolling_interest": {
+     "value": 2097000000,
+     "unit": "usd",
+     "calculation": [
+      {
+       "metric_id": "is_income_from_continuing_operations",
+       "weight": 1
+      },
+      {
+       "metric_id": "is_income_from_discontinued_operations",
+       "weight": 1
+      }
+     ]
+    },
+    "is_income_from_continuing_operations": {
+     "value": 2097000000,
+     "unit": "usd"
+    },
+    "is_income_attributable_to_nci": {
+     "value": 16000000,
+     "unit": "usd"
+    },
+    "is_preferred_stock_dividends_and_other_adjustments": {
+     "value": 73000000,
+     "unit": "usd"
+    },
+    "is_ebt": {
+     "value": 2622000000,
+     "unit": "usd",
+     "calculation": [
+      {
+       "metric_id": "is_net_income",
+       "weight": 1
+      },
+      {
+       "metric_id": "is_income_tax_expense",
+       "weight": 1
+      },
+      {
+       "metric_id": "is_income_attributable_to_nci",
+       "weight": 1
+      },
+      {
+       "metric_id": "is_income_from_discontinued_operations",
+       "weight": -1
+      }
+     ]
+    },
+    "is_ebit": {
+     "value": 6393000000,
+     "unit": "usd",
+     "calculation": [
+      {
+       "metric_id": "is_operating_income",
+       "weight": 1
+      }
+     ]
+    },
+    "is_ebitda": {
+     "value": 6393000000,
+     "unit": "usd"
+    },
+    "is_basic_eps": {
+     "value": 4.98,
+     "unit": "usdPerShare"
+    },
+    "is_diluted_eps": {
+     "value": 4.97,
+     "unit": "usdPerShare"
+    },
+    "is_total_revenue_per_share": {
+     "value": 16.3641,
+     "unit": "usdPerShare"
+    },
+    "is_basic_weighted_average_shares_outstanding": {
+     "value": 401000000,
+     "unit": "shares"
+    },
+    "is_diluted_weighted_average_shares_outstanding": {
+     "value": 401000000,
+     "unit": "shares"
+    },
+    "is_effective_tax_rate": {
+     "value": 20.02,
+     "unit": "percent"
+    }
+   },
+   "balance-sheet": {
+    "bs_total_assets": {
+     "value": 627816000000,
+     "unit": "usd",
+     "calculation": [
+      {
+       "metric_id": "bs_total_current_assets",
+       "weight": 1
+      },
+      {
+       "metric_id": "bs_total_noncurrent_assets",
+       "weight": 1
+      }
+     ]
+    },
+    "bs_total_current_assets": {
+     "value": 33178000000,
+     "unit": "usd",
+     "calculation": [
+      {
+       "metric_id": "bs_cash_and_cash_equivalents_and_st_investments",
+       "weight": 1
+      },
+      {
+       "metric_id": "bs_restricted_cash_and_investments_current",
+       "weight": 1
+      },
+      {
+       "metric_id": "bs_total_receivables_current",
+       "weight": 1
+      },
+      {
+       "metric_id": "bs_inventory_current",
+       "weight": 1
+      },
+      {
+       "metric_id": "bs_prepaid_expense_current",
+       "weight": 1
+      },
+      {
+       "metric_id": "bs_assets_held_for_sale_current",
+       "weight": 1
+      },
+      {
+       "metric_id": "bs_other_current_assets",
+       "weight": 1
+      }
+     ]
+    },
+    "bs_cash_and_cash_equivalents_and_st_investments": {
+     "value": 30425000000,
+     "unit": "usd",
+     "calculation": [
+      {
+       "metric_id": "bs_cash_and_cash_equivalents",
+       "weight": 1
+      },
+      {
+       "metric_id": "bs_short_term_investments",
+       "weight": 1
+      }
+     ]
+    },
+    "bs_cash_and_cash_equivalents": {
+     "value": 30425000000,
+     "unit": "usd",
+     "calculation": [
+      {
+       "metric_id": "bs_cash",
+       "weight": 1
+      },
+      {
+       "metric_id": "bs_cash_equivalents",
+       "weight": 1
+      }
+     ]
+    },
+    "bs_other_current_assets": {
+     "value": 2753000000,
+     "unit": "usd"
+    },
+    "bs_total_noncurrent_assets": {
+     "value": 13317000000,
+     "unit": "usd",
+     "calculation": [
+      {
+       "metric_id": "bs_inventory_noncurrent",
+       "weight": 1
+      },
+      {
+       "metric_id": "bs_finance_lease_right_of_use_asset",
+       "weight": 1
+      },
+      {
+       "metric_id": "bs_operating_lease_right_of_use_asset",
+       "weight": 1
+      },
+      {
+       "metric_id": "bs_real_estate_inventory",
+       "weight": 1
+      },
+      {
+       "metric_id": "bs_nontrade_receivables_noncurrent",
+       "weight": 1
+      },
+      {
+       "metric_id": "bs_net_property_plant_and_equipment",
+       "weight": 1
+      },
+      {
+       "metric_id": "bs_long_term_investments_and_receivables",
+       "weight": 1
+      },
+      {
+       "metric_id": "bs_intangible_assets_incl_goodwill",
+       "weight": 1
+      },
+      {
+       "metric_id": "bs_prepaid_expense_noncurrent",
+       "weight": 1
+      },
+      {
+       "metric_id": "bs_restricted_cash_and_investments_noncurrent",
+       "weight": 1
+      },
+      {
+       "metric_id": "bs_deferred_income_tax_assets_net",
+       "weight": 1
+      },
+      {
+       "metric_id": "bs_other_noncurrent_assets",
+       "weight": 1
+      }
+     ]
+    },
+    "bs_intangible_assets_incl_goodwill": {
+     "value": 13317000000,
+     "unit": "usd",
+     "calculation": [
+      {
+       "metric_id": "bs_goodwill",
+       "weight": 1
+      },
+      {
+       "metric_id": "bs_intangible_assets_excl_goodwill",
+       "weight": 1
+      }
+     ]
+    },
+    "bs_goodwill": {
+     "value": 13317000000,
+     "unit": "usd"
+    },
+    "bs_other_noncurrent_assets": {
+     "value": 0,
+     "unit": "usd"
+    },
+    "bs_total_liabilities": {
+     "value": 565406000000,
+     "unit": "usd",
+     "calculation": [
+      {
+       "metric_id": "bs_total_current_liabilities",
+       "weight": 1
+      },
+      {
+       "metric_id": "bs_total_long_term_liabilities",
+       "weight": 1
+      }
+     ]
+    },
+    "bs_total_equity_incl_noncontrolling_interest": {
+     "value": 62410000000,
+     "unit": "usd",
+     "calculation": [
+      {
+       "metric_id": "bs_shareholders_equity_attributable_to_parent",
+       "weight": 1
+      },
+      {
+       "metric_id": "bs_equity_attributable_to_noncontrolling_interest",
+       "weight": 1
+      }
+     ]
+    },
+    "bs_shareholders_equity_attributable_to_parent": {
+     "value": 62353000000,
+     "unit": "usd",
+     "calculation": [
+      {
+       "metric_id": "bs_common_shareholders_equity_including_additional_paid_in_capital",
+       "weight": 1
+      },
+      {
+       "metric_id": "bs_preferred_shareholders_equity",
+       "weight": 1
+      },
+      {
+       "metric_id": "bs_treasury_shareholders_equity",
+       "weight": -1
+      },
+      {
+       "metric_id": "bs_accumulated_other_comprehensive_income_loss",
+       "weight": 1
+      },
+      {
+       "metric_id": "bs_retained_earnings_deficit",
+       "weight": 1
+      },
+      {
+       "metric_id": "bs_other_equity",
+       "weight": 1
+      }
+     ]
+    },
+    "bs_common_shareholders_equity_including_additional_paid_in_capital": {
+     "value": 24845000000,
+     "unit": "usd",
+     "calculation": [
+      {
+       "metric_id": "bs_common_shareholders_equity",
+       "weight": 1
+      },
+      {
+       "metric_id": "bs_additional_paid_in_capital",
+       "weight": 1
+      }
+     ]
+    },
+    "bs_common_shareholders_equity": {
+     "value": 2786000000,
+     "unit": "usd"
+    },
+    "bs_additional_paid_in_capital": {
+     "value": 22059000000,
+     "unit": "usd"
+    },
+    "bs_preferred_shareholders_equity": {
+     "value": 0,
+     "unit": "usd"
+    },
+    "bs_treasury_shareholders_equity": {
+     "value": 22735000000,
+     "unit": "usd"
+    },
+    "bs_accumulated_other_comprehensive_income_loss": {
+     "value": -6472000000,
+     "unit": "usd"
+    },
+    "bs_retained_earnings_deficit": {
+     "value": 66715000000,
+     "unit": "usd"
+    },
+    "bs_other_equity": {
+     "value": 0,
+     "unit": "usd"
+    },
+    "bs_equity_attributable_to_noncontrolling_interest": {
+     "value": 57000000,
+     "unit": "usd"
+    },
+    "bs_total_liabilities_and_shareholders_equity": {
+     "value": 627816000000,
+     "unit": "usd"
+    },
+    "bs_net_tangible_assets": {
+     "value": 49036000000,
+     "unit": "usd",
+     "calculation": [
+      {
+       "metric_id": "bs_shareholders_equity_attributable_to_parent",
+       "weight": 1
+      },
+      {
+       "metric_id": "bs_intangible_assets_incl_goodwill",
+       "weight": -1
+      }
+     ]
+    },
+    "bs_working_capital": {
+     "value": 33178000000,
+     "unit": "usd",
+     "calculation": [
+      {
+       "metric_id": "bs_total_current_assets",
+       "weight": 1
+      },
+      {
+       "metric_id": "bs_total_current_liabilities",
+       "weight": -1
+      }
+     ]
+    },
+    "bs_net_debt": {
+     "value": -30425000000,
+     "unit": "usd",
+     "calculation": [
+      {
+       "metric_id": "bs_total_debt_incl_lease_obligations",
+       "weight": 1
+      },
+      {
+       "metric_id": "bs_cash_and_cash_equivalents",
+       "weight": -1
+      }
+     ]
+    },
+    "bs_net_debt_per_share": {
+     "value": -76.6802,
+     "unit": "usdPerShare"
+    },
+    "bs_invested_capital_excl_lease_obligations": {
+     "value": 31985000000,
+     "unit": "usd",
+     "calculation": [
+      {
+       "metric_id": "bs_total_equity_incl_noncontrolling_interest",
+       "weight": 1
+      },
+      {
+       "metric_id": "bs_total_debt_excl_lease_obligations",
+       "weight": 1
+      },
+      {
+       "metric_id": "bs_cash_and_cash_equivalents_and_st_investments",
+       "weight": -1
+      }
+     ]
+    },
+    "bs_invested_capital_incl_lease_obligations": {
+     "value": 31985000000,
+     "unit": "usd",
+     "calculation": [
+      {
+       "metric_id": "bs_total_equity_incl_noncontrolling_interest",
+       "weight": 1
+      },
+      {
+       "metric_id": "bs_total_debt_incl_lease_obligations",
+       "weight": 1
+      },
+      {
+       "metric_id": "bs_cash_and_cash_equivalents_and_st_investments",
+       "weight": -1
+      }
+     ]
+    },
+    "bs_tangible_book_value": {
+     "value": 49036000000,
+     "unit": "usd",
+     "calculation": [
+      {
+       "metric_id": "bs_shareholders_equity_attributable_to_parent",
+       "weight": 1
+      },
+      {
+       "metric_id": "bs_intangible_assets_incl_goodwill",
+       "weight": -1
+      }
+     ]
+    },
+    "bs_tangible_book_value_per_share": {
+     "value": 123.5855,
+     "unit": "usdPerShare"
+    },
+    "bs_common_stock_shares_outstanding": {
+     "value": 396778009,
+     "unit": "shares"
+    },
+    "bs_common_stock_shares_issued": {
+     "value": 557291841,
+     "unit": "shares"
+    }
+   },
+   "cash-flow": {
+    "cfs_cash_from_operating_activities": {
+     "value": 2097000000,
+     "unit": "usd",
+     "calculation": [
+      {
+       "metric_id": "cfs_cash_from_operating_activities_continuing_operations",
+       "weight": 1
+      },
+      {
+       "metric_id": "cfs_income_incl_noncontrolling_interest",
+       "weight": 1
+      },
+      {
+       "metric_id": "cfs_adjustments_to_reconcile_net_income_to_cash",
+       "weight": 1
+      },
+      {
+       "metric_id": "cfs_cash_from_operating_activities_discontinued_operations",
+       "weight": 1
+      },
+      {
+       "metric_id": "cfs_changes_in_operating_capital",
+       "weight": 1
+      },
+      {
+       "metric_id": "cfs_payments_proceeds_tenant_allowance",
+       "weight": 1
+      },
+      {
+       "metric_id": "cfs_payments_proceeds_other_deposits",
+       "weight": 1
+      },
+      {
+       "metric_id": "cfs_payment_for_purchase_of_investment",
+       "weight": 1
+      },
+      {
+       "metric_id": "cfs_proceeds_from_disposition_of_investment",
+       "weight": 1
+      },
+      {
+       "metric_id": "cfs_other_operating_activities",
+       "weight": 1
+      }
+     ]
+    },
+    "cfs_income_incl_noncontrolling_interest": {
+     "value": 2097000000,
+     "unit": "usd"
+    }
+   }
+  }
+ }
+}

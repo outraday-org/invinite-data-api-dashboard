@@ -2075,7 +2075,7 @@ export interface paths {
          *
          *     Choose an annual, quarterly, year-to-date or trailing twelve-month `period`. Use `as_of` to read the figures available on a date or `filing` to pin one accession.
          *
-         *     Where available, `accession` and `html_tag_id` locate the value in the filing. A changed value or caption can also carry the original figure or label and the filing that first reported it.
+         *     Where available, `accession` and `html_tag_id` locate the value in the filing. A changed value or caption can also carry the original figure or label and the filing that first reported it. `calculation` lists the lines the filer's calculation sums into a line, with their weights.
          *
          *     Includes the breakdown rows printed on the statement (for example Products / Services). A member key identifies the same line across periods; presentation uses key on every node and summary/detailed use member_facts. Point-in-time requests (as_of or filing) return the members of the selected version; an older version not yet replayed returns none.
          */
@@ -2099,7 +2099,7 @@ export interface paths {
          * As-reported statements as the filer's tree
          * @description Get a statement tree in the filer's own presentation order.
          *
-         *     Select `annual`, `quarterly`, `ytd` or `ttm` with `period`. The tree follows the filer's grouping and labels, with child concepts nested beneath their headings.
+         *     Select `annual`, `quarterly`, `ytd` or `ttm` with `period`. The tree follows the filer's grouping and labels, with child concepts nested beneath their headings. A valued node can carry `calculation`, the lines the filer's calculation sums into it, with their weights.
          *
          *     Set `as_of` for the presentation available on a date, or `filing` to render the statements from one accession.
          *
@@ -2201,7 +2201,7 @@ export interface paths {
          *
          *     Choose a company and set `period` to annual, quarterly, year-to-date or trailing twelve months. Use `as_of` for figures available by a particular day or `filing` for one accession.
          *
-         *     Follow a value's `fact_id` to `GET /v1/facts/{fact_id}` for its calculation and source facts. When available, `accession` identifies the filing and `html_tag_id` locates the value in its HTML.
+         *     Follow a value's `fact_id` to `GET /v1/facts/{fact_id}` for its calculation and source facts. When available, `accession` identifies the filing and `html_tag_id` locates the value in its HTML. `calculation` lists the catalog metrics that make up a metric, with their weights.
          */
         get: operations["getStandardizedFinancialsDetailed"];
         put?: never;
@@ -2225,7 +2225,7 @@ export interface paths {
          *
          *     Set `period` to `annual`, `quarterly`, `ytd` or `ttm` and narrow by `statement` or `fiscal_year`. Use `as_of` to view the tree as of a date, or `filing` for a single accession.
          *
-         *     Each statement nests its child metrics under their parents in standard display order. Use this view to render a comparable statement layout across companies.
+         *     Each statement nests its child metrics under their parents in standard display order. Use this view to render a comparable statement layout across companies. A node can carry `calculation`, the catalog metrics that make it up, with their weights.
          */
         get: operations["getStandardizedFinancialsPresentation"];
         put?: never;
@@ -5792,6 +5792,8 @@ export interface components {
             html_tag_id: null | string;
             /** @description Metric id of the parent line */
             parent_id: null | string;
+            /** @description The catalog metrics that make up this metric, with the weights the standardized calculation uses when it builds a missing total from them. A total the filer reported can differ from Σ `weight` × the terms' values (a term the filer does not state, or a part the catalog does not classify): treat the difference as a remainder. A term may name a metric that is not in this response (`metrics`, or no value this period). Absent when the metric has none or the rendering predates the field */
+            calculation?: Array<components["schemas"]["StandardizedCalculationTerm"]>;
             /** @description The number as filed when `value` differs from it: `value` is on today's split basis for per-share and weighted share counts, this is the filer's figure on the basis of its own filing; null when they are equal */
             value_as_reported: null | number;
             /** @description The stock-split factor applied to the filed number to reach `value` (0.25 = a 4-for-1 split since the filing for a per-share value); null when no split applies */
@@ -5838,6 +5840,22 @@ export interface components {
             fiscal_year?: null | number;
             /** @description Fiscal quarter */
             fiscal_quarter?: null | number;
+        };
+        /**
+         * StandardizedCalculationTerm
+         * @description One term of a standardized metric's calculation
+         */
+        StandardizedCalculationTerm: {
+            /**
+             * @description The child metric's id
+             * @example bs_gross_property_plant_and_equipment
+             */
+            metric_id: string;
+            /**
+             * @description The multiplier of the child's value in the sum (1 adds it, -1 subtracts it; other values are possible)
+             * @example 1
+             */
+            weight: number;
         };
         /**
          * StandardizedPresentationPeriod
@@ -5903,6 +5921,8 @@ export interface components {
             metric_id: string;
             /** @description Numeric value for the metric */
             value: number;
+            /** @description The catalog metrics that make up this metric, with the weights the standardized calculation uses when it builds a missing total from them. A total the filer reported can differ from Σ `weight` × the terms' values (a term the filer does not state, or a part the catalog does not classify): treat the difference as a remainder. A term may name a metric that is not in this response (`metrics`, or no value this period). Absent when the metric has none or the rendering predates the field */
+            calculation?: Array<components["schemas"]["StandardizedCalculationTerm"]>;
             /** @description Nested child facts with facts schema (only present if there are children) */
             children?: Array<components["schemas"]["StandardizedPresentationFact"]>;
         };
@@ -6112,6 +6132,8 @@ export interface components {
                 /** @description The formula's operands */
                 members: Array<components["schemas"]["FormulaMember"]>;
             };
+            /** @description The lines the filer's calculation linkbase sums into this line, as filed: `value` = Σ `weight` × the term's `value`, up to rounding, when every term has a value this period. Weights follow `display_sign`. A term may name a line that is not in this response (`metrics`, `reported_only`, or no value this period). Absent when the filer states no calculation for the line or the rendering predates the field */
+            calculation?: Array<components["schemas"]["AsReportedCalculationTerm"]>;
             /** @description Accession number of the filing that holds the value */
             accession: null | string;
             /** @description Anchor of the fact in the filing's HTML (null on a derived fact) */
@@ -6131,6 +6153,22 @@ export interface components {
             value_as_reported: null | number;
             /** @description The stock-split factor applied to the filed number to reach `value` (0.25 = a 4-for-1 split since the filing for a per-share value); null when no split applies */
             split_factor: null | number;
+        };
+        /**
+         * AsReportedCalculationTerm
+         * @description One term of an as-reported line's calculation
+         */
+        AsReportedCalculationTerm: {
+            /**
+             * @description The child line's concept (local name, as the keys of `facts`)
+             * @example AccountsReceivableNetCurrent
+             */
+            concept: string;
+            /**
+             * @description The multiplier of the child's value in the sum (1 adds it, -1 subtracts it; other values are possible)
+             * @example 1
+             */
+            weight: number;
         };
         /**
          * AsReportedDetailedMemberFact
@@ -6308,6 +6346,8 @@ export interface components {
             derived?: boolean;
             /** @description Set with `value`: the company's own caption of the line item (null when not extracted) */
             company_label?: null | string;
+            /** @description Set with `value`: the lines the filer's calculation linkbase sums into this line, as filed: `value` = Σ `weight` × the term's `value`, up to rounding, when every term has a value this period. Weights follow `display_sign`. A term may name a line that is not in this response (`metrics`, `reported_only`, or no value this period). Absent when the filer states no calculation for the line or the rendering predates the field */
+            calculation?: Array<components["schemas"]["AsReportedCalculationTerm"]>;
             /** @description Depth level in the tree structure (0 for root items) */
             depth: number;
             /** @description Indicates if this item is a total (sum of siblings) */
@@ -25131,7 +25171,7 @@ export interface operations {
                  */
                 "reported_only"?: boolean;
                 /**
-                 * @description as_filed (default) or re-apply the cash-flow credit-balance negation
+                 * @description as_filed (default) or re-apply the cash-flow credit-balance negation; `calculation` weights follow the served signs
                  * @example as_filed
                  */
                 "display_sign"?: "as_filed" | "cash_flow_direction";
@@ -25387,7 +25427,7 @@ export interface operations {
                  */
                 "reported_only"?: boolean;
                 /**
-                 * @description as_filed (default) or re-apply the cash-flow credit-balance negation
+                 * @description as_filed (default) or re-apply the cash-flow credit-balance negation; `calculation` weights follow the served signs
                  * @example as_filed
                  */
                 "display_sign"?: "as_filed" | "cash_flow_direction";

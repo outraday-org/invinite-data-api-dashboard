@@ -413,7 +413,7 @@ describe("/market-holidays", () => {
 
 describe("/$ticker/financials (one route, tabs by `datasets`)", () => {
     it("a stock has every tab; a fund none", () => {
-        expect(financialViewsFor(AAPL_INSTRUMENT.datasets).map(tab => tab.value)).toEqual(["standardized", "as-reported", "ratios", "growth", "cagr", "segments", "debt-schedules"]);
+        expect(financialViewsFor(AAPL_INSTRUMENT.datasets).map(tab => tab.value)).toEqual(["standardized", "as-reported", "flow", "ratios", "growth", "cagr", "segments", "debt-schedules"]);
 
         expect(financialViewsFor(SPY_INSTRUMENT.datasets)).toEqual([]);
     });
