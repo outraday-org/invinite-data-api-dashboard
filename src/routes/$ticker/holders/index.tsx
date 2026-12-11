@@ -21,7 +21,7 @@ import { changeTypesParam, INSTRUMENT_OPTIONS, parseChangeTypes, parseCikList } 
 import { latest13fPeriodEnd, QUARTER_PICKER_COUNT, quarterModePatch, quarterPickerOptions, quarterRangeIgnored, quarterRangeOf, recentQuarterEnds } from "@/lib/sec/source";
 import { IN_PLACE, optionalDay, optionalEnum, optionalText } from "@/lib/url-state";
 
-const TABS = ["overview", "13f", "nport", "issuer_file", "changes"] as const;
+const TABS = ["overview", "13f", "nport", "issuer_file", "13dg", "changes"] as const;
 
 /**
  * `?tab=` (default overview), `?period=<quarter end>` (default: the latest due quarter, nothing sent), `?instruments=all`
@@ -60,7 +60,7 @@ const LATEST = "latest";
 
 type Tab = (typeof TABS)[number];
 
-const SOURCES: ReadonlyArray<V2HolderSource> = ["13f", "nport", "issuer_file"];
+const SOURCES: ReadonlyArray<V2HolderSource> = ["13f", "nport", "issuer_file", "13dg"];
 
 /** The default prior quarter: the API's previous quarter (nothing sent). */
 const PREVIOUS = "previous";
@@ -72,9 +72,10 @@ const MODE_OPTIONS = [{ label: "One quarter", value: "quarter" }, { label: "Quar
 const DEFAULT_RANGE_QUARTERS = 4;
 
 /**
- * Who holds this stock or fund (Data API 7.0, `/v1/holders?symbol=`, owner decision 12): an overview of the three
- * sources (13F managers, N-PORT funds, ETF issuer files — each with its own as-of, never merged), each source's full
- * list, and the 13F position changes. A source's list is only asked once its tab is open.
+ * Who holds this stock or fund (Data API 7.0, `/v1/holders?symbol=`, owner decision 12): an overview of the sources
+ * (13F managers, N-PORT funds, ETF issuer files and, since 19.0, the 13D / 13G holders of 5 % or more — each with its
+ * own as-of, never merged), each source's full list, and the 13F position changes. A source's list is only asked once
+ * its tab is open.
  */
 function HoldersPage() {
     const { ticker } = Route.useParams();
@@ -102,6 +103,9 @@ function HoldersPage() {
     const instruments = search.instruments;
 
     const instrumentsApply = tab === "overview" || tab === "13f";
+
+    // Issuer files and the 13D / 13G filings are read as they stand today: no quarter applies on their tabs.
+    const quarterTab = tab !== "issuer_file" && tab !== "13dg";
 
     const changeTypes = parseChangeTypes(search.types) ?? [];
 
@@ -156,6 +160,9 @@ function HoldersPage() {
     // Issuer files are read as of their newest file: the quarter picker does not apply.
     const issuerFile = useHoldersInfinite({ limit: HOLDERS_PAGE, source: "issuer_file", symbol: tab === "issuer_file" ? ticker : "" });
 
+    // The current 13D / 13G filings: no quarter either.
+    const beneficial = useHoldersInfinite({ limit: HOLDERS_PAGE, source: "13dg", symbol: tab === "13dg" ? ticker : "" });
+
     const changes = useHolderChangesInfinite({
         comparison: !ranged && search.prior ? undefined : search.comparison,
         filer: rangeFiler,
@@ -167,12 +174,12 @@ function HoldersPage() {
         type: changeTypes.length > 0 ? changeTypes : undefined,
     });
 
-    const bySource = { "13f": thirteenF, "issuer_file": issuerFile, "nport": nport };
+    const bySource = { "13dg": beneficial, "13f": thirteenF, "issuer_file": issuerFile, "nport": nport };
 
     // What the open tab's bar shows (a day pair / chip group counts once) and what "Reset filters" clears.
     const activeCount = tab === "changes"
         ? [ranged || periodEnd, changeTypes.length > 0, search.comparison || (!ranged && search.prior), search.filer].filter(Boolean).length
-        : [tab !== "issuer_file" && (ranged || periodEnd), instrumentsApply && instruments].filter(Boolean).length;
+        : [quarterTab && (ranged || periodEnd), instrumentsApply && instruments].filter(Boolean).length;
 
     const onReset = () => onChange(tab === "changes"
         ? { comparison: undefined, filer: undefined, from: undefined, period: undefined, prior: undefined, to: undefined, types: undefined }
@@ -199,8 +206,8 @@ function HoldersPage() {
                 description={(
                     <>
                         Who holds this security, per source: managers&apos; quarterly 13F reports, funds&apos; N-PORT
-                        reports and ETFs&apos; own daily holdings files. The sources overlap and have different dates, so
-                        each is listed on its own.
+                        reports, ETFs&apos; own daily holdings files and the current Schedule 13D / 13G filings of holders
+                        of 5 % or more. The sources overlap and have different dates, so each is listed on its own.
                     </>
                 )}
                 title="Holders"
@@ -216,8 +223,8 @@ function HoldersPage() {
                     <TabsTrigger value="changes">13F changes</TabsTrigger>
                 </TabsList>
 
-                {/* Issuer files are read as of their newest file: no quarter on that tab ([FU2870]), so no bar. */}
-                {tab !== "issuer_file" && (
+                {/* Issuer files and 13D / 13G filings are read as they stand today: no quarter on those tabs ([FU2870]), so no bar. */}
+                {quarterTab && (
                     <FilterBar activeCount={activeCount} onReset={onReset}>
                         {rangeTab && (
                             <FilterField label="Quarters">

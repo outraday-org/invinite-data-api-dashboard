@@ -32,6 +32,11 @@ describe("/instruments (`GET /v1/instruments`)", () => {
 
         expect(within(gld).getByText("Trust")).toBeInTheDocument();
 
+        // The listing's CUSIP (Data API 19.0), copyable.
+        expect(screen.getByRole("columnheader", { name: "CUSIP" })).toBeInTheDocument();
+
+        expect(within(gld).getByText("78463V107")).toBeInTheDocument();
+
         expect(screen.getByRole("button", { name: /load more/i })).toBeInTheDocument();
     });
 
@@ -52,6 +57,16 @@ describe("/instruments (`GET /v1/instruments`)", () => {
         expect(instrumentsRequest({ active: "delisted", structure: "registered_fund", type: "etf" })).toMatchObject({ isActive: "false", structure: ["registered_fund"], type: ["etf"] });
 
         expect(instrumentsRequest({ structure: "registered_fund", type: "stock" }).structure).toBeUndefined();
+    });
+
+    it("a CUSIP / ISIN lookup (Data API 19.0): 12 characters = `isin`, else `cusip`; spaces dropped, upper case", () => {
+        expect(instrumentsRequest({ id: " 543518104 " })).toMatchObject({ cusip: "543518104" });
+
+        expect(instrumentsRequest({ id: "us0378331005" })).toMatchObject({ isin: "US0378331005" });
+
+        expect(instrumentsRequest({ id: "us0378331005" })).not.toHaveProperty("cusip");
+
+        expect(instrumentsRequest({})).not.toHaveProperty("cusip");
     });
 });
 

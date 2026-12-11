@@ -5,13 +5,16 @@ export type OwnershipSlice = { id: string; link?: { cik?: null | string; symbol?
 
 const positive = (value: null | number): value is number => value != null && Number.isFinite(value) && value > 0;
 
-/** Only share-denominated positions belong in the same pie; principal, contracts and options do not. */
+/** Only share-denominated positions belong in the same pie; principal, contracts, options and 13D / 13G percents do not. */
 export function holderDistribution(rows: ReadonlyArray<V2Holder>): Array<OwnershipSlice> {
     const holders = new Map<string, OwnershipSlice>();
 
     const seen = new Set<string>();
 
     for (const row of rows) {
+        // A 13D / 13G row states a percent of class, not a position: never a slice.
+        if (row.source === "13dg") continue;
+
         const unit = row.shares_type?.toUpperCase();
 
         if (row.put_call || !positive(row.shares) || (row.source === "nport" ? unit !== "NS" : unit !== "SH")) continue;

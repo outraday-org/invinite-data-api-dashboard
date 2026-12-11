@@ -20,7 +20,7 @@ import { useV2BeneficialOwnershipInfinite, useV2InsiderSaleNoticesInfinite } fro
 import { joinCompanyList, parseCompanyList } from "@/lib/company-list";
 import { titleHead, WRAPPING_TABS_LIST_CLASS } from "@/lib/layout";
 import { ignoredCikTokens } from "@/lib/sec/ownership";
-import { beneficialOwnershipRequest, cikListParam, insiderSaleNoticesRequest, OWNERSHIP_FORM_TABS } from "@/lib/sec/ownership-forms";
+import { beneficialOwnershipRequest, cikListParam, insiderSaleNoticesRequest, MARKET_WIDE_WINDOW_DAYS, marketWideWindowProblem, OWNERSHIP_FORM_TABS } from "@/lib/sec/ownership-forms";
 import { IN_PLACE, optionalCompanyList, optionalDay, optionalEnum, optionalText } from "@/lib/url-state";
 
 /**
@@ -73,22 +73,31 @@ function CikListNote({ text }: { text: string | undefined }) {
     return ignored.length > 0 ? <div className="text-muted-foreground text-xs">{`Ignored (no CIK): ${ignored.join(", ")}`}</div> : null;
 }
 
-/** The state before a request: the API needs a company or a person, so nothing is asked until one is named. */
-function PickSubjectNotice({ person }: { person: string }) {
+/**
+ * The scope line of a read without a company and a person (Data API 19.0): every company's filings of a filed window of
+ * at most 7 days, the last 7 by default.
+ */
+function MarketWideNote({ person }: { person: string }) {
     return (
-        <Notice title="Pick a company or enter a CIK">
-            {`Choose one or more companies, or enter ${person} CIKs (comma-separated). Both together narrow to that person's filings on those companies.`}
-        </Notice>
+        <p className="text-muted-foreground mb-2 text-xs" data-testid="market-wide-note" role="status">
+            {`Every company's filings of the last ${MARKET_WIDE_WINDOW_DAYS} filed days (or the chosen filed days, at most ${MARKET_WIDE_WINDOW_DAYS}). Pick companies or enter ${person} CIKs to read further back.`}
+        </p>
     );
 }
 
-/** The export file's scope word: the company list, else "filer". */
-const exportScope = (company: string | undefined) => company?.replaceAll(",", "-") ?? "filer";
+/** A market-wide window the API would refuse (more than 7 filed days): said instead of a request. */
+function WindowNotice({ text }: { text: string }) {
+    return <Notice title="Filed days too wide for every company">{text}</Notice>;
+}
+
+/** The export file's scope word: the company list, else "filer" (a person scope) or "all" (the market-wide window). */
+const exportScope = (company: string | undefined, person: string | undefined) => company?.replaceAll(",", "-") ?? (cikListParam(person) ? "filer" : "all");
 
 /**
  * Ownership filings of listed companies (Data API 11.5, tag Ownership, 1 credit a page): the 13D / 13G tab
  * (`/v1/beneficial-ownership`: holders above 5 % of a class, latest per chain or the whole chain) and the Form 144 tab
- * (`/v1/insider-sale-notices`: notices of a PROPOSED sale). Each tab asks only once a company or a person CIK is named.
+ * (`/v1/insider-sale-notices`: notices of a PROPOSED sale). A company and / or a person CIK scopes a tab; without
+ * either it reads every company's filings of a filed window of at most 7 days (Data API 19.0, default the last 7).
  */
 function OwnershipFilingsPage() {
     const search = Route.useSearch();
@@ -103,7 +112,7 @@ function OwnershipFilingsPage() {
 
     const state: OwnershipFormsSearch = search;
 
-    // Only the open tab's list is asked (the other hook is idle without a company and a person).
+    // Only the open tab's list is asked (the other hook is idle: no scope and no market-wide read).
     const beneficialRequest = schedules ? beneficialOwnershipRequest(state) : null;
 
     const noticesRequest = schedules ? null : insiderSaleNoticesRequest(state);
@@ -113,6 +122,10 @@ function OwnershipFilingsPage() {
     const notices = useV2InsiderSaleNoticesInfinite(noticesRequest ?? {});
 
     const person = schedules ? search.filer : search.owner;
+
+    const scoped = Boolean(search.company || cikListParam(person));
+
+    const windowProblem = marketWideWindowProblem(search, scoped);
 
     // The day range counts once; the 13D / 13G filters count on their tab only.
     const activeCount = [search.company, person, search.from ?? search.to, ...(schedules ? [search.type, search.chain] : [])].filter(Boolean).length;
@@ -126,7 +139,8 @@ function OwnershipFilingsPage() {
                 description={(
                     <>
                         Schedule 13D (activist) and 13G (passive) filings of holders above 5 % of a class of a listed company,
-                        and Form 144 notices of a proposed insider sale. Newest filed first.
+                        and Form 144 notices of a proposed insider sale. Newest filed first; without a company or a CIK,
+                        every company&apos;s filings of the last 7 filed days.
                     </>
                 )}
                 title="Ownership filings"
@@ -171,11 +185,12 @@ function OwnershipFilingsPage() {
                 <CikListNote text={person} />
 
                 <TabsContent value="schedule-13">
+                    {beneficialRequest?.marketWide && <MarketWideNote person="reporting-person" />}
                     {beneficialRequest
                         ? (
                                 <BeneficialOwnershipList
                                     error={beneficial.error}
-                                    exportScope={exportScope(search.company)}
+                                    exportScope={exportScope(search.company, search.filer)}
                                     hasNextPage={beneficial.hasNextPage}
                                     isFetchingNextPage={beneficial.isFetchingNextPage}
                                     isLoading={beneficial.isLoading}
@@ -183,7 +198,7 @@ function OwnershipFilingsPage() {
                                     pages={beneficial.data?.pages ?? []}
                                 />
                             )
-                        : <PickSubjectNotice person="reporting-person" />}
+                        : windowProblem && <WindowNotice text={windowProblem} />}
                 </TabsContent>
 
                 <TabsContent value="form-144">
@@ -191,11 +206,12 @@ function OwnershipFilingsPage() {
                         A Form 144 notice announces a proposed sale of restricted or control securities: it is not an executed
                         trade (the sale itself is reported on Form 4, see a company&apos;s insider trades).
                     </p>
+                    {noticesRequest?.marketWide && <MarketWideNote person="seller" />}
                     {noticesRequest
                         ? (
                                 <InsiderSaleNoticesList
                                     error={notices.error}
-                                    exportScope={exportScope(search.company)}
+                                    exportScope={exportScope(search.company, search.owner)}
                                     hasNextPage={notices.hasNextPage}
                                     isFetchingNextPage={notices.isFetchingNextPage}
                                     isLoading={notices.isLoading}
@@ -203,7 +219,7 @@ function OwnershipFilingsPage() {
                                     pages={notices.data?.pages ?? []}
                                 />
                             )
-                        : <PickSubjectNotice person="seller" />}
+                        : windowProblem && <WindowNotice text={windowProblem} />}
                 </TabsContent>
             </Tabs>
         </PageContainer>

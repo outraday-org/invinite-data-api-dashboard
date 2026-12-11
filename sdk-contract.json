@@ -298,6 +298,10 @@
       "tsName": "cursor",
       "pyName": "cursor"
     },
+    "cusip": {
+      "tsName": "cusip",
+      "pyName": "cusip"
+    },
     "dataset": {
       "tsName": "dataset",
       "pyName": "dataset"
@@ -385,6 +389,10 @@
     "exemption": {
       "tsName": "exemption",
       "pyName": "exemption"
+    },
+    "exhibit_type": {
+      "tsName": "exhibitType",
+      "pyName": "exhibit_type"
     },
     "expand": {
       "tsName": "expand",
@@ -549,6 +557,10 @@
     "is_spac": {
       "tsName": "isSpac",
       "pyName": "is_spac"
+    },
+    "isin": {
+      "tsName": "isin",
+      "pyName": "isin"
     },
     "item": {
       "tsName": "item",
@@ -902,6 +914,8 @@
       "tag": "Instruments",
       "params": [
         "q",
+        "cusip",
+        "isin",
         "type",
         "structure",
         "exchange",
@@ -2137,6 +2151,7 @@
         "symbol",
         "form",
         "item",
+        "exhibit_type",
         "filed_at.gte",
         "filed_at.gt",
         "filed_at.lte",
@@ -3772,6 +3787,8 @@
       "BacktestScriptAlertRequest",
       "BatchAlertUsersRequest",
       "BatchAlertsRequest",
+      "BeneficialHolder",
+      "BeneficialHolderHolder",
       "BeneficialOwnershipAlert",
       "BeneficialOwnershipAlertBatchWriteItem",
       "BeneficialOwnershipAlertCondition",
@@ -4051,6 +4068,7 @@
       "HolderChangeAlertTriggerInput",
       "HolderChangeFireDetails",
       "HolderChangeFireDetailsPosition",
+      "HolderPosition",
       "IndicatorAlert",
       "IndicatorAlertBatchWriteItem",
       "IndicatorAlertCondition",
@@ -4111,6 +4129,7 @@
       "InsiderSaleNoticeFireDetails",
       "InsiderSaleNoticeSale",
       "InsiderSaleNoticeSecurity",
+      "InsiderSaleNoticeTrade",
       "InsiderSecurityClass",
       "InsiderStockEquivalent",
       "InsiderTrade",
@@ -4584,6 +4603,8 @@
       "BacktestScriptAlertRequest",
       "BatchAlertUsersRequest",
       "BatchAlertsRequest",
+      "BeneficialHolder",
+      "BeneficialHolderHolder",
       "BeneficialOwnershipAlert",
       "BeneficialOwnershipAlertBatchWriteItem",
       "BeneficialOwnershipAlertCondition",
@@ -4863,6 +4884,7 @@
       "HolderChangeAlertTriggerInput",
       "HolderChangeFireDetails",
       "HolderChangeFireDetailsPosition",
+      "HolderPosition",
       "IndicatorAlert",
       "IndicatorAlertBatchWriteItem",
       "IndicatorAlertCondition",
@@ -4923,6 +4945,7 @@
       "InsiderSaleNoticeFireDetails",
       "InsiderSaleNoticeSale",
       "InsiderSaleNoticeSecurity",
+      "InsiderSaleNoticeTrade",
       "InsiderSecurityClass",
       "InsiderStockEquivalent",
       "InsiderTrade",
@@ -5327,9 +5350,9 @@
   "provenance": {
     "repository": "https://github.com/outraday-org/invinite-data-api",
     "version": "1.0.0",
-    "specSha256": "9cdb385fe799c59f90e3bbc17168c61c3e04a9e802b432eaaaa7a498b5c1ff92",
+    "specSha256": "2c03ac74cde111a81b53616f598e66b8621f657e7af3b83570dec556a99b5a62",
     "sourceHashes": {
-      "openapi.json": "9cdb385fe799c59f90e3bbc17168c61c3e04a9e802b432eaaaa7a498b5c1ff92",
+      "openapi.json": "2c03ac74cde111a81b53616f598e66b8621f657e7af3b83570dec556a99b5a62",
       "openapitools.json": "0350a3db0a0a0adf49a7c7cdefe7eff466964480780e911b197763d202db1390",
       "package.json": "10dc6464b99336435a3c8fdca3e3bf974a7173990536188abaac8424f6d2a506",
       "scripts/check-data-sdk-names.ts": "0c0b3da0a1f4350532162dac83069a5c1f6f7e7859e6bae7f9b0d7cc4dbe140d",
@@ -5337,8 +5360,8 @@
       "scripts/reference-artifacts.ts": "0ef8e67cb5454a3f50f43de77b0be1aebb7897164ddf3f5288b58dc7d0f47255",
       "sdks/data/config/python.json": "f38535bb1ef4da9409ce5a36b935dc708adab8c059f98199094bc620bf845791",
       "sdks/data/config/typescript.json": "6d7f95d2e9e2aa4121e4a87ef894480d271d647d0a391063417ee550f8430abb",
-      "sdks/data/readme/python.md": "99165c8cc996bb359fa7155ec041aac4ca30f4491771ac7a1dbc24a706f0a93b",
-      "sdks/data/readme/typescript.md": "30c370c984d6f4c7b71aa15f314f1cdf7cb28f8bc53cbf72c3190da33f4049d5",
+      "sdks/data/readme/python.md": "ff829acfce3e3ce5be7ddc997d7df7d062d4762e6e42364e2aba58b4dbad4af2",
+      "sdks/data/readme/typescript.md": "0ef030e64f3db729fd6426d2d91cbe44df72ab62fa742c2c205f333e8183eddf",
       "sdks/data/sdk-naming.ts": "76bcc0b4c1e5a35d5bf6098f7ab0fa0aea4e56a2bcca5f2be68a911d8d90b6eb",
       "sdks/data/templates/python/errors.mustache": "d5ec344532b707b5d4d7984af7cf80c0c16f04506b4e5771a1c31ab28d2ed576",
       "sdks/data/templates/python/model_enum.mustache": "47451800505362f2e36b2c12710dc0d8b6071a01fbbe7147b60da39b09fe4b59",
@@ -5357,7 +5380,7 @@
       "sdks/data/templates/typescript/pagination.mustache": "190dc450794bc089117af5b5c2f7b2ff707dc2bf6175e49465c393cdba89b395",
       "sdks/data/templates/typescript/webhooks.mustache": "ccac959040569b6b0077e4f0d2ea12faeba39059576588ddd6f0bffda21274da"
     },
-    "revision": "f234fcb757a89c7fe0086d8a164a11d7a7bf69ad",
-    "fingerprint": "bb2b6e8b6ce4fde012e745b83bb3ffa6e70447ec02d9bfaccfa430543d354903"
+    "revision": "4e430ad38f38f7c8742c5fa297b61f3ca5cb2817",
+    "fingerprint": "064991cbec0548abe94e96e4747cd9c799f35db077dbda9345d38c620422fcbc"
   }
 }

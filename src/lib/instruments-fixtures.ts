@@ -34,6 +34,7 @@ const listing = { country_code: "US", currency: "USD", is_active: true, logo_url
 export const AAPL_INSTRUMENT: V2Instrument = {
     ...listing,
     company: { cik: "0000320193" },
+    cusip: "037833100",
     datasets: STOCK_DATASETS,
     exchange: "XNAS",
     fund: null,
@@ -47,6 +48,7 @@ export const AAPL_INSTRUMENT: V2Instrument = {
 export const SPY_INSTRUMENT: V2Instrument = {
     ...listing,
     company: null,
+    cusip: "78462F103",
     datasets: FUND_DATASETS,
     exchange: "ARCX",
     fund: { fund_key: "cik:884394", registrant_cik: "0000884394", series_id: null },
@@ -60,6 +62,7 @@ export const SPY_INSTRUMENT: V2Instrument = {
 export const TQQQ_INSTRUMENT: V2Instrument = {
     ...listing,
     company: null,
+    cusip: "74347X831",
     datasets: FUND_DATASETS,
     exchange: "XNAS",
     fund: { fund_key: "S000024908", registrant_cik: "0001174610", series_id: "S000024908" },
@@ -73,6 +76,7 @@ export const TQQQ_INSTRUMENT: V2Instrument = {
 export const PDI_INSTRUMENT: V2Instrument = {
     ...listing,
     company: null,
+    cusip: "72202D106",
     datasets: [...FUND_DATASETS, "events", "ipos", "offerings"],
     exchange: "XNYS",
     fund: { fund_key: "cik:1510599", registrant_cik: "0001510599", series_id: null },
@@ -87,6 +91,7 @@ export const PDI_INSTRUMENT: V2Instrument = {
 export const GLD_INSTRUMENT: V2Instrument = {
     ...listing,
     company: null,
+    cusip: "78463V107",
     datasets: ["profile", "filings", "dividends", "splits", "holders", "alerts"],
     exchange: "ARCX",
     fund: { fund_key: "cik:1222333", registrant_cik: "0001222333", series_id: null },
@@ -100,6 +105,7 @@ export const GLD_INSTRUMENT: V2Instrument = {
 export const VXX_INSTRUMENT: V2Instrument = {
     ...listing,
     company: null,
+    cusip: "06747R870",
     datasets: ["profile", "dividends", "splits", "holders", "alerts"],
     exchange: "BATS",
     fund: null,
@@ -171,6 +177,7 @@ export const FUNDS_PAGE: V2FundsResponse = {
 export const ACA_INSTRUMENT: V2Instrument = {
     ...AAPL_INSTRUMENT,
     company: { cik: "0001739445" },
+    cusip: null,
     datasets: ["profile", "filings", "events", "transcripts", "guidance", "beneficial_ownership", "insider_sale_notices", "people", "investor_documents", "ipos"],
     is_active: false,
     name: "Arcosa, Inc.",
@@ -179,6 +186,7 @@ export const ACA_INSTRUMENT: V2Instrument = {
 
 export const MBSX_INSTRUMENT: V2Instrument = {
     ...SPY_INSTRUMENT,
+    cusip: null,
     datasets: ["profile", "dividends"],
     is_active: false,
     symbol: "MBSX",

@@ -32,8 +32,11 @@ export const SEC_SEARCH_OFF = "SEC filing search is not switched on yet";
 
 const linkClass = "inline-flex items-center gap-1 underline-offset-4 hover:underline";
 
-/** The filters of a search (all optional): `form`, `item` (section ids, comma list), `from` / `to` (filing days, inclusive). */
-export type SecSearchFilters = { form?: string; from?: string; item?: string; to?: string };
+/**
+ * The filters of a search (all optional): `form`, `item` (section ids, comma list), `exhibitType` (exhibit document
+ * types, comma list: `EX-21.1`; Data API 19.0), `from` / `to` (filing days, inclusive).
+ */
+export type SecSearchFilters = { exhibitType?: string; form?: string; from?: string; item?: string; to?: string };
 
 /** "Examined 300 of at least 301 matching passages …": the selectivity cap of a search without a company (`meta.index.matches`). */
 export function matchesText(matches: V2FilingSearchMatches): string {
@@ -223,7 +226,7 @@ const searchLabelUnscoped = (marketWide: boolean) => (marketWide ? "Search every
 
 /**
  * SEC filing search (`/v1/search/filings`): keywords (`lexical`, default) or exact text (`literal`,
- * + "Match case"), with form, section items and a filing-date range. Over one instrument (`symbol` = a ticker, fund key
+ * + "Match case"), with form, section items, exhibit types and a filing-date range. Over one instrument (`symbol` = a ticker, fund key
  * or CIK: stocks and funds alike) or, with `marketWide` and no symbol, over every filer (capped, `SearchMatchesNote`).
  * The query and the filters run on submit only (each request is billed); a mode chip re-runs the submitted query. A
  * hit opens its cited version / block in the source panel. `filters` = the filters the box starts with (the page's URL);
@@ -260,6 +263,7 @@ export function SecFilingSearch({
 
     const result = useV2FilingSearchInfinite({
         caseSensitive: mode === "literal" ? matchCase : undefined,
+        exhibitType: filters.exhibitType,
         form: filters.form,
         from: filters.from,
         item: filters.item,
@@ -291,7 +295,7 @@ export function SecFilingSearch({
 
     // The filled-in filters (the day range counts once): the bar's "Filters · n" and "Reset filters" (the draft only —
     // filters apply on Search).
-    const activeFilters = [draftFilters.form, draftFilters.item, draftFilters.from ?? draftFilters.to].filter(Boolean).length;
+    const activeFilters = [draftFilters.form, draftFilters.item, draftFilters.exhibitType, draftFilters.from ?? draftFilters.to].filter(Boolean).length;
 
     return (
         <section className="flex flex-col gap-2 rounded-md border p-3">
@@ -333,6 +337,20 @@ export function SecFilingSearch({
                             />
                         )}
                     </FilterField>
+                    <FilterField label="Exhibits">
+                        {id => (
+                            <Input
+                                aria-label="Exhibit types"
+                                className="w-full"
+                                id={id}
+                                maxLength={200}
+                                onChange={event => setFilter({ exhibitType: event.target.value })}
+                                placeholder="e.g. EX-21.1"
+                                title="Exhibit document types, comma list (EX-21.1 subsidiaries, EX-10.1 a material contract): only those exhibits are searched, and the search is never capped"
+                                value={filterDraft.exhibitType ?? ""}
+                            />
+                        )}
+                    </FilterField>
                     <FilterField label="Filed" span={2}>
                         <DayRange from={filterDraft.from} labels={{ from: "Search filed from", to: "Search filed to" }} onChange={setFilter} to={filterDraft.to} />
                     </FilterField>
@@ -368,5 +386,5 @@ export function SecFilingSearch({
 export function cleanFilters(filters: SecSearchFilters): SecSearchFilters {
     const clean = (value: string | undefined) => value?.trim() || undefined;
 
-    return { form: clean(filters.form), from: clean(filters.from), item: clean(filters.item), to: clean(filters.to) };
+    return { exhibitType: clean(filters.exhibitType), form: clean(filters.form), from: clean(filters.from), item: clean(filters.item), to: clean(filters.to) };
 }

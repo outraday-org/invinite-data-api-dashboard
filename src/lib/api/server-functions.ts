@@ -197,13 +197,18 @@ const activeFilterSchema = z.enum(["true", "false", "all"] as const satisfies Re
 /** A fund's ticker or fund key (`S000024908`, `cik:884394`). */
 const fundSchema = z.string().trim().min(1).max(20);
 
-/** Search everything exchange-traded by ticker prefix or name (`GET /v1/instruments?q=`, one page). */
+/**
+ * Search everything exchange-traded by ticker prefix or name (`GET /v1/instruments?q=`, one page), or look a security
+ * up by its `cusip` / `isin` (Data API 19.0, one of the two; the API checks the check digit).
+ */
 export const getInstruments = createServerFn({ method: "POST" })
     .inputValidator(z.object({
         apiKey: apiKeySchema,
         cursor: cursorSchema,
+        cusip: z.string().trim().min(1).max(20).optional(),
         exchange: z.string().trim().min(1).max(10).optional(),
         isActive: activeFilterSchema.optional(),
+        isin: z.string().trim().min(1).max(20).optional(),
         limit: pageLimitSchema,
         query: z.string().optional(),
         sort: z.enum(["symbol", "-symbol", "name", "-name"] as const satisfies ReadonlyArray<V2InstrumentsSort>).optional(),
@@ -211,14 +216,16 @@ export const getInstruments = createServerFn({ method: "POST" })
         type: z.array(instrumentTypeSchema).optional(),
     }))
     .handler(async ({ data }): Promise<V2InstrumentsResponse> => {
-        const { apiKey, cursor, exchange, isActive, limit = 10, query, sort, structure, type } = data;
+        const { apiKey, cursor, cusip, exchange, isActive, isin, limit = 10, query, sort, structure, type } = data;
 
         const { data: res, error, response } = await createApiClient(apiKey).GET("/v1/instruments", {
             params: {
                 query: v2Query({
                     cursor,
+                    cusip,
                     exchange,
                     is_active: isActive,
+                    isin,
                     limit,
                     q: query?.trim() || undefined,
                     sort,
@@ -476,6 +483,8 @@ const filingSearchSchema = z.object({
     apiKey: apiKeySchema,
     caseSensitive: z.boolean().optional(),
     cursor: cursorSchema,
+    /** Exhibit document types, comma list of up to 20 (`EX-21.1`); a malformed list is the API's 400 (its own message). */
+    exhibitType: z.string().trim().min(1).max(200).optional(),
     /** Days (`YYYY-MM-DD`), inclusive: `filed_at.gte` / `filed_at.lte` (the spec's `format: date`). */
     filedFrom: z.iso.date().optional(),
     filedTo: z.iso.date().optional(),
@@ -496,13 +505,14 @@ const filingSearchSchema = z.object({
 export const getV2FilingSearch = createServerFn({ method: "POST" })
     .inputValidator(filingSearchSchema)
     .handler(async ({ data }): Promise<V2FilingSearchResponse> => {
-        const { apiKey, caseSensitive, cursor, filedFrom, filedTo, form, item, limit, mode, q, symbol } = data;
+        const { apiKey, caseSensitive, cursor, exhibitType, filedFrom, filedTo, form, item, limit, mode, q, symbol } = data;
 
         const { data: res, error, response } = await createApiClient(apiKey).GET("/v1/search/filings", {
             params: {
                 query: v2Query({
                     "case_sensitive": mode === "literal" ? caseSensitive : undefined,
                     cursor,
+                    "exhibit_type": exhibitType,
                     "filed_at.gte": filedFrom,
                     "filed_at.lte": filedTo,
                     form,
@@ -1214,10 +1224,10 @@ export const getV2DocumentFigure = createServerFn({ method: "POST" })
         return res as V2DocumentFigureResponse;
     });
 
-// Holder rows (13F, N-PORT, issuer files): up to 1 000 per page.
+// Holder rows (13F, N-PORT, issuer files, 13D / 13G): up to 1 000 per page.
 const holdersLimitSchema = z.number().int().min(1).max(1000).optional();
 
-const holderSourceSchema = z.enum(["13f", "nport", "issuer_file"] as const satisfies ReadonlyArray<V2HolderSource>);
+const holderSourceSchema = z.enum(["13f", "nport", "issuer_file", "13dg"] as const satisfies ReadonlyArray<V2HolderSource>);
 
 const holdersInstrumentsSchema = z.enum(["shares", "all"] as const satisfies ReadonlyArray<V2HoldersInstruments>);
 
@@ -1239,7 +1249,8 @@ const holderChangeTypeSchema = z.enum(["new", "added", "reduced", "sold_out", "u
 /**
  * Who holds ONE instrument (`GET /v1/holders?symbol=`): with `source` the full list of that source by cursor; without it
  * the overview (owner decision 12): one door page per source in `data`, one after another, `meta.sections[]` naming
- * each one's state, as-of, total and `has_more` (no cursor). `periodEnd` is never sent with `source=issuer_file` (400).
+ * each one's state, as-of, total and `has_more` (no cursor). `periodEnd` is never sent with `source=issuer_file` or
+ * `source=13dg` (both read the current state; 400).
  */
 export const getHolders = createServerFn({ method: "POST" })
     .inputValidator(z.object({
@@ -1261,7 +1272,7 @@ export const getHolders = createServerFn({ method: "POST" })
                     cursor,
                     instruments,
                     limit,
-                    "period_end": source === "issuer_file" ? undefined : periodEnd,
+                    "period_end": source === "issuer_file" || source === "13dg" ? undefined : periodEnd,
                     "period_end.gte": periodEndGte,
                     "period_end.lte": periodEndLte,
                     source,
@@ -2613,8 +2624,9 @@ export const getOffering = createServerFn({ method: "POST" })
     });
 
 // Ownership forms (Data API 11.5, tag Ownership; `/ownership-filings`): Schedule 13D / 13G filings and Form 144 notices,
-// newest filed first (`-filed_at`, the one order), 1 credit a page. Each needs a company list or a person list (both =
-// that person's filings on those companies).
+// newest filed first (`-filed_at`, the one order), 1 credit a page. A company list and / or a person list (both = that
+// person's filings on those companies); neither = every company's filings of a filed window of at most 7 days (19.0;
+// default the last 7 days, the API refuses a longer one).
 
 const v2BeneficialOwnershipSchema = z.object({
     apiKey: apiKeySchema,
@@ -2628,7 +2640,7 @@ const v2BeneficialOwnershipSchema = z.object({
     filer: ownerSchema,
     limit: pageLimitSchema,
     type: z.enum(["activist", "passive"] as const satisfies ReadonlyArray<V2BeneficialOwnershipType>).optional(),
-}).refine(data => Boolean(data.company || data.filer), "company or filer is required");
+});
 
 /** Schedule 13D (activist) / 13G (passive) filings of holders above 5 % of a class (`GET /v1/beneficial-ownership`). */
 export const getV2BeneficialOwnership = createServerFn({ method: "POST" })
@@ -2656,7 +2668,7 @@ export const getV2InsiderSaleNotices = createServerFn({ method: "POST" })
         limit: pageLimitSchema,
         /** Seller CIKs (`owner=`). */
         owner: ownerSchema,
-    }).refine(companyOrOwner, "company or owner is required"))
+    }))
     .handler(async ({ data }): Promise<V2InsiderSaleNoticesResponse> => {
         const { apiKey, company, cursor, filedAtGte, filedAtLte, limit, owner } = data;
 

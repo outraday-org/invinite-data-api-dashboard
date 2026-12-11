@@ -645,6 +645,8 @@ export function useCompanyFiscalPeriods(identifier: string) {
 export type SecSearchInput = {
     /** `mode=literal` only. */
     caseSensitive?: boolean;
+    /** Exhibit document types, comma list (`EX-21.1`): only those exhibits are searched. */
+    exhibitType?: string;
     form?: string;
     /** Day (`YYYY-MM-DD`), inclusive: `filed_at.gte`. */
     from?: string;
@@ -673,6 +675,7 @@ export function useV2FilingSearchInfinite(input: SecSearchInput) {
                 apiKey,
                 caseSensitive: input.caseSensitive,
                 cursor: cursor ?? undefined,
+                exhibitType: input.exhibitType,
                 filedFrom: input.from,
                 filedTo: input.to,
                 form: input.form,
@@ -693,6 +696,7 @@ export function useV2FilingSearchInfinite(input: SecSearchInput) {
             input.form ?? "",
             input.limit ?? "",
             input.item ?? "",
+            input.exhibitType ?? "",
             input.from ?? "",
             input.to ?? "",
         ],
@@ -1573,11 +1577,11 @@ const rangeKey = (range: QuarterRange | undefined) => (range && (range.from || r
 export type HoldersInput = {
     instruments?: V2HoldersInstruments;
     limit?: number;
-    /** 13F quarter end / N-PORT "latest report on or before" (`YYYY-MM-DD`); omitted = the server's default; never sent with `issuer_file`. */
+    /** 13F quarter end / N-PORT "latest report on or before" (`YYYY-MM-DD`); omitted = the server's default; never sent with `issuer_file` or `13dg`. */
     periodEnd?: string;
     /** 13F only (with `source` "13f"): a quarter range instead of `periodEnd`. */
     range?: QuarterRange;
-    /** One source's full list by cursor; omitted = the overview of all three (`meta.sections`, no cursor). */
+    /** One source's full list by cursor; omitted = the overview of every source (`meta.sections`, no cursor). */
     source?: V2HolderSource;
     /** ONE instrument: a stock's ticker or CIK, a fund's ticker or fund key; "" = idle. */
     symbol: string;
@@ -1587,7 +1591,7 @@ export type HoldersInput = {
 export function useHoldersInfinite(input: HoldersInput) {
     const range = input.source === "13f" ? input.range : undefined;
 
-    const periodEnd = input.source === "issuer_file" || rangeKey(range) ? undefined : input.periodEnd;
+    const periodEnd = input.source === "issuer_file" || input.source === "13dg" || rangeKey(range) ? undefined : input.periodEnd;
 
     return useEarningsInfinite<V2HoldersResponse>({
         enabled: input.symbol.trim().length > 0,
@@ -2020,14 +2024,16 @@ export type V2BeneficialOwnershipInput = {
     /** Days (`YYYY-MM-DD`), inclusive: `filed_at.gte` / `.lte`. */
     from?: string;
     limit?: number;
+    /** true = every company's filings of the filed window (≤ 7 days) when neither `company` nor `filer` is named. */
+    marketWide?: boolean;
     to?: string;
     type?: V2BeneficialOwnershipType;
 };
 
-/** Schedule 13D / 13G filings by cursor (Data API 11.5); idle until a company or a filer is named (the API needs one). */
+/** Schedule 13D / 13G filings by cursor (Data API 11.5); idle until a company, a filer or the market-wide read is asked. */
 export function useV2BeneficialOwnershipInfinite(input: V2BeneficialOwnershipInput) {
     return useEarningsInfinite<V2BeneficialOwnershipResponse>({
-        enabled: Boolean(input.company || input.filer),
+        enabled: Boolean(input.company || input.filer || input.marketWide),
         errorMessage: null,
         fetchPage: (cursor, apiKey) => getV2BeneficialOwnership({
             data: {
@@ -2064,15 +2070,17 @@ export type V2InsiderSaleNoticesInput = {
     /** Days (`YYYY-MM-DD`), inclusive: `filed_at.gte` / `.lte`. */
     from?: string;
     limit?: number;
+    /** true = every issuer's notices of the filed window (≤ 7 days) when neither `company` nor `owner` is named. */
+    marketWide?: boolean;
     /** Seller CIKs, comma-joined (`owner=`). */
     owner?: string;
     to?: string;
 };
 
-/** Form 144 notices of a proposed sale by cursor (Data API 11.5); idle until a company or a seller is named. */
+/** Form 144 notices of a proposed sale by cursor (Data API 11.5); idle until a company, a seller or the market-wide read is asked. */
 export function useV2InsiderSaleNoticesInfinite(input: V2InsiderSaleNoticesInput) {
     return useEarningsInfinite<V2InsiderSaleNoticesResponse>({
-        enabled: Boolean(input.company || input.owner),
+        enabled: Boolean(input.company || input.owner || input.marketWide),
         errorMessage: null,
         fetchPage: (cursor, apiKey) => getV2InsiderSaleNotices({
             data: { apiKey, company: input.company, cursor: cursor ?? undefined, filedAtGte: input.from, filedAtLte: input.to, limit: input.limit, owner: input.owner },
@@ -2632,7 +2640,11 @@ export function useIpoFinancials(ipoId: string) {
 // Browse lists (backend tasks/data-api-dashboard O5): `/instruments` and `/institutions` by cursor.
 
 export type InstrumentsListInput = {
+    /** A 9-character CUSIP (`cusip=`, Data API 19.0); not with `isin`. */
+    cusip?: string;
     exchange?: string;
+    /** A 12-character US ISIN (`isin=`); not with `cusip`. */
+    isin?: string;
     /** Unset = the API default (listed today). */
     isActive?: V2ActiveFilter;
     limit?: number;
@@ -2652,7 +2664,7 @@ export function useInstrumentsInfinite(input: InstrumentsListInput) {
         fetchPage: (cursor, apiKey) => getInstruments({
             data: { ...input, apiKey, cursor: cursor ?? undefined, limit: input.limit ?? 50, query: q },
         }),
-        queryKey: ["v2", "instruments", "list", q ?? "", key(input.type), key(input.structure), input.exchange ?? "", input.isActive ?? "", input.sort ?? "", input.limit ?? ""],
+        queryKey: ["v2", "instruments", "list", q ?? "", input.cusip ?? "", input.isin ?? "", key(input.type), key(input.structure), input.exchange ?? "", input.isActive ?? "", input.sort ?? "", input.limit ?? ""],
         staleTime: V2_STALE_MS,
     });
 }

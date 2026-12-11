@@ -9,6 +9,7 @@ import {
     V2_FILER_HOLDING_CHANGES,
     V2_HOLDER_CHANGES,
     V2_HOLDER_CHANGES_RANGE,
+    V2_HOLDERS_13DG,
     V2_HOLDERS_13F,
     V2_HOLDERS_13F_RANGE,
     V2_HOLDERS_ISSUER_FILE,
@@ -35,9 +36,11 @@ import { ipoIssuerCik, IposView, ipoSymbolText, offerPriceText } from "@/routes/
 // The page modules' routes need a router; the pure views do not.
 vi.mock("@tanstack/react-router", () => ({
     createFileRoute: () => (options: Record<string, unknown>) => ({ options }),
-    Link: ({ children, params, to }: { children: React.ReactNode; params: Record<string, string>; to: string }) => (
-        <a href={Object.entries(params).reduce((path, [key, value]) => path.replace(`$${key}`, value), to)}>{children}</a>
-    ),
+    Link: ({ children, params = {}, search = {}, to }: { children: React.ReactNode; params?: Record<string, string>; search?: Record<string, string | undefined>; to: string }) => {
+        const query = new URLSearchParams(Object.entries(search).filter((entry): entry is [string, string] => entry[1] !== undefined)).toString();
+
+        return <a href={`${Object.entries(params).reduce((path, [key, value]) => path.replace(`$${key}`, value), to)}${query ? `?${query}` : ""}`}>{children}</a>;
+    },
 }));
 
 // Keep the server functions (TanStack Start) unloaded.
@@ -225,6 +228,9 @@ describe("13F holder columns (Data API 7.0 `Holder` row)", () => {
 
         expect(within(row).getByRole("link", { name: "EDGAR" })).toHaveAttribute("href", V2_HOLDERS_13F.data[0].filing_url);
 
+        // When EDGAR accepted the 13F (`accepted_at`, Data API 19.0).
+        expect(screen.getByRole("columnheader", { name: "Accepted" })).toBeInTheDocument();
+
         cleanup();
 
         render(<HoldersList source="nport" state={{ ...list, error: null, pages: [V2_HOLDERS_NPORT] }} />);
@@ -236,6 +242,42 @@ describe("13F holder columns (Data API 7.0 `Holder` row)", () => {
         expect(discretionText("OTR")).toBe("Shared (other)");
 
         expect(votingText(null)).toBe("—");
+    });
+});
+
+describe("13D / 13G holders (`/v1/holders?source=13dg`, Data API 19.0 `BeneficialHolder` row)", () => {
+    it("one row per filing: holder (filer page), group size, schedule, percent of class, the filing and its details; no pie", () => {
+        render(<HoldersList source="13dg" state={{ ...list, error: null, pages: [V2_HOLDERS_13DG] }} />);
+
+        expect(screen.queryByTestId("ownership-pie")).toBeNull();
+
+        const row = within(screen.getByRole("table")).getByText("VANGUARD GROUP INC").closest("tr")!;
+
+        expect(within(row).getByRole("link", { name: "VANGUARD GROUP INC" })).toHaveAttribute("href", expect.stringMatching(/^\/sec\/0*102909$/));
+
+        expect(within(row).getByText("+2 in group")).toBeInTheDocument();
+
+        expect(within(row).getByText("13G · passive")).toBeInTheDocument();
+
+        expect(within(row).getByText("9.92%")).toBeInTheDocument();
+
+        expect(within(row).getByRole("link", { name: "Details" })).toHaveAttribute("href", "/ownership-filings?company=0000320193&filer=0000102909");
+
+        const noCik = within(screen.getByRole("table")).getByText("A PERSON WITHOUT A CIK").closest("tr")!;
+
+        expect(within(noCik).queryByRole("link", { name: "A PERSON WITHOUT A CIK" })).toBeNull();
+
+        expect(within(noCik).getByRole("link", { name: "Details" })).toHaveAttribute("href", "/ownership-filings?company=0000320193");
+
+        expect(screen.getByRole("columnheader", { name: "% of class" })).toBeInTheDocument();
+
+        expect(screen.queryByRole("columnheader", { name: "Value" })).toBeNull();
+    });
+
+    it("an empty 13D / 13G list says no 5 % holder files", () => {
+        render(<HoldersList source="13dg" state={{ ...list, error: null, pages: [{ ...V2_HOLDERS_13DG, data: [] }] }} />);
+
+        expect(screen.getByText(/No current Schedule 13D \/ 13G filing/)).toBeInTheDocument();
     });
 });
 
@@ -270,6 +312,15 @@ describe("Holders overview (`/v1/holders` without `source`, owner decision 12)",
         expect(within(issuer).getByText("1 holder")).toBeInTheDocument();
 
         expect(within(issuer).queryByRole("button", { name: "Show all" })).toBeNull();
+
+        // The 13D / 13G section: its own rows, no share pie (a percent of class is not a position).
+        const beneficial = screen.getByTestId("holders-section-13dg");
+
+        expect(within(beneficial).getByText("5 % holders (13D / 13G)")).toBeInTheDocument();
+
+        expect(within(within(beneficial).getByRole("table")).getByText("9.92%")).toBeInTheDocument();
+
+        expect(within(beneficial).queryByTestId("ownership-pie")).toBeNull();
 
         fireEvent.click(within(nport).getByRole("button", { name: "Show all" }));
 

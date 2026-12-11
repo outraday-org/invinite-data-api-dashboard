@@ -11,7 +11,7 @@ import { V2MetaLine } from "@/components/sec/v2-meta-line";
 import { Badge } from "@/components/ui/badge";
 import { DataTable } from "@/components/ui/data-table";
 import { formatDay, formatInstant, formatMoney, formatShares } from "@/lib/format";
-import { chainStatus, noticeChainMarkers, PARSE_STATE_NOTES, percentOfClassText, SCHEDULE_LABELS } from "@/lib/sec/ownership-forms";
+import { chainStatus, EXECUTED_TRADES_MATCH_TEXT, executedTradeText, noticeChainMarkers, PARSE_STATE_NOTES, percentOfClassText, SCHEDULE_LABELS } from "@/lib/sec/ownership-forms";
 import { isV2GenuineEmpty } from "@/lib/sec/readiness";
 
 type CompanyFields = { company: { cik: string; ticker?: null | string }; company_name?: null | string };
@@ -71,14 +71,25 @@ function HoldersCell({ filing }: { filing: V2BeneficialOwnershipFiling }) {
     );
 }
 
-/** Latest / superseded and the filing this one amends (the chain is read through `supersedes_accession`). */
+/**
+ * Latest / superseded, the filing this one follows with how it is known (`supersedes_note`: the served chain, the
+ * amendment's stated predecessor or the SEC registry; ambiguous = several candidates, none chosen) and the filing that
+ * superseded it (`superseded_by`).
+ */
 function ChainCell({ filing }: { filing: V2BeneficialOwnershipFiling }) {
-    const { label, supersedes } = chainStatus(filing);
+    const { ambiguous, label, noteText, supersededBy, supersedes } = chainStatus(filing);
 
     return (
-        <div className="flex flex-col items-start gap-0.5">
+        <div className="flex flex-col items-start gap-0.5" data-testid="beneficial-chain">
             <Badge variant={filing.is_current ? "secondary" : "outline"}>{label}</Badge>
-            {supersedes && <span className="text-muted-foreground font-mono text-xs" title="The previous filing of the same company, primary holder and class">{`after ${supersedes}`}</span>}
+            {supersedes && (
+                <span className="text-muted-foreground font-mono text-xs" title={noteText}>
+                    {`after ${supersedes}`}
+                    {filing.supersedes_note !== "chain" && <span className="font-sans">{` · ${filing.supersedes_note}`}</span>}
+                </span>
+            )}
+            {!supersedes && ambiguous !== null && <span className="text-muted-foreground text-xs" title={noteText}>{`Predecessor unclear (${ambiguous} candidates)`}</span>}
+            {supersededBy && <span className="text-muted-foreground font-mono text-xs" title="The next served filing of the same company, primary holder and class">{`superseded by ${supersededBy}`}</span>}
         </div>
     );
 }
@@ -131,11 +142,43 @@ function NoticeFormCell({ notice }: { notice: V2InsiderSaleNotice }) {
         <div className="flex flex-col items-start gap-0.5">
             <span className="whitespace-nowrap">{notice.form}</span>
             {markers.map(marker => (
-                <Badge className="font-mono" data-testid="notice-chain-marker" key={marker.kind} variant={marker.kind === "replaced_by" ? "outline" : "secondary"}>
+                <Badge
+                    className={marker.accession ? "font-mono" : undefined}
+                    data-testid="notice-chain-marker"
+                    key={marker.kind}
+                    title={marker.title ?? undefined}
+                    variant={marker.kind === "replaced_by" ? "outline" : "secondary"}
+                >
                     {marker.text}
                 </Badge>
             ))}
         </div>
+    );
+}
+
+/**
+ * The seller's Form 4 sales matched to the notice (`executed_trades`, Data API 19.0; at most 20, oldest first): each
+ * opens the trade on the company's insider page when the company has a ticker; none = "None matched".
+ */
+function ExecutedTradesCell({ notice }: { notice: V2InsiderSaleNotice }) {
+    const ticker = notice.company.ticker;
+
+    if (notice.executed_trades.length === 0) return <span className="text-muted-foreground text-xs" title={EXECUTED_TRADES_MATCH_TEXT}>None matched</span>;
+
+    return (
+        <ul className="flex flex-col gap-0.5 text-xs tabular-nums" data-testid="executed-trades" title={EXECUTED_TRADES_MATCH_TEXT}>
+            {notice.executed_trades.map(trade => (
+                <li className="whitespace-nowrap" key={trade.id}>
+                    {ticker
+                        ? (
+                                <Link className="underline-offset-4 hover:underline" params={{ ticker }} search={{ trade: trade.id }} title={`Form 4 ${trade.accession_number}`} to="/$ticker/insider-trades">
+                                    {executedTradeText(trade)}
+                                </Link>
+                            )
+                        : <span title={`Form 4 ${trade.accession_number}`}>{executedTradeText(trade)}</span>}
+                </li>
+            ))}
+        </ul>
     );
 }
 
@@ -157,6 +200,7 @@ export const INSIDER_SALE_NOTICE_COLUMNS: Array<ColumnDef<V2InsiderSaleNotice>> 
     },
     { cell: ({ row }) => <SecurityLines notice={row.original} value={security => formatDay(security.approximate_sale_date)} />, header: "Approx. sale date", id: "approximate_sale_date" },
     { cell: ({ row }) => <SecurityLines notice={row.original} value={security => security.broker ?? "—"} />, header: "Broker", id: "broker" },
+    { cell: ({ row }) => <ExecutedTradesCell notice={row.original} />, header: () => <span title={EXECUTED_TRADES_MATCH_TEXT}>Executed (Form 4)</span>, id: "executed_trades" },
     { cell: ({ row }) => <NoticeFormCell notice={row.original} />, header: "Form", id: "form" },
     { cell: ({ row }) => <FilingLink url={row.original.filing_url} />, header: "Filing", id: "filing_url" },
 ];
