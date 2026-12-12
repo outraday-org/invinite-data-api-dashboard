@@ -1862,17 +1862,39 @@ export const getV2Cagr = createServerFn({ method: "POST" })
 const v2SegmentsSchema = v2PeriodListSchema.extend({
     /** XBRL axes (any of). */
     axis: z.array(z.string().trim().min(1)).optional(),
+    /** One quarter (1-4) of ONE fiscal year, `period` quarterly / ytd / ttm (Data API 19.1.0; `segmentsQuarterRule`). */
+    fiscalQuarter: z.number().int().min(1).max(4).optional(),
     followLinks: z.boolean().optional(),
     /** Metric ids (any of). */
     metric: z.array(z.string().trim().min(1)).optional(),
     segmentIds: z.array(z.string().trim().min(1)).optional(),
 });
 
+/**
+ * The Data API's `fiscal_quarter` rule of `/v1/segments*` (its `singleFiscalYear`), checked before the request (the API
+ * answers 400 otherwise): the window names one fiscal year (the tightest lower bound, max of `gte` and `gt + 1`, equals
+ * the tightest upper bound, min of `lte` and `lt - 1`) and the period is not annual.
+ */
+export function segmentsQuarterRule(data: Pick<V2SegmentsInput, "fiscalQuarter" | "fiscalYearGt" | "fiscalYearGte" | "fiscalYearLt" | "fiscalYearLte" | "period">): boolean {
+    if (data.fiscalQuarter === undefined) return true;
+
+    const lower = [data.fiscalYearGte, data.fiscalYearGt === undefined ? undefined : data.fiscalYearGt + 1].filter(bound => bound !== undefined);
+
+    const upper = [data.fiscalYearLte, data.fiscalYearLt === undefined ? undefined : data.fiscalYearLt - 1].filter(bound => bound !== undefined);
+
+    return data.period !== "annual" && lower.length > 0 && upper.length > 0 && Math.max(...lower) === Math.min(...upper);
+}
+
+const segmentsQuarterValidation = { message: "A fiscal quarter needs one fiscal year and a quarterly, YTD or TTM period.", path: ["fiscalQuarter"] };
+
+const v2SegmentsInputSchema = v2SegmentsSchema.refine(exclusivePointInTime, pointInTimeValidation).refine(segmentsQuarterRule, segmentsQuarterValidation);
+
 type V2SegmentsInput = z.infer<typeof v2SegmentsSchema>;
 
 const segmentsQuery = (data: V2SegmentsInput) => v2Query({
     ...periodListQuery(data),
     axis: v2Expand(data.axis),
+    fiscal_quarter: data.fiscalQuarter,
     follow_links: data.followLinks,
     metric: v2Expand(data.metric),
     segment_id: v2Expand(data.segmentIds),
@@ -1880,7 +1902,7 @@ const segmentsQuery = (data: V2SegmentsInput) => v2Query({
 
 /** Segment facts, one row each (`metric_id`, `segment_id`, `value`, `dimensions[]`). */
 export const getV2Segments = createServerFn({ method: "POST" })
-    .inputValidator(v2SegmentsSchema.refine(exclusivePointInTime, pointInTimeValidation))
+    .inputValidator(v2SegmentsInputSchema)
     .handler(async ({ data }): Promise<V2SegmentsResponse> => {
         const { data: res, error, response } = await createApiClient(data.apiKey).GET("/v1/segments", {
             params: { query: segmentsQuery(data) },
@@ -1893,7 +1915,7 @@ export const getV2Segments = createServerFn({ method: "POST" })
 
 /** Segment facts with lineage (PRO): adds `metric` (the XBRL concept), `accession`, `html_tag_id`, `html_label`, `unit`. */
 export const getV2SegmentsDetailed = createServerFn({ method: "POST" })
-    .inputValidator(v2SegmentsSchema.refine(exclusivePointInTime, pointInTimeValidation))
+    .inputValidator(v2SegmentsInputSchema)
     .handler(async ({ data }): Promise<V2SegmentsDetailedResponse> => {
         const { data: res, error, response } = await createApiClient(data.apiKey).GET("/v1/segments/detailed", {
             params: { query: segmentsQuery(data) },

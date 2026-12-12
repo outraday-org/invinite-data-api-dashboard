@@ -7,7 +7,7 @@ import type { FinancialsSearch } from "@/components/financials-pages/financials-
 import type { V2StatementPeriod } from "@/lib/api/types";
 
 import { financialsSearchSchema } from "@/components/financials-pages/financials-search";
-import { FlowFinancials } from "@/components/financials-pages/flow";
+import { FLOW_SEGMENTS_PAGE, FlowFinancials } from "@/components/financials-pages/flow";
 import { financialViewsFor } from "@/components/financials-pages/views";
 import { ApiRequestError } from "@/lib/api/errors";
 import { useV2FinancialsInfinite, useV2SegmentsInfinite } from "@/lib/api/queries";
@@ -186,9 +186,55 @@ describe("Financials Flow tab", () => {
 
         view();
 
-        expect(segments.mock.calls.at(-1)![0]).toMatchObject({ company: "AAPL", fiscalYearGte: 2026, fiscalYearLte: 2026, period: "quarterly", segmentIds: ["seg_revenue_product"] });
+        // Exactly the drawn quarter (Data API 19.1.0 `fiscal_quarter`), one page of the family's members.
+        expect(segments.mock.calls.at(-1)![0]).toMatchObject({ company: "AAPL", fiscalQuarter: 4, fiscalYearGte: 2026, fiscalYearLte: 2026, limit: FLOW_SEGMENTS_PAGE, period: "quarterly", segmentIds: ["seg_revenue_product"] });
 
         expect(screen.getByText(/^Revenue by product \(Product Or Service\) flows into Net sales/u)).toBeInTheDocument();
+
+        expect(screen.queryByText(/segment values for this period: only the first/u)).not.toBeInTheDocument();
+    });
+
+    it("segment inputs of an annual row ask the fiscal year without a quarter (the API refuses one with `period=annual`)", () => {
+        route.search = { flowSegments: "product", layout: "flow", period: "annual" };
+
+        // An annual row carries fiscal_quarter 4 (the spec): it must not become a quarter filter.
+        answer([{ ...AAPL_Q4, fiscal_quarter: 4, period: "annual" } as V2StatementPeriod]);
+
+        view();
+
+        const input = segments.mock.calls.at(-1)![0];
+
+        expect(input).toMatchObject({ company: "AAPL", fiscalYearGte: 2026, fiscalYearLte: 2026, period: "annual" });
+
+        expect(input.fiscalQuarter).toBeUndefined();
+    });
+
+    it("a segment answer with a further page says that only the first page is drawn", () => {
+        route.search = { flowSegments: "product", layout: "flow" };
+
+        segments.mockReturnValue({ data: { pageParams: [null], pages: [{ data: AAPL_FY2026_Q4_SEGMENTS, has_more: true, meta: {}, next_cursor: "s2" }] }, error: null, hasNextPage: true, isLoading: false } as unknown as ReturnType<typeof useV2SegmentsInfinite>);
+
+        answer([AAPL_Q4]);
+
+        view();
+
+        expect(screen.getByText(`More than ${FLOW_SEGMENTS_PAGE} segment values for this period: only the first ${FLOW_SEGMENTS_PAGE} are drawn.`)).toBeInTheDocument();
+    });
+
+    it("values are formatted in the period's own currency (a foreign filer as reported), never as USD", () => {
+        answer([{ ...fixtureRow("AAPL FY2026 Q4", "as-reported", "income-statement", undefined, AAPL_FY2026_Q4_MEMBERS), currency: "EUR" } as V2StatementPeriod]);
+
+        view();
+
+        expect(screen.getByRole("img", { name: /^Products: €82,904,000,000, Segment input/u })).toBeInTheDocument();
+    });
+
+    it("a period without one currency (`currency: null`) shows plain numbers, no currency symbol", () => {
+        answer([{ ...fixtureRow("AAPL FY2026 Q4", "as-reported", "income-statement", undefined, AAPL_FY2026_Q4_MEMBERS), currency: null } as unknown as V2StatementPeriod]);
+
+        view();
+
+        expect(screen.getByRole("img", { name: /^Products: 82,904,000,000, Segment input/u })).toBeInTheDocument();
     });
 
     it("the statement's own rows (Products / Services) flow into net sales without any further request", () => {

@@ -223,6 +223,36 @@ describe("metrics hooks", () => {
         client.clear();
     });
 
+    it.each(["standard", "detailed"] as const)("%s segments: each fiscal quarter is its own cache entry and request", async (view) => {
+        const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+
+        const stableWrapper = ({ children }: { children: React.ReactNode }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>;
+
+        const useRead = view === "standard" ? useV2SegmentsInfinite : useV2SegmentsDetailedInfinite;
+
+        const server = view === "standard" ? getV2Segments : getV2SegmentsDetailed;
+
+        vi.mocked(getV2Segments).mockResolvedValue(V2_SEGMENTS);
+
+        vi.mocked(getV2SegmentsDetailed).mockResolvedValue(V2_SEGMENTS_DETAILED);
+
+        vi.mocked(server).mockClear();
+
+        const { rerender, result } = renderHook(({ fiscalQuarter }) => useRead({
+            company: "AAPL", fiscalQuarter, fiscalYearGte: 2026, fiscalYearLte: 2026, period: "quarterly", segmentIds: ["seg_revenue_product"],
+        }), { initialProps: { fiscalQuarter: 4 }, wrapper: stableWrapper });
+
+        await waitFor(() => expect(result.current.data?.pages).toHaveLength(1));
+
+        rerender({ fiscalQuarter: 3 });
+
+        await waitFor(() => expect(server).toHaveBeenCalledTimes(2));
+
+        expect(vi.mocked(server).mock.calls.map(([request]) => request.data.fiscalQuarter)).toEqual([4, 3]);
+
+        client.clear();
+    });
+
     it("ratios `category`, growth `basis`, CAGR `horizon`, segments: the renamed v2 filters reach the server functions", async () => {
         vi.mocked(getV2Ratios).mockResolvedValue(V2_RATIOS);
 

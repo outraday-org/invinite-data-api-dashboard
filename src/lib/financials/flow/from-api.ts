@@ -1,4 +1,4 @@
-import type { StatementType, V2AsReportedDetailedFact, V2AsReportedDetailedMemberFact, V2StandardizedDetailedFact, V2StatementPeriod } from "@/lib/api/types";
+import type { StatementType, V2AsReportedDetailedFact, V2AsReportedDetailedMemberFact, V2StatementPeriod } from "@/lib/api/types";
 
 import { V2_STATEMENT_KEYS } from "@/lib/api/v2";
 import { financialMetricLabel } from "@/lib/financials/metric-labels";
@@ -95,15 +95,13 @@ export function hasCalculation(facts: ReadonlyMap<string, FlowFact>): boolean {
     return [...facts.values()].some(fact => (fact.calculation?.length ?? 0) > 0);
 }
 
-/** The standardized facts' unit as a currency code (`usd` → `USD`), else USD (as-reported detailed records carry none). */
-export function flowCurrency(row: undefined | V2StatementPeriod, statement: StatementType): string {
-    const record: unknown = row?.statements[V2_STATEMENT_KEYS[statement]]?.facts;
+/**
+ * The period's reporting currency (`currency` of the detailed row, both bases: the filer's own, e.g. `EUR` for a 20-F
+ * filer as reported; backend `tasks/X-statement-sankey/` task 6: no per-line unit), upper-cased. `""` when the row states none (no
+ * monetary line, or its statements mix currencies): the values are then formatted as plain numbers, never as USD.
+ */
+export function flowCurrency(row: Pick<V2StatementPeriod, "currency"> | undefined): string {
+    const code = row?.currency;
 
-    if (record && typeof record === "object" && !Array.isArray(record)) {
-        for (const fact of Object.values(record as Record<string, Partial<V2StandardizedDetailedFact> | undefined>)) {
-            if (typeof fact?.unit === "string" && /^[a-z]{3}$/iu.test(fact.unit)) return fact.unit.toUpperCase();
-        }
-    }
-
-    return "USD";
+    return typeof code === "string" && /^[a-z]{3}$/iu.test(code) ? code.toUpperCase() : "";
 }

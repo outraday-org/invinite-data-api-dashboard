@@ -58,7 +58,17 @@ export function flowPeriodLabel(row: V2StatementPeriod) {
     return `${flowPeriodText(row)} · ${row.source.form} · filed ${formatDay(row.source.filed_at)}`;
 }
 
-/** The segment rows for the drawn period (none unless a segment input is chosen; goodwill only quarterly / annual). */
+/**
+ * Segment rows per request: `/v1/segments` answers one family of ONE period (the quarter filter), so a page holds one
+ * row per member of the family's axes; more is the rare very wide axis, said in a note (no second paid page).
+ */
+export const FLOW_SEGMENTS_PAGE = 100;
+
+/**
+ * The segment rows for the drawn period (none unless a segment input is chosen; goodwill only quarterly / annual). A
+ * quarterly / YTD / TTM row asks its own quarter (`fiscal_quarter`, Data API 19.1.0); `samePeriod` in `segments.ts`
+ * stays the guard.
+ */
 function useFlowSegments({ asOf, choice, filing, period, row, statement, ticker }: {
     asOf?: string;
     choice: FlowSegmentChoice;
@@ -79,16 +89,17 @@ function useFlowSegments({ asOf, choice, filing, period, row, statement, ticker 
         // "" = idle: no request (and no credit) unless a segment input is chosen.
         company: active ? ticker : "",
         filing,
+        fiscalQuarter: row && row.period !== "annual" ? row.fiscal_quarter : undefined,
         fiscalYearGte: row?.fiscal_year,
         fiscalYearLte: row?.fiscal_year,
-        limit: 200,
+        limit: FLOW_SEGMENTS_PAGE,
         period,
         segmentIds: segmentId ? [segmentId] : undefined,
     });
 
     const rows: Array<V2Segment> = React.useMemo(() => query.data?.pages.flatMap(page => page.data) ?? [], [query.data]);
 
-    return { active, error: active ? query.error : null, isLoading: active && query.isLoading, periodAllowed, rows, segmentId };
+    return { active, error: active ? query.error : null, isLoading: active && query.isLoading, periodAllowed, rows, segmentId, truncated: active && query.hasNextPage };
 }
 
 /**
@@ -145,7 +156,7 @@ export function FlowFinancials({ basis, tabs, ticker }: FinancialsTabProps & { b
 
     const segments = useFlowSegments({ asOf: search.asOf, choice, filing: search.filing, period, row, statement, ticker });
 
-    const currency = flowCurrency(row, statement);
+    const currency = flowCurrency(row);
 
     const facts = React.useMemo(() => flowFactsOf(row, statement, basis), [row, statement, basis]);
 
@@ -283,6 +294,7 @@ export function FlowFinancials({ basis, tabs, ticker }: FinancialsTabProps & { b
                     {segments.segmentId && !segments.periodAllowed && <p>Goodwill by segment is a period-end value: shown for quarterly and annual periods only.</p>}
                     {segments.error instanceof Error && <p>{`Segment inputs could not be loaded: ${errorDescription(segments.error)}`}</p>}
                     {segments.isLoading && <p>Loading segment inputs…</p>}
+                    {segments.truncated && <p>{`More than ${FLOW_SEGMENTS_PAGE} segment values for this period: only the first ${FLOW_SEGMENTS_PAGE} are drawn.`}</p>}
                     {graph.notes.length > 0 && (
                         <ul aria-label="Notes" className="list-disc space-y-1 pl-4">
                             {graph.notes.map((note, position) => <li key={`${note.kind}:${position}`}>{note.text}</li>)}

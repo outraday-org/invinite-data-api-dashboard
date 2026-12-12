@@ -21484,6 +21484,11 @@ export const OPERATIONS = {
                     "py": "fiscal_year_lt",
                     "ts": "fiscalYearLt"
                 },
+                "fiscal_quarter": {
+                    "kind": "number",
+                    "py": "fiscal_quarter",
+                    "ts": "fiscalQuarter"
+                },
                 "sort": {
                     "kind": "string",
                     "py": "sort",
@@ -21585,6 +21590,11 @@ export const OPERATIONS = {
                     "kind": "number",
                     "py": "fiscal_year_lt",
                     "ts": "fiscalYearLt"
+                },
+                "fiscal_quarter": {
+                    "kind": "number",
+                    "py": "fiscal_quarter",
+                    "ts": "fiscalQuarter"
                 },
                 "sort": {
                     "kind": "string",

@@ -7,7 +7,7 @@ import type { FlowBasis, FlowFact, FlowGraph, FlowSpec } from "./types";
 
 import { buildFlowGraph, MAX_FLOW_DEPTH, MAX_NOT_DRAWN_NAMES, NO_CALCULATION_TEXT, nodeBalances, RESIDUAL_LABEL, residualTolerance } from "./build-flow-graph";
 import { fixtureRow } from "./flow-fixtures";
-import { flowFactsOf, hasCalculation } from "./from-api";
+import { flowCurrency, flowFactsOf, hasCalculation } from "./from-api";
 import { flowSpecFor } from "./statement-specs";
 
 const facts = (...list: Array<FlowFact>) => new Map(list.map(fact => [fact.key, fact]));
@@ -450,5 +450,21 @@ describe("buildFlowGraph rules (synthetic)", () => {
         expect(linkValue(graph, "LiabEq", "Equity")).toBe(6);
 
         expect(graph.notes.some(note => note.kind === "mismatch")).toBe(false);
+    });
+});
+
+describe("flowCurrency (the period's `currency`, both bases)", () => {
+    it("reads the row's reporting currency, the filer's own as reported (a 20-F filer in EUR)", () => {
+        expect(flowCurrency({ currency: "USD" })).toBe("USD");
+
+        expect(flowCurrency({ currency: "EUR" })).toBe("EUR");
+
+        expect(flowCurrency({ currency: "jpy" })).toBe("JPY");
+    });
+
+    it("none stated (null: no monetary line or mixed currencies) or no row: \"\" = plain numbers, never a USD default", () => {
+        expect(flowCurrency({ currency: null })).toBe("");
+
+        expect(flowCurrency(undefined)).toBe("");
     });
 });

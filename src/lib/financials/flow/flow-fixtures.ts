@@ -64,6 +64,8 @@ export function fixtureRow(
         calendar_quarter: at.fq,
         calendar_year: at.fy,
         company: { cik: at.cik, ticker: at.ticker },
+        // The period's reporting currency (both bases; Data API `currency`).
+        currency: "USD",
         fiscal_quarter: at.fq,
         fiscal_year: at.fy,
         period: "quarterly",

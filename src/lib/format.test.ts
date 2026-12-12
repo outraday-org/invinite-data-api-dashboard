@@ -97,6 +97,12 @@ describe("formatMoneyCompact", () => {
 
         expect(formatMoneyCompact(Number.NaN)).toBe(DASH);
     });
+
+    it("no currency known (\"\"): the number without a symbol, never dollars", () => {
+        expect(formatMoneyCompact(5_000_000_000, "")).toBe("5B");
+
+        expect(formatMoneyCompact(-950, "")).toBe("-950");
+    });
 });
 
 describe("formatMoney / formatShares / formatNumber", () => {
@@ -106,6 +112,11 @@ describe("formatMoney / formatShares / formatNumber", () => {
         expect(formatMoney(0.2625, { maximumFractionDigits: 4 })).toBe("$0.2625");
 
         expect(formatMoney(0.25, { maximumFractionDigits: 4 })).toBe("$0.25");
+
+        expect(formatMoney(1234.5, { currency: "EUR" })).toBe("€1,234.50");
+
+        // No currency known: the plain number.
+        expect(formatMoney(1234.5, { currency: "", maximumFractionDigits: 0 })).toBe("1,235");
     });
 
     it("shares and counts grouped in English", () => {

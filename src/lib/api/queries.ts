@@ -2329,6 +2329,8 @@ export function useV2CagrInfinite(input: V2PeriodListInput & { expand?: V2CagrEx
 
 export type V2SegmentsInput = V2PeriodListInput & {
     axis?: Array<string>;
+    /** One quarter of ONE fiscal year (`fiscalYearGte` = `fiscalYearLte`), period quarterly / ytd / ttm. */
+    fiscalQuarter?: number;
     followLinks?: boolean;
     metric?: Array<string>;
     segmentIds?: Array<string>;
@@ -2340,7 +2342,7 @@ export function useV2SegmentsInfinite(input: V2SegmentsInput) {
         enabled: input.company.trim().length > 0 && exclusivePointInTime(input),
         errorMessage: null,
         fetchPage: (cursor, apiKey) => readDerivedPage(getV2Segments({ data: { ...input, apiKey, cursor: cursor ?? undefined } }), input),
-        queryKey: ["v2", "segments", input.company, input.period, key(input.metric), key(input.axis), key(input.segmentIds), input.followLinks ?? false, input.limit ?? "", ...fiscalYearKey(input), ...pointInTimeKey(input)],
+        queryKey: ["v2", "segments", input.company, input.period, key(input.metric), key(input.axis), key(input.segmentIds), input.followLinks ?? false, input.limit ?? "", ...fiscalYearKey(input), input.fiscalQuarter ?? "", ...pointInTimeKey(input)],
         refetchInterval: refetchWhileCoveragePending,
         staleTime: FINANCIALS_STALE_MS,
     });
@@ -2352,7 +2354,7 @@ export function useV2SegmentsDetailedInfinite(input: V2SegmentsInput) {
         enabled: input.company.trim().length > 0 && exclusivePointInTime(input),
         errorMessage: null,
         fetchPage: (cursor, apiKey) => readDerivedPage(getV2SegmentsDetailed({ data: { ...input, apiKey, cursor: cursor ?? undefined } }), input),
-        queryKey: ["v2", "segments", "detailed", input.company, input.period, key(input.metric), key(input.axis), key(input.segmentIds), input.followLinks ?? false, input.limit ?? "", ...fiscalYearKey(input), ...pointInTimeKey(input)],
+        queryKey: ["v2", "segments", "detailed", input.company, input.period, key(input.metric), key(input.axis), key(input.segmentIds), input.followLinks ?? false, input.limit ?? "", ...fiscalYearKey(input), input.fiscalQuarter ?? "", ...pointInTimeKey(input)],
         refetchInterval: refetchWhileCoveragePending,
         staleTime: FINANCIALS_STALE_MS,
     });

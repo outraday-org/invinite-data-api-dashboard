@@ -3675,7 +3675,7 @@ export interface paths {
          * List segment values
          * @description List financial values by business or geographic segment.
          *
-         *     Select company and period. segment_id filters catalog categories; metric filters standardized metric_id. Non-revenue metrics (operating income, D&A, assets, goodwill, capex) exist only on the business axis. Row currency is authoritative; catalog units are nominal.
+         *     Select company and period. segment_id filters catalog categories; metric filters standardized metric_id. Non-revenue metrics (operating income, D&A, assets, goodwill, capex) exist only on the business axis. Row currency is authoritative; catalog units are nominal. fiscal_quarter picks one quarter of a single fiscal year (quarterly, ytd or ttm).
          *
          *     Segment operating income need not sum to consolidated income. PRO detailed rows carry roles and reconciles_to_total; the basic route does not establish reconciliation. Assets/goodwill are period-end balances: no TTM/YTD. Fiscal-Q4 quarterly rows exist only where the enriched filing holds one.
          *
@@ -3701,7 +3701,7 @@ export interface paths {
          * List segment values with lineage
          * @description List segment values with their source filing and XBRL tag.
          *
-         *     Select company and period. segment_id filters catalog categories; metric filters standardized metric_id. Non-revenue metrics (operating income, D&A, assets, goodwill, capex) exist only on the business axis. Row currency is authoritative; catalog units are nominal.
+         *     Select company and period. segment_id filters catalog categories; metric filters standardized metric_id. Non-revenue metrics (operating income, D&A, assets, goodwill, capex) exist only on the business axis. Row currency is authoritative; catalog units are nominal. fiscal_quarter picks one quarter of a single fiscal year (quarterly, ytd or ttm).
          *
          *     Segment operating income need not sum to consolidated income. PRO detailed rows carry roles and reconciles_to_total; the basic route does not establish reconciliation. Assets/goodwill are period-end balances: no TTM/YTD. Fiscal-Q4 quarterly rows exist only where the enriched filing holds one.
          *
@@ -6139,7 +6139,7 @@ export interface components {
                 /** @description The formula's operands */
                 members: Array<components["schemas"]["FormulaMember"]>;
             };
-            /** @description The lines the filer's calculation linkbase sums into this line, as filed: `value` = Σ `weight` × the term's `value`, up to rounding, when every term has a value this period. Weights follow `display_sign`. A term may name a line that is not in this response (`metrics`, `reported_only`, or no value this period). Absent when the filer states no calculation for the line or the rendering predates the field */
+            /** @description The lines the filer's calculation linkbase sums into this line, as filed: `value` = Σ `weight` × the term's `value` when every term has a value this period, as the filer states it (an inconsistent linkbase or a restated term can leave a difference). Weights follow `display_sign`. A term may name a line that is not in this response (`metrics`, `reported_only`, or no value this period). Absent when the filer states no calculation for the line or the rendering predates the field */
             calculation?: Array<components["schemas"]["AsReportedCalculationTerm"]>;
             /** @description Accession number of the filing that holds the value */
             accession: null | string;
@@ -6353,7 +6353,7 @@ export interface components {
             derived?: boolean;
             /** @description Set with `value`: the company's own caption of the line item (null when not extracted) */
             company_label?: null | string;
-            /** @description Set with `value`: the lines the filer's calculation linkbase sums into this line, as filed: `value` = Σ `weight` × the term's `value`, up to rounding, when every term has a value this period. Weights follow `display_sign`. A term may name a line that is not in this response (`metrics`, `reported_only`, or no value this period). Absent when the filer states no calculation for the line or the rendering predates the field */
+            /** @description Set with `value`: the lines the filer's calculation linkbase sums into this line, as filed: `value` = Σ `weight` × the term's `value` when every term has a value this period, as the filer states it (an inconsistent linkbase or a restated term can leave a difference). Weights follow `display_sign`. A term may name a line that is not in this response (`metrics`, `reported_only`, or no value this period). Absent when the filer states no calculation for the line or the rendering predates the field */
             calculation?: Array<components["schemas"]["AsReportedCalculationTerm"]>;
             /** @description Depth level in the tree structure (0 for root items) */
             depth: number;
@@ -41665,6 +41665,11 @@ export interface operations {
                  */
                 "fiscal_year.lt"?: number;
                 /**
+                 * @description Fiscal quarter (1-4) of ONE fiscal year: send `fiscal_year.gte` and `fiscal_year.lte` with the same year, and `period` `quarterly`, `ytd` or `ttm`. Without a single year, or with `period=annual`, it is a 400 `invalid_parameter`.
+                 * @example 4
+                 */
+                "fiscal_quarter"?: number;
+                /**
                  * @description Sort field (`-` = descending); the id tiebreaker is always appended. Default `-period_end`
                  * @example -period_end
                  */
@@ -41857,6 +41862,11 @@ export interface operations {
                  * @example 2020
                  */
                 "fiscal_year.lt"?: number;
+                /**
+                 * @description Fiscal quarter (1-4) of ONE fiscal year: send `fiscal_year.gte` and `fiscal_year.lte` with the same year, and `period` `quarterly`, `ytd` or `ttm`. Without a single year, or with `period=annual`, it is a 400 `invalid_parameter`.
+                 * @example 4
+                 */
+                "fiscal_quarter"?: number;
                 /**
                  * @description Sort field (`-` = descending); the id tiebreaker is always appended. Default `-period_end`
                  * @example -period_end

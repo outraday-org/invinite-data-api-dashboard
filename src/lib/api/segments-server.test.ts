@@ -17,7 +17,7 @@ vi.mock("@tanstack/react-start", () => {
     return { createServerFn: () => builder() };
 });
 
-const { financialFilingsInputSchema, getFinancialFilings, getV2Cagr, getV2Growth, getV2Ratios, getV2Segments, getV2SegmentsDetailed } = await import("./server-functions");
+const { financialFilingsInputSchema, getFinancialFilings, getV2Cagr, getV2Growth, getV2Ratios, getV2Segments, getV2SegmentsDetailed, segmentsQuarterRule } = await import("./server-functions");
 
 describe("segment server query forwarding", () => {
     it.each(["standard", "detailed"])("%s sends the exact wire parameters without losing them at validation", async (view) => {
@@ -38,6 +38,50 @@ describe("segment server query forwarding", () => {
                 segment_id: "seg_operating_income_business_segment,seg_total_assets_business_segment",
             }) },
         });
+    });
+});
+
+describe("segment fiscal quarter (Data API 19.1.0)", () => {
+    it.each([
+        { call: getV2Segments, path: "/v1/segments" },
+        { call: getV2SegmentsDetailed, path: "/v1/segments/detailed" },
+    ])("$path forwards fiscal_quarter with one fiscal year", async ({ call, path }) => {
+        mocks.get.mockClear();
+
+        mocks.get.mockResolvedValue({ data: { data: [], has_more: false, meta: {}, next_cursor: null }, error: undefined, response: new Response() });
+
+        await call({ data: { apiKey: "test-key", company: "AAPL", fiscalQuarter: 4, fiscalYearGte: 2026, fiscalYearLte: 2026, period: "quarterly", segmentIds: ["seg_revenue_product"] } });
+
+        expect(mocks.get).toHaveBeenCalledWith(path, {
+            params: { query: expect.objectContaining({ "fiscal_quarter": 4, "fiscal_year.gte": 2026, "fiscal_year.lte": 2026, "period": "quarterly" }) },
+        });
+    });
+
+    it.each([
+        { fiscalYearGte: 2025, fiscalYearLte: 2026, period: "quarterly" as const },
+        { fiscalYearGte: 2026, period: "quarterly" as const },
+        { fiscalYearGte: 2026, fiscalYearLte: 2026, period: "annual" as const },
+    ].flatMap(window => [getV2Segments, getV2SegmentsDetailed].map(call => ({ call, window }))))("refuses a quarter the API would refuse before any request (%#)", async ({ call, window }) => {
+        mocks.get.mockClear();
+
+        await expect(async () => call({ data: { apiKey: "test-key", company: "AAPL", fiscalQuarter: 2, ...window } })).rejects.toThrow("A fiscal quarter needs one fiscal year");
+
+        expect(mocks.get).not.toHaveBeenCalled();
+    });
+
+    it("reads the window's tightest bounds as the API does (gt + 1 = lt - 1 is one year)", () => {
+        expect(segmentsQuarterRule({ fiscalQuarter: 1, fiscalYearGt: 2025, fiscalYearLt: 2027, period: "ttm" })).toBe(true);
+
+        expect(segmentsQuarterRule({ fiscalQuarter: 1, fiscalYearGte: 2026, fiscalYearLt: 2027, period: "ytd" })).toBe(true);
+
+        expect(segmentsQuarterRule({ fiscalQuarter: 1, fiscalYearGt: 2025, fiscalYearLte: 2027, period: "quarterly" })).toBe(false);
+
+        // Both bounds of one side: the tighter one counts (max of the lower, min of the upper bounds).
+        expect(segmentsQuarterRule({ fiscalQuarter: 1, fiscalYearGt: 2025, fiscalYearGte: 2025, fiscalYearLte: 2026, period: "quarterly" })).toBe(true);
+
+        expect(segmentsQuarterRule({ fiscalQuarter: 1, fiscalYearGt: 2026, fiscalYearGte: 2026, fiscalYearLte: 2026, period: "quarterly" })).toBe(false);
+
+        expect(segmentsQuarterRule({ period: "annual" })).toBe(true);
     });
 });
 

@@ -128,7 +128,10 @@ const COMPACT_STEPS: ReadonlyArray<[number, string]> = [
     [1e3, "K"],
 ];
 
-/** "$3.95T", "$812.4M", "$12.5K", "$950" — the unit by magnitude (US dollars unless `currency` says otherwise). */
+/**
+ * "$3.95T", "$812.4M", "$12.5K", "$950" — the unit by magnitude (US dollars unless `currency` says otherwise; `""` = no
+ * currency known: the number without a symbol, "3.95T").
+ */
 export function formatMoneyCompact(value: Absent | number, currency = "USD", fractionDigits = 2): string {
     if (value === null || value === undefined || !Number.isFinite(value)) return DASH;
 
@@ -136,7 +139,7 @@ export function formatMoneyCompact(value: Absent | number, currency = "USD", fra
 
     const step = COMPACT_STEPS.find(([size]) => magnitude >= size);
 
-    const symbol = currencySymbol(currency);
+    const symbol = currency === "" ? "" : currencySymbol(currency);
 
     const sign = value < 0 ? "-" : "";
 
@@ -166,6 +169,9 @@ function currencySymbol(currency: string): string {
 /** Exact money ("$1,234.50"); `maximumFractionDigits` for per-share amounts (a dividend keeps up to 4). */
 export function formatMoney(value: Absent | number, { currency = "USD", maximumFractionDigits = 2 }: { currency?: string; maximumFractionDigits?: number } = {}): string {
     if (value === null || value === undefined || !Number.isFinite(value)) return DASH;
+
+    // No currency known (`""`): the plain number.
+    if (currency === "") return formatNumber(value, { maximumFractionDigits });
 
     try {
         return new Intl.NumberFormat("en-US", {
