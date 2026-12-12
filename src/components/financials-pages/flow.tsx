@@ -8,6 +8,7 @@ import type { FlowBasis, FlowGraph } from "@/lib/financials/flow/types";
 
 import { FinancialsStateNotice } from "@/components/financial-metrics/metrics-list-body";
 import { FlowDiagram } from "@/components/financials-flow/flow-diagram";
+import { ViewButtons } from "@/components/financials-presentation/financials-statements-view";
 import { PeriodTypeButtons } from "@/components/financials-presentation/period-type-buttons";
 import { StatementSelect } from "@/components/financials-presentation/statement-select";
 import { Button } from "@/components/ui/button";
@@ -15,7 +16,6 @@ import { tierLabel } from "@/components/ui/credit-hint";
 import { FilterField } from "@/components/ui/filter-bar";
 import { FilterSelect } from "@/components/ui/filter-select";
 import { Notice } from "@/components/ui/notice";
-import { SegmentedButtons } from "@/components/ui/segmented-buttons";
 import { Skeleton } from "@/components/ui/skeleton";
 import { errorDescription } from "@/lib/api/errors";
 import { useV2FinancialsInfinite, useV2SegmentsInfinite } from "@/lib/api/queries";
@@ -37,11 +37,6 @@ import { CompanyPointInTimeControls, PointInTimeBanner } from "./point-in-time";
 
 /** Periods per page of the detailed statement (the same page size as the statement tabs). */
 export const FLOW_PAGE = 8;
-
-const BASIS_OPTIONS: Array<{ label: string; value: FlowBasis }> = [
-    { label: "As reported", value: "as-reported" },
-    { label: "Standardized", value: "standardized" },
-];
 
 const DETAILED_OPERATIONS = { "as-reported": "getAsReportedFinancialsDetailed", "standardized": "getStandardizedFinancialsDetailed" } as const;
 
@@ -88,15 +83,17 @@ function useFlowSegments({ asOf, choice, filing, period, row, statement, ticker 
     return { active, error: active ? query.error : null, isLoading: active && query.isLoading, periodAllowed, rows, segmentId };
 }
 
-/** The page body of the Financials route's Flow tab (`/$ticker/financials?view=flow`). */
-export function FlowFinancials({ tabs, ticker }: FinancialsTabProps) {
+/**
+ * The Flow view of the Standardized / As reported tabs (`/$ticker/financials?layout=flow`, with `view=as-reported` or
+ * the default standardized tab): the tab sets the `basis`, the view switch beside the statement and period selectors
+ * leads back to the tables.
+ */
+export function FlowFinancials({ basis, tabs, ticker }: FinancialsTabProps & { basis: FlowBasis }) {
     const [search, update] = useFinancialsSearch();
 
     const statement = search.statement ?? "income-statement";
 
     const period = search.period ?? "quarterly";
-
-    const basis: FlowBasis = search.flowBasis ?? "as-reported";
 
     const choice: FlowSegmentChoice = search.flowSegments ?? "off";
 
@@ -235,8 +232,8 @@ export function FlowFinancials({ tabs, ticker }: FinancialsTabProps) {
             tabs={tabs}
             what={(
                 <>
-                    <SegmentedButtons aria-label="Basis" onChange={value => update({ flowBasis: value === "as-reported" ? undefined : value })} options={BASIS_OPTIONS} value={basis} />
                     <StatementSelect onValueChange={value => update({ statement: value === "income-statement" ? undefined : value })} value={statement} />
+                    <ViewButtons onValueChange={value => update({ chart: undefined, layout: value })} value="flow" />
                     <PeriodTypeButtons onValueChange={value => update({ period: value === "quarterly" ? undefined : value })} value={period} />
                 </>
             )}

@@ -15,24 +15,26 @@ import { hasStatement, presentationPeriods, statementColumns, statementLines } f
 import { FinancialsFlatTable } from "./financials-flat-table";
 import { FinancialsPresentationTable } from "./financials-presentation-table";
 
-const VIEW_OPTIONS: Array<{ label: string; value: V2FinancialsView }> = [
+const VIEW_OPTIONS: Array<{ label: string; value: "flow" | V2FinancialsView }> = [
     { label: "Standard", value: "summary" },
     { label: "Detailed", value: "detailed" },
     { label: "Presentation", value: "presentation" },
+    // The Sankey of the same statement (backend statement-sankey): not an API view, so it never has a plan badge.
+    { label: "Flow", value: "flow" },
 ];
 
 /**
- * The view switch of the statement pages (summary / detailed / presentation), the same for both bases: a segmented
+ * The view switch of the statement pages (summary / detailed / presentation / flow), the same for both bases: a segmented
  * control; a view whose operation the plan lacks carries its generated plan badge.
  */
 export function ViewButtons({ badges, onValueChange, value }: {
     /** The operation behind a view: its plan badge shows before any request when the plan lacks it (O6). */
     badges?: Partial<Record<V2FinancialsView, OperationId>>;
-    onValueChange: (value: V2FinancialsView) => void;
-    value: V2FinancialsView;
+    onValueChange: (value: "flow" | V2FinancialsView) => void;
+    value: "flow" | V2FinancialsView;
 }) {
     const options = VIEW_OPTIONS.map((option) => {
-        const operationId = badges?.[option.value];
+        const operationId = option.value === "flow" ? undefined : badges?.[option.value];
 
         return { ...option, badge: operationId ? <PlanBadge operationId={operationId} /> : undefined };
     });

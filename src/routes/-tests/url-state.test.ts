@@ -137,12 +137,12 @@ describe("URL state (validateSearch): a reload restores what the URL says, an in
         expect(financialsSearchSchema.parse({ layout: "tree", period: "weekly", statement: "cash-flow-statement" })).toEqual({});
     });
 
-    it("financials: the Flow tab's basis and segment inputs round-trip; an unknown value is dropped", () => {
-        const search = { flowBasis: "standardized", flowSegments: "geographic", statement: "balance-sheet", view: "flow" };
+    it("financials: the Flow layout and its segment inputs round-trip; an unknown value is dropped", () => {
+        const search = { flowSegments: "geographic", layout: "flow", statement: "balance-sheet", view: "as-reported" };
 
         expect(financialsSearchSchema.parse(search)).toEqual(search);
 
-        expect(financialsSearchSchema.parse({ flowBasis: "gaap", flowSegments: "regions", view: "flow" })).toEqual({ view: "flow" });
+        expect(financialsSearchSchema.parse({ flowSegments: "regions", layout: "flow" })).toEqual({ layout: "flow" });
     });
 });
 

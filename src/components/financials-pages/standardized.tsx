@@ -15,6 +15,7 @@ import type { FinancialsTabProps } from "./financials-frame";
 import { FINANCIAL_HISTORY_FILTERS, financialsFilterCount, FinancialsFrame } from "./financials-frame";
 import { useFinancialsSearch } from "./financials-search";
 import { FiscalYearRange } from "./fiscal-year-range";
+import { FlowFinancials } from "./flow";
 import { CompanyPointInTimeControls, PointInTimeBanner } from "./point-in-time";
 
 /** Periods per page of `/v1/financials/standardized*` (one row per period; "Load more" adds older ones). */
@@ -33,8 +34,14 @@ const VIEW_SUBTITLES: Record<V2FinancialsView, string> = {
     summary: "Financial data normalized to standard metrics",
 };
 
-/** The page body of the Financials route's tab (`/$ticker/financials?view=`). */
-export function StandardizedFinancials({ tabs, ticker }: FinancialsTabProps) {
+/** The page body of the Financials route's tab (`/$ticker/financials?view=`): the statement tables, or `?layout=flow` the Sankey. */
+export function StandardizedFinancials(props: FinancialsTabProps) {
+    const [search] = useFinancialsSearch();
+
+    return search.layout === "flow" ? <FlowFinancials basis="standardized" {...props} /> : <StandardizedTables {...props} />;
+}
+
+function StandardizedTables({ tabs, ticker }: FinancialsTabProps) {
     const [search, update] = useFinancialsSearch();
 
     const statement = search.statement ?? "income-statement";
@@ -44,7 +51,7 @@ export function StandardizedFinancials({ tabs, ticker }: FinancialsTabProps) {
     // The default view is the presentation tree (a higher tier); a plan without it (`useMe()`'s plan vs the operation's `x-tier`)
     // starts at the summary before any request, and a refusal still falls back. A view the reader picks (`?layout=`)
     // is kept (its refusal is the view's notice).
-    const pickedView = search.layout ?? null;
+    const pickedView = search.layout === "flow" ? null : (search.layout ?? null);
 
     const presentationAllowed = usePlanAllows("getStandardizedFinancialsPresentation");
 

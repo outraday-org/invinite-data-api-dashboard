@@ -55,7 +55,7 @@ export const RESIDUAL_LABEL = "Other (not itemized)";
 /** The suffix of a synthetic hub's label ("Equity, before deductions"); a cut label keeps it (`layout.fitLabel`). */
 export const BEFORE_DEDUCTIONS = ", before deductions";
 
-export const NO_CALCULATION_TEXT = "This version of the statement carries no calculation relationships yet; pick the current version.";
+export const NO_CALCULATION_TEXT = "No calculation relationships are stored for this version of the statement: older point-in-time versions carry none, and a filing whose filer states none has none. Try the latest filings, another period or the Standardized basis.";
 
 /** The difference a total may have from its parts before a residual node is drawn: 0.5 % of it, at least 1. */
 export function residualTolerance(value: number): number {

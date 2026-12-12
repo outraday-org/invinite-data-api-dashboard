@@ -68,12 +68,12 @@ function answer(rows: Array<V2StatementPeriod> | null, { error = null, fetchNext
 
 const tabs = <div>tabs</div>;
 
-const view = () => render(<FlowFinancials tabs={tabs} ticker="AAPL" />);
+const view = (basis: "as-reported" | "standardized" = "as-reported") => render(<FlowFinancials basis={basis} tabs={tabs} ticker="AAPL" />);
 
 const lastInput = () => financials.mock.calls.at(-1)![0];
 
 beforeEach(() => {
-    route.search = { view: "flow" } satisfies FinancialsSearch;
+    route.search = { layout: "flow" } satisfies FinancialsSearch;
 
     segments.mockReturnValue({ data: { pageParams: [null], pages: [{ data: AAPL_FY2026_Q4_SEGMENTS, has_more: false, meta: {}, next_cursor: null }] }, error: null, isLoading: false } as unknown as ReturnType<typeof useV2SegmentsInfinite>);
 
@@ -90,10 +90,18 @@ afterEach(() => {
 });
 
 describe("Financials Flow tab", () => {
-    it("is a tab of the financials dataset, right after As reported", () => {
-        expect(financialViewsFor(["financials"]).map(tab => tab.label).slice(0, 3)).toEqual(["Standardized", "As reported", "Flow"]);
+    it("is a view of the Standardized and As reported tabs, not a tab of its own", () => {
+        expect(financialViewsFor(["financials"]).map(tab => tab.label)).not.toContain("Flow");
 
-        expect(financialViewsFor(["metrics"]).map(tab => tab.label)).not.toContain("Flow");
+        answer([AAPL_Q4]);
+
+        view();
+
+        expect(screen.getByRole("button", { name: "Flow" })).toHaveAttribute("aria-pressed", "true");
+
+        fireEvent.click(screen.getByRole("button", { name: "Detailed" }));
+
+        expect(route.search.layout).toBe("detailed");
     });
 
     it("asks the detailed statement (as reported, as filed, 8 a page) and draws the Sankey", () => {
@@ -113,20 +121,16 @@ describe("Financials Flow tab", () => {
         expect(segments.mock.calls.at(-1)![0].company).toBe("");
     });
 
-    it("the basis, statement and period switches change the request", () => {
+    it("the tab sets the basis; the statement and period switches change the request", () => {
         answer([AAPL_Q4]);
 
-        const { rerender } = view();
-
-        fireEvent.click(screen.getByRole("button", { name: "Standardized" }));
-
-        expect(route.search.flowBasis).toBe("standardized");
+        const { rerender } = view("standardized");
 
         fireEvent.click(screen.getByRole("button", { name: "Annual" }));
 
         route.search = { ...route.search, statement: "balance-sheet" };
 
-        rerender(<FlowFinancials tabs={tabs} ticker="AAPL" />);
+        rerender(<FlowFinancials basis="standardized" tabs={tabs} ticker="AAPL" />);
 
         expect(lastInput()).toMatchObject({ basis: "standardized", period: "annual", statement: ["balance-sheet"], view: "detailed" });
     });
@@ -146,7 +150,7 @@ describe("Financials Flow tab", () => {
 
         answer([AAPL_Q4, AAPL_Q3]);
 
-        rerender(<FlowFinancials tabs={tabs} ticker="AAPL" />);
+        rerender(<FlowFinancials basis="as-reported" tabs={tabs} ticker="AAPL" />);
 
         expect(screen.getByText(/^FY2026 Q3 · 10-Q · filed /u)).toBeInTheDocument();
 
@@ -172,7 +176,7 @@ describe("Financials Flow tab", () => {
     });
 
     it("segment inputs: asks `/v1/segments` for the period's family and draws the members", () => {
-        route.search = { flowSegments: "product", view: "flow" };
+        route.search = { flowSegments: "product", layout: "flow" };
 
         answer([AAPL_Q4]);
 
@@ -198,7 +202,7 @@ describe("Financials Flow tab", () => {
 
         answer([fixtureRow("AAPL FY2026 Q4", "as-reported", "income-statement", facts)]);
 
-        route.search = { asOf: "2025-01-15", view: "flow" };
+        route.search = { asOf: "2025-01-15", layout: "flow" };
 
         view();
 

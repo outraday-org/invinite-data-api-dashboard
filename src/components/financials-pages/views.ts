@@ -8,7 +8,6 @@ import { AsReportedFinancials } from "./as-reported";
 import { CagrFinancials } from "./cagr";
 import { DebtSchedulesFinancials } from "./debt-schedules";
 import { FINANCIAL_VIEW_VALUES } from "./financials-search";
-import { FlowFinancials } from "./flow";
 import { GrowthFinancials } from "./growth";
 import { RatiosFinancials } from "./ratios";
 import { SegmentsFinancials } from "./segments";
@@ -28,8 +27,6 @@ export const FINANCIAL_VIEWS: ReadonlyArray<{
 }> = [
     { Body: StandardizedFinancials, dataset: "financials", label: "Standardized", value: "standardized" },
     { Body: AsReportedFinancials, dataset: "financials", label: "As reported", value: "as-reported" },
-    // A Sankey of one statement period from the detailed statements' `calculation` (backend statement-sankey task 4).
-    { Body: FlowFinancials, dataset: "financials", label: "Flow", value: "flow" },
     { Body: RatiosFinancials, dataset: "metrics", label: "Ratios", value: "ratios" },
     { Body: GrowthFinancials, dataset: "metrics", label: "Growth", value: "growth" },
     { Body: CagrFinancials, dataset: "metrics", label: "CAGR", value: "cagr" },
