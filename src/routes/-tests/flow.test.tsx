@@ -6,13 +6,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { FinancialsSearch } from "@/components/financials-pages/financials-search";
 import type { V2StatementPeriod } from "@/lib/api/types";
 
+import { financialsSearchSchema } from "@/components/financials-pages/financials-search";
 import { FlowFinancials } from "@/components/financials-pages/flow";
 import { financialViewsFor } from "@/components/financials-pages/views";
 import { ApiRequestError } from "@/lib/api/errors";
 import { useV2FinancialsInfinite, useV2SegmentsInfinite } from "@/lib/api/queries";
 import { NO_CALCULATION_TEXT } from "@/lib/financials/flow/build-flow-graph";
 import { exportFlowPng } from "@/lib/financials/flow/export-png";
-import { AAPL_FY2026_Q4_SEGMENTS, fixtureFacts, fixtureRow } from "@/lib/financials/flow/flow-fixtures";
+import { AAPL_FY2026_Q4_MEMBERS, AAPL_FY2026_Q4_SEGMENTS, fixtureFacts, fixtureRow } from "@/lib/financials/flow/flow-fixtures";
 
 const route = vi.hoisted(() => ({ search: {} as Record<string, unknown> }));
 
@@ -111,7 +112,7 @@ describe("Financials Flow tab", () => {
 
         expect(lastInput()).toMatchObject({ basis: "as-reported", company: "AAPL", displaySign: undefined, limit: 8, period: "quarterly", statement: ["income-statement"], view: "detailed" });
 
-        expect(screen.getByRole("img", { name: /AAPL income statement as reported, FY2026 Q4/u })).toBeInTheDocument();
+        expect(screen.getByRole("group", { name: /AAPL income statement as reported, FY2026 Q4/u })).toBeInTheDocument();
 
         expect(screen.getByText(/^FY2026 Q4 · 10-K · filed /u)).toBeInTheDocument();
 
@@ -172,7 +173,10 @@ describe("Financials Flow tab", () => {
             return Promise.resolve();
         });
 
-        expect(exportFlowPng).toHaveBeenCalledWith(expect.any(SVGSVGElement), "AAPL-income-statement-as-reported-FY2026Q4.png");
+        expect(exportFlowPng).toHaveBeenCalledWith(expect.any(SVGSVGElement), "AAPL-income-statement-as-reported-FY2026Q4.png", {
+            source: expect.stringMatching(/^Source: 10-K filed /u) as string,
+            title: "AAPL · Income statement (as reported) · FY2026 Q4",
+        });
     });
 
     it("segment inputs: asks `/v1/segments` for the period's family and draws the members", () => {
@@ -187,6 +191,64 @@ describe("Financials Flow tab", () => {
         expect(screen.getByText(/^Revenue by product \(Product Or Service\) flows into Net sales/u)).toBeInTheDocument();
     });
 
+    it("the statement's own rows (Products / Services) flow into net sales without any further request", () => {
+        answer([fixtureRow("AAPL FY2026 Q4", "as-reported", "income-statement", undefined, AAPL_FY2026_Q4_MEMBERS)]);
+
+        view();
+
+        expect(screen.getByRole("img", { name: /^Products: \$82,904,000,000, Segment input/u })).toBeInTheDocument();
+
+        expect(screen.getByRole("img", { name: /^Services: \$31,573,000,000, Segment input/u })).toBeInTheDocument();
+
+        // Segments Off: the segments hook stays idle (no `/v1/segments` request).
+        expect(segments.mock.calls.every(call => call[0].company === "")).toBe(true);
+    });
+
+    it("Segments = Products nests iPhone / Mac / iPad / Wearables under the printed Products row", () => {
+        route.search = { flowSegments: "product", layout: "flow" };
+
+        answer([fixtureRow("AAPL FY2026 Q4", "as-reported", "income-statement", undefined, AAPL_FY2026_Q4_MEMBERS)]);
+
+        view();
+
+        expect(screen.getByText("Revenue by product (Product Or Service) breaks down Products.")).toBeInTheDocument();
+
+        expect(screen.getAllByRole("img", { name: /^Products:/u })).toHaveLength(1);
+
+        expect(screen.queryByRole("img", { name: /^Product:/u })).not.toBeInTheDocument();
+    });
+
+    it("the colour switch writes `flowColors` (by role = absent); it is no filter and Reset keeps it", () => {
+        answer([AAPL_Q4]);
+
+        const { rerender } = view();
+
+        expect(screen.getByRole("button", { name: "By role" })).toHaveAttribute("aria-pressed", "true");
+
+        expect(screen.getByRole("list", { name: "Legend" })).toBeInTheDocument();
+
+        fireEvent.click(screen.getByRole("button", { name: "Per line" }));
+
+        expect(route.search.flowColors).toBe("node");
+
+        rerender(<FlowFinancials basis="as-reported" tabs={tabs} ticker="AAPL" />);
+
+        expect(screen.queryByRole("list", { name: "Legend" })).not.toBeInTheDocument();
+
+        expect(document.querySelectorAll("linearGradient").length).toBeGreaterThan(0);
+
+        // A colour mode is no filter: no "Reset filters" while only it is set.
+        expect(screen.queryByRole("button", { name: /Reset filters/u })).not.toBeInTheDocument();
+
+        fireEvent.click(screen.getByRole("button", { name: "By role" }));
+
+        expect(route.search.flowColors).toBeUndefined();
+
+        expect(financialsSearchSchema.parse({ flowColors: "rainbow" }).flowColors).toBeUndefined();
+
+        expect(financialsSearchSchema.parse({ flowColors: "node" }).flowColors).toBe("node");
+    });
+
     it("a 403 shows the plan notice", () => {
         answer(null, { error: new ApiRequestError(403, { error: "plan_required", message: "Lite is required" }) });
 
@@ -194,7 +256,7 @@ describe("Financials Flow tab", () => {
 
         expect(screen.getByText("Your plan does not include this view")).toBeInTheDocument();
 
-        expect(screen.queryByRole("img")).not.toBeInTheDocument();
+        expect(document.querySelector("svg[aria-labelledby]")).toBeNull();
     });
 
     it("a rendering without `calculation` (an older point-in-time version) says so and draws nothing", () => {
@@ -208,7 +270,7 @@ describe("Financials Flow tab", () => {
 
         expect(screen.getByText(NO_CALCULATION_TEXT)).toBeInTheDocument();
 
-        expect(screen.queryByRole("img")).not.toBeInTheDocument();
+        expect(document.querySelector("svg[aria-labelledby]")).toBeNull();
 
         expect(screen.getByRole("button", { name: "Save as PNG" })).toBeDisabled();
     });

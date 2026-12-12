@@ -5,16 +5,22 @@
  *
  * One axis often holds nested members (AAPL's products: Product + Service = revenue, and iPhone / Mac / iPad /
  * Wearables = Product), so the members are taken largest first while the running sum stays within the tolerance of
- * the target, and the set is accepted only when it reaches the target.
+ * the target, and the set is accepted only when it reaches the target (`membersSumming`).
+ *
+ * Over the statement's own printed rows (`members.ts`, drawn first) a family never draws a member twice:
+ * 1. **Deeper level**: members of a printed row's axis that sum to that row flow INTO it (iPhone / Mac / iPad /
+ *    Wearables under Products); a member equal to a printed row (Product, Service) is that row.
+ * 2. **Another breakdown of the same line**: a set that sums to a line the printed rows already feed replaces them when
+ *    it has more members (finer); a coarser or equal set keeps the printed rows, with a note.
  */
 import type { StatementType, V2Segment } from "@/lib/api/types";
 
 import { xbrlNameText } from "@/lib/financials/statements";
 import { formatMoneyCompact } from "@/lib/format";
 
-import type { FlowGraph, FlowNode } from "./types";
+import type { FlowGraph, FlowLink, FlowMemberRef, FlowNode } from "./types";
 
-import { residualTolerance } from "./build-flow-graph";
+import { isStatementMember, membersSumming, STATEMENT_MEMBER_PREFIX } from "./members";
 
 /** `?flowSegments=`. */
 export const FLOW_SEGMENT_CHOICES = ["off", "business", "product", "geographic"] as const;
@@ -53,31 +59,17 @@ export type FlowPeriod = { fiscal_quarter: number; fiscal_year: number; period: 
 const samePeriod = (row: FlowPeriod, period: FlowPeriod) =>
     row.period === period.period && row.fiscal_year === period.fiscal_year && (period.period === "annual" || row.fiscal_quarter === period.fiscal_quarter);
 
-type Member = { axis: string; member: string; value: number };
+type Member = FlowMemberRef & { value: number };
 
-/** Largest first, kept while the running sum stays within the tolerance; the set only when it reaches the target. */
-function membersSumming(members: ReadonlyArray<Member>, target: number): Array<Member> | null {
-    const tolerance = residualTolerance(target);
+const memberId = (member: FlowMemberRef) => `${member.axis}=${member.member}`;
 
-    const chosen: Array<Member> = [];
-
-    let total = 0;
-
-    for (const member of [...members].sort((a, b) => b.value - a.value)) {
-        if (total + member.value <= target + tolerance) {
-            chosen.push(member);
-
-            total += member.value;
-        }
-    }
-
-    return chosen.length > 0 && Math.abs(total - target) <= tolerance ? chosen : null;
-}
+const plural = (count: number, one: string, many: string) => (count === 1 ? one : many);
 
 /**
- * The graph with the chosen family's members of the drawn period flowing into the line they sum to (a drawn node
- * without inflows: the preferred metric first — standardized `is_total_revenue` / `bs_goodwill` —, then a line named
- * like the family, then any other), or the graph with a note when nothing matches.
+ * The graph with the chosen family's members of the drawn period: under the printed rows they break down, else flowing
+ * into the line they sum to (a drawn node nothing but printed rows flows into: the preferred metric first —
+ * standardized `is_total_revenue` / `bs_goodwill` —, then a line named like the family, then any other), or the graph
+ * with a note when nothing matches.
  */
 export function withSegmentInputs(
     graph: FlowGraph,
@@ -110,15 +102,71 @@ export function withSegmentInputs(
 
     if (byAxis.size === 0) return note(`${family.label}: no segment values for this period.`);
 
-    const inflows = new Set(graph.links.map(link => link.target));
+    // A member the graph already draws (a printed row) is never drawn again.
+    const drawn = new Set(graph.nodes.flatMap(node => (node.member ? [memberId(node.member)] : [])));
+
+    const fresh = (members: Iterable<Member>) => [...members].filter(member => !drawn.has(memberId(member)));
+
+    const segmentNode = (member: Member, parent: string): FlowNode => ({
+        id: `segment:${member.axis}:${member.member}`,
+        kind: "segment",
+        label: xbrlNameText(member.member) || member.member,
+        member: { axis: member.axis, member: member.member },
+        parent,
+        value: member.value,
+    });
+
+    const inflows = new Map<string, Array<FlowLink>>();
+
+    for (const link of graph.links) inflows.set(link.target, [...inflows.get(link.target) ?? [], link]);
+
+    // 1. A deeper level under the printed rows of the same axis.
+    const nested: Array<{ chosen: Array<Member>; row: FlowNode }> = [];
+
+    const used = new Set<string>();
+
+    for (const row of graph.nodes) {
+        if (!isStatementMember(row) || !row.member || inflows.has(row.id)) continue;
+
+        const members = byAxis.get(row.member.axis);
+
+        const chosen = members ? membersSumming(fresh(members.values()).filter(member => !used.has(memberId(member))), Math.abs(row.value)) : null;
+
+        if (!chosen || chosen.length < 2) continue;
+
+        for (const member of chosen) used.add(memberId(member));
+
+        nested.push({ chosen, row });
+    }
+
+    if (nested.length > 0) {
+        const nodes = nested.flatMap(({ chosen, row }) => chosen.map(member => segmentNode(member, row.id)));
+
+        const axis = nested[0].row.member!.axis;
+
+        const left = fresh(byAxis.get(axis)!.values()).filter(member => !used.has(memberId(member))).length;
+
+        return {
+            links: [...graph.links, ...nodes.map(node => ({ source: node.id, target: node.parent!, value: node.value }))],
+            nodes: [...graph.nodes, ...nodes],
+            notes: [...graph.notes, {
+                kind: "segment",
+                nodeId: nested[0].row.id,
+                text: `${family.label} (${xbrlNameText(axis)}) breaks down ${nested.map(({ row }) => row.label).join(", ")}${left > 0 ? `; ${left} further member${plural(left, "", "s")} of the axis ${plural(left, "is", "are")} not drawn` : ""}.`,
+            }],
+        };
+    }
+
+    // 2. A line nothing but printed rows flows into.
+    const printedInputs = (node: FlowNode) => (inflows.get(node.id) ?? []).filter(link => link.source.startsWith(STATEMENT_MEMBER_PREFIX));
+
+    const open = (node: FlowNode) => !node.member && (node.kind === "source" || node.kind === "total") && printedInputs(node).length === (inflows.get(node.id)?.length ?? 0);
 
     const rank = (node: FlowNode) => (node.key === family.preferred ? 0 : family.word.test(`${node.key ?? ""} ${node.label}`) ? 1 : 2);
 
-    const targets = graph.nodes
-        .filter(node => !inflows.has(node.id) && (node.kind === "source" || node.kind === "total"))
-        .sort((a, b) => rank(a) - rank(b));
+    const targets = graph.nodes.filter(open).sort((a, b) => rank(a) - rank(b));
 
-    const axes = [...byAxis.values()].map(members => [...members.values()]).sort((a, b) => b.length - a.length);
+    const axes = [...byAxis.values()].map(members => fresh(members.values())).sort((a, b) => b.length - a.length);
 
     for (const target of targets) {
         for (const members of axes) {
@@ -126,29 +174,35 @@ export function withSegmentInputs(
 
             if (!chosen) continue;
 
-            const nodes: Array<FlowNode> = chosen.map(member => ({
-                id: `segment:${member.axis}:${member.member}`,
-                kind: "segment",
-                label: xbrlNameText(member.member) || member.member,
-                parent: target.id,
-                value: member.value,
-            }));
+            const axisText = xbrlNameText(chosen[0].axis);
+
+            const printed = printedInputs(target);
+
+            const printedLabels = printed.map(link => graph.nodes.find(node => node.id === link.source)?.label ?? link.source).join(", ");
+
+            if (printed.length > 0 && chosen.length <= printed.length) {
+                return note(`${family.label} (${axisText}) is no finer than the rows the statement prints under ${target.label} (${printedLabels}); the statement's rows are drawn.`);
+            }
+
+            const replaced = new Set(printed.map(link => link.source));
+
+            const nodes = chosen.map(member => segmentNode(member, target.id));
 
             const left = members.length - chosen.length;
 
+            const tail = printed.length > 0
+                ? ` in place of the rows the statement prints under it (${printedLabels})`
+                : left > 0 ? `; ${left} further member${plural(left, "", "s")} of the axis break${plural(left, "s", "")} down a drawn member and ${plural(left, "is", "are")} not drawn` : "";
+
             return {
-                links: [...graph.links, ...nodes.map(node => ({ source: node.id, target: target.id, value: node.value }))],
-                nodes: [...graph.nodes, ...nodes],
-                notes: [...graph.notes, {
-                    kind: "segment",
-                    nodeId: target.id,
-                    text: `${family.label} (${xbrlNameText(chosen[0].axis)}) flows into ${target.label}${left > 0 ? `; ${left} further member${left === 1 ? "" : "s"} of the axis break${left === 1 ? "s" : ""} down a drawn member and ${left === 1 ? "is" : "are"} not drawn` : ""}.`,
-                }],
+                links: [...graph.links.filter(link => !replaced.has(link.source)), ...nodes.map(node => ({ source: node.id, target: target.id, value: node.value }))],
+                nodes: [...graph.nodes.filter(node => !replaced.has(node.id)), ...nodes],
+                notes: [...graph.notes, { kind: "segment", nodeId: target.id, text: `${family.label} (${axisText}) flows into ${target.label}${tail}.` }],
             };
         }
     }
 
-    const total = Math.max(...axes.map(members => members.reduce((sum, member) => sum + member.value, 0)));
+    const total = Math.max(...[...byAxis.values()].map(members => [...members.values()].reduce((sum, member) => sum + member.value, 0)));
 
     return note(`${family.label}: the members (up to ${formatMoneyCompact(total, currency)}) add up to no drawn line; not drawn.`);
 }

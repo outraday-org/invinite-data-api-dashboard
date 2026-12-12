@@ -4,7 +4,7 @@ import { toast } from "sonner";
 
 import type { FiscalPeriodType, StatementType, V2Segment, V2StatementPeriod } from "@/lib/api/types";
 import type { FlowSegmentChoice } from "@/lib/financials/flow/segments";
-import type { FlowBasis, FlowGraph } from "@/lib/financials/flow/types";
+import type { FlowBasis, FlowColorMode, FlowGraph } from "@/lib/financials/flow/types";
 
 import { FinancialsStateNotice } from "@/components/financial-metrics/metrics-list-body";
 import { FlowDiagram } from "@/components/financials-flow/flow-diagram";
@@ -16,12 +16,14 @@ import { tierLabel } from "@/components/ui/credit-hint";
 import { FilterField } from "@/components/ui/filter-bar";
 import { FilterSelect } from "@/components/ui/filter-select";
 import { Notice } from "@/components/ui/notice";
+import { SegmentedButtons } from "@/components/ui/segmented-buttons";
 import { Skeleton } from "@/components/ui/skeleton";
 import { errorDescription } from "@/lib/api/errors";
 import { useV2FinancialsInfinite, useV2SegmentsInfinite } from "@/lib/api/queries";
 import { buildFlowGraph, NO_CALCULATION_TEXT } from "@/lib/financials/flow/build-flow-graph";
 import { exportFlowPng, flowPngFileName } from "@/lib/financials/flow/export-png";
-import { flowCurrency, flowFactsOf, hasCalculation } from "@/lib/financials/flow/from-api";
+import { flowCurrency, flowFactsOf, flowMembersOf, hasCalculation } from "@/lib/financials/flow/from-api";
+import { withStatementMembers } from "@/lib/financials/flow/members";
 import { flowSegmentId, flowSegmentOptions, withSegmentInputs } from "@/lib/financials/flow/segments";
 import { flowSpecFor } from "@/lib/financials/flow/statement-specs";
 import { isInstantSegmentId } from "@/lib/financials/segment-metrics";
@@ -39,6 +41,12 @@ import { CompanyPointInTimeControls, PointInTimeBanner } from "./point-in-time";
 export const FLOW_PAGE = 8;
 
 const DETAILED_OPERATIONS = { "as-reported": "getAsReportedFinancialsDetailed", "standardized": "getStandardizedFinancialsDetailed" } as const;
+
+/** The colour mode switch of the toolbar (`?flowColors=`; by role = absent). */
+const COLOR_OPTIONS = [
+    { label: "By role", title: "Colour by role, with a legend", value: "role" },
+    { label: "Per line", title: "One colour per line, bands blending from source to target", value: "node" },
+] as const satisfies ReadonlyArray<{ label: string; title: string; value: FlowColorMode }>;
 
 /** "FY2026 Q2" (quarterly / YTD / TTM) or "FY2026" (annual): the task's compact form, not `periodLabel`'s table header. */
 export function flowPeriodText(row: Pick<V2StatementPeriod, "fiscal_quarter" | "fiscal_year" | "period">) {
@@ -97,6 +105,8 @@ export function FlowFinancials({ basis, tabs, ticker }: FinancialsTabProps & { b
 
     const choice: FlowSegmentChoice = search.flowSegments ?? "off";
 
+    const colors: FlowColorMode = search.flowColors ?? "role";
+
     // As filed (`displaySign` undefined): the same cache entry as the as-reported tab's Detailed view without a fiscal-year window.
     const { data, error, fetchNextPage, hasNextPage, isFetchingNextPage, isLoading } = useV2FinancialsInfinite({
         asOf: search.asOf,
@@ -140,12 +150,15 @@ export function FlowFinancials({ basis, tabs, ticker }: FinancialsTabProps & { b
     const facts = React.useMemo(() => flowFactsOf(row, statement, basis), [row, statement, basis]);
 
     const graph: FlowGraph = React.useMemo(() => {
-        const built = buildFlowGraph(facts, flowSpecFor(basis, statement, facts), currency);
+        // The statement's own breakdown rows (as reported; part of the detailed record, no request) first, then segments.
+        const built = withStatementMembers(buildFlowGraph(facts, flowSpecFor(basis, statement, facts), currency), flowMembersOf(row, statement, basis), currency);
 
         if (!row || !segments.active || segments.isLoading || segments.error) return built;
 
         return withSegmentInputs(built, segments.rows, statement, choice, row, currency);
     }, [basis, choice, currency, facts, row, segments.active, segments.error, segments.isLoading, segments.rows, statement]);
+
+    const basisName = basis === "standardized" ? "standardized" : "as reported";
 
     const svgRef = React.useRef<SVGSVGElement>(null);
 
@@ -157,7 +170,12 @@ export function FlowFinancials({ basis, tabs, ticker }: FinancialsTabProps & { b
         setSaving(true);
 
         try {
-            await exportFlowPng(svgRef.current, flowPngFileName({ basis, fiscalQuarter: row.fiscal_quarter, fiscalYear: row.fiscal_year, period: row.period, statement, ticker }));
+            await exportFlowPng(
+                svgRef.current,
+                flowPngFileName({ basis, fiscalQuarter: row.fiscal_quarter, fiscalYear: row.fiscal_year, period: row.period, statement, ticker }),
+                // "AAPL · Income statement (as reported) · FY2026 Q4" above, the page's source line below.
+                { source: `Source: ${filingSourceText(row.source)}`, title: `${ticker} · ${statementLabel(statement)} (${basisName}) · ${flowPeriodText(row)}` },
+            );
         }
         catch (failure) {
             toast.error("Save as PNG failed", { description: failure instanceof Error ? failure.message : undefined });
@@ -178,7 +196,7 @@ export function FlowFinancials({ basis, tabs, ticker }: FinancialsTabProps & { b
     // "balance sheet" / "income statement" / "cash flow" (in a sentence)
     const statementName = statementLabel(statement).toLowerCase();
 
-    const title = row ? `${ticker} ${statementName} ${basis === "standardized" ? "standardized" : "as reported"}, ${flowPeriodText(row)}` : ticker;
+    const title = row ? `${ticker} ${statementName} ${basisName}, ${flowPeriodText(row)}` : ticker;
 
     const body = (() => {
         if (isLoading || (!row && isFetchingNextPage)) return <Skeleton aria-label="Loading the statement" className="h-[560px] w-full" />;
@@ -203,7 +221,7 @@ export function FlowFinancials({ basis, tabs, ticker }: FinancialsTabProps & { b
 
         if (!drawn) return <Notice title="Nothing to draw">No total of this statement carries parts with a value this period.</Notice>;
 
-        return <FlowDiagram currency={currency} graph={graph} svgRef={svgRef} title={title} />;
+        return <FlowDiagram colors={colors} currency={currency} graph={graph} svgRef={svgRef} title={title} />;
     })();
 
     return (
@@ -251,10 +269,13 @@ export function FlowFinancials({ basis, tabs, ticker }: FinancialsTabProps & { b
                         <ChevronRight aria-hidden="true" />
                     </Button>
                 </div>
-                <Button disabled={!drawn || saving} onClick={() => void savePng()} size="sm" variant="outline">
-                    <Download aria-hidden="true" />
-                    Save as PNG
-                </Button>
+                <div className="flex flex-wrap items-center gap-2">
+                    <SegmentedButtons aria-label="Colours" onChange={value => update({ flowColors: value === "role" ? undefined : value })} options={COLOR_OPTIONS} value={colors} />
+                    <Button disabled={!drawn || saving} onClick={() => void savePng()} size="sm" variant="outline">
+                        <Download aria-hidden="true" />
+                        Save as PNG
+                    </Button>
+                </div>
             </div>
             {body}
             {row && calculated && (

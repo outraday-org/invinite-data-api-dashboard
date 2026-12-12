@@ -174,9 +174,10 @@ function standardized(statement: StatementType, facts: ReadonlyMap<string, FlowF
 
 /** The roots and bridges of one basis × statement for this period's facts. */
 export function flowSpecFor(basis: FlowBasis, statement: StatementType, facts: ReadonlyMap<string, FlowFact>): FlowSpec {
-    if (basis === "standardized") return standardized(statement, facts);
+    const spec = basis === "standardized"
+        ? standardized(statement, facts)
+        : statement === "balance-sheet" ? asReportedBalanceSheet(facts) : { bridges: {}, root: calculationRoot(facts) };
 
-    if (statement === "balance-sheet") return asReportedBalanceSheet(facts);
-
-    return { bridges: {}, root: calculationRoot(facts) };
+    // A negative investing / financing total is a direction of cash, not a loss.
+    return statement === "cash-flow" ? spec : { ...spec, lossSubtotals: true };
 }

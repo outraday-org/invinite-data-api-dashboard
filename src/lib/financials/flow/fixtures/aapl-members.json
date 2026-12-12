@@ -1,0 +1,33 @@
+{
+  "_fixture": "AAPL FY2026 Q4 income statement member_facts in the as-reported detailed shape (AsReportedDetailedMemberFact, trimmed to the fields the Flow view reads): the Products / Services rows the 10-K prints under net sales. Values = the filed facts AAPL's live /v1/segments answered for the quarter (aapl-segments.json, srt:ProductOrServiceAxis); they sum to net sales 114 477 M.",
+  "member_facts": [
+    {
+      "company_label": "Products",
+      "concept": "RevenueFromContractWithCustomerExcludingAssessedTax",
+      "derived": false,
+      "dimensions": [
+        {
+          "axis": "srt:ProductOrServiceAxis",
+          "member": "us-gaap:ProductMember"
+        }
+      ],
+      "key": "RevenueFromContractWithCustomerExcludingAssessedTax|srt:ProductOrServiceAxis=us-gaap:ProductMember",
+      "label": "Revenue from Contract with Customer, Excluding Assessed Tax",
+      "value": 82904000000
+    },
+    {
+      "company_label": "Services",
+      "concept": "RevenueFromContractWithCustomerExcludingAssessedTax",
+      "derived": false,
+      "dimensions": [
+        {
+          "axis": "srt:ProductOrServiceAxis",
+          "member": "us-gaap:ServiceMember"
+        }
+      ],
+      "key": "RevenueFromContractWithCustomerExcludingAssessedTax|srt:ProductOrServiceAxis=us-gaap:ServiceMember",
+      "label": "Revenue from Contract with Customer, Excluding Assessed Tax",
+      "value": 31573000000
+    }
+  ]
+}

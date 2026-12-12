@@ -1,9 +1,10 @@
-import type { StatementType, V2AsReportedDetailedFact, V2StandardizedDetailedFact, V2StatementPeriod } from "@/lib/api/types";
+import type { StatementType, V2AsReportedDetailedFact, V2AsReportedDetailedMemberFact, V2StandardizedDetailedFact, V2StatementPeriod } from "@/lib/api/types";
 
 import { V2_STATEMENT_KEYS } from "@/lib/api/v2";
 import { financialMetricLabel } from "@/lib/financials/metric-labels";
+import { xbrlNameText } from "@/lib/financials/statements";
 
-import type { FlowBasis, FlowFact, FlowTerm } from "./types";
+import type { FlowBasis, FlowFact, FlowMemberRow, FlowTerm } from "./types";
 
 /** The fields of a detailed record the Flow builder reads (both bases; the rest of the record is ignored). */
 type DetailedFact = Partial<Pick<V2AsReportedDetailedFact, "company_label" | "label">> & {
@@ -55,6 +56,38 @@ export function flowFactsOf(row: undefined | V2StatementPeriod, statement: State
     }
 
     return facts;
+}
+
+/**
+ * The rows the statement prints under its lines (`member_facts` of an as-reported DETAILED record, filing order): one
+ * per member key with ONE dimension and a finite value. Header rows (`concept#group`), rows of two axes and rows
+ * without a value are skipped; the standardized basis has none (the catalog has no members). Label = the printed
+ * caption (`company_label`), else the member's name.
+ */
+export function flowMembersOf(row: undefined | V2StatementPeriod, statement: StatementType, basis: FlowBasis): Array<FlowMemberRow> {
+    if (basis !== "as-reported") return [];
+
+    const block: unknown = row?.statements[V2_STATEMENT_KEYS[statement]];
+
+    const record: unknown = block && typeof block === "object" && "member_facts" in block ? block.member_facts : undefined;
+
+    if (!Array.isArray(record)) return [];
+
+    const seen = new Set<string>();
+
+    return (record as Array<null | Partial<V2AsReportedDetailedMemberFact>>).flatMap((fact) => {
+        const dimension = fact?.dimensions?.length === 1 ? fact.dimensions[0] : undefined;
+
+        if (!fact || !dimension || typeof fact.key !== "string" || typeof fact.concept !== "string" || fact.concept === "") return [];
+
+        if (typeof fact.value !== "number" || !Number.isFinite(fact.value) || seen.has(fact.key)) return [];
+
+        seen.add(fact.key);
+
+        const label = fact.company_label?.trim() || xbrlNameText(dimension.member) || dimension.member;
+
+        return [{ axis: dimension.axis, concept: fact.concept, key: fact.key, label, member: dimension.member, value: fact.value }];
+    });
 }
 
 /** Whether any fact carries a calculation (a rendering stored before Data API 18.6 / the backend re-render has none). */

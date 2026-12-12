@@ -36,7 +36,10 @@ import { formatMoneyCompact } from "@/lib/format";
  *    Each key is placed once: all parts of a node are placed before any of them is expanded (siblings
  *    claim themselves first), and a later occurrence becomes a note and part of that total's residual. That also
  *    stops a cycle. Depth is capped at 8 (a note). A link value ≤ 0 is never drawn.
- * 7. **Roots.** The spec's root is drawn `in`; a balance sheet's right root (liabilities + equity) is drawn `out`
+ * 7. **Losses below a root** (`spec.lossSubtotals`: income statement, balance sheet): an expanded line whose served
+ *    value is negative is coloured `loss` (an operating loss under pretax income, a deficit under equity); its flows are
+ *    drawn as before. Never on the cash flow, where a negative investing / financing total is a direction.
+ * 8. **Roots.** The spec's root is drawn `in`; a balance sheet's right root (liabilities + equity) is drawn `out`
  *    with a center link root → right root (`|value(root)|`). Facts with a value that no path reaches are listed in a
  *    "not drawn" note. A rendering without any `calculation` (stored before Data API 18.6) draws nothing.
  */
@@ -86,6 +89,7 @@ class FlowBuilder {
         private readonly facts: ReadonlyMap<string, FlowFact>,
         private readonly bridges: Readonly<Partial<Record<string, FlowBridge>>>,
         private readonly currency: string,
+        private readonly lossSubtotals = false,
     ) {}
 
     finish(): FlowGraph {
@@ -267,7 +271,8 @@ class FlowBuilder {
             this.notes.push({ kind: bridge?.approximate ? "bridge" : "residual", nodeId: restId, text });
         }
 
-        if (node.kind !== "loss") node.kind = "total";
+        // A negative expanded line below a root (an operating loss under pretax income) is a loss where the spec says so.
+        if (node.kind !== "loss") node.kind = this.lossSubtotals && depth > 0 && fact.value < 0 ? "loss" : "total";
 
         const same = parts.filter(part => part.k > 0);
 
@@ -320,7 +325,7 @@ export function buildFlowGraph(facts: ReadonlyMap<string, FlowFact>, spec: FlowS
 
     for (const fact of spec.extraFacts ?? []) all.set(fact.key, fact);
 
-    const builder = new FlowBuilder(all, spec.bridges, currency);
+    const builder = new FlowBuilder(all, spec.bridges, currency, spec.lossSubtotals);
 
     if (!spec.root || !all.has(spec.root)) return builder.finish();
 

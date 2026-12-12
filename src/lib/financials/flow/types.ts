@@ -22,15 +22,18 @@ export type FlowFact = {
  * - `loss`: a negative result drawn as a source of the deductions it could not cover (net loss, decrease in cash)
  * - `residual`: "Other (not itemized)", the difference between a total and its drawn parts, in either sign
  * - `gross`: a synthetic total of several parts ("…, before deductions", "Deductions from …")
- * - `segment`: a `/v1/segments` member flowing into the line it sums to
+ * - `segment`: a breakdown member flowing into the line it sums to: a row the statement prints under the line
+ *   (`member_facts`, as reported) or a `/v1/segments` member
  */
 export type FlowNodeKind = "gross" | "loss" | "outflow" | "residual" | "segment" | "source" | "total";
 
 export type FlowNode = {
     id: string;
-    /** The fact key behind the node (none for a synthetic node). */
+    /** The fact key behind the node (none for a synthetic node; a breakdown member's own key). */
     key?: string;
     kind: FlowNodeKind;
+    /** A breakdown member's dimension (one axis): a printed row or a segment member, so one member is drawn once. */
+    member?: FlowMemberRef;
     label: string;
     /** The node it was drawn under: the tooltip's "share of" (none for a root). */
     parent?: string;
@@ -41,7 +44,10 @@ export type FlowNode = {
 /** One flow; `value` is a magnitude (> 0). */
 export type FlowLink = { source: string; target: string; value: number };
 
-export type FlowNoteKind = "bridge" | "depth" | "duplicate" | "mismatch" | "not-drawn" | "residual" | "segment" | "weighted" | "zero";
+/** The dimension of a breakdown member (`srt:ProductOrServiceAxis` / `us-gaap:ProductMember`). */
+export type FlowMemberRef = { axis: string; member: string };
+
+export type FlowNoteKind = "bridge" | "depth" | "duplicate" | "member" | "mismatch" | "not-drawn" | "residual" | "segment" | "weighted" | "zero";
 
 /** A footnote under the diagram: what was not drawn, and why. */
 export type FlowNote = { kind: FlowNoteKind; nodeId?: string; text: string };
@@ -65,9 +71,26 @@ export type FlowSpec = {
     extraFacts?: ReadonlyArray<FlowFact>;
     /** A second root (the balance sheet's liabilities + equity), drawn `out` with a center link from the left root. */
     right?: string;
+    /**
+     * An expanded line below a root whose served value is negative is drawn as a `loss` (an operating loss under
+     * pretax income, a deficit under equity). Income statement and balance sheet; never the cash flow, where a negative
+     * investing or financing total is a direction, not a loss.
+     */
+    lossSubtotals?: boolean;
     /** The left (or only) root, drawn `in`. */
     root: null | string;
 };
+
+/**
+ * One row the statement prints under a line (`member_facts` of the as-reported detailed record, one axis): AAPL's
+ * Products / Services under net sales. `concept` = the line's concept; values in the served sign.
+ */
+export type FlowMemberRow = FlowMemberRef & { concept: string; key: string; label: string; value: number };
+
+/** `?flowColors=`: `role` (default) = colour by node role with the legend; `node` = one palette colour per node. */
+export const FLOW_COLOR_MODES = ["role", "node"] as const;
+
+export type FlowColorMode = (typeof FLOW_COLOR_MODES)[number];
 
 /** `?flowBasis=` and the basis segments of the Financials route. */
 export type FlowBasis = "as-reported" | "standardized";

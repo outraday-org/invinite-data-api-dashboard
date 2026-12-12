@@ -7,6 +7,7 @@ import type { V2DebtSchedulePeriod, V2DisplaySign, V2FinancialsView, V2GrowthBas
 import { filingAccession } from "@/lib/api/financial-history";
 import { V2_RATIO_CATEGORIES, V2_STATEMENTS } from "@/lib/api/v2";
 import { FLOW_SEGMENT_CHOICES } from "@/lib/financials/flow/segments";
+import { FLOW_COLOR_MODES } from "@/lib/financials/flow/types";
 import { IN_PLACE, optionalDay, optionalEnum, optionalFlag, optionalInt, optionalText } from "@/lib/url-state";
 
 /** `?view=` of `/$ticker/financials`: one tab per former financial page. */
@@ -26,7 +27,8 @@ export type FinancialsLayout = "flow" | V2FinancialsView;
  * `fyTo` (the same tabs), `report` (one filing's accession) + `reportPeriod` (annual = 10-K, quarterly = 10-Q; absent =
  * both) of the debt schedules tab, and `chart` = the charted row's key (a metric ID, an as-reported concept or member,
  * or a segment line). The Flow layout of the Standardized / As reported tabs (`layout=flow`; the tab sets the basis) adds
- * `flowSegments` (the segment inputs: business | product | geographic; absent = off).
+ * `flowSegments` (the segment inputs: business | product | geographic; absent = off) and `flowColors` (`node` = one
+ * colour per node; absent = by role; a display choice, no filter: `financialsFilterCount` ignores it).
  */
 export const financialsSearchSchema = z.object({
     asOf: optionalDay(),
@@ -36,6 +38,7 @@ export const financialsSearchSchema = z.object({
     // Member keys and followed segment keys carry complete dimension identities and can outgrow a metric ID.
     chart: z.string().min(1).optional().catch(undefined),
     filing: filingAccession.optional().catch(undefined),
+    flowColors: optionalEnum(FLOW_COLOR_MODES),
     flowSegments: optionalEnum(FLOW_SEGMENT_CHOICES),
     followLinks: optionalFlag(),
     fyFrom: optionalInt(1900, 2200),

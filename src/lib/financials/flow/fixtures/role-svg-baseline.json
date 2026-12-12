@@ -1,0 +1,22 @@
+{
+  "_fixture": "sha256 of the role-mode Flow SVG of each fixture statement as drawn at dashboard 1c293cc (before task 5), normalized: React ids, the task-5 accessibility attributes (tabindex, aria-label, role) and the gross token (--series-7 then --series-4) taken out. PNC as-reported cash flow draws no diagram (the hash of an empty string). src/components/financials-flow/flow-diagram.test.tsx compares today's role-mode SVG with it.",
+  "svg": {
+    "AAPL FY2026 Q4|as-reported|income-statement": "2e012772428dd2565479d96aca39c2b96b1561edde46934b2b60669b573e128d",
+    "AAPL FY2026 Q4|as-reported|balance-sheet": "e28cca021e1086a5ace070eb5dd8e6f1393eac5760dd2b76ac3abc3b66ee34d0",
+    "AAPL FY2026 Q4|as-reported|cash-flow": "b65d6e9055b64670de5cd655a1212b225334f602dd82b5759984175aae9e8132",
+    "AAPL FY2026 Q4|standardized|income-statement": "136551a44086b32de2058dce15c1c9ee86ce23d9e6411d889e4aa9c91340cd86",
+    "AAPL FY2026 Q4|standardized|balance-sheet": "b44a35171bea49d6c41c2efce8195d386895797cb8ccb909908ec16357bf912c",
+    "AAPL FY2026 Q4|standardized|cash-flow": "7a0e3f8ed18de77a7e2f40f39765506704e8073e0ef8ae9f413ab4b53f97075d",
+    "NVDA FY2027 Q2|as-reported|balance-sheet": "0ac6a250b4ad6c16151aca39bf8e2a9aa46d982c99073443afe530fd135c055c",
+    "NVDA FY2027 Q2|as-reported|cash-flow": "4a6da2dff4f4d4f945b9a9999bed99ec7438dbb4ca5e36bf7da3a39f9a13dc00",
+    "NVDA FY2027 Q2|standardized|income-statement": "5f489c31007cfaace0e579083561a7cdbea4131b78c32646cbfb568537bd46bc",
+    "NVDA FY2027 Q2|standardized|balance-sheet": "615701747c361db38ca0a622bd169d10d277e0579f63832273cb68a4970c0b8f",
+    "NVDA FY2027 Q2|standardized|cash-flow": "9c316c6f6281be1b9b93e466fd358f1c090b3ae9283cb71d6564c98c4c216d50",
+    "PNC FY2026 Q3|as-reported|income-statement": "8e6fa58b0ad6a748c08536e5fe29dc8c066714514aaf78d7af4aba706127f0fd",
+    "PNC FY2026 Q3|as-reported|balance-sheet": "f2e84b2ff359f95dad08eaa852903dd3a02afe996b880164edfa21fb53a57d31",
+    "PNC FY2026 Q3|as-reported|cash-flow": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "PNC FY2026 Q3|standardized|income-statement": "9353d025cb5666a0921ff0e466b235f15fe979f465ab99040aef8362f76a4a23",
+    "PNC FY2026 Q3|standardized|balance-sheet": "9e0ab8204cd2a63c335111718b6e7fc58123556f0e1c3f0bfafa5bc4c7974d72",
+    "PNC FY2026 Q3|standardized|cash-flow": "1147ec78a54b69cc6afdc65876e38fc2c4e9d301eefdc102fc92c6b2f26e2fec"
+  }
+}

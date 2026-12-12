@@ -1,16 +1,19 @@
 import * as React from "react";
 
 import type { FlowLayout, LaidOutLink, LaidOutNode } from "@/lib/financials/flow/layout";
-import type { FlowGraph, FlowNodeKind } from "@/lib/financials/flow/types";
+import type { FlowColorMode, FlowGraph, FlowNode, FlowNodeKind } from "@/lib/financials/flow/types";
 
 import { TOOLTIP_CONTENT_STYLE } from "@/components/charts/chart-parts";
 import { fitLabel, flowHeight, labelPlacement, layoutFlow } from "@/lib/financials/flow/layout";
 import { formatMoney, formatMoneyCompact } from "@/lib/format";
 import { useElementWidth } from "@/lib/use-element-width";
 
-/** Colour by role (theme tokens, so light and dark both work); text always wears the text inks. */
+/**
+ * Colour by role (theme tokens, so light and dark both work); text always wears the text inks. `gross` takes the violet
+ * `--series-7` (the amber `--series-4` read as the orange of `outflow`, FU3629 7).
+ */
 export const FLOW_KIND_COLORS: Record<FlowNodeKind, string> = {
-    gross: "var(--series-4)",
+    gross: "var(--series-7)",
     loss: "var(--destructive)",
     outflow: "var(--series-2)",
     residual: "var(--muted-foreground)",
@@ -21,13 +24,41 @@ export const FLOW_KIND_COLORS: Record<FlowNodeKind, string> = {
 
 export const FLOW_KIND_LABELS: Record<FlowNodeKind, string> = {
     gross: "Subtotal before deductions",
-    loss: "Loss / decrease",
+    loss: "Loss / negative total",
     outflow: "Split into",
     residual: "Other (not itemized)",
     segment: "Segment input",
     source: "Flows into",
     total: "Total",
 };
+
+/** `?flowColors=node`: the categorical palette (the theme's eight series tokens, light and dark). */
+export const FLOW_NODE_PALETTE = [1, 2, 3, 4, 5, 6, 7, 8].map(index => `var(--series-${index})`);
+
+/** FNV-1a of a node key: the same key keeps its colour in every period. */
+function keyHash(key: string): number {
+    let hash = 0x811c9dc5;
+
+    for (let index = 0; index < key.length; index += 1) {
+        hash ^= key.charCodeAt(index);
+
+        hash = Math.imul(hash, 0x01000193);
+    }
+
+    return hash >>> 0;
+}
+
+/** A node's colour: by role, or (`node`) a palette colour stable per node key; "Other (not itemized)" stays muted. */
+export function flowNodeColor(node: Pick<FlowNode, "id" | "key" | "kind">, mode: FlowColorMode): string {
+    if (mode === "role" || node.kind === "residual") return FLOW_KIND_COLORS[node.kind];
+
+    return FLOW_NODE_PALETTE[keyHash(node.key ?? node.id) % FLOW_NODE_PALETTE.length];
+}
+
+/** The text a screen reader reads for a node (its tooltip in one line). */
+export function flowNodeLabel(node: Pick<FlowNode, "kind" | "label" | "value">, currency: string, share: null | string): string {
+    return [`${node.label}: ${formatMoney(node.value, { currency, maximumFractionDigits: 0 })}`, FLOW_KIND_LABELS[node.kind], share].filter(Boolean).join(", ");
+}
 
 type Hover = null | { id: string; type: "link" | "node"; x: number; y: number };
 
@@ -84,12 +115,15 @@ const isLit = (hover: Hover, link: LaidOutLink, index: number) =>
     hover !== null && (hover.type === "link" ? Number(hover.id) === index : link.source.id === hover.id || link.target.id === hover.id);
 
 /**
- * The SVG Sankey of one statement period (`d3-sankey`, `layout.ts`): links coloured by their source node at 35 %,
- * nodes by role, labels left of the first column and right of the others ("Label  $123.4B", the exact value in the
- * tooltip). Hovering a node lights its links. Fills the frame's width (at least 720 px: narrower frames scroll the
- * diagram sideways inside themselves); `svgRef` is the element "Save as PNG" draws.
+ * The SVG Sankey of one statement period (`d3-sankey`, `layout.ts`) at 35 % link opacity, labels left of the first
+ * column and right of the others ("Label  $123.4B", the exact value in the tooltip). `colors`: `role` (default) =
+ * nodes by role, links in their source node's colour, a legend; `node` = one palette colour per node (stable per key),
+ * links a gradient from source to target colour, no legend. Hovering a node lights its links; every node is focusable
+ * (Tab) with its tooltip as `aria-label`, focus shows the tooltip, Escape closes it. Fills the frame's width (at least
+ * 720 px: narrower frames scroll the diagram sideways inside themselves); `svgRef` is the element "Save as PNG" draws.
  */
-export function FlowDiagram({ currency, graph, svgRef, title }: {
+export function FlowDiagram({ colors = "role", currency, graph, svgRef, title }: {
+    colors?: FlowColorMode;
     currency: string;
     graph: FlowGraph;
     svgRef?: React.Ref<SVGSVGElement>;
@@ -100,6 +134,24 @@ export function FlowDiagram({ currency, graph, svgRef, title }: {
     const [hover, setHover] = React.useState<Hover>(null);
 
     const titleId = React.useId();
+
+    // `url(#…)` needs a plain id (React's carries colons).
+    const gradientId = `flow-gradient-${React.useId().replace(/[^\w-]/gu, "")}`;
+
+    const scrollRef = React.useRef<HTMLDivElement>(null);
+
+    // Escape closes the tooltip, however it was opened (WCAG 1.4.13).
+    React.useEffect(() => {
+        if (!hover) return;
+
+        const close = (event: KeyboardEvent) => {
+            if (event.key === "Escape") setHover(null);
+        };
+
+        document.addEventListener("keydown", close);
+
+        return () => document.removeEventListener("keydown", close);
+    }, [hover]);
 
     const height = React.useMemo(() => flowHeight(graph), [graph]);
 
@@ -113,18 +165,24 @@ export function FlowDiagram({ currency, graph, svgRef, title }: {
         setHover({ id, type, x: event.clientX - (box?.left ?? 0), y: event.clientY - (box?.top ?? 0) });
     };
 
+    // A focused node's tooltip sits beside it (the frame's coordinates: the diagram may be scrolled sideways).
+    const focusAt = (node: LaidOutNode) => setHover({ id: node.id, type: "node", x: node.x1 - (scrollRef.current?.scrollLeft ?? 0), y: node.y0 });
+
     return (
         <figure aria-label={title} className="space-y-3">
-            <ul aria-label="Legend" className="text-muted-foreground flex flex-wrap gap-x-4 gap-y-1 text-xs">
-                {kinds.map(kind => (
-                    <li className="flex items-center gap-1.5" key={kind}>
-                        <span aria-hidden="true" className="inline-block size-2.5 rounded-sm" style={{ background: FLOW_KIND_COLORS[kind] }} />
-                        {FLOW_KIND_LABELS[kind]}
-                    </li>
-                ))}
-            </ul>
+            {/* Per node, colour carries no meaning: no legend. */}
+            {colors === "role" && (
+                <ul aria-label="Legend" className="text-muted-foreground flex flex-wrap gap-x-4 gap-y-1 text-xs">
+                    {kinds.map(kind => (
+                        <li className="flex items-center gap-1.5" key={kind}>
+                            <span aria-hidden="true" className="inline-block size-2.5 rounded-sm" style={{ background: FLOW_KIND_COLORS[kind] }} />
+                            {FLOW_KIND_LABELS[kind]}
+                        </li>
+                    ))}
+                </ul>
+            )}
             <div className="relative" data-flow-frame="" ref={frameRef}>
-                <div className="overflow-x-auto">
+                <div className="overflow-x-auto" ref={scrollRef}>
                     {layout
                         ? (
                                 <svg
@@ -133,11 +191,30 @@ export function FlowDiagram({ currency, graph, svgRef, title }: {
                                     height={layout.height}
                                     onMouseLeave={() => setHover(null)}
                                     ref={svgRef}
-                                    role="img"
+                                    role="group"
                                     viewBox={`0 0 ${layout.width} ${layout.height}`}
                                     width={layout.width}
                                 >
                                     <title id={titleId}>{title}</title>
+                                    {colors === "node" && (
+                                        <defs>
+                                            {layout.links.map((link, index) => (
+                                                <linearGradient
+                                                    gradientUnits="userSpaceOnUse"
+                                                    id={`${gradientId}-${index}`}
+                                                    // The link's identity is its endpoints; the index keeps two links between one pair apart.
+                                                    key={`${link.source.id}→${link.target.id}:${index}`}
+                                                    x1={link.source.x1}
+                                                    x2={link.target.x0}
+                                                    y1={0}
+                                                    y2={0}
+                                                >
+                                                    <stop offset="0%" stopColor={flowNodeColor(link.source, "node")} />
+                                                    <stop offset="100%" stopColor={flowNodeColor(link.target, "node")} />
+                                                </linearGradient>
+                                            ))}
+                                        </defs>
+                                    )}
                                     <g fill="none">
                                         {layout.links.map((link, index) => (
                                             <path
@@ -145,7 +222,7 @@ export function FlowDiagram({ currency, graph, svgRef, title }: {
                                                 // The link's identity is its endpoints; the index keeps two links between one pair apart.
                                                 key={`${link.source.id}→${link.target.id}:${index}`}
                                                 onMouseMove={event => at(event, "link", String(index))}
-                                                stroke={FLOW_KIND_COLORS[link.source.kind]}
+                                                stroke={colors === "node" ? `url(#${gradientId}-${index})` : FLOW_KIND_COLORS[link.source.kind]}
                                                 strokeOpacity={hover === null ? 0.35 : isLit(hover, link, index) ? 0.6 : 0.12}
                                                 strokeWidth={link.width}
                                             />
@@ -165,10 +242,18 @@ export function FlowDiagram({ currency, graph, svgRef, title }: {
                                             const middle = (node.y0 + node.y1) / 2;
 
                                             return (
-                                                <g key={node.id} onMouseMove={event => at(event, "node", node.id)}>
+                                                <g
+                                                    aria-label={flowNodeLabel(node, currency, shareText(node, layout.nodes))}
+                                                    key={node.id}
+                                                    onBlur={() => setHover(null)}
+                                                    onFocus={() => focusAt(node)}
+                                                    onMouseMove={event => at(event, "node", node.id)}
+                                                    role="img"
+                                                    tabIndex={0}
+                                                >
                                                     <rect
                                                         data-kind={node.kind}
-                                                        fill={FLOW_KIND_COLORS[node.kind]}
+                                                        fill={flowNodeColor(node, colors)}
                                                         height={Math.max(1, node.y1 - node.y0)}
                                                         rx={2}
                                                         width={node.x1 - node.x0}

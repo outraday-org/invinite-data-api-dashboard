@@ -165,6 +165,43 @@ describe("buildFlowGraph on real detailed records (Data API 18.6 candidate)", ()
 });
 
 describe("buildFlowGraph rules (synthetic)", () => {
+    it("an expanded line below the root with a negative value is a loss where the spec says so (FU3629 3); its flows are unchanged", () => {
+        const list = [
+            fact("Ebt", 2, [["OperatingIncome", 1], ["Nonoperating", 1]]),
+            fact("OperatingIncome", -3, [["GrossProfit", 1], ["Opex", -1]]),
+            fact("GrossProfit", 7),
+            fact("Opex", 10),
+            fact("Nonoperating", 5),
+        ];
+
+        const plain = buildFlowGraph(facts(...list), spec("Ebt"));
+
+        const losses = buildFlowGraph(facts(...list), spec("Ebt", { lossSubtotals: true }));
+
+        expect(plain.nodes.find(node => node.id === "OperatingIncome")?.kind).toBe("total");
+
+        expect(losses.nodes.find(node => node.id === "OperatingIncome")?.kind).toBe("loss");
+
+        // A leaf part (never expanded) keeps its role; the root keeps the root rule.
+        expect(losses.nodes.find(node => node.id === "Ebt")?.kind).toBe("total");
+
+        expect(losses.links).toEqual(plain.links);
+
+        expectBalanced(losses);
+    });
+
+    it("the specs: income statement and balance sheet colour negative subtotals as losses, the cash flow never", () => {
+        const map = facts(fact("Root", 1));
+
+        expect(flowSpecFor("as-reported", "income-statement", map).lossSubtotals).toBe(true);
+
+        expect(flowSpecFor("standardized", "balance-sheet", map).lossSubtotals).toBe(true);
+
+        expect(flowSpecFor("as-reported", "cash-flow", map).lossSubtotals).toBeUndefined();
+
+        expect(flowSpecFor("standardized", "cash-flow", map).lossSubtotals).toBeUndefined();
+    });
+
     it("a net loss: the loss node (red) flows into the costs beside revenue; no negative link", () => {
         const graph = buildFlowGraph(facts(
             fact("NetIncome", -5, [["Revenue", 1], ["Costs", -1]]),

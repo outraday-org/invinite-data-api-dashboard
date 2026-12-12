@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { exportFlowPng, flowPngFileName, inlineSvgStyles } from "./export-png";
+import { embeddedFontCss, exportFlowPng, flowPngFileName, fontFilesFor, inlineSvgStyles, localPaintReference, PNG_SOURCE_HEIGHT, PNG_TITLE_HEIGHT } from "./export-png";
 
 const saveBlob = vi.hoisted(() => vi.fn());
 
@@ -61,6 +61,68 @@ describe("inlineSvgStyles", () => {
     });
 });
 
+describe("gradient bands (?flowColors=node)", () => {
+    it("a computed url(…) paint becomes the clone's local reference; stop colours are inlined", () => {
+        expect(localPaintReference(`url("http://localhost:3000/AAPL/financials#flow-gradient-r1-0")`)).toBe("url(#flow-gradient-r1-0)");
+
+        expect(localPaintReference(`url("#flow-gradient-r1-0")`)).toBe("url(#flow-gradient-r1-0)");
+
+        expect(localPaintReference("rgb(42, 120, 214)")).toBe("rgb(42, 120, 214)");
+
+        document.body.innerHTML = `<svg><defs><linearGradient id="g-0"><stop offset="0%" stop-color="var(--series-1)"></stop></linearGradient></defs><path stroke="url(#g-0)"></path></svg>`;
+
+        vi.spyOn(window, "getComputedStyle").mockImplementation((element) => {
+            const values: Record<string, string> = element.tagName === "stop" ? { "stop-color": "rgb(42, 120, 214)" } : element.tagName === "path" ? { stroke: `url("http://localhost/x#g-0")` } : {};
+
+            return { getPropertyValue: (name: string) => values[name] ?? "" } as unknown as CSSStyleDeclaration;
+        });
+
+        const clone = inlineSvgStyles(document.querySelector("svg")!);
+
+        const stop = clone.querySelector("stop")!;
+
+        expect(stop.getAttribute("stop-color")).toBeNull();
+
+        expect(stop.getAttribute("style")).toBe("stop-color:rgb(42, 120, 214)");
+
+        expect(clone.querySelector("path")!.getAttribute("stroke")).toBe("url(#g-0)");
+
+        expect(clone.querySelector("path")!.getAttribute("style")).toBe("stroke:url(#g-0)");
+
+        expect(clone.querySelector("linearGradient")!.id).toBe("g-0");
+    });
+});
+
+describe("embedded font", () => {
+    const face = (family: string, src: string, unicodeRange = "", style = "normal") => ({ family, src, style, unicodeRange, weight: "100 700" });
+
+    const faces = [
+        face(`"IBM Plex Sans Variable"`, `url("/assets/plex-latin.woff2") format("woff2-variations")`, "U+0000-00FF, U+0131, U+2000-206F"),
+        face(`"IBM Plex Sans Variable"`, `url("/assets/plex-cyrillic.woff2") format("woff2-variations")`, "U+0301, U+0400-045F"),
+        face(`"IBM Plex Sans Variable"`, `url("/assets/plex-italic.woff2")`, "U+0000-00FF", "italic"),
+        face(`"IBM Plex Mono"`, `url("/assets/mono.woff2")`),
+    ];
+
+    it("picks the upright Latin faces of the text's first family", () => {
+        expect(fontFilesFor(`"IBM Plex Sans Variable", ui-sans-serif, system-ui, sans-serif`, faces).map(file => file.url)).toEqual(["/assets/plex-latin.woff2"]);
+
+        expect(fontFilesFor("Georgia, serif", faces)).toEqual([]);
+    });
+
+    it("inlines the font file as a data URL; a failed fetch embeds nothing", async () => {
+        // jsdom's Response does not carry a Blob body: a minimal one.
+        vi.stubGlobal("fetch", vi.fn(() => Promise.resolve({ blob: () => Promise.resolve(new Blob(["wOF2"], { type: "font/woff2" })), ok: true })));
+
+        const css = await embeddedFontCss(`"IBM Plex Sans Variable", sans-serif`, faces);
+
+        expect(css).toMatch(/^@font-face\{font-family:"IBM Plex Sans Variable";font-style:normal;font-weight:100 700;src:url\(data:font\/woff2;base64,/u);
+
+        vi.stubGlobal("fetch", vi.fn(() => Promise.resolve({ ok: false, status: 404 })));
+
+        expect(await embeddedFontCss(`"IBM Plex Sans Variable", sans-serif`, faces)).toBe("");
+    });
+});
+
 describe("exportFlowPng", () => {
     it("draws the SVG on a 2× canvas over the theme background and saves the PNG", async () => {
         const svg = svgFixture();
@@ -104,5 +166,39 @@ describe("exportFlowPng", () => {
         expect(toBlob).toHaveBeenCalled();
 
         expect(saveBlob).toHaveBeenCalledWith(blob, "AAPL-income-statement-as-reported-FY2026Q4.png");
+    });
+
+    it("with captions: the title row above, the source line below, in the page's font", async () => {
+        const svg = svgFixture();
+
+        vi.spyOn(svg, "getBoundingClientRect").mockReturnValue({ height: 300, width: 400 } as DOMRect);
+
+        vi.stubGlobal("Image", class {
+            onload: (() => void) | null = null;
+
+            set src(_value: string) {
+                queueMicrotask(() => this.onload?.());
+            }
+        });
+
+        const context = { drawImage: vi.fn(), fillRect: vi.fn(), fillStyle: "", fillText: vi.fn(), font: "", globalAlpha: 1, scale: vi.fn(), textBaseline: "" };
+
+        vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(context as unknown as CanvasRenderingContext2D);
+
+        let size: Array<number> = [];
+
+        vi.spyOn(HTMLCanvasElement.prototype, "toBlob").mockImplementation(function (this: HTMLCanvasElement, callback: BlobCallback) {
+            size = [this.width, this.height];
+
+            callback(new Blob(["png"]));
+        });
+
+        await exportFlowPng(svg, "x.png", { source: "Source: 10-K filed 2026-10-31", title: "AAPL · Income statement (as reported) · FY2026 Q4" });
+
+        expect(size).toEqual([800, (PNG_TITLE_HEIGHT + 300 + PNG_SOURCE_HEIGHT) * 2]);
+
+        expect(context.drawImage).toHaveBeenCalledWith(expect.anything(), 0, PNG_TITLE_HEIGHT, 400, 300);
+
+        expect(context.fillText.mock.calls.map(call => call[0])).toEqual(["AAPL · Income statement (as reported) · FY2026 Q4", "Source: 10-K filed 2026-10-31"]);
     });
 });
