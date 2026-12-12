@@ -28,6 +28,23 @@ function flowTerms(calculation: DetailedFact["calculation"]): Array<FlowTerm> | 
     return terms.length > 0 ? terms : undefined;
 }
 
+function reportedLabel(key: string, fact: DetailedFact, statement: StatementType): string {
+    const label = fact.company_label ?? fact.label ?? key;
+
+    if (statement !== "balance-sheet" || label === key) return label;
+
+    if (key !== "MarketableSecuritiesCurrent" && key !== "MarketableSecuritiesNoncurrent") return label;
+
+    const noncurrent = /\b(?:non[\s\p{Pd}]*current|long[\s\p{Pd}]+term)\b/iu.test(label);
+
+    // Lead with maturity so the two labels still differ when the SVG truncates the caption.
+    if (key === "MarketableSecuritiesNoncurrent") return noncurrent ? label : `Non-current: ${label}`;
+
+    const current = !noncurrent && /\b(?:current|short[\s\p{Pd}]+term)\b/iu.test(label);
+
+    return current ? label : `Current: ${label}`;
+}
+
 /**
  * One statement of a DETAILED period record (`/v1/financials/{as-reported,standardized}/detailed`) as Flow facts, keyed
  * by concept / metric id. Labels: as reported the company's caption, else the taxonomy label, else the concept (the
@@ -48,7 +65,7 @@ export function flowFactsOf(row: undefined | V2StatementPeriod, statement: State
 
         const label = basis === "standardized"
             ? financialMetricLabel(key) || key
-            : (fact as Partial<V2AsReportedDetailedFact>).company_label ?? fact.label ?? key;
+            : reportedLabel(key, fact, statement);
 
         const calculation = flowTerms(fact.calculation);
 

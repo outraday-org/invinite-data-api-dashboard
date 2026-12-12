@@ -1,6 +1,6 @@
 # Balance-sheet ordering and labels
 
-> **Status: TODO**
+> **Status: Complete**
 
 ## Goal
 
@@ -37,7 +37,7 @@ The current and non-current components follow the vertical order of their destin
 
 ## Acceptance Criteria
 
-- [ ] The $80.213B ribbon ends at non-current assets and the $18.881B ribbon at current assets; they no longer cross each other in the Apple fixture.
-- [ ] The two marketable-securities nodes are distinguishable by maturity, including via full accessible labels and table view.
-- [ ] Graph facts and requests are unchanged; unaffected statements retain their previous layout. No newly overlapping nodes or broken paths in representative balance-sheet fixtures.
-- [ ] Focused Flow suites, TypeScript, lint and the production build pass; preview evidence is reported separately from automated checks.
+- [x] The $80.213B ribbon ends at non-current assets and the $18.881B ribbon at current assets; they no longer cross each other in the Apple fixture.
+- [x] The two marketable-securities nodes are distinguishable by maturity, including via full accessible labels and table view.
+- [x] Graph facts and requests are unchanged; unaffected statements retain their previous layout. No newly overlapping nodes or broken paths in representative balance-sheet fixtures.
+- [x] Focused Flow suites, TypeScript, lint and the production build pass; preview evidence is reported separately from automated checks.

@@ -44,7 +44,12 @@ const FAMILIES: Record<StatementType, Partial<Record<FlowSegmentChoice, SegmentF
 
 /** The selector's options of a statement (Off first); a statement without segment inputs has only Off. */
 export function flowSegmentOptions(statement: StatementType): Array<{ label: string; value: FlowSegmentChoice }> {
-    return FLOW_SEGMENT_CHOICES.filter(choice => choice === "off" || FAMILIES[statement][choice]).map(value => ({ label: FLOW_SEGMENT_MESSAGES.labels[value], value }));
+    const families = FAMILIES[statement];
+
+    return FLOW_SEGMENT_CHOICES.filter(choice => choice === "off" || families[choice]).map(value => ({
+        label: (statement === "balance-sheet" ? families[value]?.label : undefined) ?? FLOW_SEGMENT_MESSAGES.labels[value],
+        value,
+    }));
 }
 
 /** The `/v1/segments` `segment_id` a choice asks for on a statement (null = none: no request). */

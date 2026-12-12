@@ -1,11 +1,11 @@
 {
-  "_fixture": "sha256 of the role-mode Flow SVG of each fixture statement as drawn at dashboard 1c293cc (before task 5), plus one synthetic income statement whose operating loss is an expanded line below pretax income (flow-diagram.test.tsx LOSS_SUBTOTAL). Normalized: React ids and the task-5 accessibility attributes (tabindex, aria-label, role) taken out; the deliberate colour changes mapped back only where they apply: a gross node's rect and the bands leaving it (--series-7 then --series-4), and in the synthetic graph the loss subtotal (data-kind loss, --destructive then total, --series-3). PNC as-reported cash flow draws no diagram (the hash of an empty string). src/components/financials-flow/flow-diagram.test.tsx compares today's role-mode SVG with it.",
+  "_fixture": "sha256 of the role-mode Flow SVG of each fixture statement as drawn at dashboard 1c293cc (before task 5), plus one synthetic income statement whose operating loss is an expanded line below pretax income (flow-diagram.test.tsx LOSS_SUBTOTAL). The Apple balance sheets include the balance-sheet component ordering, plus the marketable-securities labels as reported. Normalized: React ids and the task-5 accessibility attributes (tabindex, aria-label, role) taken out; the deliberate colour changes mapped back only where they apply: a gross node's rect and the bands leaving it (--series-7 then --series-4), and in the synthetic graph the loss subtotal (data-kind loss, --destructive then total, --series-3). PNC as-reported cash flow draws no diagram (the hash of an empty string). src/components/financials-flow/flow-diagram.test.tsx compares today's role-mode SVG with it.",
   "svg": {
     "AAPL FY2026 Q4|as-reported|income-statement": "2e012772428dd2565479d96aca39c2b96b1561edde46934b2b60669b573e128d",
-    "AAPL FY2026 Q4|as-reported|balance-sheet": "e28cca021e1086a5ace070eb5dd8e6f1393eac5760dd2b76ac3abc3b66ee34d0",
+    "AAPL FY2026 Q4|as-reported|balance-sheet": "1c763ac792ed0f5cbbba730fd136e02941db1851c763f1126225fab7692157db",
     "AAPL FY2026 Q4|as-reported|cash-flow": "b65d6e9055b64670de5cd655a1212b225334f602dd82b5759984175aae9e8132",
     "AAPL FY2026 Q4|standardized|income-statement": "136551a44086b32de2058dce15c1c9ee86ce23d9e6411d889e4aa9c91340cd86",
-    "AAPL FY2026 Q4|standardized|balance-sheet": "b44a35171bea49d6c41c2efce8195d386895797cb8ccb909908ec16357bf912c",
+    "AAPL FY2026 Q4|standardized|balance-sheet": "fae9d80d505fce167f7784ed1d33da8ed36fd1667d551e91d5dbe73c621b9ab6",
     "AAPL FY2026 Q4|standardized|cash-flow": "7a0e3f8ed18de77a7e2f40f39765506704e8073e0ef8ae9f413ab4b53f97075d",
     "NVDA FY2027 Q2|as-reported|balance-sheet": "0ac6a250b4ad6c16151aca39bf8e2a9aa46d982c99073443afe530fd135c055c",
     "NVDA FY2027 Q2|as-reported|cash-flow": "4a6da2dff4f4d4f945b9a9999bed99ec7438dbb4ca5e36bf7da3a39f9a13dc00",

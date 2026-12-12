@@ -1,15 +1,18 @@
 import { describe, expect, it } from "vitest";
 
+import type { FlowFixtureName } from "./flow-fixtures";
+import type { FlowBasis } from "./types";
+
 import { buildFlowGraph } from "./build-flow-graph";
 import { fixtureRow } from "./flow-fixtures";
 import { flowFactsOf } from "./from-api";
 import { fitLabel, flowHeight, LABEL_GUTTER, layoutFlow, MIN_COLUMN_SPACING, MIN_DIAGRAM_HEIGHT, MIN_DIAGRAM_WIDTH, NODE_WIDTH } from "./layout";
 import { flowSpecFor } from "./statement-specs";
 
-const balanceSheet = () => {
-    const facts = flowFactsOf(fixtureRow("AAPL FY2026 Q4", "as-reported", "balance-sheet"), "balance-sheet", "as-reported");
+const balanceSheet = (name: FlowFixtureName = "AAPL FY2026 Q4", basis: FlowBasis = "as-reported") => {
+    const facts = flowFactsOf(fixtureRow(name, basis, "balance-sheet"), "balance-sheet", basis);
 
-    return buildFlowGraph(facts, flowSpecFor("as-reported", "balance-sheet", facts));
+    return buildFlowGraph(facts, flowSpecFor(basis, "balance-sheet", facts));
 };
 
 describe("layoutFlow", () => {
@@ -34,6 +37,103 @@ describe("layoutFlow", () => {
         expect(x("AccumulatedOtherComprehensiveIncomeLossNetOfTax")).toBeLessThan(x("gross:StockholdersEquity"));
 
         for (const link of layout.links) expect(link.path).toMatch(/^M/u);
+    });
+
+    it.each([320, 1600])("keeps Apple’s two component ribbons in the same order at both ends at width %i", (width) => {
+        const graph = balanceSheet();
+
+        const height = flowHeight(graph);
+
+        const automatic = layoutFlow(graph, width, height)!;
+
+        const layout = layoutFlow(graph, width, height, "balance-sheet")!;
+
+        const band = (source: string) => layout.links.find(link => link.source.id === source)!;
+
+        const noncurrent = band("MarketableSecuritiesNoncurrent");
+
+        const current = band("OtherAssetsCurrent");
+
+        expect(noncurrent).toMatchObject({ target: { id: "AssetsNoncurrent" }, value: 80_213_000_000 });
+
+        expect(current).toMatchObject({ target: { id: "AssetsCurrent" }, value: 18_881_000_000 });
+
+        expect(noncurrent.source.x0).toBe(current.source.x0);
+
+        expect(noncurrent.target.x0).toBe(current.target.x0);
+
+        expect(Math.sign(noncurrent.y0! - current.y0!)).toBe(Math.sign(noncurrent.y1! - current.y1!));
+
+        expect(band("Assets")).toMatchObject({ target: { id: "LiabilitiesAndStockholdersEquity" }, value: 404_548_000_000 });
+
+        const aoci = band("AccumulatedOtherComprehensiveIncomeLossNetOfTax");
+
+        expect(graph.nodes.find(node => node.id === aoci.source.id)?.value).toBe(-6_422_000_000);
+
+        expect(aoci).toMatchObject({ target: { id: "gross:StockholdersEquity" }, value: 6_422_000_000 });
+
+        expect(aoci.path).toBe(automatic.links.find(link => link.source.id === aoci.source.id)?.path);
+
+        const ribbonFacts = (result: typeof layout) => result.links.map(({ source, target, value, width: strokeWidth }) => [source.id, target.id, value, strokeWidth]);
+
+        expect(ribbonFacts(layout)).toEqual(ribbonFacts(automatic));
+    });
+
+    it("keeps the standardized PNC residual and does not invent an NVDA reported non-current-assets subtotal", () => {
+        const pnc = balanceSheet("PNC FY2026 Q3", "standardized");
+
+        const pncLayout = layoutFlow(pnc, 1000, flowHeight(pnc), "balance-sheet")!;
+
+        expect(pncLayout.links.find(link => link.source.id === "rest:bs_total_assets")).toMatchObject({
+            target: { id: "bs_total_assets" }, value: 627_816_000_000 - 33_178_000_000 - 13_317_000_000,
+        });
+
+        const nvda = balanceSheet("NVDA FY2027 Q2");
+
+        const nvdaLayout = layoutFlow(nvda, 1000, flowHeight(nvda), "balance-sheet")!;
+
+        expect(nvdaLayout.nodes.some(node => node.id === "AssetsNoncurrent")).toBe(false);
+
+        expect(nvdaLayout.links.find(link => link.source.id === "OtherAssetsNoncurrent")?.target.id).toBe("Assets");
+    });
+
+    it.each([
+        ["AAPL FY2026 Q4", "as-reported"],
+        ["AAPL FY2026 Q4", "standardized"],
+        ["NVDA FY2027 Q2", "as-reported"],
+        ["PNC FY2026 Q3", "standardized"],
+    ] as const)("keeps %s (%s) nodes in their columns without overlap or overflow", (name, basis) => {
+        const graph = balanceSheet(name, basis);
+
+        const height = flowHeight(graph);
+
+        const automatic = layoutFlow(graph, 320, height)!;
+
+        const layout = layoutFlow(graph, 320, height, "balance-sheet")!;
+
+        for (const [index, node] of layout.nodes.entries()) {
+            const previous = automatic.nodes[index];
+
+            expect(node).toMatchObject({ id: previous.id, x0: previous.x0, x1: previous.x1 });
+
+            expect(node.y1 - node.y0).toBeCloseTo(previous.y1 - previous.y0);
+
+            expect(node.y0).toBeGreaterThanOrEqual(8 - 1e-8);
+
+            expect(node.y1).toBeLessThanOrEqual(height - 8 + 1e-8);
+        }
+
+        for (const x of new Set(layout.nodes.map(node => node.x0))) {
+            const column = layout.nodes.filter(node => node.x0 === x).sort((a, b) => a.y0 - b.y0);
+
+            for (const [index, node] of column.slice(1).entries()) expect(node.y0).toBeGreaterThan(column[index].y1);
+        }
+
+        for (const link of layout.links) {
+            expect(link.path).toMatch(/^M[\d.,-]+C[\d.,-]+$/u);
+
+            expect(link.source.x1).toBeLessThan(link.target.x0);
+        }
     });
 
     it("keeps a minimum width (narrow frames scroll) and draws nothing for an empty graph or no width", () => {

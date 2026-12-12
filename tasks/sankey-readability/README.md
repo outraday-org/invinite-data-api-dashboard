@@ -33,8 +33,14 @@ Balance-sheet component ribbons leading to different subtotals are ordered to av
 
 | # | Task | Type | Dependencies | Complexity |
 | --- | --- | --- | --- | --- |
-| 1 | [Balance-sheet ordering and labels](./1-balance-sheet-readability.md) | Layout / presentation | None | Medium |
-| 2 | [Statement-specific segment controls](./2-statement-specific-segments.md) | UI | None | Low |
+| 1 | [Balance-sheet ordering and labels](./X-1-balance-sheet-readability.md) | Layout / presentation | None | Medium |
+| 2 | [Statement-specific segment controls](./X-2-statement-specific-segments.md) | UI | None | Low |
+
+## Verification
+
+- 157 focused tests across 10 suites, scoped ESLint, full TypeScript, and the production build passed.
+- Production Chrome with local Apple fixtures passed at 1440 and 390 CSS pixels: noncrossing ribbons, unchanged destinations, distinct SVG labels, full keyboard tooltip and table labels, and no document-level horizontal overflow.
+- The complete dashboard test run reported three failures outside Flow (two slide-cache tests and one alert-default copy test). All three were also reproduced on unchanged `d1f6051`; the two slide-cache tests passed in isolation on both versions.
 
 ## Code Reuse
 

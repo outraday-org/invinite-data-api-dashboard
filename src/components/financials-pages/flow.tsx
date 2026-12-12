@@ -205,7 +205,15 @@ export function FlowFinancials({ basis, tabs, ticker }: FinancialsTabProps & { b
 
     const segmentOptions = flowSegmentOptions(statement);
 
+    const showSegmentPicker = segmentOptions.length > 1;
+
     const shownChoice = segmentOptions.some(option => option.value === choice) ? choice : "off";
+
+    const segmentActive = shownChoice !== "off";
+
+    const showSegmentExplanation = statement === "income-statement";
+
+    const segmentMissingPeriod = attachment.status === "missing-period";
 
     const calculated = hasCalculation(facts);
 
@@ -239,43 +247,49 @@ export function FlowFinancials({ basis, tabs, ticker }: FinancialsTabProps & { b
 
         if (!drawn) return <Notice title="Nothing to draw">No total of this statement carries parts with a value this period.</Notice>;
 
-        return <FlowDiagram colors={colors} currency={currency} graph={graph} svgRef={svgRef} title={title} />;
+        return <FlowDiagram colors={colors} currency={currency} graph={graph} statement={statement} svgRef={svgRef} title={title} />;
     })();
 
     return (
         <FinancialsFrame
-            activeCount={financialsFilterCount(search, [["asOf"], ["filing"], ["flowSegments"]])}
+            activeCount={financialsFilterCount(search, [["asOf"], ["filing"]]) + (segmentActive ? 1 : 0)}
             description={`How each total of the statement is made up, from the calculation relationships of the detailed statements (${tierLabel(DETAILED_OPERATIONS[basis]) ?? "every plan"})`}
             filters={(
                 <>
                     <CompanyPointInTimeControls asOf={search.asOf} basis={basis === "standardized" ? "standardized" : "as_reported"} company={ticker} filing={search.filing} onChange={update} period={period} statement={statement} />
-                    <FilterField label="Segments">
-                        {id => (
-                            <>
-                                <FilterSelect
-                                    aria-describedby={`${id}-explanation${attachment.status === "missing-period" ? ` ${id}-missing` : ""}`}
-                                    aria-label="Segment inputs"
-                                    className="w-full"
-                                    disabled={segmentOptions.length < 2}
-                                    id={id}
-                                    onValueChange={value => update({ flowSegments: value === "off" ? undefined : value })}
-                                    options={segmentOptions}
-                                    value={shownChoice}
-                                />
-                                <p className="text-muted-foreground max-w-sm text-xs" id={`${id}-explanation`}>
-                                    {FLOW_SEGMENT_MESSAGES.explanation}
-                                </p>
-                                {attachment.status === "missing-period" && (
-                                    <p className="text-muted-foreground max-w-sm text-xs" id={`${id}-missing`} role="status">
-                                        {FLOW_SEGMENT_MESSAGES.missingPeriod}
-                                    </p>
-                                )}
-                            </>
-                        )}
-                    </FilterField>
+                    {showSegmentPicker && (
+                        <FilterField label="Segments">
+                            {id => (
+                                <>
+                                    <FilterSelect
+                                        aria-describedby={[
+                                            showSegmentExplanation && `${id}-explanation`,
+                                            segmentMissingPeriod && `${id}-missing`,
+                                        ].filter(Boolean).join(" ") || undefined}
+                                        aria-label="Segment inputs"
+                                        className="w-full"
+                                        id={id}
+                                        onValueChange={value => update({ flowSegments: value === "off" ? undefined : value })}
+                                        options={segmentOptions}
+                                        value={shownChoice}
+                                    />
+                                    {showSegmentExplanation && (
+                                        <p className="text-muted-foreground max-w-sm text-xs" id={`${id}-explanation`}>
+                                            {FLOW_SEGMENT_MESSAGES.explanation}
+                                        </p>
+                                    )}
+                                    {segmentMissingPeriod && (
+                                        <p className="text-muted-foreground max-w-sm text-xs" id={`${id}-missing`} role="status">
+                                            {FLOW_SEGMENT_MESSAGES.missingPeriod}
+                                        </p>
+                                    )}
+                                </>
+                            )}
+                        </FilterField>
+                    )}
                 </>
             )}
-            onReset={() => update({ asOf: undefined, filing: undefined, flowSegments: undefined })}
+            onReset={() => update({ asOf: undefined, filing: undefined, ...(segmentActive ? { flowSegments: undefined } : {}) })}
             tabs={tabs}
             what={(
                 <>

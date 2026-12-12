@@ -1,6 +1,6 @@
 # Statement-specific segment controls
 
-> **Status: TODO**
+> **Status: Complete**
 
 ## Goal
 
@@ -36,7 +36,7 @@ The Balance Sheet offers Off and Goodwill by business segment. Cash Flow shows n
 
 ## Acceptance Criteria
 
-- [ ] Balance Sheet menu shows only Off and Goodwill by business segment, with the established goodwill query when active. Annual/quarterly gating holds.
-- [ ] Cash Flow has no Segment inputs control, misleading notice or active segment filter count; no segment request even with `flowSegments=business`. Point-in-time controls still render.
-- [ ] Switching back restores a valid saved choice, and Income Statement keeps the parallel change's copy, distinct axes and availability feedback.
-- [ ] Targeted segment and Flow route tests, TypeScript, lint and production build pass; no generated contract or request changes.
+- [x] Balance Sheet menu shows only Off and Goodwill by business segment, with the established goodwill query when active. Annual/quarterly gating holds.
+- [x] Cash Flow has no Segment inputs control, misleading notice or active segment filter count; no segment request even with `flowSegments=business`. Point-in-time controls still render.
+- [x] Switching back restores a valid saved choice, and Income Statement keeps the parallel change's copy, distinct axes and availability feedback.
+- [x] Targeted segment and Flow route tests, TypeScript, lint and production build pass; no generated contract or request changes.

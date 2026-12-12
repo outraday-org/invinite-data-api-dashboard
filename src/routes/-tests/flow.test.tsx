@@ -210,6 +210,137 @@ describe("Financials Flow tab", () => {
         expect(input.fiscalQuarter).toBeUndefined();
     });
 
+    it("the Balance Sheet offers only Off and goodwill, without changing the saved business wire value", async () => {
+        route.search = { layout: "flow", statement: "balance-sheet" };
+
+        answer([fixtureRow("AAPL FY2026 Q4", "as-reported", "balance-sheet")]);
+
+        const { rerender } = view();
+
+        const picker = screen.getByRole("button", { name: "Segment inputs" });
+
+        expect(picker).toHaveAccessibleDescription("Off");
+
+        fireEvent.click(picker);
+
+        const goodwill = await screen.findByRole("menuitemradio", { name: "Goodwill by business segment" });
+
+        expect(screen.getAllByRole("menuitemradio")).toHaveLength(2);
+
+        expect(screen.getByRole("menuitemradio", { name: "Off" })).toHaveAttribute("aria-checked", "true");
+
+        fireEvent.click(goodwill);
+
+        expect(route.search.flowSegments).toBe("business");
+
+        rerender(<FlowFinancials basis="as-reported" tabs={tabs} ticker="AAPL" />);
+
+        expect(picker).toHaveTextContent("Goodwill by business segment");
+
+        expect(picker).toHaveAccessibleDescription(/No segment values are available for the selected/u);
+
+        expect(segments).toHaveBeenLastCalledWith(expect.objectContaining({ company: "AAPL", fiscalQuarter: 4, period: "quarterly", segmentIds: ["seg_goodwill_business_segment"] }));
+
+        fireEvent.click(screen.getByRole("button", { name: "Reset filters" }));
+
+        expect(route.search.flowSegments).toBeUndefined();
+    });
+
+    it.each(["annual", "ytd", "ttm"] as const)("keeps Balance Sheet goodwill period rules for %s", (period) => {
+        route.search = { flowSegments: "business", layout: "flow", period, statement: "balance-sheet" };
+
+        answer([{ ...fixtureRow("AAPL FY2026 Q4", "as-reported", "balance-sheet"), period }]);
+
+        view();
+
+        if (period === "annual") {
+            expect(segments).toHaveBeenLastCalledWith(expect.objectContaining({ company: "AAPL", fiscalQuarter: undefined, fiscalYearGte: 2026, fiscalYearLte: 2026, period, segmentIds: ["seg_goodwill_business_segment"] }));
+        }
+        else {
+            expect(segments.mock.calls.every(([input]) => input.company === "")).toBe(true);
+
+            expect(screen.getByText(/Goodwill by segment is a period-end value/u)).toBeVisible();
+
+            expect(screen.queryByText(/No segment values are available for the selected/u)).not.toBeInTheDocument();
+        }
+    });
+
+    it("Cash Flow keeps a stale choice hidden and idle through Reset, then Balance Sheet restores it", async () => {
+        route.search = { flowColors: "node", flowSegments: "business", layout: "flow", statement: "cash-flow" };
+
+        answer([fixtureRow("AAPL FY2026 Q4", "as-reported", "cash-flow")]);
+
+        const { rerender } = view();
+
+        expect(screen.queryByRole("button", { name: "Segment inputs" })).not.toBeInTheDocument();
+
+        expect(screen.queryByText(/Reported operating segments|No segment values are available|Goodwill by segment is a period-end value|Loading segment inputs|Segment inputs could not be loaded/u)).not.toBeInTheDocument();
+
+        expect(screen.queryByRole("button", { name: "Reset filters" })).not.toBeInTheDocument();
+
+        expect(screen.getByLabelText("As of")).toBeVisible();
+
+        expect(screen.getByRole("button", { name: "From filing" })).toBeVisible();
+
+        route.search = { ...route.search, asOf: "2026-10-31" };
+
+        rerender(<FlowFinancials basis="as-reported" tabs={tabs} ticker="AAPL" />);
+
+        fireEvent.click(screen.getByRole("button", { name: "Reset filters" }));
+
+        expect(route.search).toMatchObject({ asOf: undefined, flowColors: "node", flowSegments: "business", layout: "flow", statement: "cash-flow" });
+
+        expect(segments.mock.calls.every(([input]) => input.company === "" && input.segmentIds === undefined)).toBe(true);
+
+        fireEvent.click(screen.getByRole("button", { name: "Statement" }));
+
+        fireEvent.click(await screen.findByRole("menuitemradio", { name: "Balance Sheet" }));
+
+        expect(route.search).toMatchObject({ flowColors: "node", flowSegments: "business", statement: "balance-sheet" });
+
+        answer([fixtureRow("AAPL FY2026 Q4", "as-reported", "balance-sheet")]);
+
+        rerender(<FlowFinancials basis="as-reported" tabs={tabs} ticker="AAPL" />);
+
+        expect(screen.getByRole("button", { name: "Segment inputs" })).toHaveTextContent("Goodwill by business segment");
+
+        expect(segments).toHaveBeenLastCalledWith(expect.objectContaining({ company: "AAPL", segmentIds: ["seg_goodwill_business_segment"] }));
+    });
+
+    it.each(["off", "geographic"] as const)("Balance Sheet displays %s as Off without counting or erasing it", (flowSegments) => {
+        route.search = { flowSegments, layout: "flow", statement: "balance-sheet" };
+
+        answer([fixtureRow("AAPL FY2026 Q4", "as-reported", "balance-sheet")]);
+
+        const { rerender } = view();
+
+        expect(screen.getByRole("button", { name: "Segment inputs" })).toHaveAccessibleDescription("Off");
+
+        expect(screen.queryByRole("button", { name: "Reset filters" })).not.toBeInTheDocument();
+
+        route.search = { ...route.search, asOf: "2026-10-31" };
+
+        rerender(<FlowFinancials basis="as-reported" tabs={tabs} ticker="AAPL" />);
+
+        fireEvent.click(screen.getByRole("button", { name: "Reset filters" }));
+
+        expect(route.search).toMatchObject({ asOf: undefined, flowSegments });
+
+        expect(segments.mock.calls.every(([input]) => input.company === "")).toBe(true);
+    });
+
+    it("waits for a drawn period before requesting goodwill", () => {
+        route.search = { flowSegments: "business", layout: "flow", statement: "balance-sheet" };
+
+        answer([]);
+
+        view();
+
+        expect(segments.mock.calls.every(([input]) => input.company === "")).toBe(true);
+
+        expect(screen.queryByText(/No segment values are available for the selected/u)).not.toBeInTheDocument();
+    });
+
     it("a segment answer with a further page says the inputs may be incomplete, and adds no contradictory mismatch note", () => {
         route.search = { flowSegments: "product", layout: "flow" };
 
@@ -347,7 +478,7 @@ describe("Financials Flow tab", () => {
         expect(screen.queryByText(/No segment values are available for the selected/u)).not.toBeInTheDocument();
     });
 
-    it.each(["loading", "error", "pending"] as const)("hides the missing-period hint while segments are %s", (state) => {
+    it.each(["loading", "error", "denied", "pending"] as const)("hides the missing-period hint while segments are %s", (state) => {
         route.search = { flowSegments: "geographic", layout: "flow" };
 
         answer([AAPL_Q4]);
@@ -361,13 +492,20 @@ describe("Financials Flow tab", () => {
         segments.mockReturnValueOnce({
             ...result,
             ...(state === "loading" ? { isLoading: true, isSuccess: false } : {}),
-            ...(state === "error" ? { error: new Error("Unavailable"), isSuccess: false } : {}),
+            ...(state === "error" ? { error: new Error("Network request failed"), isSuccess: false } : {}),
+            ...(state === "denied" ? { error: new ApiRequestError(403, { error: "plan_required", message: "Lite is required" }), isSuccess: false } : {}),
             ...(state === "pending" ? { data: { pageParams: [null], pages: [{ data: [], has_more: false, meta: { coverage: { state: "pending" } }, next_cursor: null }] } } : {}),
         });
 
         rerender(<FlowFinancials basis="as-reported" tabs={tabs} ticker="AAPL" />);
 
         expect(screen.queryByText(/No segment values are available for the selected/u)).not.toBeInTheDocument();
+
+        if (state === "loading") expect(screen.getByText("Loading segment inputs…")).toBeVisible();
+
+        if (state === "error") expect(screen.getByText(/Segment inputs could not be loaded: Network request failed/u)).toBeVisible();
+
+        if (state === "denied") expect(screen.getByText(/Segment inputs could not be loaded: Lite is required/u)).toBeVisible();
 
         expect(segments.mock.calls.at(-1)![0].segmentIds).toEqual(["seg_revenue_geographic"]);
     });

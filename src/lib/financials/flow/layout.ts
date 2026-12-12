@@ -8,14 +8,19 @@ import type { SankeyGraph, SankeyLink, SankeyNode } from "d3-sankey";
 
 import { sankey, sankeyJustify, sankeyLinkHorizontal } from "d3-sankey";
 
+import type { StatementType } from "@/lib/api/types";
+
 import type { FlowGraph, FlowLink, FlowNode } from "./types";
 
 import { BEFORE_DEDUCTIONS } from "./build-flow-graph";
 
-/** `layer` = the column d3-sankey placed the node in (set by the library, missing from its types). */
-export type LaidOutNode = Required<Pick<SankeyNode<FlowNode, FlowLink>, "depth" | "x0" | "x1" | "y0" | "y1">> & SankeyNode<FlowNode, FlowLink> & { layer?: number };
+// D3 resolves the graph's string endpoints to node objects; they are not extra datum properties.
+type LinkDatum = Pick<FlowLink, "value">;
 
-export type LaidOutLink = SankeyLink<FlowNode, FlowLink> & { path: string; source: LaidOutNode; target: LaidOutNode; width: number };
+/** `layer` = the column d3-sankey placed the node in (set by the library, missing from its types). */
+export type LaidOutNode = Required<Pick<SankeyNode<FlowNode, LinkDatum>, "depth" | "x0" | "x1" | "y0" | "y1">> & SankeyNode<FlowNode, LinkDatum> & { layer?: number };
+
+export type LaidOutLink = SankeyLink<FlowNode, LinkDatum> & { path: string; source: LaidOutNode; target: LaidOutNode; width: number };
 
 export type FlowLayout = { columns: number; height: number; links: Array<LaidOutLink>; nodes: Array<LaidOutNode>; width: number };
 
@@ -34,8 +39,8 @@ export const MIN_DIAGRAM_HEIGHT = 560;
 /** The least distance between two columns, so a middle column's label has ~21 characters of room (wider = scroll). */
 export const MIN_COLUMN_SPACING = 150;
 
-function alignFlow(node: SankeyNode<FlowNode, FlowLink>, columns: number): number {
-    const targets = (node.sourceLinks ?? []).map(link => (link.target as SankeyNode<FlowNode, FlowLink>).depth ?? 0);
+function alignFlow(node: SankeyNode<FlowNode, LinkDatum>, columns: number): number {
+    const targets = (node.sourceLinks ?? []).map(link => (link.target as SankeyNode<FlowNode, LinkDatum>).depth ?? 0);
 
     if ((node.targetLinks ?? []).length === 0 && targets.length > 0) return Math.max(0, Math.min(...targets) - 1);
 
@@ -75,26 +80,126 @@ export function flowHeight(graph: FlowGraph): number {
     return Math.max(MIN_DIAGRAM_HEIGHT, Math.max(0, ...perColumn.values()) * 30 + 40);
 }
 
+function componentTargetTop(node: LaidOutNode, nextColumn: number) {
+    const links = node.sourceLinks;
+
+    if (!node.key || !node.parent || links?.length !== 1) return undefined;
+
+    const { target } = links[0];
+
+    if (typeof target !== "object" || target.id !== node.parent || target.kind !== "total" || target.x0 !== nextColumn) return undefined;
+
+    return target.y0;
+}
+
+type ComponentSlot = { height: number; node: LaidOutNode; targetTop: number };
+
+function reorderComponentRun(run: Array<ComponentSlot>): boolean {
+    // Stable ties keep the automatic order of siblings, even when two target positions coincide.
+    const sorted = [...run].sort((a, b) => a.targetTop - b.targetTop);
+
+    if (sorted.every((entry, slot) => entry === run[slot])) return false;
+
+    const gaps = run.map(({ node }, slot) => (run[slot + 1]?.node.y0 ?? node.y1) - node.y1);
+
+    let top = run[0].node.y0;
+
+    for (const [slot, { height, node }] of sorted.entries()) {
+        node.y0 = top;
+
+        node.y1 = top + height;
+
+        top = node.y1 + gaps[slot];
+    }
+
+    return true;
+}
+
+/**
+ * Start with D3's automatic placement. Repack only runs of ordinary components into the same space, retaining their
+ * heights and the gaps between slots. Unknown parents, deductions and other ineligible nodes anchor the runs.
+ * Order right to left so a component is always compared using its target's final position.
+ */
+function orderBalanceSheet(nodes: Array<LaidOutNode>, positiveComponents: ReadonlySet<string>): boolean {
+    const columns = new Map<number, Array<LaidOutNode>>();
+
+    for (const node of nodes) {
+        const column = columns.get(node.x0);
+
+        if (column) column.push(node);
+        else columns.set(node.x0, [node]);
+    }
+
+    const positions = [...columns.keys()].sort((a, b) => b - a);
+
+    let moved = false;
+
+    for (const [index, column] of positions.entries()) {
+        if (index === 0) continue;
+
+        const nextColumn = positions[index - 1];
+
+        const ordered = columns.get(column)?.sort((a, b) => a.y0 - b.y0) ?? [];
+
+        let run: Array<ComponentSlot> = [];
+
+        for (const node of ordered) {
+            const targetTop = positiveComponents.has(node.id) ? componentTargetTop(node, nextColumn) : undefined;
+
+            if (targetTop !== undefined) run.push({ height: node.y1 - node.y0, node, targetTop });
+            else {
+                moved = reorderComponentRun(run) || moved;
+
+                run = [];
+            }
+        }
+
+        moved = reorderComponentRun(run) || moved;
+    }
+
+    return moved;
+}
+
+function endpointTop(node: SankeyLink<FlowNode, LinkDatum>["source"]): number {
+    return typeof node === "object" ? node.y0 ?? 0 : 0;
+}
+
 /** Lays the graph out in a `width` × `height` box (a deep copy: d3-sankey mutates its input). */
-export function layoutFlow(graph: FlowGraph, width: number, height: number): FlowLayout | null {
+export function layoutFlow(graph: FlowGraph, width: number, height: number, statement?: StatementType): FlowLayout | null {
     if (graph.nodes.length === 0 || graph.links.length === 0 || width <= 0) return null;
 
     const run = (box: number) => {
-        const generator = sankey<FlowNode, FlowLink>()
+        const generator = sankey<FlowNode, LinkDatum>()
             .nodeId(node => node.id)
             .nodeAlign(alignFlow)
             .nodeWidth(NODE_WIDTH)
             .nodePadding(NODE_PADDING)
             .extent([[LABEL_GUTTER, 8], [box - LABEL_GUTTER, height - 8]]);
 
-        const input: SankeyGraph<FlowNode, FlowLink> = {
+        const input: SankeyGraph<FlowNode, LinkDatum> = {
             links: graph.links.map(link => ({ ...link })),
             nodes: graph.nodes.map(node => ({ ...node })),
         };
 
-        const { links, nodes } = generator(input);
+        const placed = generator(input);
+
+        const { links, nodes } = placed;
 
         const laidNodes = nodes as Array<LaidOutNode>;
+
+        // Use the original signed values; D3 puts the positive ribbon magnitude into its node.value.
+        const positiveComponents = statement === "balance-sheet" ? new Set(graph.nodes.filter(node => node.value > 0).map(node => node.id)) : undefined;
+
+        if (positiveComponents && orderBalanceSheet(laidNodes, positiveComponents)) {
+            // D3's update recalculates offsets, but does not sort the links by their new endpoint positions.
+            for (const node of laidNodes) {
+                node.sourceLinks?.sort((a, b) => endpointTop(a.target) - endpointTop(b.target) || (a.index ?? 0) - (b.index ?? 0));
+
+                node.targetLinks?.sort((a, b) => endpointTop(a.source) - endpointTop(b.source) || (a.index ?? 0) - (b.index ?? 0));
+            }
+
+            generator.update(placed);
+        }
 
         return { columns: Math.max(0, ...laidNodes.map(node => node.layer ?? 0)) + 1, links, nodes: laidNodes };
     };
@@ -110,7 +215,7 @@ export function layoutFlow(graph: FlowGraph, width: number, height: number): Flo
 
     if (box > frame) laid = run(box);
 
-    const path = sankeyLinkHorizontal<FlowNode, FlowLink>();
+    const path = sankeyLinkHorizontal<FlowNode, LinkDatum>();
 
     return {
         columns: laid.columns,

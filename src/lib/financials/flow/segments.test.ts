@@ -138,17 +138,24 @@ describe("withSegmentInputs", () => {
             { label: "Geography", value: "geographic" },
         ]);
 
-        expect(flowSegmentOptions("balance-sheet").find(option => option.value === "business")?.label).toBe("Reported operating segments");
+        expect(flowSegmentOptions("balance-sheet")).toEqual([
+            { label: "Off", value: "off" },
+            { label: "Goodwill by business segment", value: "business" },
+        ]);
 
-        expect(flowSegmentOptions("income-statement").map(option => option.value)).toEqual(["off", "business", "product", "geographic"]);
-
-        expect(flowSegmentOptions("balance-sheet").map(option => option.value)).toEqual(["off", "business"]);
-
-        expect(flowSegmentOptions("cash-flow").map(option => option.value)).toEqual(["off"]);
+        expect(flowSegmentOptions("cash-flow")).toEqual([{ label: "Off", value: "off" }]);
 
         expect(flowSegmentId("balance-sheet", "business")).toBe("seg_goodwill_business_segment");
 
         expect(flowSegmentId("balance-sheet", "product")).toBeNull();
+
+        expect(flowSegmentId("cash-flow", "business")).toBeNull();
+
+        expect(flowSegmentId("income-statement", "business")).toBe("seg_revenue_business_segment");
+
+        expect(flowSegmentId("income-statement", "product")).toBe("seg_revenue_product");
+
+        expect(flowSegmentId("income-statement", "geographic")).toBe("seg_revenue_geographic");
 
         expect(flowSegmentId("income-statement", "off")).toBeNull();
     });
