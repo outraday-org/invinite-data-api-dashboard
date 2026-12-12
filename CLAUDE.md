@@ -249,6 +249,44 @@ This is a TanStack Start (React SSR) dashboard for the Invinite financial data A
   backend `tasks/X-statement-sankey/` task 6 decision 2); `null` (no monetary line or mixed currencies) = `""` = plain
   numbers without a symbol (`formatMoney` / `formatMoneyCompact` take `""`), never a USD default. Older / Newer walk the loaded periods (the next page is fetched at the end; a changed scope
   starts at the newest); the period line reads "FY2026 Q2 · 10-Q · filed …", the source line `filingSourceText`.
+  **Truthful identity eligibility (backend task 8):** `from-api.ts` preserves only actual boolean `derived` on
+  consolidated facts and printed member rows (missing/malformed = unknown, never reported). `statement-view.ts`
+  resolves monetary roots before checking only the renderer-selected valued facts (plus real root totals / real
+  components of a synthetic root), and only the printed rows selected by the shared `selectedStatementMembers`
+  rule. Zero/scaled/depth-pruned/duplicate descendants absent from the actual graph do NOT suppress a reported
+  tree; the original renderer, not an unbounded transitive provenance walk, establishes participation. Participating `true` produces an explicit
+  totals-only panel with the derived-period caveat; participating unknown gets its own unavailable-status note.
+  The gate uses actual facts, not `row.period`: reported Q1/YTD may draw, an annual with a derived subtotal may not.
+  Unrelated derived facts and missing child values do not suppress a reported monetary tree. The panel contains
+  only selected real signed totals (a missing synthetic balance-sheet right root is replaced by its real component
+  totals, never their fabricated sum), source and currency. No SVG, part-table, member/segment enrichment or optional
+  segment request is made while suppressed; Segments and PNG are disabled, and the export handler independently
+  rejects stale SVG refs. Changing period/basis/scope recomputes eligibility and reported navigation restores drawing.
+  Standardized provenance is exempt; per-share exclusions apply to both bases. `per-share.ts` follows backend
+  `shared/per_share_concepts.py`: catalog per-share IDs/aliases, end-anchored custom per-share names and any unit the
+  input actually supplies; EPS-named share counts remain eligible. The as-reported contract has no per-line unit:
+  opaque custom concepts identifiable only by an unserved unit cannot be detected, and row currency never stands
+  in for that unit. `root-eligibility.ts` separately rejects explicit shares units and the four catalog count IDs /
+  six authoritative count aliases as currency ROOTS, without calling counts per-share or dropping their records.
+  Unknown opaque unit ids and ambiguous names do not establish a measure. EPS/count-only trees show an honest
+  empty state; a real monetary fallback remains eligible. `fixtures/statements.json` intentionally remains a provenance-unknown geometry vector;
+  `syntheticReportedRow` is separately labelled synthetic status, not proof that a captured Q4 was reported.
+  `node scripts/flow-corpus-audit.mjs <clean-base-checkout> <corpus.jsonl.gz> <manifest.json> <approvals.json> <out-dir> <unit-oracle.json>`
+  loads the actual two versions' adapters/composition, compares every frozen statement and all segment choices,
+  retains full compressed before/after outputs, and binds exact reviewed differences to inputs, code, coverage and SHAs.
+  `prepare-flow-corpus.mjs` accepts the frozen real API renderer's per-statement capture without recalculating it;
+  it preserves fact insertion order (root ties) and declares runs without request-case data OFF-ONLY, never full
+  composition evidence. `review-flow-changes.mjs` separately reconstructs every expected result with the ORIGINAL
+  baseline graph/member stages and the approved provenance/per-share policy, verifies every financial field and
+  source reference exactly, and emits coordinate-specific UNSIGNED proposals (never self-approved exceptions).
+  `segment-boundary-proof.mjs` is the alternative proof for any optional segment input: the exact pure transform,
+  transitive helpers, query/readiness fields and remaining ordered call arguments must be unchanged, while every
+  pre-segment graph is covered by the exhaustive policy proof. It never pretends separately captured segment data
+  formed one snapshot. `flow-population-aliases.mjs` accounts every `(capture, stored id)` occurrence without
+  overwriting cross-snapshot aliases. The final receipt still requires independent review and committed SHA binding.
+  The input manifest must enumerate all affected stored coordinates and explicit both-basis/all-period membership counts;
+  dirty code, missing/duplicate inputs, incomplete segments, stale approvals or any unreviewed output blocks it.
+  Fixture-only exercises cannot authorize release: exhaustive capture/scope and independent review remain required.
   Pure model in `src/lib/financials/flow/` (no React): `from-api.ts` (`flowFactsOf`: label = as reported
   `company_label ?? label ?? concept`, standardized `financialMetricLabel`; the two exact as-reported marketable-securities
   concepts add a current/non-current distinction without duplicating an existing qualifier), `build-flow-graph.ts` (`buildFlowGraph`;

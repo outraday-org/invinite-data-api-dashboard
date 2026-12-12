@@ -75,3 +75,18 @@ export function fixtureRow(
         statements: { [V2_STATEMENT_KEYS[statement]]: memberFacts ? { facts: facts ?? {}, member_facts: memberFacts } : { facts: facts ?? {} } },
     } as unknown as V2StatementPeriod;
 }
+
+/**
+ * SYNTHETIC reported-status scenario reusing only the captured geometry/labels for UI regression tests.
+ * This is NOT provenance for the captured filing: in particular, AAPL Q4 differences are not reported facts.
+ * The original fixtureRow and statements.json remain untouched and must return unknown eligibility.
+ */
+export function syntheticReportedRow(...args: Parameters<typeof fixtureRow>): V2StatementPeriod {
+    const [name, basis, statement, suppliedFacts, suppliedMembers] = args;
+
+    const facts = Object.fromEntries(Object.entries(suppliedFacts ?? fixtureFacts(name, basis, statement) ?? {}).map(([key, fact]) => [key, { ...fact, derived: false }]));
+
+    const members = suppliedMembers?.map(member => ({ ...member, derived: false }));
+
+    return fixtureRow(name, basis, statement, facts, members);
+}

@@ -46,6 +46,7 @@ import { formatMoneyCompact } from "@/lib/format";
 import type { FlowBridge, FlowFact, FlowGraph, FlowLink, FlowMode, FlowNode, FlowNodeKind, FlowNote, FlowSpec, FlowTerm } from "./types";
 
 import { hasCalculation } from "./from-api";
+import { isPerShare, monetaryFlowFacts } from "./per-share";
 
 /** The "not drawn" note names at most this many lines (a standardized statement has many derived metrics). */
 export const MAX_NOT_DRAWN_NAMES = 8;
@@ -318,12 +319,16 @@ class FlowBuilder {
 }
 
 /** The Sankey graph of one statement period (see the file header for the rules). */
-export function buildFlowGraph(facts: ReadonlyMap<string, FlowFact>, spec: FlowSpec, currency = "USD"): FlowGraph {
+export function buildFlowGraph(input: ReadonlyMap<string, FlowFact>, spec: FlowSpec, currency = "USD"): FlowGraph {
+    const facts = monetaryFlowFacts(input);
+
     if (!hasCalculation(facts)) return { links: [], nodes: [], notes: [{ kind: "not-drawn", text: NO_CALCULATION_TEXT }] };
 
     const all = new Map(facts);
 
-    for (const fact of spec.extraFacts ?? []) all.set(fact.key, fact);
+    for (const fact of spec.extraFacts ?? []) {
+        if (!isPerShare(fact.key, fact.unit)) all.set(fact.key, fact);
+    }
 
     const builder = new FlowBuilder(all, spec.bridges, currency, spec.lossSubtotals);
 

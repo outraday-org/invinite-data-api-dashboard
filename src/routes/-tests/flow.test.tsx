@@ -13,7 +13,10 @@ import { ApiRequestError } from "@/lib/api/errors";
 import { useV2FinancialsInfinite, useV2SegmentsInfinite } from "@/lib/api/queries";
 import { NO_CALCULATION_TEXT } from "@/lib/financials/flow/build-flow-graph";
 import { exportFlowPng } from "@/lib/financials/flow/export-png";
-import { AAPL_FY2026_Q4_MEMBERS, AAPL_FY2026_Q4_SEGMENTS, fixtureFacts, fixtureRow } from "@/lib/financials/flow/flow-fixtures";
+import { AAPL_FY2026_Q4_MEMBERS, AAPL_FY2026_Q4_SEGMENTS, fixtureFacts, fixtureRow, syntheticReportedRow } from "@/lib/financials/flow/flow-fixtures";
+import * as memberComposition from "@/lib/financials/flow/members";
+import * as segmentComposition from "@/lib/financials/flow/segments";
+import { DERIVED_FLOW_NOTE, UNKNOWN_FLOW_NOTE } from "@/lib/financials/flow/statement-view";
 
 const route = vi.hoisted(() => ({ search: {} as Record<string, unknown> }));
 
@@ -50,9 +53,9 @@ const financials = vi.mocked(useV2FinancialsInfinite);
 
 const segments = vi.mocked(useV2SegmentsInfinite);
 
-const AAPL_Q4 = fixtureRow("AAPL FY2026 Q4", "as-reported", "income-statement");
+const SYNTHETIC_Q4 = syntheticReportedRow("AAPL FY2026 Q4", "as-reported", "income-statement");
 
-const AAPL_Q3 = { ...AAPL_Q4, fiscal_quarter: 3, source: { ...AAPL_Q4.source, accession: "0000320193-26-000013", form: "10-Q" } } as V2StatementPeriod;
+const SYNTHETIC_Q3 = { ...SYNTHETIC_Q4, fiscal_quarter: 3, source: { ...SYNTHETIC_Q4.source, accession: "0000320193-26-000013", form: "10-Q" } } as V2StatementPeriod;
 
 const page = (rows: Array<V2StatementPeriod>, more = false) => ({ data: rows, has_more: more, meta: {}, next_cursor: more ? "c2" : null });
 
@@ -95,7 +98,7 @@ describe("Financials Flow tab", () => {
     it("is a view of the Standardized and As reported tabs, not a tab of its own", () => {
         expect(financialViewsFor(["financials"]).map(tab => tab.label)).not.toContain("Flow");
 
-        answer([AAPL_Q4]);
+        answer([SYNTHETIC_Q4]);
 
         view();
 
@@ -107,7 +110,7 @@ describe("Financials Flow tab", () => {
     });
 
     it("asks the detailed statement (as reported, as filed, 8 a page) and draws the Sankey", () => {
-        answer([AAPL_Q4]);
+        answer([SYNTHETIC_Q4]);
 
         view();
 
@@ -124,7 +127,7 @@ describe("Financials Flow tab", () => {
     });
 
     it("the tab sets the basis; the statement and period switches change the request", () => {
-        answer([AAPL_Q4]);
+        answer([SYNTHETIC_Q4]);
 
         const { rerender } = view("standardized");
 
@@ -140,7 +143,7 @@ describe("Financials Flow tab", () => {
     it("older / newer walk the loaded periods and fetch the next page at the end", () => {
         const fetchNextPage = vi.fn();
 
-        answer([AAPL_Q4], { fetchNextPage, more: true });
+        answer([SYNTHETIC_Q4], { fetchNextPage, more: true });
 
         const { rerender } = view();
 
@@ -150,7 +153,7 @@ describe("Financials Flow tab", () => {
 
         expect(fetchNextPage).toHaveBeenCalledTimes(1);
 
-        answer([AAPL_Q4, AAPL_Q3]);
+        answer([SYNTHETIC_Q4, SYNTHETIC_Q3]);
 
         rerender(<FlowFinancials basis="as-reported" tabs={tabs} ticker="AAPL" />);
 
@@ -164,7 +167,7 @@ describe("Financials Flow tab", () => {
     });
 
     it("Save as PNG draws the shown SVG under the period's file name", async () => {
-        answer([AAPL_Q4]);
+        answer([SYNTHETIC_Q4]);
 
         view();
 
@@ -183,7 +186,7 @@ describe("Financials Flow tab", () => {
     it("segment inputs: asks `/v1/segments` for the period's family and draws the members", () => {
         route.search = { flowSegments: "product", layout: "flow" };
 
-        answer([AAPL_Q4]);
+        answer([SYNTHETIC_Q4]);
 
         view();
 
@@ -199,7 +202,7 @@ describe("Financials Flow tab", () => {
         route.search = { flowSegments: "product", layout: "flow", period: "annual" };
 
         // An annual row carries fiscal_quarter 4 (the spec): it must not become a quarter filter.
-        answer([{ ...AAPL_Q4, fiscal_quarter: 4, period: "annual" } as V2StatementPeriod]);
+        answer([{ ...SYNTHETIC_Q4, fiscal_quarter: 4, period: "annual" } as V2StatementPeriod]);
 
         view();
 
@@ -213,7 +216,7 @@ describe("Financials Flow tab", () => {
     it("the Balance Sheet offers only Off and goodwill, without changing the saved business wire value", async () => {
         route.search = { layout: "flow", statement: "balance-sheet" };
 
-        answer([fixtureRow("AAPL FY2026 Q4", "as-reported", "balance-sheet")]);
+        answer([syntheticReportedRow("AAPL FY2026 Q4", "as-reported", "balance-sheet")]);
 
         const { rerender } = view();
 
@@ -249,7 +252,7 @@ describe("Financials Flow tab", () => {
     it.each(["annual", "ytd", "ttm"] as const)("keeps Balance Sheet goodwill period rules for %s", (period) => {
         route.search = { flowSegments: "business", layout: "flow", period, statement: "balance-sheet" };
 
-        answer([{ ...fixtureRow("AAPL FY2026 Q4", "as-reported", "balance-sheet"), period }]);
+        answer([{ ...syntheticReportedRow("AAPL FY2026 Q4", "as-reported", "balance-sheet"), period }]);
 
         view();
 
@@ -268,7 +271,7 @@ describe("Financials Flow tab", () => {
     it("Cash Flow keeps a stale choice hidden and idle through Reset, then Balance Sheet restores it", async () => {
         route.search = { flowColors: "node", flowSegments: "business", layout: "flow", statement: "cash-flow" };
 
-        answer([fixtureRow("AAPL FY2026 Q4", "as-reported", "cash-flow")]);
+        answer([syntheticReportedRow("AAPL FY2026 Q4", "as-reported", "cash-flow")]);
 
         const { rerender } = view();
 
@@ -298,7 +301,7 @@ describe("Financials Flow tab", () => {
 
         expect(route.search).toMatchObject({ flowColors: "node", flowSegments: "business", statement: "balance-sheet" });
 
-        answer([fixtureRow("AAPL FY2026 Q4", "as-reported", "balance-sheet")]);
+        answer([syntheticReportedRow("AAPL FY2026 Q4", "as-reported", "balance-sheet")]);
 
         rerender(<FlowFinancials basis="as-reported" tabs={tabs} ticker="AAPL" />);
 
@@ -310,7 +313,7 @@ describe("Financials Flow tab", () => {
     it.each(["off", "geographic"] as const)("Balance Sheet displays %s as Off without counting or erasing it", (flowSegments) => {
         route.search = { flowSegments, layout: "flow", statement: "balance-sheet" };
 
-        answer([fixtureRow("AAPL FY2026 Q4", "as-reported", "balance-sheet")]);
+        answer([syntheticReportedRow("AAPL FY2026 Q4", "as-reported", "balance-sheet")]);
 
         const { rerender } = view();
 
@@ -349,7 +352,7 @@ describe("Financials Flow tab", () => {
 
         segments.mockReturnValue({ data: { pageParams: [null], pages: [{ data: partial, has_more: true, meta: {}, next_cursor: "s2" }] }, error: null, hasNextPage: true, isLoading: false, isSuccess: true } as unknown as ReturnType<typeof useV2SegmentsInfinite>);
 
-        answer([AAPL_Q4]);
+        answer([SYNTHETIC_Q4]);
 
         view();
 
@@ -359,7 +362,7 @@ describe("Financials Flow tab", () => {
     });
 
     it("values are formatted in the period's own currency (a foreign filer as reported), never as USD", () => {
-        answer([{ ...fixtureRow("AAPL FY2026 Q4", "as-reported", "income-statement", undefined, AAPL_FY2026_Q4_MEMBERS), currency: "EUR" } as V2StatementPeriod]);
+        answer([{ ...syntheticReportedRow("AAPL FY2026 Q4", "as-reported", "income-statement", undefined, AAPL_FY2026_Q4_MEMBERS), currency: "EUR" } as V2StatementPeriod]);
 
         view();
 
@@ -367,7 +370,7 @@ describe("Financials Flow tab", () => {
     });
 
     it("a period without one currency (`currency: null`) shows plain numbers, no currency symbol", () => {
-        answer([{ ...fixtureRow("AAPL FY2026 Q4", "as-reported", "income-statement", undefined, AAPL_FY2026_Q4_MEMBERS), currency: null } as unknown as V2StatementPeriod]);
+        answer([{ ...syntheticReportedRow("AAPL FY2026 Q4", "as-reported", "income-statement", undefined, AAPL_FY2026_Q4_MEMBERS), currency: null } as unknown as V2StatementPeriod]);
 
         view();
 
@@ -375,7 +378,7 @@ describe("Financials Flow tab", () => {
     });
 
     it("the statement's own rows (Products / Services) flow into net sales without any further request", () => {
-        answer([fixtureRow("AAPL FY2026 Q4", "as-reported", "income-statement", undefined, AAPL_FY2026_Q4_MEMBERS)]);
+        answer([syntheticReportedRow("AAPL FY2026 Q4", "as-reported", "income-statement", undefined, AAPL_FY2026_Q4_MEMBERS)]);
 
         view();
 
@@ -390,7 +393,7 @@ describe("Financials Flow tab", () => {
     it("Segments = Products nests iPhone / Mac / iPad / Wearables under the printed Products row", () => {
         route.search = { flowSegments: "product", layout: "flow" };
 
-        answer([fixtureRow("AAPL FY2026 Q4", "as-reported", "income-statement", undefined, AAPL_FY2026_Q4_MEMBERS)]);
+        answer([syntheticReportedRow("AAPL FY2026 Q4", "as-reported", "income-statement", undefined, AAPL_FY2026_Q4_MEMBERS)]);
 
         view();
 
@@ -402,7 +405,7 @@ describe("Financials Flow tab", () => {
     });
 
     it("the colour switch writes `flowColors` (by role = absent); it is no filter and Reset keeps it", () => {
-        answer([AAPL_Q4]);
+        answer([SYNTHETIC_Q4]);
 
         const { rerender } = view();
 
@@ -435,7 +438,7 @@ describe("Financials Flow tab", () => {
     it("explains operating segments and separate geography next to the picker without changing its query id", () => {
         route.search = { flowSegments: "business", layout: "flow" };
 
-        answer([AAPL_Q4]);
+        answer([SYNTHETIC_Q4]);
 
         view();
 
@@ -455,7 +458,7 @@ describe("Financials Flow tab", () => {
     it("shows a missing-period hint beside the filter and updates it when walking periods", () => {
         route.search = { flowSegments: "business", layout: "flow" };
 
-        answer([AAPL_Q4, AAPL_Q3]);
+        answer([SYNTHETIC_Q4, SYNTHETIC_Q3]);
 
         view();
 
@@ -481,7 +484,7 @@ describe("Financials Flow tab", () => {
     it.each(["loading", "error", "denied", "pending"] as const)("hides the missing-period hint while segments are %s", (state) => {
         route.search = { flowSegments: "geographic", layout: "flow" };
 
-        answer([AAPL_Q4]);
+        answer([SYNTHETIC_Q4]);
 
         const { rerender } = view();
 
@@ -513,7 +516,7 @@ describe("Financials Flow tab", () => {
     it.each(["loading", "error", "pending"] as const)("hides the missing-period hint while the statement is %s", (state) => {
         route.search = { flowSegments: "geographic", layout: "flow" };
 
-        answer([AAPL_Q4]);
+        answer([SYNTHETIC_Q4]);
 
         const { rerender } = view();
 
@@ -525,7 +528,7 @@ describe("Financials Flow tab", () => {
             ...result,
             ...(state === "loading" ? { isLoading: true, isSuccess: false } : {}),
             ...(state === "error" ? { error: new Error("Unavailable"), isSuccess: false } : {}),
-            ...(state === "pending" ? { data: { pageParams: [null], pages: [{ ...page([AAPL_Q4]), meta: { coverage: { state: "pending" } } }] } } : {}),
+            ...(state === "pending" ? { data: { pageParams: [null], pages: [{ ...page([SYNTHETIC_Q4]), meta: { coverage: { state: "pending" } } }] } } : {}),
         });
 
         rerender(<FlowFinancials basis="as-reported" tabs={tabs} ticker="AAPL" />);
@@ -536,7 +539,7 @@ describe("Financials Flow tab", () => {
     it("does not label a reconciliation mismatch as missing-period data", () => {
         route.search = { flowSegments: "business", layout: "flow" };
 
-        answer([AAPL_Q4]);
+        answer([SYNTHETIC_Q4]);
 
         const { rerender } = view();
 
@@ -557,7 +560,7 @@ describe("Financials Flow tab", () => {
     it.each([0, -1])("does not claim present values of %s are missing", (value) => {
         route.search = { flowSegments: "business", layout: "flow" };
 
-        answer([AAPL_Q4]);
+        answer([SYNTHETIC_Q4]);
 
         const { rerender } = view();
 
@@ -586,7 +589,7 @@ describe("Financials Flow tab", () => {
     it("a rendering without `calculation` (an older point-in-time version) says so and draws nothing", () => {
         const facts = Object.fromEntries(Object.entries(fixtureFacts("AAPL FY2026 Q4", "as-reported", "income-statement")!).map(([key, { calculation: _calculation, ...rest }]) => [key, rest]));
 
-        answer([fixtureRow("AAPL FY2026 Q4", "as-reported", "income-statement", facts)]);
+        answer([syntheticReportedRow("AAPL FY2026 Q4", "as-reported", "income-statement", facts)]);
 
         route.search = { asOf: "2025-01-15", layout: "flow" };
 
@@ -595,6 +598,219 @@ describe("Financials Flow tab", () => {
         expect(screen.getByText(NO_CALCULATION_TEXT)).toBeInTheDocument();
 
         expect(document.querySelector("svg[aria-labelledby]")).toBeNull();
+
+        expect(screen.getByRole("button", { name: "Save as PNG" })).toBeDisabled();
+    });
+
+    it.each((["reported", "derived", "unknown", "per-share", "no-calculation"] as const).flatMap(mode =>
+        (["off", "product"] as const).flatMap(choice =>
+            (["success", "loading", "error", "pending"] as const).map(status => ({ choice, mode, status })),
+        ),
+    ))("composition guard truth table: $mode / $choice / $status", ({ choice, mode, status }) => {
+        route.search = { flowSegments: choice, layout: "flow" };
+
+        const facts: Record<string, Record<string, unknown>> = mode === "per-share"
+            ? { CustomPerShare: { derived: false, value: 2 }, EarningsPerShareBasic: { calculation: [{ concept: "CustomPerShare", weight: 1 }], derived: false, value: 2 } }
+            : { Revenue: { derived: false, value: 100 }, Total: { calculation: mode === "no-calculation" ? undefined : [{ concept: "Revenue", weight: 1 }], derived: mode === "unknown" ? undefined : mode === "derived", value: 100 } };
+
+        const row = fixtureRow("AAPL FY2026 Q4", "as-reported", "income-statement", facts);
+
+        const memberSpy = vi.spyOn(memberComposition, "withStatementMembers");
+
+        const segmentSpy = vi.spyOn(segmentComposition, "attachSegmentInputs");
+
+        answer([row]);
+
+        const { rerender } = view();
+
+        const result = segments.mock.results.at(-1)!.value;
+
+        segmentSpy.mockClear();
+
+        answer([{ ...row }]);
+
+        segments.mockReturnValueOnce({
+            ...result,
+            error: status === "error" ? new Error("Unavailable") : null,
+            isLoading: status === "loading",
+            isSuccess: status === "success" || status === "pending",
+            ...(status === "pending" ? { data: { pageParams: [null], pages: [{ data: [], has_more: false, meta: { coverage: { state: "pending" } }, next_cursor: null }] } } : {}),
+        });
+
+        rerender(<FlowFinancials basis="as-reported" tabs={tabs} ticker="AAPL" />);
+
+        const active = mode === "reported" && choice === "product";
+
+        expect(segments.mock.calls.at(-1)![0]).toMatchObject({
+            company: active ? "AAPL" : "",
+            fiscalQuarter: 4,
+            fiscalYearGte: 2026,
+            fiscalYearLte: 2026,
+            limit: FLOW_SEGMENTS_PAGE,
+            period: "quarterly",
+            segmentIds: choice === "product" ? ["seg_revenue_product"] : undefined,
+        });
+
+        expect(segmentSpy).toHaveBeenCalledTimes(active && status === "success" ? 1 : 0);
+
+        if (mode === "reported") expect(memberSpy).toHaveBeenCalled();
+        else expect(memberSpy).not.toHaveBeenCalled();
+    });
+
+    it.each([
+        { colors: "role", derived: true, mode: "light", period: "ttm", quarter: 3 },
+        { colors: "node", derived: true, mode: "dark", period: "quarterly", quarter: 4 },
+        { colors: "node", derived: true, mode: "light", period: "annual", quarter: 4 },
+        { colors: "role", derived: undefined, mode: "dark", period: "ytd", quarter: 1 },
+    ] as const)("$period Q$quarter $colors/$mode: truthful totals, no part table or segment request, PNG disabled", ({ colors, derived, mode, period, quarter }) => {
+        document.documentElement.classList.toggle("dark", mode === "dark");
+
+        route.search = { flowColors: colors, flowSegments: "product", layout: "flow", period };
+
+        const row = fixtureRow("AAPL FY2026 Q4", "as-reported", "income-statement", {
+            NetIncomeLoss: { calculation: [{ concept: "Revenue", weight: 1 }], company_label: "Real signed total", derived, value: -100 },
+            Revenue: { derived: false, value: -100 },
+        }, [
+            { concept: "Revenue", derived: false, dimensions: [{ axis: "ProductAxis", member: "Product" }], key: "Revenue|Product", value: -60 },
+            { concept: "Revenue", derived: false, dimensions: [{ axis: "ProductAxis", member: "Service" }], key: "Revenue|Service", value: -40 },
+        ]);
+
+        answer([{ ...row, fiscal_quarter: quarter, period }]);
+
+        view();
+
+        expect(screen.getByRole("region", { name: "Statement totals only" })).toBeInTheDocument();
+
+        expect(screen.getByText(derived === true ? DERIVED_FLOW_NOTE : UNKNOWN_FLOW_NOTE)).toBeInTheDocument();
+
+        expect(screen.getByText("Real signed total")).toBeInTheDocument();
+
+        expect(screen.getByText("-$100.00")).toBeInTheDocument();
+
+        expect(screen.getByText(/^Source: 10-K filed/u)).toBeInTheDocument();
+
+        expect(document.querySelector("svg[aria-labelledby]")).toBeNull();
+
+        expect(screen.queryByText("Flows as a table")).not.toBeInTheDocument();
+
+        expect(screen.queryByText("Product")).not.toBeInTheDocument();
+
+        expect(segments.mock.calls.every(call => call[0].company === "")).toBe(true);
+
+        expect(screen.getByRole("button", { name: "Save as PNG" })).toBeDisabled();
+
+        fireEvent.click(screen.getByRole("button", { name: "Save as PNG" }));
+
+        expect(exportFlowPng).not.toHaveBeenCalled();
+
+        document.documentElement.classList.remove("dark");
+    });
+
+    it("reported YTD/Q1 draws; annual with derived subtotal suppresses; navigation recovers and idles cached segments", () => {
+        route.search = { flowSegments: "product", layout: "flow", period: "ytd" };
+
+        const reported = fixtureRow("AAPL FY2026 Q4", "as-reported", "income-statement", {
+            Revenue: { derived: false, value: 100 },
+            Subtotal: { calculation: [{ concept: "Revenue", weight: 1 }], derived: false, value: 100 },
+            Total: { calculation: [{ concept: "Subtotal", weight: 1 }], derived: false, value: 100 },
+        });
+
+        const suppressed = fixtureRow("AAPL FY2026 Q4", "as-reported", "income-statement", {
+            Revenue: { derived: false, value: 100 },
+            Subtotal: { calculation: [{ concept: "Revenue", weight: 1 }], derived: true, value: 100 },
+            Total: { calculation: [{ concept: "Subtotal", weight: 1 }], derived: false, value: 100 },
+        });
+
+        answer([{ ...reported, fiscal_quarter: 1, period: "ytd" }, { ...suppressed, period: "annual" }]);
+
+        const { rerender } = view();
+
+        expect(document.querySelector("svg[aria-labelledby]")).not.toBeNull();
+
+        expect(segments.mock.calls.at(-1)![0].company).toBe("AAPL");
+
+        fireEvent.click(screen.getByRole("button", { name: "Older period" }));
+
+        expect(screen.getByText(DERIVED_FLOW_NOTE)).toBeInTheDocument();
+
+        expect(segments.mock.calls.at(-1)![0].company).toBe("");
+
+        expect(screen.getByRole("button", { name: "Save as PNG" })).toBeDisabled();
+
+        // Colour and segment URL changes cannot restore a suppressed graph.
+        route.search = { ...route.search, flowColors: "node", flowSegments: "business" };
+
+        rerender(<FlowFinancials basis="as-reported" tabs={tabs} ticker="AAPL" />);
+
+        expect(screen.getByText(DERIVED_FLOW_NOTE)).toBeInTheDocument();
+
+        fireEvent.click(screen.getByRole("button", { name: "Newer period" }));
+
+        expect(screen.queryByText(DERIVED_FLOW_NOTE)).not.toBeInTheDocument();
+
+        expect(document.querySelector("svg[aria-labelledby]")).not.toBeNull();
+
+        expect(screen.getByRole("button", { name: "Save as PNG" })).toBeEnabled();
+
+        expect(segments.mock.calls.at(-1)![0].company).toBe("AAPL");
+    });
+
+    it("a derived TTM cash flow has real totals, not monetary bands or synthetic residuals", () => {
+        route.search = { flowSegments: "product", layout: "flow", period: "ttm", statement: "cash-flow" };
+
+        const row = fixtureRow("AAPL FY2026 Q4", "as-reported", "cash-flow", {
+            CashChange: { calculation: [{ concept: "CFO", weight: 1 }, { concept: "CFI", weight: 1 }], derived: true, value: -50 },
+            CFI: { derived: true, value: -150 },
+            CFO: { derived: true, value: 100 },
+        });
+
+        answer([{ ...row, period: "ttm" }]);
+
+        view();
+
+        expect(screen.getByText(DERIVED_FLOW_NOTE)).toBeInTheDocument();
+
+        expect(screen.getByText("CashChange")).toBeInTheDocument();
+
+        expect(screen.getByText("-$50.00")).toBeInTheDocument();
+
+        expect(document.querySelector("svg[aria-labelledby]")).toBeNull();
+
+        expect(screen.queryByText("Other (not itemized)")).not.toBeInTheDocument();
+
+        expect(segments.mock.calls.every(call => call[0].company === "")).toBe(true);
+    });
+
+    it("a derived printed row suppresses the entire otherwise reported tree", () => {
+        route.search = { flowSegments: "product", layout: "flow" };
+
+        answer([fixtureRow("AAPL FY2026 Q4", "as-reported", "income-statement", {
+            Revenue: { derived: false, value: 100 },
+            Total: { calculation: [{ concept: "Revenue", weight: 1 }], derived: false, value: 100 },
+        }, [
+            { concept: "Revenue", derived: true, dimensions: [{ axis: "ProductAxis", member: "Product" }], key: "Revenue|Product", value: 60 },
+            { concept: "Revenue", derived: false, dimensions: [{ axis: "ProductAxis", member: "Service" }], key: "Revenue|Service", value: 40 },
+        ])]);
+
+        view();
+
+        expect(screen.getByText(DERIVED_FLOW_NOTE)).toBeInTheDocument();
+
+        expect(screen.queryByText("Product")).not.toBeInTheDocument();
+
+        expect(document.querySelector("svg[aria-labelledby]")).toBeNull();
+
+        expect(segments.mock.calls.every(call => call[0].company === "")).toBe(true);
+    });
+
+    it("EPS-only is an honest empty state, never a monetary total", () => {
+        answer([fixtureRow("AAPL FY2026 Q4", "as-reported", "income-statement", { CustomPerShare: { derived: false, value: 3 }, EarningsPerShareBasic: { calculation: [{ concept: "CustomPerShare", weight: 1 }], derived: false, value: 3 } })]);
+
+        view();
+
+        expect(screen.getByText("No monetary flow")).toBeInTheDocument();
+
+        expect(screen.queryByText("No calculation relationships")).not.toBeInTheDocument();
 
         expect(screen.getByRole("button", { name: "Save as PNG" })).toBeDisabled();
     });

@@ -9,6 +9,10 @@ export type FlowTerm = { key: string; weight: number };
 /** One statement line of one period: key = concept (as reported) or metric id (standardized), value in the served sign. */
 export type FlowFact = {
     calculation?: ReadonlyArray<FlowTerm>;
+    /** Only an explicit false proves a reported fact; omitted/malformed provenance is unknown. */
+    derived?: boolean;
+    /** Present only when supplied by the input (standardized facts); never inferred from row.currency. */
+    unit?: string;
     key: string;
     label: string;
     value: number;
@@ -85,7 +89,7 @@ export type FlowSpec = {
  * One row the statement prints under a line (`member_facts` of the as-reported detailed record, one axis): AAPL's
  * Products / Services under net sales. `concept` = the line's concept; values in the served sign.
  */
-export type FlowMemberRow = FlowMemberRef & { concept: string; key: string; label: string; value: number };
+export type FlowMemberRow = FlowMemberRef & { concept: string; derived?: boolean; key: string; label: string; unit?: string; value: number };
 
 /** `?flowColors=`: `role` (default) = colour by node role with the legend; `node` = one palette colour per node. */
 export const FLOW_COLOR_MODES = ["role", "node"] as const;

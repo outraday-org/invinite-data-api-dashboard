@@ -11,6 +11,7 @@ import { formatMoneyCompact } from "@/lib/format";
 import type { FlowGraph, FlowMemberRow, FlowNode, FlowNote } from "./types";
 
 import { residualTolerance } from "./build-flow-graph";
+import { isPerShare } from "./per-share";
 
 /** The prefix of a printed row's node id (`member:<member key>`). */
 export const STATEMENT_MEMBER_PREFIX = "member:";
@@ -156,6 +157,74 @@ const named = (labels: ReadonlyArray<string>) => {
     return unique.length > MAX_NAMED_ROWS ? `${unique.slice(0, MAX_NAMED_ROWS).join(", ")} and ${unique.length - MAX_NAMED_ROWS} more` : unique.join(", ");
 };
 
+/** One shared selection rule for provenance preflight and enrichment; no graph mutation or new links. */
+function selectMemberAxis(axes: Iterable<Array<FlowMemberRow>>, sign: number, target: number) {
+    let whole = false;
+
+    let negative: Array<FlowMemberRow> | undefined;
+
+    for (const rows of axes) {
+        const framed = rows.map(row => ({ row, value: sign * row.value }));
+
+        if (framed.some(candidate => candidate.value < 0)) {
+            negative ??= rows;
+
+            continue;
+        }
+
+        const chosen = membersSumming(framed, target);
+
+        if (chosen?.length === 1) whole = true;
+
+        if (chosen && chosen.length >= 2) return { chosen: framed.filter(candidate => chosen.includes(candidate)), framed, negative, whole };
+    }
+
+    return { chosen: undefined, framed: undefined, negative, whole };
+}
+
+function memberAxes(members: ReadonlyArray<FlowMemberRow>) {
+    const byConcept = new Map<string, Map<string, Array<FlowMemberRow>>>();
+
+    for (const row of members) {
+        if (isPerShare(row.concept, row.unit)) continue;
+
+        const axes = byConcept.get(row.concept) ?? new Map<string, Array<FlowMemberRow>>();
+
+        axes.set(row.axis, [...axes.get(row.axis) ?? [], row]);
+
+        byConcept.set(row.concept, axes);
+    }
+
+    return byConcept;
+}
+
+function acceptsMemberInputs(graph: FlowGraph, line: FlowNode): boolean {
+    const target = Math.abs(line.value);
+
+    const drawnOut = graph.links.filter(link => link.source === line.id).reduce((sum, link) => sum + link.value, 0);
+
+    return !graph.links.some(link => link.target === line.id)
+        && (line.kind === "source" || line.kind === "total")
+        && !(drawnOut > 0 && Math.abs(drawnOut - target) > residualTolerance(target));
+}
+
+/** Only rows actually selected for enrichment participate in the provenance decision. */
+export function selectedStatementMembers(graph: FlowGraph, members: ReadonlyArray<FlowMemberRow>): Array<FlowMemberRow> {
+    const selected: Array<FlowMemberRow> = [];
+
+    for (const [concept, axes] of memberAxes(members)) {
+        const line = graph.nodes.find(node => node.key === concept && !node.member);
+
+        if (!line || !acceptsMemberInputs(graph, line)) continue;
+
+        const selection = selectMemberAxis(axes.values(), line.value < 0 ? -1 : 1, Math.abs(line.value));
+
+        selected.push(...selection.chosen?.map(candidate => candidate.row) ?? []);
+    }
+
+    return selected;
+}
+
 /**
  * The graph with the printed rows of each drawn line flowing into it: per line (a fact node nothing flows into, drawn
  * as a source or a total) the rows of its concept, axis by axis in filing order; the first axis whose rows add up to
@@ -169,15 +238,7 @@ export function withStatementMembers(graph: FlowGraph, members: ReadonlyArray<Fl
 
     const inflows = new Set(graph.links.map(link => link.target));
 
-    const byConcept = new Map<string, Map<string, Array<FlowMemberRow>>>();
-
-    for (const row of members) {
-        const axes = byConcept.get(row.concept) ?? new Map<string, Array<FlowMemberRow>>();
-
-        axes.set(row.axis, [...axes.get(row.axis) ?? [], row]);
-
-        byConcept.set(row.concept, axes);
-    }
+    const byConcept = memberAxes(members);
 
     const nodes: Array<FlowNode> = [];
 
@@ -203,36 +264,13 @@ export function withStatementMembers(graph: FlowGraph, members: ReadonlyArray<Fl
 
         const target = Math.abs(line.value);
 
-        // A loss, or a part drawn with weight × value (its weighted note says so): inputs of |value| would not balance it.
-        const drawnOut = graph.links.filter(link => link.source === line.id).reduce((sum, link) => sum + link.value, 0);
+        // A loss or weighted part cannot take breakdown inputs at its unweighted value.
+        if (!acceptsMemberInputs(graph, line)) continue;
 
-        if ((line.kind !== "source" && line.kind !== "total") || (drawnOut > 0 && Math.abs(drawnOut - target) > residualTolerance(target))) continue;
+        const { chosen, framed, negative, whole } = selectMemberAxis(axes.values(), sign, target);
 
-        let drawn = false;
-
-        // One row equal to the whole line itemizes nothing: no row drawn, and no mismatch either.
-        let whole = false;
-
-        // A negative row (eliminations, corporate) needs an opposite flow the member inputs do not draw.
-        let negative: Array<FlowMemberRow> | undefined;
-
-        for (const rows of axes.values()) {
-            const framed = rows.map(row => ({ row, value: sign * row.value }));
-
-            if (framed.some(candidate => candidate.value < 0)) {
-                negative ??= rows;
-
-                continue;
-            }
-
-            const chosen = membersSumming(framed, target);
-
-            if (chosen?.length === 1) whole = true;
-
-            if (!chosen || chosen.length < 2) continue;
-
-            // Drawn in filing order (the search ranks largest first).
-            for (const { row, value } of framed.filter(candidate => chosen.includes(candidate))) {
+        if (chosen) {
+            for (const { row, value } of chosen) {
                 const id = `${STATEMENT_MEMBER_PREFIX}${row.key}`;
 
                 nodes.push({ id, key: row.key, kind: "segment", label: row.label, member: { axis: row.axis, member: row.member }, parent: line.id, value: row.value });
@@ -243,13 +281,9 @@ export function withStatementMembers(graph: FlowGraph, members: ReadonlyArray<Fl
             const left = framed.filter(candidate => candidate.value > 0).length - chosen.length;
 
             if (left > 0) notes.push({ kind: "member", nodeId: line.id, text: `${line.label}: ${left} further printed row${left === 1 ? "" : "s"} break${left === 1 ? "s" : ""} down a drawn row and ${left === 1 ? "is" : "are"} not drawn.` });
-
-            drawn = true;
-
-            break;
         }
 
-        if (drawn || whole) continue;
+        if (chosen || whole) continue;
 
         if (negative) {
             const below = negative.filter(row => sign * row.value < 0).map(row => row.label);

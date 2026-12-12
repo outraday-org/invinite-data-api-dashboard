@@ -51,8 +51,8 @@ describe("flowMembersOf", () => {
         const members = flowMembersOf(aaplRow(), "income-statement", "as-reported");
 
         expect(members).toEqual([
-            { axis: "srt:ProductOrServiceAxis", concept: REVENUE, key: `${REVENUE}|srt:ProductOrServiceAxis=us-gaap:ProductMember`, label: "Products", member: "us-gaap:ProductMember", value: 82_904_000_000 },
-            { axis: "srt:ProductOrServiceAxis", concept: REVENUE, key: `${REVENUE}|srt:ProductOrServiceAxis=us-gaap:ServiceMember`, label: "Services", member: "us-gaap:ServiceMember", value: 31_573_000_000 },
+            { axis: "srt:ProductOrServiceAxis", concept: REVENUE, derived: false, key: `${REVENUE}|srt:ProductOrServiceAxis=us-gaap:ProductMember`, label: "Products", member: "us-gaap:ProductMember", value: 82_904_000_000 },
+            { axis: "srt:ProductOrServiceAxis", concept: REVENUE, derived: false, key: `${REVENUE}|srt:ProductOrServiceAxis=us-gaap:ServiceMember`, label: "Services", member: "us-gaap:ServiceMember", value: 31_573_000_000 },
         ]);
     });
 
