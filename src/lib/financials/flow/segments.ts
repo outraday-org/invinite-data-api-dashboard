@@ -89,11 +89,18 @@ export function attachSegmentInputs(
 
     const byAxis = new Map<string, Map<string, Member>>();
 
+    let hasPeriodValues = false;
+
     // An axis with a negative member (eliminations, corporate) needs an opposite flow segment inputs do not draw.
     const negatives = new Map<string, Set<string>>();
 
     for (const row of rows) {
-        if (row.segment_id !== family.segmentId || !samePeriod(row, period) || row.dimensions.length !== 1 || !Number.isFinite(row.value) || row.value === 0) continue;
+        if (row.segment_id !== family.segmentId || !samePeriod(row, period)) continue;
+
+        // Availability is separate from eligibility for a drawable, reconciling breakdown.
+        if (Number.isFinite(row.value)) hasPeriodValues = true;
+
+        if (row.dimensions.length !== 1 || !Number.isFinite(row.value) || row.value === 0) continue;
 
         const [{ axis, member }] = row.dimensions;
 
@@ -111,7 +118,10 @@ export function attachSegmentInputs(
         byAxis.set(axis, members);
     }
 
-    if (byAxis.size === 0 && negatives.size === 0) return { graph: note(`${family.label}: no segment values for this period.`), status: "missing-period" };
+    if (byAxis.size === 0 && negatives.size === 0) return {
+        graph: note(`${family.label}: no segment values for this period.`),
+        status: hasPeriodValues || partial ? "unreconciled" : "missing-period",
+    };
 
     for (const axis of negatives.keys()) byAxis.delete(axis);
 

@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { buildFlowGraph } from "./build-flow-graph";
 import { AAPL_FY2026_Q4_SEGMENTS, fixtureRow } from "./flow-fixtures";
 import { flowFactsOf } from "./from-api";
-import { flowSegmentId, flowSegmentOptions, withSegmentInputs } from "./segments";
+import { attachSegmentInputs, flowSegmentId, flowSegmentOptions, withSegmentInputs } from "./segments";
 import { flowSpecFor } from "./statement-specs";
 
 const AAPL_Q4 = { fiscal_quarter: 4, fiscal_year: 2026, period: "quarterly" };
@@ -80,7 +80,66 @@ describe("withSegmentInputs", () => {
         expect(drawn.nodes.filter(node => node.kind === "segment").map(node => node.label)).toEqual(["Product", "Service"]);
     });
 
+    it("distinguishes attached, missing-period, inactive and unreconciled outcomes without changing graphs", () => {
+        const base = graphOf("as-reported");
+
+        const attached = attachSegmentInputs(base, AAPL_FY2026_Q4_SEGMENTS, "income-statement", "product", AAPL_Q4);
+
+        expect(attached.status).toBe("attached");
+
+        expect(attached.graph).toEqual(withSegmentInputs(base, AAPL_FY2026_Q4_SEGMENTS, "income-statement", "product", AAPL_Q4));
+
+        expect(attachSegmentInputs(base, AAPL_FY2026_Q4_SEGMENTS, "income-statement", "geographic", AAPL_Q4).status).toBe("missing-period");
+
+        expect(attachSegmentInputs(base, AAPL_FY2026_Q4_SEGMENTS, "income-statement", "product", { ...AAPL_Q4, fiscal_quarter: 3 }).status).toBe("missing-period");
+
+        expect(attachSegmentInputs(base, [], "income-statement", "off", AAPL_Q4)).toEqual({ graph: base, status: "inactive" });
+
+        const mismatch = AAPL_FY2026_Q4_SEGMENTS.map(row => ({ ...row, value: row.value / 2 }));
+
+        const result = attachSegmentInputs(base, mismatch, "income-statement", "business", AAPL_Q4);
+
+        expect(result.status).toBe("unreconciled");
+
+        expect(result.graph.nodes).toEqual(base.nodes);
+
+        expect(result.graph.links).toEqual(base.links);
+    });
+
+    it.each([0, -1])("present values of %s are not missing even when they cannot be drawn", (value) => {
+        const base = graphOf("as-reported");
+
+        const rows = AAPL_FY2026_Q4_SEGMENTS.map(row => ({ ...row, value }));
+
+        const result = attachSegmentInputs(base, rows, "income-statement", "business", AAPL_Q4);
+
+        expect(result.status).toBe("unreconciled");
+
+        expect(result.graph.nodes).toEqual(base.nodes);
+
+        expect(result.graph.links).toEqual(base.links);
+    });
+
+    it("multidimensional selected-period values are present but not drawable", () => {
+        const rows = AAPL_FY2026_Q4_SEGMENTS.map(row => ({ ...row, dimensions: [...row.dimensions, { axis: "OtherAxis", member: "OtherMember" }] }));
+
+        expect(attachSegmentInputs(graphOf("as-reported"), rows, "income-statement", "business", AAPL_Q4).status).toBe("unreconciled");
+    });
+
+    it("an incomplete answer cannot establish missing selected-period values", () => {
+        expect(attachSegmentInputs(graphOf("as-reported"), [], "income-statement", "business", AAPL_Q4, "USD", true).status).toBe("unreconciled");
+    });
+
     it("options and ids per statement", () => {
+        expect(flowSegmentOptions("income-statement")).toEqual([
+            { label: "Off", value: "off" },
+            { label: "Reported operating segments", value: "business" },
+            { label: "Products", value: "product" },
+            { label: "Geography", value: "geographic" },
+        ]);
+
+        expect(flowSegmentOptions("balance-sheet").find(option => option.value === "business")?.label).toBe("Reported operating segments");
+
         expect(flowSegmentOptions("income-statement").map(option => option.value)).toEqual(["off", "business", "product", "geographic"]);
 
         expect(flowSegmentOptions("balance-sheet").map(option => option.value)).toEqual(["off", "business"]);

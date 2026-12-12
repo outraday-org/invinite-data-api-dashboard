@@ -338,6 +338,8 @@ describe("Financials Flow tab", () => {
 
         expect(hint).toHaveAttribute("role", "status");
 
+        expect(screen.getByRole("button", { name: "Segment inputs" }).closest("[data-slot='filter-field']")).toContainElement(hint);
+
         expect(screen.getByRole("button", { name: "Segment inputs" })).toHaveAccessibleDescription(/No segment values are available/u);
 
         fireEvent.click(screen.getByRole("button", { name: "Newer period" }));
@@ -410,6 +412,25 @@ describe("Financials Flow tab", () => {
         rerender(<FlowFinancials basis="as-reported" tabs={tabs} ticker="AAPL" />);
 
         expect(screen.getByText(/add up to no drawn line/u)).toBeInTheDocument();
+
+        expect(screen.queryByText(/No segment values are available for the selected/u)).not.toBeInTheDocument();
+    });
+
+    it.each([0, -1])("does not claim present values of %s are missing", (value) => {
+        route.search = { flowSegments: "business", layout: "flow" };
+
+        answer([AAPL_Q4]);
+
+        const { rerender } = view();
+
+        const result = segments.mock.results.at(-1)!.value;
+
+        segments.mockReturnValueOnce({
+            ...result,
+            data: { pageParams: [null], pages: [{ data: AAPL_FY2026_Q4_SEGMENTS.map(row => ({ ...row, value })), has_more: false, meta: {}, next_cursor: null }] },
+        });
+
+        rerender(<FlowFinancials basis="as-reported" tabs={tabs} ticker="AAPL" />);
 
         expect(screen.queryByText(/No segment values are available for the selected/u)).not.toBeInTheDocument();
     });
