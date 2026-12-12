@@ -61,6 +61,25 @@ describe("withSegmentInputs", () => {
         expect(other.notes.at(-1)?.text).toBe("Revenue by product: no segment values for this period.");
     });
 
+    it("never mixes two levels of the axis (the shared nesting-safe search): Product + Service, not Product + iPhone", () => {
+        const graph = {
+            links: [{ source: "Revenue", target: "GrossProfit", value: 100_000_000_000 }],
+            nodes: [
+                { id: "Revenue", key: "Revenue", kind: "source" as const, label: "Revenue", value: 100_000_000_000 },
+                { id: "GrossProfit", key: "GrossProfit", kind: "total" as const, label: "Gross profit", value: 100_000_000_000 },
+            ],
+            notes: [],
+        };
+
+        const row = (member: string, value: number) => ({ ...AAPL_FY2026_Q4_SEGMENTS[0], dimensions: [{ axis: "srt:ProductOrServiceAxis", member }], value });
+
+        const rows = [row("us-gaap:ProductMember", 52_000_000_000), row("aapl:IPhoneMember", 48_400_000_000), row("us-gaap:ServiceMember", 48_000_000_000), row("aapl:MacMember", 3_600_000_000)];
+
+        const drawn = withSegmentInputs(graph, rows, "income-statement", "product", AAPL_Q4);
+
+        expect(drawn.nodes.filter(node => node.kind === "segment").map(node => node.label)).toEqual(["Product", "Service"]);
+    });
+
     it("options and ids per statement", () => {
         expect(flowSegmentOptions("income-statement").map(option => option.value)).toEqual(["off", "business", "product", "geographic"]);
 

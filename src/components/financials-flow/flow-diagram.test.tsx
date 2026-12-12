@@ -10,7 +10,7 @@ import type { StatementType } from "@/lib/api/types";
 import type { FlowFixtureName } from "@/lib/financials/flow/flow-fixtures";
 import type { FlowBasis, FlowColorMode, FlowGraph } from "@/lib/financials/flow/types";
 
-import { FLOW_KIND_COLORS, FLOW_NODE_PALETTE, FlowDiagram, flowNodeColor } from "@/components/financials-flow/flow-diagram";
+import { FLOW_KIND_COLORS, FLOW_NODE_PALETTE, FlowDiagram, flowNodeColor, flowNodeColors } from "@/components/financials-flow/flow-diagram";
 import { buildFlowGraph } from "@/lib/financials/flow/build-flow-graph";
 import { AAPL_FY2026_Q4_MEMBERS, fixtureFacts, fixtureRow } from "@/lib/financials/flow/flow-fixtures";
 import { flowFactsOf, flowMembersOf } from "@/lib/financials/flow/from-api";
@@ -41,13 +41,66 @@ const aaplIncome = () => {
 
 const draw = (graph: FlowGraph, colors?: FlowColorMode, title = "AAPL income statement as reported, FY2026 Q4") => render(<FlowDiagram colors={colors} currency="USD" graph={graph} title={title} />);
 
-/** The baseline's normalization (see the fixture's `_fixture`): React ids, the task-5 accessibility attributes, the gross token. */
-const normalized = (svg: string) => svg
-    .replace(/_r_\w+?_/gu, "ID")
-    .replace(/ (tabindex|aria-label)="[^"]*"/gu, "")
-    .replace(/<g role="img"/gu, "<g")
-    .replace(/ role="(img|group)"/u, "")
-    .replace(/var\(--series-7\)/gu, "var(--series-4)");
+/** A synthetic income statement whose operating loss is an expanded line below pretax income (`lossSubtotals`). */
+const LOSS_SUBTOTAL = "synthetic: an operating loss below pretax income";
+
+function lossSubtotalGraph(): FlowGraph {
+    const fact = (key: string, value: number, calculation?: Array<[string, number]>) => ({ calculation: calculation?.map(([child, weight]) => ({ key: child, weight })), key, label: key, value });
+
+    const list = [
+        fact("Ebt", 2_000_000_000, [["OperatingIncome", 1], ["Nonoperating", 1]]),
+        fact("OperatingIncome", -3_000_000_000, [["GrossProfit", 1], ["Opex", -1]]),
+        fact("GrossProfit", 7_000_000_000),
+        fact("Opex", 10_000_000_000),
+        fact("Nonoperating", 5_000_000_000),
+    ];
+
+    const facts = new Map(list.map(item => [item.key, item]));
+
+    return buildFlowGraph(facts, { ...flowSpecFor("as-reported", "income-statement", facts), root: "Ebt" });
+}
+
+/**
+ * The baseline's normalization (see the fixture's `_fixture`): React ids and the task-5 accessibility attributes taken
+ * out; the deliberate colour changes mapped back ONLY where they apply — a gross node's rect and the bands leaving a
+ * gross node (`--series-7` → `--series-4`, FU3629 7), and with `lossSubtotals` the loss subtotals (FU3629 3: `loss` /
+ * `--destructive` → `total` / `--series-3`). Any other changed colour fails the hash.
+ */
+function normalized(svg: null | SVGSVGElement, graph: FlowGraph, lossSubtotals = false): string {
+    if (!svg) return "";
+
+    const copy = svg.cloneNode(true) as SVGSVGElement;
+
+    const grossLinks = graph.links.filter(link => graph.nodes.find(node => node.id === link.source)?.kind === "gross").length;
+
+    const recolored = [...copy.querySelectorAll("path")].filter(path => path.getAttribute("stroke") === FLOW_KIND_COLORS.gross);
+
+    // Every band in the gross colour leaves a gross node (role mode colours a band by its source).
+    expect(recolored).toHaveLength(grossLinks);
+
+    for (const path of recolored) path.setAttribute("stroke", "var(--series-4)");
+
+    for (const rect of copy.querySelectorAll("rect[data-kind=gross]")) rect.setAttribute("fill", "var(--series-4)");
+
+    if (lossSubtotals) {
+        // The graph's only loss is a subtotal (its root is a profit): every --destructive mark is that subtotal.
+        expect(graph.nodes.filter(node => node.kind === "loss").every(node => node.parent !== undefined)).toBe(true);
+
+        for (const rect of copy.querySelectorAll("rect[data-kind=loss]")) {
+            rect.setAttribute("data-kind", "total");
+
+            rect.setAttribute("fill", "var(--series-3)");
+        }
+
+        for (const path of copy.querySelectorAll(`path[stroke="${FLOW_KIND_COLORS.loss}"]`)) path.setAttribute("stroke", "var(--series-3)");
+    }
+
+    return copy.outerHTML
+        .replace(/_r_\w+?_/gu, "ID")
+        .replace(/ (tabindex|aria-label)="[^"]*"/gu, "")
+        .replace(/<g role="img"/gu, "<g")
+        .replace(/ role="(img|group)"/u, "");
+}
 
 beforeEach(() => {
     // jsdom has no layout: a 1000 px wide frame.
@@ -71,12 +124,12 @@ describe("FlowDiagram colours", () => {
 
                     if (!fixtureFacts(name, basis, statement)) continue;
 
+                    const graph = graphOf(name, basis, statement);
+
                     // The baseline was drawn with the title "t".
-                    const { container, unmount } = draw(graphOf(name, basis, statement), undefined, "t");
+                    const { container, unmount } = draw(graph, undefined, "t");
 
-                    const svg = container.querySelector("svg")?.outerHTML ?? "";
-
-                    expect(createHash("sha256").update(normalized(svg)).digest("hex"), key).toBe(BASELINE[key]);
+                    expect(createHash("sha256").update(normalized(container.querySelector("svg"), graph)).digest("hex"), key).toBe(BASELINE[key]);
 
                     unmount();
 
@@ -85,7 +138,20 @@ describe("FlowDiagram colours", () => {
             }
         }
 
-        expect(compared).toBe(Object.keys(BASELINE).length);
+        // Every fixture statement plus the synthetic loss subtotal below.
+        expect(compared).toBe(Object.keys(BASELINE).length - 1);
+    });
+
+    it("role mode: a negative expanded subtotal is the only change (red loss) against the drawing before task 5", () => {
+        const graph = lossSubtotalGraph();
+
+        expect(graph.nodes.find(node => node.id === "OperatingIncome")?.kind).toBe("loss");
+
+        const { container } = draw(graph, undefined, "t");
+
+        expect(container.querySelector("rect[data-kind=loss]")).toHaveAttribute("fill", "var(--destructive)");
+
+        expect(createHash("sha256").update(normalized(container.querySelector("svg"), graph, true)).digest("hex")).toBe(BASELINE[LOSS_SUBTOTAL]);
     });
 
     it("role mode: the legend names the drawn roles; no gradients", () => {
@@ -152,6 +218,56 @@ describe("FlowDiagram colours", () => {
         expect(colors.size).toBeGreaterThan(3);
     });
 
+    it("node mode: no --series-8 (it reads as the loss red); a loss stays red; Other stays muted", () => {
+        expect(FLOW_NODE_PALETTE).not.toContain("var(--series-8)");
+
+        expect(FLOW_NODE_PALETTE).toHaveLength(7);
+
+        const graph = lossSubtotalGraph();
+
+        const colors = flowNodeColors(graph);
+
+        expect(colors.get("OperatingIncome")).toBe("var(--destructive)");
+
+        expect(flowNodeColor({ id: "x", kind: "loss" }, "node")).toBe("var(--destructive)");
+
+        const { container } = draw(graph, "node");
+
+        const fills = [...container.querySelectorAll("rect")].map(rect => rect.getAttribute("fill"));
+
+        expect(fills).toContain("var(--destructive)");
+
+        expect(fills).not.toContain("var(--series-8)");
+    });
+
+    it("node mode: a node never shares its colour with its parent or a node a band joins it to (a hash collision is nudged); deterministic", () => {
+        const graphs = [aaplIncome(), graphOf("NVDA FY2027 Q2", "as-reported", "balance-sheet"), graphOf("PNC FY2026 Q3", "as-reported", "income-statement")];
+
+        let nudged = 0;
+
+        for (const graph of graphs) {
+            const colors = flowNodeColors(graph);
+
+            const fixed = (id: string) => ["var(--destructive)", "var(--muted-foreground)"].includes(colors.get(id)!);
+
+            for (const link of graph.links) {
+                if (!fixed(link.source) && !fixed(link.target)) expect(colors.get(link.source), `${link.source} → ${link.target}`).not.toBe(colors.get(link.target));
+            }
+
+            for (const node of graph.nodes) {
+                if (node.parent && !fixed(node.id) && !fixed(node.parent)) expect(colors.get(node.id), node.id).not.toBe(colors.get(node.parent));
+
+                if (colors.get(node.id) !== flowNodeColor(node, "node")) nudged += 1;
+            }
+
+            // The same graph in another node order gets the same colours.
+            expect(flowNodeColors({ ...graph, nodes: [...graph.nodes].reverse() })).toEqual(colors);
+        }
+
+        // The fixtures do hit hash collisions: the nudge is exercised.
+        expect(nudged).toBeGreaterThan(0);
+    });
+
     it("gross and outflow are told apart (FU3629 7)", () => {
         expect(FLOW_KIND_COLORS.gross).not.toBe(FLOW_KIND_COLORS.outflow);
 
@@ -184,6 +300,48 @@ describe("FlowDiagram keyboard and screen reader access (FU3629 5)", () => {
         fireEvent.focus(products);
 
         fireEvent.blur(products);
+
+        expect(screen.queryByRole("tooltip")).not.toBeInTheDocument();
+    });
+
+    it("Escape meant for a dialog or already handled leaves the tooltip open", () => {
+        const graph = aaplIncome();
+
+        draw(graph);
+
+        const products = screen.getByRole("img", { name: /^Products:/u });
+
+        fireEvent.focus(products);
+
+        // Handled elsewhere (a popover that called preventDefault).
+        const handled = new KeyboardEvent("keydown", { bubbles: true, cancelable: true, key: "Escape" });
+
+        handled.preventDefault();
+
+        document.dispatchEvent(handled);
+
+        expect(screen.getByRole("tooltip")).toBeInTheDocument();
+
+        // Pressed inside an open dialog.
+        const dialog = document.createElement("div");
+
+        dialog.setAttribute("role", "dialog");
+
+        dialog.setAttribute("data-state", "open");
+
+        const field = document.createElement("input");
+
+        dialog.append(field);
+
+        document.body.append(dialog);
+
+        fireEvent.keyDown(field, { key: "Escape" });
+
+        expect(screen.getByRole("tooltip")).toBeInTheDocument();
+
+        dialog.remove();
+
+        fireEvent.keyDown(document, { key: "Escape" });
 
         expect(screen.queryByRole("tooltip")).not.toBeInTheDocument();
     });

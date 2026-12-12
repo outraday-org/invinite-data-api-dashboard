@@ -1,5 +1,5 @@
 {
-  "_fixture": "sha256 of the role-mode Flow SVG of each fixture statement as drawn at dashboard 1c293cc (before task 5), normalized: React ids, the task-5 accessibility attributes (tabindex, aria-label, role) and the gross token (--series-7 then --series-4) taken out. PNC as-reported cash flow draws no diagram (the hash of an empty string). src/components/financials-flow/flow-diagram.test.tsx compares today's role-mode SVG with it.",
+  "_fixture": "sha256 of the role-mode Flow SVG of each fixture statement as drawn at dashboard 1c293cc (before task 5), plus one synthetic income statement whose operating loss is an expanded line below pretax income (flow-diagram.test.tsx LOSS_SUBTOTAL). Normalized: React ids and the task-5 accessibility attributes (tabindex, aria-label, role) taken out; the deliberate colour changes mapped back only where they apply: a gross node's rect and the bands leaving it (--series-7 then --series-4), and in the synthetic graph the loss subtotal (data-kind loss, --destructive then total, --series-3). PNC as-reported cash flow draws no diagram (the hash of an empty string). src/components/financials-flow/flow-diagram.test.tsx compares today's role-mode SVG with it.",
   "svg": {
     "AAPL FY2026 Q4|as-reported|income-statement": "2e012772428dd2565479d96aca39c2b96b1561edde46934b2b60669b573e128d",
     "AAPL FY2026 Q4|as-reported|balance-sheet": "e28cca021e1086a5ace070eb5dd8e6f1393eac5760dd2b76ac3abc3b66ee34d0",
@@ -17,6 +17,7 @@
     "PNC FY2026 Q3|as-reported|cash-flow": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "PNC FY2026 Q3|standardized|income-statement": "9353d025cb5666a0921ff0e466b235f15fe979f465ab99040aef8362f76a4a23",
     "PNC FY2026 Q3|standardized|balance-sheet": "9e0ab8204cd2a63c335111718b6e7fc58123556f0e1c3f0bfafa5bc4c7974d72",
-    "PNC FY2026 Q3|standardized|cash-flow": "1147ec78a54b69cc6afdc65876e38fc2c4e9d301eefdc102fc92c6b2f26e2fec"
+    "PNC FY2026 Q3|standardized|cash-flow": "1147ec78a54b69cc6afdc65876e38fc2c4e9d301eefdc102fc92c6b2f26e2fec",
+    "synthetic: an operating loss below pretax income": "50d4d06fa018c2094bbbd352b5e83dff52c1fcc6bef5e18150d449aff981f801"
   }
 }

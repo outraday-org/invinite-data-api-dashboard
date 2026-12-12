@@ -15,22 +15,67 @@ import { residualTolerance } from "./build-flow-graph";
 /** The prefix of a printed row's node id (`member:<member key>`). */
 export const STATEMENT_MEMBER_PREFIX = "member:";
 
+const plural = (count: number, one: string, many: string) => (count === 1 ? one : many);
+
 /** A note names at most this many rows. */
 const MAX_NAMED_ROWS = 4;
 
+/** Up to this many members, every subset is searched (2^12 sums); beyond it the largest-first walk. */
+export const EXACT_SEARCH_LIMIT = 12;
+
+/** The most subsets the level-mix check walks for one member (positive values prune it; a cap keeps it bounded). */
+const MIX_CHECK_STEPS = 50_000;
+
 /**
- * The members (positive values) that make up `target`: largest first, each kept while the running sum stays within the
- * residual tolerance of the target; the set only when it reaches the target. One axis often nests members (Products =
- * iPhone + Mac + …), and the largest-first walk takes the coarsest level that fits.
+ * Whether `parent` equals (within its residual tolerance) the sum of two or more OTHER members of the axis, at least one
+ * of them in `chosen`: then `parent` and that member are two levels of one breakdown (Products and iPhone), and the
+ * set counts a value twice. `others` sorted largest first.
  */
-export function membersSumming<T extends { value: number }>(members: ReadonlyArray<T>, target: number): Array<T> | null {
+function mixesLevels<T extends { value: number }>(parent: T, others: ReadonlyArray<T>, chosen: ReadonlySet<T>): boolean {
+    const target = parent.value;
+
+    const tolerance = residualTolerance(target);
+
+    let steps = 0;
+
+    const walk = (start: number, sum: number, count: number, withChosen: boolean): boolean => {
+        if (count >= 2 && withChosen && Math.abs(sum - target) <= tolerance) return true;
+
+        for (let index = start; index < others.length; index += 1) {
+            steps += 1;
+
+            if (steps > MIX_CHECK_STEPS) return false;
+
+            const next = sum + others[index].value;
+
+            // Positive values only: a larger sum never comes back.
+            if (next > target + tolerance) continue;
+
+            if (walk(index + 1, next, count + 1, withChosen || chosen.has(others[index]))) return true;
+        }
+
+        return false;
+    };
+
+    return walk(0, 0, 0, false);
+}
+
+/** Whether no chosen member is a parent of another chosen member (see `mixesLevels`). */
+function levelPure<T extends { value: number }>(set: ReadonlyArray<T>, positives: ReadonlyArray<T>): boolean {
+    const chosen = new Set(set);
+
+    return set.every(parent => !mixesLevels(parent, positives.filter(member => member !== parent), chosen));
+}
+
+/** Largest first, each kept while the running sum stays within the tolerance; the set when it reaches the target. */
+function greedySet<T extends { value: number }>(positives: ReadonlyArray<T>, target: number): Array<T> | null {
     const tolerance = residualTolerance(target);
 
     const chosen: Array<T> = [];
 
     let total = 0;
 
-    for (const member of [...members].filter(candidate => candidate.value > 0).sort((a, b) => b.value - a.value)) {
+    for (const member of positives) {
         if (total + member.value <= target + tolerance) {
             chosen.push(member);
 
@@ -39,6 +84,67 @@ export function membersSumming<T extends { value: number }>(members: ReadonlyArr
     }
 
     return chosen.length > 0 && Math.abs(total - target) <= tolerance ? chosen : null;
+}
+
+/**
+ * The members (positive values) that make up `target` within its residual tolerance, one level of the axis only. One
+ * axis often nests members (Products = iPhone + Mac + …), so:
+ * - up to `EXACT_SEARCH_LIMIT` members every subset is searched: the fewest members first (the coarsest level), then
+ *   the larger members (compared largest first), then the input order; the first set that mixes no levels wins;
+ * - more members: the largest-first walk, kept only when it mixes no levels.
+ * A set mixes levels when one chosen member equals the sum of two or more other members that include another chosen
+ * one (`mixesLevels`). Null when no level-pure set reaches the target. Returned largest first.
+ */
+export function membersSumming<T extends { value: number }>(members: ReadonlyArray<T>, target: number): Array<T> | null {
+    // Stable: equal values keep the input order.
+    const positives = members.filter(member => member.value > 0).sort((a, b) => b.value - a.value);
+
+    if (positives.length === 0) return null;
+
+    if (positives.length > EXACT_SEARCH_LIMIT) {
+        const set = greedySet(positives, target);
+
+        return set && levelPure(set, positives) ? set : null;
+    }
+
+    const tolerance = residualTolerance(target);
+
+    const candidates: Array<{ mask: number; set: Array<T> }> = [];
+
+    for (let mask = 1; mask < 1 << positives.length; mask += 1) {
+        const set = positives.filter((_, index) => (mask & (1 << index)) !== 0);
+
+        if (Math.abs(set.reduce((sum, member) => sum + member.value, 0) - target) <= tolerance) candidates.push({ mask, set });
+    }
+
+    const larger = (a: ReadonlyArray<T>, b: ReadonlyArray<T>) => {
+        for (let index = 0; index < a.length; index += 1) {
+            if (a[index].value !== b[index].value) return b[index].value - a[index].value;
+        }
+
+        return 0;
+    };
+
+    // Lowest index list first among equal values: the set of the earlier members (positions sorted largest first).
+    const order = (a: number, b: number) => {
+        const low = (mask: number) => mask & -mask;
+
+        let left = a;
+
+        let right = b;
+
+        while (left !== 0 && right !== 0 && low(left) === low(right)) {
+            left -= low(left);
+
+            right -= low(right);
+        }
+
+        return low(left) - low(right);
+    };
+
+    candidates.sort((a, b) => a.set.length - b.set.length || larger(a.set, b.set) || order(a.mask, b.mask));
+
+    return candidates.find(candidate => levelPure(candidate.set, positives))?.set ?? null;
 }
 
 /** Whether a node is drawn from a printed statement row. */
@@ -107,8 +213,17 @@ export function withStatementMembers(graph: FlowGraph, members: ReadonlyArray<Fl
         // One row equal to the whole line itemizes nothing: no row drawn, and no mismatch either.
         let whole = false;
 
+        // A negative row (eliminations, corporate) needs an opposite flow the member inputs do not draw.
+        let negative: Array<FlowMemberRow> | undefined;
+
         for (const rows of axes.values()) {
             const framed = rows.map(row => ({ row, value: sign * row.value }));
+
+            if (framed.some(candidate => candidate.value < 0)) {
+                negative ??= rows;
+
+                continue;
+            }
 
             const chosen = membersSumming(framed, target);
 
@@ -116,7 +231,7 @@ export function withStatementMembers(graph: FlowGraph, members: ReadonlyArray<Fl
 
             if (!chosen || chosen.length < 2) continue;
 
-            // Drawn in filing order (the walk picks largest first).
+            // Drawn in filing order (the search ranks largest first).
             for (const { row, value } of framed.filter(candidate => chosen.includes(candidate))) {
                 const id = `${STATEMENT_MEMBER_PREFIX}${row.key}`;
 
@@ -136,14 +251,32 @@ export function withStatementMembers(graph: FlowGraph, members: ReadonlyArray<Fl
 
         if (drawn || whole) continue;
 
+        if (negative) {
+            const below = negative.filter(row => sign * row.value < 0).map(row => row.label);
+
+            notes.push({
+                kind: "member",
+                nodeId: line.id,
+                text: `${line.label}: the rows the statement prints under it include ${plural(below.length, "a negative row", "negative rows")} (${named(below)}), so they are not drawn.`,
+            });
+
+            continue;
+        }
+
+        // The rows named and the total are the same set: the first axis, all of its rows.
         const rows = [...axes.values()][0];
 
         const total = rows.reduce((sum, row) => sum + sign * row.value, 0);
 
+        const listed = named(rows.map(row => row.label));
+
         notes.push({
             kind: "member",
             nodeId: line.id,
-            text: `${line.label}: the rows the statement prints under it (${named(rows.map(row => row.label))}; ${money(total)}) add up to no drawn line (${money(target)}); not drawn.`,
+            // All rows reach the line, but one is the sum of others (two levels): no one-level set to draw.
+            text: Math.abs(total - target) <= residualTolerance(target)
+                ? `${line.label}: the rows the statement prints under it (${listed}) cannot be told apart from two levels of one breakdown (one row equals the sum of others); not drawn.`
+                : `${line.label}: the rows the statement prints under it (${listed}) add up to ${money(total)}, not ${money(target)}; not drawn.`,
         });
     }
 

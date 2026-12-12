@@ -267,21 +267,27 @@ This is a TanStack Start (React SSR) dashboard for the Invinite financial data A
   (`withStatementMembers`, task 5, as reported only, no request: the rows the statement prints under a line —
   `member_facts` of the detailed record, `from-api.ts` `flowMembersOf`: one axis, a value, header and two-axis rows
   skipped — flow as `segment` nodes (`member:<key>`) into their line when nothing flows into it yet and it is drawn at its
-  own value — no loss, no weighted part — (AAPL's Products / Services into net sales) and the rows of one axis reach it within the residual tolerance, largest first
-  (`membersSumming`, ≥ 2 rows, first axis in filing order); no match = none drawn + a note; rows of a line drawn as a
-  part (AAPL's cost of sales) = one note), then `segments.ts`
+  own value — no loss, no weighted part — (AAPL's Products / Services into net sales) and the rows of one axis reach it within the residual tolerance
+  (`membersSumming`, ≥ 2 rows, first axis in filing order: nesting-safe — up to `EXACT_SEARCH_LIMIT` 12 members every
+  subset, fewest members first, then the larger ones, then input order; more = the largest-first walk; a set in which
+  one member equals the sum of ≥ 2 others including another chosen one mixes two levels and is rejected; shared with
+  `segments.ts`); no match = none drawn + a note whose rows and total are one set; an axis with a negative row
+  (eliminations) is never drawn (a member input has no opposite flow) and the note names the row; rows of a line drawn
+  as a part (AAPL's cost of sales) = one note), then `segments.ts`
   (`withSegmentInputs`: one `/v1/segments` family of the drawn period and one axis — income statement revenue by
   business segment / product / geography, balance sheet goodwill by business segment (rows only where the backend's
   `SEGMENT_EXTENDED_METRICS_ENABLED` serves them) — flows into the drawn line without inflows that its members sum to,
-  members taken largest first within the residual tolerance because one axis nests members (AAPL Product + Service vs
-  iPhone / Mac / …); over printed rows a member is never drawn twice (`FlowNode.member` = axis + member): members of a
+  members chosen by the nesting-safe `membersSumming` because one axis nests members (AAPL Product + Service vs
+  iPhone / Mac / …), an axis with a negative member not drawn (a note names it); over printed rows a member is never drawn twice (`FlowNode.member` = axis + member): members of a
   printed row's axis that sum to that row flow INTO it (Segments = Products: iPhone / Mac / iPad / Wearables under
-  Products), else a set on another axis that sums to the line replaces the printed rows only when it has more members
-  (business segments: five regions replace Products / Services), a coarser or equal one keeps them with a note; no
-  match = a note, values never change; segments are asked only when chosen: `useFlowSegments` sends the drawn row's
+  Products), else a family on ANOTHER axis that sums to the line replaces the printed rows whatever its member count
+  (the user picked it: geography with two regions, business segments with five), and on the printed rows' own axis a
+  coarser or equal set keeps them with a note; no match = a note (none when the segment page was partial: the page's
+  "may be incomplete" note covers it), values never change; segments are asked only when chosen: `useFlowSegments` sends the drawn row's
   `fiscalQuarter` for a quarterly / YTD / TTM row (Data API 19.1.0; none for annual, which the API refuses) with
   `fiscalYearGte` = `fiscalYearLte` and `limit` `FLOW_SEGMENTS_PAGE` (100: one family of ONE period is one row per member;
-  a further page = the note "More than 100 segment values …", never a second paid page); `samePeriod` stays the
+  a further page = the note "More than 100 segment values for this period: the segment inputs may be incomplete.", never
+  a second paid page); `samePeriod` stays the
   guard), `layout.ts`
   (`layoutFlow`: `sankeyJustify` columns, except a node with outflows only sits one column left of its target; min
   720 × 560 px and ≥ 150 px between columns (`MIN_COLUMN_SPACING`), a narrower frame scrolls the diagram sideways
@@ -295,11 +301,15 @@ This is a TanStack Start (React SSR) dashboard for the Invinite financial data A
   the orange `outflow`, `--destructive` loss = a negative root and, on the income statement and balance sheet, a
   negative expanded line below it — `FlowSpec.lossSubtotals`, never the cash flow —, `--muted-foreground` residual) +
   a legend (role mode's SVG is pinned to the pre-task-5 drawing by `flow-diagram.test.tsx` and
-  `fixtures/role-svg-baseline.json`); `colors="node"` = one `--series-1…8` colour per node by an FNV hash of its key
-  (stable across periods; residual stays muted), each band a `<linearGradient>` from source to target colour (ids from
+  `fixtures/role-svg-baseline.json`: 17 fixture statements + a synthetic operating loss below pretax income; only the
+  gross rects / bands and that loss subtotal are mapped back); `colors="node"` = one `--series-1…7` colour per node (`--series-8` left out: it
+  reads as the loss red) by an FNV hash of its key, nudged to the next free slot when a parent or a band-joined node
+  coloured before it (parent chain first, then key) has that colour (`flowNodeColors`: deterministic per graph);
+  residual stays muted and a loss stays `--destructive`, each band a `<linearGradient>` from source to target colour (ids from
   `useId`), no legend. Hover lights a node's links, a tooltip with the exact value and the share of the total it was
   drawn under; every node is focusable (`tabIndex` 0, `role="img"`, `aria-label` = the tooltip in one line, the SVG is
-  a labelled `group`), focus shows the tooltip, Escape closes it; a "Flows as a table" view; width from `src/lib/use-element-width.ts`. States: skeleton; `FinancialsStateNotice`
+  a labelled `group`), focus shows the tooltip, Escape closes it (one document listener while a tooltip is open; an Escape already handled —
+  `defaultPrevented` — or pressed inside / while an open dialog, menu or popover is left alone); a "Flows as a table" view; width from `src/lib/use-element-width.ts`. States: skeleton; `FinancialsStateNotice`
   on a problem (403 plan, 404, pending); "No statement for this period"; a rendering without any `calculation` (an
   older point-in-time version, backend [FU3625]) = "No calculation relationships" (`NO_CALCULATION_TEXT`: older
   point-in-time versions and filers that state none carry none; try the latest filings, another period or the

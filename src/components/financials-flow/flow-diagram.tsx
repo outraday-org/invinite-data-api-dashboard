@@ -32,8 +32,11 @@ export const FLOW_KIND_LABELS: Record<FlowNodeKind, string> = {
     total: "Total",
 };
 
-/** `?flowColors=node`: the categorical palette (the theme's eight series tokens, light and dark). */
-export const FLOW_NODE_PALETTE = [1, 2, 3, 4, 5, 6, 7, 8].map(index => `var(--series-${index})`);
+/**
+ * `?flowColors=node`: the categorical palette, the theme's series tokens 1–7 (light and dark). `--series-8` is left out:
+ * its red reads as the loss colour (`--destructive`).
+ */
+export const FLOW_NODE_PALETTE = [1, 2, 3, 4, 5, 6, 7].map(index => `var(--series-${index})`);
 
 /** FNV-1a of a node key: the same key keeps its colour in every period. */
 function keyHash(key: string): number {
@@ -48,11 +51,84 @@ function keyHash(key: string): number {
     return hash >>> 0;
 }
 
-/** A node's colour: by role, or (`node`) a palette colour stable per node key; "Other (not itemized)" stays muted. */
-export function flowNodeColor(node: Pick<FlowNode, "id" | "key" | "kind">, mode: FlowColorMode): string {
-    if (mode === "role" || node.kind === "residual") return FLOW_KIND_COLORS[node.kind];
+/** The palette slot a node's key hashes to (before any nudge). */
+const baseSlot = (node: Pick<FlowNode, "id" | "key">) => keyHash(node.key ?? node.id) % FLOW_NODE_PALETTE.length;
 
-    return FLOW_NODE_PALETTE[keyHash(node.key ?? node.id) % FLOW_NODE_PALETTE.length];
+/**
+ * A node's colour by role, or its BASE colour in `node` mode (a palette colour stable per node key). In both modes
+ * "Other (not itemized)" stays muted and a loss stays red (`--destructive`): those colours keep their meaning.
+ * `flowNodeColors` gives the drawn colours of a whole graph (the base, nudged away from a linked node's).
+ */
+export function flowNodeColor(node: Pick<FlowNode, "id" | "key" | "kind">, mode: FlowColorMode): string {
+    if (mode === "role" || node.kind === "residual" || node.kind === "loss") return FLOW_KIND_COLORS[node.kind];
+
+    return FLOW_NODE_PALETTE[baseSlot(node)];
+}
+
+/**
+ * The `node` mode colour of every node of a graph: its base slot (`flowNodeColor`), moved to the next free palette slot
+ * when that is the colour of its parent or of a node a link joins it to that is coloured before it (a band between
+ * two equal colours would read as one block). Nodes are coloured parent first (the chain of `parent`), then by key, so
+ * the result depends only on the graph: the same graph always gets the same colours.
+ */
+export function flowNodeColors(graph: Pick<FlowGraph, "links" | "nodes">): Map<string, string> {
+    const byId = new Map(graph.nodes.map(node => [node.id, node]));
+
+    const depth = (node: FlowNode, seen = new Set<string>()): number => {
+        const parent = node.parent ? byId.get(node.parent) : undefined;
+
+        if (!parent || seen.has(node.id)) return 0;
+
+        seen.add(node.id);
+
+        return depth(parent, seen) + 1;
+    };
+
+    const neighbours = new Map<string, Set<string>>();
+
+    const join = (a: string, b: string) => neighbours.set(a, (neighbours.get(a) ?? new Set<string>()).add(b));
+
+    for (const link of graph.links) {
+        join(link.source, link.target);
+
+        join(link.target, link.source);
+    }
+
+    for (const node of graph.nodes) {
+        if (node.parent) {
+            join(node.id, node.parent);
+
+            join(node.parent, node.id);
+        }
+    }
+
+    const ordered = graph.nodes
+        .map(node => ({ depth: depth(node), key: node.key ?? node.id, node }))
+        .sort((a, b) => a.depth - b.depth || (a.key < b.key ? -1 : a.key > b.key ? 1 : 0));
+
+    const slots = new Map<string, number>();
+
+    const colors = new Map<string, string>();
+
+    for (const { node } of ordered) {
+        if (node.kind === "residual" || node.kind === "loss") {
+            colors.set(node.id, FLOW_KIND_COLORS[node.kind]);
+
+            continue;
+        }
+
+        const taken = new Set([...neighbours.get(node.id) ?? []].flatMap(id => (slots.has(id) ? [slots.get(id)!] : [])));
+
+        let slot = baseSlot(node);
+
+        for (let step = 0; step < FLOW_NODE_PALETTE.length && taken.has(slot); step += 1) slot = (slot + 1) % FLOW_NODE_PALETTE.length;
+
+        slots.set(node.id, slot);
+
+        colors.set(node.id, FLOW_NODE_PALETTE[slot]);
+    }
+
+    return colors;
 }
 
 /** The text a screen reader reads for a node (its tooltip in one line). */
@@ -140,18 +216,31 @@ export function FlowDiagram({ colors = "role", currency, graph, svgRef, title }:
 
     const scrollRef = React.useRef<HTMLDivElement>(null);
 
-    // Escape closes the tooltip, however it was opened (WCAG 1.4.13).
+    const open = hover !== null;
+
+    // Escape closes the tooltip, however it was opened (WCAG 1.4.13): never one meant for an open dialog, menu or
+    // popover (handled there, or pressed inside one), and never by blocking it.
     React.useEffect(() => {
-        if (!hover) return;
+        if (!open) return;
 
         const close = (event: KeyboardEvent) => {
-            if (event.key === "Escape") setHover(null);
+            if (event.key !== "Escape" || event.defaultPrevented) return;
+
+            const target = event.target instanceof Element ? event.target : null;
+
+            if (target?.closest("[role=dialog], [role=alertdialog], [role=menu], [role=listbox], [data-radix-popper-content-wrapper]")) return;
+
+            if (document.querySelector("[role=dialog][data-state=open], [role=alertdialog][data-state=open]")) return;
+
+            setHover(null);
         };
 
         document.addEventListener("keydown", close);
 
         return () => document.removeEventListener("keydown", close);
-    }, [hover]);
+    }, [open]);
+
+    const nodeColors = React.useMemo(() => (colors === "node" ? flowNodeColors(graph) : new Map<string, string>()), [colors, graph]);
 
     const height = React.useMemo(() => flowHeight(graph), [graph]);
 
@@ -209,8 +298,8 @@ export function FlowDiagram({ colors = "role", currency, graph, svgRef, title }:
                                                     y1={0}
                                                     y2={0}
                                                 >
-                                                    <stop offset="0%" stopColor={flowNodeColor(link.source, "node")} />
-                                                    <stop offset="100%" stopColor={flowNodeColor(link.target, "node")} />
+                                                    <stop offset="0%" stopColor={nodeColors.get(link.source.id) ?? flowNodeColor(link.source, "node")} />
+                                                    <stop offset="100%" stopColor={nodeColors.get(link.target.id) ?? flowNodeColor(link.target, "node")} />
                                                 </linearGradient>
                                             ))}
                                         </defs>
@@ -253,7 +342,7 @@ export function FlowDiagram({ colors = "role", currency, graph, svgRef, title }:
                                                 >
                                                     <rect
                                                         data-kind={node.kind}
-                                                        fill={flowNodeColor(node, colors)}
+                                                        fill={colors === "node" ? nodeColors.get(node.id) ?? flowNodeColor(node, "node") : FLOW_KIND_COLORS[node.kind]}
                                                         height={Math.max(1, node.y1 - node.y0)}
                                                         rx={2}
                                                         width={node.x1 - node.x0}

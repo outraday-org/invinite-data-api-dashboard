@@ -191,7 +191,7 @@ describe("Financials Flow tab", () => {
 
         expect(screen.getByText(/^Revenue by product \(Product Or Service\) flows into Net sales/u)).toBeInTheDocument();
 
-        expect(screen.queryByText(/segment values for this period: only the first/u)).not.toBeInTheDocument();
+        expect(screen.queryByText(/segment values for this period: the segment inputs may be incomplete/u)).not.toBeInTheDocument();
     });
 
     it("segment inputs of an annual row ask the fiscal year without a quarter (the API refuses one with `period=annual`)", () => {
@@ -209,16 +209,21 @@ describe("Financials Flow tab", () => {
         expect(input.fiscalQuarter).toBeUndefined();
     });
 
-    it("a segment answer with a further page says that only the first page is drawn", () => {
+    it("a segment answer with a further page says the inputs may be incomplete, and adds no contradictory mismatch note", () => {
         route.search = { flowSegments: "product", layout: "flow" };
 
-        segments.mockReturnValue({ data: { pageParams: [null], pages: [{ data: AAPL_FY2026_Q4_SEGMENTS, has_more: true, meta: {}, next_cursor: "s2" }] }, error: null, hasNextPage: true, isLoading: false } as unknown as ReturnType<typeof useV2SegmentsInfinite>);
+        // A partial page whose members sum to no drawn line.
+        const partial = AAPL_FY2026_Q4_SEGMENTS.map(row => ({ ...row, value: row.value / 3 }));
+
+        segments.mockReturnValue({ data: { pageParams: [null], pages: [{ data: partial, has_more: true, meta: {}, next_cursor: "s2" }] }, error: null, hasNextPage: true, isLoading: false } as unknown as ReturnType<typeof useV2SegmentsInfinite>);
 
         answer([AAPL_Q4]);
 
         view();
 
-        expect(screen.getByText(`More than ${FLOW_SEGMENTS_PAGE} segment values for this period: only the first ${FLOW_SEGMENTS_PAGE} are drawn.`)).toBeInTheDocument();
+        expect(screen.getByText(`More than ${FLOW_SEGMENTS_PAGE} segment values for this period: the segment inputs may be incomplete.`)).toBeInTheDocument();
+
+        expect(screen.queryByText(/add up to no drawn line/u)).not.toBeInTheDocument();
     });
 
     it("values are formatted in the period's own currency (a foreign filer as reported), never as USD", () => {

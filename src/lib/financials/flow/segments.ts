@@ -78,6 +78,7 @@ export function withSegmentInputs(
     choice: FlowSegmentChoice,
     period: FlowPeriod,
     currency = "USD",
+    partial = false,
 ): FlowGraph {
     const family = FAMILIES[statement][choice];
 
@@ -87,10 +88,19 @@ export function withSegmentInputs(
 
     const byAxis = new Map<string, Map<string, Member>>();
 
+    // An axis with a negative member (eliminations, corporate) needs an opposite flow segment inputs do not draw.
+    const negatives = new Map<string, Set<string>>();
+
     for (const row of rows) {
-        if (row.segment_id !== family.segmentId || !samePeriod(row, period) || row.dimensions.length !== 1 || !(row.value > 0)) continue;
+        if (row.segment_id !== family.segmentId || !samePeriod(row, period) || row.dimensions.length !== 1 || !Number.isFinite(row.value) || row.value === 0) continue;
 
         const [{ axis, member }] = row.dimensions;
+
+        if (row.value < 0) {
+            negatives.set(axis, (negatives.get(axis) ?? new Set<string>()).add(xbrlNameText(member) || member));
+
+            continue;
+        }
 
         const members = byAxis.get(axis) ?? new Map<string, Member>();
 
@@ -100,7 +110,9 @@ export function withSegmentInputs(
         byAxis.set(axis, members);
     }
 
-    if (byAxis.size === 0) return note(`${family.label}: no segment values for this period.`);
+    if (byAxis.size === 0 && negatives.size === 0) return note(`${family.label}: no segment values for this period.`);
+
+    for (const axis of negatives.keys()) byAxis.delete(axis);
 
     // A member the graph already draws (a printed row) is never drawn again.
     const drawn = new Set(graph.nodes.flatMap(node => (node.member ? [memberId(node.member)] : [])));
@@ -180,7 +192,10 @@ export function withSegmentInputs(
 
             const printedLabels = printed.map(link => graph.nodes.find(node => node.id === link.source)?.label ?? link.source).join(", ");
 
-            if (printed.length > 0 && chosen.length <= printed.length) {
+            const printedAxis = printed.map(link => graph.nodes.find(node => node.id === link.source)?.member?.axis).find(Boolean);
+
+            // The printed rows' own axis: a coarser or equal set keeps them. Another axis the user picked replaces them.
+            if (printed.length > 0 && printedAxis === chosen[0].axis && chosen.length <= printed.length) {
                 return note(`${family.label} (${axisText}) is no finer than the rows the statement prints under ${target.label} (${printedLabels}); the statement's rows are drawn.`);
             }
 
@@ -200,6 +215,15 @@ export function withSegmentInputs(
                 notes: [...graph.notes, { kind: "segment", nodeId: target.id, text: `${family.label} (${axisText}) flows into ${target.label}${tail}.` }],
             };
         }
+    }
+
+    // A partial page (more segment values than one page): the flow view says so; no second, contradictory note.
+    if (partial) return graph;
+
+    if (byAxis.size === 0) {
+        const [axis, members] = [...negatives][0];
+
+        return note(`${family.label} (${xbrlNameText(axis)}) includes ${plural(members.size, "a negative member", "negative members")} (${[...members].join(", ")}), so it is not drawn.`);
     }
 
     const total = Math.max(...[...byAxis.values()].map(members => [...members.values()].reduce((sum, member) => sum + member.value, 0)));

@@ -166,8 +166,8 @@ export function FlowFinancials({ basis, tabs, ticker }: FinancialsTabProps & { b
 
         if (!row || !segments.active || segments.isLoading || segments.error) return built;
 
-        return withSegmentInputs(built, segments.rows, statement, choice, row, currency);
-    }, [basis, choice, currency, facts, row, segments.active, segments.error, segments.isLoading, segments.rows, statement]);
+        return withSegmentInputs(built, segments.rows, statement, choice, row, currency, segments.truncated);
+    }, [basis, choice, currency, facts, row, segments.active, segments.error, segments.isLoading, segments.rows, segments.truncated, statement]);
 
     const basisName = basis === "standardized" ? "standardized" : "as reported";
 
@@ -294,7 +294,7 @@ export function FlowFinancials({ basis, tabs, ticker }: FinancialsTabProps & { b
                     {segments.segmentId && !segments.periodAllowed && <p>Goodwill by segment is a period-end value: shown for quarterly and annual periods only.</p>}
                     {segments.error instanceof Error && <p>{`Segment inputs could not be loaded: ${errorDescription(segments.error)}`}</p>}
                     {segments.isLoading && <p>Loading segment inputs…</p>}
-                    {segments.truncated && <p>{`More than ${FLOW_SEGMENTS_PAGE} segment values for this period: only the first ${FLOW_SEGMENTS_PAGE} are drawn.`}</p>}
+                    {segments.truncated && <p>{`More than ${FLOW_SEGMENTS_PAGE} segment values for this period: the segment inputs may be incomplete.`}</p>}
                     {graph.notes.length > 0 && (
                         <ul aria-label="Notes" className="list-disc space-y-1 pl-4">
                             {graph.notes.map((note, position) => <li key={`${note.kind}:${position}`}>{note.text}</li>)}
