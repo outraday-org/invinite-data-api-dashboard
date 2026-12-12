@@ -9,6 +9,8 @@ import type { FlowBasis, FlowFact, FlowMemberRow, FlowTerm } from "./types";
 /** The fields of a detailed record the Flow builder reads (both bases; the rest of the record is ignored). */
 type DetailedFact = Partial<Pick<V2AsReportedDetailedFact, "company_label" | "label">> & {
     calculation?: ReadonlyArray<{ concept?: string; metric_id?: string; weight: number }>;
+    derived?: unknown;
+    unit?: unknown;
     value: number;
 };
 
@@ -52,7 +54,14 @@ export function flowFactsOf(row: undefined | V2StatementPeriod, statement: State
 
         const calculation = flowTerms(fact.calculation);
 
-        facts.set(key, calculation ? { calculation, key, label, value: fact.value } : { key, label, value: fact.value });
+        facts.set(key, {
+            ...(calculation ? { calculation } : {}),
+            ...(typeof fact.derived === "boolean" ? { derived: fact.derived } : {}),
+            ...(typeof fact.unit === "string" ? { unit: fact.unit } : {}),
+            key,
+            label,
+            value: fact.value,
+        });
     }
 
     return facts;
@@ -86,7 +95,15 @@ export function flowMembersOf(row: undefined | V2StatementPeriod, statement: Sta
 
         const label = fact.company_label?.trim() || xbrlNameText(dimension.member) || dimension.member;
 
-        return [{ axis: dimension.axis, concept: fact.concept, key: fact.key, label, member: dimension.member, value: fact.value }];
+        return [{
+            ...(typeof fact.derived === "boolean" ? { derived: fact.derived } : {}),
+            axis: dimension.axis,
+            concept: fact.concept,
+            key: fact.key,
+            label,
+            member: dimension.member,
+            value: fact.value,
+        }];
     });
 }
 

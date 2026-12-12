@@ -111,8 +111,10 @@ describe("buildFlowGraph on real detailed records (Data API 18.6 candidate)", ()
 
         expect(graph.nodes.find(node => node.id === "NetIncomeLoss")?.kind).toBe("total");
 
-        // EPS and share counts are no part of the calculation: listed, not drawn.
-        expect(graph.notes.find(note => note.kind === "not-drawn")?.text).toContain("Basic (in dollars per share)");
+        // Share counts remain visible in the not-drawn note; per-share facts never enter the monetary builder.
+        expect(graph.notes.find(note => note.kind === "not-drawn")?.text).toContain("Basic (in shares)");
+
+        expect(graph.notes.find(note => note.kind === "not-drawn")?.text).not.toContain("dollars per share");
     });
 
     it("AAPL cash flow as reported: a net DEcrease is the loss source that, with CFO + CFI, covers financing", () => {

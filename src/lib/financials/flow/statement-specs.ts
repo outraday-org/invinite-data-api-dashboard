@@ -17,6 +17,8 @@ import { financialMetricLabel } from "@/lib/financials/metric-labels";
 
 import type { FlowBasis, FlowBridge, FlowFact, FlowSpec, FlowTerm } from "./types";
 
+import { monetaryRootFacts } from "./root-eligibility";
+
 const term = (key: string, weight: number): FlowTerm => ({ key, weight });
 
 export const STANDARDIZED_ROOTS: Record<StatementType, { right?: string; root: string }> = {
@@ -98,7 +100,9 @@ function closureSize(key: string, facts: ReadonlyMap<string, FlowFact>): number 
  * The fact that is no calculation child of any other fact and reaches the most facts; ties go to the larger
  * `|value|`. Null when no fact has a calculation. `exclude` keeps a key out (the balance sheet's right root).
  */
-export function calculationRoot(facts: ReadonlyMap<string, FlowFact>, exclude?: string): null | string {
+export function calculationRoot(input: ReadonlyMap<string, FlowFact>, exclude?: string): null | string {
+    const facts = monetaryRootFacts(input);
+
     const children = new Set([...facts.values()].flatMap(fact => (fact.calculation ?? []).map(child => child.key)));
 
     const withCalculation = [...facts.values()].filter(fact => (fact.calculation?.length ?? 0) > 0 && fact.key !== exclude);
@@ -173,7 +177,9 @@ function standardized(statement: StatementType, facts: ReadonlyMap<string, FlowF
 }
 
 /** The roots and bridges of one basis × statement for this period's facts. */
-export function flowSpecFor(basis: FlowBasis, statement: StatementType, facts: ReadonlyMap<string, FlowFact>): FlowSpec {
+export function flowSpecFor(basis: FlowBasis, statement: StatementType, input: ReadonlyMap<string, FlowFact>): FlowSpec {
+    const facts = monetaryRootFacts(input);
+
     const spec = basis === "standardized"
         ? standardized(statement, facts)
         : statement === "balance-sheet" ? asReportedBalanceSheet(facts) : { bridges: {}, root: calculationRoot(facts) };

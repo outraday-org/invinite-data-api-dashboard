@@ -8,6 +8,7 @@ import type { FlowBasis, FlowColorMode } from "@/lib/financials/flow/types";
 
 import { FinancialsStateNotice } from "@/components/financial-metrics/metrics-list-body";
 import { FlowDiagram } from "@/components/financials-flow/flow-diagram";
+import { FlowTotalsOnly } from "@/components/financials-flow/flow-totals-only";
 import { ViewButtons } from "@/components/financials-presentation/financials-statements-view";
 import { PeriodTypeButtons } from "@/components/financials-presentation/period-type-buttons";
 import { StatementSelect } from "@/components/financials-presentation/statement-select";
@@ -20,13 +21,12 @@ import { SegmentedButtons } from "@/components/ui/segmented-buttons";
 import { Skeleton } from "@/components/ui/skeleton";
 import { errorDescription } from "@/lib/api/errors";
 import { useV2FinancialsInfinite, useV2SegmentsInfinite } from "@/lib/api/queries";
-import { buildFlowGraph, NO_CALCULATION_TEXT } from "@/lib/financials/flow/build-flow-graph";
+import { NO_CALCULATION_TEXT } from "@/lib/financials/flow/build-flow-graph";
 import { exportFlowPng, flowPngFileName } from "@/lib/financials/flow/export-png";
-import { flowCurrency, flowFactsOf, flowMembersOf, hasCalculation } from "@/lib/financials/flow/from-api";
-import { withStatementMembers } from "@/lib/financials/flow/members";
+import { flowCurrency, flowFactsOf, flowMembersOf } from "@/lib/financials/flow/from-api";
 import { FLOW_SEGMENT_MESSAGES } from "@/lib/financials/flow/segment-messages";
 import { attachSegmentInputs, flowSegmentId, flowSegmentOptions } from "@/lib/financials/flow/segments";
-import { flowSpecFor } from "@/lib/financials/flow/statement-specs";
+import { statementFlowView } from "@/lib/financials/flow/statement-view";
 import { isInstantSegmentId } from "@/lib/financials/segment-metrics";
 import { filingSourceText } from "@/lib/financials/statements";
 import { formatDay } from "@/lib/format";
@@ -70,9 +70,10 @@ export const FLOW_SEGMENTS_PAGE = 100;
  * quarterly / YTD / TTM row asks its own quarter (`fiscal_quarter`, Data API 19.1.0); `samePeriod` in `segments.ts`
  * stays the guard.
  */
-function useFlowSegments({ asOf, choice, filing, period, row, statement, ticker }: {
+function useFlowSegments({ asOf, choice, enabled, filing, period, row, statement, ticker }: {
     asOf?: string;
     choice: FlowSegmentChoice;
+    enabled: boolean;
     filing?: string;
     period: FiscalPeriodType;
     row: undefined | V2StatementPeriod;
@@ -83,7 +84,7 @@ function useFlowSegments({ asOf, choice, filing, period, row, statement, ticker 
 
     const periodAllowed = !segmentId || !isInstantSegmentId(segmentId) || period === "annual" || period === "quarterly";
 
-    const active = Boolean(segmentId && row && periodAllowed);
+    const active = Boolean(enabled && segmentId && row && periodAllowed);
 
     const query = useV2SegmentsInfinite({
         asOf,
@@ -157,22 +158,23 @@ export function FlowFinancials({ basis, tabs, ticker }: FinancialsTabProps & { b
 
     const canOlder = index + 1 < rows.length || hasNextPage;
 
-    const segments = useFlowSegments({ asOf: search.asOf, choice, filing: search.filing, period, row, statement, ticker });
-
     const currency = flowCurrency(row);
 
     const facts = React.useMemo(() => flowFactsOf(row, statement, basis), [row, statement, basis]);
 
+    const flowView = statementFlowView(facts, flowMembersOf(row, statement, basis), basis, statement, currency);
+
+    const segments = useFlowSegments({ asOf: search.asOf, choice, enabled: flowView.kind === "graph", filing: search.filing, period, row, statement, ticker });
+
     const statementReady = isSuccess && pages.at(0)?.meta.coverage?.state !== "pending";
 
     const attachment: SegmentAttachment = React.useMemo(() => {
-        // The statement's own breakdown rows (as reported; part of the detailed record, no request) first, then segments.
-        const built = withStatementMembers(buildFlowGraph(facts, flowSpecFor(basis, statement, facts), currency), flowMembersOf(row, statement, basis), currency);
+        if (flowView.kind !== "graph") return { graph: { links: [], nodes: [], notes: [] }, status: "inactive" };
 
-        if (!row || !statementReady || !segments.active || !segments.ready) return { graph: built, status: "inactive" };
+        if (!row || !statementReady || !segments.active || !segments.ready) return { graph: flowView.graph, status: "inactive" };
 
-        return attachSegmentInputs(built, segments.rows, statement, choice, row, currency, segments.truncated);
-    }, [basis, choice, currency, facts, row, segments.active, segments.rows, segments.truncated, segments.ready, statement, statementReady]);
+        return attachSegmentInputs(flowView.graph, segments.rows, statement, choice, row, currency, segments.truncated);
+    }, [choice, currency, flowView, row, segments.active, segments.rows, segments.truncated, segments.ready, statement, statementReady]);
 
     const { graph } = attachment;
 
@@ -183,7 +185,7 @@ export function FlowFinancials({ basis, tabs, ticker }: FinancialsTabProps & { b
     const [saving, setSaving] = React.useState(false);
 
     const savePng = async () => {
-        if (!svgRef.current || !row) return;
+        if (!svgRef.current || !row || flowView.kind !== "graph" || graph.links.length === 0) return;
 
         setSaving(true);
 
@@ -207,7 +209,7 @@ export function FlowFinancials({ basis, tabs, ticker }: FinancialsTabProps & { b
 
     const shownChoice = segmentOptions.some(option => option.value === choice) ? choice : "off";
 
-    const calculated = hasCalculation(facts);
+    const calculated = flowView.kind === "graph" || flowView.kind === "totals-only";
 
     const drawn = graph.links.length > 0;
 
@@ -235,6 +237,10 @@ export function FlowFinancials({ basis, tabs, ticker }: FinancialsTabProps & { b
             <Notice title="No statement for this period">{`This period states no ${statementName}.`}</Notice>
         );
 
+        if (flowView.kind === "totals-only") return <FlowTotalsOnly currency={currency} view={flowView} />;
+
+        if (flowView.kind === "no-monetary") return <Notice title="No monetary flow">No monetary totals are available for this statement. Per-share values and share counts cannot be drawn as currency totals or parts.</Notice>;
+
         if (!calculated) return <Notice title="No calculation relationships">{NO_CALCULATION_TEXT}</Notice>;
 
         if (!drawn) return <Notice title="Nothing to draw">No total of this statement carries parts with a value this period.</Notice>;
@@ -256,7 +262,7 @@ export function FlowFinancials({ basis, tabs, ticker }: FinancialsTabProps & { b
                                     aria-describedby={`${id}-explanation${attachment.status === "missing-period" ? ` ${id}-missing` : ""}`}
                                     aria-label="Segment inputs"
                                     className="w-full"
-                                    disabled={segmentOptions.length < 2}
+                                    disabled={segmentOptions.length < 2 || flowView.kind !== "graph"}
                                     id={id}
                                     onValueChange={value => update({ flowSegments: value === "off" ? undefined : value })}
                                     options={segmentOptions}
