@@ -3,8 +3,8 @@ import * as React from "react";
 import { toast } from "sonner";
 
 import type { FiscalPeriodType, StatementType, V2Segment, V2StatementPeriod } from "@/lib/api/types";
-import type { FlowSegmentChoice } from "@/lib/financials/flow/segments";
-import type { FlowBasis, FlowColorMode, FlowGraph } from "@/lib/financials/flow/types";
+import type { FlowSegmentChoice, SegmentAttachment } from "@/lib/financials/flow/segments";
+import type { FlowBasis, FlowColorMode } from "@/lib/financials/flow/types";
 
 import { FinancialsStateNotice } from "@/components/financial-metrics/metrics-list-body";
 import { FlowDiagram } from "@/components/financials-flow/flow-diagram";
@@ -24,7 +24,8 @@ import { buildFlowGraph, NO_CALCULATION_TEXT } from "@/lib/financials/flow/build
 import { exportFlowPng, flowPngFileName } from "@/lib/financials/flow/export-png";
 import { flowCurrency, flowFactsOf, flowMembersOf, hasCalculation } from "@/lib/financials/flow/from-api";
 import { withStatementMembers } from "@/lib/financials/flow/members";
-import { flowSegmentId, flowSegmentOptions, withSegmentInputs } from "@/lib/financials/flow/segments";
+import { FLOW_SEGMENT_MESSAGES } from "@/lib/financials/flow/segment-messages";
+import { attachSegmentInputs, flowSegmentId, flowSegmentOptions } from "@/lib/financials/flow/segments";
 import { flowSpecFor } from "@/lib/financials/flow/statement-specs";
 import { isInstantSegmentId } from "@/lib/financials/segment-metrics";
 import { filingSourceText } from "@/lib/financials/statements";
@@ -99,7 +100,9 @@ function useFlowSegments({ asOf, choice, filing, period, row, statement, ticker 
 
     const rows: Array<V2Segment> = React.useMemo(() => query.data?.pages.flatMap(page => page.data) ?? [], [query.data]);
 
-    return { active, error: active ? query.error : null, isLoading: active && query.isLoading, periodAllowed, rows, segmentId, truncated: active && query.hasNextPage };
+    const ready = query.isSuccess && query.data?.pages.at(0)?.meta.coverage?.state !== "pending";
+
+    return { active, error: active ? query.error : null, isLoading: active && query.isLoading, periodAllowed, ready, rows, segmentId, truncated: active && query.hasNextPage };
 }
 
 /**
@@ -119,7 +122,7 @@ export function FlowFinancials({ basis, tabs, ticker }: FinancialsTabProps & { b
     const colors: FlowColorMode = search.flowColors ?? "role";
 
     // As filed (`displaySign` undefined): the same cache entry as the as-reported tab's Detailed view without a fiscal-year window.
-    const { data, error, fetchNextPage, hasNextPage, isFetchingNextPage, isLoading } = useV2FinancialsInfinite({
+    const { data, error, fetchNextPage, hasNextPage, isFetchingNextPage, isLoading, isSuccess } = useV2FinancialsInfinite({
         asOf: search.asOf,
         basis,
         company: ticker,
@@ -160,14 +163,18 @@ export function FlowFinancials({ basis, tabs, ticker }: FinancialsTabProps & { b
 
     const facts = React.useMemo(() => flowFactsOf(row, statement, basis), [row, statement, basis]);
 
-    const graph: FlowGraph = React.useMemo(() => {
+    const statementReady = isSuccess && pages.at(0)?.meta.coverage?.state !== "pending";
+
+    const attachment: SegmentAttachment = React.useMemo(() => {
         // The statement's own breakdown rows (as reported; part of the detailed record, no request) first, then segments.
         const built = withStatementMembers(buildFlowGraph(facts, flowSpecFor(basis, statement, facts), currency), flowMembersOf(row, statement, basis), currency);
 
-        if (!row || !segments.active || segments.isLoading || segments.error) return built;
+        if (!row || !statementReady || !segments.active || !segments.ready) return { graph: built, status: "inactive" };
 
-        return withSegmentInputs(built, segments.rows, statement, choice, row, currency, segments.truncated);
-    }, [basis, choice, currency, facts, row, segments.active, segments.error, segments.isLoading, segments.rows, segments.truncated, statement]);
+        return attachSegmentInputs(built, segments.rows, statement, choice, row, currency, segments.truncated);
+    }, [basis, choice, currency, facts, row, segments.active, segments.rows, segments.truncated, segments.ready, statement, statementReady]);
+
+    const { graph } = attachment;
 
     const basisName = basis === "standardized" ? "standardized" : "as reported";
 
@@ -244,15 +251,26 @@ export function FlowFinancials({ basis, tabs, ticker }: FinancialsTabProps & { b
                     <CompanyPointInTimeControls asOf={search.asOf} basis={basis === "standardized" ? "standardized" : "as_reported"} company={ticker} filing={search.filing} onChange={update} period={period} statement={statement} />
                     <FilterField label="Segments">
                         {id => (
-                            <FilterSelect
-                                aria-label="Segment inputs"
-                                className="w-full"
-                                disabled={segmentOptions.length < 2}
-                                id={id}
-                                onValueChange={value => update({ flowSegments: value === "off" ? undefined : value })}
-                                options={segmentOptions}
-                                value={shownChoice}
-                            />
+                            <>
+                                <FilterSelect
+                                    aria-describedby={`${id}-explanation${attachment.status === "missing-period" ? ` ${id}-missing` : ""}`}
+                                    aria-label="Segment inputs"
+                                    className="w-full"
+                                    disabled={segmentOptions.length < 2}
+                                    id={id}
+                                    onValueChange={value => update({ flowSegments: value === "off" ? undefined : value })}
+                                    options={segmentOptions}
+                                    value={shownChoice}
+                                />
+                                <p className="text-muted-foreground max-w-sm text-xs" id={`${id}-explanation`}>
+                                    {FLOW_SEGMENT_MESSAGES.explanation}
+                                </p>
+                                {attachment.status === "missing-period" && (
+                                    <p className="text-muted-foreground max-w-sm text-xs" id={`${id}-missing`} role="status">
+                                        {FLOW_SEGMENT_MESSAGES.missingPeriod}
+                                    </p>
+                                )}
+                            </>
                         )}
                     </FilterField>
                 </>

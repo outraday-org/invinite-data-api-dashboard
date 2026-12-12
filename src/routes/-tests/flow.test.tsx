@@ -64,6 +64,7 @@ function answer(rows: Array<V2StatementPeriod> | null, { error = null, fetchNext
         hasNextPage: more,
         isFetchingNextPage: false,
         isLoading: false,
+        isSuccess: !error && rows !== null,
     } as unknown as ReturnType<typeof useV2FinancialsInfinite>);
 }
 
@@ -76,7 +77,7 @@ const lastInput = () => financials.mock.calls.at(-1)![0];
 beforeEach(() => {
     route.search = { layout: "flow" } satisfies FinancialsSearch;
 
-    segments.mockReturnValue({ data: { pageParams: [null], pages: [{ data: AAPL_FY2026_Q4_SEGMENTS, has_more: false, meta: {}, next_cursor: null }] }, error: null, isLoading: false } as unknown as ReturnType<typeof useV2SegmentsInfinite>);
+    segments.mockReturnValue({ data: { pageParams: [null], pages: [{ data: AAPL_FY2026_Q4_SEGMENTS, has_more: false, meta: {}, next_cursor: null }] }, error: null, isLoading: false, isSuccess: true } as unknown as ReturnType<typeof useV2SegmentsInfinite>);
 
     // jsdom has no layout: a 1000 px wide frame.
     vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({ height: 600, width: 1000 } as DOMRect);
@@ -215,7 +216,7 @@ describe("Financials Flow tab", () => {
         // A partial page whose members sum to no drawn line.
         const partial = AAPL_FY2026_Q4_SEGMENTS.map(row => ({ ...row, value: row.value / 3 }));
 
-        segments.mockReturnValue({ data: { pageParams: [null], pages: [{ data: partial, has_more: true, meta: {}, next_cursor: "s2" }] }, error: null, hasNextPage: true, isLoading: false } as unknown as ReturnType<typeof useV2SegmentsInfinite>);
+        segments.mockReturnValue({ data: { pageParams: [null], pages: [{ data: partial, has_more: true, meta: {}, next_cursor: "s2" }] }, error: null, hasNextPage: true, isLoading: false, isSuccess: true } as unknown as ReturnType<typeof useV2SegmentsInfinite>);
 
         answer([AAPL_Q4]);
 
@@ -298,6 +299,119 @@ describe("Financials Flow tab", () => {
         expect(financialsSearchSchema.parse({ flowColors: "rainbow" }).flowColors).toBeUndefined();
 
         expect(financialsSearchSchema.parse({ flowColors: "node" }).flowColors).toBe("node");
+    });
+
+    it("explains operating segments and separate geography next to the picker without changing its query id", () => {
+        route.search = { flowSegments: "business", layout: "flow" };
+
+        answer([AAPL_Q4]);
+
+        view();
+
+        const picker = screen.getByRole("button", { name: "Segment inputs" });
+
+        expect(picker).toHaveTextContent("Reported operating segments");
+
+        expect(picker).toHaveAccessibleDescription(/Reported operating segments.*may themselves be geographic.*separate filed geographic\/country disclosure/u);
+
+        expect(screen.getByText(/Reported operating segments may themselves be geographic/u)).toBeVisible();
+
+        expect(segments.mock.calls.at(-1)![0].segmentIds).toEqual(["seg_revenue_business_segment"]);
+
+        expect(screen.queryByText("Business segments")).not.toBeInTheDocument();
+    });
+
+    it("shows a missing-period hint beside the filter and updates it when walking periods", () => {
+        route.search = { flowSegments: "business", layout: "flow" };
+
+        answer([AAPL_Q4, AAPL_Q3]);
+
+        view();
+
+        expect(screen.queryByText(/No segment values are available for the selected/u)).not.toBeInTheDocument();
+
+        fireEvent.click(screen.getByRole("button", { name: "Older period" }));
+
+        const hint = screen.getByText(/No segment values are available for the selected/u);
+
+        expect(hint).toBeVisible();
+
+        expect(hint).toHaveAttribute("role", "status");
+
+        expect(screen.getByRole("button", { name: "Segment inputs" })).toHaveAccessibleDescription(/No segment values are available/u);
+
+        fireEvent.click(screen.getByRole("button", { name: "Newer period" }));
+
+        expect(screen.queryByText(/No segment values are available for the selected/u)).not.toBeInTheDocument();
+    });
+
+    it.each(["loading", "error", "pending"] as const)("hides the missing-period hint while segments are %s", (state) => {
+        route.search = { flowSegments: "geographic", layout: "flow" };
+
+        answer([AAPL_Q4]);
+
+        const { rerender } = view();
+
+        expect(screen.getByText(/No segment values are available for the selected/u)).toBeVisible();
+
+        const result = segments.mock.results.at(-1)!.value;
+
+        segments.mockReturnValueOnce({
+            ...result,
+            ...(state === "loading" ? { isLoading: true, isSuccess: false } : {}),
+            ...(state === "error" ? { error: new Error("Unavailable"), isSuccess: false } : {}),
+            ...(state === "pending" ? { data: { pageParams: [null], pages: [{ data: [], has_more: false, meta: { coverage: { state: "pending" } }, next_cursor: null }] } } : {}),
+        });
+
+        rerender(<FlowFinancials basis="as-reported" tabs={tabs} ticker="AAPL" />);
+
+        expect(screen.queryByText(/No segment values are available for the selected/u)).not.toBeInTheDocument();
+
+        expect(segments.mock.calls.at(-1)![0].segmentIds).toEqual(["seg_revenue_geographic"]);
+    });
+
+    it.each(["loading", "error", "pending"] as const)("hides the missing-period hint while the statement is %s", (state) => {
+        route.search = { flowSegments: "geographic", layout: "flow" };
+
+        answer([AAPL_Q4]);
+
+        const { rerender } = view();
+
+        expect(screen.getByText(/No segment values are available for the selected/u)).toBeVisible();
+
+        const result = financials.mock.results.at(-1)!.value;
+
+        financials.mockReturnValueOnce({
+            ...result,
+            ...(state === "loading" ? { isLoading: true, isSuccess: false } : {}),
+            ...(state === "error" ? { error: new Error("Unavailable"), isSuccess: false } : {}),
+            ...(state === "pending" ? { data: { pageParams: [null], pages: [{ ...page([AAPL_Q4]), meta: { coverage: { state: "pending" } } }] } } : {}),
+        });
+
+        rerender(<FlowFinancials basis="as-reported" tabs={tabs} ticker="AAPL" />);
+
+        expect(screen.queryByText(/No segment values are available for the selected/u)).not.toBeInTheDocument();
+    });
+
+    it("does not label a reconciliation mismatch as missing-period data", () => {
+        route.search = { flowSegments: "business", layout: "flow" };
+
+        answer([AAPL_Q4]);
+
+        const { rerender } = view();
+
+        const result = segments.mock.results.at(-1)!.value;
+
+        segments.mockReturnValueOnce({
+            ...result,
+            data: { pageParams: [null], pages: [{ data: AAPL_FY2026_Q4_SEGMENTS.map(row => ({ ...row, value: row.value / 2 })), has_more: false, meta: {}, next_cursor: null }] },
+        });
+
+        rerender(<FlowFinancials basis="as-reported" tabs={tabs} ticker="AAPL" />);
+
+        expect(screen.getByText(/add up to no drawn line/u)).toBeInTheDocument();
+
+        expect(screen.queryByText(/No segment values are available for the selected/u)).not.toBeInTheDocument();
     });
 
     it("a 403 shows the plan notice", () => {

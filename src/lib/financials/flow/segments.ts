@@ -21,6 +21,7 @@ import { formatMoneyCompact } from "@/lib/format";
 import type { FlowGraph, FlowLink, FlowMemberRef, FlowNode } from "./types";
 
 import { isStatementMember, membersSumming, STATEMENT_MEMBER_PREFIX } from "./members";
+import { FLOW_SEGMENT_MESSAGES } from "./segment-messages";
 
 /** `?flowSegments=`. */
 export const FLOW_SEGMENT_CHOICES = ["off", "business", "product", "geographic"] as const;
@@ -43,9 +44,7 @@ const FAMILIES: Record<StatementType, Partial<Record<FlowSegmentChoice, SegmentF
 
 /** The selector's options of a statement (Off first); a statement without segment inputs has only Off. */
 export function flowSegmentOptions(statement: StatementType): Array<{ label: string; value: FlowSegmentChoice }> {
-    const labels: Record<FlowSegmentChoice, string> = { business: "Business segments", geographic: "Geography", off: "Off", product: "Products" };
-
-    return FLOW_SEGMENT_CHOICES.filter(choice => choice === "off" || FAMILIES[statement][choice]).map(value => ({ label: labels[value], value }));
+    return FLOW_SEGMENT_CHOICES.filter(choice => choice === "off" || FAMILIES[statement][choice]).map(value => ({ label: FLOW_SEGMENT_MESSAGES.labels[value], value }));
 }
 
 /** The `/v1/segments` `segment_id` a choice asks for on a statement (null = none: no request). */
@@ -65,13 +64,15 @@ const memberId = (member: FlowMemberRef) => `${member.axis}=${member.member}`;
 
 const plural = (count: number, one: string, many: string) => (count === 1 ? one : many);
 
+export type SegmentAttachment = { graph: FlowGraph; status: "attached" | "inactive" | "missing-period" | "unreconciled" };
+
 /**
  * The graph with the chosen family's members of the drawn period: under the printed rows they break down, else flowing
  * into the line they sum to (a drawn node nothing but printed rows flows into: the preferred metric first —
  * standardized `is_total_revenue` / `bs_goodwill` —, then a line named like the family, then any other), or the graph
  * with a note when nothing matches.
  */
-export function withSegmentInputs(
+export function attachSegmentInputs(
     graph: FlowGraph,
     rows: ReadonlyArray<V2Segment>,
     statement: StatementType,
@@ -79,10 +80,10 @@ export function withSegmentInputs(
     period: FlowPeriod,
     currency = "USD",
     partial = false,
-): FlowGraph {
+): SegmentAttachment {
     const family = FAMILIES[statement][choice];
 
-    if (!family || graph.nodes.length === 0) return graph;
+    if (!family || graph.nodes.length === 0) return { graph, status: "inactive" };
 
     const note = (text: string): FlowGraph => ({ ...graph, notes: [...graph.notes, { kind: "segment", text }] });
 
@@ -110,7 +111,7 @@ export function withSegmentInputs(
         byAxis.set(axis, members);
     }
 
-    if (byAxis.size === 0 && negatives.size === 0) return note(`${family.label}: no segment values for this period.`);
+    if (byAxis.size === 0 && negatives.size === 0) return { graph: note(`${family.label}: no segment values for this period.`), status: "missing-period" };
 
     for (const axis of negatives.keys()) byAxis.delete(axis);
 
@@ -158,7 +159,7 @@ export function withSegmentInputs(
 
         const left = fresh(byAxis.get(axis)!.values()).filter(member => !used.has(memberId(member))).length;
 
-        return {
+        return { graph: {
             links: [...graph.links, ...nodes.map(node => ({ source: node.id, target: node.parent!, value: node.value }))],
             nodes: [...graph.nodes, ...nodes],
             notes: [...graph.notes, {
@@ -166,7 +167,7 @@ export function withSegmentInputs(
                 nodeId: nested[0].row.id,
                 text: `${family.label} (${xbrlNameText(axis)}) breaks down ${nested.map(({ row }) => row.label).join(", ")}${left > 0 ? `; ${left} further member${plural(left, "", "s")} of the axis ${plural(left, "is", "are")} not drawn` : ""}.`,
             }],
-        };
+        }, status: "attached" };
     }
 
     // 2. A line nothing but printed rows flows into.
@@ -196,7 +197,7 @@ export function withSegmentInputs(
 
             // The printed rows' own axis: a coarser or equal set keeps them. Another axis the user picked replaces them.
             if (printed.length > 0 && printedAxis === chosen[0].axis && chosen.length <= printed.length) {
-                return note(`${family.label} (${axisText}) is no finer than the rows the statement prints under ${target.label} (${printedLabels}); the statement's rows are drawn.`);
+                return { graph: note(`${family.label} (${axisText}) is no finer than the rows the statement prints under ${target.label} (${printedLabels}); the statement's rows are drawn.`), status: "attached" };
             }
 
             const replaced = new Set(printed.map(link => link.source));
@@ -209,24 +210,37 @@ export function withSegmentInputs(
                 ? ` in place of the rows the statement prints under it (${printedLabels})`
                 : left > 0 ? `; ${left} further member${plural(left, "", "s")} of the axis break${plural(left, "s", "")} down a drawn member and ${plural(left, "is", "are")} not drawn` : "";
 
-            return {
+            return { graph: {
                 links: [...graph.links.filter(link => !replaced.has(link.source)), ...nodes.map(node => ({ source: node.id, target: target.id, value: node.value }))],
                 nodes: [...graph.nodes.filter(node => !replaced.has(node.id)), ...nodes],
                 notes: [...graph.notes, { kind: "segment", nodeId: target.id, text: `${family.label} (${axisText}) flows into ${target.label}${tail}.` }],
-            };
+            }, status: "attached" };
         }
     }
 
     // A partial page (more segment values than one page): the flow view says so; no second, contradictory note.
-    if (partial) return graph;
+    if (partial) return { graph, status: "unreconciled" };
 
     if (byAxis.size === 0) {
         const [axis, members] = [...negatives][0];
 
-        return note(`${family.label} (${xbrlNameText(axis)}) includes ${plural(members.size, "a negative member", "negative members")} (${[...members].join(", ")}), so it is not drawn.`);
+        return { graph: note(`${family.label} (${xbrlNameText(axis)}) includes ${plural(members.size, "a negative member", "negative members")} (${[...members].join(", ")}), so it is not drawn.`), status: "unreconciled" };
     }
 
     const total = Math.max(...[...byAxis.values()].map(members => [...members.values()].reduce((sum, member) => sum + member.value, 0)));
 
-    return note(`${family.label}: the members (up to ${formatMoneyCompact(total, currency)}) add up to no drawn line; not drawn.`);
+    return { graph: note(`${family.label}: the members (up to ${formatMoneyCompact(total, currency)}) add up to no drawn line; not drawn.`), status: "unreconciled" };
+}
+
+/** Compatibility helper for callers that only need the graph. */
+export function withSegmentInputs(
+    graph: FlowGraph,
+    rows: ReadonlyArray<V2Segment>,
+    statement: StatementType,
+    choice: FlowSegmentChoice,
+    period: FlowPeriod,
+    currency = "USD",
+    partial = false,
+): FlowGraph {
+    return attachSegmentInputs(graph, rows, statement, choice, period, currency, partial).graph;
 }

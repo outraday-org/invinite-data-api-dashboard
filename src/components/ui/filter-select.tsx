@@ -2,6 +2,7 @@ import { DropdownSelect } from "@/components/ui/dropdown-select";
 
 /** A labelled `DropdownSelect` over fixed options (the calendar, News, financials, holders, alerts … filters). */
 export function FilterSelect<T extends string>({
+    "aria-describedby": describedBy,
     "aria-label": ariaLabel,
     className,
     disabled,
@@ -11,6 +12,7 @@ export function FilterSelect<T extends string>({
     title,
     value,
 }: {
+    "aria-describedby"?: string;
     /** Required: a picker's trigger shows its value, not what it filters (F102). */
     "aria-label": string;
     "className": string;
@@ -24,6 +26,7 @@ export function FilterSelect<T extends string>({
 }) {
     return (
         <DropdownSelect
+            aria-describedby={describedBy}
             aria-label={ariaLabel}
             className={className}
             disabled={disabled}

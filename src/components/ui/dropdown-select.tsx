@@ -99,6 +99,7 @@ function TriggerContent({
  * the value.
  */
 export function DropdownSelect<T extends string>({
+    "aria-describedby": describedBy,
     "aria-label": ariaLabel,
     "aria-required": ariaRequired,
     children,
@@ -117,6 +118,7 @@ export function DropdownSelect<T extends string>({
     title,
     value,
 }: {
+    "aria-describedby"?: string;
     /** The picker's accessible name (a `FilterField` label may name it instead, through `id`). */
     "aria-label"?: string;
     "aria-required"?: boolean;
@@ -193,7 +195,7 @@ export function DropdownSelect<T extends string>({
                 open={open}
             >
                 <DropdownMenuTrigger
-                    aria-describedby={valueId}
+                    aria-describedby={[valueId, describedBy].filter(Boolean).join(" ")}
                     aria-label={ariaLabel}
                     aria-required={ariaRequired}
                     className={cn(DROPDOWN_SELECT_TRIGGER_CLASS, className)}
