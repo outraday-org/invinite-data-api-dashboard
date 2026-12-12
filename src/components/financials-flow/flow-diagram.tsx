@@ -1,5 +1,6 @@
 import * as React from "react";
 
+import type { StatementType } from "@/lib/api/types";
 import type { FlowLayout, LaidOutLink, LaidOutNode } from "@/lib/financials/flow/layout";
 import type { FlowColorMode, FlowGraph, FlowNode, FlowNodeKind } from "@/lib/financials/flow/types";
 
@@ -198,10 +199,11 @@ const isLit = (hover: Hover, link: LaidOutLink, index: number) =>
  * (Tab) with its tooltip as `aria-label`, focus shows the tooltip, Escape closes it. Fills the frame's width (at least
  * 720 px: narrower frames scroll the diagram sideways inside themselves); `svgRef` is the element "Save as PNG" draws.
  */
-export function FlowDiagram({ colors = "role", currency, graph, svgRef, title }: {
+export function FlowDiagram({ colors = "role", currency, graph, statement, svgRef, title }: {
     colors?: FlowColorMode;
     currency: string;
     graph: FlowGraph;
+    statement?: StatementType;
     svgRef?: React.Ref<SVGSVGElement>;
     title: string;
 }) {
@@ -244,7 +246,7 @@ export function FlowDiagram({ colors = "role", currency, graph, svgRef, title }:
 
     const height = React.useMemo(() => flowHeight(graph), [graph]);
 
-    const layout = React.useMemo(() => layoutFlow(graph, width, height), [graph, width, height]);
+    const layout = React.useMemo(() => layoutFlow(graph, width, height, statement), [graph, width, height, statement]);
 
     const kinds = React.useMemo(() => [...new Set(graph.nodes.map(node => node.kind))], [graph]);
 

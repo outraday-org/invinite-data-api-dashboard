@@ -288,7 +288,8 @@ This is a TanStack Start (React SSR) dashboard for the Invinite financial data A
   dirty code, missing/duplicate inputs, incomplete segments, stale approvals or any unreviewed output blocks it.
   Fixture-only exercises cannot authorize release: exhaustive capture/scope and independent review remain required.
   Pure model in `src/lib/financials/flow/` (no React): `from-api.ts` (`flowFactsOf`: label = as reported
-  `company_label ?? label ?? concept`, standardized `financialMetricLabel`), `build-flow-graph.ts` (`buildFlowGraph`;
+  `company_label ?? label ?? concept`, standardized `financialMetricLabel`; the two exact as-reported marketable-securities
+  concepts add a current/non-current distinction without duplicating an existing qualifier), `build-flow-graph.ts` (`buildFlowGraph`;
   the algorithm is documented in its header: `in` / `out` expansion modes, per-node frame sign so only a root can be
   negative, the residual "Other (not itemized)" added as a part in EITHER sign BEFORE the shape is chosen so every
   node balances, a hub = the one same-direction part else a synthetic `gross:N` "N, before deductions", a negative
@@ -326,10 +327,14 @@ This is a TanStack Start (React SSR) dashboard for the Invinite financial data A
   `fiscalYearGte` = `fiscalYearLte` and `limit` `FLOW_SEGMENTS_PAGE` (100: one family of ONE period is one row per member;
   a further page = the note "More than 100 segment values for this period: the segment inputs may be incomplete.", never
   a second paid page); `samePeriod` stays the
-  guard), `layout.ts`
+  guard). The Balance Sheet offers "Goodwill by business segment" for its only breakdown. Cash Flow shows no segment
+  picker and ignores a saved selection without clearing it. `layout.ts`
   (`layoutFlow`: `sankeyJustify` columns, except a node with outflows only sits one column left of its target; min
   720 × 560 px and ≥ 150 px between columns (`MIN_COLUMN_SPACING`), a narrower frame scrolls the diagram sideways
-  inside itself; `fitLabel` cuts labels to their column, keeping a hub's ", before deductions"),
+  inside itself; `fitLabel` cuts labels to their column, keeping a hub's ", before deductions"; only balance sheets
+  reorder contiguous runs of positive leaf components with one subtotal target to follow the targets' vertical order,
+  and D3 recomputes link offsets without changing widths or accounting),
+
   `export-png.ts` ("Save as PNG": computed colours / fonts / gradient stops inlined, `var(--…)` never left, a computed
   `url(…)` paint kept as the clone's local `url(#…)`, the page font's upright Latin `@font-face` (IBM Plex Sans Variable,
   same-origin fontsource file) embedded as a data URL — none readable = system font —, 2× canvas over the theme

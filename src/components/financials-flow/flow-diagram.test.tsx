@@ -39,7 +39,7 @@ const aaplIncome = () => {
     return withStatementMembers(graphOf("AAPL FY2026 Q4", "as-reported", "income-statement"), flowMembersOf(row, "income-statement", "as-reported"));
 };
 
-const draw = (graph: FlowGraph, colors?: FlowColorMode, title = "AAPL income statement as reported, FY2026 Q4") => render(<FlowDiagram colors={colors} currency="USD" graph={graph} title={title} />);
+const draw = (graph: FlowGraph, colors?: FlowColorMode, title = "AAPL income statement as reported, FY2026 Q4", statement?: StatementType) => render(<FlowDiagram colors={colors} currency="USD" graph={graph} statement={statement} title={title} />);
 
 /** A synthetic income statement whose operating loss is an expanded line below pretax income (`lossSubtotals`). */
 const LOSS_SUBTOTAL = "synthetic: an operating loss below pretax income";
@@ -114,7 +114,7 @@ afterEach(() => {
 });
 
 describe("FlowDiagram colours", () => {
-    it("role mode draws today's SVG (dashboard 1c293cc) for every fixture statement", () => {
+    it("role mode preserves the baseline except for the expected balance-sheet ordering and labels", () => {
         let compared = 0;
 
         for (const name of FIXTURES) {
@@ -127,9 +127,9 @@ describe("FlowDiagram colours", () => {
                     const graph = graphOf(name, basis, statement);
 
                     // The baseline was drawn with the title "t".
-                    const { container, unmount } = draw(graph, undefined, "t");
+                    const { container, unmount } = draw(graph, undefined, "t", statement);
 
-                    expect(createHash("sha256").update(normalized(container.querySelector("svg"), graph)).digest("hex"), key).toBe(BASELINE[key]);
+                    expect.soft(createHash("sha256").update(normalized(container.querySelector("svg"), graph)).digest("hex"), key).toBe(BASELINE[key]);
 
                     unmount();
 
@@ -302,6 +302,39 @@ describe("FlowDiagram keyboard and screen reader access (FU3629 5)", () => {
         fireEvent.blur(products);
 
         expect(screen.queryByRole("tooltip")).not.toBeInTheDocument();
+    });
+
+    it.each([360, 1600])("keeps Apple’s maturity labels distinct and fully accessible in a %i px frame", (width) => {
+        vi.mocked(HTMLElement.prototype.getBoundingClientRect).mockReturnValue({ height: 600, width } as DOMRect);
+
+        const graph = graphOf("AAPL FY2026 Q4", "as-reported", "balance-sheet");
+
+        const { container } = draw(graph, undefined, "AAPL balance sheet", "balance-sheet");
+
+        const svg = container.querySelector("svg");
+
+        expect(svg?.parentElement).toHaveClass("overflow-x-auto");
+
+        if (width === 360) expect(Number(svg?.getAttribute("width"))).toBeGreaterThan(width);
+        else expect(svg).toHaveAttribute("width", String(width));
+
+        for (const maturity of ["Current", "Non-current"]) {
+            const label = `${maturity}: Marketable securities`;
+
+            const node = screen.getByRole("img", { name: new RegExp(`^${label}:`, "u") });
+
+            expect(node.querySelector("text")?.textContent.startsWith(`${maturity}:`)).toBe(true);
+
+            fireEvent.focus(node);
+
+            expect(screen.getByRole("tooltip")).toHaveTextContent(label);
+        }
+
+        fireEvent.click(screen.getByText("Flows as a table"));
+
+        expect(screen.getByRole("cell", { name: "Current: Marketable securities" })).toBeVisible();
+
+        expect(screen.getByRole("cell", { name: "Non-current: Marketable securities" })).toBeVisible();
     });
 
     it("Escape meant for a dialog or already handled leaves the tooltip open", () => {
