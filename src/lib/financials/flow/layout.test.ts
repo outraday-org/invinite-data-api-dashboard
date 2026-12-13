@@ -16,6 +16,32 @@ const balanceSheet = (name: FlowFixtureName = "AAPL FY2026 Q4", basis: FlowBasis
 };
 
 describe("layoutFlow", () => {
+    it.each([
+        [-5, 5, 5],
+        [30, 60, 60],
+        [1000, 997, 997],
+        [10.75, 10.75, 10.75],
+    ])("preserves served values %s / %s independently of ribbon magnitude %s", (sourceValue, targetValue, ribbonValue) => {
+        const graph = {
+            links: [{ source: "A", target: "T", value: ribbonValue }],
+            nodes: [
+                { id: "A", kind: "source" as const, label: "A", value: sourceValue },
+                { id: "T", kind: "total" as const, label: "T", value: targetValue },
+            ],
+            notes: [],
+        };
+
+        const before = structuredClone(graph);
+
+        const layout = layoutFlow(graph, 1000, 560)!;
+
+        expect(layout.nodes.map(node => node.value)).toEqual([sourceValue, targetValue]);
+
+        expect(layout.links[0]).toMatchObject({ source: { value: sourceValue }, target: { value: targetValue }, value: ribbonValue });
+
+        expect(graph).toEqual(before);
+    });
+
     it("lays the AAPL balance sheet out: assets' parts in the first column, the AOCI deduction next to equity", () => {
         const graph = balanceSheet();
 

@@ -1,0 +1,716 @@
+{
+  "capture": {
+    "source_file": "/Users/julianwaibel/Documents/GitHub/backend/db_analysis/financial_audit/task8-dashboard-corpus-20261212/current-detailed-statements.jsonl.gz",
+    "source_file_sha256": "f86d88898784064c43515c68c7987fb7f68599a87d92df3f9bc92017c7de86a6",
+    "source_line_1based": 44943,
+    "source_line_sha256": "2c50a56bf206977fd41ced808888fd473f3ef9fc329a8738591c493d9d8b4150",
+    "capture_manifest_file": "/Users/julianwaibel/Documents/GitHub/backend/db_analysis/financial_audit/task8-dashboard-corpus-20261212/retention-manifest-final.json",
+    "capture_manifest_sha256": "0e8b0cb4a7d827e90be445886c33540c4e649f013c3d905b5ff4cc554ffa509f",
+    "extraction": "Unmodified complete occurrence parsed from frozen JSONL; no invented facts or source metadata"
+  },
+  "occurrence": {
+    "cik": "789019",
+    "statement_id": 87792,
+    "basis": "as_reported",
+    "period_type": "quarterly",
+    "statement": "balance_sheet",
+    "row": {
+      "company": {
+        "cik": "0000789019",
+        "ticker": null
+      },
+      "fiscal_year": 2026,
+      "fiscal_quarter": 2,
+      "period": "quarterly",
+      "period_start": null,
+      "period_end": "2025-12-31",
+      "calendar_year": 2025,
+      "calendar_quarter": 4,
+      "currency": null,
+      "source": {
+        "accession": "0001193125-26-027207",
+        "form": "10-Q",
+        "filed_at": "2026-01-28T21:07:34Z",
+        "restated": false,
+        "is_preliminary": false
+      },
+      "statements": {
+        "balance_sheet": {
+          "facts": {
+            "CashAndCashEquivalentsAtCarryingValue": {
+              "value": 24296000000,
+              "derived": false,
+              "label": "Cash and cash equivalents",
+              "company_label": "Cash and cash equivalents",
+              "decimals": -6,
+              "formula": null,
+              "accession": "0001193125-26-027207",
+              "html_tag_id": "F_b2bafc97-93c5-45c7-82bf-e5729eb83ae6",
+              "value_as_reported": null,
+              "split_factor": null,
+              "original_value": null,
+              "original_label": null,
+              "original_filing_date": null,
+              "original_accession": null
+            },
+            "ShortTermInvestments": {
+              "value": 65166000000,
+              "derived": false,
+              "label": "Short-term investments",
+              "company_label": "Short-term investments",
+              "decimals": -6,
+              "formula": null,
+              "accession": "0001193125-26-027207",
+              "html_tag_id": "F_6efdc4b8-8b64-4ba4-9f4b-7c02cfa81dba",
+              "value_as_reported": null,
+              "split_factor": null,
+              "original_value": null,
+              "original_label": null,
+              "original_filing_date": null,
+              "original_accession": null
+            },
+            "CashCashEquivalentsAndShortTermInvestments": {
+              "value": 89462000000,
+              "derived": false,
+              "label": "Total cash, cash equivalents, and short-term investments",
+              "company_label": "Total cash, cash equivalents, and short-term investments",
+              "decimals": -6,
+              "formula": null,
+              "calculation": [
+                {
+                  "concept": "CashAndCashEquivalentsAtCarryingValue",
+                  "weight": 1
+                },
+                {
+                  "concept": "ShortTermInvestments",
+                  "weight": 1
+                }
+              ],
+              "accession": "0001193125-26-027207",
+              "html_tag_id": "F_a3036b7e-58d5-4dcf-a71c-b7dc97160f80",
+              "value_as_reported": null,
+              "split_factor": null,
+              "original_value": null,
+              "original_label": null,
+              "original_filing_date": null,
+              "original_accession": null
+            },
+            "AccountsReceivableNetCurrent": {
+              "value": 56535000000,
+              "derived": false,
+              "label": "Accounts receivable, net of allowance for doubtful accounts of $729 and $944",
+              "company_label": "Accounts receivable, net of allowance for doubtful accounts of $729 and $944",
+              "decimals": -6,
+              "formula": null,
+              "accession": "0001193125-26-027207",
+              "html_tag_id": "F_7b93a359-8784-42ca-8cb5-cd939af5ce86",
+              "value_as_reported": null,
+              "split_factor": null,
+              "original_value": null,
+              "original_label": null,
+              "original_filing_date": null,
+              "original_accession": null
+            },
+            "InventoryNet": {
+              "value": 1059000000,
+              "derived": false,
+              "label": "Inventories",
+              "company_label": "Inventories",
+              "decimals": -6,
+              "formula": null,
+              "accession": "0001193125-26-027207",
+              "html_tag_id": "F_3782fb16-809d-4290-935d-ec66ffe329dd",
+              "value_as_reported": null,
+              "split_factor": null,
+              "original_value": null,
+              "original_label": null,
+              "original_filing_date": null,
+              "original_accession": null
+            },
+            "OtherAssetsCurrent": {
+              "value": 33134000000,
+              "derived": false,
+              "label": "Other current assets",
+              "company_label": "Other current assets",
+              "decimals": -6,
+              "formula": null,
+              "accession": "0001193125-26-027207",
+              "html_tag_id": "F_41dac7ae-a23d-48e4-9908-3dc7b3f151c9",
+              "value_as_reported": null,
+              "split_factor": null,
+              "original_value": null,
+              "original_label": null,
+              "original_filing_date": null,
+              "original_accession": null
+            },
+            "AssetsCurrent": {
+              "value": 180190000000,
+              "derived": false,
+              "label": "Total current assets",
+              "company_label": "Total current assets",
+              "decimals": -6,
+              "formula": null,
+              "calculation": [
+                {
+                  "concept": "CashCashEquivalentsAndShortTermInvestments",
+                  "weight": 1
+                },
+                {
+                  "concept": "AccountsReceivableNetCurrent",
+                  "weight": 1
+                },
+                {
+                  "concept": "InventoryNet",
+                  "weight": 1
+                },
+                {
+                  "concept": "OtherAssetsCurrent",
+                  "weight": 1
+                }
+              ],
+              "accession": "0001193125-26-027207",
+              "html_tag_id": "F_4008e659-6dc6-4c81-9315-789730d8166c",
+              "value_as_reported": null,
+              "split_factor": null,
+              "original_value": null,
+              "original_label": null,
+              "original_filing_date": null,
+              "original_accession": null
+            },
+            "PropertyPlantAndEquipmentNet": {
+              "value": 261126000000,
+              "derived": false,
+              "label": "Property and equipment, net of accumulated depreciation of $104,950 and $93,653",
+              "company_label": "Property and equipment, net of accumulated depreciation of $104,950 and $93,653",
+              "decimals": -6,
+              "formula": null,
+              "accession": "0001193125-26-027207",
+              "html_tag_id": "F_73e6a56c-26bc-4bbe-a510-bd07204dfc3b",
+              "value_as_reported": null,
+              "split_factor": null,
+              "original_value": null,
+              "original_label": null,
+              "original_filing_date": null,
+              "original_accession": null
+            },
+            "OperatingLeaseRightOfUseAsset": {
+              "value": 25103000000,
+              "derived": false,
+              "label": "Operating lease right-of-use assets",
+              "company_label": "Operating lease right-of-use assets",
+              "decimals": -6,
+              "formula": null,
+              "accession": "0001193125-26-027207",
+              "html_tag_id": "F_99424af4-7afc-435b-8255-4f5cdd45c4ea",
+              "value_as_reported": null,
+              "split_factor": null,
+              "original_value": null,
+              "original_label": null,
+              "original_filing_date": null,
+              "original_accession": null
+            },
+            "LongTermInvestments": {
+              "value": 21202000000,
+              "derived": false,
+              "label": "Equity and other investments",
+              "company_label": "Equity and other investments",
+              "decimals": -6,
+              "formula": null,
+              "accession": "0001193125-26-027207",
+              "html_tag_id": "F_bd6624ed-194a-4842-8b93-5de4b3d1e17a",
+              "value_as_reported": null,
+              "split_factor": null,
+              "original_value": null,
+              "original_label": null,
+              "original_filing_date": null,
+              "original_accession": null
+            },
+            "Goodwill": {
+              "value": 119622000000,
+              "derived": false,
+              "label": "Goodwill",
+              "company_label": "Goodwill",
+              "decimals": -6,
+              "formula": null,
+              "accession": "0001193125-26-027207",
+              "html_tag_id": "F_cefd9d4f-2ea6-4867-a4c5-4826357e7b39",
+              "value_as_reported": null,
+              "split_factor": null,
+              "original_value": null,
+              "original_label": null,
+              "original_filing_date": null,
+              "original_accession": null
+            },
+            "FiniteLivedIntangibleAssetsNet": {
+              "value": 20289000000,
+              "derived": false,
+              "label": "Intangible assets, net",
+              "company_label": "Intangible assets, net",
+              "decimals": -6,
+              "formula": null,
+              "accession": "0001193125-26-027207",
+              "html_tag_id": "F_2e787a51-5252-48aa-a5c0-942fde146151",
+              "value_as_reported": null,
+              "split_factor": null,
+              "original_value": null,
+              "original_label": null,
+              "original_filing_date": null,
+              "original_accession": null
+            },
+            "OtherAssetsNoncurrent": {
+              "value": 37770000000,
+              "derived": false,
+              "label": "Other long-term assets",
+              "company_label": "Other long-term assets",
+              "decimals": -6,
+              "formula": null,
+              "accession": "0001193125-26-027207",
+              "html_tag_id": "F_9b669514-ff82-45ec-93a4-ce4ca2e61195",
+              "value_as_reported": null,
+              "split_factor": null,
+              "original_value": null,
+              "original_label": null,
+              "original_filing_date": null,
+              "original_accession": null
+            },
+            "Assets": {
+              "value": 665302000000,
+              "derived": false,
+              "label": "Total assets",
+              "company_label": "Total assets",
+              "decimals": -6,
+              "formula": null,
+              "calculation": [
+                {
+                  "concept": "AssetsCurrent",
+                  "weight": 1
+                },
+                {
+                  "concept": "PropertyPlantAndEquipmentNet",
+                  "weight": 1
+                },
+                {
+                  "concept": "OperatingLeaseRightOfUseAsset",
+                  "weight": 1
+                },
+                {
+                  "concept": "LongTermInvestments",
+                  "weight": 1
+                },
+                {
+                  "concept": "Goodwill",
+                  "weight": 1
+                },
+                {
+                  "concept": "FiniteLivedIntangibleAssetsNet",
+                  "weight": 1
+                },
+                {
+                  "concept": "OtherAssetsNoncurrent",
+                  "weight": 1
+                }
+              ],
+              "accession": "0001193125-26-027207",
+              "html_tag_id": "F_f0ba3c6b-68e7-4749-ac70-a9433fa0fd0a",
+              "value_as_reported": null,
+              "split_factor": null,
+              "original_value": null,
+              "original_label": null,
+              "original_filing_date": null,
+              "original_accession": null
+            },
+            "AccountsPayableCurrent": {
+              "value": 37328000000,
+              "derived": false,
+              "label": "Accounts payable",
+              "company_label": "Accounts payable",
+              "decimals": -6,
+              "formula": null,
+              "accession": "0001193125-26-027207",
+              "html_tag_id": "F_44252fa8-5b1a-4d82-8aad-afa7efc61a86",
+              "value_as_reported": null,
+              "split_factor": null,
+              "original_value": null,
+              "original_label": null,
+              "original_filing_date": null,
+              "original_accession": null
+            },
+            "LongTermDebtCurrent": {
+              "value": 4837000000,
+              "derived": false,
+              "label": "Current portion of long-term debt",
+              "company_label": "Current portion of long-term debt",
+              "decimals": -6,
+              "formula": null,
+              "accession": "0001193125-26-027207",
+              "html_tag_id": "F_27c96fdd-0321-4fe1-a564-33fabf06f57d",
+              "value_as_reported": null,
+              "split_factor": null,
+              "original_value": null,
+              "original_label": null,
+              "original_filing_date": null,
+              "original_accession": null
+            },
+            "EmployeeRelatedLiabilitiesCurrent": {
+              "value": 10103000000,
+              "derived": false,
+              "label": "Accrued compensation",
+              "company_label": "Accrued compensation",
+              "decimals": -6,
+              "formula": null,
+              "accession": "0001193125-26-027207",
+              "html_tag_id": "F_5956eee7-a7be-46a0-9352-cfbb7b9d93dc",
+              "value_as_reported": null,
+              "split_factor": null,
+              "original_value": null,
+              "original_label": null,
+              "original_filing_date": null,
+              "original_accession": null
+            },
+            "AccruedIncomeTaxesCurrent": {
+              "value": 2050000000,
+              "derived": false,
+              "label": "Short-term income taxes",
+              "company_label": "Short-term income taxes",
+              "decimals": -6,
+              "formula": null,
+              "accession": "0001193125-26-027207",
+              "html_tag_id": "F_c6b325d4-dc25-4c28-9eeb-7eb268324c83",
+              "value_as_reported": null,
+              "split_factor": null,
+              "original_value": null,
+              "original_label": null,
+              "original_filing_date": null,
+              "original_accession": null
+            },
+            "ContractWithCustomerLiabilityCurrent": {
+              "value": 51376000000,
+              "derived": false,
+              "label": "Short-term unearned revenue",
+              "company_label": "Short-term unearned revenue",
+              "decimals": -6,
+              "formula": null,
+              "accession": "0001193125-26-027207",
+              "html_tag_id": "F_071893d8-8aa3-443d-a03c-2c34b8c84b88",
+              "value_as_reported": null,
+              "split_factor": null,
+              "original_value": null,
+              "original_label": null,
+              "original_filing_date": null,
+              "original_accession": null
+            },
+            "OtherLiabilitiesCurrent": {
+              "value": 24311000000,
+              "derived": false,
+              "label": "Other current liabilities",
+              "company_label": "Other current liabilities",
+              "decimals": -6,
+              "formula": null,
+              "accession": "0001193125-26-027207",
+              "html_tag_id": "F_f56b861e-786b-4cec-bdff-25100b90b1cb",
+              "value_as_reported": null,
+              "split_factor": null,
+              "original_value": null,
+              "original_label": null,
+              "original_filing_date": null,
+              "original_accession": null
+            },
+            "LiabilitiesCurrent": {
+              "value": 130005000000,
+              "derived": false,
+              "label": "Total current liabilities",
+              "company_label": "Total current liabilities",
+              "decimals": -6,
+              "formula": null,
+              "calculation": [
+                {
+                  "concept": "AccountsPayableCurrent",
+                  "weight": 1
+                },
+                {
+                  "concept": "LongTermDebtCurrent",
+                  "weight": 1
+                },
+                {
+                  "concept": "EmployeeRelatedLiabilitiesCurrent",
+                  "weight": 1
+                },
+                {
+                  "concept": "AccruedIncomeTaxesCurrent",
+                  "weight": 1
+                },
+                {
+                  "concept": "ContractWithCustomerLiabilityCurrent",
+                  "weight": 1
+                },
+                {
+                  "concept": "OtherLiabilitiesCurrent",
+                  "weight": 1
+                }
+              ],
+              "accession": "0001193125-26-027207",
+              "html_tag_id": "F_6c7a0f6d-4d93-4ce0-98d7-f44c43987688",
+              "value_as_reported": null,
+              "split_factor": null,
+              "original_value": null,
+              "original_label": null,
+              "original_filing_date": null,
+              "original_accession": null
+            },
+            "LongTermDebtNoncurrent": {
+              "value": 35425000000,
+              "derived": false,
+              "label": "Long-term debt",
+              "company_label": "Long-term debt",
+              "decimals": -6,
+              "formula": null,
+              "accession": "0001193125-26-027207",
+              "html_tag_id": "F_813fa441-66d2-4672-b07d-25b2eda7a353",
+              "value_as_reported": null,
+              "split_factor": null,
+              "original_value": null,
+              "original_label": null,
+              "original_filing_date": null,
+              "original_accession": null
+            },
+            "AccruedIncomeTaxesNoncurrent": {
+              "value": 27256000000,
+              "derived": false,
+              "label": "Long-term income taxes",
+              "company_label": "Long-term income taxes",
+              "decimals": -6,
+              "formula": null,
+              "accession": "0001193125-26-027207",
+              "html_tag_id": "F_0eac66b1-53e0-4426-9d02-70e7da12e945",
+              "value_as_reported": null,
+              "split_factor": null,
+              "original_value": null,
+              "original_label": null,
+              "original_filing_date": null,
+              "original_accession": null
+            },
+            "ContractWithCustomerLiabilityNoncurrent": {
+              "value": 2668000000,
+              "derived": false,
+              "label": "Long-term unearned revenue",
+              "company_label": "Long-term unearned revenue",
+              "decimals": -6,
+              "formula": null,
+              "accession": "0001193125-26-027207",
+              "html_tag_id": "F_32ce749c-39f1-4af5-b8a3-571a0aa70247",
+              "value_as_reported": null,
+              "split_factor": null,
+              "original_value": null,
+              "original_label": null,
+              "original_filing_date": null,
+              "original_accession": null
+            },
+            "DeferredIncomeTaxLiabilitiesNet": {
+              "value": 2876000000,
+              "derived": false,
+              "label": "Deferred income taxes",
+              "company_label": "Deferred income taxes",
+              "decimals": -6,
+              "formula": null,
+              "accession": "0001193125-26-027207",
+              "html_tag_id": "F_99dba669-7f30-4a66-85ee-bff7a78bce78",
+              "value_as_reported": null,
+              "split_factor": null,
+              "original_value": null,
+              "original_label": null,
+              "original_filing_date": null,
+              "original_accession": null
+            },
+            "OperatingLeaseLiabilityNoncurrent": {
+              "value": 17345000000,
+              "derived": false,
+              "label": "Operating lease liabilities",
+              "company_label": "Operating lease liabilities",
+              "decimals": -6,
+              "formula": null,
+              "accession": "0001193125-26-027207",
+              "html_tag_id": "F_bf702cf9-a520-4ec9-8a87-77132860cb69",
+              "value_as_reported": null,
+              "split_factor": null,
+              "original_value": null,
+              "original_label": null,
+              "original_filing_date": null,
+              "original_accession": null
+            },
+            "OtherLiabilitiesNoncurrent": {
+              "value": 58852000000,
+              "derived": false,
+              "label": "Other long-term liabilities",
+              "company_label": "Other long-term liabilities",
+              "decimals": -6,
+              "formula": null,
+              "accession": "0001193125-26-027207",
+              "html_tag_id": "F_1f0e7be8-b371-449e-a16d-3158c32d4331",
+              "value_as_reported": null,
+              "split_factor": null,
+              "original_value": null,
+              "original_label": null,
+              "original_filing_date": null,
+              "original_accession": null
+            },
+            "Liabilities": {
+              "value": 274427000000,
+              "derived": false,
+              "label": "Total liabilities",
+              "company_label": "Total liabilities",
+              "decimals": -6,
+              "formula": null,
+              "calculation": [
+                {
+                  "concept": "LiabilitiesCurrent",
+                  "weight": 1
+                },
+                {
+                  "concept": "LongTermDebtNoncurrent",
+                  "weight": 1
+                },
+                {
+                  "concept": "AccruedIncomeTaxesNoncurrent",
+                  "weight": 1
+                },
+                {
+                  "concept": "ContractWithCustomerLiabilityNoncurrent",
+                  "weight": 1
+                },
+                {
+                  "concept": "DeferredIncomeTaxLiabilitiesNet",
+                  "weight": 1
+                },
+                {
+                  "concept": "OperatingLeaseLiabilityNoncurrent",
+                  "weight": 1
+                },
+                {
+                  "concept": "OtherLiabilitiesNoncurrent",
+                  "weight": 1
+                }
+              ],
+              "accession": "0001193125-26-027207",
+              "html_tag_id": "F_e50b2c2e-5d7b-4d93-abea-a9b45e8af686",
+              "value_as_reported": null,
+              "split_factor": null,
+              "original_value": null,
+              "original_label": null,
+              "original_filing_date": null,
+              "original_accession": null
+            },
+            "CommonStocksIncludingAdditionalPaidInCapital": {
+              "value": 112788000000,
+              "derived": false,
+              "label": "Common stock and paid-in capital - shares authorized 24,000; outstanding 7,429 and 7,434",
+              "company_label": "Common stock and paid-in capital \u2013 shares authorized 24,000; outstanding 7,429 and 7,434",
+              "decimals": -6,
+              "formula": null,
+              "accession": "0001193125-26-027207",
+              "html_tag_id": "F_c9cd7dca-076d-4270-8dc6-4e5fbe61d9a9",
+              "value_as_reported": null,
+              "split_factor": null,
+              "original_value": null,
+              "original_label": null,
+              "original_filing_date": null,
+              "original_accession": null
+            },
+            "RetainedEarningsAccumulatedDeficit": {
+              "value": 280789000000,
+              "derived": false,
+              "label": "Retained earnings",
+              "company_label": "Retained earnings",
+              "decimals": -6,
+              "formula": null,
+              "accession": "0001193125-26-027207",
+              "html_tag_id": "F_7e107af8-4487-41ed-9734-a98908cba005",
+              "value_as_reported": null,
+              "split_factor": null,
+              "original_value": null,
+              "original_label": null,
+              "original_filing_date": null,
+              "original_accession": null
+            },
+            "AccumulatedOtherComprehensiveIncomeLossNetOfTax": {
+              "value": -2702000000,
+              "derived": false,
+              "label": "Accumulated other comprehensive loss",
+              "company_label": "Accumulated other comprehensive loss",
+              "decimals": -6,
+              "formula": null,
+              "accession": "0001193125-26-027207",
+              "html_tag_id": "F_8946e312-c04b-471a-a280-92de9d6bea1c",
+              "value_as_reported": null,
+              "split_factor": null,
+              "original_value": null,
+              "original_label": null,
+              "original_filing_date": null,
+              "original_accession": null
+            },
+            "StockholdersEquity": {
+              "value": 390875000000,
+              "derived": false,
+              "label": "Total stockholders\u2019 equity",
+              "company_label": "Total stockholders\u2019 equity",
+              "decimals": -6,
+              "formula": null,
+              "calculation": [
+                {
+                  "concept": "CommonStocksIncludingAdditionalPaidInCapital",
+                  "weight": 1
+                },
+                {
+                  "concept": "RetainedEarningsAccumulatedDeficit",
+                  "weight": 1
+                },
+                {
+                  "concept": "AccumulatedOtherComprehensiveIncomeLossNetOfTax",
+                  "weight": 1
+                }
+              ],
+              "accession": "0001193125-26-027207",
+              "html_tag_id": "F_4a387089-5ac8-4a4d-9455-5a41473c2220",
+              "value_as_reported": null,
+              "split_factor": null,
+              "original_value": null,
+              "original_label": null,
+              "original_filing_date": null,
+              "original_accession": null
+            },
+            "LiabilitiesAndStockholdersEquity": {
+              "value": 665302000000,
+              "derived": false,
+              "label": "Total liabilities and stockholders\u2019 equity",
+              "company_label": "Total liabilities and stockholders\u2019 equity",
+              "decimals": -6,
+              "formula": null,
+              "calculation": [
+                {
+                  "concept": "Liabilities",
+                  "weight": 1
+                },
+                {
+                  "concept": "CommitmentsAndContingencies",
+                  "weight": 1
+                },
+                {
+                  "concept": "StockholdersEquity",
+                  "weight": 1
+                }
+              ],
+              "accession": "0001193125-26-027207",
+              "html_tag_id": "F_82439273-c1c0-4957-88b8-92123932e90c",
+              "value_as_reported": null,
+              "split_factor": null,
+              "original_value": null,
+              "original_label": null,
+              "original_filing_date": null,
+              "original_accession": null
+            }
+          },
+          "member_facts": []
+        }
+      }
+    }
+  }
+}

@@ -144,7 +144,8 @@ export function FlowFinancials({ basis, tabs, ticker }: FinancialsTabProps & { b
 
     const [cursor, setCursor] = React.useState({ index: 0, scope });
 
-    const index = cursor.scope === scope ? cursor.index : 0;
+    // A pending/failed/empty next page must not advance past the last loaded period.
+    const index = cursor.scope === scope ? Math.min(cursor.index, Math.max(0, rows.length - 1)) : 0;
 
     const row = rows.at(index);
 

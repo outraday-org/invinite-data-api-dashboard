@@ -198,14 +198,19 @@ function memberAxes(members: ReadonlyArray<FlowMemberRow>) {
     return byConcept;
 }
 
-function acceptsMemberInputs(graph: FlowGraph, line: FlowNode): boolean {
+/** Whether breakdown inputs at the fact's own magnitude can balance its drawn outflow. */
+export function hasUnweightedOutflow(graph: FlowGraph, line: FlowNode): boolean {
     const target = Math.abs(line.value);
 
     const drawnOut = graph.links.filter(link => link.source === line.id).reduce((sum, link) => sum + link.value, 0);
 
+    return !(drawnOut > 0 && Math.abs(drawnOut - target) > residualTolerance(target));
+}
+
+function acceptsMemberInputs(graph: FlowGraph, line: FlowNode): boolean {
     return !graph.links.some(link => link.target === line.id)
         && (line.kind === "source" || line.kind === "total")
-        && !(drawnOut > 0 && Math.abs(drawnOut - target) > residualTolerance(target));
+        && hasUnweightedOutflow(graph, line);
 }
 
 /** Only rows actually selected for enrichment participate in the provenance decision. */

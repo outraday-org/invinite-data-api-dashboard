@@ -277,6 +277,8 @@ describe("statement rows nested with segment inputs", () => {
         expect(graph.nodes.some(node => node.id.startsWith(STATEMENT_MEMBER_PREFIX))).toBe(false);
 
         expect(graph.notes.at(-1)?.text).toBe("Revenue by business segment (Statement Business Segments) flows into Net sales in place of the rows the statement prints under it (Products, Services).");
+
+        expectBalanced(graph);
     });
 
     const three = [
@@ -287,19 +289,27 @@ describe("statement rows nested with segment inputs", () => {
 
     const segmentRow = (segmentId: string, axis: string, member: string, value: number) => ({ ...AAPL_FY2026_Q4_SEGMENTS[0], dimensions: [{ axis, member }], segment_id: segmentId, value });
 
-    it("a family on another axis the user picked replaces the printed rows, whatever its member count (geography, 2 regions)", () => {
-        const geography = [
-            segmentRow("seg_revenue_geographic", "srt:StatementGeographicalAxis", "country:US", 60_000_000_000),
-            segmentRow("seg_revenue_geographic", "srt:StatementGeographicalAxis", "aapl:NonUsMember", 54_477_000_000),
-        ];
+    it.each(["coarser", "equal"])("a %s set on another axis retains the printed rows (FU3687)", (granularity) => {
+        const geography = granularity === "coarser"
+            ? [
+                    segmentRow("seg_revenue_geographic", "srt:StatementGeographicalAxis", "country:US", 60_000_000_000),
+                    segmentRow("seg_revenue_geographic", "srt:StatementGeographicalAxis", "aapl:NonUsMember", 54_477_000_000),
+                ]
+            : [
+                    segmentRow("seg_revenue_geographic", "srt:StatementGeographicalAxis", "country:US", 60_000_000_000),
+                    segmentRow("seg_revenue_geographic", "srt:StatementGeographicalAxis", "country:CA", 30_000_000_000),
+                    segmentRow("seg_revenue_geographic", "srt:StatementGeographicalAxis", "aapl:RestMember", 24_477_000_000),
+                ];
 
-        const graph = withSegmentInputs(withMembers(three), geography, "income-statement", "geographic", AAPL_Q4);
+        const before = withMembers(three);
 
-        expect(inflowsOf(graph, REVENUE).map(link => graph.nodes.find(node => node.id === link.source)?.label)).toEqual(["US", "Non Us"]);
+        const graph = withSegmentInputs(before, geography, "income-statement", "geographic", AAPL_Q4);
 
-        expect(graph.nodes.some(node => node.id.startsWith(STATEMENT_MEMBER_PREFIX))).toBe(false);
+        expect(graph.nodes).toEqual(before.nodes);
 
-        expect(graph.notes.at(-1)?.text).toBe("Revenue by geography (Statement Geographical) flows into Net sales in place of the rows the statement prints under it (iPhone, Other products, Services).");
+        expect(graph.links).toEqual(before.links);
+
+        expect(graph.notes.at(-1)?.text).toBe("Revenue by geography (Statement Geographical) is no finer than the rows the statement prints under Net sales (iPhone, Other products, Services); the statement's rows are drawn.");
 
         expectBalanced(graph);
     });

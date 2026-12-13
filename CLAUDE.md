@@ -248,7 +248,8 @@ This is a TanStack Start (React SSR) dashboard for the Invinite financial data A
   reporting currency, both bases — the filer's own as reported, e.g. EUR; the as-reported records carry no per-line unit,
   backend `tasks/old/X-statement-sankey/` task 6 decision 2); `null` (no monetary line or mixed currencies) = `""` = plain
   numbers without a symbol (`formatMoney` / `formatMoneyCompact` take `""`), never a USD default. Older / Newer walk the loaded periods (the next page is fetched at the end; a changed scope
-  starts at the newest); the period line reads "FY2026 Q2 · 10-Q · filed …", the source line `filingSourceText`.
+  starts at the newest; pending/failed/empty next pages keep the last loaded period and retries target the same next
+  index); the period line reads "FY2026 Q2 · 10-Q · filed …", the source line `filingSourceText`.
   **Truthful identity eligibility (backend task 8):** `from-api.ts` preserves only actual boolean `derived` on
   consolidated facts and printed member rows (missing/malformed = unknown, never reported). `statement-view.ts`
   resolves monetary roots before checking only the renderer-selected valued facts (plus real root totals / real
@@ -319,9 +320,9 @@ This is a TanStack Start (React SSR) dashboard for the Invinite financial data A
   members chosen by the nesting-safe `membersSumming` because one axis nests members (AAPL Product + Service vs
   iPhone / Mac / …), an axis with a negative member not drawn (a note names it); over printed rows a member is never drawn twice (`FlowNode.member` = axis + member): members of a
   printed row's axis that sum to that row flow INTO it (Segments = Products: iPhone / Mac / iPad / Wearables under
-  Products), else a family on ANOTHER axis that sums to the line replaces the printed rows whatever its member count
-  (the user picked it: geography with two regions, business segments with five), and on the printed rows' own axis a
-  coarser or equal set keeps them with a note; no match = a note (none when the segment page was partial: the page's
+  Products), else a finer set that sums to the line replaces the printed rows only when it has more members,
+  regardless of axis. A coarser or equal set keeps them with a note. Breakdown inputs are refused when the line's
+  weighted outgoing ribbon differs from its own amount; no match = a note (none when the segment page was partial: the page's
   "may be incomplete" note covers it), values never change; segments are asked only when chosen: `useFlowSegments` sends the drawn row's
   `fiscalQuarter` for a quarterly / YTD / TTM row (Data API 19.1.0; none for annual, which the API refuses) with
   `fiscalYearGte` = `fiscalYearLte` and `limit` `FLOW_SEGMENTS_PAGE` (100: one family of ONE period is one row per member;
@@ -333,7 +334,9 @@ This is a TanStack Start (React SSR) dashboard for the Invinite financial data A
   720 × 560 px and ≥ 150 px between columns (`MIN_COLUMN_SPACING`), a narrower frame scrolls the diagram sideways
   inside itself; `fitLabel` cuts labels to their column, keeping a hub's ", before deductions"; only balance sheets
   reorder contiguous runs of positive leaf components with one subtotal target to follow the targets' vertical order,
-  and D3 recomputes link offsets without changing widths or accounting),
+  and D3 recomputes link offsets without changing widths or accounting). After geometry is complete, original signed
+  graph amounts are restored for labels, hover and accessibility; D3's positive ribbon magnitude is not a financial
+  node amount. `flow/format.ts` preserves served significant digits in hover/table/ARIA, including fractional amounts.
 
   `export-png.ts` ("Save as PNG": computed colours / fonts / gradient stops inlined, `var(--…)` never left, a computed
   `url(…)` paint kept as the clone's local `url(#…)`, the page font's upright Latin `@font-face` (IBM Plex Sans Variable,
@@ -345,9 +348,13 @@ This is a TanStack Start (React SSR) dashboard for the Invinite financial data A
   negative expanded line below it — `FlowSpec.lossSubtotals`, never the cash flow —, `--muted-foreground` residual) +
   a legend (role mode's SVG is pinned to the pre-task-5 drawing by `flow-diagram.test.tsx` and
   `fixtures/role-svg-baseline.json`: 17 fixture statements + a synthetic operating loss below pretax income; only the
-  gross rects / bands and that loss subtotal are mapped back); `colors="node"` = one `--series-1…7` colour per node (`--series-8` left out: it
-  reads as the loss red) by an FNV hash of its key, nudged to the next free slot when a parent or a band-joined node
-  coloured before it (parent chain first, then key) has that colour (`flowNodeColors`: deterministic per graph);
+  gross rects / bands and that loss subtotal are mapped back). That historical fixture remains immutable. The
+  separate `role-svg-served-values.json` pins fourteen reviewed financial-label corrections after the full frozen
+  OFF corpus proved exact geometry and previously correct values unchanged (`scripts/verify-flow-display.mjs`);
+  `colors="node"` = one `--series-1…7` colour per node (`--series-8` left out: it
+  reads as the loss red) by an identity-only FNV hash (`flowNodeColors`: stable when neighbours, links or parents
+  change). Equal-colour boundaries use a 2px theme-surface stroke painted BEFORE the fill, preserving one-pixel
+  node ink and cloned PNG SVGs;
   residual stays muted and a loss stays `--destructive`, each band a `<linearGradient>` from source to target colour (ids from
   `useId`), no legend. Hover lights a node's links, a tooltip with the exact value and the share of the total it was
   drawn under; every node is focusable (`tabIndex` 0, `role="img"`, `aria-label` = the tooltip in one line, the SVG is

@@ -23,7 +23,14 @@ const BASES: Array<FlowBasis> = ["as-reported", "standardized"];
 
 const STATEMENTS: Array<StatementType> = ["income-statement", "balance-sheet", "cash-flow"];
 
-const BASELINE = (JSON.parse(readFileSync(resolve(process.cwd(), "src/lib/financials/flow/fixtures/role-svg-baseline.json"), "utf8")) as { svg: Record<string, string> }).svg;
+const LEGACY_BYTES = readFileSync(resolve(process.cwd(), "src/lib/financials/flow/fixtures/role-svg-baseline.json"), "utf8");
+
+const BASELINE = (JSON.parse(LEGACY_BYTES) as { svg: Record<string, string> }).svg;
+
+// Independently validated financial-label corrections are explicit; the historical baseline is never overwritten.
+const SERVED_VALUES = JSON.parse(readFileSync(resolve(process.cwd(), "src/lib/financials/flow/fixtures/role-svg-served-values.json"), "utf8")) as { corrections: Record<string, string>; legacySha256: string };
+
+const expectedRoleSvg = (key: string) => SERVED_VALUES.corrections[key] ?? BASELINE[key];
 
 function graphOf(name: FlowFixtureName, basis: FlowBasis, statement: StatementType): FlowGraph {
     const row = fixtureRow(name, basis, statement);
@@ -114,7 +121,21 @@ afterEach(() => {
 });
 
 describe("FlowDiagram colours", () => {
-    it("role mode preserves the baseline except for the expected balance-sheet ordering and labels", () => {
+    it("keeps the immutable legacy baseline and limits financial-label corrections to the reviewed coordinates", () => {
+        expect(createHash("sha256").update(LEGACY_BYTES).digest("hex")).toBe(SERVED_VALUES.legacySha256);
+
+        expect(Object.keys(SERVED_VALUES.corrections)).toHaveLength(14);
+
+        for (const [key, hash] of Object.entries(SERVED_VALUES.corrections)) {
+            expect(BASELINE).toHaveProperty(key);
+
+            expect(hash).toMatch(/^[a-f0-9]{64}$/u);
+
+            expect(hash).not.toBe(BASELINE[key]);
+        }
+    });
+
+    it("role mode preserves the baseline except for reviewed served-value labels and expected ordering/colours", () => {
         let compared = 0;
 
         for (const name of FIXTURES) {
@@ -129,7 +150,7 @@ describe("FlowDiagram colours", () => {
                     // The baseline was drawn with the title "t".
                     const { container, unmount } = draw(graph, undefined, "t", statement);
 
-                    expect.soft(createHash("sha256").update(normalized(container.querySelector("svg"), graph)).digest("hex"), key).toBe(BASELINE[key]);
+                    expect.soft(createHash("sha256").update(normalized(container.querySelector("svg"), graph)).digest("hex"), key).toBe(expectedRoleSvg(key));
 
                     unmount();
 
@@ -142,7 +163,7 @@ describe("FlowDiagram colours", () => {
         expect(compared).toBe(Object.keys(BASELINE).length - 1);
     });
 
-    it("role mode: a negative expanded subtotal is the only change (red loss) against the drawing before task 5", () => {
+    it("role mode: negative subtotal keeps its served sign and reviewed loss colour", () => {
         const graph = lossSubtotalGraph();
 
         expect(graph.nodes.find(node => node.id === "OperatingIncome")?.kind).toBe("loss");
@@ -151,7 +172,7 @@ describe("FlowDiagram colours", () => {
 
         expect(container.querySelector("rect[data-kind=loss]")).toHaveAttribute("fill", "var(--destructive)");
 
-        expect(createHash("sha256").update(normalized(container.querySelector("svg"), graph, true)).digest("hex")).toBe(BASELINE[LOSS_SUBTOTAL]);
+        expect(createHash("sha256").update(normalized(container.querySelector("svg"), graph, true)).digest("hex")).toBe(expectedRoleSvg(LOSS_SUBTOTAL));
     });
 
     it("role mode: the legend names the drawn roles; no gradients", () => {
@@ -240,32 +261,125 @@ describe("FlowDiagram colours", () => {
         expect(fills).not.toContain("var(--series-8)");
     });
 
-    it("node mode: a node never shares its colour with its parent or a node a band joins it to (a hash collision is nudged); deterministic", () => {
-        const graphs = [aaplIncome(), graphOf("NVDA FY2027 Q2", "as-reported", "balance-sheet"), graphOf("PNC FY2026 Q3", "as-reported", "income-statement")];
+    it("node mode: actual neighbour changes never repaint surviving identities (FU3686)", () => {
+        const nodes = ["b", "e"].map(id => ({ id, key: id, kind: "source" as const, label: id, value: 100 }));
 
-        let nudged = 0;
+        const before = { links: [], nodes, notes: [] };
 
-        for (const graph of graphs) {
-            const colors = flowNodeColors(graph);
+        const after = { ...before, links: [{ source: "b", target: "e", value: 100 }] };
 
-            const fixed = (id: string) => ["var(--destructive)", "var(--muted-foreground)"].includes(colors.get(id)!);
+        // Both keys hash to slot 6. Adding b → e used to nudge e to slot 0.
+        expect(nodes.map(node => flowNodeColor(node, "node"))).toEqual([FLOW_NODE_PALETTE[6], FLOW_NODE_PALETTE[6]]);
 
-            for (const link of graph.links) {
-                if (!fixed(link.source) && !fixed(link.target)) expect(colors.get(link.source), `${link.source} → ${link.target}`).not.toBe(colors.get(link.target));
+        expect(flowNodeColors(before).get("e")).toBe(FLOW_NODE_PALETTE[6]);
+
+        expect(flowNodeColors(after)).toEqual(flowNodeColors(before));
+
+        expect(flowNodeColors({ ...after, nodes: [...nodes].reverse().map(node => ({ ...node, parent: node.id === "e" ? "b" : undefined, value: 200 })) })).toEqual(flowNodeColors(before));
+    });
+
+    it.each([
+        { theme: "light", thin: false },
+        { theme: "dark", thin: false },
+        { theme: "light", thin: true },
+        { theme: "dark", thin: true },
+    ])("same-colour bands retain a node-mode-only separator without covering thin fills, including export ($theme, thin=$thin)", async ({ theme, thin }) => {
+        const { inlineSvgStyles } = await import("@/lib/financials/flow/export-png");
+
+        const graph: FlowGraph = {
+            links: [
+                { source: "b", target: "e", value: 100 },
+                ...thin ? [{ source: "bulk-source", target: "bulk-target", value: 1_000_000_000 }] : [],
+            ],
+            nodes: [
+                ...["b", "e"].map(id => ({ id, key: id, kind: "source" as const, label: id, value: 100 })),
+                ...thin ? ["bulk-source", "bulk-target"].map(id => ({ id, key: "b", kind: "source" as const, label: id, value: 1_000_000_000 })) : [],
+            ],
+            notes: [],
+        };
+
+        const background = theme === "dark" ? "rgb(20, 20, 20)" : "rgb(255, 255, 255)";
+
+        document.documentElement.dataset.theme = theme;
+
+        for (const mode of ["node", "role"] as const) {
+            const { container, unmount } = draw(graph, mode);
+
+            const svg = container.querySelector("svg")!;
+
+            const rects = [...svg.querySelectorAll("rect")];
+
+            for (const rect of rects) {
+                expect(rect.getAttribute("paint-order")).toBe(mode === "node" ? "stroke" : null);
+
+                expect(rect.getAttribute("stroke")).toBe(mode === "node" ? "var(--background)" : null);
+
+                expect(rect.getAttribute("stroke-width")).toBe(mode === "node" ? "2" : null);
+
+                expect(rect.getAttribute("fill")).toBe(mode === "node" ? FLOW_NODE_PALETTE[6] : FLOW_KIND_COLORS.source);
             }
 
-            for (const node of graph.nodes) {
-                if (node.parent && !fixed(node.id) && !fixed(node.parent)) expect(colors.get(node.id), node.id).not.toBe(colors.get(node.parent));
+            if (thin) {
+                for (const id of ["b", "e"]) {
+                    const rect = svg.querySelector(`[role="img"][aria-label^="${id}:"] rect`)!;
 
-                if (colors.get(node.id) !== flowNodeColor(node, "node")) nudged += 1;
+                    // This is the actual 1px rendering floor, not a synthetic rect: the 2px
+                    // centred stroke would erase its whole inner fill if painted last.
+                    expect(rect.getAttribute("height")).toBe("1");
+
+                    expect(Number(rect.getAttribute("width"))).toBeGreaterThan(2);
+
+                    if (mode === "node") expect(Number(rect.getAttribute("height"))).toBeLessThan(Number(rect.getAttribute("stroke-width")));
+                }
             }
 
-            // The same graph in another node order gets the same colours.
-            expect(flowNodeColors({ ...graph, nodes: [...graph.nodes].reverse() })).toEqual(colors);
+            if (mode === "node") {
+                for (const stop of svg.querySelectorAll("stop")) expect(stop.getAttribute("stop-color")).toBe(FLOW_NODE_PALETTE[6]);
+            }
+
+            // jsdom does not resolve SVG presentation attributes or CSS variables. Resolve the
+            // surface token as a browser would, then exercise the real export inliner.
+            const computed = vi.spyOn(window, "getComputedStyle").mockImplementation((element) => {
+                const style = document.createElement("span").style;
+
+                vi.spyOn(style, "getPropertyValue").mockImplementation((name: string) => {
+                    const value = element.getAttribute(name) ?? "";
+
+                    if (value === "var(--background)") return background;
+
+                    if (value.startsWith("var(--series-")) return "rgb(100, 50, 180)";
+
+                    return value;
+                });
+
+                return style;
+            });
+
+            const exported = inlineSvgStyles(svg);
+
+            for (const [index, rect] of [...exported.querySelectorAll("rect")].entries()) {
+                expect(rect.getAttribute("height")).toBe(rects[index].getAttribute("height"));
+
+                expect(rect.getAttribute("style")).toContain("fill:rgb(100, 50, 180)");
+
+                // SVG paint-order="stroke" paints the fill last across the original shape,
+                // preserving the full 1px centre as well as the normal-height rectangles.
+                expect(rect.getAttribute("paint-order")).toBe(mode === "node" ? "stroke" : null);
+
+                if (mode === "node") {
+                    expect(rect.getAttribute("style")).toContain(`stroke:${background}`);
+
+                    expect(rect.getAttribute("style")).toContain("stroke-width:2");
+                }
+                else expect(rect.getAttribute("style") ?? "").not.toContain("stroke:");
+            }
+
+            computed.mockRestore();
+
+            unmount();
         }
 
-        // The fixtures do hit hash collisions: the nudge is exercised.
-        expect(nudged).toBeGreaterThan(0);
+        delete document.documentElement.dataset.theme;
     });
 
     it("gross and outflow are told apart (FU3629 7)", () => {

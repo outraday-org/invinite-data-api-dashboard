@@ -20,7 +20,7 @@ import { formatMoneyCompact } from "@/lib/format";
 
 import type { FlowGraph, FlowLink, FlowMemberRef, FlowNode } from "./types";
 
-import { isStatementMember, membersSumming, STATEMENT_MEMBER_PREFIX } from "./members";
+import { hasUnweightedOutflow, isStatementMember, membersSumming, STATEMENT_MEMBER_PREFIX } from "./members";
 import { FLOW_SEGMENT_MESSAGES } from "./segment-messages";
 
 /** `?flowSegments=`. */
@@ -188,7 +188,7 @@ export function attachSegmentInputs(
     // 2. A line nothing but printed rows flows into.
     const printedInputs = (node: FlowNode) => (inflows.get(node.id) ?? []).filter(link => link.source.startsWith(STATEMENT_MEMBER_PREFIX));
 
-    const open = (node: FlowNode) => !node.member && (node.kind === "source" || node.kind === "total") && printedInputs(node).length === (inflows.get(node.id)?.length ?? 0);
+    const open = (node: FlowNode) => !node.member && (node.kind === "source" || node.kind === "total") && printedInputs(node).length === (inflows.get(node.id)?.length ?? 0) && hasUnweightedOutflow(graph, node);
 
     const rank = (node: FlowNode) => (node.key === family.preferred ? 0 : family.word.test(`${node.key ?? ""} ${node.label}`) ? 1 : 2);
 
@@ -208,10 +208,8 @@ export function attachSegmentInputs(
 
             const printedLabels = printed.map(link => graph.nodes.find(node => node.id === link.source)?.label ?? link.source).join(", ");
 
-            const printedAxis = printed.map(link => graph.nodes.find(node => node.id === link.source)?.member?.axis).find(Boolean);
-
-            // The printed rows' own axis: a coarser or equal set keeps them. Another axis the user picked replaces them.
-            if (printed.length > 0 && printedAxis === chosen[0].axis && chosen.length <= printed.length) {
+            // Only a finer set replaces printed rows, regardless of which axis the user picked.
+            if (printed.length > 0 && chosen.length <= printed.length) {
                 return { graph: note(`${family.label} (${axisText}) is no finer than the rows the statement prints under ${target.label} (${printedLabels}); the statement's rows are drawn.`), status: "attached" };
             }
 

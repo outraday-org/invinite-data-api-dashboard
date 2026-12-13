@@ -217,6 +217,11 @@ export function layoutFlow(graph: FlowGraph, width: number, height: number, stat
 
     const path = sankeyLinkHorizontal<FlowNode, LinkDatum>();
 
+    // D3 owns positive ribbon magnitudes only while laying out. Labels and hover retain the served signed amount.
+    const values = new Map(graph.nodes.map(node => [node.id, node.value]));
+
+    for (const node of laid.nodes) node.value = values.get(node.id)!;
+
     return {
         columns: laid.columns,
         height,

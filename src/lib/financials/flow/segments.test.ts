@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 
+import type { FlowFact } from "./types";
+
 import { buildFlowGraph } from "./build-flow-graph";
 import { AAPL_FY2026_Q4_SEGMENTS, fixtureRow } from "./flow-fixtures";
 import { flowFactsOf } from "./from-api";
@@ -49,6 +51,51 @@ describe("withSegmentInputs", () => {
         expect(graph.links).toEqual(base.links);
 
         expect(graph.notes.at(-1)?.text).toMatch(/add up to no drawn line/u);
+    });
+
+    it.each([1, 2])("segment inputs respect the drawn outflow magnitude of a leaf with weight %s", (weight) => {
+        const facts = new Map<string, FlowFact>([
+            ["A", { key: "A", label: "Revenue", value: 30 }],
+            ["B1", { key: "B1", label: "Other component 1", value: 5 }],
+            ["B2", { key: "B2", label: "Other component 2", value: 5 }],
+            ["B", { calculation: [{ key: "B1", weight: 1 }, { key: "B2", weight: 1 }], key: "B", label: "Other", value: 10 }],
+            ["Total", { calculation: [{ key: "A", weight }, { key: "B", weight: 1 }], key: "Total", label: "Total", value: weight * 30 + 10 }],
+        ]);
+
+        const base = buildFlowGraph(facts, { bridges: {}, root: "Total" });
+
+        const rows = [10, 20].map((value, index) => ({
+            ...AAPL_FY2026_Q4_SEGMENTS[0],
+            dimensions: [{ axis: "srt:ProductOrServiceAxis", member: `example:Product${index}Member` }],
+            segment_id: "seg_revenue_product",
+            value,
+        }));
+
+        expect(base.nodes.find(node => node.id === "A")?.value).toBe(30);
+
+        expect(base.links.find(link => link.source === "A")?.value).toBe(weight * 30);
+
+        const result = attachSegmentInputs(base, rows, "income-statement", "product", AAPL_Q4);
+
+        if (weight === 2) {
+            expect(result.status).toBe("unreconciled");
+
+            expect(result.graph.nodes).toEqual(base.nodes);
+
+            expect(result.graph.links).toEqual(base.links);
+
+            return;
+        }
+
+        expect(result.status).toBe("attached");
+
+        expect(result.graph.nodes.filter(node => node.kind === "segment")).toHaveLength(2);
+
+        expect(result.graph.nodes.filter(node => node.kind !== "segment")).toEqual(base.nodes);
+
+        expect(result.graph.links.filter(link => !link.source.startsWith("segment:"))).toEqual(base.links);
+
+        expect(result.graph.links.filter(link => link.target === "A").reduce((sum, link) => sum + link.value, 0)).toBe(30);
     });
 
     it("no rows of the period: a note", () => {

@@ -1,0 +1,21 @@
+{
+  "schema": "flow-served-value-svg-corrections/v1",
+  "legacySha256": "31c32f91b514b787ec6a540870b35a71818fe540b772fdf2bf2335490a4562b3",
+  "reason": "Source-backed served amount labels after D3 geometry. Legacy role-svg-baseline.json stays immutable. No geometry, role colours or link widths may change. Full frozen-corpus display/geometry proof and independent review are required alongside this correction set.",
+  "corrections": {
+    "AAPL FY2026 Q4|as-reported|balance-sheet": "7f45e406951cb0218ccf28fba9e03e08b258b727eeefabf73df118e0f8a2c2a7",
+    "AAPL FY2026 Q4|as-reported|cash-flow": "7ee822715775e8daa28d08929ae9b82e88ccca1544634a58d56bf70d3b5d26b5",
+    "AAPL FY2026 Q4|standardized|income-statement": "8ec27838dab56d21b3ca7b85d51aa0fb0fcb80fc6cbfd45a32d7eadbd39f5ddc",
+    "AAPL FY2026 Q4|standardized|balance-sheet": "0bb14254aaed7e4f00363e35f1f6e679a76d007f1d138b2c13d47e3bb8061781",
+    "AAPL FY2026 Q4|standardized|cash-flow": "8ea80889ac06e9ade8de09d5071c36219c7d817da3f1f2358dae127c10b33c01",
+    "NVDA FY2027 Q2|as-reported|balance-sheet": "b2a9fd4bb66db3bac0486ea7b6be16677fb52dd958370ef2c57904a3ac3ac96b",
+    "NVDA FY2027 Q2|as-reported|cash-flow": "a6188f3a13167dfe4abdeb60b3d399023cd6cb8dd1175e0184e3ae9e2fb6b090",
+    "NVDA FY2027 Q2|standardized|income-statement": "36d48006fe78bda4710a52af6e640832ea2f2acdefe746b69bd8118538adac45",
+    "NVDA FY2027 Q2|standardized|balance-sheet": "cd06f6bfe003508ceb0d5d7ddfe6e287d03d0ab671bcc508c08a849815e4bf01",
+    "NVDA FY2027 Q2|standardized|cash-flow": "801eb98033f5706715f9706338cfd7361028afd5047efbd497f0554c4139839c",
+    "PNC FY2026 Q3|as-reported|income-statement": "3b146db0197fdf3a54088d21aceb8a00bd42ea6baee185d9ec2227d1ae902929",
+    "PNC FY2026 Q3|as-reported|balance-sheet": "b83c2430b80ec467feff69158768855b9621494d90794e44b7d630ea7c165655",
+    "PNC FY2026 Q3|standardized|balance-sheet": "f2f2da0f05741f6a1f3bc4fdb36dbe06bdf59bd76c0f86a6920cb91361e16860",
+    "synthetic: an operating loss below pretax income": "54f33ff51c14e1581fae90e0634aec80f5e233f9b6129849f9cc57321f268c4c"
+  }
+}

@@ -166,6 +166,52 @@ describe("Financials Flow tab", () => {
         expect(screen.getByText(/^FY2026 Q4 · 10-K · filed /u)).toBeInTheDocument();
     });
 
+    it("retries the same older period after a failed page without skipping its first row", () => {
+        const fetchNextPage = vi.fn();
+
+        answer([SYNTHETIC_Q4], { fetchNextPage, more: true });
+
+        const { rerender } = view();
+
+        fireEvent.click(screen.getByRole("button", { name: "Older period" }));
+
+        answer([SYNTHETIC_Q4], { error: new Error("Unavailable"), fetchNextPage, more: true });
+
+        rerender(<FlowFinancials basis="as-reported" tabs={tabs} ticker="AAPL" />);
+
+        expect(screen.getByText(/^FY2026 Q4 · 10-K · filed /u)).toBeInTheDocument();
+
+        fireEvent.click(screen.getByRole("button", { name: "Older period" }));
+
+        expect(fetchNextPage).toHaveBeenCalledTimes(2);
+
+        answer([SYNTHETIC_Q4, SYNTHETIC_Q3, { ...SYNTHETIC_Q3, fiscal_quarter: 2 }]);
+
+        rerender(<FlowFinancials basis="as-reported" tabs={tabs} ticker="AAPL" />);
+
+        expect(screen.getByText(/^FY2026 Q3 · 10-Q · filed /u)).toBeInTheDocument();
+
+        fireEvent.click(screen.getByRole("button", { name: "Newer period" }));
+
+        expect(screen.getByText(/^FY2026 Q4 · 10-K · filed /u)).toBeInTheDocument();
+    });
+
+    it("keeps the last period when an exhausted next page adds no rows", () => {
+        answer([SYNTHETIC_Q4], { more: true });
+
+        const { rerender } = view();
+
+        fireEvent.click(screen.getByRole("button", { name: "Older period" }));
+
+        answer([SYNTHETIC_Q4]);
+
+        rerender(<FlowFinancials basis="as-reported" tabs={tabs} ticker="AAPL" />);
+
+        expect(screen.getByText(/^FY2026 Q4 · 10-K · filed /u)).toBeInTheDocument();
+
+        expect(screen.getByRole("button", { name: "Older period" })).toBeDisabled();
+    });
+
     it("Save as PNG draws the shown SVG under the period's file name", async () => {
         answer([SYNTHETIC_Q4]);
 
