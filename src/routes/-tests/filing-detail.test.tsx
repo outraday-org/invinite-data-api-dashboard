@@ -21,6 +21,7 @@ import {
     LIVE_FILING_S1,
     REVIEW_CHAIN_ALONE,
     REVIEW_CHAIN_LETTERS,
+    REVIEW_CHAIN_UNRESOLVED,
 } from "@/lib/sec/filing-detail-fixtures";
 import { V2_FILING_PRE_IPO, V2_FILINGS, V2_LATEST_FILINGS } from "@/lib/sec/v2-fixtures";
 import {
@@ -233,6 +234,20 @@ describe("filing page tabs", () => {
         expect(screen.getByText("1 filing not held")).toBeInTheDocument();
 
         expect(screen.getByText(/kind: reviews/)).toBeInTheDocument();
+    });
+
+    it("Review chain with unresolved to: null edges renders unverified and ambiguous statuses cleanly without fabricating a target", () => {
+        render(<ReviewChainView data={REVIEW_CHAIN_UNRESOLVED} error={null} isLoading={false} />);
+
+        expect(screen.queryByText(/No comment letters relate to this filing/)).toBeNull();
+
+        expect(screen.getByText("2 relations not resolved yet")).toBeInTheDocument();
+
+        expect(screen.getByText(/status: unverified/)).toBeInTheDocument();
+
+        expect(screen.getByText(/status: ambiguous/)).toBeInTheDocument();
+
+        expect(screen.queryByText(/to:/)).toBeNull();
     });
 
     it("Review chain 503 (review store off) is its state", () => {

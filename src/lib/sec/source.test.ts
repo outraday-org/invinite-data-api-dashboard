@@ -160,6 +160,13 @@ describe("helpers", () => {
 
     it("scalarEntries keeps scalars only, readable keys", () => {
         expect(scalarEntries({ a_b: 1, nested: { x: 1 }, none: null, status: "x" }, ["status"])).toEqual([["a b", "1"]]);
+
+        expect(scalarEntries({ citation_role: "subject", from: "0001104659-26-093157", kind: "reviews_filing", status: "unverified", to: null })).toEqual([
+            ["citation role", "subject"],
+            ["from", "0001104659-26-093157"],
+            ["kind", "reviews_filing"],
+            ["status", "unverified"],
+        ]);
     });
 });
 

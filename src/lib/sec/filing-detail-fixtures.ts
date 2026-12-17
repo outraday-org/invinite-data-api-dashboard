@@ -132,6 +132,18 @@ export const REVIEW_CHAIN_LETTERS: V2ReviewChainResponse = {
     twins: [],
 };
 
+/** A filing with unresolved review edges (`to: null`, FU2485): unverified and ambiguous targets. */
+export const REVIEW_CHAIN_UNRESOLVED: V2ReviewChainResponse = {
+    accession: "0001104659-26-093157",
+    completeness: { max_depth: 3, max_nodes: 100, not_held_nodes: [], truncated: false, unresolved_edges: 2, unresolved_review_nodes: [] },
+    edges: [
+        { citation_role: "subject", from: "0001104659-26-093157", kind: "reviews_filing", status: "unverified", to: null },
+        { citation_role: "subject", from: "0001104659-26-093157", kind: "reviews_filing", status: "ambiguous", to: null },
+    ],
+    nodes: [{ accession: "0001104659-26-093157", depth: 0, file_number: "001-36743", filing_date: "2026-11-10", form: "CORRESP", holding: null, report_date: null }],
+    twins: [],
+};
+
 export const FILING_PARTIES: V2FilingDetailResponse = {
     accession: "0000320193-26-000026",
     company: { cik: "0000320193", ticker: "AAPL" },
