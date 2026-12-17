@@ -25,6 +25,8 @@ import { AlertFormView, rangeText } from "@/components/alerts/alert-form-view";
 import { isCreateAlertRequest } from "@/lib/alerts/alert-contract";
 import fieldControlFixtures from "@/lib/alerts/alert-editor-field-controls.fixtures.json";
 import indicatorFixtures from "@/lib/alerts/alert-editor-indicator-presets.fixtures.json";
+import zoneCatalogFixture from "@/lib/alerts/indicator-catalog.fixtures.json";
+import { isRecord } from "@/lib/guards";
 import expectedPickerRows from "@/lib/alerts/alert-editor-menu.fixtures.json";
 import {
     emptyAlertForm,
@@ -2532,6 +2534,118 @@ describe("event condition editor round-trips", () => {
     });
 });
 
+describe("automatic zone editor integration", () => {
+    const loadZones = () => {
+        const raw: ReadonlyArray<unknown> = zoneCatalogFixture.indicators;
+
+        indicatorCatalog.complete = true;
+        indicatorCatalog.data = { pages: [{ data: raw.filter((entry): entry is V2IndicatorCatalogEntry => isRecord(entry) && typeof entry.id === "string" && Array.isArray(entry.params)) }] };
+    };
+
+    const initialZone = () => {
+        const initial = prefilledForm("indicator", "AAPL");
+
+        initial.indicatorMode = "structured";
+        initial.condition.interval = "1d";
+        initial.condition.condition = JSON.stringify({ lhs: { kind: "price", source: "close" }, comparator: "entering", rhs: { kind: "indicator", indicator_id: "autoSr", series_key: "support-1-band", params: { toleranceAtr: 1.5, tolerancePercent: 0.75 } } });
+
+        return initial;
+    };
+
+    it("selects built-in zones without a chart or script and offers all 48 RHS outputs", async () => {
+        loadZones();
+        const initial = initialZone();
+
+        initial.condition.condition = JSON.stringify({ lhs: { kind: "price", source: "close" }, comparator: "crossing_up", rhs: { kind: "indicator" } });
+        render(<CreateAlertForm initial={initial} />);
+
+        fireEvent.click(screen.getByRole("button", { name: "Indicator" }));
+        fireEvent.click(await screen.findByRole("menuitemradio", { name: "Support & Resistance Zones (autoSr)" }));
+        expect(screen.getByRole("button", { name: "Series" })).toHaveTextContent("Choose a series");
+        fireEvent.click(screen.getByRole("button", { name: "Series" }));
+        expect(screen.getAllByRole("menuitemradio")).toHaveLength(48);
+        fireEvent.click(screen.getByRole("menuitemradio", { name: "support 1 band" }));
+        expect(screen.getByRole("button", { name: "is" })).toHaveTextContent("entering");
+        expect(screen.queryByLabelText(/Script version/u)).toBeNull();
+    });
+
+    it("keeps mode drafts, coerces comparator on output changes, and checks/creates the same canonical payload", async () => {
+        loadZones();
+
+        render(<CreateAlertForm initial={initialZone()} />);
+
+        expect(screen.getByText(/Live selector: this alert follows/u)).toBeVisible();
+        expect(screen.getByRole("spinbutton", { name: "toleranceAtr" })).toHaveValue(1.5);
+        expect(screen.queryByRole("spinbutton", { name: "tolerancePercent" })).toBeNull();
+
+        fireEvent.click(screen.getByRole("button", { name: "mode" }));
+        fireEvent.click(await screen.findByRole("menuitemradio", { name: "percent" }));
+
+        expect(screen.getByRole("spinbutton", { name: "tolerancePercent" })).toHaveValue(0.75);
+        expect(screen.queryByRole("spinbutton", { name: "toleranceAtr" })).toBeNull();
+
+        fireEvent.click(screen.getByRole("button", { name: "mode" }));
+        fireEvent.click(await screen.findByRole("menuitemradio", { name: "atr" }));
+
+        expect(screen.getByRole("spinbutton", { name: "toleranceAtr" })).toHaveValue(1.5);
+
+        fireEvent.click(screen.getByRole("button", { name: "Series" }));
+        fireEvent.click(await screen.findByRole("menuitemradio", { name: "resistance 8 upper" }));
+
+        expect(screen.getByRole("button", { name: "is" })).toHaveTextContent("crossing");
+        fireEvent.click(screen.getByRole("button", { name: "is" }));
+        expect(screen.queryByRole("menuitemradio", { name: "entering" })).toBeNull();
+        fireEvent.keyDown(screen.getByRole("menuitemradio", { name: "crossing" }), { key: "Escape" });
+
+        fireEvent.click(screen.getByRole("button", { name: "Check" }));
+        await screen.findByText("The API accepted this alert");
+        fireEvent.click(screen.getByRole("button", { name: "Create alert" }));
+        await waitFor(() => expect(mutations.calls).toHaveLength(2));
+
+        expect(mutations.calls[0].input.body).toEqual(mutations.calls[1].input.body);
+        expect(mutations.calls[0].input.body).toHaveProperty("condition.condition.rhs", { kind: "indicator", indicator_id: "autoSr", series_key: "resistance-8-upper", params: { toleranceAtr: 1.5, mode: "atr" } });
+    });
+
+    it("removes unsupported price sources and evaluation policies without rewriting a saved invalid policy", async () => {
+        loadZones();
+        const initial = initialZone();
+
+        initial.condition.evaluation = JSON.stringify({ kind: "pre_close", offset_minutes: 15, exchange: "NYSE" });
+        render(<CreateAlertForm initial={initial} />);
+
+        fireEvent.click(screen.getByRole("button", { name: "Source" }));
+        expect(screen.queryByRole("menuitemradio", { name: "high" })).toBeNull();
+        expect(screen.getByRole("menuitemradio", { name: "close" })).toBeVisible();
+        expect(screen.getByRole("menuitemradio", { name: "last" })).toBeVisible();
+        fireEvent.keyDown(screen.getByRole("menuitemradio", { name: "close" }), { key: "Escape" });
+
+        expect(screen.getByRole("button", { name: "Evaluate" })).toHaveTextContent("pre_close");
+        fireEvent.click(screen.getByRole("button", { name: "Evaluate" }));
+        expect(screen.queryByRole("menuitemradio", { name: "pre close" })).toBeNull();
+        fireEvent.click(screen.getByRole("menuitemradio", { name: "bar close" }));
+
+        expect(screen.queryByRole("spinbutton", { name: "Offset minutes" })).toBeNull();
+        await waitFor(() => expect(screen.getByRole("button", { name: "Check" })).toBeEnabled());
+        fireEvent.click(screen.getByRole("button", { name: "Check" }));
+        await screen.findByText("The API accepted this alert");
+        expect(mutations.calls[0].input.body).toHaveProperty("condition.evaluation", { kind: "bar_close" });
+    });
+
+    it("keeps unknown saved output inspectable and blocks Check without a verified capability", async () => {
+        loadZones();
+        const initial = initialZone();
+
+        initial.condition.condition = initial.condition.condition?.toString().replace("support-1-band", "future-output");
+        render(<CreateAlertForm initial={initial} />);
+
+        expect(screen.getByRole("button", { name: "Series" })).toHaveTextContent("future-output (not listed)");
+        await waitFor(() => expect(screen.getByRole("button", { name: "Check" })).toBeEnabled());
+        fireEvent.click(screen.getByRole("button", { name: "Check" }));
+        await screen.findByText(/Choose a catalogued output/u);
+        expect(mutations.calls).toHaveLength(0);
+    });
+});
+
 describe("native market form submissions", () => {
     const choose = async (label: string, option: string, section = "Condition") => {
         const region = screen.getByRole("region", { name: section });
@@ -2636,7 +2750,7 @@ describe("native market form submissions", () => {
 
         render(<CreateAlertForm initial={initial} />);
 
-        expect(indicatorCatalog.enable).not.toHaveBeenCalledWith(true);
+        expect(indicatorCatalog.enable).toHaveBeenCalledWith(true);
 
         fireEvent.click(screen.getByRole("button", { name: "Indicator" }));
 

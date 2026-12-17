@@ -22493,7 +22493,7 @@
       },
       "IndicatorCondition": {
         "title": "IndicatorCondition",
-        "description": "A structured trigger `lhs <comparator> rhs`, evaluated at each bar close. The crossings take any right side but a zone; `entering` / `exiting` only a rectangle zone (`indicator_id: rectangle`, `series_key: band`).",
+        "description": "A structured trigger `lhs <comparator> rhs`, evaluated at each bar close. Entering/exiting requires a band output (rectangle band or automatic support/resistance selector band). Guarded automatic zone edges accept crossing/crossing_up/crossing_down only. Automatic bands and guarded edges are RHS-only against close/final-bar last, bar_close only, never filters or scalar script feeds; first observation, selector replacement and expiry are silent. Discover output capabilities, mode-specific algorithm options and warmup limits at GET /v1/catalog/indicators.",
         "type": "object",
         "properties": {
           "lhs": {
@@ -29365,7 +29365,7 @@
       },
       "IndicatorConditionInput": {
         "title": "IndicatorConditionInput",
-        "description": "A structured trigger `lhs <comparator> rhs`, evaluated at each bar close. The crossings take any right side but a zone; `entering` / `exiting` only a rectangle zone (`indicator_id: rectangle`, `series_key: band`).",
+        "description": "A structured trigger `lhs <comparator> rhs`, evaluated at each bar close. Entering/exiting requires a band output (rectangle band or automatic support/resistance selector band). Guarded automatic zone edges accept crossing/crossing_up/crossing_down only. Automatic bands and guarded edges are RHS-only against close/final-bar last, bar_close only, never filters or scalar script feeds; first observation, selector replacement and expiry are silent. Discover output capabilities, mode-specific algorithm options and warmup limits at GET /v1/catalog/indicators.",
         "type": "object",
         "properties": {
           "lhs": {
@@ -42326,6 +42326,43 @@
             "type": "string",
             "nullable": true,
             "description": "Why a condition cannot use the indicator; null when eligible."
+          },
+          "outputs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/IndicatorCatalogOutput"
+            },
+            "description": "Output-specific semantic capability, legal operand positions, comparators, evaluation policies and scalar-feed restrictions."
+          },
+          "warmup": {
+            "type": "object",
+            "required": [
+              "default_bars",
+              "comparison_bars",
+              "description"
+            ],
+            "properties": {
+              "default_bars": {
+                "type": "integer",
+                "description": "Algorithm warmup at default options."
+              },
+              "comparison_bars": {
+                "type": "integer",
+                "description": "Additional prior comparison bars."
+              },
+              "description": {
+                "type": "string",
+                "description": "Formula and observable insufficient-history behavior."
+              }
+            },
+            "description": "History requirements for lifecycle-aware indicators; ready with no zone is not insufficient history."
+          },
+          "limitations": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Lifecycle, serialization and signal-versus-display limitations."
           }
         },
         "title": "IndicatorCatalogEntry"
@@ -42379,9 +42416,102 @@
           "description": {
             "type": "string",
             "description": "What the parameter does."
+          },
+          "unit": {
+            "type": "string",
+            "description": "Parameter unit; percentage values are percentage points, not fractions."
+          },
+          "applies_when": {
+            "type": "object",
+            "required": [
+              "parameter",
+              "values"
+            ],
+            "properties": {
+              "parameter": {
+                "type": "string",
+                "description": "The controlling parameter name."
+              },
+              "values": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "Values for which this option is active."
+              }
+            },
+            "description": "Structured mode applicability; keep inactive UI drafts locally but omit inactive options on save."
           }
         },
         "title": "IndicatorCatalogParam"
+      },
+      "IndicatorCatalogOutput": {
+        "type": "object",
+        "required": [
+          "series_key",
+          "label",
+          "capability",
+          "positions",
+          "comparators",
+          "filter_eligible",
+          "scalar_feed_eligible",
+          "evaluation_policies"
+        ],
+        "properties": {
+          "series_key": {
+            "type": "string",
+            "description": "Catalogued output key, not a price or pinned historical zone."
+          },
+          "label": {
+            "type": "string",
+            "description": "Readable output/selector label."
+          },
+          "capability": {
+            "type": "string",
+            "enum": [
+              "scalar",
+              "staticBand",
+              "dynamicBand",
+              "guardedEdge"
+            ],
+            "description": "Semantic output class; do not infer it from key names."
+          },
+          "positions": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "lhs",
+                "rhs"
+              ]
+            },
+            "description": "Legal trigger operand positions."
+          },
+          "comparators": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Supported trigger comparators."
+          },
+          "filter_eligible": {
+            "type": "boolean",
+            "description": "May appear in state filters."
+          },
+          "scalar_feed_eligible": {
+            "type": "boolean",
+            "description": "May feed builtin_indicator scalar script inputs; lifecycle-aware outputs cannot."
+          },
+          "evaluation_policies": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Supported evaluation.kind values; dynamic bands/guarded edges are bar_close only."
+          }
+        },
+        "description": "One selectable signal output, independent of chart styling.",
+        "title": "IndicatorCatalogOutput"
       },
       "FinancialFiling": {
         "type": "object",
@@ -52824,7 +52954,7 @@
         "tags": [
           "Catalog"
         ],
-        "description": "List the chart indicators an indicator alert condition can name, with their series keys and parameters.\n\nEach row lists every parameter a condition accepts (type, bounds, default and meaning), including ones a chart does not show: offset on donchian and rollingLowest / rollingHighest / rollingOffset on the generic series.\n\nRows with eligible false name what a condition cannot use and why: a second symbol, automatic support / resistance, or a custom script (the script alert type).\n\nA condition compares one series with another series or a number and has no arithmetic between operands; use an indicator that computes the quantity instead.",
+        "description": "List the chart indicators an indicator alert condition can name, with their series keys and parameters.\n\nEach row lists every parameter a condition accepts (type, bounds, default and meaning), including ones a chart does not show: offset on donchian and rollingLowest / rollingHighest / rollingOffset on the generic series.\n\nRows with eligible false name what a condition cannot use and why: a second symbol, seasonality, or a custom script (the script alert type). A condition compares one series with another series or a number and has no arithmetic between operands; use an indicator that computes the quantity instead.\n\nAutomatic support/resistance publishes live support/resistance rank selectors as dynamic bands and guarded edges. These are right-side confirmed-close transitions only, not scalar script feeds or state filters. Output metadata states supported policies; typed algorithm options state structured mode applicability and history limits.",
         "parameters": [
           {
             "schema": {
@@ -58965,14 +59095,12 @@
                     "basis": "standardized",
                     "point_in_time": null,
                     "coverage": {
-                      "state": "complete",
-                      "through": null,
-                      "retry_after_s": null
+                      "state": "complete"
                     },
                     "source": {
-                      "dataset_release": "2026q3",
+                      "dataset_release": null,
                       "version_id": null,
-                      "accession": "0000320193-26-000026",
+                      "accession": null,
                       "fetched_at": null
                     }
                   }
@@ -59390,6 +59518,12 @@
                               "accession": "0000320193-26-000026",
                               "html_tag_id": "f-76",
                               "parent_id": null,
+                              "calculation": [
+                                {
+                                  "metric_id": "is_revenue_from_contract_with_customer",
+                                  "weight": 1
+                                }
+                              ],
                               "value_as_reported": null,
                               "split_factor": null
                             },
@@ -59402,7 +59536,13 @@
                               "html_tag_id": "f-76",
                               "parent_id": "is_total_revenue",
                               "value_as_reported": null,
-                              "split_factor": null
+                              "split_factor": null,
+                              "calculation": [
+                                {
+                                  "metric_id": "bs_gross_property_plant_and_equipment",
+                                  "weight": 1
+                                }
+                              ]
                             },
                             "is_cost_of_revenue": {
                               "value": 245232000000,
@@ -59429,6 +59569,12 @@
                               "accession": "0000320193-26-000026",
                               "html_tag_id": null,
                               "parent_id": null,
+                              "calculation": [
+                                {
+                                  "metric_id": "is_cost_of_product_and_service_sold",
+                                  "weight": 1
+                                }
+                              ],
                               "value_as_reported": null,
                               "split_factor": null
                             },
@@ -59440,6 +59586,12 @@
                               "accession": "0000320193-26-000026",
                               "html_tag_id": "f-85",
                               "parent_id": "is_cost_of_revenue",
+                              "calculation": [
+                                {
+                                  "metric_id": "is_cost_of_goods_and_service_excl_depreciation_amortization",
+                                  "weight": 1
+                                }
+                              ],
                               "value_as_reported": null,
                               "split_factor": null
                             },
@@ -59451,6 +59603,12 @@
                               "accession": "0000320193-26-000026",
                               "html_tag_id": "f-88",
                               "parent_id": null,
+                              "calculation": [
+                                {
+                                  "metric_id": "is_total_revenue",
+                                  "weight": 1
+                                }
+                              ],
                               "value_as_reported": null,
                               "split_factor": null
                             },
@@ -59462,6 +59620,12 @@
                               "accession": "0000320193-26-000026",
                               "html_tag_id": "f-97",
                               "parent_id": null,
+                              "calculation": [
+                                {
+                                  "metric_id": "is_operating_costs_and_expenses",
+                                  "weight": 1
+                                }
+                              ],
                               "value_as_reported": null,
                               "split_factor": null
                             },
@@ -59490,6 +59654,12 @@
                               "accession": "0000320193-26-000026",
                               "html_tag_id": null,
                               "parent_id": "is_operating_expenses",
+                              "calculation": [
+                                {
+                                  "metric_id": "is_research_and_development_expenses",
+                                  "weight": 1
+                                }
+                              ],
                               "value_as_reported": null,
                               "split_factor": null
                             },
@@ -59502,7 +59672,13 @@
                               "html_tag_id": "f-91",
                               "parent_id": "is_operating_costs_and_expenses",
                               "value_as_reported": null,
-                              "split_factor": null
+                              "split_factor": null,
+                              "calculation": [
+                                {
+                                  "metric_id": "bs_gross_property_plant_and_equipment",
+                                  "weight": 1
+                                }
+                              ]
                             },
                             "is_selling_general_and_administrative_expenses": {
                               "value": 29774000000,
@@ -59512,6 +59688,12 @@
                               "accession": "0000320193-26-000026",
                               "html_tag_id": "f-94",
                               "parent_id": "is_operating_expenses",
+                              "calculation": [
+                                {
+                                  "metric_id": "is_selling_and_marketing_expenses",
+                                  "weight": 1
+                                }
+                              ],
                               "value_as_reported": null,
                               "split_factor": null
                             },
@@ -59524,7 +59706,13 @@
                               "html_tag_id": "f-1111",
                               "parent_id": "is_selling_general_and_administrative_expenses",
                               "value_as_reported": null,
-                              "split_factor": null
+                              "split_factor": null,
+                              "calculation": [
+                                {
+                                  "metric_id": "bs_gross_property_plant_and_equipment",
+                                  "weight": 1
+                                }
+                              ]
                             },
                             "is_general_and_administrative_expenses": {
                               "value": 8640000000,
@@ -59535,7 +59723,13 @@
                               "html_tag_id": "f-1117",
                               "parent_id": "is_selling_general_and_administrative_expenses",
                               "value_as_reported": null,
-                              "split_factor": null
+                              "split_factor": null,
+                              "calculation": [
+                                {
+                                  "metric_id": "bs_gross_property_plant_and_equipment",
+                                  "weight": 1
+                                }
+                              ]
                             },
                             "is_other_operating_expenses": {
                               "value": 0,
@@ -59563,7 +59757,13 @@
                               "html_tag_id": null,
                               "parent_id": "is_operating_expenses",
                               "value_as_reported": null,
-                              "split_factor": null
+                              "split_factor": null,
+                              "calculation": [
+                                {
+                                  "metric_id": "bs_gross_property_plant_and_equipment",
+                                  "weight": 1
+                                }
+                              ]
                             }
                           }
                         },
@@ -59577,6 +59777,12 @@
                               "accession": "0000320193-26-000026",
                               "html_tag_id": "f-181",
                               "parent_id": null,
+                              "calculation": [
+                                {
+                                  "metric_id": "bs_total_current_assets",
+                                  "weight": 1
+                                }
+                              ],
                               "value_as_reported": null,
                               "split_factor": null
                             },
@@ -59588,6 +59794,12 @@
                               "accession": "0000320193-26-000026",
                               "html_tag_id": "f-169",
                               "parent_id": "bs_total_assets",
+                              "calculation": [
+                                {
+                                  "metric_id": "bs_cash_and_cash_equivalents_and_st_investments",
+                                  "weight": 1
+                                }
+                              ],
                               "value_as_reported": null,
                               "split_factor": null
                             },
@@ -59616,6 +59828,12 @@
                               "accession": "0000320193-26-000026",
                               "html_tag_id": null,
                               "parent_id": "bs_total_current_assets",
+                              "calculation": [
+                                {
+                                  "metric_id": "bs_cash_and_cash_equivalents",
+                                  "weight": 1
+                                }
+                              ],
                               "value_as_reported": null,
                               "split_factor": null
                             },
@@ -59627,6 +59845,12 @@
                               "accession": "0000320193-26-000026",
                               "html_tag_id": "f-157",
                               "parent_id": "bs_cash_and_cash_equivalents_and_st_investments",
+                              "calculation": [
+                                {
+                                  "metric_id": "bs_cash",
+                                  "weight": 1
+                                }
+                              ],
                               "value_as_reported": null,
                               "split_factor": null
                             },
@@ -59639,7 +59863,13 @@
                               "html_tag_id": "f-159",
                               "parent_id": "bs_cash_and_cash_equivalents_and_st_investments",
                               "value_as_reported": null,
-                              "split_factor": null
+                              "split_factor": null,
+                              "calculation": [
+                                {
+                                  "metric_id": "bs_gross_property_plant_and_equipment",
+                                  "weight": 1
+                                }
+                              ]
                             },
                             "bs_total_receivables_current": {
                               "value": 83713000000,
@@ -59666,6 +59896,12 @@
                               "accession": "0000320193-26-000026",
                               "html_tag_id": null,
                               "parent_id": "bs_total_current_assets",
+                              "calculation": [
+                                {
+                                  "metric_id": "bs_accounts_and_financing_receivable_current",
+                                  "weight": 1
+                                }
+                              ],
                               "value_as_reported": null,
                               "split_factor": null
                             },
@@ -59694,6 +59930,12 @@
                               "accession": "0000320193-26-000026",
                               "html_tag_id": null,
                               "parent_id": "bs_total_receivables_current",
+                              "calculation": [
+                                {
+                                  "metric_id": "bs_accounts_receivable_current",
+                                  "weight": 1
+                                }
+                              ],
                               "value_as_reported": null,
                               "split_factor": null
                             },
@@ -59706,7 +59948,13 @@
                               "html_tag_id": "f-161",
                               "parent_id": "bs_accounts_and_financing_receivable_current",
                               "value_as_reported": null,
-                              "split_factor": null
+                              "split_factor": null,
+                              "calculation": [
+                                {
+                                  "metric_id": "bs_gross_property_plant_and_equipment",
+                                  "weight": 1
+                                }
+                              ]
                             },
                             "bs_nontrade_receivables_current": {
                               "value": 39896000000,
@@ -59717,7 +59965,13 @@
                               "html_tag_id": "f-163",
                               "parent_id": "bs_total_receivables_current",
                               "value_as_reported": null,
-                              "split_factor": null
+                              "split_factor": null,
+                              "calculation": [
+                                {
+                                  "metric_id": "bs_gross_property_plant_and_equipment",
+                                  "weight": 1
+                                }
+                              ]
                             },
                             "bs_inventory_current": {
                               "value": 14541000000,
@@ -59728,7 +59982,13 @@
                               "html_tag_id": "f-165",
                               "parent_id": "bs_total_current_assets",
                               "value_as_reported": null,
-                              "split_factor": null
+                              "split_factor": null,
+                              "calculation": [
+                                {
+                                  "metric_id": "bs_gross_property_plant_and_equipment",
+                                  "weight": 1
+                                }
+                              ]
                             },
                             "bs_other_current_assets": {
                               "value": 18881000000,
@@ -59756,7 +60016,13 @@
                               "html_tag_id": null,
                               "parent_id": "bs_total_current_assets",
                               "value_as_reported": null,
-                              "split_factor": null
+                              "split_factor": null,
+                              "calculation": [
+                                {
+                                  "metric_id": "bs_gross_property_plant_and_equipment",
+                                  "weight": 1
+                                }
+                              ]
                             },
                             "bs_total_noncurrent_assets": {
                               "value": 230691000000,
@@ -59766,6 +60032,12 @@
                               "accession": "0000320193-26-000026",
                               "html_tag_id": "f-179",
                               "parent_id": "bs_total_assets",
+                              "calculation": [
+                                {
+                                  "metric_id": "bs_inventory_noncurrent",
+                                  "weight": 1
+                                }
+                              ],
                               "value_as_reported": null,
                               "split_factor": null
                             }
@@ -59781,6 +60053,12 @@
                               "accession": "0000320193-26-000026",
                               "html_tag_id": "f-307",
                               "parent_id": null,
+                              "calculation": [
+                                {
+                                  "metric_id": "cfs_cash_from_operating_activities_continuing_operations",
+                                  "weight": 1
+                                }
+                              ],
                               "value_as_reported": null,
                               "split_factor": null
                             },
@@ -59810,7 +60088,13 @@
                               "html_tag_id": null,
                               "parent_id": "cfs_cash_from_operating_activities",
                               "value_as_reported": null,
-                              "split_factor": null
+                              "split_factor": null,
+                              "calculation": [
+                                {
+                                  "metric_id": "bs_gross_property_plant_and_equipment",
+                                  "weight": 1
+                                }
+                              ]
                             },
                             "cfs_adjustments_to_reconcile_net_income_to_cash": {
                               "value": 27780000000,
@@ -59837,6 +60121,12 @@
                               "accession": "0000320193-26-000026",
                               "html_tag_id": null,
                               "parent_id": "cfs_cash_from_operating_activities",
+                              "calculation": [
+                                {
+                                  "metric_id": "cfs_depreciation_depletion_and_amortization",
+                                  "weight": 1
+                                }
+                              ],
                               "value_as_reported": null,
                               "split_factor": null
                             },
@@ -59848,6 +60138,12 @@
                               "accession": "0000320193-26-000026",
                               "html_tag_id": "f-280",
                               "parent_id": "cfs_adjustments_to_reconcile_net_income_to_cash",
+                              "calculation": [
+                                {
+                                  "metric_id": "cfs_depreciation",
+                                  "weight": 1
+                                }
+                              ],
                               "value_as_reported": null,
                               "split_factor": null
                             },
@@ -59860,7 +60156,13 @@
                               "html_tag_id": "f-655",
                               "parent_id": "cfs_depreciation_depletion_and_amortization",
                               "value_as_reported": null,
-                              "split_factor": null
+                              "split_factor": null,
+                              "calculation": [
+                                {
+                                  "metric_id": "bs_gross_property_plant_and_equipment",
+                                  "weight": 1
+                                }
+                              ]
                             },
                             "cfs_amortization_of_intangible_assets": {
                               "value": 4900000000,
@@ -59871,7 +60173,13 @@
                               "html_tag_id": "f-693",
                               "parent_id": "cfs_depreciation_depletion_and_amortization",
                               "value_as_reported": null,
-                              "split_factor": null
+                              "split_factor": null,
+                              "calculation": [
+                                {
+                                  "metric_id": "bs_gross_property_plant_and_equipment",
+                                  "weight": 1
+                                }
+                              ]
                             },
                             "cfs_employee_benefit_and_share_based_compensation": {
                               "value": 13789000000,
@@ -59898,6 +60206,12 @@
                               "accession": "0000320193-26-000026",
                               "html_tag_id": null,
                               "parent_id": "cfs_adjustments_to_reconcile_net_income_to_cash",
+                              "calculation": [
+                                {
+                                  "metric_id": "cfs_pension_and_other",
+                                  "weight": 1
+                                }
+                              ],
                               "value_as_reported": null,
                               "split_factor": null
                             },
@@ -59910,7 +60224,13 @@
                               "html_tag_id": "f-283",
                               "parent_id": "cfs_employee_benefit_and_share_based_compensation",
                               "value_as_reported": null,
-                              "split_factor": null
+                              "split_factor": null,
+                              "calculation": [
+                                {
+                                  "metric_id": "bs_gross_property_plant_and_equipment",
+                                  "weight": 1
+                                }
+                              ]
                             },
                             "cfs_other_noncash_income_expense": {
                               "value": 568000000,
@@ -59920,6 +60240,12 @@
                               "accession": "0000320193-26-000026",
                               "html_tag_id": "f-286",
                               "parent_id": "cfs_adjustments_to_reconcile_net_income_to_cash",
+                              "calculation": [
+                                {
+                                  "metric_id": "cfs_other_noncash_income",
+                                  "weight": 1
+                                }
+                              ],
                               "value_as_reported": null,
                               "split_factor": null
                             },
@@ -59948,6 +60274,12 @@
                               "accession": "0000320193-26-000026",
                               "html_tag_id": null,
                               "parent_id": "cfs_cash_from_operating_activities",
+                              "calculation": [
+                                {
+                                  "metric_id": "cfs_changes_in_operating_assets",
+                                  "weight": 1
+                                }
+                              ],
                               "value_as_reported": null,
                               "split_factor": null
                             },
@@ -59976,6 +60308,12 @@
                               "accession": "0000320193-26-000026",
                               "html_tag_id": null,
                               "parent_id": "cfs_changes_in_operating_capital",
+                              "calculation": [
+                                {
+                                  "metric_id": "cfs_changes_in_trading_securities",
+                                  "weight": 1
+                                }
+                              ],
                               "value_as_reported": null,
                               "split_factor": null
                             },
@@ -59988,7 +60326,13 @@
                               "html_tag_id": "f-289",
                               "parent_id": "cfs_changes_in_operating_assets",
                               "value_as_reported": null,
-                              "split_factor": null
+                              "split_factor": null,
+                              "calculation": [
+                                {
+                                  "metric_id": "bs_gross_property_plant_and_equipment",
+                                  "weight": 1
+                                }
+                              ]
                             }
                           }
                         }
@@ -60002,14 +60346,12 @@
                     "basis": "standardized",
                     "point_in_time": null,
                     "coverage": {
-                      "state": "complete",
-                      "through": null,
-                      "retry_after_s": null
+                      "state": "complete"
                     },
                     "source": {
-                      "dataset_release": "2026q3",
+                      "dataset_release": null,
                       "version_id": null,
-                      "accession": "0000320193-26-000026",
+                      "accession": null,
                       "fetched_at": null
                     }
                   }
@@ -60422,10 +60764,22 @@
                             {
                               "metric_id": "is_total_revenue",
                               "value": 478834000000,
+                              "calculation": [
+                                {
+                                  "metric_id": "is_revenue_from_contract_with_customer",
+                                  "weight": 1
+                                }
+                              ],
                               "children": [
                                 {
                                   "metric_id": "is_revenue_from_contract_with_customer",
                                   "value": 478834000000,
+                                  "calculation": [
+                                    {
+                                      "metric_id": "bs_gross_property_plant_and_equipment",
+                                      "weight": 1
+                                    }
+                                  ],
                                   "children": []
                                 }
                               ]
@@ -60437,18 +60791,42 @@
                             {
                               "metric_id": "bs_total_assets",
                               "value": 404548000000,
+                              "calculation": [
+                                {
+                                  "metric_id": "bs_total_current_assets",
+                                  "weight": 1
+                                }
+                              ],
                               "children": [
                                 {
                                   "metric_id": "bs_total_current_assets",
                                   "value": 173857000000,
+                                  "calculation": [
+                                    {
+                                      "metric_id": "bs_cash_and_cash_equivalents_and_st_investments",
+                                      "weight": 1
+                                    }
+                                  ],
                                   "children": [
                                     {
                                       "metric_id": "bs_cash_and_cash_equivalents_and_st_investments",
                                       "value": 56722000000,
+                                      "calculation": [
+                                        {
+                                          "metric_id": "bs_cash_and_cash_equivalents",
+                                          "weight": 1
+                                        }
+                                      ],
                                       "children": [
                                         {
                                           "metric_id": "bs_cash_and_cash_equivalents",
                                           "value": 36305000000,
+                                          "calculation": [
+                                            {
+                                              "metric_id": "bs_cash",
+                                              "weight": 1
+                                            }
+                                          ],
                                           "children": []
                                         }
                                       ]
@@ -60464,10 +60842,22 @@
                             {
                               "metric_id": "cfs_cash_from_operating_activities",
                               "value": 145097000000,
+                              "calculation": [
+                                {
+                                  "metric_id": "cfs_cash_from_operating_activities_continuing_operations",
+                                  "weight": 1
+                                }
+                              ],
                               "children": [
                                 {
                                   "metric_id": "cfs_income_incl_noncontrolling_interest",
                                   "value": 132175000000,
+                                  "calculation": [
+                                    {
+                                      "metric_id": "bs_gross_property_plant_and_equipment",
+                                      "weight": 1
+                                    }
+                                  ],
                                   "children": []
                                 }
                               ]
@@ -60484,14 +60874,12 @@
                     "basis": "standardized",
                     "point_in_time": null,
                     "coverage": {
-                      "state": "complete",
-                      "through": null,
-                      "retry_after_s": null
+                      "state": "complete"
                     },
                     "source": {
-                      "dataset_release": "2026q3",
+                      "dataset_release": null,
                       "version_id": null,
-                      "accession": "0000320193-26-000026",
+                      "accession": null,
                       "fetched_at": null
                     }
                   }
@@ -61412,6 +61800,16 @@
                               "company_label": "Net income (loss)",
                               "decimals": 0,
                               "formula": null,
+                              "calculation": [
+                                {
+                                  "concept": "OperatingIncomeLoss",
+                                  "weight": 1
+                                },
+                                {
+                                  "concept": "NonoperatingIncomeExpense",
+                                  "weight": 1
+                                }
+                              ],
                               "accession": "0001213900-26-114377",
                               "html_tag_id": "ixv-4215",
                               "value_as_reported": null,
@@ -62228,10 +62626,7 @@
                   "next_cursor": null,
                   "meta": {
                     "coverage": {
-                      "state": "complete",
-                      "through": null,
-                      "retry_after_s": null,
-                      "reason": "period_not_computed"
+                      "state": "complete"
                     },
                     "source": {
                       "dataset_release": null,
@@ -62510,10 +62905,7 @@
                   "next_cursor": "eyJ2IjoyLCJhZnRlciI6WyIyMDIwLTEwLTI5VDIyOjA2OjI1LjAwMDAwMFoiLCIzMjAxOTMiLCIwMDAwMzIwMTkzLTIwLTAwMDA5NiJdLCJmIjoiYmE1ZTA2YWMzYTE1MWQwMyJ9",
                   "meta": {
                     "coverage": {
-                      "state": "complete",
-                      "through": null,
-                      "retry_after_s": null,
-                      "reason": "period_not_computed"
+                      "state": "complete"
                     },
                     "source": {
                       "dataset_release": null,
@@ -64392,24 +64784,28 @@
                       ],
                       "via_link": false,
                       "source_member": "NorthAmericaSegmentMember",
-                      "source_row_id": "1018724|is_operating_income|annual|2025|4|seg_operating_income_business_segment|NorthAmericaSegmentMember"
+                      "source_row_id": "1018724|is_operating_income|annual|2025|4|seg_operating_income_business_segment|NorthAmericaSegmentMember",
+                      "source": {
+                        "accession": "0000320193-25-000079",
+                        "form": "10-K",
+                        "filed_at": "2026-11-12T21:30:00.000Z",
+                        "is_preliminary": false
+                      }
                     }
                   ],
                   "has_more": true,
                   "next_cursor": "eyJ2IjoyLCJhZnRlciI6WyIyMDE3LTEyLTMxIiwiMTAxODcyNCIsMjAxNyw0LCIxMDE4NzI0fGlzX29wZXJhdGluZ19pbmNvbWV8YW5udWFsfDIwMTd8NHxzZWdfb3BlcmF0aW5nX2luY29tZV9idXNpbmVzc19zZWdtZW50fE5vcnRoQW1lcmljYVNlZ21lbnRNZW1iZXIiLCIiXSwiZiI6IjgwOTMwNTEwYTBiZDI5NjQi…",
                   "meta": {
                     "coverage": {
-                      "state": "complete",
-                      "through": null,
-                      "retry_after_s": null,
-                      "reason": "period_not_computed"
+                      "state": "complete"
                     },
                     "source": {
                       "dataset_release": null,
                       "version_id": null,
                       "accession": null,
                       "fetched_at": null
-                    }
+                    },
+                    "point_in_time": null
                   }
                 }
               }
@@ -64819,24 +65215,28 @@
                       "member_role": null,
                       "reconciles_to_total": true,
                       "predecessors": [],
-                      "successors": []
+                      "successors": [],
+                      "source": {
+                        "accession": "0000320193-25-000079",
+                        "form": "10-K",
+                        "filed_at": "2026-11-12T21:30:00.000Z",
+                        "is_preliminary": false
+                      }
                     }
                   ],
                   "has_more": true,
                   "next_cursor": "eyJ2IjoyLCJhZnRlciI6WyIyMDE3LTEyLTMxIiwiMTAxODcyNCIsMjAxNyw0LCIxMDE4NzI0fGlzX29wZXJhdGluZ19pbmNvbWV8YW5udWFsfDIwMTd8NHxzZWdfb3BlcmF0aW5nX2luY29tZV9idXNpbmVzc19zZWdtZW50fE5vcnRoQW1lcmljYVNlZ21lbnRNZW1iZXIiLCIiXSwiZiI6ImYzYzU3YWEyMTkzNjViZTci…",
                   "meta": {
                     "coverage": {
-                      "state": "complete",
-                      "through": null,
-                      "retry_after_s": null,
-                      "reason": "period_not_computed"
+                      "state": "complete"
                     },
                     "source": {
                       "dataset_release": null,
                       "version_id": null,
                       "accession": null,
                       "fetched_at": null
-                    }
+                    },
+                    "point_in_time": null
                   }
                 }
               }

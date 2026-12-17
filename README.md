@@ -40,6 +40,28 @@ browser's `localStorage`). Without a key entered in the UI the live player asks 
 
 In the SEC filing form, choose **These companies** to search for tickers or CIKs. Choose **All companies** to watch every filer that matches a form type, category or 8-K item. The form remembers selected companies while you try a wider scope. **Check** validates the current scope without creating an alert.
 
+## Automatic zone alerts (local candidate)
+
+In **Alerts → New alert**, choose **Indicator**, select the instrument and interval,
+use closing price on the left, and **Support & Resistance Zones** (`autoSr`) on the
+right. Pick a support/resistance rank and band or upper/lower boundary. Configure
+algorithm settings, use only the selected clustering mode’s tolerance, then press
+**Check** before saving. Output capabilities in `GET /v1/catalog/indicators` determine
+the available operations; unavailable catalog rows are not an invitation to bypass validation.
+
+Bands offer entering/exiting; edges offer crossing directions. Both are **bar-close
+only**, not wick touches. Edge crossing uses the unbuffered boundary, whereas zone
+retirement uses the formation-ATR break buffer. A live rank selector is not a pinned
+historical zone: replacement, first observation and disappearance do not fire.
+Insufficient history waits; a ready empty side remains silent. A manual rectangle
+is still a separate, fixed-geometry operand.
+
+This working tree adopts an unreleased zone contract. It does not establish that
+the deployed API or hosted dashboard supports zones; a deployed rejection is authoritative.
+See the API owner's [alert guide](../invinite-data-api/docs/alerts.md) for complete
+local-contract request examples and the release check requirement. This detector
+classifies past reactions, not future performance or trade instructions.
+
 ## API types
 
 `openapi.json` and `sdk-contract.json` come from the published Data API `data-sdk-v17.1.0` release bundle.

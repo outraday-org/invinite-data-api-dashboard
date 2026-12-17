@@ -10,6 +10,8 @@ import { enumWords } from "@/lib/alerts/labels";
 import { isTierError } from "@/lib/api/errors";
 import { useIndicatorCatalogInfinite } from "@/lib/api/queries";
 import { isRecord } from "@/lib/guards";
+import type { IndicatorCatalogQuery, IndicatorPosition } from "@/lib/alerts/indicator-capabilities";
+import { lifecycleOutput, outputAllowed, parameterApplies } from "@/lib/alerts/indicator-capabilities";
 
 const UNSET = "";
 
@@ -20,11 +22,11 @@ type Parameter = V2IndicatorCatalogEntry["params"][number];
 
 const catalogLabel = (label: string, id: string) => label === id ? id : `${label} (${id})`;
 
-function indicatorGroups(entries: ReadonlyArray<V2IndicatorCatalogEntry>) {
+function indicatorGroups(entries: ReadonlyArray<V2IndicatorCatalogEntry>, position: IndicatorPosition) {
     const groups = new Map<string, Array<{ label: string; value: string }>>();
 
     for (const entry of entries) {
-        if (!entry.eligible) continue;
+        if (!entry.eligible || (entry.id === "autoSr" && !entry.outputs?.length) || (entry.outputs && !entry.outputs.some(output => outputAllowed(output, position)))) continue;
 
         const options = groups.get(entry.group) ?? [];
 
@@ -209,7 +211,7 @@ function IndicatorParameters({ entry, id, onChange, value }: {
                     )
                 : (
                         <>
-                            {definitions.map((param) => {
+                            {definitions.filter(param => entry && parameterApplies(param, params ?? {}, entry)).map((param) => {
                                 const stored = params && Object.hasOwn(params, param.name) ? params[param.name] : undefined;
 
                                 const inputId = `${id}-${param.name}`;
@@ -222,7 +224,7 @@ function IndicatorParameters({ entry, id, onChange, value }: {
                                                 )
                                             : (
                                                     <>
-                                                        <label className="text-sm font-medium" htmlFor={inputId}>{param.name}</label>
+                                                        <label className="text-sm font-medium" htmlFor={inputId}>{param.unit ? `${param.name} (${param.unit})` : param.name}</label>
                                                         <ParameterInput id={inputId} onChange={next => update(param.name, next)} param={param} value={stored} />
                                                         {param.description && <p className="text-muted-foreground text-xs">{param.description}</p>}
                                                     </>
@@ -246,20 +248,30 @@ function IndicatorParameters({ entry, id, onChange, value }: {
     );
 }
 
-export function AlertIndicatorFields({ id, object, onChange }: {
+export function AlertIndicatorFields({ catalog: sharedCatalog, position = "rhs", id, object, onChange }: {
+    catalog?: IndicatorCatalogQuery;
+    position?: IndicatorPosition;
     id: string;
     object: IndicatorOperand;
     onChange: (value: JsonValue) => void;
 }) {
     const [open, setOpen] = useState(false);
 
-    const catalog = useIndicatorCatalogInfinite({ enabled: open });
+    const localCatalog = useIndicatorCatalogInfinite({ enabled: !sharedCatalog && open });
+
+    const catalog = sharedCatalog ?? localCatalog;
 
     const entries = [...new Map(catalog.data?.pages.flatMap(page => page.data).map(entry => [entry.id, entry])).values()];
 
     const entry = entries.find(candidate => candidate.id === object.indicator_id);
 
-    const series = entry?.eligible ? entry.series_keys : [];
+    const series = entry?.eligible ? entry.series_keys.filter(key => {
+        const output = entry.outputs?.find(candidate => candidate.series_key === key);
+
+        return output ? outputAllowed(output, position) : entry.id !== "autoSr";
+    }) : [];
+
+    const output = entry?.outputs?.find(candidate => candidate.series_key === object.series_key);
 
     const readIndicator = object.indicator_id !== undefined ? originalText(object.indicator_id) : UNSET;
 
@@ -313,7 +325,7 @@ export function AlertIndicatorFields({ id, object, onChange }: {
                 <DropdownSelect
                     aria-label="Indicator"
                     className={triggerClass}
-                    groups={indicatorGroups(entries)}
+                    groups={indicatorGroups(entries, position)}
                     id={`${id}-indicator_id`}
                     label={readIndicator && !entry?.eligible ? entry ? `${catalogLabel(entry.name, entry.id)} (unsupported)` : `${readIndicator} (${missingStatus})` : undefined}
                     onOpenChange={setOpen}
@@ -346,12 +358,16 @@ export function AlertIndicatorFields({ id, object, onChange }: {
                     onValueChange={next => changeField("series_key", next || undefined)}
                     options={[
                         ...(object.series_key !== undefined ? [{ label: "Clear series", value: UNSET }] : []),
-                        ...series.map(key => ({ label: key, value: key })),
+                        ...series.map(key => ({ label: entry?.outputs?.find(candidate => candidate.series_key === key)?.label ?? key, value: key })),
                     ]}
                     placeholder={entry?.eligible ? "Choose a series" : "Choose a verified indicator first"}
                     value={readSeries || undefined}
                 />
             </div>
+            {entry?.id === "autoSr" && !entry.outputs?.length && <p className="text-muted-foreground text-xs" role="status">Automatic zone capabilities are unavailable on this API version. Saved settings are kept for inspection.</p>}
+            {lifecycleOutput(output) && <p className="text-muted-foreground text-xs">Live selector: this alert follows the selected side and rank, not a pinned historical zone. Evaluated at bar close against Close or final-bar Last only; wick touches are not entries. A replacement or missing zone cannot manufacture a transition.</p>}
+            {entry?.warmup && <p className="text-muted-foreground text-xs">{entry.warmup.description}</p>}
+            {entry?.limitations?.map(note => <p className="text-muted-foreground text-xs" key={note}>{note}</p>)}
             <IndicatorParameters entry={entry} id={`${id}-params`} key={readIndicator} onChange={next => changeField("params", next)} value={object.params} />
         </div>
     );

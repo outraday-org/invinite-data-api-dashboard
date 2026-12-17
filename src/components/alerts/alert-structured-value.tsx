@@ -1,5 +1,7 @@
 import * as React from "react";
 
+import type { IndicatorCatalogQuery } from "@/lib/alerts/indicator-capabilities";
+
 import type { AlertDefaultContext } from "@/lib/alerts/effective-defaults";
 import type { ScriptFieldChoices } from "@/lib/alerts/scripts";
 import type { JsonValue } from "@/lib/api/types";
@@ -14,6 +16,7 @@ import { indicatorComparatorsFor } from "@/lib/alerts/alert-form";
 import { fieldLabel } from "@/lib/alerts/condition-fields";
 import { effectiveAlertDefault } from "@/lib/alerts/effective-defaults";
 import { unavailableGrowthChoices } from "@/lib/alerts/event-condition";
+import { indicatorCatalogState } from "@/lib/alerts/indicator-capabilities";
 import { enumWords } from "@/lib/alerts/labels";
 import { isRecord } from "@/lib/guards";
 
@@ -132,12 +135,36 @@ function structuredNode(schema: unknown): Record<string, unknown> {
     return Array.isArray(members) && members.length === 1 ? { ...structuredNode(members[0]), ...node } : node;
 }
 
-function excludedComparators(schema: unknown, rhs: unknown): ReadonlySet<unknown> {
+function excludedComparators(schema: unknown, rhs: unknown, catalog?: IndicatorCatalogQuery): ReadonlySet<unknown> {
     const comparators = structuredNode(schema).enum;
 
-    const allowed = indicatorComparatorsFor(rhs);
+    const allowed = indicatorComparatorsFor(rhs, catalog && indicatorCatalogState(catalog));
 
     return new Set(Array.isArray(comparators) ? comparators.filter(entry => typeof entry === "string" && !allowed.includes(entry)) : []);
+}
+
+function unavailableIndicatorChoices({ alertType, catalog, child, closeOnly, key, object, path }: {
+    alertType: string;
+    catalog?: IndicatorCatalogQuery;
+    child: unknown;
+    closeOnly: boolean;
+    key: string;
+    object: Record<string, JsonValue>;
+    path: string;
+}): ReadonlySet<unknown> | undefined {
+    if (path === "condition.condition.lhs" && closeOnly) {
+        if (key === "source") return new Set(["open", "high", "low"]);
+
+        if (key === "kind") return new Set(["indicator", "volume", "value"]);
+    }
+
+    if (alertType === "indicator" && path.endsWith(".lhs") && key === "kind") return new Set(["value"]);
+
+    if (path === "condition.condition" && key === "comparator") return excludedComparators(child, object.rhs, catalog);
+
+    if (path === "condition.evaluation" && key === "kind" && closeOnly) return new Set(["pre_close", "market_close"]);
+
+    return undefined;
 }
 
 function initialValue(schema: unknown): JsonValue {
@@ -179,6 +206,8 @@ function initialValue(schema: unknown): JsonValue {
 
 /** Native controls for a nested published value; JSON exists only inside the form serializer. */
 export function AlertStructuredValue({
+    indicatorCatalog,
+    closeOnly = false,
     alertType = "filing",
     context = {},
     id,
@@ -193,6 +222,8 @@ export function AlertStructuredValue({
     value,
 }: {
     id: string;
+    indicatorCatalog?: IndicatorCatalogQuery;
+    closeOnly?: boolean;
     unavailableChoices?: ReadonlySet<unknown>;
     unavailableByField?: (name: string) => ReadonlySet<unknown>;
     alertType?: string;
@@ -447,7 +478,7 @@ export function AlertStructuredValue({
                         <div className="grid min-w-0 gap-3 sm:grid-cols-2">
                             {fields.map(({ child, key, label: childLabel }) => builtIn && key === "indicator_id"
                                 ? (
-                                        <AlertIndicatorFields id={id} key={key} object={object} onChange={onChange} />
+                                        <AlertIndicatorFields catalog={indicatorCatalog} position={path.includes(".filters") ? "filter" : path.includes(".series_inputs.") ? "feed" : path.endsWith(".lhs") ? "lhs" : "rhs"} id={id} key={key} object={object} onChange={onChange} />
                                     )
                                 : (
                                         <div
@@ -461,6 +492,8 @@ export function AlertStructuredValue({
                                                 {childLabel}
                                             </label>
                                             <AlertStructuredValue
+                                                indicatorCatalog={indicatorCatalog}
+                                                closeOnly={closeOnly}
                                                 alertType={alertType}
                                                 context={context}
                                                 id={`${id}-${key}`}
@@ -476,6 +509,12 @@ export function AlertStructuredValue({
                                                         delete updated[key];
                                                     else updated[key] = next;
 
+                                                    if (key === "rhs" && path === "condition.condition" && next !== undefined) {
+                                                        const allowed = indicatorComparatorsFor(next, indicatorCatalog && indicatorCatalogState(indicatorCatalog));
+
+                                                        if (typeof updated.comparator === "string" && !allowed.includes(updated.comparator)) updated.comparator = allowed[0] ?? "";
+                                                    }
+
                                                     onChange(optionalInline && Object.keys(updated).length === 0 ? undefined : updated);
                                                 }}
                                                 path={path ? `${path}.${key}` : key}
@@ -486,11 +525,7 @@ export function AlertStructuredValue({
                                                 schema={child}
                                                 scriptChoices={scriptChoices}
                                                 unavailableChoices={
-                                                    alertType === "indicator" && path.endsWith(".lhs") && key === "kind"
-                                                        ? new Set(["value"])
-                                                        : path === "condition.condition" && key === "comparator"
-                                                            ? excludedComparators(child, object.rhs)
-                                                            : unavailableByField?.(key)
+                                                    unavailableIndicatorChoices({ alertType, catalog: indicatorCatalog, child, closeOnly, key, object, path }) ?? unavailableByField?.(key)
                                                 }
                                                 value={value === undefined && key === "kind" ? projectedKind : object[key]}
                                             />
@@ -642,6 +677,8 @@ export function AlertStructuredValue({
                     >
                         <div className="min-w-0 flex-1">
                             <AlertStructuredValue
+                                indicatorCatalog={indicatorCatalog}
+                                closeOnly={closeOnly}
                                 alertType={alertType}
                                 context={context}
                                 id={`${id}-${index}`}

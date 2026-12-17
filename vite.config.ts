@@ -13,7 +13,8 @@ const config = defineConfig({
         viteTsConfigPaths({
             projects: ["./tsconfig.json"],
         }),
-        netlify(),
+        // Node loads the local .env. Emulator-injected DEPLOY_ID would trip the server's hosted-key fence.
+        netlify({ dev: { environmentVariables: { enabled: false } } }),
         tailwindcss(),
         tanstackStart(),
         viteReact(),

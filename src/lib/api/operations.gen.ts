@@ -7014,7 +7014,7 @@ export const ALERT_TYPE_FIELDS = {
                             "allOf": [
                                 {
                                     "additionalProperties": false,
-                                    "description": "A structured trigger `lhs <comparator> rhs`, evaluated at each bar close. The crossings take any right side but a zone; `entering` / `exiting` only a rectangle zone (`indicator_id: rectangle`, `series_key: band`).",
+                                    "description": "A structured trigger `lhs <comparator> rhs`, evaluated at each bar close. Entering/exiting requires a band output (rectangle band or automatic support/resistance selector band). Guarded automatic zone edges accept crossing/crossing_up/crossing_down only. Automatic bands and guarded edges are RHS-only against close/final-bar last, bar_close only, never filters or scalar script feeds; first observation, selector replacement and expiry are silent. Discover output capabilities, mode-specific algorithm options and warmup limits at GET /v1/catalog/indicators.",
                                     "properties": {
                                         "comparator": {
                                             "description": "The transition that fires",

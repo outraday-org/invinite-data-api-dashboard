@@ -3746,10 +3746,10 @@
   "provenance": {
     "repository": "https://github.com/outraday-org/invinite-data-api",
     "version": "1.0.0",
-    "specSha256": "06c2ea1306ed42d6a89814282579c3debf1c7824b13825c045206820355d5b8d",
+    "specSha256": "d2494d35d2ed6d277c6a0b0733a17b60dcc527f432b7e72d72a9e3d4aa509d18",
     "sourceHashes": {
-      "openapi.json": "06c2ea1306ed42d6a89814282579c3debf1c7824b13825c045206820355d5b8d",
-      "package.json": "10dc6464b99336435a3c8fdca3e3bf974a7173990536188abaac8424f6d2a506",
+      "openapi.json": "d2494d35d2ed6d277c6a0b0733a17b60dcc527f432b7e72d72a9e3d4aa509d18",
+      "package.json": "a6892fd9cd7fd2f293461c60d93956f5617176fe4e2031d2caa28a8f504f7f5e",
       "scripts/alert-field-manifest.ts": "23f995e46cd9fb1c39e8a4c1459721038e6e8e752f5e8b0ff9585be9f41bba25",
       "scripts/export-reference.ts": "a979572f332c516fbd64da9e1733f43b1060488a9e95ef94a2bd03a33d9125fa",
       "scripts/generate-alert-contract.ts": "c40b85d3e34cddcaff89f60b33285d0553801330dfa59ccff07455304ffa8d37",
@@ -3773,7 +3773,7 @@
       "src/alerts/conditions/fundamentalMetric.ts": "6c67ef3fd571736c9b604149b2ec42bc4db4a15b28b8271ef96e0fbca7e2d60f",
       "src/alerts/conditions/halt.ts": "544339e6577b9be103433282a5a983ea03ab8523b62081429ce8e2c1b54b79b4",
       "src/alerts/conditions/index.ts": "9152354ed28d355acf519fe4eb6e5ca144ef5c3e97dd03bc34fc713d80ddee8b",
-      "src/alerts/conditions/indicator.ts": "acf24071a46ad91703c91cd56c686afe06f81effefe7392dfd14318a9e0c5119",
+      "src/alerts/conditions/indicator.ts": "b3c534fd6ead986dcb2fd3c6d68996ee6aa18ace3d9b0194e92c3cd8d3322b31",
       "src/alerts/conditions/macro.ts": "25b1ac959f87d6f3bf2b3290c8851f4f6ab44a7139a3427d7a5fa5d3c7182a06",
       "src/alerts/conditions/news.ts": "ce503cd21c0cfb4d69fe4eb587562a9c320ab6505712ec3cac368fad548e8c9c",
       "src/alerts/conditions/newsKeyword.ts": "4ba3657885987308041c1fd483bab0ce7ece5075d05cba29fd5ec035ebec8303",
@@ -3786,7 +3786,7 @@
       "src/lib/macro/catalog.ts": "2130d3a030bd3d5f1fc5bc6099a2fc35942f68033ad98058620d30177f7e9be8",
       "src/lib/news/constants.ts": "f071269c4d6e3a97f2247dd2694d26227dc4a571d3933938bc79af18022ef7f3"
     },
-    "revision": "6b31c6084613e2342cc6bc567e61a09fc5cd90ea",
-    "fingerprint": "ef571c69f1d5450de8e586e53612da26c4a000b7884bde1cef1a526e5b4351d3"
+    "revision": "e723c01e7933283e732952acbef3b9b7696fb6c2",
+    "fingerprint": "b19b670129fa2e54c3d4260d527e0c1d5315000c63569ee6b1bd99dfefb37930"
   }
 }

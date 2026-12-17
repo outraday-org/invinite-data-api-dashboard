@@ -38,6 +38,8 @@ import { isValidAlertTimeZone } from "./effective-defaults";
 import { earningsNeedsSubjects, eventDraftErrors, eventFieldVisible, unavailableGrowthChoices } from "./event-condition";
 import { FILING_FILTER_AXES, filingCompatibilityOf, filingFilterLabel } from "./filing-condition";
 import { indicatorPresetCondition, indicatorPresetOf } from "./indicator-presets";
+import type { IndicatorCatalogState } from "./indicator-capabilities";
+import { containsAutomaticOperand, indicatorComparators as indicatorComparatorsFor, prepareIndicatorCondition } from "./indicator-capabilities";
 import { ALERT_TYPE_INFO } from "./labels";
 import {
     isMacroSeries,
@@ -732,16 +734,7 @@ export function scriptDraftErrors(state: AlertFormState, versions: ReadonlyMap<s
     return scriptConditionErrors(condition, versions);
 }
 
-const INDICATOR_ZONE_COMPARATORS = ["entering", "exiting"];
-
-const INDICATOR_EDGE_COMPARATORS = ["crossing", "crossing_up", "crossing_down"];
-
-/** A whole rectangle band takes zone transitions; an edge or scalar takes crossings. */
-export function indicatorComparatorsFor(rhs: unknown): ReadonlyArray<string> {
-    return isRecord(rhs) && rhs.kind === "indicator" && rhs.indicator_id === "rectangle" && rhs.series_key === "band"
-        ? INDICATOR_ZONE_COMPARATORS
-        : INDICATOR_EDGE_COMPARATORS;
-}
+export { indicatorComparators as indicatorComparatorsFor } from "./indicator-capabilities";
 
 function readCondition(
     state: AlertFormState,
@@ -749,6 +742,7 @@ function readCondition(
     errors: FieldErrors,
     now: number,
     scriptVersions: ReadonlyMap<string, ScriptVersion>,
+    indicatorCatalog?: IndicatorCatalogState,
 ) {
     Object.assign(errors, subjectErrorsOf(state), eventDraftErrors(state.type, state.condition));
 
@@ -875,8 +869,8 @@ function readCondition(
         if (isRecord(comparison)) {
             if (isRecord(comparison.lhs) && comparison.lhs.kind === "value")
                 errors["condition.condition"] = "Choose an indicator, price or volume on the left side.";
-            else if (typeof comparison.comparator === "string" && !indicatorComparatorsFor(comparison.rhs).includes(comparison.comparator))
-                errors["condition.condition"] = "Use entering or exiting for a rectangle band; use a crossing for a scalar or edge.";
+            else if (typeof comparison.comparator === "string" && !indicatorComparatorsFor(comparison.rhs, indicatorCatalog).includes(comparison.comparator))
+                errors["condition.condition"] = "Use entering or exiting for a validated band; use a crossing for a scalar or edge.";
         }
     }
 
@@ -893,6 +887,20 @@ function readCondition(
                 if (market === "crypto" || market === "commodity")
                     errors["condition.evaluation"] = "Choose the exchange that anchors the pre-close evaluation.";
             }
+        }
+    }
+
+    if ((state.type === "indicator" && state.indicatorMode === "structured") || state.type === "script") {
+        if ((indicatorCatalog && !state.indicatorPreset) || containsAutomaticOperand(condition)) {
+            const prepared = prepareIndicatorCondition(condition, indicatorCatalog, condition.evaluation);
+
+            for (const problem of prepared.errors) {
+                const key = fieldKeyOf(problem.split(":")[0]) ?? "condition";
+
+                errors[key] = [errors[key], problem].filter(Boolean).join(" ");
+            }
+
+            if (isRecord<JsonValue>(prepared.value)) Object.assign(condition, prepared.value);
         }
     }
 
@@ -1053,10 +1061,11 @@ export function toCreateBody(
     templates: ReadonlyArray<AlertTemplate> = [],
     now = Date.now(),
     scriptVersions: ReadonlyMap<string, ScriptVersion> = new Map(),
+    indicatorCatalog?: IndicatorCatalogState,
 ): { body: CreateAlertRequest | null; errors: FieldErrors } {
     const errors: FieldErrors = {};
 
-    const condition = readCondition(state, templates, errors, now, scriptVersions);
+    const condition = readCondition(state, templates, errors, now, scriptVersions, indicatorCatalog);
 
     const trigger = triggerProposalOf(state, errors);
 
@@ -1131,6 +1140,7 @@ export function toUpdateBody(
     templates: ReadonlyArray<AlertTemplate> = [],
     now = Date.now(),
     scriptVersions: ReadonlyMap<string, ScriptVersion> = new Map(),
+    indicatorCatalog?: IndicatorCatalogState,
 ): { body: null | UpdateAlertRequest; errors: FieldErrors } {
     const type = saved.state.type;
 
@@ -1138,7 +1148,7 @@ export function toUpdateBody(
 
     if (state.type !== type) return { body: null, errors: { form: "An existing alert's type cannot be changed." } };
 
-    const condition = alertConditionChanged(state, saved.state) ? readCondition(state, templates, errors, now, scriptVersions) : undefined;
+    const condition = alertConditionChanged(state, saved.state) ? readCondition(state, templates, errors, now, scriptVersions, indicatorCatalog) : undefined;
 
     const triggerDraftOf = (draft: AlertFormState) => [triggerFieldsFor(type).map(spec => draft.trigger[spec.name] || undefined), draft.window];
 

@@ -52,6 +52,7 @@ import type {
     TriggerScalarField,
 } from "@/lib/alerts/condition-fields";
 import type { AlertDefaultContext } from "@/lib/alerts/effective-defaults";
+import type { IndicatorCatalogQuery } from "@/lib/alerts/indicator-capabilities";
 import type { AlertEditorKind } from "@/lib/alerts/labels";
 import type { ScriptFieldChoices } from "@/lib/alerts/scripts";
 import type { AlertSubjectLookup } from "@/lib/alerts/subject-lookup";
@@ -120,6 +121,7 @@ import {
 } from "@/lib/alerts/effective-defaults";
 import { ALERT_NEWS_SOURCES, changeEventField, earningsNeedsKeywords, earningsNeedsSubjects, eventDraftErrors, eventFieldVisible, eventList, unavailableNewsSources } from "@/lib/alerts/event-condition";
 import { filingCompatibilityOf, filingFilterLabel, isFilingFilterAxis, proposeFilingFilters } from "@/lib/alerts/filing-condition";
+import { conditionHasLifecycle, indicatorCatalogState } from "@/lib/alerts/indicator-capabilities";
 import {
     ALERT_TYPE_GROUPS,
     ALERT_TYPE_INFO,
@@ -582,6 +584,8 @@ function helpIsPinned(
 
 /** One field's editor by its kind (the field map's `FieldSpec`). */
 export function FieldInput({
+    indicatorCatalog,
+    closeOnly = false,
     alertType = "filing",
     defaultContext = {},
     error,
@@ -593,6 +597,8 @@ export function FieldInput({
     spec,
     value,
 }: {
+    indicatorCatalog?: IndicatorCatalogQuery;
+    closeOnly?: boolean;
     schema?: unknown;
     scriptChoices?: ScriptFieldChoices;
     alertType?: AlertType;
@@ -868,6 +874,8 @@ export function FieldInput({
                 <div aria-describedby={requiredId} aria-label={spec.label} role="group">
                     {requiredId && <span className="sr-only" id={requiredId}>Required</span>}
                     <AlertStructuredValue
+                        indicatorCatalog={indicatorCatalog}
+                        closeOnly={closeOnly}
                         alertType={alertType}
                         context={defaultContext}
                         id={id}
@@ -1667,6 +1675,7 @@ function AlertFormSummaryPanel({ state }: { state: AlertFormState }) {
  * above the buttons (a conflict, a quota, the Check result). "Check" = `validate_only` (nothing created).
  */
 export function AlertFormView({
+    indicatorCatalog,
     endUserOptions = [],
     errors,
     macroAccess = "available",
@@ -1685,6 +1694,7 @@ export function AlertFormView({
     validateSubjects = true,
     webhookOptions,
 }: {
+    indicatorCatalog?: IndicatorCatalogQuery;
     subjectLookup?: AlertSubjectLookup;
     /** The webhook picker's data (A4); absent = the id text field. */
     webhookOptions?: WebhookOptions;
@@ -2144,6 +2154,8 @@ export function AlertFormView({
                     "properties",
                     spec.name,
                 )}
+                indicatorCatalog={indicatorCatalog}
+                closeOnly={conditionHasLifecycle(structuredTextValue(typeof state.condition.condition === "string" ? state.condition.condition : ""), indicatorCatalog && indicatorCatalogState(indicatorCatalog))}
                 scriptChoices={scriptChoices}
                 spec={filing && spec.name === "form_categories"
                     ? {

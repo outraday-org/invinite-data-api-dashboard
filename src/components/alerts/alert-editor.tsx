@@ -23,11 +23,12 @@ import {
     toCreateBody,
     toUpdateBody,
 } from "@/lib/alerts/alert-form";
+import { indicatorCatalogState } from "@/lib/alerts/indicator-capabilities";
 import { createAlertSubjectLookup } from "@/lib/alerts/subject-lookup";
 import { subjectEntriesOf, subjectEntriesWithApiProblems } from "@/lib/alerts/subject-selection-state";
 import { ApiRequestError, errorDescription } from "@/lib/api/errors";
 import { useApiMutation, useIdempotencyKey } from "@/lib/api/mutations";
-import { ALERT_QUERY_KEYS, ALERT_USER_QUERY_KEYS, useAlertsQuota, useAlertTemplates } from "@/lib/api/queries";
+import { ALERT_QUERY_KEYS, ALERT_USER_QUERY_KEYS, useAlertsQuota, useAlertTemplates, useIndicatorCatalogInfinite } from "@/lib/api/queries";
 import { useApiKeyStore } from "@/lib/stores/api-key-store";
 
 const isAlert = (value: Alert | AlertWriteDone): value is Alert =>
@@ -258,6 +259,10 @@ function CreateAlertFormBody({
 
     const pickers = useAlertFormPickers(state, setState, initialScriptId);
 
+    const indicatorCatalog = useIndicatorCatalogInfinite({ enabled: (state.type === "indicator" && state.indicatorMode === "structured" && !state.indicatorPreset) || state.type === "script" });
+
+    const capabilities = indicatorCatalogState(indicatorCatalog);
+
     const scriptVersions = pickers.scriptOptions?.verifiedVersions;
 
     const scriptIssues = scriptDraftErrors(state, scriptVersions);
@@ -298,6 +303,7 @@ function CreateAlertFormBody({
             templates.data?.data ?? [],
             now,
             scriptVersions,
+            capabilities,
         );
 
         setErrors(local);
@@ -342,7 +348,7 @@ function CreateAlertFormBody({
 
         const submitted = JSON.stringify(body);
 
-        const unchanged = () => current() && JSON.stringify(toCreateBody(draft.current, templates.data?.data ?? [], now, scriptVersions).body) === submitted;
+        const unchanged = () => current() && JSON.stringify(toCreateBody(draft.current, templates.data?.data ?? [], now, scriptVersions, capabilities).body) === submitted;
 
         try {
             const result = await create.mutateAsync({ body, idempotencyKey });
@@ -385,7 +391,7 @@ function CreateAlertFormBody({
         const unchanged = () =>
             current()
             && JSON.stringify(
-                toCreateBody(draft.current, templates.data?.data ?? [], now, scriptVersions).body,
+                toCreateBody(draft.current, templates.data?.data ?? [], now, scriptVersions, capabilities).body,
             ) === submitted;
 
         try {
@@ -404,6 +410,7 @@ function CreateAlertFormBody({
     return (
         <>
             <AlertFormView
+                indicatorCatalog={indicatorCatalog}
                 endUserOptions={endUserOptions}
                 errors={errors}
                 macroAccess={macroAccess}
@@ -492,6 +499,10 @@ function EditAlertFormBody({
 
     const pickers = useAlertFormPickers(state, setState);
 
+    const indicatorCatalog = useIndicatorCatalogInfinite({ enabled: (state.type === "indicator" && state.indicatorMode === "structured" && !state.indicatorPreset) || state.type === "script" });
+
+    const capabilities = indicatorCatalogState(indicatorCatalog);
+
     const scriptVersions = pickers.scriptOptions?.verifiedVersions;
 
     const scriptIssues = alertConditionChanged(state, saved.state) ? scriptDraftErrors(state, scriptVersions) : {};
@@ -536,6 +547,7 @@ function EditAlertFormBody({
             templates.data?.data ?? [],
             now,
             scriptVersions,
+            capabilities,
         );
 
         setErrors(local);
@@ -552,7 +564,7 @@ function EditAlertFormBody({
 
         const submitted = JSON.stringify(body);
 
-        const unchanged = () => current() && JSON.stringify(toUpdateBody(draft.current, saved, templates.data?.data ?? [], now, scriptVersions).body) === submitted;
+        const unchanged = () => current() && JSON.stringify(toUpdateBody(draft.current, saved, templates.data?.data ?? [], now, scriptVersions, capabilities).body) === submitted;
 
         try {
             await update.mutateAsync({ body, id: alert.id });
@@ -588,6 +600,7 @@ function EditAlertFormBody({
     return (
         <>
             <AlertFormView
+                indicatorCatalog={indicatorCatalog}
                 endUserOptions={endUserOptions}
                 errors={errors}
                 macroAccess={macroAccess}

@@ -4080,7 +4080,10 @@
       "IndicatorAlertTrigger",
       "IndicatorAlertTriggerInput",
       "IndicatorCatalogEntry",
+      "IndicatorCatalogEntryWarmup",
+      "IndicatorCatalogOutput",
       "IndicatorCatalogParam",
+      "IndicatorCatalogParamAppliesWhen",
       "IndicatorCondition",
       "IndicatorConditionInput",
       "IndicatorFilterChild",
@@ -4896,7 +4899,10 @@
       "IndicatorAlertTrigger",
       "IndicatorAlertTriggerInput",
       "IndicatorCatalogEntry",
+      "IndicatorCatalogEntryWarmup",
+      "IndicatorCatalogOutput",
       "IndicatorCatalogParam",
+      "IndicatorCatalogParamAppliesWhen",
       "IndicatorCondition",
       "IndicatorConditionInput",
       "IndicatorFilterChild",
@@ -5352,11 +5358,11 @@
   "provenance": {
     "repository": "https://github.com/outraday-org/invinite-data-api",
     "version": "1.0.0",
-    "specSha256": "06c2ea1306ed42d6a89814282579c3debf1c7824b13825c045206820355d5b8d",
+    "specSha256": "d2494d35d2ed6d277c6a0b0733a17b60dcc527f432b7e72d72a9e3d4aa509d18",
     "sourceHashes": {
-      "openapi.json": "06c2ea1306ed42d6a89814282579c3debf1c7824b13825c045206820355d5b8d",
+      "openapi.json": "d2494d35d2ed6d277c6a0b0733a17b60dcc527f432b7e72d72a9e3d4aa509d18",
       "openapitools.json": "0350a3db0a0a0adf49a7c7cdefe7eff466964480780e911b197763d202db1390",
-      "package.json": "10dc6464b99336435a3c8fdca3e3bf974a7173990536188abaac8424f6d2a506",
+      "package.json": "a6892fd9cd7fd2f293461c60d93956f5617176fe4e2031d2caa28a8f504f7f5e",
       "scripts/check-data-sdk-names.ts": "0c0b3da0a1f4350532162dac83069a5c1f6f7e7859e6bae7f9b0d7cc4dbe140d",
       "scripts/prepare-data-sdk-spec.mjs": "c4980e45f5e86668fc9761dd3bf44d348035710be1c9f3f210f2982b7f6c4815",
       "scripts/reference-artifacts.ts": "0ef8e67cb5454a3f50f43de77b0be1aebb7897164ddf3f5288b58dc7d0f47255",
@@ -5382,7 +5388,7 @@
       "sdks/data/templates/typescript/pagination.mustache": "190dc450794bc089117af5b5c2f7b2ff707dc2bf6175e49465c393cdba89b395",
       "sdks/data/templates/typescript/webhooks.mustache": "ccac959040569b6b0077e4f0d2ea12faeba39059576588ddd6f0bffda21274da"
     },
-    "revision": "6b31c6084613e2342cc6bc567e61a09fc5cd90ea",
-    "fingerprint": "3bac84a5d52e193816cbe2bd145ecbd178dba2d1064e1390fc5b5ea17cb6a130"
+    "revision": "e723c01e7933283e732952acbef3b9b7696fb6c2",
+    "fingerprint": "b85e48b4df4ff749f668080284904b8ee2cb67208c85ab71016f08668bfb82c5"
   }
 }

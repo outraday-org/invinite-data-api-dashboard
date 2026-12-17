@@ -1319,7 +1319,7 @@ describe("Indicator shortcut and versioned Script wire", () => {
 
         const invalid = fromAlert({ ...saved, condition: { ...condition, condition: { ...condition.condition, comparator: "crossing_up" } } });
 
-        expect(toCreateBody(invalid)).toMatchObject({ body: null, errors: { "condition.condition": expect.stringMatching(/rectangle band/u) } });
+        expect(toCreateBody(invalid)).toMatchObject({ body: null, errors: { "condition.condition": expect.stringMatching(/validated band/u) } });
     });
 
     it("checks root external inputs, producer versions and exact plot slots, never an empty catalog", () => {

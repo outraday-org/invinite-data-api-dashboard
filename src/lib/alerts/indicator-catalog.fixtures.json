@@ -1,0 +1,1374 @@
+{
+  "provenance": {
+    "repository": "https://github.com/outraday-org/invinite-data-api",
+    "revision": "42ef1aa8984a6b9fd07ca7655e1927ebf8491083",
+    "note": "Written by `pnpm generate:data-api-alerts --catalogs-from <data-api checkout>`; never hand-edited."
+  },
+  "indicators": [
+    {
+      "id": "autoSr",
+      "name": "Support & Resistance Zones",
+      "group": "support_resistance",
+      "series_keys": [
+        "support-1-band",
+        "support-1-upper",
+        "support-1-lower",
+        "support-2-band",
+        "support-2-upper",
+        "support-2-lower",
+        "support-3-band",
+        "support-3-upper",
+        "support-3-lower",
+        "support-4-band",
+        "support-4-upper",
+        "support-4-lower",
+        "support-5-band",
+        "support-5-upper",
+        "support-5-lower",
+        "support-6-band",
+        "support-6-upper",
+        "support-6-lower",
+        "support-7-band",
+        "support-7-upper",
+        "support-7-lower",
+        "support-8-band",
+        "support-8-upper",
+        "support-8-lower",
+        "resistance-1-band",
+        "resistance-1-upper",
+        "resistance-1-lower",
+        "resistance-2-band",
+        "resistance-2-upper",
+        "resistance-2-lower",
+        "resistance-3-band",
+        "resistance-3-upper",
+        "resistance-3-lower",
+        "resistance-4-band",
+        "resistance-4-upper",
+        "resistance-4-lower",
+        "resistance-5-band",
+        "resistance-5-upper",
+        "resistance-5-lower",
+        "resistance-6-band",
+        "resistance-6-upper",
+        "resistance-6-lower",
+        "resistance-7-band",
+        "resistance-7-upper",
+        "resistance-7-lower",
+        "resistance-8-band",
+        "resistance-8-upper",
+        "resistance-8-lower"
+      ],
+      "params": [
+        {
+          "name": "lookback",
+          "type": "integer",
+          "default": 252,
+          "minimum": 16,
+          "maximum": 4096,
+          "unit": "bars",
+          "description": "Closed-bar formation and expiry window."
+        },
+        {
+          "name": "leftBars",
+          "type": "integer",
+          "default": 5,
+          "minimum": 1,
+          "maximum": 64,
+          "unit": "bars",
+          "description": "Pivot's left confirmation window."
+        },
+        {
+          "name": "rightBars",
+          "type": "integer",
+          "default": 5,
+          "minimum": 1,
+          "maximum": 64,
+          "unit": "bars",
+          "description": "Pivot's right confirmation delay; availability is never backdated."
+        },
+        {
+          "name": "atrLength",
+          "type": "integer",
+          "default": 14,
+          "minimum": 1,
+          "maximum": 256,
+          "unit": "bars",
+          "description": "Wilder ATR formation window."
+        },
+        {
+          "name": "minTouches",
+          "type": "integer",
+          "default": 3,
+          "minimum": 2,
+          "maximum": 16,
+          "unit": "touches",
+          "description": "Minimum distinct pivot touches to confirm a zone."
+        },
+        {
+          "name": "touchSpacing",
+          "type": "integer",
+          "default": 8,
+          "minimum": 1,
+          "maximum": 512,
+          "unit": "bars",
+          "description": "Minimum separation between distinct touches."
+        },
+        {
+          "name": "minSpan",
+          "type": "integer",
+          "default": 40,
+          "minimum": 1,
+          "maximum": 4095,
+          "unit": "bars",
+          "description": "Minimum span from the first to last formation touch."
+        },
+        {
+          "name": "maxZones",
+          "type": "integer",
+          "default": 6,
+          "minimum": 1,
+          "maximum": 8,
+          "unit": "zones",
+          "description": "Total selected support and resistance zones, not a per-side limit."
+        },
+        {
+          "name": "correctionBars",
+          "type": "integer",
+          "default": 128,
+          "minimum": 1,
+          "maximum": 512,
+          "unit": "bars",
+          "description": "Bounded correction replay suffix."
+        },
+        {
+          "name": "minWidthAtr",
+          "type": "number",
+          "default": 0.5,
+          "minimum": 0.01,
+          "maximum": 10,
+          "unit": "formation_atr",
+          "description": "Minimum width frozen at confirmation."
+        },
+        {
+          "name": "breakBufferAtr",
+          "type": "number",
+          "default": 0.05,
+          "minimum": 0,
+          "maximum": 10,
+          "unit": "formation_atr",
+          "description": "Confirmed close break buffer; terminal transition is retained for one event."
+        },
+        {
+          "name": "mode",
+          "type": "string",
+          "default": "atr",
+          "options": [
+            "atr",
+            "percent"
+          ],
+          "description": "Clustering tolerance mode; preserve inactive editor drafts locally, omit them on save."
+        },
+        {
+          "name": "toleranceAtr",
+          "type": "number",
+          "default": 1,
+          "minimum": 0.01,
+          "maximum": 10,
+          "unit": "formation_atr",
+          "description": "ATR clustering tolerance.",
+          "applies_when": {
+            "parameter": "mode",
+            "values": [
+              "atr"
+            ]
+          }
+        },
+        {
+          "name": "tolerancePercent",
+          "type": "number",
+          "default": 0.5,
+          "minimum": 0.001,
+          "maximum": 20,
+          "unit": "percent",
+          "description": "Percentage clustering tolerance (0.5 means 0.5%).",
+          "applies_when": {
+            "parameter": "mode",
+            "values": [
+              "percent"
+            ]
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "series_key": "support-1-band",
+          "label": "support 1 band",
+          "capability": "dynamicBand",
+          "positions": [
+            "rhs"
+          ],
+          "comparators": [
+            "entering",
+            "exiting"
+          ],
+          "filter_eligible": false,
+          "scalar_feed_eligible": false,
+          "evaluation_policies": [
+            "bar_close"
+          ]
+        },
+        {
+          "series_key": "support-1-upper",
+          "label": "support 1 upper",
+          "capability": "guardedEdge",
+          "positions": [
+            "rhs"
+          ],
+          "comparators": [
+            "crossing",
+            "crossing_up",
+            "crossing_down"
+          ],
+          "filter_eligible": false,
+          "scalar_feed_eligible": false,
+          "evaluation_policies": [
+            "bar_close"
+          ]
+        },
+        {
+          "series_key": "support-1-lower",
+          "label": "support 1 lower",
+          "capability": "guardedEdge",
+          "positions": [
+            "rhs"
+          ],
+          "comparators": [
+            "crossing",
+            "crossing_up",
+            "crossing_down"
+          ],
+          "filter_eligible": false,
+          "scalar_feed_eligible": false,
+          "evaluation_policies": [
+            "bar_close"
+          ]
+        },
+        {
+          "series_key": "support-2-band",
+          "label": "support 2 band",
+          "capability": "dynamicBand",
+          "positions": [
+            "rhs"
+          ],
+          "comparators": [
+            "entering",
+            "exiting"
+          ],
+          "filter_eligible": false,
+          "scalar_feed_eligible": false,
+          "evaluation_policies": [
+            "bar_close"
+          ]
+        },
+        {
+          "series_key": "support-2-upper",
+          "label": "support 2 upper",
+          "capability": "guardedEdge",
+          "positions": [
+            "rhs"
+          ],
+          "comparators": [
+            "crossing",
+            "crossing_up",
+            "crossing_down"
+          ],
+          "filter_eligible": false,
+          "scalar_feed_eligible": false,
+          "evaluation_policies": [
+            "bar_close"
+          ]
+        },
+        {
+          "series_key": "support-2-lower",
+          "label": "support 2 lower",
+          "capability": "guardedEdge",
+          "positions": [
+            "rhs"
+          ],
+          "comparators": [
+            "crossing",
+            "crossing_up",
+            "crossing_down"
+          ],
+          "filter_eligible": false,
+          "scalar_feed_eligible": false,
+          "evaluation_policies": [
+            "bar_close"
+          ]
+        },
+        {
+          "series_key": "support-3-band",
+          "label": "support 3 band",
+          "capability": "dynamicBand",
+          "positions": [
+            "rhs"
+          ],
+          "comparators": [
+            "entering",
+            "exiting"
+          ],
+          "filter_eligible": false,
+          "scalar_feed_eligible": false,
+          "evaluation_policies": [
+            "bar_close"
+          ]
+        },
+        {
+          "series_key": "support-3-upper",
+          "label": "support 3 upper",
+          "capability": "guardedEdge",
+          "positions": [
+            "rhs"
+          ],
+          "comparators": [
+            "crossing",
+            "crossing_up",
+            "crossing_down"
+          ],
+          "filter_eligible": false,
+          "scalar_feed_eligible": false,
+          "evaluation_policies": [
+            "bar_close"
+          ]
+        },
+        {
+          "series_key": "support-3-lower",
+          "label": "support 3 lower",
+          "capability": "guardedEdge",
+          "positions": [
+            "rhs"
+          ],
+          "comparators": [
+            "crossing",
+            "crossing_up",
+            "crossing_down"
+          ],
+          "filter_eligible": false,
+          "scalar_feed_eligible": false,
+          "evaluation_policies": [
+            "bar_close"
+          ]
+        },
+        {
+          "series_key": "support-4-band",
+          "label": "support 4 band",
+          "capability": "dynamicBand",
+          "positions": [
+            "rhs"
+          ],
+          "comparators": [
+            "entering",
+            "exiting"
+          ],
+          "filter_eligible": false,
+          "scalar_feed_eligible": false,
+          "evaluation_policies": [
+            "bar_close"
+          ]
+        },
+        {
+          "series_key": "support-4-upper",
+          "label": "support 4 upper",
+          "capability": "guardedEdge",
+          "positions": [
+            "rhs"
+          ],
+          "comparators": [
+            "crossing",
+            "crossing_up",
+            "crossing_down"
+          ],
+          "filter_eligible": false,
+          "scalar_feed_eligible": false,
+          "evaluation_policies": [
+            "bar_close"
+          ]
+        },
+        {
+          "series_key": "support-4-lower",
+          "label": "support 4 lower",
+          "capability": "guardedEdge",
+          "positions": [
+            "rhs"
+          ],
+          "comparators": [
+            "crossing",
+            "crossing_up",
+            "crossing_down"
+          ],
+          "filter_eligible": false,
+          "scalar_feed_eligible": false,
+          "evaluation_policies": [
+            "bar_close"
+          ]
+        },
+        {
+          "series_key": "support-5-band",
+          "label": "support 5 band",
+          "capability": "dynamicBand",
+          "positions": [
+            "rhs"
+          ],
+          "comparators": [
+            "entering",
+            "exiting"
+          ],
+          "filter_eligible": false,
+          "scalar_feed_eligible": false,
+          "evaluation_policies": [
+            "bar_close"
+          ]
+        },
+        {
+          "series_key": "support-5-upper",
+          "label": "support 5 upper",
+          "capability": "guardedEdge",
+          "positions": [
+            "rhs"
+          ],
+          "comparators": [
+            "crossing",
+            "crossing_up",
+            "crossing_down"
+          ],
+          "filter_eligible": false,
+          "scalar_feed_eligible": false,
+          "evaluation_policies": [
+            "bar_close"
+          ]
+        },
+        {
+          "series_key": "support-5-lower",
+          "label": "support 5 lower",
+          "capability": "guardedEdge",
+          "positions": [
+            "rhs"
+          ],
+          "comparators": [
+            "crossing",
+            "crossing_up",
+            "crossing_down"
+          ],
+          "filter_eligible": false,
+          "scalar_feed_eligible": false,
+          "evaluation_policies": [
+            "bar_close"
+          ]
+        },
+        {
+          "series_key": "support-6-band",
+          "label": "support 6 band",
+          "capability": "dynamicBand",
+          "positions": [
+            "rhs"
+          ],
+          "comparators": [
+            "entering",
+            "exiting"
+          ],
+          "filter_eligible": false,
+          "scalar_feed_eligible": false,
+          "evaluation_policies": [
+            "bar_close"
+          ]
+        },
+        {
+          "series_key": "support-6-upper",
+          "label": "support 6 upper",
+          "capability": "guardedEdge",
+          "positions": [
+            "rhs"
+          ],
+          "comparators": [
+            "crossing",
+            "crossing_up",
+            "crossing_down"
+          ],
+          "filter_eligible": false,
+          "scalar_feed_eligible": false,
+          "evaluation_policies": [
+            "bar_close"
+          ]
+        },
+        {
+          "series_key": "support-6-lower",
+          "label": "support 6 lower",
+          "capability": "guardedEdge",
+          "positions": [
+            "rhs"
+          ],
+          "comparators": [
+            "crossing",
+            "crossing_up",
+            "crossing_down"
+          ],
+          "filter_eligible": false,
+          "scalar_feed_eligible": false,
+          "evaluation_policies": [
+            "bar_close"
+          ]
+        },
+        {
+          "series_key": "support-7-band",
+          "label": "support 7 band",
+          "capability": "dynamicBand",
+          "positions": [
+            "rhs"
+          ],
+          "comparators": [
+            "entering",
+            "exiting"
+          ],
+          "filter_eligible": false,
+          "scalar_feed_eligible": false,
+          "evaluation_policies": [
+            "bar_close"
+          ]
+        },
+        {
+          "series_key": "support-7-upper",
+          "label": "support 7 upper",
+          "capability": "guardedEdge",
+          "positions": [
+            "rhs"
+          ],
+          "comparators": [
+            "crossing",
+            "crossing_up",
+            "crossing_down"
+          ],
+          "filter_eligible": false,
+          "scalar_feed_eligible": false,
+          "evaluation_policies": [
+            "bar_close"
+          ]
+        },
+        {
+          "series_key": "support-7-lower",
+          "label": "support 7 lower",
+          "capability": "guardedEdge",
+          "positions": [
+            "rhs"
+          ],
+          "comparators": [
+            "crossing",
+            "crossing_up",
+            "crossing_down"
+          ],
+          "filter_eligible": false,
+          "scalar_feed_eligible": false,
+          "evaluation_policies": [
+            "bar_close"
+          ]
+        },
+        {
+          "series_key": "support-8-band",
+          "label": "support 8 band",
+          "capability": "dynamicBand",
+          "positions": [
+            "rhs"
+          ],
+          "comparators": [
+            "entering",
+            "exiting"
+          ],
+          "filter_eligible": false,
+          "scalar_feed_eligible": false,
+          "evaluation_policies": [
+            "bar_close"
+          ]
+        },
+        {
+          "series_key": "support-8-upper",
+          "label": "support 8 upper",
+          "capability": "guardedEdge",
+          "positions": [
+            "rhs"
+          ],
+          "comparators": [
+            "crossing",
+            "crossing_up",
+            "crossing_down"
+          ],
+          "filter_eligible": false,
+          "scalar_feed_eligible": false,
+          "evaluation_policies": [
+            "bar_close"
+          ]
+        },
+        {
+          "series_key": "support-8-lower",
+          "label": "support 8 lower",
+          "capability": "guardedEdge",
+          "positions": [
+            "rhs"
+          ],
+          "comparators": [
+            "crossing",
+            "crossing_up",
+            "crossing_down"
+          ],
+          "filter_eligible": false,
+          "scalar_feed_eligible": false,
+          "evaluation_policies": [
+            "bar_close"
+          ]
+        },
+        {
+          "series_key": "resistance-1-band",
+          "label": "resistance 1 band",
+          "capability": "dynamicBand",
+          "positions": [
+            "rhs"
+          ],
+          "comparators": [
+            "entering",
+            "exiting"
+          ],
+          "filter_eligible": false,
+          "scalar_feed_eligible": false,
+          "evaluation_policies": [
+            "bar_close"
+          ]
+        },
+        {
+          "series_key": "resistance-1-upper",
+          "label": "resistance 1 upper",
+          "capability": "guardedEdge",
+          "positions": [
+            "rhs"
+          ],
+          "comparators": [
+            "crossing",
+            "crossing_up",
+            "crossing_down"
+          ],
+          "filter_eligible": false,
+          "scalar_feed_eligible": false,
+          "evaluation_policies": [
+            "bar_close"
+          ]
+        },
+        {
+          "series_key": "resistance-1-lower",
+          "label": "resistance 1 lower",
+          "capability": "guardedEdge",
+          "positions": [
+            "rhs"
+          ],
+          "comparators": [
+            "crossing",
+            "crossing_up",
+            "crossing_down"
+          ],
+          "filter_eligible": false,
+          "scalar_feed_eligible": false,
+          "evaluation_policies": [
+            "bar_close"
+          ]
+        },
+        {
+          "series_key": "resistance-2-band",
+          "label": "resistance 2 band",
+          "capability": "dynamicBand",
+          "positions": [
+            "rhs"
+          ],
+          "comparators": [
+            "entering",
+            "exiting"
+          ],
+          "filter_eligible": false,
+          "scalar_feed_eligible": false,
+          "evaluation_policies": [
+            "bar_close"
+          ]
+        },
+        {
+          "series_key": "resistance-2-upper",
+          "label": "resistance 2 upper",
+          "capability": "guardedEdge",
+          "positions": [
+            "rhs"
+          ],
+          "comparators": [
+            "crossing",
+            "crossing_up",
+            "crossing_down"
+          ],
+          "filter_eligible": false,
+          "scalar_feed_eligible": false,
+          "evaluation_policies": [
+            "bar_close"
+          ]
+        },
+        {
+          "series_key": "resistance-2-lower",
+          "label": "resistance 2 lower",
+          "capability": "guardedEdge",
+          "positions": [
+            "rhs"
+          ],
+          "comparators": [
+            "crossing",
+            "crossing_up",
+            "crossing_down"
+          ],
+          "filter_eligible": false,
+          "scalar_feed_eligible": false,
+          "evaluation_policies": [
+            "bar_close"
+          ]
+        },
+        {
+          "series_key": "resistance-3-band",
+          "label": "resistance 3 band",
+          "capability": "dynamicBand",
+          "positions": [
+            "rhs"
+          ],
+          "comparators": [
+            "entering",
+            "exiting"
+          ],
+          "filter_eligible": false,
+          "scalar_feed_eligible": false,
+          "evaluation_policies": [
+            "bar_close"
+          ]
+        },
+        {
+          "series_key": "resistance-3-upper",
+          "label": "resistance 3 upper",
+          "capability": "guardedEdge",
+          "positions": [
+            "rhs"
+          ],
+          "comparators": [
+            "crossing",
+            "crossing_up",
+            "crossing_down"
+          ],
+          "filter_eligible": false,
+          "scalar_feed_eligible": false,
+          "evaluation_policies": [
+            "bar_close"
+          ]
+        },
+        {
+          "series_key": "resistance-3-lower",
+          "label": "resistance 3 lower",
+          "capability": "guardedEdge",
+          "positions": [
+            "rhs"
+          ],
+          "comparators": [
+            "crossing",
+            "crossing_up",
+            "crossing_down"
+          ],
+          "filter_eligible": false,
+          "scalar_feed_eligible": false,
+          "evaluation_policies": [
+            "bar_close"
+          ]
+        },
+        {
+          "series_key": "resistance-4-band",
+          "label": "resistance 4 band",
+          "capability": "dynamicBand",
+          "positions": [
+            "rhs"
+          ],
+          "comparators": [
+            "entering",
+            "exiting"
+          ],
+          "filter_eligible": false,
+          "scalar_feed_eligible": false,
+          "evaluation_policies": [
+            "bar_close"
+          ]
+        },
+        {
+          "series_key": "resistance-4-upper",
+          "label": "resistance 4 upper",
+          "capability": "guardedEdge",
+          "positions": [
+            "rhs"
+          ],
+          "comparators": [
+            "crossing",
+            "crossing_up",
+            "crossing_down"
+          ],
+          "filter_eligible": false,
+          "scalar_feed_eligible": false,
+          "evaluation_policies": [
+            "bar_close"
+          ]
+        },
+        {
+          "series_key": "resistance-4-lower",
+          "label": "resistance 4 lower",
+          "capability": "guardedEdge",
+          "positions": [
+            "rhs"
+          ],
+          "comparators": [
+            "crossing",
+            "crossing_up",
+            "crossing_down"
+          ],
+          "filter_eligible": false,
+          "scalar_feed_eligible": false,
+          "evaluation_policies": [
+            "bar_close"
+          ]
+        },
+        {
+          "series_key": "resistance-5-band",
+          "label": "resistance 5 band",
+          "capability": "dynamicBand",
+          "positions": [
+            "rhs"
+          ],
+          "comparators": [
+            "entering",
+            "exiting"
+          ],
+          "filter_eligible": false,
+          "scalar_feed_eligible": false,
+          "evaluation_policies": [
+            "bar_close"
+          ]
+        },
+        {
+          "series_key": "resistance-5-upper",
+          "label": "resistance 5 upper",
+          "capability": "guardedEdge",
+          "positions": [
+            "rhs"
+          ],
+          "comparators": [
+            "crossing",
+            "crossing_up",
+            "crossing_down"
+          ],
+          "filter_eligible": false,
+          "scalar_feed_eligible": false,
+          "evaluation_policies": [
+            "bar_close"
+          ]
+        },
+        {
+          "series_key": "resistance-5-lower",
+          "label": "resistance 5 lower",
+          "capability": "guardedEdge",
+          "positions": [
+            "rhs"
+          ],
+          "comparators": [
+            "crossing",
+            "crossing_up",
+            "crossing_down"
+          ],
+          "filter_eligible": false,
+          "scalar_feed_eligible": false,
+          "evaluation_policies": [
+            "bar_close"
+          ]
+        },
+        {
+          "series_key": "resistance-6-band",
+          "label": "resistance 6 band",
+          "capability": "dynamicBand",
+          "positions": [
+            "rhs"
+          ],
+          "comparators": [
+            "entering",
+            "exiting"
+          ],
+          "filter_eligible": false,
+          "scalar_feed_eligible": false,
+          "evaluation_policies": [
+            "bar_close"
+          ]
+        },
+        {
+          "series_key": "resistance-6-upper",
+          "label": "resistance 6 upper",
+          "capability": "guardedEdge",
+          "positions": [
+            "rhs"
+          ],
+          "comparators": [
+            "crossing",
+            "crossing_up",
+            "crossing_down"
+          ],
+          "filter_eligible": false,
+          "scalar_feed_eligible": false,
+          "evaluation_policies": [
+            "bar_close"
+          ]
+        },
+        {
+          "series_key": "resistance-6-lower",
+          "label": "resistance 6 lower",
+          "capability": "guardedEdge",
+          "positions": [
+            "rhs"
+          ],
+          "comparators": [
+            "crossing",
+            "crossing_up",
+            "crossing_down"
+          ],
+          "filter_eligible": false,
+          "scalar_feed_eligible": false,
+          "evaluation_policies": [
+            "bar_close"
+          ]
+        },
+        {
+          "series_key": "resistance-7-band",
+          "label": "resistance 7 band",
+          "capability": "dynamicBand",
+          "positions": [
+            "rhs"
+          ],
+          "comparators": [
+            "entering",
+            "exiting"
+          ],
+          "filter_eligible": false,
+          "scalar_feed_eligible": false,
+          "evaluation_policies": [
+            "bar_close"
+          ]
+        },
+        {
+          "series_key": "resistance-7-upper",
+          "label": "resistance 7 upper",
+          "capability": "guardedEdge",
+          "positions": [
+            "rhs"
+          ],
+          "comparators": [
+            "crossing",
+            "crossing_up",
+            "crossing_down"
+          ],
+          "filter_eligible": false,
+          "scalar_feed_eligible": false,
+          "evaluation_policies": [
+            "bar_close"
+          ]
+        },
+        {
+          "series_key": "resistance-7-lower",
+          "label": "resistance 7 lower",
+          "capability": "guardedEdge",
+          "positions": [
+            "rhs"
+          ],
+          "comparators": [
+            "crossing",
+            "crossing_up",
+            "crossing_down"
+          ],
+          "filter_eligible": false,
+          "scalar_feed_eligible": false,
+          "evaluation_policies": [
+            "bar_close"
+          ]
+        },
+        {
+          "series_key": "resistance-8-band",
+          "label": "resistance 8 band",
+          "capability": "dynamicBand",
+          "positions": [
+            "rhs"
+          ],
+          "comparators": [
+            "entering",
+            "exiting"
+          ],
+          "filter_eligible": false,
+          "scalar_feed_eligible": false,
+          "evaluation_policies": [
+            "bar_close"
+          ]
+        },
+        {
+          "series_key": "resistance-8-upper",
+          "label": "resistance 8 upper",
+          "capability": "guardedEdge",
+          "positions": [
+            "rhs"
+          ],
+          "comparators": [
+            "crossing",
+            "crossing_up",
+            "crossing_down"
+          ],
+          "filter_eligible": false,
+          "scalar_feed_eligible": false,
+          "evaluation_policies": [
+            "bar_close"
+          ]
+        },
+        {
+          "series_key": "resistance-8-lower",
+          "label": "resistance 8 lower",
+          "capability": "guardedEdge",
+          "positions": [
+            "rhs"
+          ],
+          "comparators": [
+            "crossing",
+            "crossing_up",
+            "crossing_down"
+          ],
+          "filter_eligible": false,
+          "scalar_feed_eligible": false,
+          "evaluation_policies": [
+            "bar_close"
+          ]
+        }
+      ],
+      "warmup": {
+        "default_bars": 276,
+        "comparison_bars": 1,
+        "description": "max(lookback, minSpan) + leftBars + rightBars + atrLength closed bars, plus one prior comparison bar; short history is not ready, sufficient history without zones is ready and silent."
+      },
+      "limitations": [
+        "Close/last on the left, a live selector band or guarded edge on the right; never a filter or scalar script feed.",
+        "First observation, selected identity replacement, expiry and disappearance do not fire. Bounds are frozen at confirmation; terminal breaks can fire once.",
+        "Algorithm options only; display settings are not signal parameters. Mode-inactive fields must be omitted."
+      ],
+      "eligible": true,
+      "reason": null
+    },
+    {
+      "id": "sma",
+      "name": "Simple moving average",
+      "group": "moving_average",
+      "series_keys": [
+        "sma"
+      ],
+      "params": [
+        {
+          "name": "length",
+          "type": "integer",
+          "default": 20,
+          "minimum": 1,
+          "description": "The look-back length in bars."
+        },
+        {
+          "name": "source",
+          "type": "source",
+          "default": "close",
+          "options": [
+            "open",
+            "high",
+            "low",
+            "close",
+            "hl2",
+            "hlc3",
+            "ohlc4",
+            "hlcc4"
+          ],
+          "description": "The bar field the indicator reads."
+        },
+        {
+          "name": "rollingLowest",
+          "type": "integer",
+          "default": null,
+          "minimum": 1,
+          "description": "Wrap the series in its own rolling LOW over this many bars (a squeeze: band width crossing below its rolling low). Takes precedence over rollingHighest."
+        },
+        {
+          "name": "rollingHighest",
+          "type": "integer",
+          "default": null,
+          "minimum": 1,
+          "description": "Wrap the series in its own rolling HIGH over this many bars."
+        },
+        {
+          "name": "rollingOffset",
+          "type": "integer",
+          "default": 0,
+          "minimum": 1,
+          "description": "Read the rolling low / high this many bars back. The window otherwise includes the current bar, so the series can never cross below its own rolling low; 1 compares with the previous bars' extreme (a squeeze)."
+        }
+      ],
+      "outputs": [
+        {
+          "series_key": "sma",
+          "label": "sma",
+          "capability": "scalar",
+          "positions": [
+            "lhs",
+            "rhs"
+          ],
+          "comparators": [
+            "crossing",
+            "crossing_up",
+            "crossing_down"
+          ],
+          "filter_eligible": true,
+          "scalar_feed_eligible": true,
+          "evaluation_policies": [
+            "bar_close",
+            "pre_close"
+          ]
+        }
+      ],
+      "eligible": true,
+      "reason": null
+    },
+    {
+      "id": "rsi",
+      "name": "Relative strength index",
+      "group": "oscillator",
+      "series_keys": [
+        "rsi",
+        "maSeries"
+      ],
+      "params": [
+        {
+          "name": "length",
+          "type": "integer",
+          "default": 14,
+          "minimum": 1,
+          "description": "The look-back length in bars."
+        },
+        {
+          "name": "source",
+          "type": "source",
+          "default": "close",
+          "options": [
+            "open",
+            "high",
+            "low",
+            "close",
+            "hl2",
+            "hlc3",
+            "ohlc4",
+            "hlcc4"
+          ],
+          "description": "The bar field the indicator reads."
+        },
+        {
+          "name": "smoothingType",
+          "type": "string",
+          "default": "sma",
+          "options": [
+            "none",
+            "sma",
+            "smaBB",
+            "ema",
+            "smma",
+            "wma",
+            "vwma"
+          ],
+          "description": "The moving-average method applied to the RSI line."
+        },
+        {
+          "name": "smoothingLength",
+          "type": "integer",
+          "default": 14,
+          "minimum": 1,
+          "description": "The number of RSI bars used by the smoothing average."
+        },
+        {
+          "name": "rollingLowest",
+          "type": "integer",
+          "default": null,
+          "minimum": 1,
+          "description": "Wrap the series in its own rolling LOW over this many bars (a squeeze: band width crossing below its rolling low). Takes precedence over rollingHighest."
+        },
+        {
+          "name": "rollingHighest",
+          "type": "integer",
+          "default": null,
+          "minimum": 1,
+          "description": "Wrap the series in its own rolling HIGH over this many bars."
+        },
+        {
+          "name": "rollingOffset",
+          "type": "integer",
+          "default": 0,
+          "minimum": 1,
+          "description": "Read the rolling low / high this many bars back. The window otherwise includes the current bar, so the series can never cross below its own rolling low; 1 compares with the previous bars' extreme (a squeeze)."
+        }
+      ],
+      "outputs": [
+        {
+          "series_key": "rsi",
+          "label": "rsi",
+          "capability": "scalar",
+          "positions": [
+            "lhs",
+            "rhs"
+          ],
+          "comparators": [
+            "crossing",
+            "crossing_up",
+            "crossing_down"
+          ],
+          "filter_eligible": true,
+          "scalar_feed_eligible": true,
+          "evaluation_policies": [
+            "bar_close",
+            "pre_close"
+          ]
+        },
+        {
+          "series_key": "maSeries",
+          "label": "maSeries",
+          "capability": "scalar",
+          "positions": [
+            "lhs",
+            "rhs"
+          ],
+          "comparators": [
+            "crossing",
+            "crossing_up",
+            "crossing_down"
+          ],
+          "filter_eligible": true,
+          "scalar_feed_eligible": true,
+          "evaluation_policies": [
+            "bar_close",
+            "pre_close"
+          ]
+        }
+      ],
+      "eligible": true,
+      "reason": null
+    },
+    {
+      "id": "rectangle",
+      "name": "Rectangle zone (from a drawing)",
+      "group": "drawing",
+      "series_keys": [
+        "band",
+        "lower",
+        "upper"
+      ],
+      "params": [
+        {
+          "name": "t1",
+          "type": "number",
+          "default": null,
+          "description": "The first anchor's time in milliseconds since the epoch."
+        },
+        {
+          "name": "t2",
+          "type": "number",
+          "default": null,
+          "description": "The second anchor's time in milliseconds since the epoch."
+        },
+        {
+          "name": "pLow",
+          "type": "number",
+          "default": null,
+          "description": "The zone's lower edge price."
+        },
+        {
+          "name": "pHigh",
+          "type": "number",
+          "default": null,
+          "description": "The zone's upper edge price."
+        },
+        {
+          "name": "extendLeft",
+          "type": "boolean",
+          "default": false,
+          "description": "The line or zone also holds before its first anchor."
+        },
+        {
+          "name": "extendRight",
+          "type": "boolean",
+          "default": false,
+          "description": "The line or zone also holds after its second anchor."
+        }
+      ],
+      "outputs": [
+        {
+          "series_key": "band",
+          "label": "band",
+          "capability": "staticBand",
+          "positions": [
+            "rhs"
+          ],
+          "comparators": [
+            "entering",
+            "exiting"
+          ],
+          "filter_eligible": false,
+          "scalar_feed_eligible": false,
+          "evaluation_policies": [
+            "bar_close",
+            "pre_close"
+          ]
+        },
+        {
+          "series_key": "lower",
+          "label": "lower",
+          "capability": "scalar",
+          "positions": [
+            "rhs"
+          ],
+          "comparators": [
+            "crossing",
+            "crossing_up",
+            "crossing_down"
+          ],
+          "filter_eligible": false,
+          "scalar_feed_eligible": true,
+          "evaluation_policies": [
+            "bar_close",
+            "pre_close"
+          ]
+        },
+        {
+          "series_key": "upper",
+          "label": "upper",
+          "capability": "scalar",
+          "positions": [
+            "rhs"
+          ],
+          "comparators": [
+            "crossing",
+            "crossing_up",
+            "crossing_down"
+          ],
+          "filter_eligible": false,
+          "scalar_feed_eligible": true,
+          "evaluation_policies": [
+            "bar_close",
+            "pre_close"
+          ]
+        }
+      ],
+      "eligible": true,
+      "reason": null
+    }
+  ]
+}
