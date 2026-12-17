@@ -121,7 +121,7 @@ import {
 } from "@/lib/alerts/effective-defaults";
 import { ALERT_NEWS_SOURCES, changeEventField, earningsNeedsKeywords, earningsNeedsSubjects, eventDraftErrors, eventFieldVisible, eventList, unavailableNewsSources } from "@/lib/alerts/event-condition";
 import { filingCompatibilityOf, filingFilterLabel, isFilingFilterAxis, proposeFilingFilters } from "@/lib/alerts/filing-condition";
-import { conditionHasLifecycle, indicatorCatalogState } from "@/lib/alerts/indicator-capabilities";
+import { conditionEvaluationPolicies, conditionHasLifecycle, indicatorCatalogState } from "@/lib/alerts/indicator-capabilities";
 import {
     ALERT_TYPE_GROUPS,
     ALERT_TYPE_INFO,
@@ -586,6 +586,7 @@ function helpIsPinned(
 export function FieldInput({
     indicatorCatalog,
     closeOnly = false,
+    evaluationPolicies,
     alertType = "filing",
     defaultContext = {},
     error,
@@ -599,6 +600,7 @@ export function FieldInput({
 }: {
     indicatorCatalog?: IndicatorCatalogQuery;
     closeOnly?: boolean;
+    evaluationPolicies?: ReadonlyArray<string>;
     schema?: unknown;
     scriptChoices?: ScriptFieldChoices;
     alertType?: AlertType;
@@ -876,6 +878,7 @@ export function FieldInput({
                     <AlertStructuredValue
                         indicatorCatalog={indicatorCatalog}
                         closeOnly={closeOnly}
+                        evaluationPolicies={evaluationPolicies}
                         alertType={alertType}
                         context={defaultContext}
                         id={id}
@@ -1861,6 +1864,10 @@ export function AlertFormView({
 
     const resultsDateIntersection = state.condition.earnings_only === "true" && newsKinds.length > 0 && newsKinds.every(kind => kind === "results_date");
 
+    const catalogState = indicatorCatalog && indicatorCatalogState(indicatorCatalog);
+
+    const conditionValue = structuredTextValue(typeof state.condition.condition === "string" ? state.condition.condition : "");
+
     const conditionField = (baseSpec: ConditionFieldSpec) => {
         const activeSpec = marketConditionSpec(state, baseSpec);
 
@@ -2155,7 +2162,8 @@ export function AlertFormView({
                     spec.name,
                 )}
                 indicatorCatalog={indicatorCatalog}
-                closeOnly={conditionHasLifecycle(structuredTextValue(typeof state.condition.condition === "string" ? state.condition.condition : ""), indicatorCatalog && indicatorCatalogState(indicatorCatalog))}
+                closeOnly={conditionHasLifecycle(conditionValue, catalogState)}
+                evaluationPolicies={conditionEvaluationPolicies(conditionValue, catalogState)}
                 scriptChoices={scriptChoices}
                 spec={filing && spec.name === "form_categories"
                     ? {

@@ -2631,6 +2631,34 @@ describe("automatic zone editor integration", () => {
         expect(mutations.calls[0].input.body).toHaveProperty("condition.evaluation", { kind: "bar_close" });
     });
 
+    const reshapeOutput = (seriesKey: string, patch: object) => {
+        const pages = indicatorCatalog.data?.pages ?? [];
+
+        indicatorCatalog.data = { pages: pages.map(page => ({ data: page.data.map(entry => entry.id === "autoSr"
+            ? { ...entry, outputs: entry.outputs?.map(output => output.series_key === seriesKey ? { ...output, ...patch } : output) }
+            : entry) })) };
+    };
+
+    it("offers exactly the evaluation policies the selected output accepts", async () => {
+        loadZones();
+        reshapeOutput("support-1-band", { evaluation_policies: ["bar_close", "pre_close"] });
+        render(<CreateAlertForm initial={initialZone()} />);
+
+        fireEvent.click(screen.getByRole("button", { name: "Evaluate" }));
+        expect(await screen.findByRole("menuitemradio", { name: "pre close" })).toBeVisible();
+    });
+
+    it("keeps the comparator when the new output lists no comparator", async () => {
+        loadZones();
+        reshapeOutput("resistance-8-upper", { comparators: [] });
+        render(<CreateAlertForm initial={initialZone()} />);
+
+        fireEvent.click(screen.getByRole("button", { name: "Series" }));
+        fireEvent.click(await screen.findByRole("menuitemradio", { name: "resistance 8 upper" }));
+
+        expect(screen.getByRole("button", { name: "is" })).toHaveTextContent("entering");
+    });
+
     it("keeps unknown saved output inspectable and blocks Check without a verified capability", async () => {
         loadZones();
         const initial = initialZone();

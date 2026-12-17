@@ -39,7 +39,7 @@ import { earningsNeedsSubjects, eventDraftErrors, eventFieldVisible, unavailable
 import { FILING_FILTER_AXES, filingCompatibilityOf, filingFilterLabel } from "./filing-condition";
 import { indicatorPresetCondition, indicatorPresetOf } from "./indicator-presets";
 import type { IndicatorCatalogState } from "./indicator-capabilities";
-import { containsAutomaticOperand, indicatorComparators as indicatorComparatorsFor, prepareIndicatorCondition } from "./indicator-capabilities";
+import { conditionHasLifecycle, indicatorComparators as indicatorComparatorsFor, prepareIndicatorCondition } from "./indicator-capabilities";
 import { ALERT_TYPE_INFO } from "./labels";
 import {
     isMacroSeries,
@@ -891,13 +891,15 @@ function readCondition(
     }
 
     if ((state.type === "indicator" && state.indicatorMode === "structured") || state.type === "script") {
-        if ((indicatorCatalog && !state.indicatorPreset) || containsAutomaticOperand(condition)) {
+        // A catalog that failed to load cannot vouch for anything, so only a live-selector operand (which the server
+        // refuses without verified capabilities) holds back an ordinary indicator alert the server would accept.
+        if ((indicatorCatalog?.fresh && !state.indicatorPreset) || conditionHasLifecycle(condition, indicatorCatalog)) {
             const prepared = prepareIndicatorCondition(condition, indicatorCatalog, condition.evaluation);
 
-            for (const problem of prepared.errors) {
-                const key = fieldKeyOf(problem.split(":")[0]) ?? "condition";
+            for (const { message, path } of prepared.errors) {
+                const key = fieldKeyOf(path) ?? "condition";
 
-                errors[key] = [errors[key], problem].filter(Boolean).join(" ");
+                errors[key] = [errors[key], message].filter(Boolean).join(" ");
             }
 
             if (isRecord<JsonValue>(prepared.value)) Object.assign(condition, prepared.value);

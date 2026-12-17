@@ -7,7 +7,7 @@ import { isRecord } from "@/lib/guards";
 import { fromAlert, prefilledForm, toCreateBody, toUpdateBody } from "./alert-form";
 import { fixtureAlert } from "./alerts-fixtures";
 import fixture from "./indicator-catalog.fixtures.json";
-import { indicatorComparators, indicatorOutput, outputAllowed, parameterApplies, prepareIndicatorCondition } from "./indicator-capabilities";
+import { conditionEvaluationPolicies, indicatorComparators, indicatorOutput, outputAllowed, parameterApplies, prepareIndicatorCondition } from "./indicator-capabilities";
 
 const sourceRows: ReadonlyArray<unknown> = fixture.indicators;
 const isCatalogRow = (value: unknown): value is V2IndicatorCatalogEntry => isRecord(value) && typeof value.id === "string" && Array.isArray(value.params) && Array.isArray(value.series_keys) && Array.isArray(value.outputs);
@@ -20,6 +20,7 @@ if (!auto) throw new Error("Producer fixture is missing automatic zones");
 const zone = (key = "support-1-band", params?: Record<string, JsonValue>): JsonValue => ({ kind: "indicator", indicator_id: "autoSr", series_key: key, ...(params ? { params } : {}) });
 const comparison = (rhs = zone()): JsonValue => ({ lhs: { kind: "price", source: "close" }, comparator: "entering", rhs });
 const prepare = (value: JsonValue, evaluation: JsonValue = { kind: "bar_close" }) => prepareIndicatorCondition(value, catalog, evaluation);
+const messages = (result: ReturnType<typeof prepareIndicatorCondition>) => result.errors.map(problem => problem.message).join(" ");
 
 function stateFor(rhs = zone()) {
     const state = prefilledForm("indicator", "AAPL");
@@ -85,7 +86,7 @@ describe("producer-derived automatic zone authoring", () => {
     it.each(["open", "high", "low"])("refuses %s against a live selector", source => {
         const result = prepare({ lhs: { kind: "price", source }, comparator: "entering", rhs: zone() });
 
-        expect(result.errors.join(" ")).toContain("Close or final-bar Last");
+        expect(messages(result)).toContain("Close or final-bar Last");
     });
 
     it.each(["close", "last"])("allows %s against a live selector", source => {
@@ -93,14 +94,14 @@ describe("producer-derived automatic zone authoring", () => {
     });
 
     it.each(["pre_close", "market_close"])("refuses %s and crossing against a band", kind => {
-        expect(prepare(comparison(), { kind }).errors.join(" ")).toContain("bar-close");
-        expect(prepare({ lhs: { kind: "price", source: "close" }, comparator: "crossing", rhs: zone() }).errors.join(" ")).toContain("comparator");
+        expect(messages(prepare(comparison(), { kind }))).toContain("bar-close");
+        expect(messages(prepare({ lhs: { kind: "price", source: "close" }, comparator: "crossing", rhs: zone() }))).toContain("comparator");
     });
 
     it("refuses lifecycle outputs in nested filter, LHS and scalar-feed venues", () => {
-        expect(prepare({ filters: { op: "and", children: [{ kind: "condition", condition: { lhs: zone(), comparator: "greater_than", rhs: { kind: "value", value: 1 } } }] } }).errors.join(" ")).toContain("filter");
-        expect(prepare({ lhs: zone(), comparator: "crossing", rhs: { kind: "value", value: 1 } }).errors.join(" ")).toContain("lhs");
-        expect(prepare({ nodes: [{ series_inputs: { signal: { kind: "builtin_indicator", indicator_id: "autoSr", series_key: "support-1-upper" } } }] }).errors.join(" ")).toContain("feed");
+        expect(messages(prepare({ filters: { op: "and", children: [{ kind: "condition", condition: { lhs: zone(), comparator: "greater_than", rhs: { kind: "value", value: 1 } } }] } }))).toContain("filter");
+        expect(messages(prepare({ lhs: zone(), comparator: "crossing", rhs: { kind: "value", value: 1 } }))).toContain("lhs");
+        expect(messages(prepare({ nodes: [{ series_inputs: { signal: { kind: "builtin_indicator", indicator_id: "autoSr", series_key: "support-1-upper" } } }] }))).toContain("feed");
     });
 
     it("validates every active parameter against its producer bounds", () => {
@@ -111,7 +112,7 @@ describe("producer-derived automatic zone authoring", () => {
 
             if (parameter.applies_when) params[parameter.applies_when.parameter] = parameter.applies_when.values[0] ?? "";
 
-            expect(prepare(comparison(zone("support-1-band", params))).errors.join(" ")).toContain(parameter.name);
+            expect(messages(prepare(comparison(zone("support-1-band", params))))).toContain(parameter.name);
         }
     });
 
@@ -119,13 +120,13 @@ describe("producer-derived automatic zone authoring", () => {
         const draft = comparison();
 
         for (const incomplete of [{ entries: [], complete: false, fresh: true }, { entries: [], complete: true, fresh: false }]) {
-            expect(prepareIndicatorCondition(draft, incomplete, undefined).errors.join(" ")).toContain("not verified");
+            expect(messages(prepareIndicatorCondition(draft, incomplete, undefined))).toContain("not verified");
         }
 
-        expect(prepareIndicatorCondition(draft, { entries: [], complete: true, fresh: true }, undefined).errors.join(" ")).toContain("not in the catalog");
+        expect(messages(prepareIndicatorCondition(draft, { entries: [], complete: true, fresh: true }, undefined))).toContain("not in the catalog");
         const { outputs: _outputs, ...older } = auto;
 
-        expect(prepareIndicatorCondition(draft, { ...catalog, entries: [older] }, undefined).errors.join(" ")).toContain("API version");
+        expect(messages(prepareIndicatorCondition(draft, { ...catalog, entries: [older] }, undefined))).toContain("API version");
         expect(draft).toEqual(comparison());
     });
 
@@ -134,8 +135,10 @@ describe("producer-derived automatic zone authoring", () => {
 
         initial.condition.condition = JSON.stringify({ lhs: { kind: "price", source: "close" }, comparator: "crossing_up", rhs: zone("support-1-upper") });
 
-        expect(toCreateBody(initial).body).toBeNull();
-        expect(toCreateBody(initial).errors["condition.condition"]).toContain("not verified");
+        const stale = { ...catalog, fresh: false };
+
+        expect(toCreateBody(initial, [], 0, new Map(), stale).body).toBeNull();
+        expect(toCreateBody(initial, [], 0, new Map(), stale).errors["condition.condition"]).toContain("not verified");
         expect(prepareIndicatorCondition(comparison(), { ...catalog, complete: false }, undefined).errors).toEqual([]);
     });
 
@@ -165,5 +168,37 @@ describe("producer-derived automatic zone authoring", () => {
 
         expect(toUpdateBody(edited, { state: saved, version: 7 }, [], 0, new Map(), catalog).body).toHaveProperty("condition.condition.rhs.series_key", "resistance-8-band");
         expect(toCreateBody(stateFor(zone("unknown")), [], 0, new Map(), catalog).body).toBeNull();
+    });
+
+    it("reports each problem by path and shows the bounds, never the path, in the message", () => {
+        const result = prepare(comparison(zone("support-1-band", { lookback: 5000 })));
+
+        expect(result.errors).toEqual([{ path: "condition.rhs.params.lookback", message: "lookback must be between 16 and 4096." }]);
+
+        const created = toCreateBody(stateFor(zone("support-1-band", { lookback: 5000 })), [], 0, new Map(), catalog);
+
+        expect(created.body).toBeNull();
+        expect(created.errors["condition.condition"]).toBe("lookback must be between 16 and 4096.");
+    });
+
+    it("lets an ordinary indicator alert through when the catalog failed to load", () => {
+        const sma = { kind: "indicator", indicator_id: "sma", series_key: "sma", params: { length: 20 } };
+        const failed = { entries: [], complete: false, fresh: false };
+        const state = stateFor();
+
+        state.condition.condition = JSON.stringify({ lhs: { kind: "price", source: "close" }, comparator: "crossing_up", rhs: sma });
+
+        expect(toCreateBody(state, [], 0, new Map(), failed).errors).toEqual({});
+        expect(toCreateBody(state, [], 0, new Map(), failed).body).toHaveProperty("condition.condition.rhs", sma);
+        expect(toCreateBody(stateFor(), [], 0, new Map(), { ...catalog, fresh: false }).body).toBeNull();
+    });
+
+    it("derives the accepted evaluation policies from the selected outputs", () => {
+        const sma = { kind: "indicator", indicator_id: "sma", series_key: "sma" };
+
+        expect(conditionEvaluationPolicies({ lhs: { kind: "price", source: "close" }, rhs: sma }, catalog)).toEqual(["bar_close", "pre_close"]);
+        expect(conditionEvaluationPolicies(comparison(), catalog)).toEqual(["bar_close"]);
+        expect(conditionEvaluationPolicies({ lhs: sma, rhs: zone() }, catalog)).toEqual(["bar_close"]);
+        expect(conditionEvaluationPolicies({ lhs: { kind: "price", source: "close" }, rhs: { kind: "value", value: 1 } }, catalog)).toBeUndefined();
     });
 });

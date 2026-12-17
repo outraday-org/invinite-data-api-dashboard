@@ -40,13 +40,26 @@ export function parameterApplies(parameter: IndicatorParameter, params: Readonly
 }
 
 export function outputAllowed(output: IndicatorOutput, position: IndicatorPosition): boolean {
-    return position === "filter" ? output.filter_eligible
-        : position === "feed" ? output.scalar_feed_eligible
-            : output.positions.includes(position);
+    switch (position) {
+        case "filter":
+            return output.filter_eligible;
+        case "feed":
+            return output.scalar_feed_eligible;
+        default:
+            return output.positions.includes(position);
+    }
 }
 
 export function lifecycleOutput(output: IndicatorOutput | undefined): boolean {
     return output?.capability === "dynamicBand" || output?.capability === "guardedEdge";
+}
+
+/**
+ * The one id check: an API older than output capabilities lists `autoSr` without `outputs`, and only that mismatch is
+ * named; every capability decision reads `outputs`.
+ */
+export function capabilitiesNeedNewerApi(entry: V2IndicatorCatalogEntry | undefined): boolean {
+    return entry?.id === "autoSr" && !entry.outputs?.length;
 }
 
 export function indicatorComparators(rhs: unknown, catalog?: IndicatorCatalogState): ReadonlyArray<string> {
@@ -60,109 +73,173 @@ export function indicatorComparators(rhs: unknown, catalog?: IndicatorCatalogSta
         : ["crossing", "crossing_up", "crossing_down"];
 }
 
-export function containsAutomaticOperand(value: unknown): boolean {
-    if (isRecord(value) && (value.kind === "indicator" || value.kind === "builtin_indicator") && value.indicator_id === "autoSr") return true;
-
-    return Array.isArray(value) ? value.some(containsAutomaticOperand)
-        : isRecord(value) && Object.values(value).some(containsAutomaticOperand);
+function isIndicatorOperand(value: unknown): value is Readonly<Record<string, unknown>> {
+    return isRecord(value) && (value.kind === "indicator" || value.kind === "builtin_indicator");
 }
 
+/** The catalog's capability for an operand, whatever the catalog's freshness or the entry's eligibility. */
+function listedOutput(operand: unknown, catalog?: IndicatorCatalogState): IndicatorOutput | undefined {
+    if (!isIndicatorOperand(operand)) return undefined;
+
+    return catalog?.entries.find(entry => entry.id === operand.indicator_id)?.outputs?.find(output => output.series_key === operand.series_key);
+}
+
+/** Whether any operand's listed output is a live-selector capability (a dynamic band or a guarded edge). */
 export function conditionHasLifecycle(value: unknown, catalog?: IndicatorCatalogState): boolean {
-    if (lifecycleOutput(indicatorOutput(value, catalog))) return true;
+    if (lifecycleOutput(listedOutput(value, catalog))) return true;
 
-    return Array.isArray(value) ? value.some(child => conditionHasLifecycle(child, catalog))
-        : isRecord(value) && Object.values(value).some(child => conditionHasLifecycle(child, catalog));
+    if (Array.isArray(value)) return value.some(child => conditionHasLifecycle(child, catalog));
+
+    return isRecord(value) && Object.values(value).some(child => conditionHasLifecycle(child, catalog));
 }
+
+function collectOutputs(value: unknown, catalog: IndicatorCatalogState | undefined, into: Array<IndicatorOutput>): Array<IndicatorOutput> {
+    const output = indicatorOutput(value, catalog);
+
+    if (output) into.push(output);
+    else if (Array.isArray(value)) value.forEach(child => collectOutputs(child, catalog, into));
+    else if (isRecord(value)) Object.values(value).forEach(child => collectOutputs(child, catalog, into));
+
+    return into;
+}
+
+/** The evaluation policies every catalogued output of a condition accepts; undefined when no output is resolved. */
+export function conditionEvaluationPolicies(value: unknown, catalog?: IndicatorCatalogState): ReadonlyArray<string> | undefined {
+    const outputs = collectOutputs(value, catalog, []);
+
+    const [first, ...rest] = outputs;
+
+    if (!first) return undefined;
+
+    return rest.reduce<ReadonlyArray<string>>((policies, output) => policies.filter(policy => output.evaluation_policies.includes(policy)), first.evaluation_policies);
+}
+
+export type IndicatorProblem = { path: string; message: string };
+
+function boundsText(parameter: IndicatorParameter): string {
+    const { minimum, maximum } = parameter;
+
+    if (minimum !== undefined && maximum !== undefined) return `between ${minimum} and ${maximum}`;
+
+    if (minimum !== undefined) return `at least ${minimum}`;
+
+    return maximum !== undefined ? `at most ${maximum}` : "within its catalog limits";
+}
+
+const outsideBounds = (parameter: IndicatorParameter, value: number) =>
+    (parameter.minimum !== undefined && value < parameter.minimum) || (parameter.maximum !== undefined && value > parameter.maximum);
 
 function parameterError(parameter: IndicatorParameter, value: JsonValue): string | undefined {
-    const numeric = parameter.type === "integer" || parameter.type === "number";
+    const { name, type, options } = parameter;
+    const numeric = type === "integer" || type === "number";
 
-    if (numeric && (typeof value !== "number" || !Number.isFinite(value) || (parameter.type === "integer" && !Number.isInteger(value)))) return "Enter a finite number of the required type.";
+    if (numeric && (typeof value !== "number" || !Number.isFinite(value) || (type === "integer" && !Number.isInteger(value)))) return `Enter ${type === "integer" ? "a whole number" : "a finite number"} for ${name}.`;
 
-    if (typeof value === "number" && ((parameter.minimum !== undefined && value < parameter.minimum) || (parameter.maximum !== undefined && value > parameter.maximum))) return "The parameter is outside its catalog limits.";
+    if (typeof value === "number" && outsideBounds(parameter, value)) return `${name} must be ${boundsText(parameter)}.`;
 
-    if (parameter.type === "boolean" && typeof value !== "boolean") return "Choose Yes or No.";
+    if (type === "boolean" && typeof value !== "boolean") return `Choose Yes or No for ${name}.`;
 
-    if ((parameter.type === "string" || parameter.type === "source") && (typeof value !== "string" || (parameter.options && !parameter.options.includes(value)))) return "Choose a catalogued parameter value.";
+    if ((type === "string" || type === "source") && (typeof value !== "string" || (options && !options.includes(value)))) return `Choose a catalogued value for ${name}.`;
 
-    if (parameter.type === "number[]" && (!Array.isArray(value) || value.some(item => typeof item !== "number" || !Number.isFinite(item) || (parameter.minimum !== undefined && item < parameter.minimum) || (parameter.maximum !== undefined && item > parameter.maximum)))) return "Enter numbers within the catalog limits.";
+    if (type === "number[]" && (!Array.isArray(value) || value.some(item => typeof item !== "number" || !Number.isFinite(item) || outsideBounds(parameter, item)))) return `Every ${name} value must be a number ${boundsText(parameter)}.`;
 
-    if (parameter.type === "source[]" && (!Array.isArray(value) || value.some(item => typeof item !== "string" || (parameter.options && !parameter.options.includes(item))))) return "Choose catalogued sources.";
+    if (type === "source[]" && (!Array.isArray(value) || value.some(item => typeof item !== "string" || (options && !options.includes(item))))) return `Choose catalogued sources for ${name}.`;
 
     return undefined;
 }
 
+function childVenue(key: string, venue: IndicatorPosition): IndicatorPosition {
+    if (venue === "filter") return "filter";
+
+    switch (key) {
+        case "filters":
+            return "filter";
+        case "lhs":
+            return "lhs";
+        case "series_inputs":
+            return "feed";
+        default:
+            return venue;
+    }
+}
+
+const evaluationKindOf = (evaluation: unknown) => isRecord(evaluation) && typeof evaluation.kind === "string" ? evaluation.kind : "bar_close";
+
+/** One indicator operand against its catalog entry: problems are pushed, the active-parameter projection is returned. */
+function checkIndicatorNode(node: Readonly<Record<string, JsonValue>>, catalog: IndicatorCatalogState | undefined, evaluation: unknown, venue: IndicatorPosition, path: string, problems: Array<IndicatorProblem>): JsonValue {
+    const report = (message: string, at = path) => problems.push({ path: at, message });
+    const entry = catalog?.entries.find(candidate => candidate.id === node.indicator_id);
+
+    if (!catalog?.fresh || !entry) {
+        report(catalog?.complete && catalog.fresh ? "Indicator is not in the catalog." : "Indicator capabilities are not verified; load or retry the catalog.");
+
+        return node;
+    }
+
+    if (!entry.eligible) report(entry.reason ?? "Indicator is unsupported.");
+
+    if (!entry.series_keys.includes(String(node.series_key))) report("Choose a catalogued output.");
+
+    const output = entry.outputs?.find(candidate => candidate.series_key === node.series_key);
+
+    if (capabilitiesNeedNewerApi(entry)) report("Automatic zone capabilities are unavailable on this API version.");
+
+    if (entry.outputs?.length && !output) report("Output capabilities are not available for this series.");
+
+    if (output && !outputAllowed(output, venue)) report(`This output cannot be used as ${venue}.`);
+
+    if (output && !output.evaluation_policies.includes(evaluationKindOf(evaluation))) report(`This output supports ${output.evaluation_policies.map(policy => policy.replaceAll("_", "-")).join(" or ")} evaluation only.`);
+
+    if (node.params !== undefined && !isRecord<JsonValue>(node.params)) {
+        report("Parameters must be an object.");
+
+        return node;
+    }
+
+    const params = isRecord<JsonValue>(node.params) ? node.params : {};
+    const active: Record<string, JsonValue> = {};
+
+    for (const [name, stored] of Object.entries(params)) {
+        const definition = entry.params.find(candidate => candidate.name === name);
+
+        if (!definition) {
+            report(`Parameter ${name} is not verified.`, `${path}.params.${name}`);
+
+            continue;
+        }
+
+        if (!parameterApplies(definition, params, entry)) continue;
+
+        const problem = parameterError(definition, stored);
+
+        if (problem) report(problem, `${path}.params.${name}`);
+
+        active[name] = stored;
+    }
+
+    const { params: _draftParams, ...operand } = node;
+
+    return { ...operand, ...(Object.keys(active).length ? { params: active } : {}) };
+}
+
 /** Validate and project a copy: inactive mode values remain in the UI draft, never on the wire. */
-export function prepareIndicatorCondition(value: JsonValue, catalog: IndicatorCatalogState | undefined, evaluation: unknown, position: IndicatorPosition = "rhs", path = "condition"): { value: JsonValue; errors: Array<string> } {
-    const errors: Array<string> = [];
+export function prepareIndicatorCondition(value: JsonValue, catalog: IndicatorCatalogState | undefined, evaluation: unknown, position: IndicatorPosition = "rhs", path = "condition"): { value: JsonValue; errors: Array<IndicatorProblem> } {
+    const errors: Array<IndicatorProblem> = [];
 
     const visit = (node: JsonValue, venue: IndicatorPosition, location: string): JsonValue => {
         if (Array.isArray(node)) return node.map((child, index) => visit(child, venue, `${location}.${index}`));
 
         if (!isRecord<JsonValue>(node)) return node;
 
-        if (node.kind === "indicator" || node.kind === "builtin_indicator") {
-            const entry = catalog?.entries.find(candidate => candidate.id === node.indicator_id);
+        if (isIndicatorOperand(node)) return checkIndicatorNode(node, catalog, evaluation, venue, location, errors);
 
-            if (!catalog?.fresh || !entry) {
-                errors.push(`${location}: ${catalog?.complete && catalog.fresh ? "Indicator is not in the catalog." : "Indicator capabilities are not verified; load or retry the catalog."}`);
+        if (lifecycleOutput(indicatorOutput(node.rhs, catalog)) && !(isRecord(node.lhs) && node.lhs.kind === "price" && ["close", "last"].includes(String(node.lhs.source))))
+            errors.push({ path: location, message: "Automatic zones compare against Close or final-bar Last only." });
 
-                return node;
-            }
+        if (typeof node.comparator === "string" && node.rhs && venue !== "filter" && !indicatorComparators(node.rhs, catalog).includes(node.comparator))
+            errors.push({ path: location, message: "Choose a comparator supported by the output." });
 
-            if (!entry.eligible) errors.push(`${location}: ${entry.reason ?? "Indicator is unsupported."}`);
-
-            if (!entry.series_keys.includes(String(node.series_key))) errors.push(`${location}: Choose a catalogued output.`);
-
-            const output = entry.outputs?.find(candidate => candidate.series_key === node.series_key);
-
-            if (entry.id === "autoSr" && !entry.outputs?.length) errors.push(`${location}: Automatic zone capabilities are unavailable on this API version.`);
-
-            if (entry.outputs?.length && !output) errors.push(`${location}: Output capabilities are not available for this series.`);
-
-            if (output && !outputAllowed(output, venue)) errors.push(`${location}: This output cannot be used as ${venue}.`);
-
-            if (output && !output.evaluation_policies.includes(isRecord(evaluation) && typeof evaluation.kind === "string" ? evaluation.kind : "bar_close")) errors.push(`${location}: This output requires bar-close evaluation.`);
-
-            if (node.params !== undefined && !isRecord<JsonValue>(node.params)) {
-                errors.push(`${location}: Parameters must be an object.`);
-
-                return node;
-            }
-
-            const params = isRecord<JsonValue>(node.params) ? node.params : {};
-            const active: Record<string, JsonValue> = {};
-
-            for (const [name, stored] of Object.entries(params)) {
-                const definition = entry.params.find(candidate => candidate.name === name);
-
-                if (!definition) {
-                    errors.push(`${location}.params.${name}: Parameter is not verified.`);
-
-                    continue;
-                }
-
-                if (!parameterApplies(definition, params, entry)) continue;
-
-                const problem = parameterError(definition, stored);
-
-                if (problem) errors.push(`${location}.params.${name}: ${problem}`);
-
-                active[name] = stored;
-            }
-
-            const { params: _draftParams, ...operand } = node;
-
-            return { ...operand, ...(Object.keys(active).length ? { params: active } : {}) };
-        }
-
-        if (isRecord(node.rhs) && lifecycleOutput(indicatorOutput(node.rhs, catalog))) {
-            if (!isRecord(node.lhs) || node.lhs.kind !== "price" || !["close", "last"].includes(String(node.lhs.source))) errors.push(`${location}: Automatic zones compare against Close or final-bar Last only.`);
-        }
-
-        if (typeof node.comparator === "string" && node.rhs && venue !== "filter" && !indicatorComparators(node.rhs, catalog).includes(node.comparator)) errors.push(`${location}: Choose a comparator supported by the output.`);
-
-        return Object.fromEntries(Object.entries(node).map(([key, child]) => [key, visit(child, key === "filters" ? "filter" : venue === "filter" ? "filter" : key === "lhs" ? "lhs" : key === "series_inputs" ? "feed" : venue, `${location}.${key}`)]));
+        return Object.fromEntries(Object.entries(node).map(([key, child]) => [key, visit(child, childVenue(key, venue), `${location}.${key}`)]));
     };
 
     return { value: visit(value, position, path), errors };

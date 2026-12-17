@@ -11,7 +11,7 @@ import { isTierError } from "@/lib/api/errors";
 import { useIndicatorCatalogInfinite } from "@/lib/api/queries";
 import { isRecord } from "@/lib/guards";
 import type { IndicatorCatalogQuery, IndicatorPosition } from "@/lib/alerts/indicator-capabilities";
-import { lifecycleOutput, outputAllowed, parameterApplies } from "@/lib/alerts/indicator-capabilities";
+import { capabilitiesNeedNewerApi, indicatorCatalogState, lifecycleOutput, outputAllowed, parameterApplies } from "@/lib/alerts/indicator-capabilities";
 
 const UNSET = "";
 
@@ -26,7 +26,7 @@ function indicatorGroups(entries: ReadonlyArray<V2IndicatorCatalogEntry>, positi
     const groups = new Map<string, Array<{ label: string; value: string }>>();
 
     for (const entry of entries) {
-        if (!entry.eligible || (entry.id === "autoSr" && !entry.outputs?.length) || (entry.outputs && !entry.outputs.some(output => outputAllowed(output, position)))) continue;
+        if (!entry.eligible || (entry.outputs && !entry.outputs.some(output => outputAllowed(output, position)))) continue;
 
         const options = groups.get(entry.group) ?? [];
 
@@ -261,14 +261,14 @@ export function AlertIndicatorFields({ catalog: sharedCatalog, position = "rhs",
 
     const catalog = sharedCatalog ?? localCatalog;
 
-    const entries = [...new Map(catalog.data?.pages.flatMap(page => page.data).map(entry => [entry.id, entry])).values()];
+    const { entries } = indicatorCatalogState(catalog);
 
     const entry = entries.find(candidate => candidate.id === object.indicator_id);
 
     const series = entry?.eligible ? entry.series_keys.filter(key => {
         const output = entry.outputs?.find(candidate => candidate.series_key === key);
 
-        return output ? outputAllowed(output, position) : entry.id !== "autoSr";
+        return !output || outputAllowed(output, position);
     }) : [];
 
     const output = entry?.outputs?.find(candidate => candidate.series_key === object.series_key);
@@ -364,7 +364,7 @@ export function AlertIndicatorFields({ catalog: sharedCatalog, position = "rhs",
                     value={readSeries || undefined}
                 />
             </div>
-            {entry?.id === "autoSr" && !entry.outputs?.length && <p className="text-muted-foreground text-xs" role="status">Automatic zone capabilities are unavailable on this API version. Saved settings are kept for inspection.</p>}
+            {capabilitiesNeedNewerApi(entry) && <p className="text-muted-foreground text-xs" role="status">Automatic zone capabilities are unavailable on this API version. Saved settings are kept for inspection.</p>}
             {lifecycleOutput(output) && <p className="text-muted-foreground text-xs">Live selector: this alert follows the selected side and rank, not a pinned historical zone. Evaluated at bar close against Close or final-bar Last only; wick touches are not entries. A replacement or missing zone cannot manufacture a transition.</p>}
             {entry?.warmup && <p className="text-muted-foreground text-xs">{entry.warmup.description}</p>}
             {entry?.limitations?.map(note => <p className="text-muted-foreground text-xs" key={note}>{note}</p>)}
