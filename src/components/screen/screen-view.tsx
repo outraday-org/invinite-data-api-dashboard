@@ -221,10 +221,10 @@ function Condition({
                 ? (
                         <>
                             <FilterField label={`${label} minimum`}>
-                                {id => <Input id={id} inputMode="decimal" onChange={event => bound(0, event.target.value)} value={filter.values[0] ?? ""} />}
+                                {id => <Input id={id} inputMode="numeric" onChange={event => bound(0, event.target.value)} value={filter.values[0] ?? ""} />}
                             </FilterField>
                             <FilterField label={`${label} maximum`}>
-                                {id => <Input id={id} inputMode="decimal" onChange={event => bound(1, event.target.value)} value={filter.values[1] ?? ""} />}
+                                {id => <Input id={id} inputMode="numeric" onChange={event => bound(1, event.target.value)} value={filter.values[1] ?? ""} />}
                             </FilterField>
                         </>
                     )
