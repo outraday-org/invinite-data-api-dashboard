@@ -18,6 +18,7 @@ import {
 import { isRecord } from "@/lib/guards";
 
 import type { FieldSpec, TriggerScalarField } from "./condition-fields";
+import type { IndicatorCatalogState } from "./indicator-capabilities";
 import type { IndicatorPreset, IndicatorPresetSettings } from "./indicator-presets";
 import type { AlertSubjectEntry } from "./subject-selection-state";
 
@@ -37,9 +38,8 @@ import {
 import { isValidAlertTimeZone } from "./effective-defaults";
 import { earningsNeedsSubjects, eventDraftErrors, eventFieldVisible, unavailableGrowthChoices } from "./event-condition";
 import { FILING_FILTER_AXES, filingCompatibilityOf, filingFilterLabel } from "./filing-condition";
-import { indicatorPresetCondition, indicatorPresetOf } from "./indicator-presets";
-import type { IndicatorCatalogState } from "./indicator-capabilities";
 import { conditionHasLifecycle, indicatorComparators as indicatorComparatorsFor, prepareIndicatorCondition } from "./indicator-capabilities";
+import { indicatorPresetCondition, indicatorPresetOf } from "./indicator-presets";
 import { ALERT_TYPE_INFO } from "./labels";
 import {
     isMacroSeries,
@@ -84,6 +84,12 @@ type IndicatorPresetDraft
     = | { preset: "priceMovement"; direction: "fall" | "rise"; magnitudePct: string; bars: string }
         | { preset: "rangeHighLow"; direction: "high" | "low"; lookbackWeeks: string }
         | { preset: "volume"; comparator: "crossing" | "crossing_down" | "crossing_up"; value: string };
+
+export const DEFAULT_STRUCTURED_INDICATOR_CONDITION: JsonValue = {
+    comparator: "crossing_up",
+    lhs: { kind: "price", source: "close" },
+    rhs: { indicator_id: "sma", kind: "indicator", params: { length: 200 }, series_key: "sma" },
+};
 
 const DEFAULT_INDICATOR_PRESETS = {
     priceMovement: { bars: "1", direction: "rise", magnitudePct: "5", preset: "priceMovement" },
@@ -804,6 +810,26 @@ function readCondition(
                     inputs[input.name] = read.value;
             }
 
+            if (key === "ema-cross" || key === "macd-signal-cross") {
+                const effectiveNumber = (name: string): number | undefined => {
+                    if (typeof inputs[name] === "number") return inputs[name];
+
+                    const fallback = template?.inputs.find(candidate => candidate.name === name)?.default;
+
+                    return typeof fallback === "number" ? fallback : undefined;
+                };
+
+                const fast = effectiveNumber("fast");
+
+                const slow = effectiveNumber("slow");
+
+                if (fast !== undefined && slow !== undefined && fast >= slow) {
+                    errors["condition.template.inputs.fast"] = key === "ema-cross"
+                        ? "The fast moving average must be shorter than the slow one."
+                        : "The MACD fast length must be shorter than the slow one.";
+                }
+            }
+
             condition.template = {
                 key,
                 ...(Object.keys(inputs).length > 0 ? { inputs } : {}),
@@ -861,6 +887,9 @@ function readCondition(
     }
 
     if (state.type === "indicator") {
+        if (state.indicatorMode === "template" && state.template.key.trim() === "range-high-low" && Object.hasOwn(condition, "interval") && condition.interval !== "1d")
+            errors["condition.interval"] = "range-high-low requires the 1d interval because lookback_weeks counts daily trading bars.";
+
         if (state.indicatorPreset && !presetConditionOf(state.indicatorPreset))
             errors["condition.condition"] = "Enter a valid threshold and lookback for this preset.";
 

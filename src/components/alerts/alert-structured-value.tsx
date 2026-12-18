@@ -1,8 +1,7 @@
 import * as React from "react";
 
-import type { IndicatorCatalogQuery, IndicatorPosition } from "@/lib/alerts/indicator-capabilities";
-
 import type { AlertDefaultContext } from "@/lib/alerts/effective-defaults";
+import type { IndicatorCatalogQuery, IndicatorPosition, IndicatorScaleFamily } from "@/lib/alerts/indicator-capabilities";
 import type { ScriptFieldChoices } from "@/lib/alerts/scripts";
 import type { JsonValue } from "@/lib/api/types";
 
@@ -16,7 +15,7 @@ import { indicatorComparatorsFor } from "@/lib/alerts/alert-form";
 import { fieldLabel } from "@/lib/alerts/condition-fields";
 import { effectiveAlertDefault } from "@/lib/alerts/effective-defaults";
 import { unavailableGrowthChoices } from "@/lib/alerts/event-condition";
-import { indicatorCatalogState } from "@/lib/alerts/indicator-capabilities";
+import { comparisonPairingErrors, indicatorCatalogState, operandScaleFamily } from "@/lib/alerts/indicator-capabilities";
 import { enumWords } from "@/lib/alerts/labels";
 import { isRecord } from "@/lib/guards";
 
@@ -141,8 +140,9 @@ function excludedChoices(schema: unknown, allowed: ReadonlyArray<string>): Reado
     return new Set(Array.isArray(choices) ? choices.filter(entry => typeof entry === "string" && !allowed.includes(entry)) : []);
 }
 
-function unavailableIndicatorChoices({ alertType, catalog, child, closeOnly, evaluationPolicies, key, object, path }: {
+function unavailableIndicatorChoices({ alertType, allowedScaleFamily, catalog, child, closeOnly, evaluationPolicies, key, object, path }: {
     alertType: string;
+    allowedScaleFamily?: IndicatorScaleFamily;
     catalog?: IndicatorCatalogQuery;
     child: unknown;
     closeOnly: boolean;
@@ -152,12 +152,22 @@ function unavailableIndicatorChoices({ alertType, catalog, child, closeOnly, eva
     path: string;
 }): ReadonlySet<unknown> | undefined {
     if (path === "condition.condition.lhs" && closeOnly) {
-        if (key === "source") return new Set(["open", "high", "low"]);
+        if (key === "source") return new Set(["high", "low", "open"]);
 
-        if (key === "kind") return new Set(["indicator", "volume", "value"]);
+        if (key === "kind") return new Set(["indicator", "value", "volume"]);
     }
 
     if (alertType === "indicator" && path.endsWith(".lhs") && key === "kind") return new Set(["value"]);
+
+    if (alertType === "indicator" && path.endsWith(".rhs") && key === "kind" && allowedScaleFamily) {
+        const excluded = new Set<string>();
+
+        if (allowedScaleFamily !== "price") excluded.add("price");
+
+        if (allowedScaleFamily !== "volume") excluded.add("volume");
+
+        if (excluded.size > 0) return excluded;
+    }
 
     if (path === "condition.condition" && key === "comparator")
         return excludedChoices(child, indicatorComparatorsFor(object.rhs, catalog && indicatorCatalogState(catalog)));
@@ -215,12 +225,13 @@ function initialValue(schema: unknown): JsonValue {
 
 /** Native controls for a nested published value; JSON exists only inside the form serializer. */
 export function AlertStructuredValue({
-    indicatorCatalog,
-    closeOnly = false,
-    evaluationPolicies,
     alertType = "filing",
+    allowedScaleFamily,
+    closeOnly = false,
     context = {},
+    evaluationPolicies,
     id,
+    indicatorCatalog,
     label,
     onChange,
     path = "",
@@ -231,6 +242,7 @@ export function AlertStructuredValue({
     unavailableChoices,
     value,
 }: {
+    allowedScaleFamily?: IndicatorScaleFamily;
     id: string;
     indicatorCatalog?: IndicatorCatalogQuery;
     closeOnly?: boolean;
@@ -423,6 +435,14 @@ export function AlertStructuredValue({
 
         const fields = builtIn ? visibleProperties.filter(({ key }) => key !== "series_key" && key !== "params") : visibleProperties;
 
+        const catalogState = indicatorCatalog ? indicatorCatalogState(indicatorCatalog) : undefined;
+
+        const isComparison = alertType === "indicator" && (path === "condition.condition" || (path.startsWith("condition.filters") && Object.hasOwn(declared, "lhs") && Object.hasOwn(declared, "rhs")));
+
+        const lhsScaleFamily = isComparison ? operandScaleFamily(object.lhs, catalogState) : undefined;
+
+        const pairingErrors = isComparison ? comparisonPairingErrors(object, catalogState) : [];
+
         return (
             <fieldset
                 aria-label={label}
@@ -490,7 +510,7 @@ export function AlertStructuredValue({
                         <div className="grid min-w-0 gap-3 sm:grid-cols-2">
                             {fields.map(({ child, key, label: childLabel }) => builtIn && key === "indicator_id"
                                 ? (
-                                        <AlertIndicatorFields catalog={indicatorCatalog} position={indicatorPositionOf(path)} id={id} key={key} object={object} onChange={onChange} />
+                                        <AlertIndicatorFields allowedScaleFamily={allowedScaleFamily} catalog={indicatorCatalog} id={id} key={key} object={object} onChange={onChange} position={indicatorPositionOf(path)} />
                                     )
                                 : (
                                         <div
@@ -504,12 +524,13 @@ export function AlertStructuredValue({
                                                 {childLabel}
                                             </label>
                                             <AlertStructuredValue
-                                                indicatorCatalog={indicatorCatalog}
-                                                closeOnly={closeOnly}
-                                                evaluationPolicies={evaluationPolicies}
                                                 alertType={alertType}
+                                                allowedScaleFamily={key === "rhs" ? lhsScaleFamily : undefined}
+                                                closeOnly={closeOnly}
                                                 context={context}
+                                                evaluationPolicies={evaluationPolicies}
                                                 id={`${id}-${key}`}
+                                                indicatorCatalog={indicatorCatalog}
                                                 label={childLabel}
                                                 onChange={(next) => {
                                                     const nextFields = key === "kind" ? variantFields(alertType, path, next) : undefined;
@@ -541,7 +562,7 @@ export function AlertStructuredValue({
                                                 schema={child}
                                                 scriptChoices={scriptChoices}
                                                 unavailableChoices={
-                                                    unavailableIndicatorChoices({ alertType, catalog: indicatorCatalog, child, closeOnly, evaluationPolicies, key, object, path }) ?? unavailableByField?.(key)
+                                                    unavailableIndicatorChoices({ alertType, allowedScaleFamily, catalog: indicatorCatalog, child, closeOnly, evaluationPolicies, key, object, path }) ?? unavailableByField?.(key)
                                                 }
                                                 value={value === undefined && key === "kind" ? projectedKind : object[key]}
                                             />
@@ -565,6 +586,9 @@ export function AlertStructuredValue({
                                         </div>
                                     ))}
                         </div>
+                        {pairingErrors.map(message => (
+                            <p className="text-destructive text-xs" key={message} role="alert">{message}</p>
+                        ))}
                         {(node.additionalProperties
                             || Object.keys(properties).length === 0) && (
                             <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto_auto]">
@@ -693,12 +717,12 @@ export function AlertStructuredValue({
                     >
                         <div className="min-w-0 flex-1">
                             <AlertStructuredValue
-                                indicatorCatalog={indicatorCatalog}
-                                closeOnly={closeOnly}
-                                evaluationPolicies={evaluationPolicies}
                                 alertType={alertType}
+                                closeOnly={closeOnly}
                                 context={context}
+                                evaluationPolicies={evaluationPolicies}
                                 id={`${id}-${index}`}
+                                indicatorCatalog={indicatorCatalog}
                                 label={`${label} ${index + 1}`}
                                 onChange={next =>
                                     onChange(

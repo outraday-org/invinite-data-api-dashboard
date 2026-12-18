@@ -1660,7 +1660,7 @@ missing, duplicate or unknown id: a new operation of the spec needs its row (pag
 | `listDividendTypeCatalog` | `GET /v1/catalog/dividend-types` | `/catalog?tab=dividend-types`; shared dividends Type column and alert-form dividend-type picker names |
 | `listFilingItemCatalog` | `GET /v1/catalog/form-8k-items` | `/catalog?tab=form-8k-items`; alert-form `items` picker titles and the `$ticker/filings` 8-K items filter (Data API 15.5) |
 | `listInsiderTransactionCodeCatalog` | `GET /v1/catalog/form4-transaction-codes` | `/catalog?tab=form4-transaction-codes`; alert-form insider_trade `codes` picker names (Data API 15.5) |
-| `listIndicatorCatalog` | `GET /v1/catalog/indicators` | Alert editor built-in indicator operands and script series inputs (open picker, explicit paging); alert detail resolves stored indicator names without paging |
+| `listIndicatorCatalog` | `GET /v1/catalog/indicators` | Alert editor built-in indicator operands and script series inputs (open picker, auto-loads every page for full-catalog search; excludes `drawing` group); alert detail resolves stored indicator names without paging |
 | `listKpiCatalog` | `GET /v1/catalog/kpis` | `/catalog?tab=kpis` (sector, KPI, unit, period kinds; `?sector=` picker filtered in the page; Data API 12.1) |
 | `listSectorCatalog` | `GET /v1/catalog/sectors` | `/catalog?tab=sectors` (industries per sector); `/instruments?view=companies` (the sector picker's choices and the `?sector=` check; Data API 11.2) |
 | `listCompanies` | `GET /v1/companies` | `/instruments?view=companies` (Companies tab: `q`, `exchange`, `sector` (only one `/v1/catalog/sectors` names), `sort`; O7 group 7) |

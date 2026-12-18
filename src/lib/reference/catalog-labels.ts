@@ -32,7 +32,7 @@ type CatalogQuery = {
 };
 
 /** Multiple mounted consumers share the in-flight next page instead of restarting it for each observer. */
-function useCompleteCatalog(query: CatalogQuery, enabled: boolean) {
+export function useCompleteCatalog(query: CatalogQuery, enabled: boolean) {
     const { fetchNextPage } = query;
 
     const next = React.useCallback(() => fetchNextPage({ cancelRefetch: false }), [fetchNextPage]);
