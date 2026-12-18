@@ -2,6 +2,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type * as CagrCapabilityModule from "./cagr-capability";
 
+import { V2_CAGR_CALCULATIONS } from "../financials/v2-fixtures";
+
 const mocks = vi.hoisted(() => ({ get: vi.fn(), supported: false }));
 
 vi.mock("../env", () => ({ env: { INVINITE_DATA_API_URL: "https://api.example.test" } }));
@@ -52,5 +54,86 @@ describe("CAGR POST input and official-contract activation", () => {
         expect(mocks.get).toHaveBeenCalledTimes(1);
 
         expect(mocks.get).toHaveBeenCalledWith("/v1/metrics/cagr", { params: { query: expect.objectContaining({ company: "AAPL", cursor: "cursor_1", expand: "calculations", horizon: 5, period: "annual" }) } });
+    });
+
+    it("preserves exact returned keys, statuses, missing/invalid side arrays and non-Q4 coordinates from durable fixtures ([FU3497])", async () => {
+        mocks.supported = true;
+
+        const base = V2_CAGR_CALCULATIONS.data[0];
+
+        const fixtureResponse = {
+            data: [
+                base,
+                {
+                    ...base,
+                    calculations: {
+                        cagr_free_cash_flow: {
+                            end: { fact_id: "f-end", fiscal_quarter: 1, fiscal_year: 2025, unit: "shares", value: 200 },
+                            invalid: ["end"],
+                            start: { fact_id: "f-start", fiscal_quarter: 1, fiscal_year: 2020, unit: "USD", value: 100 },
+                            status: "invalid_input" as const,
+                        },
+                        cagr_net_income: {
+                            end: { fact_id: null, fiscal_quarter: 1, fiscal_year: 2025, unit: null, value: null },
+                            missing: ["start", "end"],
+                            start: { fact_id: null, fiscal_quarter: 1, fiscal_year: 2020, unit: null, value: null },
+                            status: "missing_input" as const,
+                        },
+                    },
+                    calendar_quarter: 1,
+                    calendar_year: 2025,
+                    facts: {},
+                    fiscal_quarter: 1,
+                    fiscal_year: 2025,
+                    horizon: 5,
+                    period_end: "2025-03-31",
+                },
+            ],
+            has_more: false,
+            meta: { coverage: { state: "partial" as const } },
+            next_cursor: null,
+        };
+
+        mocks.get.mockResolvedValue({ data: fixtureResponse, response: new Response() });
+
+        const result = await getV2Cagr({ data: { apiKey: "fixture-key", company: "AAPL", expand: "calculations", period: "annual" } });
+
+        expect(result.data).toHaveLength(2);
+
+        const [first, second] = result.data;
+
+        expect(Object.keys(first.calculations ?? {}).sort()).toEqual([
+            "computed_negative",
+            "computed_zero",
+            "history",
+            "invalid",
+            "legacy",
+            "missing",
+            "negative",
+            "numeric",
+            "sign_down",
+            "sign_up",
+            "zero",
+        ]);
+
+        expect(first.calculations?.invalid).toMatchObject({ invalid: ["start", "end"], status: "invalid_input" });
+
+        expect(first.calculations?.missing).toMatchObject({ missing: ["start"], status: "missing_input" });
+
+        expect(first.calculations?.sign_down).toMatchObject({ direction: "positive_to_negative", status: "sign_change" });
+
+        expect(first.calculations?.sign_up).toMatchObject({ direction: "negative_to_positive", status: "sign_change" });
+
+        expect(first.calculations?.legacy).toEqual({ status: "not_evaluated" });
+
+        expect(second.fiscal_quarter).toBe(1);
+
+        expect(Object.keys(second.calculations ?? {}).sort()).toEqual(["cagr_free_cash_flow", "cagr_net_income"]);
+
+        expect(second.calculations?.cagr_net_income).toMatchObject({ missing: ["start", "end"], status: "missing_input" });
+
+        expect(second.calculations?.cagr_free_cash_flow).toMatchObject({ invalid: ["end"], status: "invalid_input" });
+
+        expect(result.meta).toEqual({ coverage: { state: "partial" } });
     });
 });
