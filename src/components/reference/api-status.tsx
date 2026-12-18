@@ -57,6 +57,7 @@ export const FAMILY_LABELS: Record<Family["family"] | Service["family"], string>
     metadata: "Metadata",
     news: "News",
     ownership_forms: "Ownership filings",
+    politician_trades: "Politician trades",
     screen: "Screen",
     sec_filings: "SEC filings",
     websocket: "WebSocket",

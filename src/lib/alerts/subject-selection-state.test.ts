@@ -81,8 +81,8 @@ describe("alert subject policy and wire selection", () => {
         ])[0].status).toBe("found");
     });
 
-    it("decides all 23 published types, with specific ETF, filer and coverage rules", () => {
-        expect(Object.keys(ALERT_TYPE_FIELDS)).toHaveLength(23);
+    it("decides all 24 published types, with specific ETF, filer and coverage rules", () => {
+        expect(Object.keys(ALERT_TYPE_FIELDS)).toHaveLength(24);
 
         for (const type of Object.keys(ALERT_TYPE_FIELDS))
             expect(Array.isArray(alertSubjectKinds({ type }))).toBe(true);
@@ -150,6 +150,7 @@ describe("alert subject policy and wire selection", () => {
         const price = switchAlertType(macro, "price");
 
         expect(price.subjects).toEqual(macro.subjects);
+
         expect(subjectErrorsOf(price)["condition.subjects"]).toMatch(/at most 1.*Press Enter/u);
     });
 

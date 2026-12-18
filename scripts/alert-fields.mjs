@@ -79,6 +79,7 @@ const lookups = {
     indicator: "/v1/catalog/indicators",
     issuer: "/v1/alert-subjects:resolve",
     manager: "/v1/holders",
+    politician: "/v1/politicians",
     reporting_owner: "/v1/insider-trades",
     script_version: "/v1/scripts",
 };

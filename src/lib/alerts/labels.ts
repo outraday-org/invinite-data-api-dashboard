@@ -30,6 +30,7 @@ export const ALERT_TYPE_INFO: Record<AlertType, AlertTypeInfo> = {
     macro: { label: "US macro", summary: "An agency publishes or revises an economic reading, optionally matching a numeric threshold." },
     news: { label: "News", summary: "A news item about the companies arrives (by kind and source)." },
     news_keyword: { label: "News keyword", summary: "Keywords appear in a news headline or description." },
+    politician_trade: { label: "Politician trade", summary: "A member of Congress discloses a trade matching politician, company, side, owner and amount filters." },
     price: { label: "Price level", summary: "The price crosses, or is above / below, a level." },
     price_move: { label: "Price move", summary: "The price moves by a percentage from a baseline or within a window." },
     price_reminder: { label: "Price reminder", summary: "The current price, once or on a schedule." },
@@ -39,7 +40,7 @@ export const ALERT_TYPE_INFO: Record<AlertType, AlertTypeInfo> = {
 
 /** Preserve the filter's existing order independently of the editor menu. */
 export const ALERT_TYPES = [
-    "filing", "filing_keyword", "insider_trade", "holder_change", "beneficial_ownership", "insider_sale_notice",
+    "filing", "filing_keyword", "insider_trade", "politician_trade", "holder_change", "beneficial_ownership", "insider_sale_notice",
     "ipo_stage", "news", "news_keyword", "earnings_call", "earnings_call_keyword", "earnings_results",
     "dividend", "halt", "event_countdown", "macro", "fundamental_metric", "price", "price_move", "volume_spike",
     "price_reminder", "indicator", "script",
@@ -51,7 +52,7 @@ export type AlertEditorKind = AlertType | IndicatorPreset;
 export const ALERT_TYPE_GROUPS = [
     { label: "Market", types: ["price", "priceMovement", "price_move", "volume", "volume_spike", "rangeHighLow", "indicator", "price_reminder", "script"] },
     { label: "Company events", types: ["filing", "dividend", "earnings_call", "earnings_results", "event_countdown", "fundamental_metric", "earnings_call_keyword", "news_keyword", "filing_keyword"] },
-    { label: "Market events", types: ["news", "halt", "insider_trade", "holder_change", "ipo_stage", "beneficial_ownership", "insider_sale_notice"] },
+    { label: "Market events", types: ["news", "halt", "insider_trade", "politician_trade", "holder_change", "ipo_stage", "beneficial_ownership", "insider_sale_notice"] },
     { label: "Macro", types: ["macro"] },
 ] satisfies ReadonlyArray<{ label: string; types: ReadonlyArray<AlertEditorKind> }>;
 
@@ -74,6 +75,7 @@ export const ALERT_TYPE_PICKER_INFO = {
     macro: { glyph: "Globe", label: "Macro release" },
     news: { glyph: "Rss", label: "News by kind" },
     news_keyword: { glyph: "Newspaper", label: "News keywords" },
+    politician_trade: { glyph: "Scale", label: "Politician trade (STOCK Act)" },
     price: { glyph: "TrendingUp", label: "Price level" },
     price_move: { glyph: "MoveVertical", label: "Price moves by %" },
     price_reminder: { glyph: "BellRing", label: "Price reminder" },

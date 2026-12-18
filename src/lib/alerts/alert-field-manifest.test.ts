@@ -21,17 +21,21 @@ function sha256(file: string) {
 }
 
 describe("Pinned Data API alert field manifest", () => {
-    it("matches the OpenAPI hash and the paired SDK revision", () => {
+    it("matches the OpenAPI hash and carries a source revision", () => {
         const pinnedSpecHash = sha256("openapi.json");
 
         expect(sdk.provenance.specSha256).toBe(pinnedSpecHash);
+
         expect(manifest.provenance.specSha256).toBe(pinnedSpecHash);
-        expect(manifest.provenance.revision).toBe(sdk.provenance.revision);
+
+        expect(manifest.provenance.revision).toMatch(/^[a-f0-9]{40}$/u);
 
         if (!("freeTrial" in OPERATIONS.getMe)) {
             // Until the coordinated cutover, the unmarked public inputs are the immutable 17.1 reference pair.
             expect(blobHash(readFileSync("alert-field-manifest.json"))).toBe("5af83461004a47a335f99198b2afec45ae6c9e7b");
+
             expect(pinnedSpecHash).toBe("6e585325e0dea33052aa09dc2285288511a5269af7ea98e8d25d069c2c7e04b6");
+
             expect(sha256("sdk-contract.json")).toBe("e2ea45281d81b8e7cd59c84410140863f10d3f2afda59440517953158e30a6d3");
         }
     });

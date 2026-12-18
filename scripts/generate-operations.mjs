@@ -36,7 +36,9 @@ if (sdkContract.provenance?.specSha256 !== specSha256 || !sdkContract.provenance
 
 if (alertFieldManifest.provenance?.repository !== "https://github.com/outraday-org/invinite-data-api"
     || alertFieldManifest.provenance.specSha256 !== specSha256
-    || alertFieldManifest.provenance.revision !== sdkContract.provenance?.revision) {
+    // Each export file keeps the checkout base of its first export while its sources are unchanged, so the revisions of
+    // two files of one bundle differ legitimately; the spec hash is the pairing.
+    || !/^[a-f0-9]{40}$/u.test(alertFieldManifest.provenance.revision ?? "")) {
     throw new Error("alert-field-manifest.json was exported for another API reference: adopt the OpenAPI, SDK contract and manifest together");
 }
 

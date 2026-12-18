@@ -85,7 +85,7 @@ describe("/ownership-filings · Form 144 (`GET /v1/insider-sale-notices`)", () =
 
         const amendment = screen.getByText("Replaces 0001959173-25-006421").closest("tr")!;
 
-        expect(within(amendment).getByRole("link", { name: "COOK TIMOTHY D" })).toHaveAttribute("href", "/sec/1214156");
+        expect(within(amendment).getByRole("link", { name: "COOK TIMOTHY D" })).toHaveAttribute("href", "/insiders/1214156");
 
         expect(within(amendment).getByText("Officer, Director")).toBeInTheDocument();
 

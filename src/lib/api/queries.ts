@@ -1934,8 +1934,10 @@ export type V2InsiderTradesInput = {
     /** true = derivative lines only, false = non-derivative only; omitted = both. */
     isDerivative?: boolean;
     limit?: number;
-    /** Reporting-owner CIKs, comma-joined (`owner=`): with a company, that company's lines of these insiders. */
+    /** Reporting-owner CIKs or names, comma-joined (`owner=`): with a company, that company's lines of these insiders. */
     owner?: string;
+    /** true = no company and no owner: the newest trades of every covered company (Data API 19.6.0). */
+    feed?: boolean;
     side?: V2InsiderSide;
     sort?: V2InsiderTradesSort;
     /** Day (`YYYY-MM-DD`), inclusive: `filed_at.lte`. */
@@ -1950,7 +1952,7 @@ export function useV2InsiderTradesInfinite(input: V2InsiderTradesInput) {
     const company = input.company.trim() || undefined;
 
     return useEarningsInfinite<V2InsiderTradesResponse>({
-        enabled: Boolean(company || input.owner),
+        enabled: Boolean(company || input.owner || input.feed),
         errorMessage: null,
         fetchPage: (cursor, apiKey) => getV2InsiderTrades({
             data: {
@@ -1981,6 +1983,7 @@ export function useV2InsiderTradesInfinite(input: V2InsiderTradesInput) {
             input.tradedTo ?? "",
             input.isDerivative ?? "",
             input.sort ?? "",
+            input.feed ?? "",
         ],
         refetchInterval: refetchWhileCoveragePending,
         staleTime: SEC_STALE_MS,

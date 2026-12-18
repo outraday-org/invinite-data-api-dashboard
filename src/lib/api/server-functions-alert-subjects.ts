@@ -15,7 +15,8 @@ export const resolveAlertSubjects = createServerFn({ method: "POST" })
         context: z.object({
             assetClass: z.enum(["stock", "us_stock", "crypto", "commodity"]).optional(),
             event: z.string().optional(),
-            type: z.enum(ALERT_TYPES),
+            // The resolver's context has no `politician_trade`: that type resolves its companies as `insider_trade` (same policy).
+            type: z.enum(ALERT_TYPES).exclude(["politician_trade"]),
             volumeMode: z.string().optional(),
         }),
         inputs: z.array(z.object({ kind: z.enum(["symbol", "cik"]), value: z.string().trim().min(1).max(64) })).min(1).max(100),

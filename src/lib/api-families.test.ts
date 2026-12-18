@@ -58,11 +58,24 @@ describe("API_FAMILIES (the landing page's coverage list)", () => {
     });
 
     it("counts the three Positions operations under Ownership", () => {
-        expect(API_FAMILY_OPERATIONS.ownership).toHaveLength(12);
+        expect(API_FAMILY_OPERATIONS.ownership).toHaveLength(22);
 
         expect(API_FAMILY_OPERATIONS.ownership.filter(id => OPERATIONS[id].path.startsWith("/v1/insider-positions"))).toEqual([
             "getInsiderPosition", "listInsiderPositionObservations", "listInsiderPositions",
         ]);
+    });
+
+    it("counts the ten insider and politician operations under Ownership (the dashboard groups by area)", () => {
+        expect(API_FAMILY_OPERATIONS.ownership.filter(id => /^\/v1\/(?:insiders|politicians|politician-trades)/.test(OPERATIONS[id].path)).sort()).toEqual([
+            "getInsider", "getInsiderPerformance", "getInsiderPortfolio", "getPolitician", "getPoliticianPerformance",
+            "getPoliticianPortfolio", "listInsiderPortfolioChanges", "listInsiders", "listPoliticianTrades", "listPoliticians",
+        ]);
+
+        expect(apiFamilyOf("/v1/insiders/{owner}/portfolio")?.id).toBe("ownership");
+
+        expect(apiFamilyOf("/v1/politician-trades")?.id).toBe("ownership");
+
+        expect(apiFamilyOf("/v1/insider-trades")?.id).toBe("ownership");
     });
 
     it("ids are unique", () => {

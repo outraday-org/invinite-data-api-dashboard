@@ -11,11 +11,11 @@ import type { InsiderPositionRecord, InsiderPositionStateFilter, V2InsiderHoldin
 import { AlertEntryPoints, ENTRY_TYPES } from "@/components/alerts/create-alert-button";
 import { InsiderTradeHistory } from "@/components/charts/insider-trade-history";
 import { DebouncedInput } from "@/components/navigation/debounced-input";
+import { TraderLink } from "@/components/people/trader-link";
 import { InsiderPositionSourceDialog, PositionRequestProblem } from "@/components/sec/insider-position-source";
 import { InsiderPositionsView } from "@/components/sec/insider-position-views";
 import { FactGrid, statedFacts } from "@/components/sec/ownership-views";
 import { SecReadinessNotice } from "@/components/sec/sec-readiness-notice";
-import { SecurityLink } from "@/components/sec/security-link";
 import { V2MetaLine } from "@/components/sec/v2-meta-line";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -178,7 +178,7 @@ export function insiderColumns(onOpen?: (trade: V2InsiderTrade) => void): Array<
         },
         {
             accessorKey: "reporting_person_name",
-            cell: ({ row }) => <div className="truncate"><SecurityLink security={{ cik: row.original.owner_cik }}>{row.original.reporting_person_name}</SecurityLink></div>,
+            cell: ({ row }) => <div className="truncate"><TraderLink id={row.original.owner_cik} kind="insider">{row.original.reporting_person_name}</TraderLink></div>,
             header: "Insider",
         },
         {
@@ -381,7 +381,7 @@ export const INSIDER_HOLDING_COLUMNS: Array<ColumnDef<V2InsiderHolding>> = [
     },
     {
         accessorKey: "reporting_person_name",
-        cell: ({ row }) => <div className="truncate" title={row.original.owner_cik ? `Owner CIK ${row.original.owner_cik}` : undefined}><SecurityLink security={{ cik: row.original.owner_cik }}>{row.original.reporting_person_name}</SecurityLink></div>,
+        cell: ({ row }) => <div className="truncate" title={row.original.owner_cik ? `Owner CIK ${row.original.owner_cik}` : undefined}><TraderLink id={row.original.owner_cik} kind="insider">{row.original.reporting_person_name}</TraderLink></div>,
         header: "Insider",
     },
     {

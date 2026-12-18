@@ -4,6 +4,7 @@ import { Link } from "@tanstack/react-router";
 
 import type { V2BeneficialOwnershipFiling, V2BeneficialOwnershipResponse, V2InsiderSaleNotice, V2InsiderSaleNoticesResponse } from "@/lib/api/types";
 
+import { TraderLink } from "@/components/people/trader-link";
 import { FilingLink } from "@/components/sec/holder-views";
 import { SecReadinessNotice } from "@/components/sec/sec-readiness-notice";
 import { filerCikParam, SecurityLink } from "@/components/sec/security-link";
@@ -43,6 +44,16 @@ function PersonName({ cik, name }: { cik: null | string | undefined; name: null 
     return param
         ? <Link className="underline-offset-4 hover:underline" params={{ cik: param }} to="/sec/$cik">{text}</Link>
         : <span>{text}</span>;
+}
+
+/**
+ * The Form 144 seller: a reporting owner of the issuer, so the name opens the insider's page (`/insiders/$owner`, owner
+ * decision 2026-12-11); a seller without an EDGAR CIK stays plain text. 13D / 13G holders keep `PersonName` (filer page).
+ */
+function SellerName({ cik, name }: { cik: null | string | undefined; name: null | string | undefined }) {
+    const text = name?.trim() || (cik ? `CIK ${Number(cik)}` : "—");
+
+    return <TraderLink id={cik} kind="insider">{text}</TraderLink>;
 }
 
 /** The filed day, the EDGAR acceptance instant in its title. */
@@ -186,7 +197,7 @@ function ExecutedTradesCell({ notice }: { notice: V2InsiderSaleNotice }) {
 export const INSIDER_SALE_NOTICE_COLUMNS: Array<ColumnDef<V2InsiderSaleNotice>> = [
     { accessorKey: "filed_at", cell: ({ row }) => <FiledCell acceptedAt={row.original.accepted_at} filedAt={row.original.filed_at} />, header: "Filed" },
     { cell: ({ row }) => <CompanyCell row={row.original} />, header: "Company", id: "company" },
-    { cell: ({ row }) => <PersonName cik={row.original.filer.cik} name={row.original.filer.name} />, header: "Seller", id: "seller" },
+    { cell: ({ row }) => <SellerName cik={row.original.filer.cik} name={row.original.filer.name} />, header: "Seller", id: "seller" },
     { cell: ({ row }) => <div className="truncate">{row.original.relationships.length > 0 ? row.original.relationships.join(", ") : "—"}</div>, header: "Relationships", id: "relationships" },
     {
         cell: ({ row }) => <div className="text-right tabular-nums"><SecurityLines notice={row.original} value={security => formatShares(security.shares_to_sell)} /></div>,

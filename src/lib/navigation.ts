@@ -2,6 +2,7 @@ import type { LucideIcon } from "lucide-react";
 
 import {
     ActivityIcon,
+    ArrowLeftRightIcon,
     ArrowRightIcon,
     BarChart3Icon,
     BellIcon,
@@ -17,6 +18,7 @@ import {
     FileTextIcon,
     FilterIcon,
     FolderOpenIcon,
+    GavelIcon,
     HandCoinsIcon,
     HardHatIcon,
     HistoryIcon,
@@ -39,8 +41,10 @@ import {
     SplineIcon,
     SplitIcon,
     TrendingUpIcon,
+    UserCheckIcon,
     UserRoundIcon,
     UsersIcon,
+    VoteIcon,
 } from "lucide-react";
 
 import type { OperationId } from "@/lib/api/operations.gen";
@@ -115,11 +119,20 @@ const OFFERINGS_NAV: NavPage = { description: "Form D private offerings of every
 
 const ALERTS_NAV: NavPage = { description: "Your alert rules, what fired, live, and every alert's actions.", icon: BellIcon, keywords: ["alerts", "alert", "notifications", "webhooks", "events", "triggers", "watch"], label: "Alerts", to: "/alerts" };
 
+const TRADES_FEED_NAV: NavPage = { description: "The newest trades of company insiders and members of Congress, with live updates.", icon: ArrowLeftRightIcon, keywords: ["trades", "feed", "insider", "politician", "congress", "stock act", "form 4", "live"], label: "Trades feed", to: "/insider-politician-trades" };
+
+const INSIDERS_NAV: NavPage = { description: "Directors, officers and 10% owners with their portfolios, position changes and trade timing.", icon: UserCheckIcon, keywords: ["insiders", "form 4", "directors", "officers", "ceo", "portfolio", "reporting owners"], label: "Insiders", to: "/insiders" };
+
+const POLITICIANS_NAV: NavPage = { description: "Members of Congress: their disclosed trades, estimated portfolios and trade timing.", icon: VoteIcon, keywords: ["politicians", "congress", "senate", "house", "stock act", "pelosi", "members", "disclosures"], label: "Politicians", to: "/politicians" };
+
 /** Market pages (the search and the route test read the flat lists; the sidebar reads `NAV_GROUPS`). */
 export const MARKET_NAV: ReadonlyArray<NavPage> = [HOME_NAV, CALENDAR_NAV, LIVE_CALLS_NAV, IPOS_NAV, HOLIDAYS_NAV, ...MACRO_NAV];
 
 /** Browse pages. */
 export const BROWSE_NAV: ReadonlyArray<NavPage> = [
+    TRADES_FEED_NAV,
+    INSIDERS_NAV,
+    POLITICIANS_NAV,
     INSTRUMENTS_NAV,
     SCREEN_NAV,
     FUNDS_NAV,
@@ -142,6 +155,7 @@ export type NavGroup = { defaultOpen: boolean; id: string; label: string; pages:
 export const NAV_GROUPS: ReadonlyArray<NavGroup> = [
     { defaultOpen: true, id: "market", label: "Market", pages: [HOME_NAV, CALENDAR_NAV, LIVE_CALLS_NAV, IPOS_NAV, HOLIDAYS_NAV] },
     { defaultOpen: true, id: "securities", label: "Securities", pages: [INSTRUMENTS_NAV, SCREEN_NAV, FUNDS_NAV, INSTITUTIONS_NAV, OWNERSHIP_FILINGS_NAV, PEOPLE_NAV] },
+    { defaultOpen: true, id: "people-trades", label: "Insiders & Politicians", pages: [TRADES_FEED_NAV, INSIDERS_NAV, POLITICIANS_NAV] },
     { defaultOpen: false, id: "filings", label: "Filings", pages: [FILINGS_NAV, OFFERINGS_NAV, DATASETS_NAV] },
     { defaultOpen: false, id: "research", label: "News & search", pages: [NEWS_FEED_NAV, TRANSCRIPT_SEARCH_NAV] },
     { defaultOpen: false, id: "macro", label: "US macro", pages: MACRO_NAV },
@@ -231,6 +245,7 @@ export const INSTRUMENT_SECTION_GROUPS: ReadonlyArray<InstrumentSectionGroup> = 
             { icon: UsersIcon, label: "Holders", section: "holders", to: "/$ticker/holders" },
             { icon: PieChartIcon, label: "Holdings", section: "holdings", to: "/$ticker/holdings" },
             { icon: UserRoundIcon, label: "Insider trades", section: "insider-trades", to: "/$ticker/insider-trades" },
+            { icon: GavelIcon, label: "Politician trades", section: "politician-trades", to: "/$ticker/politician-trades" },
         ],
         label: "Ownership",
     },
@@ -368,11 +383,11 @@ export const API_FAMILIES: ReadonlyArray<ApiFamily> = [
         prefixes: ["/v1/financials", "/v1/metrics", "/v1/segments", "/v1/facts", "/v1/fact-places", "/v1/fiscal-periods"],
     },
     {
-        description: "13F and N-PORT holders, quarter-on-quarter changes, manager portfolios, insider trades and holdings, 13D / 13G and Form 144.",
+        description: "13F and N-PORT holders, quarter-on-quarter changes, manager portfolios, insider and politician trades with their portfolios and performance, insider holdings, 13D / 13G and Form 144.",
         id: "ownership",
         label: "Ownership",
         link: { to: "/institutions" },
-        prefixes: ["/v1/holders", "/v1/holder-changes", "/v1/insider-trades", "/v1/insider-holdings", "/v1/insider-positions", "/v1/filers/{cik}/holdings", "/v1/filers/{cik}/holding-changes", "/v1/beneficial-ownership", "/v1/insider-sale-notices"],
+        prefixes: ["/v1/holders", "/v1/holder-changes", "/v1/insider-trades", "/v1/insiders", "/v1/politicians", "/v1/politician-trades", "/v1/insider-holdings", "/v1/insider-positions", "/v1/filers/{cik}/holdings", "/v1/filers/{cik}/holding-changes", "/v1/beneficial-ownership", "/v1/insider-sale-notices"],
     },
     {
         description: "ETFs and closed-end funds with net assets, positions and weights.",

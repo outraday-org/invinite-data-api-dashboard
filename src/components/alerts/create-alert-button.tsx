@@ -28,6 +28,7 @@ export const ENTRY_TYPES = {
     news: ["news", "news_keyword"],
     overview: [...PRICE_ALERT_TYPES, "fundamental_metric"],
     ownership: ["beneficial_ownership", "insider_sale_notice"],
+    politicians: ["politician_trade"],
 } as const satisfies Record<string, ReadonlyArray<AlertType>>;
 
 /**
