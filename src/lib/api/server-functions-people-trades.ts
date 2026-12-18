@@ -25,7 +25,7 @@ import { throwApiError } from "./errors";
 import { apiKeySchema, cursorSchema, pageLimitSchema } from "./server-schemas";
 import { v2Query } from "./v2";
 
-/** An id or a name of a person (Data API 19.6.0): case, spaces, `-` and `_` do not matter; a comma list of several for the trades. */
+/** An id or a name of a person (Data API 19.7.0): case, spaces, `-` and `_` do not matter; a comma list of several for the trades. */
 const personSchema = z.string().trim().min(1).max(200);
 
 const personListSchema = z.string().trim().min(1).max(800).optional();

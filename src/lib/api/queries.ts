@@ -1936,7 +1936,7 @@ export type V2InsiderTradesInput = {
     limit?: number;
     /** Reporting-owner CIKs or names, comma-joined (`owner=`): with a company, that company's lines of these insiders. */
     owner?: string;
-    /** true = no company and no owner: the newest trades of every covered company (Data API 19.6.0). */
+    /** true = no company and no owner: the newest trades of every covered company (Data API 19.7.0). */
     feed?: boolean;
     side?: V2InsiderSide;
     sort?: V2InsiderTradesSort;

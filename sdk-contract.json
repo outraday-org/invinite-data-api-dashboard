@@ -4302,6 +4302,7 @@
       "IndicatorCatalogEntry",
       "IndicatorCatalogEntryWarmup",
       "IndicatorCatalogOutput",
+      "IndicatorCatalogOutputBounds",
       "IndicatorCatalogParam",
       "IndicatorCatalogParamAppliesWhen",
       "IndicatorCondition",
@@ -5180,6 +5181,7 @@
       "IndicatorCatalogEntry",
       "IndicatorCatalogEntryWarmup",
       "IndicatorCatalogOutput",
+      "IndicatorCatalogOutputBounds",
       "IndicatorCatalogParam",
       "IndicatorCatalogParamAppliesWhen",
       "IndicatorCondition",
@@ -5695,11 +5697,11 @@
   "provenance": {
     "repository": "https://github.com/outraday-org/invinite-data-api",
     "version": "1.0.0",
-    "specSha256": "2bfad1d532f4e72779a6ad0748574fa6169484c9c673cb973340d4ec3af4f915",
+    "specSha256": "5d60d3dcdd116ffc16494e64f3bf6abf47ba4f516f1a619e599e0d4d7903597e",
     "sourceHashes": {
-      "openapi.json": "2bfad1d532f4e72779a6ad0748574fa6169484c9c673cb973340d4ec3af4f915",
+      "openapi.json": "5d60d3dcdd116ffc16494e64f3bf6abf47ba4f516f1a619e599e0d4d7903597e",
       "openapitools.json": "0350a3db0a0a0adf49a7c7cdefe7eff466964480780e911b197763d202db1390",
-      "package.json": "95ad3de4ac4c54a1b531a7e4e1f55c673b1e6550d0136c47e504892dbd74b154",
+      "package.json": "3bf25c2ec6a94f19b1ccc305bd4cc083fbb3d5e5938baf7d022e7e9f6faa3896",
       "scripts/check-data-sdk-names.ts": "0c0b3da0a1f4350532162dac83069a5c1f6f7e7859e6bae7f9b0d7cc4dbe140d",
       "scripts/prepare-data-sdk-spec.mjs": "c4980e45f5e86668fc9761dd3bf44d348035710be1c9f3f210f2982b7f6c4815",
       "scripts/reference-artifacts.ts": "0ef8e67cb5454a3f50f43de77b0be1aebb7897164ddf3f5288b58dc7d0f47255",
@@ -5725,7 +5727,7 @@
       "sdks/data/templates/typescript/pagination.mustache": "791dca34379f51b41544f3af56b50b404fa77e7ceaa1e38d8d3ebca9f1da7be2",
       "sdks/data/templates/typescript/webhooks.mustache": "ccac959040569b6b0077e4f0d2ea12faeba39059576588ddd6f0bffda21274da"
     },
-    "revision": "6e786cace84be69d8d41a8752f3db49978a85647",
-    "fingerprint": "6f4b8b9977b90903203e25fbdaba48e35d94b979f955d5e573818ef2513d4d97"
+    "revision": "05c10f1ba310346806af70d63deac1c56b6e5243",
+    "fingerprint": "f505ff6e01ca330f1702552f3e0d2e587e72ba49c5ccbec9dfac0a6be8b92d5e"
   }
 }
