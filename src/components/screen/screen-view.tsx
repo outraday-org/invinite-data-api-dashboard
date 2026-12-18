@@ -22,12 +22,13 @@ import { Notice } from "@/components/ui/notice";
 import { PageHeader } from "@/components/ui/page-header";
 import { RequestErrorState } from "@/components/ui/request-error-state";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { TokenInput } from "@/components/ui/token-input";
 import { fromSerialized } from "@/lib/api/errors";
 import { matchesPointInTime, requireHistoricalEcho } from "@/lib/api/financial-history";
 import { DASH, formatDay, formatNumber } from "@/lib/format";
 import { pageNumber, previousPage } from "@/lib/keyset-pager";
 import { screenFieldName } from "@/lib/screen/screen-field-names";
-import { advanceScreenPage, buildScreenBody, buildScreenMatrixQuery, editScreenFilter, loadScreenFields, screenDraftForBasis, screenFieldChoices, screenFilterInput, screenPage } from "@/lib/screen/screen-state";
+import { advanceScreenPage, buildScreenBody, buildScreenMatrixQuery, editScreenFilter, groupScreenFields, loadScreenFields, missingPresetFields, SCREEN_PRESETS, screenDraftForBasis, screenFieldChoices, screenFieldGroup, screenFilterInput, screenPage, screenPresetDraft, timeBasisName, VALUE_FLAGS } from "@/lib/screen/screen-state";
 
 export type ScreenTab = "catalog" | "matrix" | "screen";
 type Selection = Parameters<typeof screenPage>[0];
@@ -38,7 +39,11 @@ type ResultRow = {
     currency: null | string;
     identity_as_of?: ScreenCompaniesResponse["data"][number]["identity_as_of"];
     period_end: null | string;
+    /** Per-value markers by field key (`class_a`, `provisional_close`), copied from the API row. */
+    value_flags?: Record<string, ReadonlyArray<string>>;
     values: Record<string, number | undefined>;
+    /** Typed identity properties of the row (`sector`, `country_code`, `is_spac`, `list_date` …). */
+    [property: string]: unknown;
 };
 type ScreenResult = {
     data: Array<ResultRow>;
@@ -86,24 +91,43 @@ const yearShortcuts = [5, 10];
 type FieldLabel = (key: string) => string;
 
 function screenFieldLabels(catalog: ReadonlyArray<ScreenField>): FieldLabel {
+    const served = new Map(catalog.map(field => [field.key, field.label]));
+
+    const name = (key: string) => served.get(key) ?? screenFieldName(key);
+
     const counts = new Map<string, number>();
 
-    for (const { key } of catalog) {
-        const name = screenFieldName(key);
+    for (const { key } of catalog) counts.set(name(key), (counts.get(name(key)) ?? 0) + 1);
 
-        counts.set(name, (counts.get(name) ?? 0) + 1);
-    }
-
-    return (key) => {
-        const name = screenFieldName(key);
-
-        return (counts.get(name) ?? 0) > 1 ? `${name} (${key})` : name;
-    };
+    return key => (counts.get(name(key)) ?? 0) > 1 ? `${name(key)} (${key})` : name(key);
 }
 
-const fieldOption = (key: string, label: FieldLabel) => ({ label: label(key), value: key });
+/** The label with the key as secondary text, and the kind's group for the pickers. */
+const fieldOption = (field: ScreenField, label: FieldLabel) => ({
+    detail: field.key,
+    group: screenFieldGroup(field.kind),
+    label: label(field.key),
+    value: field.key,
+});
 
+/** A kept selection the catalog no longer offers: named and removable, never offered as a new choice. */
 const unavailableFieldOption = (key: string, label: FieldLabel) => ({ label: `${label(key)} (unavailable for this basis)`, value: key });
+
+/** Single-choice grouped options (the groups follow the kind order). */
+function fieldGroups(fields: ReadonlyArray<ScreenField>, label: FieldLabel) {
+    const groups: Array<{ label: string; options: Array<ReturnType<typeof fieldOption>> }> = [];
+
+    for (const field of groupScreenFields(fields)) {
+        const option = fieldOption(field, label);
+
+        const last = groups.at(-1);
+
+        if (last?.label === option.group) last.options.push(option);
+        else groups.push({ label: option.group, options: [option] });
+    }
+
+    return groups;
+}
 
 const catalogColumns: Array<ColumnDef<ScreenField>> = [
     {
@@ -112,15 +136,16 @@ const catalogColumns: Array<ColumnDef<ScreenField>> = [
         header: "Field",
     },
     {
-        cell: ({ row }) => <span className="block min-w-36 max-w-64 whitespace-normal">{screenFieldName(row.original.key)}</span>,
+        cell: ({ row }) => <span className="block min-w-36 max-w-64 whitespace-normal">{row.original.label}</span>,
         header: "Name",
         id: "name",
     },
     { accessorKey: "kind", header: "Kind" },
+    { accessorKey: "value_type", header: "Value type" },
     { cell: ({ row }) => row.original.unit ?? DASH, header: "Unit", id: "unit" },
     { cell: ({ row }) => row.original.supported_bases.join(", "), header: "Bases", id: "bases" },
     { cell: ({ row }) => row.original.operators.map(op => operatorNames[op]).join(", "), header: "Operators", id: "operators" },
-    { cell: ({ row }) => row.original.time_basis?.replaceAll("_", " ") ?? DASH, header: "Time basis", id: "time_basis" },
+    { cell: ({ row }) => timeBasisName(row.original.time_basis) ?? DASH, header: "Time basis", id: "time_basis" },
     {
         cell: ({ row }) => <span className="block min-w-36 max-w-64 whitespace-normal">{row.original.coverage_note ?? DASH}</span>,
         header: "Coverage",
@@ -142,24 +167,19 @@ function Condition({
 
     const field = fields.find(candidate => candidate.key === filter.field);
 
-    const options = fields.map(({ key }) => fieldOption(key, fieldLabel));
+    const groups = fieldGroups(fields, fieldLabel);
 
-    const fieldOptions = field
-        ? options
-        : [
-                { ...unavailableFieldOption(filter.field, fieldLabel), disabled: true },
-                ...options,
-            ];
+    const unavailable = field ? [] : [{ ...unavailableFieldOption(filter.field, fieldLabel), disabled: true }];
 
     const input = field ? screenFilterInput(field, filter.operator) : null;
-
-    const list = input === "number-list" || input === "text-list";
 
     const edit = (nextField: ScreenField, operator: ScreenOperator) => {
         const next = editScreenFilter(filter, nextField, operator);
 
         if (next) onChange(next);
     };
+
+    const bound = (at: 0 | 1, value: string) => onChange({ ...filter, values: at === 0 ? [value, filter.values[1] ?? ""] : [filter.values[0] ?? "", value] });
 
     return (
         <FilterBar label={label}>
@@ -168,13 +188,14 @@ function Condition({
                     <DropdownSelect
                         aria-label={`${label} field`}
                         className="w-full"
+                        groups={groups}
                         id={id}
                         onValueChange={(key) => {
                             const chosen = fields.find(candidate => candidate.key === key);
 
                             if (chosen?.operators[0]) edit(chosen, chosen.operators[0]);
                         }}
-                        options={fieldOptions}
+                        options={unavailable}
                         searchable
                         value={filter.field}
                     />
@@ -200,27 +221,74 @@ function Condition({
                 ? (
                         <>
                             <FilterField label={`${label} minimum`}>
-                                {id => <Input id={id} inputMode="decimal" onChange={event => onChange({ ...filter, values: [event.target.value, filter.values[1] ?? ""] })} value={filter.values[0] ?? ""} />}
+                                {id => <Input id={id} inputMode="decimal" onChange={event => bound(0, event.target.value)} value={filter.values[0] ?? ""} />}
                             </FilterField>
                             <FilterField label={`${label} maximum`}>
-                                {id => <Input id={id} inputMode="decimal" onChange={event => onChange({ ...filter, values: [filter.values[0] ?? "", event.target.value] })} value={filter.values[1] ?? ""} />}
+                                {id => <Input id={id} inputMode="decimal" onChange={event => bound(1, event.target.value)} value={filter.values[1] ?? ""} />}
                             </FilterField>
                         </>
                     )
-                : input && input !== "none"
+                : input === "date-range"
                     ? (
-                            <FilterField label={`${label} ${list ? "values (comma separated)" : "value"}`}>
-                                {id => (
-                                    <Input
-                                        id={id}
-                                        inputMode={input === "number" ? "decimal" : "text"}
-                                        onChange={event => onChange({ ...filter, values: list ? event.target.value.split(",") : [event.target.value] })}
-                                        value={list ? filter.values.join(",") : filter.values[0] ?? ""}
-                                    />
-                                )}
-                            </FilterField>
+                            <>
+                                <FilterField label={`${label} from`}>
+                                    {id => <DateInput className="w-full" id={id} onValueCommit={value => bound(0, value)} value={filter.values[0] ?? ""} />}
+                                </FilterField>
+                                <FilterField label={`${label} to`}>
+                                    {id => <DateInput className="w-full" id={id} onValueCommit={value => bound(1, value)} value={filter.values[1] ?? ""} />}
+                                </FilterField>
+                            </>
                         )
-                    : null}
+                    : input === "boolean"
+                        ? (
+                                <FilterField label={`${label} value`}>
+                                    {id => (
+                                        <FilterSelect
+                                            aria-label={`${label} value`}
+                                            className="w-full"
+                                            id={id}
+                                            onValueChange={value => onChange({ ...filter, values: [value] })}
+                                            options={[{ label: "Yes", value: "true" }, { label: "No", value: "false" }]}
+                                            value={filter.values[0] ?? "true"}
+                                        />
+                                    )}
+                                </FilterField>
+                            )
+                        : input === "date"
+                            ? (
+                                    <FilterField label={`${label} date`}>
+                                        {id => <DateInput className="w-full" id={id} onValueCommit={value => onChange({ ...filter, values: [value] })} value={filter.values[0] ?? ""} />}
+                                    </FilterField>
+                                )
+                            : input === "text-list" || input === "number-list"
+                                ? (
+                                        <FilterField label={`${label} values`}>
+                                            {id => (
+                                                // Text values may contain commas (SIC industry names): they become chips on Enter, never by splitting.
+                                                <TokenInput
+                                                    id={id}
+                                                    onTokensChange={values => onChange({ ...filter, values })}
+                                                    placeholder={input === "text-list" ? "Type a value, press Enter" : "Type numbers"}
+                                                    separators={input === "text-list" ? "lines" : "commas-and-spaces"}
+                                                    tokens={filter.values}
+                                                />
+                                            )}
+                                        </FilterField>
+                                    )
+                                : input && input !== "none"
+                                    ? (
+                                            <FilterField label={`${label} value`}>
+                                                {id => (
+                                                    <Input
+                                                        id={id}
+                                                        inputMode={input === "number" ? "decimal" : "text"}
+                                                        onChange={event => onChange({ ...filter, values: [event.target.value] })}
+                                                        value={filter.values[0] ?? ""}
+                                                    />
+                                                )}
+                                            </FilterField>
+                                        )
+                                    : null}
             {field && confirmedYearFields.has(field.key) && field.operators.includes("gte")
                 ? (
                         <div className="col-span-full flex flex-wrap items-center gap-2">
@@ -242,6 +310,43 @@ function Condition({
                 <Button onClick={onRemove} type="button" variant="outline">{`Remove filter ${index + 1}`}</Button>
             </FilterBar.Trailing>
         </FilterBar>
+    );
+}
+
+/** One result value of its field's own type, with the API's per-value markers as badges. */
+function ResultValue({ field, fieldKey, row }: { field: ScreenField | undefined; fieldKey: string; row: ResultRow }) {
+    const raw = field && field.value_type !== "number" ? row[fieldKey] : row.values[fieldKey];
+
+    const text = raw === null || raw === undefined
+        ? DASH
+        : typeof raw === "number"
+            ? formatNumber(raw)
+            : typeof raw === "boolean"
+                ? raw ? "Yes" : "No"
+                : typeof raw === "string"
+                    ? field?.value_type === "date" ? formatDay(raw) : raw
+                    : DASH;
+
+    const flags = text === DASH ? [] : row.value_flags?.[fieldKey] ?? [];
+
+    return (
+        <span className="inline-flex items-center gap-1.5">
+            <span>{text}</span>
+            {flags.map((flag) => {
+                const known = Object.hasOwn(VALUE_FLAGS, flag) ? VALUE_FLAGS[flag as keyof typeof VALUE_FLAGS] : undefined;
+
+                return (
+                    <span
+                        className="bg-muted text-muted-foreground inline-flex h-5 items-center rounded-full border px-1.5 text-xs"
+                        data-flag={flag}
+                        key={flag}
+                        title={known?.tooltip ?? flag}
+                    >
+                        {known?.label ?? flag}
+                    </span>
+                );
+            })}
+        </span>
     );
 }
 
@@ -269,13 +374,13 @@ function resultColumns(
             : []),
         { cell: ({ row }) => row.original.currency ?? DASH, header: "Currency", id: "currency" },
         ...selected.map<ColumnDef<ResultRow>>((key) => {
-            const unit = catalog.find(field => field.key === key)?.unit;
+            const field = catalog.find(candidate => candidate.key === key);
 
             const label = fieldLabel(key);
 
             return {
-                cell: ({ row }) => formatNumber(row.original.values[key]),
-                header: unit ? `${label} (${unit})` : label,
+                cell: ({ row }) => <ResultValue field={field} fieldKey={key} row={row.original} />,
+                header: field?.unit ? `${label} (${field.unit})` : label,
                 id: key,
             };
         }),
@@ -306,7 +411,7 @@ export function ScreenView({
 
     const asOf = draft.asOf;
 
-    const [companies, setCompanies] = useState(initialCompanies);
+    const [companies, setCompanies] = useState<Array<string>>(() => initialCompanies.split(",").map(company => company.trim()).filter(Boolean));
 
     const [matrixMetrics, setMatrixMetrics] = useState(initialDraft.columns);
 
@@ -355,7 +460,7 @@ export function ScreenView({
 
     // Keep unavailable selections named and removable without offering them as new choices.
     const columnOptions = [
-        ...choices.columns.map(({ key }) => fieldOption(key, fieldLabel)),
+        ...groupScreenFields(choices.columns).map(field => fieldOption(field, fieldLabel)),
         ...pickedColumns.filter(key => !choices.columns.some(field => field.key === key))
             .map(key => unavailableFieldOption(key, fieldLabel)),
     ];
@@ -449,7 +554,7 @@ export function ScreenView({
             else refuse(next.message);
         }
         else {
-            const next = buildScreenMatrixQuery(draft.basis, companies.split(","), matrixMetrics, catalog, asOf);
+            const next = buildScreenMatrixQuery(draft.basis, companies, matrixMetrics, catalog, asOf);
 
             if (next.ok) commit({ operation: "listMetricsMatrix", query: next.value });
             else refuse(next.message);
@@ -514,16 +619,18 @@ export function ScreenView({
                                         </FilterField>
                                         {tab === "matrix"
                                             ? (
-                                                    <FilterField label="Companies (comma separated)">
+                                                    <FilterField label="Companies">
                                                         {id => (
-                                                            <Input
+                                                            <TokenInput
                                                                 id={id}
-                                                                onChange={(event) => {
-                                                                    setCompanies(event.target.value);
+                                                                onTokensChange={(tokens) => {
+                                                                    setCompanies(tokens);
 
                                                                     resetResults();
                                                                 }}
-                                                                value={companies}
+                                                                placeholder="Tickers or CIKs"
+                                                                separators="commas-and-spaces"
+                                                                tokens={companies}
                                                             />
                                                         )}
                                                     </FilterField>
@@ -567,6 +674,28 @@ export function ScreenView({
                                     {tab === "screen"
                                         ? (
                                                 <>
+                                                    <div aria-label="Screen presets" className="flex flex-wrap items-center gap-2" role="group">
+                                                        {SCREEN_PRESETS.map((preset) => {
+                                                            const missing = missingPresetFields(preset, catalog);
+
+                                                            return (
+                                                                <Button
+                                                                    disabled={missing.length > 0}
+                                                                    key={preset.id}
+                                                                    onClick={() => {
+                                                                        const next = screenPresetDraft(preset, draft, catalog);
+
+                                                                        if (next) editDraft(next);
+                                                                    }}
+                                                                    title={missing.length > 0 ? `This API does not serve ${missing.join(", ")} yet.` : undefined}
+                                                                    type="button"
+                                                                    variant="outline"
+                                                                >
+                                                                    {`${preset.label}: ${preset.description}`}
+                                                                </Button>
+                                                            );
+                                                        })}
+                                                    </div>
                                                     {draft.filters.map((filter, index) => (
                                                         <Condition
                                                             fieldLabel={fieldLabel}

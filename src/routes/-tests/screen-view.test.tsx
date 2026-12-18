@@ -12,30 +12,37 @@ type Props = Parameters<typeof ScreenView>[0];
 type Fixture = Awaited<ReturnType<Props["adapter"]["request"]>>;
 
 const gross: ScreenField = {
+    default_basis: "ttm",
     key: "ratio_gross_margin_pct",
     kind: "ratio",
+    label: "Gross Margin %",
     operators: ["gte", "is_null", "between"],
     projectable: true,
     sortable: true,
     supported_bases: ["ttm", "annual", "quarterly"],
     unit: "pct",
+    value_type: "number",
 };
 
 const growth: ScreenField = {
     ...gross,
     key: "growth_total_revenue:qoq",
     kind: "growth",
+    label: "Total Revenue Growth % (QoQ)",
     supported_bases: ["ttm", "quarterly"],
 };
 
 const sector: ScreenField = {
     ...gross,
+    default_basis: null,
     key: "sector",
     kind: "identity",
+    label: "Sector",
     operators: ["eq", "in"],
     projectable: false,
     sortable: false,
     unit: null,
+    value_type: "text",
 };
 
 const draft: ScreenDraft = {
@@ -57,11 +64,15 @@ function company(ticker: string, cik: string, value?: number, basis: ScreenBasis
     };
 }
 
-function setup(initial: Partial<Pick<Props, "initialDraft" | "initialTab">> = {}) {
+function setup(initial: Partial<Pick<Props, "initialCompanies" | "initialDraft" | "initialTab">> & { fields?: Array<ScreenField> } = {}) {
+    const { fields, ...props } = initial;
+
     const catalog = vi.fn<Props["adapter"]["catalog"]>().mockImplementation(({ cursor }) => Promise.resolve(
-        cursor === undefined
-            ? { data: [gross], has_more: true, next_cursor: "fixture-fields-next" }
-            : { data: [growth, sector], has_more: false, next_cursor: null },
+        fields
+            ? { data: fields, has_more: false, next_cursor: null }
+            : cursor === undefined
+                ? { data: [gross], has_more: true, next_cursor: "fixture-fields-next" }
+                : { data: [growth, sector], has_more: false, next_cursor: null },
     ));
 
     const request = vi.fn<Props["adapter"]["request"]>();
@@ -75,7 +86,7 @@ function setup(initial: Partial<Pick<Props, "initialDraft" | "initialTab">> = {}
                 companyLink={row => <a href={`/fixture-companies/${row.cik}`}>{row.ticker ?? row.cik}</a>}
                 initialDraft={draft}
                 pageSize={2}
-                {...initial}
+                {...props}
             />
         </QueryClientProvider>,
     );
@@ -213,7 +224,13 @@ describe("Screen and Matrix synthetic fixture view", () => {
 
         expect(screen.queryByText("Page 1")).not.toBeInTheDocument();
 
-        fireEvent.change(screen.getByLabelText("Filter 1 values (comma separated)"), { target: { value: "Technology,Communication" } });
+        const values = screen.getByLabelText("Filter 1 values");
+
+        fireEvent.change(values, { target: { value: "Technology" } });
+
+        fireEvent.keyDown(values, { key: "Enter" });
+
+        fireEvent.change(values, { target: { value: "Communication" } });
 
         await runScreen();
 
@@ -231,7 +248,7 @@ describe("Screen and Matrix synthetic fixture view", () => {
         await screen.findByRole("columnheader", { name: "Name" });
 
         expect(screen.getAllByRole("columnheader").map(column => column.textContent)).toEqual([
-            "Field", "Name", "Kind", "Unit", "Bases", "Operators", "Time basis", "Coverage",
+            "Field", "Name", "Kind", "Value type", "Unit", "Bases", "Operators", "Time basis", "Coverage",
         ]);
 
         const row = within(screen.getByRole("row", { name: /^ratio_gross_margin_pct / }));
@@ -414,7 +431,9 @@ describe("Screen and Matrix synthetic fixture view", () => {
 
         fireEvent.click(screen.getByRole("tab", { name: "Matrix" }));
 
-        fireEvent.change(await screen.findByLabelText("Companies (comma separated)"), { target: { value: "FIXA,FIXB" } });
+        const companies = await screen.findByLabelText("Companies");
+
+        fireEvent.change(companies, { target: { value: "FIXA,FIXB" } });
 
         fireEvent.click(screen.getByRole("button", { name: "Run matrix" }));
 
@@ -434,5 +453,197 @@ describe("Screen and Matrix synthetic fixture view", () => {
         };
 
         expect(request.mock.calls).toEqual([[expected], [expected]]);
+    });
+
+    describe("typed fields, groups, flags and presets", () => {
+        const typed = (key: string, kind: ScreenField["kind"], value_type: ScreenField["value_type"], operators: ScreenField["operators"], extra: Partial<ScreenField> = {}): ScreenField => ({
+            ...gross, default_basis: null, key, kind, label: key, operators, projectable: true, sortable: false, supported_bases: ["ttm", "annual", "quarterly"], unit: null, value_type, ...extra,
+        });
+
+        const country = typed("country_code", "identity", "text", ["eq", "ne", "in", "not_in", "is_null", "not_null"], { label: "Country" });
+
+        const spac = typed("is_spac", "identity", "boolean", ["eq"], { label: "SPAC" });
+
+        const listed = typed("list_date", "identity", "date", ["gte", "lte", "between", "is_null", "not_null"], { label: "List Date" });
+
+        const sic = typed("sic", "identity", "text", ["eq", "in", "between"], { label: "Standard Industrial Classification (SIC) code" });
+
+        const eps = typed("is_diluted_eps", "flow", "number", ["gte", "lte"], { default_basis: "ttm", label: "Diluted EPS", sortable: true, unit: "usdPerShare" });
+
+        const pe = typed("closing_price_to_earnings_ratio", "valuation", "number", ["gte", "lte"], {
+            default_basis: "ttm", label: "Price To Earnings (Latest Close)", sortable: true, supported_bases: ["ttm"], time_basis: "latest_close", unit: "multiple",
+        });
+
+        const pb = { ...pe, key: "closing_price_to_book_ratio", label: "Price To Book (Latest Close)" };
+
+        const fields = [eps, country, spac, listed, sic, pe, pb];
+
+        it("groups the field picker by kind and shows the key beside the label", async () => {
+            setup({ fields, initialDraft: { ...draft, columns: [], filters: [{ field: eps.key, operator: "gte", values: ["1"] }] } });
+
+            fireEvent.click(await screen.findByRole("button", { name: "Filter 1 field" }));
+
+            const menu = await screen.findByRole("menu");
+
+            expect(within(menu).getAllByText(/^(Statement|Valuation|Identity)$/).map(node => node.textContent)).toEqual(["Statement", "Valuation", "Identity"]);
+
+            const item = within(menu).getByRole("menuitemradio", { name: "Price To Earnings (Latest Close)" });
+
+            expect(within(item).getByText("closing_price_to_earnings_ratio")).toBeInTheDocument();
+        });
+
+        it("sends boolean, date, SIC range and comma-bearing list values as typed JSON", async () => {
+            const { request } = setup({ fields, initialDraft: { ...draft, columns: [], filters: [{ field: eps.key, operator: "gte", values: ["1"] }] } });
+
+            request.mockResolvedValue({ data: [], next_cursor: null });
+
+            await screen.findByRole("button", { name: "Run screen" });
+
+            await choose("Filter 1 field", "SPAC");
+
+            await choose("Filter 1 value", "No");
+
+            await runScreen();
+
+            await waitFor(() => expect(request).toHaveBeenCalledTimes(1));
+
+            expect(request.mock.calls[0]?.[0]).toMatchObject({ body: { filters: [{ field: "is_spac", op: "eq", value: false }] } });
+
+            await choose("Filter 1 field", "List Date");
+
+            await choose("Filter 1 operator", "Between");
+
+            const from = screen.getByLabelText("Filter 1 from");
+
+            fireEvent.change(from, { target: { value: "2020-01-01" } });
+
+            fireEvent.blur(from);
+
+            const to = screen.getByLabelText("Filter 1 to");
+
+            fireEvent.change(to, { target: { value: "2021-12-31" } });
+
+            fireEvent.blur(to);
+
+            await runScreen();
+
+            await waitFor(() => expect(request).toHaveBeenCalledTimes(2));
+
+            expect(request.mock.calls[1]?.[0]).toMatchObject({ body: { filters: [{ field: "list_date", op: "between", value: ["2020-01-01", "2021-12-31"] }] } });
+
+            await choose("Filter 1 field", "Standard Industrial Classification (SIC) code");
+
+            await choose("Filter 1 operator", "Between");
+
+            fireEvent.change(screen.getByLabelText("Filter 1 minimum"), { target: { value: "3570" } });
+
+            fireEvent.change(screen.getByLabelText("Filter 1 maximum"), { target: { value: "3579" } });
+
+            await runScreen();
+
+            await waitFor(() => expect(request).toHaveBeenCalledTimes(3));
+
+            expect(request.mock.calls[2]?.[0]).toMatchObject({ body: { filters: [{ field: "sic", op: "between", value: [3570, 3579] }] } });
+
+            await choose("Filter 1 operator", "In list");
+
+            const values = screen.getByLabelText("Filter 1 values");
+
+            fireEvent.change(values, { target: { value: "Oil, Gas" } });
+
+            fireEvent.keyDown(values, { key: "Enter" });
+
+            await runScreen();
+
+            await waitFor(() => expect(request).toHaveBeenCalledTimes(4));
+
+            expect(request.mock.calls[3]?.[0]).toMatchObject({ body: { filters: [{ field: "sic", op: "in", value: ["Oil, Gas"] }] } });
+        });
+
+        it("renders typed identity cells and the flag badges, in Screen and in Matrix", async () => {
+            const { request } = setup({
+                fields,
+                initialCompanies: "VISA",
+                initialDraft: { ...draft, columns: [eps.key, pe.key, country.key, spac.key, listed.key], filters: [{ field: eps.key, operator: "gte", values: ["1"] }] },
+            });
+
+            const row = {
+                ...company("VISA", "1"),
+                country_code: "US",
+                is_spac: false,
+                list_date: "2008-03-19",
+                value_flags: { [eps.key]: ["class_a"], [pe.key]: ["provisional_close"] },
+                values: { [eps.key]: 8.2, [pe.key]: 28.4 },
+            };
+
+            request.mockResolvedValue({ data: [row], next_cursor: null });
+
+            await runScreen();
+
+            const cells = within((await screen.findByRole("link", { name: "VISA" })).closest("tr")!);
+
+            expect(cells.getByText("8.2")).toBeInTheDocument();
+
+            expect(cells.getByText("US")).toBeInTheDocument();
+
+            expect(cells.getByText("No")).toBeInTheDocument();
+
+            expect(cells.getByText("Mar 19, 2008")).toBeInTheDocument();
+
+            expect(cells.getByTitle("Class A as reported; this filer states EPS only per share class")).toHaveTextContent("Class A");
+
+            expect(cells.getByTitle("latest close, final after 6 sessions")).toHaveTextContent("Provisional");
+
+            expect(screen.getByRole("columnheader", { name: "Diluted EPS (usdPerShare)" })).toBeInTheDocument();
+
+            fireEvent.click(screen.getByRole("tab", { name: "Matrix" }));
+
+            fireEvent.click(await screen.findByRole("button", { name: "Run matrix" }));
+
+            const matrixRow = within((await screen.findAllByRole("link", { name: "VISA" })).at(-1)!.closest("tr")!);
+
+            expect(matrixRow.getByTitle("Class A as reported; this filer states EPS only per share class")).toBeInTheDocument();
+        });
+
+        it("applies the value preset, and keeps the momentum preset off while the catalog lacks its fields", async () => {
+            const { request } = setup({ fields });
+
+            request.mockResolvedValue({ data: [], next_cursor: null });
+
+            const momentum = await screen.findByRole("button", { name: /^Momentum:/ });
+
+            expect(momentum).toBeDisabled();
+
+            expect(momentum).toHaveAttribute("title", expect.stringContaining("market_return_1y_pct"));
+
+            fireEvent.click(screen.getByRole("button", { name: "Value: P/E ≤ 15, P/B ≤ 2" }));
+
+            await runScreen();
+
+            await waitFor(() => expect(request).toHaveBeenCalledOnce());
+
+            expect(request.mock.calls[0]?.[0]).toMatchObject({
+                body: {
+                    basis: "ttm",
+                    columns: ["closing_price_to_earnings_ratio", "closing_price_to_book_ratio"],
+                    filters: [
+                        { field: "closing_price_to_earnings_ratio", op: "lte", value: 15 },
+                        { field: "closing_price_to_book_ratio", op: "lte", value: 2 },
+                    ],
+                },
+            });
+        });
+
+        it("names the time basis in customer words and shows the value type in the Catalog", async () => {
+            setup({ fields, initialTab: "catalog" });
+
+            const row = within(await screen.findByRole("row", { name: /^closing_price_to_earnings_ratio / }));
+
+            expect(row.getByText("latest close")).toBeInTheDocument();
+
+            expect(row.getByText("number")).toBeInTheDocument();
+
+            expect(row.getByRole("cell", { name: "Price To Earnings (Latest Close)" })).toBeInTheDocument();
+        });
     });
 });

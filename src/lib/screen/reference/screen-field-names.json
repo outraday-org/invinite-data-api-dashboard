@@ -704,6 +704,24 @@
       "name": "Working Capital"
     },
     {
+      "key": "cagr_basic_eps:10y",
+      "metricId": "cagr_basic_eps",
+      "baseName": "Basic EPS CAGR %",
+      "name": "Basic EPS CAGR % · 10-year"
+    },
+    {
+      "key": "cagr_basic_eps:3y",
+      "metricId": "cagr_basic_eps",
+      "baseName": "Basic EPS CAGR %",
+      "name": "Basic EPS CAGR % · 3-year"
+    },
+    {
+      "key": "cagr_basic_eps:5y",
+      "metricId": "cagr_basic_eps",
+      "baseName": "Basic EPS CAGR %",
+      "name": "Basic EPS CAGR % · 5-year"
+    },
+    {
       "key": "cagr_cash_from_financing_activities:10y",
       "metricId": "cagr_cash_from_financing_activities",
       "baseName": "Cash from Financing Activities CAGR %",
@@ -774,6 +792,24 @@
       "metricId": "cagr_common_shareholders_equity",
       "baseName": "Common Shareholders Equity (Common Stock Value) CAGR %",
       "name": "Common Shareholders Equity (Common Stock Value) CAGR % · 5-year"
+    },
+    {
+      "key": "cagr_diluted_eps:10y",
+      "metricId": "cagr_diluted_eps",
+      "baseName": "Diluted EPS CAGR %",
+      "name": "Diluted EPS CAGR % · 10-year"
+    },
+    {
+      "key": "cagr_diluted_eps:3y",
+      "metricId": "cagr_diluted_eps",
+      "baseName": "Diluted EPS CAGR %",
+      "name": "Diluted EPS CAGR % · 3-year"
+    },
+    {
+      "key": "cagr_diluted_eps:5y",
+      "metricId": "cagr_diluted_eps",
+      "baseName": "Diluted EPS CAGR %",
+      "name": "Diluted EPS CAGR % · 5-year"
     },
     {
       "key": "cagr_dividend_per_share:10y",
@@ -990,6 +1026,12 @@
       "metricId": "cagr_total_revenue",
       "baseName": "Total Revenue CAGR %",
       "name": "Total Revenue CAGR % · 5-year"
+    },
+    {
+      "key": "category",
+      "metricId": null,
+      "baseName": "Category",
+      "name": "Category"
     },
     {
       "key": "cfs_accretion_expense",
@@ -1688,6 +1730,12 @@
       "name": "Unlevered Free Cash Flow"
     },
     {
+      "key": "city",
+      "metricId": null,
+      "baseName": "City",
+      "name": "City"
+    },
+    {
       "key": "closing_enterprise_value_to_ebitda_ratio",
       "metricId": "closing_enterprise_value_to_ebitda_ratio",
       "baseName": "Enterprise Value To EBITDA (Latest Close)",
@@ -1722,6 +1770,12 @@
       "metricId": "closing_price_to_sales_ratio",
       "baseName": "Price To Sales (Latest Close)",
       "name": "Price To Sales (Latest Close)"
+    },
+    {
+      "key": "country_code",
+      "metricId": null,
+      "baseName": "Country",
+      "name": "Country"
     },
     {
       "key": "debt_maturing_within_1y",
@@ -1784,6 +1838,24 @@
       "name": "Exchange"
     },
     {
+      "key": "fiscal_year_end",
+      "metricId": null,
+      "baseName": "Fiscal Year End (MMDD)",
+      "name": "Fiscal Year End (MMDD)"
+    },
+    {
+      "key": "growth_basic_eps:qoq",
+      "metricId": "growth_basic_eps",
+      "baseName": "Basic EPS Growth %",
+      "name": "Basic EPS Growth % (QoQ)"
+    },
+    {
+      "key": "growth_basic_eps:yoy",
+      "metricId": "growth_basic_eps",
+      "baseName": "Basic EPS Growth %",
+      "name": "Basic EPS Growth % (YoY)"
+    },
+    {
       "key": "growth_cash_from_financing_activities:qoq",
       "metricId": "growth_cash_from_financing_activities",
       "baseName": "Cash from Financing Activities Growth %",
@@ -1830,6 +1902,18 @@
       "metricId": "growth_common_shareholders_equity",
       "baseName": "Common Shareholders Equity (Common Stock Value) Growth %",
       "name": "Common Shareholders Equity (Common Stock Value) Growth % (YoY)"
+    },
+    {
+      "key": "growth_diluted_eps:qoq",
+      "metricId": "growth_diluted_eps",
+      "baseName": "Diluted EPS Growth %",
+      "name": "Diluted EPS Growth % (QoQ)"
+    },
+    {
+      "key": "growth_diluted_eps:yoy",
+      "metricId": "growth_diluted_eps",
+      "baseName": "Diluted EPS Growth %",
+      "name": "Diluted EPS Growth % (YoY)"
     },
     {
       "key": "growth_dividend_per_share:qoq",
@@ -1982,6 +2066,12 @@
       "name": "Industry"
     },
     {
+      "key": "is_basic_eps",
+      "metricId": "is_basic_eps",
+      "baseName": "Basic EPS",
+      "name": "Basic EPS"
+    },
+    {
       "key": "is_basic_weighted_average_shares_outstanding",
       "metricId": "is_basic_weighted_average_shares_outstanding",
       "baseName": "Basic Weighted Average Shares Outstanding",
@@ -2022,6 +2112,12 @@
       "metricId": "is_depreciation_and_amortization_expenses",
       "baseName": "Depreciation and Amortization Expenses",
       "name": "Depreciation and Amortization Expenses"
+    },
+    {
+      "key": "is_diluted_eps",
+      "metricId": "is_diluted_eps",
+      "baseName": "Diluted EPS",
+      "name": "Diluted EPS"
     },
     {
       "key": "is_diluted_weighted_average_shares_outstanding",
@@ -2270,6 +2366,12 @@
       "name": "Selling, General and Administrative Expenses"
     },
     {
+      "key": "is_spac",
+      "metricId": null,
+      "baseName": "SPAC",
+      "name": "SPAC"
+    },
+    {
       "key": "is_sublease_income",
       "metricId": "is_sublease_income",
       "baseName": "Sublease Income",
@@ -2298,6 +2400,12 @@
       "metricId": "is_undistributed_earnings_loss",
       "baseName": "Undistributed Earnings (Loss) Allocated to Participating Securities",
       "name": "Undistributed Earnings (Loss) Allocated to Participating Securities"
+    },
+    {
+      "key": "list_date",
+      "metricId": null,
+      "baseName": "List Date",
+      "name": "List Date"
     },
     {
       "key": "ratio_asset_turnover",
@@ -2492,22 +2600,35 @@
       "name": "Sector"
     },
     {
+      "key": "short_interest_as_of",
+      "metricId": null,
+      "baseName": "Short Interest As Of",
+      "name": "Short Interest As Of"
+    },
+    {
       "key": "sic",
       "metricId": null,
       "baseName": "Standard Industrial Classification (SIC) code",
       "name": "Standard Industrial Classification (SIC) code"
+    },
+    {
+      "key": "state",
+      "metricId": null,
+      "baseName": "State",
+      "name": "State"
     }
   ],
   "provenance": {
     "repository": "https://github.com/outraday-org/invinite-data-api",
     "sourceHashes": {
       "scripts/reference-artifacts.ts": "0ef8e67cb5454a3f50f43de77b0be1aebb7897164ddf3f5288b58dc7d0f47255",
-      "scripts/screen-field-names.ts": "003837b3d1d4b3f8d68bf8460f425b76e597861246a76494c01934bdab480275",
-      "src/files/screen_metrics.csv": "81325bcd4d50d1a18482b465b2e29b3d814a4747589e4054a3bcba86a3597873",
+      "scripts/screen-field-names.ts": "5658c75fd4da2a346e6e3116c61b76e6aa64d11dd7d4f92d7ccee4c6dfee868c",
+      "src/files/screen_metrics.csv": "6f3ade49ea1641a23a53c99c91548bb8811bf38796b3d32b48444a9417319b69",
       "src/routes/v2/catalog/sectionCsv.ts": "336b71600a8af884ffeb2d80476fd0e7125e8543db68a7da77031a6a1da9bbe4",
-      "src/routes/v2/screen/catalog.ts": "96f52b67d27caa43a8bfcbac7afdf5103639fb1db6b3df08ddc42f9001ea91e4",
-      "src/routes/v2/screen/request.ts": "3216877afb9f985bf38f69f737186555d023181b36aafbd9b3b8907a31b5aff3"
+      "src/routes/v2/screen/catalog.ts": "4be82ec5176247eca96b36e7f00e555e2b70d2bb2fd86a974bec974bbd9cbffb",
+      "src/routes/v2/screen/identity.ts": "0be4a446cb9312a5c643d35f7851f4737854ffde2524dfb0b56ac9b593545bcd",
+      "src/routes/v2/screen/request.ts": "a9b0b1fbeefca45ec53affcd7693054519c8c13bdaa724563c52cfdeb665fc70"
     },
-    "fingerprint": "752d8040845d323af154e5bcc50ecd14e386adc8d674442f63bf03173ce34f66"
+    "fingerprint": "db03264b4ded17dc29145b018476f17672db954a7a514255e4f843915dfe3c27"
   }
 }

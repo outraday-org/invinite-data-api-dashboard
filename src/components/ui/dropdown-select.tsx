@@ -18,7 +18,11 @@ import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 
 export interface DropdownSelectOption<T extends string = string> {
+    /** Secondary text beside the label (a machine key); the row's accessible name stays the label. */
+    detail?: string;
     disabled?: boolean;
+    /** A multi-select heading: consecutive options of one group share it (single-choice pickers take `groups`). */
+    group?: string;
     /** A decorative glyph for a single-choice selector's row and selected value. */
     icon?: LucideIcon;
     label: string;
@@ -39,6 +43,24 @@ export const DROPDOWN_SELECT_TRIGGER_CLASS
     = "border-input bg-input/20 dark:bg-input/30 hover:bg-input/40 dark:hover:bg-input/50 aria-expanded:bg-input/40 focus-visible:border-ring focus-visible:ring-ring/30 aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive dark:aria-invalid:border-destructive/50 inline-flex w-fit max-w-full min-w-0 items-center justify-between gap-1.5 rounded-md border px-2.5 text-left text-data whitespace-nowrap transition-colors outline-none focus-visible:ring-[2px] aria-invalid:ring-[2px] data-[size=default]:h-8 data-[size=sm]:h-7 max-sm:min-h-9 disabled:cursor-not-allowed disabled:opacity-50 data-[disabled]:cursor-not-allowed data-[disabled]:opacity-50";
 
 const ITEM_CLASS = "text-data";
+
+function OptionDetail({ children }: { children: React.ReactNode }) {
+    return <span className="text-muted-foreground ml-auto truncate pl-3 font-mono text-xs" data-slot="dropdown-select-option-detail">{children}</span>;
+}
+
+/** Consecutive options of one `group` (none = an unlabelled run), in order. */
+function groupRuns<T extends string>(options: ReadonlyArray<DropdownSelectOption<T>>) {
+    const runs: Array<{ group: string | undefined; options: Array<DropdownSelectOption<T>> }> = [];
+
+    for (const option of options) {
+        const last = runs.at(-1);
+
+        if (last && last.group === option.group) last.options.push(option);
+        else runs.push({ group: option.group, options: [option] });
+    }
+
+    return runs;
+}
 
 const focusSearchInput = (input: HTMLInputElement | null) => {
     input?.focus();
@@ -166,8 +188,9 @@ export function DropdownSelect<T extends string>({
 
     const shown = label ?? chosen?.label;
 
-    const item = ({ disabled: itemDisabled, icon: Icon, label: itemLabel, value: itemValue }: DropdownSelectOption<T>) => (
+    const item = ({ detail, disabled: itemDisabled, icon: Icon, label: itemLabel, value: itemValue }: DropdownSelectOption<T>) => (
         <DropdownMenuRadioItem
+            aria-label={detail ? itemLabel : undefined}
             className={ITEM_CLASS}
             closeOnClick
             disabled={itemDisabled}
@@ -177,6 +200,7 @@ export function DropdownSelect<T extends string>({
         >
             {Icon && <Icon aria-hidden className="text-muted-foreground" data-slot="dropdown-select-option-icon" />}
             {itemLabel}
+            {detail && <OptionDetail>{detail}</OptionDetail>}
         </DropdownMenuRadioItem>
     );
 
@@ -435,38 +459,45 @@ export function DropdownMultiSelect<T extends string>({
                     </div>
                 )}
                 <div className="max-h-64 overflow-y-auto">
-                    {visible.map(option => (
-                        <DropdownMenuCheckboxItem
-                            checked={value.includes(option.value)}
-                            className={ITEM_CLASS}
-                            closeOnClick={false}
-                            disabled={option.disabled}
-                            key={option.value}
-                            label={option.label}
-                            onCheckedChange={checked =>
-                                onValueChange(
-                                    checked
-                                        ? allOptions
-                                                .filter(
-                                                    candidate =>
-                                                        candidate.value
-                                                        === option.value
-                                                        || value.includes(
-                                                            candidate.value,
-                                                        ),
-                                                )
-                                                .map(
-                                                    candidate =>
-                                                        candidate.value,
-                                                )
-                                        : value.filter(
-                                                selected =>
-                                                    selected !== option.value,
-                                            ),
-                                )}
-                        >
-                            {option.label}
-                        </DropdownMenuCheckboxItem>
+                    {groupRuns(visible).map((run, at) => (
+                        <DropdownMenuGroup key={`${run.group ?? ""}-${at}`}>
+                            {run.group !== undefined && <DropdownMenuLabel>{run.group}</DropdownMenuLabel>}
+                            {run.options.map(option => (
+                                <DropdownMenuCheckboxItem
+                                    aria-label={option.detail ? option.label : undefined}
+                                    checked={value.includes(option.value)}
+                                    className={ITEM_CLASS}
+                                    closeOnClick={false}
+                                    disabled={option.disabled}
+                                    key={option.value}
+                                    label={option.label}
+                                    onCheckedChange={checked =>
+                                        onValueChange(
+                                            checked
+                                                ? allOptions
+                                                        .filter(
+                                                            candidate =>
+                                                                candidate.value
+                                                                === option.value
+                                                                || value.includes(
+                                                                    candidate.value,
+                                                                ),
+                                                        )
+                                                        .map(
+                                                            candidate =>
+                                                                candidate.value,
+                                                        )
+                                                : value.filter(
+                                                        selected =>
+                                                            selected !== option.value,
+                                                    ),
+                                        )}
+                                >
+                                    {option.label}
+                                    {option.detail && <OptionDetail>{option.detail}</OptionDetail>}
+                                </DropdownMenuCheckboxItem>
+                            ))}
+                        </DropdownMenuGroup>
                     ))}
                     {visible.length === 0 && (
                         <p className="text-muted-foreground px-2 py-2 text-xs">

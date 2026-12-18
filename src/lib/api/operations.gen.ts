@@ -11599,7 +11599,7 @@ export const ALERT_TYPE_FIELDS = {
                             "type": "object"
                         },
                         "cooldown_seconds": {
-                            "description": "Minimum seconds between fires (at most 366 days)",
+                            "description": "Minimum seconds between fires (at most 366 days). price and price_move in every_time mode default to 60; send 0 for no cooldown.",
                             "maximum": 31622400,
                             "minimum": 0,
                             "type": "integer"
@@ -11636,7 +11636,7 @@ export const ALERT_TYPE_FIELDS = {
                             "type": "string"
                         },
                         "rearm": {
-                            "description": "When a crossed level arms again.",
+                            "description": "When a crossed level arms again: auto = at the level, cross_back = after the price moved back by rearm_distance_pct. price and price_move default to cross_back.",
                             "enum": [
                                 "auto",
                                 "cross_back"
@@ -11644,7 +11644,7 @@ export const ALERT_TYPE_FIELDS = {
                             "type": "string"
                         },
                         "rearm_distance_pct": {
-                            "description": "Hysteresis in percent.",
+                            "description": "Hysteresis in percent of the level (default 0.1).",
                             "maximum": 100,
                             "minimum": 0,
                             "type": "number"
@@ -11687,7 +11687,7 @@ export const ALERT_TYPE_FIELDS = {
                 "required": false
             },
             {
-                "description": "Minimum seconds between fires (at most 366 days)",
+                "description": "Minimum seconds between fires (at most 366 days). price and price_move in every_time mode default to 60; send 0 for no cooldown.",
                 "kind": "integer",
                 "max": 31622400,
                 "min": 0,
@@ -11733,7 +11733,7 @@ export const ALERT_TYPE_FIELDS = {
                 "required": false
             },
             {
-                "description": "When a crossed level arms again.",
+                "description": "When a crossed level arms again: auto = at the level, cross_back = after the price moved back by rearm_distance_pct. price and price_move default to cross_back.",
                 "enum": [
                     "auto",
                     "cross_back"
@@ -11743,7 +11743,7 @@ export const ALERT_TYPE_FIELDS = {
                 "required": false
             },
             {
-                "description": "Hysteresis in percent.",
+                "description": "Hysteresis in percent of the level (default 0.1).",
                 "kind": "number",
                 "max": 100,
                 "min": 0,
@@ -12152,7 +12152,7 @@ export const ALERT_TYPE_FIELDS = {
                             "type": "object"
                         },
                         "cooldown_seconds": {
-                            "description": "Minimum seconds between fires (at most 366 days)",
+                            "description": "Minimum seconds between fires (at most 366 days). price and price_move in every_time mode default to 60; send 0 for no cooldown.",
                             "maximum": 31622400,
                             "minimum": 0,
                             "type": "integer"
@@ -12189,7 +12189,7 @@ export const ALERT_TYPE_FIELDS = {
                             "type": "string"
                         },
                         "rearm": {
-                            "description": "When a crossed level arms again.",
+                            "description": "When a crossed level arms again: auto = at the level, cross_back = after the price moved back by rearm_distance_pct. price and price_move default to cross_back.",
                             "enum": [
                                 "auto",
                                 "cross_back"
@@ -12197,7 +12197,7 @@ export const ALERT_TYPE_FIELDS = {
                             "type": "string"
                         },
                         "rearm_distance_pct": {
-                            "description": "Hysteresis in percent.",
+                            "description": "Hysteresis in percent of the level (default 0.1).",
                             "maximum": 100,
                             "minimum": 0,
                             "type": "number"
@@ -12240,7 +12240,7 @@ export const ALERT_TYPE_FIELDS = {
                 "required": false
             },
             {
-                "description": "Minimum seconds between fires (at most 366 days)",
+                "description": "Minimum seconds between fires (at most 366 days). price and price_move in every_time mode default to 60; send 0 for no cooldown.",
                 "kind": "integer",
                 "max": 31622400,
                 "min": 0,
@@ -12286,7 +12286,7 @@ export const ALERT_TYPE_FIELDS = {
                 "required": false
             },
             {
-                "description": "When a crossed level arms again.",
+                "description": "When a crossed level arms again: auto = at the level, cross_back = after the price moved back by rearm_distance_pct. price and price_move default to cross_back.",
                 "enum": [
                     "auto",
                     "cross_back"
@@ -12296,7 +12296,7 @@ export const ALERT_TYPE_FIELDS = {
                 "required": false
             },
             {
-                "description": "Hysteresis in percent.",
+                "description": "Hysteresis in percent of the level (default 0.1).",
                 "kind": "number",
                 "max": 100,
                 "min": 0,

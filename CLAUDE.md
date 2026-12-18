@@ -26,7 +26,29 @@ This is a TanStack Start (React SSR) dashboard for the Invinite financial data A
   zone authoring (OpenAPI SHA-256 `7eb5e41102b68d24cc910163a3a470a8c6ede2b0a95d2f2885ca4474df497268`).
   Regenerate with `generate:api`; do not infer live API availability from this candidate. The test-only
   `src/lib/alerts/indicator-catalog.fixtures.json` copies that revision's catalog rows, never a runtime fallback.
-- **Pin: Data API 19.1.0** (`data-sdk-v19.1.0` at `0b765e224b178a0f3b9072ccf392907e5d25ae92`, Fly v289, spec SHA-256
+- **Pin: Data API 19.5.0, source prepared, not yet published or deployed** (API commit `3fde468b24cb9b48de1ecbb42627e4064a27b2ed`, no
+  tag `data-sdk-v19.5.0` yet; producer revision `794cf363ac8dbf29ace77f425dd98490f9316591`; spec SHA-256
+  `ea1368cab3ae688a31d5e8714da006c679d5d947b51f8fd58a7c50bae2d1a9de`, SDK manifest SHA-256
+  `4af03c58cea9757ad3fdd31001d08a889702c0125cf18a1b15d57011b5abca41`, alert field manifest SHA-256
+  `06b7115b058b8feafb30390aaa637c2d4fe203387eb15492d183a207c8a3bb6e`; backend `tasks/2-screener-company-fields/` task 4):
+  `openapi.json`, `sdk-contract.json`, `alert-field-manifest.json` and `src/lib/screen/reference/screen-field-names.json`
+  copied byte-identical from the API's `reference/`; `schema.d.ts` / `operations.gen.ts` regenerated. Re-copy from the
+  release tag once it exists and record the Fly version here. The bundle also carries the 19.2 – 19.4 contracts (alerts
+  latency, dated reference); `filing-form-selection.json` is untouched. Screener contract: `ScreenFieldEntry` serves
+  `label`, `default_basis`, `value_type` (number | text | boolean | date); kinds `market`, `profile`, `ownership`; time
+  basis `listing_fact`; twelve typed identity fields (text, `is_spac` boolean, `list_date` / `short_interest_as_of`
+  dates, `sic` also `between` two whole numbers 0 – 9999); `ScreenCompanyRow` carries the typed properties and
+  `value_flags` (`{field: ["class_a" | "provisional_close"]}`, an open enum).
+  The Screen view (`src/components/screen/screen-view.tsx`, `src/lib/screen/screen-state.ts`): field pickers grouped by kind
+  (Statement, Ratio, Growth, CAGR, Valuation, Dividend, Debt, Market, Profile, Ownership, Identity) with the served `label`
+  and the key as secondary text (`DropdownSelectOption.detail` / `.group`); the control comes from `value_type`
+  (`screenFilterInput`: text, boolean Yes / No, date, SIC range, chips); list values are chips (`TokenInput`, Enter commits,
+  no comma split: SIC industry names contain commas), as are the Matrix companies; result cells render typed, a `class_a`
+  / `provisional_close` badge (`VALUE_FLAGS`, tooltip = `title`) sits beside the flagged value in Screen and Matrix; the
+  Catalog tab adds Value type and names the time basis (`timeBasisName`). Two presets (`SCREEN_PRESETS`: Value,
+  Momentum) are plain drafts, disabled with a title until the catalog serves their fields (`closing_*` are published;
+  `market_*` are `published=false` in the backend catalog until the owner publishes them).
+- **Previous pin: Data API 19.1.0** (`data-sdk-v19.1.0` at `0b765e224b178a0f3b9072ccf392907e5d25ae92`, Fly v289, spec SHA-256
   `06c2ea1306ed42d6a89814282579c3debf1c7824b13825c045206820355d5b8d`, SDK manifest SHA-256
   `7a27c00261d5e07289604d950759b9ec457daaa554c69b441aa5b2e164e6f039`, alert field manifest SHA-256
   `646fc36ff211d4cd7095b854f652d672c367cdccbcd006a3aaea62b1d2987684`; reference producer revision

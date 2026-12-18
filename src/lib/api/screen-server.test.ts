@@ -73,6 +73,30 @@ describe("Screen server transport", () => {
         expect(JSON.stringify(recorded)).not.toContain("test-screen-key");
     });
 
+    it("forwards typed identity operands: a boolean, a day, a SIC range and a text list with a comma", async () => {
+        const typed = {
+            columns: ["country_code", "is_spac", "list_date"],
+            filters: [
+                { field: "is_spac", op: "eq" as const, value: false },
+                { field: "list_date", op: "between" as const, value: ["2020-01-01", "2021-12-31"] },
+                { field: "sic", op: "between" as const, value: [3570, 3579] },
+                { field: "industry", op: "in" as const, value: ["Oil, Gas", "Banks"] },
+            ],
+        };
+
+        const requests: Array<Request> = [];
+
+        vi.stubGlobal("fetch", (request: Request) => {
+            requests.push(request.clone());
+
+            return Promise.resolve(Response.json(page));
+        });
+
+        await getScreenPage({ data: { apiKey: "test-key", body: typed, query: { limit: 2 } } });
+
+        expect(await requests[0]?.json()).toEqual(typed);
+    });
+
     it("forwards the Matrix and catalog queries through the server client", async () => {
         const actual: Array<string> = [];
 

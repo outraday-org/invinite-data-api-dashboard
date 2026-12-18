@@ -8,13 +8,17 @@ import {
     buildScreenBody,
     buildScreenMatrixQuery,
     editScreenFilter,
+    groupScreenFields,
     loadScreenFields,
-
+    missingPresetFields,
+    SCREEN_PRESETS,
     screenDraftForBasis,
-
     screenFieldChoices,
+    screenFieldGroup,
     screenFilterInput,
     screenPage,
+    screenPresetDraft,
+    timeBasisName,
 } from "./screen-state";
 
 const allBases: ScreenField["supported_bases"] = ["ttm", "annual", "quarterly"];
@@ -24,15 +28,15 @@ const identityOperators: ScreenField["operators"] = ["eq", "ne", "in", "not_in"]
 const numericOperators: ScreenField["operators"] = [...identityOperators, "gt", "gte", "lt", "lte", "between", "is_null", "not_null"];
 
 const sector: ScreenField = {
-    key: "sector", kind: "identity", operators: identityOperators,
-    projectable: false, sortable: false, supported_bases: allBases, unit: null,
+    default_basis: null, key: "sector", kind: "identity", label: "Sector", operators: identityOperators,
+    projectable: false, sortable: false, supported_bases: allBases, unit: null, value_type: "text",
 };
 
 const sic: ScreenField = { ...sector, key: "sic" };
 
 const margin: ScreenField = {
-    key: "ratio_gross_margin_pct", kind: "ratio", operators: numericOperators,
-    projectable: true, sortable: true, supported_bases: allBases, unit: "percent",
+    default_basis: "ttm", key: "ratio_gross_margin_pct", kind: "ratio", label: "Gross Margin %", operators: numericOperators,
+    projectable: true, sortable: true, supported_bases: allBases, unit: "percent", value_type: "number",
 };
 
 const revenue: ScreenField = { ...margin, key: "is_total_revenue", kind: "flow", unit: "usd" };
@@ -292,5 +296,128 @@ describe("free screen field catalog", () => {
 
         await expect(loadScreenFields(() => Promise.resolve({ data: [margin, margin], has_more: false, next_cursor: null })))
             .rejects.toThrow("Repeated screen field");
+    });
+});
+
+describe("typed identity fields", () => {
+    const typed = (key: string, value_type: ScreenField["value_type"], operators: ScreenField["operators"]): ScreenField => ({
+        ...sector, key, label: key, operators, value_type,
+    });
+
+    const country = typed("country_code", "text", ["eq", "ne", "in", "not_in", "is_null", "not_null"]);
+
+    const spac = typed("is_spac", "boolean", ["eq"]);
+
+    const listed = typed("list_date", "date", ["gte", "lte", "between", "is_null", "not_null"]);
+
+    const sicCode = typed("sic", "text", ["eq", "ne", "in", "not_in", "is_null", "not_null", "between"]);
+
+    const typedCatalog = [country, spac, listed, sicCode, margin];
+
+    const body = (filters: ScreenDraft["filters"]) => buildScreenBody({ ...draft, columns: [], filters, sort: "cik" }, typedCatalog);
+
+    it("picks the control from the served value type, not the kind", () => {
+        expect(screenFilterInput(spac, "eq")).toBe("boolean");
+
+        expect(screenFilterInput(listed, "gte")).toBe("date");
+
+        expect(screenFilterInput(listed, "between")).toBe("date-range");
+
+        expect(screenFilterInput(sicCode, "between")).toBe("range");
+
+        expect(screenFilterInput(country, "not_in")).toBe("text-list");
+
+        expect(screenFilterInput(spac, "ne")).toBeNull();
+
+        expect(editScreenFilter(null, spac, "eq")).toEqual({ field: "is_spac", operator: "eq", values: ["true"] });
+    });
+
+    it("sends text lists, booleans, dates and the SIC range as typed JSON", () => {
+        expect(value(body([
+            { field: "country_code", operator: "in", values: ["US", "CA"] },
+            { field: "is_spac", operator: "eq", values: ["false"] },
+            { field: "list_date", operator: "gte", values: ["2020-01-01"] },
+            { field: "list_date", operator: "between", values: ["2020-01-01", "2021-12-31"] },
+            { field: "sic", operator: "between", values: ["3570", "3579"] },
+        ])).filters).toEqual([
+            { field: "country_code", op: "in", value: ["US", "CA"] },
+            { field: "is_spac", op: "eq", value: false },
+            { field: "list_date", op: "gte", value: "2020-01-01" },
+            { field: "list_date", op: "between", value: ["2020-01-01", "2021-12-31"] },
+            { field: "sic", op: "between", value: [3570, 3579] },
+        ]);
+    });
+
+    it("keeps a value that contains a comma whole", () => {
+        expect(value(body([{ field: "sic", operator: "in", values: ["Oil, Gas"] }])).filters).toEqual([
+            { field: "sic", op: "in", value: ["Oil, Gas"] },
+        ]);
+    });
+
+    it.each([
+        ["a boolean outside true / false", { field: "is_spac", operator: "eq" as const, values: ["yes"] }],
+        ["an impossible day", { field: "list_date", operator: "gte" as const, values: ["2020-02-30"] }],
+        ["a reversed date range", { field: "list_date", operator: "between" as const, values: ["2021-01-01", "2020-01-01"] }],
+        ["a SIC bound over 9999", { field: "sic", operator: "between" as const, values: ["3570", "10000"] }],
+        ["a reversed SIC range", { field: "sic", operator: "between" as const, values: ["3579", "3570"] }],
+        ["a non-numeric SIC bound", { field: "sic", operator: "between" as const, values: ["a", "3570"] }],
+        ["an operator the field does not list", { field: "is_spac", operator: "ne" as const, values: ["true"] }],
+    ])("refuses %s before any request", (_label, filter) => {
+        expect(body([filter]).ok).toBe(false);
+    });
+});
+
+describe("field groups, time basis names and presets", () => {
+    it("orders groups Statement, Ratio, Growth, CAGR, Valuation, Dividend, Debt, Market, Profile, Ownership, Identity", () => {
+        const kinds = ["identity", "ownership", "profile", "market", "debt", "dividend", "valuation", "cagr", "growth", "ratio", "stock", "flow"] as const;
+
+        const fields = kinds.map(kind => ({ kind }));
+
+        expect(groupScreenFields(fields).map(field => screenFieldGroup(field.kind))).toEqual([
+            "Statement", "Statement", "Ratio", "Growth", "CAGR", "Valuation", "Dividend", "Debt", "Market", "Profile", "Ownership", "Identity",
+        ]);
+    });
+
+    it("words every served time basis", () => {
+        expect(timeBasisName("financial_period")).toBe("latest filing");
+
+        expect(timeBasisName("latest_close")).toBe("latest close");
+
+        expect(timeBasisName("listing_fact")).toBe("listing data");
+
+        expect(timeBasisName("filed_disclosure")).toBe("latest disclosure");
+
+        expect(timeBasisName("completed_calendar_years")).toBe("completed years");
+
+        expect(timeBasisName(null)).toBeNull();
+    });
+
+    const served = (key: string): ScreenField => ({ ...margin, key, label: key, operators: ["lte", "gte"], supported_bases: ["ttm"] });
+
+    it("builds the value preset only when the catalog serves both closing multiples", () => {
+        const [valuePreset, momentumPreset] = SCREEN_PRESETS;
+
+        const withClosing = [served("closing_price_to_earnings_ratio"), served("closing_price_to_book_ratio")];
+
+        expect(missingPresetFields(valuePreset, withClosing)).toEqual([]);
+
+        expect(screenPresetDraft(valuePreset, { ...draft, basis: "annual" }, withClosing)).toMatchObject({
+            basis: "ttm",
+            columns: ["closing_price_to_earnings_ratio", "closing_price_to_book_ratio"],
+            filters: [
+                { field: "closing_price_to_earnings_ratio", operator: "lte", values: ["15"] },
+                { field: "closing_price_to_book_ratio", operator: "lte", values: ["2"] },
+            ],
+            sort: "closing_price_to_earnings_ratio",
+        });
+
+        expect(missingPresetFields(momentumPreset, withClosing)).toEqual(["market_return_1y_pct", "market_pct_below_high_52w"]);
+
+        expect(screenPresetDraft(momentumPreset, draft, withClosing)).toBeNull();
+
+        expect(screenPresetDraft(momentumPreset, draft, [served("market_return_1y_pct"), served("market_pct_below_high_52w")])?.filters).toEqual([
+            { field: "market_return_1y_pct", operator: "gte", values: ["20"] },
+            { field: "market_pct_below_high_52w", operator: "lte", values: ["10"] },
+        ]);
     });
 });

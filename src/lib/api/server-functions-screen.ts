@@ -11,7 +11,7 @@ import { apiKeySchema, pageInput } from "./server-schemas";
 
 const basis = z.enum(["annual", "quarterly", "ttm"]);
 
-const operand = z.union([z.number(), z.string(), z.array(z.number()), z.array(z.string())]);
+const operand = z.union([z.boolean(), z.number(), z.string(), z.array(z.number()), z.array(z.string())]);
 
 const screenBody = z.strictObject({
     as_of: asOfDay.optional(),

@@ -12,6 +12,61 @@ export type ScreenOperator = ScreenFilter["op"];
 
 export type ScreenFilterDraft = { field: string; operator: ScreenOperator; values: ReadonlyArray<string> };
 
+export type ScreenFieldKind = ScreenField["kind"];
+
+/** The Field pickers' groups: `kind` is the group; the two statement kinds share one. Order is the menu's order. */
+const KIND_GROUPS: ReadonlyArray<{ kinds: ReadonlyArray<ScreenFieldKind>; label: string }> = [
+    { kinds: ["flow", "stock"], label: "Statement" },
+    { kinds: ["ratio"], label: "Ratio" },
+    { kinds: ["growth"], label: "Growth" },
+    { kinds: ["cagr"], label: "CAGR" },
+    { kinds: ["valuation"], label: "Valuation" },
+    { kinds: ["dividend"], label: "Dividend" },
+    { kinds: ["debt"], label: "Debt" },
+    { kinds: ["market"], label: "Market" },
+    { kinds: ["profile"], label: "Profile" },
+    { kinds: ["ownership"], label: "Ownership" },
+    { kinds: ["identity"], label: "Identity" },
+];
+
+/** The group label of a field's kind; an unknown future kind is shown under its own name rather than dropped. */
+export function screenFieldGroup(kind: ScreenFieldKind): string {
+    return KIND_GROUPS.find(group => group.kinds.includes(kind))?.label ?? kind;
+}
+
+/** Fields in group order (catalog order kept inside a group). */
+export function groupScreenFields<T extends { kind: ScreenFieldKind }>(fields: ReadonlyArray<T>): Array<T> {
+    const rank = (kind: ScreenFieldKind) => {
+        const at = KIND_GROUPS.findIndex(group => group.kinds.includes(kind));
+
+        return at === -1 ? KIND_GROUPS.length : at;
+    };
+
+    return fields.map((field, index) => ({ field, index })).sort((a, b) => rank(a.field.kind) - rank(b.field.kind) || a.index - b.index).map(entry => entry.field);
+}
+
+/** Customer wording of the served `time_basis`. */
+export const TIME_BASIS_NAMES: Readonly<Record<NonNullable<ScreenField["time_basis"]>, string>> = {
+    completed_calendar_years: "completed years",
+    filed_disclosure: "latest disclosure",
+    financial_period: "latest filing",
+    latest_close: "latest close",
+    listing_fact: "listing data",
+};
+
+export function timeBasisName(timeBasis: ScreenField["time_basis"]): null | string {
+    if (!timeBasis) return null;
+
+    // A value a newer API adds still reads sensibly.
+    return Object.hasOwn(TIME_BASIS_NAMES, timeBasis) ? TIME_BASIS_NAMES[timeBasis] : (timeBasis as string).replaceAll("_", " ");
+}
+
+/** Value flags of the API (`value_flags`) and what each means to a reader. */
+export const VALUE_FLAGS = {
+    class_a: { label: "Class A", tooltip: "Class A as reported; this filer states EPS only per share class" },
+    provisional_close: { label: "Provisional", tooltip: "latest close, final after 6 sessions" },
+} as const;
+
 export type ScreenDraft = {
     asOf?: string;
     basis: ScreenBasis;
@@ -42,16 +97,24 @@ export function screenFieldChoices(catalog: ReadonlyArray<ScreenField>, basis: S
     };
 }
 
-export function screenFilterInput(field: ScreenField, operator: ScreenOperator) {
+export type ScreenInput = "boolean" | "date" | "date-range" | "none" | "number" | "number-list" | "range" | "text" | "text-list";
+
+/** The control a filter needs, from the field's served `value_type`; null when the field does not list the operator. */
+export function screenFilterInput(field: ScreenField, operator: ScreenOperator): null | ScreenInput {
     if (!field.operators.includes(operator)) return null;
 
     if (operator === "is_null" || operator === "not_null") return "none";
 
-    if (operator === "between") return "range";
+    // `between` on a text field is the SIC range (whole numbers); on a date field two days.
+    if (operator === "between") return field.value_type === "date" ? "date-range" : "range";
 
-    if (operator === "in" || operator === "not_in") return field.kind === "identity" ? "text-list" : "number-list";
+    if (operator === "in" || operator === "not_in") return field.value_type === "number" ? "number-list" : "text-list";
 
-    return field.kind === "identity" ? "text" : "number";
+    if (field.value_type === "boolean") return "boolean";
+
+    if (field.value_type === "date") return "date";
+
+    return field.value_type === "text" ? "text" : "number";
 }
 
 export function editScreenFilter(
@@ -65,7 +128,7 @@ export function editScreenFilter(
 
     const keepValues = previous?.field === field.key && screenFilterInput(field, previous.operator) === input;
 
-    return { field: field.key, operator, values: keepValues && input !== "none" ? previous.values : [] };
+    return { field: field.key, operator, values: keepValues && input !== "none" ? previous.values : input === "boolean" ? ["true"] : [] };
 }
 
 /** A basis change keeps incompatible predicates visible for correction before another screen can run. */
@@ -92,6 +155,21 @@ function decimal(raw: string): null | number {
     return Number.isFinite(parsed) ? parsed : null;
 }
 
+const isoDay = /^\d{4}-\d{2}-\d{2}$/u;
+
+function day(raw: string): null | string {
+    if (!isoDay.test(raw) || raw.startsWith("0000-")) return null;
+
+    const parsed = new Date(`${raw}T00:00:00Z`);
+
+    return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === raw ? raw : null;
+}
+
+/** SEC SIC codes are four digits: a range bound is a whole number from 0 to 9999. */
+function sicBound(raw: string): null | number {
+    return /^\d{1,4}$/u.test(raw) ? Number(raw) : null;
+}
+
 function wireFilter(field: ScreenField, draft: ScreenFilterDraft): null | ScreenFilter {
     const op = draft.operator;
 
@@ -107,8 +185,34 @@ function wireFilter(field: ScreenField, draft: ScreenFilterDraft): null | Screen
 
     const multiple = op === "in" || op === "not_in";
 
-    if (field.kind === "identity") {
+    if (field.value_type === "boolean") {
+        const [value] = values;
+
+        return op === "eq" && values.length === 1 && (value === "true" || value === "false") ? { field: key, op, value: value === "true" } : null;
+    }
+
+    if (field.value_type === "date") {
+        const days = values.map(day);
+
+        if (!days.every((value): value is string => value !== null)) return null;
+
+        const [first, last] = days;
+
+        if (op === "between") return days.length === 2 && first <= last ? { field: key, op, value: [first, last] } : null;
+
+        return (op === "gte" || op === "lte") && days.length === 1 ? { field: key, op, value: first } : null;
+    }
+
+    if (field.value_type === "text") {
         if (multiple) return { field: key, op, value: values };
+
+        if (op === "between") {
+            const bounds = values.map(sicBound);
+
+            const [low, high] = bounds;
+
+            return bounds.length === 2 && low !== null && high !== null && low <= high ? { field: key, op, value: [low, high] } : null;
+        }
 
         const [value] = values;
 
@@ -272,4 +376,63 @@ export function advanceScreenPage(pager: KeysetPager, response: { cursor: null |
     return next && pager.key === response.key && pageCursor(pager) === response.cursor && !pager.stack.includes(next)
         ? nextPage(pager, next)
         : pager;
+}
+
+export type ScreenPreset = {
+    description: string;
+    filters: ReadonlyArray<{ field: string; operator: ScreenOperator; value: string }>;
+    id: "momentum" | "value";
+    label: string;
+};
+
+/** Plain drafts, not API features: every field must be served by the connected catalog or the preset stays off. */
+export const SCREEN_PRESETS: ReadonlyArray<ScreenPreset> = [
+    {
+        description: "P/E ≤ 15, P/B ≤ 2",
+        filters: [
+            { field: "closing_price_to_earnings_ratio", operator: "lte", value: "15" },
+            { field: "closing_price_to_book_ratio", operator: "lte", value: "2" },
+        ],
+        id: "value",
+        label: "Value",
+    },
+    {
+        description: "1-year return ≥ 20 %, within 10 % of the 52-week high",
+        filters: [
+            { field: "market_return_1y_pct", operator: "gte", value: "20" },
+            { field: "market_pct_below_high_52w", operator: "lte", value: "10" },
+        ],
+        id: "momentum",
+        label: "Momentum",
+    },
+];
+
+/** The preset's fields that the catalog does not serve for the TTM basis (the closing and market families live there). */
+export function missingPresetFields(preset: ScreenPreset, catalog: ReadonlyArray<ScreenField>): Array<string> {
+    const choices = screenFieldChoices(catalog, "ttm");
+
+    return preset.filters
+        .filter(filter => !choices.filters.some(field => field.key === filter.field && field.operators.includes(filter.operator)))
+        .map(filter => filter.field);
+}
+
+/** The draft a preset sets (TTM, its filters, its fields as columns), or null while the catalog lacks one of them. */
+export function screenPresetDraft(preset: ScreenPreset, draft: ScreenDraft, catalog: ReadonlyArray<ScreenField>): null | ScreenDraft {
+    if (missingPresetFields(preset, catalog).length > 0) return null;
+
+    const choices = screenFieldChoices(catalog, "ttm");
+
+    const keys = preset.filters.map(filter => filter.field);
+
+    const columns = keys.filter(key => choices.columns.some(field => field.key === key));
+
+    const [first] = keys;
+
+    return {
+        ...draft,
+        basis: "ttm",
+        columns,
+        filters: preset.filters.map(filter => ({ field: filter.field, operator: filter.operator, values: [filter.value] })),
+        sort: choices.sorts.some(field => field.key === first) ? first : "cik",
+    };
 }
