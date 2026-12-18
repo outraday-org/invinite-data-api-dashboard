@@ -74,11 +74,11 @@ export function changeTypesParam(types: ReadonlyArray<V2HolderChangeType>): stri
     return text || undefined;
 }
 
-/** A comma list of manager CIKs as typed ("102909, 2012383") → digits only, de-duplicated, ≤ 50; none = undefined. */
-export function parseCikList(text: string | undefined): Array<string> | undefined {
+/** A comma list of manager CIKs as typed ("102909, 2012383") → digits only, de-duplicated, ≤ `max` (default 50); none = undefined. */
+export function parseCikList(text: string | undefined, max: number = 50): Array<string> | undefined {
     const digits = (text ?? "").split(/[\s,]+/).filter(part => /^\d{1,10}$/.test(part));
 
-    const ciks = [...new Set(digits.map(part => String(Number(part))))].slice(0, 50);
+    const ciks = [...new Set(digits.map(part => String(Number(part))))].slice(0, max);
 
     return ciks.length > 0 ? ciks : undefined;
 }

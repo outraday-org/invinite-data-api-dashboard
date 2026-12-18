@@ -22,49 +22,12 @@ function saveAnswer(answer: BulkDownload) {
     else toast.error("Download refused", { description: "The answer named no download link; try again." });
 }
 
-/**
- * The Download button of a bulk file or a ready export (sec-bulk-downloads task 8). The download operation runs ON
- * CLICK only (never on render, never prefetched; each call counts against the daily download cap) as a write with
- * `gcTime: 0`: its signed URL is taken out of the answer, handed to one hidden anchor click and reset at once, so it
- * is kept in no cache, URL, toast or request panel. "Preparing…" while pending; a refusal toasts once (a 429 names the
- * daily cap and its reset). A refused export download (409 not ready, 404 expired) refreshes the exports list and the
- * open export's detail.
- */
-export function BulkDownloadButton({ filename, target }: { filename: null | string; target: BulkDownloadTarget }) {
-    const queryClient = useQueryClient();
-
-    const fileDownload = useApiMutation("getBulkFileDownload", { gcTime: 0, invalidates: [] });
-
-    const exportDownload = useApiMutation("getBulkExportDownload", { gcTime: 0, invalidates: [] });
-
-    const isPending = fileDownload.isPending || exportDownload.isPending;
-
-    const onClick = async () => {
-        try {
-            if (target.kind === "file") saveAnswer(await fileDownload.mutateAsync({ fileId: target.fileId }));
-            else saveAnswer(await exportDownload.mutateAsync({ exportId: target.exportId }));
-        }
-        catch (error) {
-            toast.error("Download refused", { description: bulkRefusalText(error) });
-
-            if (target.kind === "export" && error instanceof ApiRequestError && (error.status === 404 || error.status === 409)) {
-                void queryClient.invalidateQueries({ queryKey: BULK_QUERY_KEYS.exports });
-
-                void queryClient.invalidateQueries({ queryKey: BULK_QUERY_KEYS.export });
-            }
-        }
-        finally {
-            fileDownload.reset();
-
-            exportDownload.reset();
-        }
-    };
-
+function DownloadButtonView({ filename, isPending, onClick }: { filename: null | string; isPending: boolean; onClick: () => void }) {
     return (
         <Button
             aria-label={filename ? `Download ${filename}` : "Download"}
             disabled={isPending}
-            onClick={() => void onClick()}
+            onClick={onClick}
             size="sm"
             type="button"
             variant="outline"
@@ -73,4 +36,65 @@ export function BulkDownloadButton({ filename, target }: { filename: null | stri
             {isPending ? "Preparing…" : "Download"}
         </Button>
     );
+}
+
+/**
+ * The Download button of a bulk file (sec-bulk-downloads task 8). Sets up only `getBulkFileDownload` (`gcTime: 0`):
+ * its signed URL is taken out of the answer, handed to one hidden anchor click and reset at once, so it is kept in no
+ * cache, URL, toast or request panel.
+ */
+export function BulkFileDownloadButton({ fileId, filename }: { fileId: string; filename: null | string }) {
+    const fileDownload = useApiMutation("getBulkFileDownload", { gcTime: 0, invalidates: [] });
+
+    const onClick = async () => {
+        try {
+            saveAnswer(await fileDownload.mutateAsync({ fileId }));
+        }
+        catch (error) {
+            toast.error("Download refused", { description: bulkRefusalText(error) });
+        }
+        finally {
+            fileDownload.reset();
+        }
+    };
+
+    return <DownloadButtonView filename={filename} isPending={fileDownload.isPending} onClick={() => void onClick()} />;
+}
+
+/**
+ * The Download button of a ready company export (sec-bulk-downloads task 8). Sets up only `getBulkExportDownload`
+ * (`gcTime: 0`); a refused export download (409 not ready, 404 expired) refreshes the exports list and the open
+ * export's detail.
+ */
+export function BulkExportDownloadButton({ exportId, filename }: { exportId: string; filename: null | string }) {
+    const queryClient = useQueryClient();
+
+    const exportDownload = useApiMutation("getBulkExportDownload", { gcTime: 0, invalidates: [] });
+
+    const onClick = async () => {
+        try {
+            saveAnswer(await exportDownload.mutateAsync({ exportId }));
+        }
+        catch (error) {
+            toast.error("Download refused", { description: bulkRefusalText(error) });
+
+            if (error instanceof ApiRequestError && (error.status === 404 || error.status === 409)) {
+                void queryClient.invalidateQueries({ queryKey: BULK_QUERY_KEYS.exports });
+
+                void queryClient.invalidateQueries({ queryKey: BULK_QUERY_KEYS.export });
+            }
+        }
+        finally {
+            exportDownload.reset();
+        }
+    };
+
+    return <DownloadButtonView filename={filename} isPending={exportDownload.isPending} onClick={() => void onClick()} />;
+}
+
+/** Dispatcher that mounts only the matching file or export download button. */
+export function BulkDownloadButton({ filename, target }: { filename: null | string; target: BulkDownloadTarget }) {
+    return target.kind === "file"
+        ? <BulkFileDownloadButton fileId={target.fileId} filename={filename} />
+        : <BulkExportDownloadButton exportId={target.exportId} filename={filename} />;
 }

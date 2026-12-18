@@ -3,7 +3,7 @@ import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { ME_PRO } from "@/lib/account-fixtures";
-import { ApiRequestError } from "@/lib/api/errors";
+import { ApiRequestError, fromSerialized, throwApiError } from "@/lib/api/errors";
 
 import {
     BULK_EXPORT_DATASETS,
@@ -104,6 +104,14 @@ describe("company export form", () => {
         expect(toCreateBulkExportBody({ ...filled, company: [], filer: "abc" }).errors).toEqual({ filer: "No CIK in this list (digits only)." });
 
         expect(toCreateBulkExportBody({ ...filled, company: Array.from({ length: 51 }, (_, index) => `C${index}`) }).errors).toEqual({ company: "At most 50 companies." });
+
+        const fiftyOneFilers = Array.from({ length: 51 }, (_, index) => String(index + 1)).join(", ");
+
+        expect(toCreateBulkExportBody({ ...filled, company: [], filer: fiftyOneFilers }).errors).toEqual({ filer: "At most 50 filers." });
+
+        const fiftyUniqueWithDup = [...Array.from({ length: 50 }, (_, index) => String(index + 1)), "0000000001"].join(", ");
+
+        expect(toCreateBulkExportBody({ ...filled, company: [], filer: fiftyUniqueWithDup }).errors).toEqual({});
     });
 
     it("Form D takes no filer; a changed data set keeps the date field only when the set has it", () => {
@@ -148,14 +156,58 @@ describe("exports", () => {
 });
 
 describe("refusals, the download URL and the plan gate", () => {
-    it("a daily-cap 429 names the cap and the reset at 00:00 UTC; another refusal says its detail and request id", () => {
-        const cap = new ApiRequestError(429, { error: "rate_limited", message: "The daily bulk download limit (500 download URLs per UTC day) is reached", requestId: "req_1" });
+    it("a daily-cap 429 names the cap and the reset at 00:00 UTC via extensions.limit; another refusal says its detail and request id", () => {
+        const cap = new ApiRequestError(429, {
+            error: "rate_limited",
+            extensions: { limit: "bulk_downloads_per_day" },
+            message: "The daily bulk download limit (500 download URLs per UTC day) is reached",
+            requestId: "req_1",
+        });
 
         expect(bulkRefusalText(cap, new Date("2026-11-26T19:48:00Z"))).toBe("The daily bulk download limit (500 download URLs per UTC day) is reached. It resets at 00:00 UTC, in 4 h 12 min.");
 
-        const open = new ApiRequestError(429, { error: "rate_limited", message: "The account already has the maximum number of exports queued or running", requestId: "req_2" });
+        const bytesCap = new ApiRequestError(429, {
+            error: "rate_limited",
+            extensions: { limit: "bulk_bytes_per_day" },
+            message: "The bulk download limit (200 GB per UTC day) is reached",
+            requestId: "req_bytes",
+        });
+
+        expect(bulkRefusalText(bytesCap, new Date("2026-11-26T19:48:00Z"))).toBe("The bulk download limit (200 GB per UTC day) is reached. It resets at 00:00 UTC, in 4 h 12 min.");
+
+        const open = new ApiRequestError(429, {
+            error: "rate_limited",
+            extensions: { limit: "open_exports" },
+            message: "The account already has the maximum number of exports queued or running",
+            requestId: "req_2",
+        });
 
         expect(bulkRefusalText(open)).toBe("The account already has the maximum number of exports queued or running (rate_limited, request req_2)");
+
+        const nonDailyWithWord = new ApiRequestError(429, {
+            error: "rate_limited",
+            extensions: { limit: "open_exports" },
+            message: "Too many daily-check exports running",
+            requestId: "req_3",
+        });
+
+        expect(bulkRefusalText(nonDailyWithWord)).toBe("Too many daily-check exports running (rate_limited, request req_3)");
+
+        let caught: unknown;
+
+        try {
+            throwApiError(
+                { code: "rate_limited", detail: "Limit reached", limit: "bulk_exports_per_day", request_id: "req_4", status: 429, title: "Too Many Requests" },
+                new Response(null, { status: 429 }),
+            );
+        }
+        catch (error) {
+            caught = error;
+        }
+
+        const revived = fromSerialized(JSON.parse(JSON.stringify({ body: (caught as ApiRequestError).body, code: (caught as ApiRequestError).code, message: (caught as ApiRequestError).message, status: (caught as ApiRequestError).status })));
+
+        expect(revived?.extensions).toEqual({ limit: "bulk_exports_per_day" });
     });
 
     it("takeDownloadUrl moves the signed URL out of the answer object", () => {

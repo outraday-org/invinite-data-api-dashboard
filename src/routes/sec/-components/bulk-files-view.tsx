@@ -27,7 +27,7 @@ import {
 import { DATASET_LABELS } from "@/lib/sec/datasets";
 import { isV2GenuineEmpty } from "@/lib/sec/readiness";
 
-import { BulkDownloadButton } from "./bulk-download-button";
+import { BulkFileDownloadButton } from "./bulk-download-button";
 
 const ALL = "all";
 
@@ -75,7 +75,7 @@ const COLUMNS: Array<ColumnDef<BulkFile>> = [
     { cell: ({ row }) => <span className="tabular-nums">{formatDay(row.original.released_at)}</span>, header: "Released", id: "released_at" },
     { cell: ({ row }) => <span className="text-muted-foreground">{row.original.schema_version ?? DASH}</span>, header: "Schema", id: "schema" },
     {
-        cell: ({ row }) => <BulkDownloadButton filename={row.original.filename} target={{ fileId: row.original.file_id, kind: "file" }} />,
+        cell: ({ row }) => <BulkFileDownloadButton fileId={row.original.file_id} filename={row.original.filename} />,
         header: "",
         id: "download",
     },

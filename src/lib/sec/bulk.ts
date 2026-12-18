@@ -32,6 +32,16 @@ import { orderedWindow } from "@/lib/url-state";
  * `POST /v1/bulk/exports`, a refusal in words, and the signed download URL taken out of its answer.
  */
 
+// ── Identifiers ──────────────────────────────────────────────────────────────────────────────────────────────────
+
+const ULID_PATTERN = "[0-9A-HJKMNP-TV-Z]{26}";
+
+/** A bulk file's id (`bf_` + ULID). */
+export const BULK_FILE_ID_PATTERN = new RegExp(`^bf_${ULID_PATTERN}$`);
+
+/** A company export's id (`bx_` + ULID). */
+export const BULK_EXPORT_ID_PATTERN = new RegExp(`^bx_${ULID_PATTERN}$`);
+
 // ── Tabs ─────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 /** `?tab=` (absent = Files). */
@@ -81,6 +91,14 @@ export function formatsOf(kind: BulkFileKind | undefined): ReadonlyArray<BulkFil
 
 export const BULK_EXPORT_FORMATS = ["csv_gz", "parquet"] as const satisfies ReadonlyArray<BulkExportFormat>;
 
+export const BULK_EXPORT_DATE_FIELDS = [
+    "filed_date",
+    "period_of_report",
+    "transaction_date",
+    "first_sale_date",
+    "report_date",
+] as const satisfies ReadonlyArray<BulkExportDateField>;
+
 export const DATE_FIELD_LABELS: Record<BulkExportDateField, string> = {
     filed_date: "Filed date",
     first_sale_date: "First sale date",
@@ -98,7 +116,7 @@ export const DATE_FIELDS_BY_DATASET: Record<BulkExportDataset, ReadonlyArray<Bul
 };
 
 /** Whether a data set takes a filer list (`filer` is not available for Form D). */
-export const takesFilers = (dataset: BulkExportDataset) => dataset !== "formd";
+export const takesFilers = (dataset: BulkExportDataset): dataset is Exclude<BulkExportDataset, "formd"> => dataset !== "formd";
 
 /** What a filer CIK means per data set (the field's help). */
 export const FILER_MEANING: Record<Exclude<BulkExportDataset, "formd">, string> = {
@@ -216,16 +234,22 @@ const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
 const dayNumber = (day: string) => Date.parse(`${day}T00:00:00Z`) / 86_400_000;
 
+/** At most 50 filer CIKs per company export (the API's bound). */
+export const MAX_BULK_FILERS = 50;
+
 /**
  * The form → the create body (pure), with the errors the API would answer (the same field keys as a 400's `param`):
- * a range from ≤ to, ≤ 3,660 days, at least one company or filer CIK, no filer for Form D.
+ * a range from ≤ to, ≤ 3,660 days, at least one company or filer CIK, ≤ 50 companies, ≤ 50 filers, no filer for Form D.
  */
 export function toCreateBulkExportBody(state: BulkExportFormState): { body: CreateBulkExportRequest; errors: FieldErrors } {
     const errors: FieldErrors = {};
 
-    const filers = takesFilers(state.dataset) ? (parseCikList(state.filer) ?? []) : [];
+    const allFilers = takesFilers(state.dataset) ? (parseCikList(state.filer, Number.POSITIVE_INFINITY) ?? []) : [];
 
-    if (takesFilers(state.dataset) && state.filer.trim() !== "" && filers.length === 0) errors.filer = "No CIK in this list (digits only).";
+    if (takesFilers(state.dataset) && state.filer.trim() !== "" && allFilers.length === 0) errors.filer = "No CIK in this list (digits only).";
+    else if (allFilers.length > MAX_BULK_FILERS) errors.filer = `At most ${MAX_BULK_FILERS} filers.`;
+
+    const filers = allFilers.slice(0, MAX_BULK_FILERS);
 
     if (state.company.length === 0 && filers.length === 0 && !errors.filer) errors.company = "Pick at least one company or enter a filer CIK.";
     else if (state.company.length > MAX_COMPANIES) errors.company = `At most ${MAX_COMPANIES} companies.`;
@@ -280,15 +304,20 @@ export function untilUtcMidnight(now: Date): string {
     return hours > 0 ? `${hours} h ${minutes % 60} min` : `${minutes} min`;
 }
 
+/** Daily-cap 429 `limit` extension values that reset at 00:00 UTC (`open_exports` is concurrent, not daily). */
+const DAILY_CAP_LIMITS = new Set(["bulk_bytes_per_day", "bulk_downloads_per_day", "bulk_exports_per_day"]);
+
 /**
- * A refused download or create in words (the toast's description): a 429 of a daily cap names the cap (the API's
- * detail) and when it resets (00:00 UTC); the open-exports 429 and every other refusal say the API's detail with its
- * code and request id (`errorDescription`).
+ * A refused download or create in words (the toast's description): a 429 of a daily cap (`extensions.limit`) names
+ * the cap (the API's detail) and when it resets (00:00 UTC); the open-exports 429 and every other refusal say the
+ * API's detail with its code and request id (`errorDescription`).
  */
 export function bulkRefusalText(error: unknown, now: Date = new Date()): string {
     if (!(error instanceof ApiRequestError)) return error instanceof Error ? error.message : "The request failed.";
 
-    if (error.status === 429 && /daily/i.test(error.message)) {
+    const limit = typeof error.extensions.limit === "string" ? error.extensions.limit : null;
+
+    if (error.status === 429 && limit !== null && DAILY_CAP_LIMITS.has(limit)) {
         return `${error.message.replace(/\.$/, "")}. It resets at 00:00 UTC, in ${untilUtcMidnight(now)}.`;
     }
 
@@ -302,7 +331,7 @@ export function bulkRefusalText(error: unknown, now: Date = new Date()): string 
 export function takeDownloadUrl(answer: BulkDownload): null | string {
     const url = typeof answer.url === "string" ? answer.url : null;
 
-    delete (answer as Partial<BulkDownload>).url;
+    Reflect.deleteProperty(answer, "url");
 
     return url;
 }

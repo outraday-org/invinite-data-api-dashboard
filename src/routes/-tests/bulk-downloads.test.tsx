@@ -9,9 +9,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { BulkExportsResponse } from "@/lib/api/types";
 
 import { ME_PRO } from "@/lib/account-fixtures";
-import { BULK_EXPORT_POLL_MS, refetchWhileExportsOpen, useBulkExportsInfinite, useBulkFilesInfinite } from "@/lib/api/queries";
+import { BULK_EXPORT_POLL_MS, refetchWhileExportsOpen, useBulkExport, useBulkExportsInfinite, useBulkFilesInfinite } from "@/lib/api/queries";
 import { getMe, getV2Datasets } from "@/lib/api/server-functions";
-import { createBulkExport, getBulkExportDownload, getBulkExports, getBulkFileDownload, getBulkFiles } from "@/lib/api/server-functions-bulk";
+import { createBulkExport, getBulkExport, getBulkExportDownload, getBulkExports, getBulkFileDownload, getBulkFiles } from "@/lib/api/server-functions-bulk";
 import {
     BULK_EXPORT_EXPIRED,
     BULK_EXPORT_FAILED,
@@ -73,7 +73,7 @@ beforeEach(() => {
 
     vi.mocked(toast.success).mockReset();
 
-    for (const fn of [getMe, getV2Datasets, getBulkFiles, getBulkExports, getBulkFileDownload, getBulkExportDownload, createBulkExport]) vi.mocked(fn).mockReset();
+    for (const fn of [getMe, getV2Datasets, getBulkFiles, getBulkExports, getBulkExport, getBulkFileDownload, getBulkExportDownload, createBulkExport]) vi.mocked(fn).mockReset();
 
     useApiKeyStore.setState({ apiKey: "test-key", hasHydrated: true });
 });
@@ -157,6 +157,30 @@ describe("/sec/datasets · plan gate", () => {
         expect(getBulkExports).not.toHaveBeenCalled();
 
         expect(getV2Datasets).not.toHaveBeenCalled();
+    });
+
+    it("a deep link ?export=bx_… without tab=exports opens the Company exports tab and renders BulkExportDetail", async () => {
+        vi.mocked(getMe).mockResolvedValue(ENTERPRISE);
+
+        vi.mocked(getBulkExports).mockResolvedValue(bulkExportsPage([BULK_EXPORT_READY]));
+
+        vi.mocked(getBulkExport).mockResolvedValue(BULK_EXPORT_READY);
+
+        route.search = { export: BULK_EXPORT_READY.export_id };
+
+        render(wrap(<Page />));
+
+        const detail = await screen.findByRole("region", { name: "Company export" });
+
+        expect(await within(detail).findByText(BULK_EXPORT_READY.export_id)).toBeInTheDocument();
+
+        expect(within(detail).getByText(BULK_EXPORT_READY.sha256!)).toBeInTheDocument();
+
+        expect(within(detail).getByRole("button", { name: `Download ${BULK_EXPORT_READY.filename}` })).toBeInTheDocument();
+
+        expect(getBulkExport).toHaveBeenCalledWith({ data: { apiKey: "test-key", exportId: BULK_EXPORT_READY.export_id } });
+
+        expect(getBulkFiles).not.toHaveBeenCalled();
     });
 });
 
@@ -283,7 +307,16 @@ describe("Download (both tabs)", () => {
         expect(screen.getByRole("button", { name: "Download sec-f13-2026q3.csv.gz" })).toBeDisabled();
 
         act(() => {
-            refuse({ body: { error: "rate_limited", message: "The daily bulk download limit (500 download URLs per UTC day) is reached" }, code: "rate_limited", message: "The daily bulk download limit (500 download URLs per UTC day) is reached", status: 429 });
+            refuse({
+                body: {
+                    error: "rate_limited",
+                    extensions: { limit: "bulk_downloads_per_day" },
+                    message: "The daily bulk download limit (500 download URLs per UTC day) is reached",
+                },
+                code: "rate_limited",
+                message: "The daily bulk download limit (500 download URLs per UTC day) is reached",
+                status: 429,
+            });
         });
 
         await waitFor(() => expect(toast.error).toHaveBeenCalledTimes(1));
@@ -455,21 +488,61 @@ describe("polling of the exports list", () => {
         expect(refetchWhileExportsOpen({ state: {} })).toBe(false);
     });
 
-    it("the hook asks again while queued and stops once ready", async () => {
-        vi.mocked(getBulkExports).mockResolvedValueOnce(page("queued")).mockResolvedValue(page("ready"));
+    it("the hook asks again while queued and stops once ready (fake timers)", async () => {
+        vi.useFakeTimers();
 
-        const { result } = renderHook(() => useBulkExportsInfinite(true), { wrapper });
+        try {
+            vi.mocked(getBulkExports).mockResolvedValueOnce(page("queued")).mockResolvedValue(page("ready"));
 
-        await waitFor(() => expect(result.current.data?.pages[0].data[0].status).toBe("queued"));
+            const { result } = renderHook(() => useBulkExportsInfinite(true), { wrapper });
 
-        await waitFor(() => expect(result.current.data?.pages[0].data[0].status).toBe("ready"), { timeout: BULK_EXPORT_POLL_MS + 3000 });
+            await vi.waitFor(() => expect(result.current.data?.pages[0].data[0].status).toBe("queued"));
 
-        expect(getBulkExports).toHaveBeenCalledTimes(2);
+            await act(async () => {
+                await vi.advanceTimersByTimeAsync(BULK_EXPORT_POLL_MS);
+            });
 
-        const query = client.getQueryCache().getAll()[0];
+            await vi.waitFor(() => expect(result.current.data?.pages[0].data[0].status).toBe("ready"));
 
-        expect(refetchWhileExportsOpen(query as never)).toBe(false);
-    }, BULK_EXPORT_POLL_MS + 10_000);
+            expect(getBulkExports).toHaveBeenCalledTimes(2);
+
+            const query = client.getQueryCache().getAll()[0];
+
+            expect(refetchWhileExportsOpen(query as never)).toBe(false);
+        }
+        finally {
+            vi.useRealTimers();
+        }
+    });
+
+    it("useBulkExport polls while queued and stops once ready (fake timers)", async () => {
+        vi.useFakeTimers();
+
+        try {
+            vi.mocked(getBulkExport).mockResolvedValueOnce(BULK_EXPORT_QUEUED).mockResolvedValue(BULK_EXPORT_READY);
+
+            const { result } = renderHook(() => useBulkExport(BULK_EXPORT_QUEUED.export_id, true), { wrapper });
+
+            await vi.waitFor(() => expect(result.current.data?.status).toBe("queued"));
+
+            await act(async () => {
+                await vi.advanceTimersByTimeAsync(BULK_EXPORT_POLL_MS);
+            });
+
+            await vi.waitFor(() => expect(result.current.data?.status).toBe("ready"));
+
+            expect(getBulkExport).toHaveBeenCalledTimes(2);
+
+            await act(async () => {
+                await vi.advanceTimersByTimeAsync(BULK_EXPORT_POLL_MS * 2);
+            });
+
+            expect(getBulkExport).toHaveBeenCalledTimes(2);
+        }
+        finally {
+            vi.useRealTimers();
+        }
+    });
 
     it("a filter change starts at page 1: the cursor is never in the key", async () => {
         vi.mocked(getBulkFiles).mockResolvedValue(BULK_FILES_PAGE);

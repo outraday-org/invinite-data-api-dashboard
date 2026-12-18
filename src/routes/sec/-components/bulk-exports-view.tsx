@@ -40,7 +40,7 @@ import { DATASET_LABELS } from "@/lib/sec/datasets";
 import { ignoredCikTokens } from "@/lib/sec/ownership";
 import { isV2GenuineEmpty } from "@/lib/sec/readiness";
 
-import { BulkDownloadButton } from "./bulk-download-button";
+import { BulkExportDownloadButton } from "./bulk-download-button";
 
 /** What the company list means per data set (the field's help). */
 const COMPANY_MEANING: Record<BulkExportDataset, string> = {
@@ -82,8 +82,6 @@ export function BulkExportForm({
 
     const ignored = ignoredCikTokens(state.filer);
 
-    const filers = takesFilers(state.dataset);
-
     return (
         <form
             aria-label="Create a company export"
@@ -105,11 +103,11 @@ export function BulkExportForm({
                 <FieldShell error={errors.company} help={`Tickers or CIKs, up to 50: ${COMPANY_MEANING[state.dataset]}.`} htmlFor={fieldId("company")} label="Companies">
                     <CompanyFilter id={fieldId("company")} onChange={company => onChange({ ...state, company })} placeholder="Pick companies" value={state.company} />
                 </FieldShell>
-                {filers
+                {takesFilers(state.dataset)
                     ? (
                             <FieldShell
                                 error={errors.filer}
-                                help={ignored.length > 0 ? `Ignored (no CIK): ${ignored.join(", ")}` : `CIKs only, up to 50: ${FILER_MEANING[state.dataset as Exclude<BulkExportDataset, "formd">]}.`}
+                                help={ignored.length > 0 ? `Ignored (no CIK): ${ignored.join(", ")}` : `CIKs only, up to 50: ${FILER_MEANING[state.dataset]}.`}
                                 htmlFor={fieldId("filer")}
                                 label="Filer CIKs"
                             >
@@ -173,7 +171,7 @@ function ExportStatus({ row }: { row: BulkExport }) {
 }
 
 function ExportDownload({ row }: { row: BulkExport }) {
-    return isExportDownloadable(row) ? <BulkDownloadButton filename={row.filename} target={{ exportId: row.export_id, kind: "export" }} /> : <span className="text-muted-foreground">{DASH}</span>;
+    return isExportDownloadable(row) ? <BulkExportDownloadButton exportId={row.export_id} filename={row.filename} /> : <span className="text-muted-foreground">{DASH}</span>;
 }
 
 function exportColumns(onOpen: (exportId: string) => void): Array<ColumnDef<BulkExport>> {

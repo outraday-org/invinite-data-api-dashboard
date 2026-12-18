@@ -13,12 +13,18 @@
  * `{ type, title, status, detail, code, param?, errors?, request_id, docs_url }` — read as `error` = the problem
  * `code`, `message` = `detail`, `requestId` = `request_id` (shown in the error toasts).
  */
+export type ApiErrorExtensionValue = boolean | null | number | string;
+
+export type ApiErrorExtensions = Record<string, ApiErrorExtensionValue>;
+
 export type ApiErrorBody = {
     /** The SEC store's reason (`SecStoreError.code`, e.g. `search_provider_not_registered`); absent elsewhere. */
     code?: string;
     error: string;
     /** A problem body's `errors[]`: every parameter problem of a 400 (`invalid_parameter` / `unknown_parameter`). */
     errors?: Array<ApiErrorParamProblem>;
+    /** RFC 9457 extension members (e.g. `limit: "bulk_downloads_per_day"`, `reason: "export_expired"`). */
+    extensions?: ApiErrorExtensions;
     message: string;
     /** A problem body's offending parameter (`invalid_parameter` / `unknown_parameter`). */
     param?: string;
@@ -37,6 +43,9 @@ export class ApiRequestError extends Error {
 
     code: string;
 
+    /** RFC 9457 extension members on the problem body (e.g. `limit`), else an empty object. */
+    extensions: Readonly<ApiErrorExtensions>;
+
     /** `body.code`: the reason behind the state (a problem's `code`), else null. */
     reason: null | string;
 
@@ -54,12 +63,25 @@ export class ApiRequestError extends Error {
 
         this.code = body.error;
 
+        this.extensions = body.extensions ?? {};
+
         this.reason = body.code ?? null;
 
         this.requestId = body.requestId ?? null;
 
         this.body = body;
     }
+}
+
+const STANDARD_PROBLEM_KEYS = new Set(["code", "detail", "docs_url", "errors", "instance", "param", "remedy", "request_id", "status", "title", "type"]);
+
+const isExtensionValue = (value: unknown): value is ApiErrorExtensionValue =>
+    value === null || typeof value === "boolean" || typeof value === "number" || typeof value === "string";
+
+function toExtensions(record: Record<string, unknown>, skipStandard: boolean): ApiErrorExtensions | undefined {
+    const entries = Object.entries(record).filter(([key, value]) => (!skipStandard || !STANDARD_PROBLEM_KEYS.has(key)) && isExtensionValue(value)) as Array<[string, ApiErrorExtensionValue]>;
+
+    return entries.length > 0 ? Object.fromEntries(entries) : undefined;
 }
 
 /** An RFC 9457 problem (`/v1/*`): `title` + `detail` + `code`, no legacy `error` field. */
@@ -77,6 +99,10 @@ function toProblemBody(record: Record<string, unknown>): ApiErrorBody {
     const errors = toParamProblems(record.errors);
 
     if (errors) body.errors = errors;
+
+    const extensions = toExtensions(record, true);
+
+    if (extensions) body.extensions = extensions;
 
     return body;
 }
@@ -114,6 +140,12 @@ function toErrorBody(value: unknown, status: number): ApiErrorBody {
     if (typeof record.param === "string") body.param = record.param;
 
     if (typeof record.requestId === "string") body.requestId = record.requestId;
+
+    if (typeof record.extensions === "object" && record.extensions !== null && !Array.isArray(record.extensions)) {
+        const extensions = toExtensions(record.extensions as Record<string, unknown>, false);
+
+        if (extensions) body.extensions = extensions;
+    }
 
     const errors = toParamProblems(record.errors);
 

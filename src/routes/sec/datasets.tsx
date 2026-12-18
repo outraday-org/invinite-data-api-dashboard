@@ -16,7 +16,16 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useBulkFilesInfinite, useKeyState, useV2DatasetsInfinite } from "@/lib/api/queries";
 import { DASH, formatDay } from "@/lib/format";
 import { titleHead, WRAPPING_TABS_LIST_CLASS } from "@/lib/layout";
-import { BULK_FILE_DATASETS, BULK_FILE_FORMATS, BULK_KINDS, BULK_TAB_LABELS, BULK_TABS, bulkFilesQuery, bulkPlanGate } from "@/lib/sec/bulk";
+import {
+    BULK_EXPORT_ID_PATTERN,
+    BULK_FILE_DATASETS,
+    BULK_FILE_FORMATS,
+    BULK_KINDS,
+    BULK_TAB_LABELS,
+    BULK_TABS,
+    bulkFilesQuery,
+    bulkPlanGate,
+} from "@/lib/sec/bulk";
 import { DATASET_LABELS } from "@/lib/sec/datasets";
 import { isV2GenuineEmpty } from "@/lib/sec/readiness";
 import { IN_PLACE, optionalDay, optionalEnum, optionalFlag } from "@/lib/url-state";
@@ -31,7 +40,7 @@ import { BulkPlanNotice } from "./-components/bulk-plan-notice";
  */
 export const secBulkSearchSchema = z.object({
     dataset: optionalEnum(BULK_FILE_DATASETS),
-    export: z.string().regex(/^bx_[0-9A-HJKMNP-TV-Z]{26}$/).optional().catch(undefined),
+    export: z.string().regex(BULK_EXPORT_ID_PATTERN).optional().catch(undefined),
     format: optionalEnum(BULK_FILE_FORMATS),
     from: optionalDay(),
     kind: optionalEnum(BULK_KINDS),
@@ -149,7 +158,7 @@ function SecBulkDataPage() {
 
     const onChange = React.useCallback((patch: Partial<SecBulkSearch>) => void navigate({ ...IN_PLACE, search: prev => ({ ...prev, ...patch }) }), [navigate]);
 
-    const tab: BulkTab = search.tab ?? "files";
+    const tab: BulkTab = search.tab ?? (search.export ? "exports" : "files");
 
     const key = useKeyState();
 
@@ -169,7 +178,17 @@ function SecBulkDataPage() {
         <PageContainer>
             <PageHeader description={PAGE_DESCRIPTION} title="SEC bulk data" />
 
-            <Tabs className="gap-4" onValueChange={value => onChange({ tab: value === "files" ? undefined : value as BulkTab })} value={tab}>
+            <Tabs
+                className="gap-4"
+                onValueChange={(value) => {
+                    const nextTab = BULK_TABS.find(candidate => candidate === value);
+
+                    if (!nextTab) return;
+
+                    onChange(nextTab === "files" ? { export: undefined, tab: undefined } : { tab: nextTab });
+                }}
+                value={tab}
+            >
                 <TabsList aria-label="Bulk data" className={WRAPPING_TABS_LIST_CLASS} variant="line">
                     {BULK_TABS.map(value => <TabsTrigger key={value} value={value}>{BULK_TAB_LABELS[value]}</TabsTrigger>)}
                 </TabsList>

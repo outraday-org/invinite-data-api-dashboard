@@ -4,6 +4,16 @@ import { z } from "zod";
 import type { BulkDownload, BulkExport, BulkExportsResponse, BulkFilesResponse } from "./types";
 
 import {
+    BULK_EXPORT_DATASETS,
+    BULK_EXPORT_DATE_FIELDS,
+    BULK_EXPORT_FORMATS,
+    BULK_EXPORT_ID_PATTERN,
+    BULK_FILE_DATASETS,
+    BULK_FILE_FORMATS,
+    BULK_FILE_ID_PATTERN,
+    BULK_KINDS,
+} from "../sec/bulk";
+import {
     createBulkExportRequest,
     getBulkExportDownloadRequest,
     getBulkExportRequest,
@@ -20,20 +30,18 @@ import { apiKeySchema, pageInput } from "./server-schemas";
  * request inside is a GET or a POST (`bulk-requests.ts`). Inputs are checked with zod against the contract's bounds.
  */
 
-const ULID = "[0-9A-HJKMNP-TV-Z]{26}";
-
 /** A bulk file's id (`bf_` + ULID). */
-const fileIdSchema = z.string().regex(new RegExp(`^bf_${ULID}$`));
+const fileIdSchema = z.string().regex(BULK_FILE_ID_PATTERN);
 
 /** A company export's id (`bx_` + ULID). */
-const exportIdSchema = z.string().regex(new RegExp(`^bx_${ULID}$`));
+const exportIdSchema = z.string().regex(BULK_EXPORT_ID_PATTERN);
 
 const createBodySchema = z.object({
     company: z.array(z.string().trim().min(1).max(20)).max(50).optional(),
-    dataset: z.enum(["f13", "f345", "formd", "nport"]),
-    date_field: z.enum(["filed_date", "period_of_report", "transaction_date", "first_sale_date", "report_date"]).optional(),
+    dataset: z.enum(BULK_EXPORT_DATASETS),
+    date_field: z.enum(BULK_EXPORT_DATE_FIELDS).optional(),
     filer: z.array(z.string().regex(/^\d{1,10}$/)).max(50).optional(),
-    format: z.enum(["csv_gz", "parquet"]).optional(),
+    format: z.enum(BULK_EXPORT_FORMATS).optional(),
     from: z.iso.date(),
     to: z.iso.date(),
 });
@@ -41,10 +49,10 @@ const createBodySchema = z.object({
 export const getBulkFiles = createServerFn({ method: "POST" })
     .inputValidator(z.object({
         apiKey: apiKeySchema,
-        dataset: z.enum(["f13", "f345", "formd", "fsn", "icsc", "ncen", "nport", "rr"]).optional(),
-        format: z.enum(["zip", "csv", "csv_gz", "parquet"]).optional(),
+        dataset: z.enum(BULK_FILE_DATASETS).optional(),
+        format: z.enum(BULK_FILE_FORMATS).optional(),
         includeSuperseded: z.boolean().optional(),
-        kind: z.enum(["raw", "parsed"]).optional(),
+        kind: z.enum(BULK_KINDS).optional(),
         releasedFrom: z.iso.date().optional(),
         releasedTo: z.iso.date().optional(),
         ...pageInput,
