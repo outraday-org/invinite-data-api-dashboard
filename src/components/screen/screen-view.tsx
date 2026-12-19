@@ -3,14 +3,16 @@ import type { ColumnDef } from "@tanstack/react-table";
 import type { ReactNode } from "react";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import type { PointInTime } from "@/lib/api/financial-history";
 import type { ScreenCompaniesResponse } from "@/lib/api/types";
 import type { KeysetPager } from "@/lib/keyset-pager";
-import type { ScreenBasis, ScreenDraft, ScreenField, ScreenFilterDraft, ScreenOperator } from "@/lib/screen/screen-state";
+import type { ScreenBasis, ScreenCombinator, ScreenDraft, ScreenField, ScreenFilterDraft, ScreenGroupNode, ScreenOperator } from "@/lib/screen/screen-state";
 
+import { ScreenGroupEditor } from "@/components/screen/screen-group-editor";
 import { Button } from "@/components/ui/button";
+import { ConfirmAction } from "@/components/ui/confirm-action";
 import { DataTable } from "@/components/ui/data-table";
 import { DateInput } from "@/components/ui/date-input";
 import { DropdownMultiSelect, DropdownSelect } from "@/components/ui/dropdown-select";
@@ -21,14 +23,15 @@ import { KeysetPagerNav } from "@/components/ui/keyset-pager";
 import { Notice } from "@/components/ui/notice";
 import { PageHeader } from "@/components/ui/page-header";
 import { RequestErrorState } from "@/components/ui/request-error-state";
+import { SegmentedButtons } from "@/components/ui/segmented-buttons";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { TokenInput } from "@/components/ui/token-input";
 import { fromSerialized } from "@/lib/api/errors";
 import { matchesPointInTime, requireHistoricalEcho } from "@/lib/api/financial-history";
 import { DASH, formatDay, formatNumber } from "@/lib/format";
-import { pageNumber, previousPage } from "@/lib/keyset-pager";
+import { firstPage, pageNumber, previousPage } from "@/lib/keyset-pager";
 import { screenFieldName } from "@/lib/screen/screen-field-names";
-import { advanceScreenPage, buildScreenBody, buildScreenMatrixQuery, editScreenFilter, groupScreenFields, loadScreenFields, missingPresetFields, SCREEN_PRESETS, screenDraftForBasis, screenFieldChoices, screenFieldGroup, screenFilterInput, screenPage, screenPresetDraft, timeBasisName, VALUE_FLAGS } from "@/lib/screen/screen-state";
+import { addChildGroupToGroup, addLeafToGroup, advanceScreenPage, buildScreenBody, buildScreenMatrixQuery, countGroupLeaves, createScreenNodeId, editScreenFilter, ensureFilterIds, enterAdvancedMode, groupScreenFields, incompatibleScreenLeaves, loadScreenFields, missingPresetFields, removeNodeFromTree, resetToSimpleMode, returnToSimpleMode, SCREEN_LIMITS, SCREEN_PRESETS, screenDraftForBasis, screenDraftMode, screenFieldChoices, screenFieldGroup, screenFilterInput, screenPage, screenPresetDraft, timeBasisName, updateGroupInTree, updateLeafInTree, VALUE_FLAGS } from "@/lib/screen/screen-state";
 
 export type ScreenTab = "catalog" | "matrix" | "screen";
 type Selection = Parameters<typeof screenPage>[0];
@@ -154,16 +157,19 @@ const catalogColumns: Array<ColumnDef<ScreenField>> = [
 ];
 
 function Condition({
-    fieldLabel, fields, filter, index, onChange, onRemove,
+    fieldLabel, fields, filter, incompatiblePath, index, label: customLabel, onChange, onRemove, removeLabel,
 }: {
     fieldLabel: FieldLabel;
     fields: ReadonlyArray<ScreenField>;
     filter: ScreenFilterDraft;
+    incompatiblePath?: string;
     index: number;
+    label?: string;
     onChange: (next: ScreenFilterDraft) => void;
     onRemove: () => void;
+    removeLabel?: string;
 }) {
-    const label = `Filter ${index + 1}`;
+    const label = customLabel ?? `Filter ${index + 1}`;
 
     const field = fields.find(candidate => candidate.key === filter.field);
 
@@ -306,8 +312,15 @@ function Condition({
                         </div>
                     )
                 : null}
+            {incompatiblePath
+                ? (
+                        <p className="text-destructive col-span-full text-xs" data-incompatible-path={incompatiblePath} role="note">
+                            {`${incompatiblePath}: unavailable for this basis. Choose another field or remove it.`}
+                        </p>
+                    )
+                : null}
             <FilterBar.Trailing>
-                <Button onClick={onRemove} type="button" variant="outline">{`Remove filter ${index + 1}`}</Button>
+                <Button onClick={onRemove} type="button" variant="outline">{removeLabel ?? `Remove filter ${index + 1}`}</Button>
             </FilterBar.Trailing>
         </FilterBar>
     );
@@ -387,6 +400,35 @@ function resultColumns(
     ];
 }
 
+function findGroupInTree(root: ScreenGroupNode, targetId: string): ScreenGroupNode | undefined {
+    if (root.id === targetId) return root;
+
+    for (const child of root.children) {
+        if (child.kind === "group") {
+            const found = findGroupInTree(child, targetId);
+
+            if (found) return found;
+        }
+    }
+
+    return undefined;
+}
+
+type FocusTarget = { fallbackGroupId?: string; nodeId?: string; simpleAddButton?: boolean };
+
+/** The first enabled control to focus after an add / remove: the node itself, else its group, else Simple's Add filter. */
+function focusSelector(target: FocusTarget): null | string {
+    if (target.nodeId) return `[data-screen-node-id="${target.nodeId}"] button:not([disabled])`;
+
+    if (target.fallbackGroupId) {
+        const id = target.fallbackGroupId;
+
+        return `[data-screen-add-filter="${id}"]:not([disabled]), [data-screen-add-group="${id}"]:not([disabled]), [data-screen-node-id="${id}"] button:not([disabled])`;
+    }
+
+    return target.simpleAddButton ? "[data-screen-simple-add]:not([disabled])" : null;
+}
+
 export function ScreenView({
     accountRevision = 0, adapter, asOf: routeAsOf, companyLink, initialCompanies = "", initialDraft, initialTab = "screen",
     onAsOfChange, onTabChange, pageSize = 20, tab: routeTab,
@@ -407,7 +449,11 @@ export function ScreenView({
 
     const tab = routeTab ?? localTab;
 
-    const [draft, setDraft] = useState(() => onAsOfChange ? { ...initialDraft, asOf: routeAsOf } : initialDraft);
+    const [draft, setDraft] = useState<ScreenDraft>(() => {
+        const base = onAsOfChange ? { ...initialDraft, asOf: routeAsOf } : initialDraft;
+
+        return { ...base, filters: ensureFilterIds(base.filters) };
+    });
 
     const asOf = draft.asOf;
 
@@ -423,6 +469,12 @@ export function ScreenView({
 
     const [restartedKey, setRestartedKey] = useState<string>();
 
+    const [confirmResetOpen, setConfirmResetOpen] = useState(false);
+
+    const pendingFocusRef = useRef<FocusTarget | null>(null);
+
+    const editorRef = useRef<HTMLDivElement>(null);
+
     const queryClient = useQueryClient();
 
     const [previousView, setPreviousView] = useState({ asOf: routeAsOf, tab });
@@ -434,7 +486,8 @@ export function ScreenView({
 
         if (externalDateChange) setDraft({ ...draft, asOf: routeAsOf });
 
-        if (externalDateChange || previousView.tab !== tab) {
+        // Matrix has no unapplied-changes state: a new date drops its results, as before grouped Screen editing.
+        if (previousView.tab !== tab || (externalDateChange && tab === "matrix")) {
             setSelection(undefined);
 
             setPager(undefined);
@@ -442,6 +495,22 @@ export function ScreenView({
             setFormError(undefined);
         }
     }
+
+    useEffect(() => {
+        const targetInfo = pendingFocusRef.current;
+
+        if (!targetInfo) return;
+
+        pendingFocusRef.current = null;
+
+        const container = editorRef.current;
+
+        if (!container) return;
+
+        const selector = focusSelector(targetInfo);
+
+        if (selector) container.querySelector<HTMLElement>(selector)?.focus();
+    }, [draft]);
 
     const catalogQuery = useQuery({
         queryFn: () => loadScreenFields(adapter.catalog),
@@ -455,6 +524,12 @@ export function ScreenView({
     const choices = screenFieldChoices(catalog, draft.basis);
 
     const fieldLabel = screenFieldLabels(catalog);
+
+    const mode = screenDraftMode(draft);
+
+    const incompatibleLeaves = tab === "screen" && catalogQuery.isSuccess ? incompatibleScreenLeaves(draft, catalog) : [];
+
+    const incompatibleById = new Map(incompatibleLeaves.flatMap(issue => issue.id ? [[issue.id, issue.path] as const] : []));
 
     const pickedColumns = tab === "screen" ? draft.columns : matrixMetrics;
 
@@ -514,10 +589,11 @@ export function ScreenView({
         setFormError(undefined);
     };
 
+    /** Screen edits update the draft only; the last applied selection and pager remain intact until Run. */
     const editDraft = (next: ScreenDraft) => {
         setDraft(next);
 
-        resetResults();
+        setFormError(undefined);
     };
 
     const changeBasis = (basis: ScreenBasis) => {
@@ -525,25 +601,32 @@ export function ScreenView({
 
         setMatrixMetrics(previous => previous.filter(key => fields.some(field => field.key === key)));
 
+        if (tab === "matrix") resetResults();
+
         editDraft(screenDraftForBasis(draft, basis, catalog));
     };
 
     const run = () => {
         const commit = (next: Selection) => {
-            if (page?.cursor === null && page.key === screenPage(next, pageSize, accountRevision).key) {
-                void result.refetch();
+            const nextKey = screenPage(next, pageSize, accountRevision).key;
+
+            setFormError(undefined);
+
+            setRestartedKey(undefined);
+
+            if (page && page.key === nextKey) {
+                if (page.cursor === null) void result.refetch();
+                else setPager(firstPage(nextKey));
 
                 return;
             }
 
-            resetResults();
+            setPager(firstPage(nextKey));
 
             setSelection(next);
         };
 
         const refuse = (message: string) => {
-            resetResults();
-
             setFormError(message);
         };
 
@@ -561,6 +644,24 @@ export function ScreenView({
         }
     };
 
+    const defaultFilter = (): null | ScreenFilterDraft => {
+        const field = choices.filters.at(0);
+
+        const operator = field?.operators.at(0);
+
+        if (!field || !operator) return null;
+
+        return editScreenFilter(null, field, operator);
+    };
+
+    const hasUnappliedChanges = (() => {
+        if (tab !== "screen" || selection?.operation !== "screenCompanies" || !catalogQuery.isSuccess) return false;
+
+        const built = buildScreenBody(draft, catalog);
+
+        return !built.ok || JSON.stringify(built.value) !== JSON.stringify(selection.body);
+    })();
+
     const failure = (error: unknown) => (
         <RequestErrorState
             error={fromSerialized(error) ?? error}
@@ -577,6 +678,8 @@ export function ScreenView({
     const coverage = result.data?.meta?.coverage;
 
     const changeDate = (day?: string) => {
+        if (tab === "matrix") resetResults();
+
         editDraft({ ...draft, asOf: day });
 
         onAsOfChange?.(day);
@@ -673,7 +776,38 @@ export function ScreenView({
                                     )}
                                     {tab === "screen"
                                         ? (
-                                                <>
+                                                <div className="flex min-w-0 flex-col gap-3" ref={editorRef}>
+                                                    <div className="flex flex-wrap items-center justify-between gap-2">
+                                                        <SegmentedButtons
+                                                            aria-label="Filter mode"
+                                                            onChange={(nextMode) => {
+                                                                if (nextMode === mode) return;
+
+                                                                if (nextMode === "advanced") {
+                                                                    editDraft(enterAdvancedMode(draft));
+
+                                                                    return;
+                                                                }
+
+                                                                const simple = returnToSimpleMode(draft);
+
+                                                                if (simple) editDraft(simple);
+                                                                else setConfirmResetOpen(true);
+                                                            }}
+                                                            options={[
+                                                                { label: "Simple", value: "simple" },
+                                                                { label: "Advanced", value: "advanced" },
+                                                            ]}
+                                                            value={mode}
+                                                        />
+                                                        {mode === "advanced" && draft.where
+                                                            ? (
+                                                                    <span className="text-muted-foreground text-xs">
+                                                                        {`${countGroupLeaves(draft.where)} / ${SCREEN_LIMITS.maxLeaves} filters · up to ${SCREEN_LIMITS.maxDepth} group levels`}
+                                                                    </span>
+                                                                )
+                                                            : null}
+                                                    </div>
                                                     <div aria-label="Screen presets" className="flex flex-wrap items-center gap-2" role="group">
                                                         {SCREEN_PRESETS.map((preset) => {
                                                             const missing = missingPresetFields(preset, catalog);
@@ -685,7 +819,7 @@ export function ScreenView({
                                                                     onClick={() => {
                                                                         const next = screenPresetDraft(preset, draft, catalog);
 
-                                                                        if (next) editDraft(next);
+                                                                        if (next) editDraft({ ...next, filters: ensureFilterIds(next.filters) });
                                                                     }}
                                                                     title={missing.length > 0 ? `This API does not serve ${missing.join(", ")} yet.` : undefined}
                                                                     type="button"
@@ -696,38 +830,157 @@ export function ScreenView({
                                                             );
                                                         })}
                                                     </div>
-                                                    {draft.filters.map((filter, index) => (
-                                                        <Condition
-                                                            fieldLabel={fieldLabel}
-                                                            fields={choices.filters}
-                                                            filter={filter}
-                                                            index={index}
-                                                            key={index}
-                                                            onChange={next => editDraft({ ...draft, filters: draft.filters.map((row, at) => at === index ? next : row) })}
-                                                            onRemove={() => editDraft({ ...draft, filters: draft.filters.filter((_, at) => at !== index) })}
-                                                        />
-                                                    ))}
-                                                    <Button
-                                                        disabled={draft.filters.length >= 20 || choices.filters.length === 0}
-                                                        onClick={() => {
-                                                            const field = choices.filters[0];
+                                                    {mode === "advanced" && incompatibleLeaves.length > 0
+                                                        ? (
+                                                                <Notice title="Incompatible filters for this basis" tone="warn">
+                                                                    {`Update or remove: ${incompatibleLeaves.map(issue => issue.path).join(", ")}.`}
+                                                                </Notice>
+                                                            )
+                                                        : null}
+                                                    {mode === "advanced" && draft.where
+                                                        ? (
+                                                                <ScreenGroupEditor
+                                                                    group={draft.where}
+                                                                    hasAvailableFields={choices.filters.length > 0}
+                                                                    onAddFilter={(groupId) => {
+                                                                        const next = defaultFilter();
 
-                                                            if (field.operators[0]) {
-                                                                const next = editScreenFilter(null, field, field.operators[0]);
+                                                                        if (!next || !draft.where) return;
 
-                                                                if (next) editDraft({ ...draft, filters: [...draft.filters, next] });
-                                                            }
+                                                                        const added = addLeafToGroup(draft.where, groupId, next);
+
+                                                                        pendingFocusRef.current = { nodeId: added.leafId };
+
+                                                                        editDraft({ ...draft, where: added.tree });
+                                                                    }}
+                                                                    onAddGroup={(groupId) => {
+                                                                        if (!draft.where) return;
+
+                                                                        const leaves = countGroupLeaves(draft.where);
+
+                                                                        const seed = leaves < SCREEN_LIMITS.maxLeaves ? defaultFilter() ?? undefined : undefined;
+
+                                                                        const added = addChildGroupToGroup(draft.where, groupId, "or", seed);
+
+                                                                        pendingFocusRef.current = { nodeId: added.leafId ?? added.groupId };
+
+                                                                        editDraft({ ...draft, where: added.tree });
+                                                                    }}
+                                                                    onCombinatorChange={(groupId: string, combinator: ScreenCombinator) => {
+                                                                        if (!draft.where) return;
+
+                                                                        editDraft({
+                                                                            ...draft,
+                                                                            where: updateGroupInTree(draft.where, groupId, group => ({ ...group, combinator })),
+                                                                        });
+                                                                    }}
+                                                                    onRemoveNode={(parentGroupId, nodeId, childIndex) => {
+                                                                        if (!draft.where) return;
+
+                                                                        const parent = findGroupInTree(draft.where, parentGroupId);
+
+                                                                        const sibling = parent?.children.at(childIndex + 1) ?? (childIndex > 0 ? parent?.children.at(childIndex - 1) : undefined);
+
+                                                                        pendingFocusRef.current = sibling ? { nodeId: sibling.id } : { fallbackGroupId: parentGroupId };
+
+                                                                        editDraft({ ...draft, where: removeNodeFromTree(draft.where, nodeId) });
+                                                                    }}
+                                                                    renderLeaf={(leaf, info) => (
+                                                                        <Condition
+                                                                            fieldLabel={fieldLabel}
+                                                                            fields={choices.filters}
+                                                                            filter={leaf.filter}
+                                                                            incompatiblePath={incompatibleById.get(leaf.id)}
+                                                                            index={info.index}
+                                                                            label={info.label}
+                                                                            onChange={(next) => {
+                                                                                if (!draft.where) return;
+
+                                                                                editDraft({ ...draft, where: updateLeafInTree(draft.where, leaf.id, next) });
+                                                                            }}
+                                                                            onRemove={info.onRemove}
+                                                                            removeLabel={`Remove ${info.label}`}
+                                                                        />
+                                                                    )}
+                                                                    totalLeaves={countGroupLeaves(draft.where)}
+                                                                />
+                                                            )
+                                                        : (
+                                                                <>
+                                                                    {draft.filters.map((filter, index) => {
+                                                                        const key = filter.id ?? `filter-idx-${index}`;
+
+                                                                        return (
+                                                                            <div className="min-w-0" data-screen-node-id={filter.id} key={key}>
+                                                                                <Condition
+                                                                                    fieldLabel={fieldLabel}
+                                                                                    fields={choices.filters}
+                                                                                    filter={filter}
+                                                                                    incompatiblePath={filter.id ? incompatibleById.get(filter.id) : undefined}
+                                                                                    index={index}
+                                                                                    onChange={next => editDraft({
+                                                                                        ...draft,
+                                                                                        filters: draft.filters.map((row, at) => at === index ? { ...next, id: row.id } : row),
+                                                                                    })}
+                                                                                    onRemove={() => {
+                                                                                        const neighbor = draft.filters.at(index + 1) ?? (index > 0 ? draft.filters.at(index - 1) : undefined);
+
+                                                                                        pendingFocusRef.current = neighbor?.id ? { nodeId: neighbor.id } : { simpleAddButton: true };
+
+                                                                                        editDraft({ ...draft, filters: draft.filters.filter((_, at) => at !== index) });
+                                                                                    }}
+                                                                                />
+                                                                            </div>
+                                                                        );
+                                                                    })}
+                                                                    <div>
+                                                                        <Button
+                                                                            data-screen-simple-add=""
+                                                                            disabled={draft.filters.length >= SCREEN_LIMITS.maxLeaves || choices.filters.length === 0}
+                                                                            onClick={() => {
+                                                                                const next = defaultFilter();
+
+                                                                                if (!next) return;
+
+                                                                                const id = createScreenNodeId("filter");
+
+                                                                                pendingFocusRef.current = { nodeId: id };
+
+                                                                                editDraft({ ...draft, filters: [...draft.filters, { ...next, id }] });
+                                                                            }}
+                                                                            type="button"
+                                                                            variant="outline"
+                                                                        >
+                                                                            Add filter
+                                                                        </Button>
+                                                                    </div>
+                                                                </>
+                                                            )}
+                                                    <ConfirmAction
+                                                        confirmLabel="Reset to Simple"
+                                                        destructive
+                                                        effect="This expression contains Match any (OR) groups that cannot be represented in Simple mode. Switching will reset your filters instead of flattening OR groups."
+                                                        onConfirm={() => {
+                                                            setConfirmResetOpen(false);
+
+                                                            editDraft(resetToSimpleMode(draft, catalog, initialDraft.filters));
                                                         }}
-                                                        type="button"
-                                                        variant="outline"
-                                                    >
-                                                        Add filter
-                                                    </Button>
-                                                </>
+                                                        onOpenChange={setConfirmResetOpen}
+                                                        open={confirmResetOpen}
+                                                        title="Reset grouped filters?"
+                                                    />
+                                                </div>
                                             )
                                         : null}
                                     <div><Button onClick={run} type="button">{tab === "screen" ? "Run screen" : "Run matrix"}</Button></div>
                                     {formError ? <p role="alert">{formError}</p> : null}
+                                    {hasUnappliedChanges
+                                        ? (
+                                                <Notice title="Unapplied changes">
+                                                    Results below still show the last applied screen. Run screen to apply your edits.
+                                                </Notice>
+                                            )
+                                        : null}
                                     {page
                                         ? (
                                                 <>
@@ -738,7 +991,6 @@ export function ScreenView({
                                                         emptyText="No companies match this request."
                                                         errorState={result.isError ? failure(result.error) : null}
                                                         exportConfig={page.asOf ? { dataset: tab, scope: "companies", selection: { as_of: page.asOf } } : undefined}
-                                                        getRowId={row => row.company.cik}
                                                         isLoading={result.isLoading}
                                                         rows={result.data?.data ?? []}
                                                     />

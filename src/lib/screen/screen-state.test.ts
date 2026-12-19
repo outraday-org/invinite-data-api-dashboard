@@ -1,16 +1,28 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, expectTypeOf, it } from "vitest";
 
-import type { ScreenDraft, ScreenField } from "./screen-state";
+import type { ScreenDraft, ScreenField, ScreenOperator } from "./screen-state";
 
 import { previousPage } from "../keyset-pager";
 import {
+    addChildGroupToGroup,
+    addLeafToGroup,
     advanceScreenPage,
     buildScreenBody,
     buildScreenMatrixQuery,
+    canReturnToSimple,
+    countGroupLeaves,
+    createScreenGroupNode,
+    createScreenLeafNode,
     editScreenFilter,
+    enterAdvancedMode,
     groupScreenFields,
+    incompatibleScreenLeaves,
     loadScreenFields,
     missingPresetFields,
+    removeNodeFromTree,
+    resetToSimpleMode,
+    returnToSimpleMode,
+    SCREEN_OPERATORS,
     SCREEN_PRESETS,
     screenDraftForBasis,
     screenFieldChoices,
@@ -19,6 +31,7 @@ import {
     screenPage,
     screenPresetDraft,
     timeBasisName,
+    updateGroupInTree,
 } from "./screen-state";
 
 const allBases: ScreenField["supported_bases"] = ["ttm", "annual", "quarterly"];
@@ -132,7 +145,7 @@ describe("screen field choices and request body", () => {
             { field: "is_total_revenue", op: "is_null" },
         ]);
 
-        expect(body.filters[3]).not.toHaveProperty("value");
+        expect(body.filters?.[3]).not.toHaveProperty("value");
     });
 
     it.each(["", "NaN", "Infinity", "0x20", "1e309", "40%", "forty"])("rejects `%s` as a numeric entry", (valueText) => {
@@ -419,5 +432,236 @@ describe("field groups, time basis names and presets", () => {
             { field: "market_return_1y_pct", operator: "gte", values: ["20"] },
             { field: "market_pct_below_high_52w", operator: "lte", values: ["10"] },
         ]);
+    });
+});
+
+describe("grouped boolean where expressions and mode transitions", () => {
+    it("lists every contract operator for the server bridge's strict leaf check", () => {
+        expectTypeOf<(typeof SCREEN_OPERATORS)[number]>().toEqualTypeOf<ScreenOperator>();
+
+        expect(new Set(SCREEN_OPERATORS).size).toBe(SCREEN_OPERATORS.length);
+    });
+
+    const revFilter = { field: revenue.key, operator: "gt" as const, values: ["100"] };
+
+    const marginFilter = { field: margin.key, operator: "gte" as const, values: ["40"] };
+
+    const sectorFilter = { field: sector.key, operator: "eq" as const, values: ["Technology"] };
+
+    const growthFilter = { field: growth.key, operator: "gt" as const, values: ["10"] };
+
+    it("wraps ordered flat leaves in a root and group on Advanced entry and never serializes editor IDs", () => {
+        const advanced = enterAdvancedMode(draft);
+
+        expect(advanced.mode).toBe("advanced");
+
+        expect(advanced.where?.combinator).toBe("and");
+
+        expect(advanced.where?.children).toHaveLength(2);
+
+        const body = value(buildScreenBody(advanced, catalog));
+
+        expect(body).toEqual({
+            basis: "ttm",
+            columns: [revenue.key, margin.key],
+            include_delisted: false,
+            max_period_age_months: 18,
+            sort: `-${revenue.key}`,
+            where: {
+                and: [
+                    { field: "sector", op: "in", value: ["Technology", "O'Brien & Sons"] },
+                    { field: "ratio_gross_margin_pct", op: "gte", value: 40 },
+                ],
+            },
+        });
+
+        expect(body).not.toHaveProperty("filters");
+
+        expect(JSON.stringify(body)).not.toContain("\"id\"");
+
+        expect(JSON.stringify(body)).not.toContain("\"kind\"");
+    });
+
+    it("serializes root OR and 3-level nested groups cleanly", () => {
+        const level3 = createScreenGroupNode("and", [createScreenLeafNode(marginFilter), createScreenLeafNode(growthFilter)]);
+
+        const level2 = createScreenGroupNode("or", [createScreenLeafNode(sectorFilter), level3]);
+
+        const root = createScreenGroupNode("or", [createScreenLeafNode(revFilter), level2]);
+
+        const body = value(buildScreenBody({ ...draft, mode: "advanced", where: root }, catalog));
+
+        expect(body.where).toEqual({
+            or: [
+                { field: "is_total_revenue", op: "gt", value: 100 },
+                {
+                    or: [
+                        { field: "sector", op: "eq", value: "Technology" },
+                        {
+                            and: [
+                                { field: "ratio_gross_margin_pct", op: "gte", value: 40 },
+                                { field: "growth_total_revenue:qoq", op: "gt", value: 10 },
+                            ],
+                        },
+                    ],
+                },
+            ],
+        });
+
+        expect(body).not.toHaveProperty("filters");
+    });
+
+    it("allows lossless return to Simple for all-AND trees preserving order, and refuses to flatten OR", () => {
+        const nestedAllAnd = createScreenGroupNode("and", [
+            createScreenLeafNode(revFilter),
+            createScreenGroupNode("and", [createScreenLeafNode(marginFilter), createScreenLeafNode(sectorFilter)]),
+        ]);
+
+        expect(canReturnToSimple(nestedAllAnd)).toBe(true);
+
+        const simple = returnToSimpleMode({ ...draft, mode: "advanced", where: nestedAllAnd });
+
+        expect(simple?.mode).toBe("simple");
+
+        expect(simple?.where).toBeUndefined();
+
+        expect(simple?.filters.map(filter => filter.field)).toEqual([revenue.key, margin.key, sector.key]);
+
+        const withOr = updateGroupInTree(nestedAllAnd, nestedAllAnd.children[1].id, group => ({ ...group, combinator: "or" }));
+
+        expect(canReturnToSimple(withOr)).toBe(false);
+
+        expect(returnToSimpleMode({ ...draft, mode: "advanced", where: withOr })).toBeNull();
+
+        const reset = resetToSimpleMode({ ...draft, mode: "advanced", where: withOr }, catalog, [revFilter]);
+
+        expect(reset.mode).toBe("simple");
+
+        expect(reset.where).toBeUndefined();
+
+        expect(reset.filters.map(filter => filter.field)).toEqual([revenue.key]);
+    });
+
+    it("enforces max 3 group levels, 20 total leaves, 20 children per group, and no empty groups", () => {
+        const level4 = createScreenGroupNode("and", [createScreenLeafNode(revFilter)]);
+
+        const level3 = createScreenGroupNode("or", [level4]);
+
+        const level2 = createScreenGroupNode("and", [level3]);
+
+        const rootTooDeep = createScreenGroupNode("and", [level2]);
+
+        expect(buildScreenBody({ ...draft, mode: "advanced", where: rootTooDeep }, catalog)).toEqual({
+            message: "Groups can be nested at most 3 levels deep.",
+            ok: false,
+        });
+
+        const twentyOneLeaves = createScreenGroupNode("and", [
+            createScreenGroupNode("or", Array.from({ length: 11 }, () => createScreenLeafNode(revFilter))),
+            createScreenGroupNode("or", Array.from({ length: 10 }, () => createScreenLeafNode(marginFilter))),
+        ]);
+
+        expect(countGroupLeaves(twentyOneLeaves)).toBe(21);
+
+        expect(buildScreenBody({ ...draft, mode: "advanced", where: twentyOneLeaves }, catalog)).toEqual({
+            message: "Choose 1 to 20 filters in total.",
+            ok: false,
+        });
+
+        const twentyOneChildren = createScreenGroupNode("and", Array.from({ length: 21 }, () => createScreenLeafNode(revFilter)));
+
+        expect(buildScreenBody({ ...draft, mode: "advanced", where: twentyOneChildren }, catalog)).toEqual({
+            message: "Group 1 can have at most 20 items.",
+            ok: false,
+        });
+
+        const emptyNested = createScreenGroupNode("and", [createScreenLeafNode(revFilter), createScreenGroupNode("or", [])]);
+
+        expect(buildScreenBody({ ...draft, mode: "advanced", where: emptyNested }, catalog)).toEqual({
+            message: "Group 1.2 cannot be empty.",
+            ok: false,
+        });
+
+        const emptyRoot = createScreenGroupNode("and", []);
+
+        expect(buildScreenBody({ ...draft, mode: "advanced", where: emptyRoot }, catalog)).toEqual({
+            message: "Group 1 cannot be empty.",
+            ok: false,
+        });
+    });
+
+    it("preserves and marks incompatible leaves by group path on basis change while pruning columns and sort", () => {
+        const root = createScreenGroupNode("and", [
+            createScreenLeafNode(revFilter),
+            createScreenGroupNode("or", [createScreenLeafNode(growthFilter), createScreenLeafNode(marginFilter)]),
+        ]);
+
+        const original: ScreenDraft = {
+            ...draft,
+            columns: [growth.key, margin.key],
+            mode: "advanced",
+            sort: `-${growth.key}`,
+            where: root,
+        };
+
+        const annual = screenDraftForBasis(original, "annual", catalog);
+
+        expect(annual.columns).toEqual([margin.key]);
+
+        expect(annual.sort).toBe("cik");
+
+        expect(incompatibleScreenLeaves(annual, catalog)).toEqual([
+            { field: growth.key, id: (root.children[1] as typeof root).children[0].id, path: "Group 1.2 → Filter 1" },
+        ]);
+
+        expect(buildScreenBody(annual, catalog)).toEqual({
+            message: "Group 1.2 → Filter 1 is unavailable for this basis.",
+            ok: false,
+        });
+    });
+
+    it("supports immutable tree edits and preserves exact tree structure in cache keys", () => {
+        const root = createScreenGroupNode("and", [createScreenLeafNode(revFilter)]);
+
+        const withLeaf = addLeafToGroup(root, root.id, marginFilter);
+
+        const withGroup = addChildGroupToGroup(withLeaf.tree, root.id, "or", sectorFilter);
+
+        expect(countGroupLeaves(withGroup.tree)).toBe(3);
+
+        const trimmed = removeNodeFromTree(withGroup.tree, withLeaf.leafId);
+
+        expect(countGroupLeaves(trimmed)).toBe(2);
+
+        const bodyAB = value(buildScreenBody({
+            ...draft,
+            mode: "advanced",
+            where: createScreenGroupNode("and", [createScreenLeafNode(revFilter), createScreenLeafNode(marginFilter)]),
+        }, catalog));
+
+        const bodyBA = value(buildScreenBody({
+            ...draft,
+            mode: "advanced",
+            where: createScreenGroupNode("and", [createScreenLeafNode(marginFilter), createScreenLeafNode(revFilter)]),
+        }, catalog));
+
+        const bodyNested = value(buildScreenBody({
+            ...draft,
+            mode: "advanced",
+            where: createScreenGroupNode("and", [
+                createScreenLeafNode(revFilter),
+                createScreenGroupNode("and", [createScreenLeafNode(marginFilter)]),
+            ]),
+        }, catalog));
+
+        const keyAB = screenPage({ body: bodyAB, operation: "screenCompanies" }, 20, 1).key;
+
+        const keyBA = screenPage({ body: bodyBA, operation: "screenCompanies" }, 20, 1).key;
+
+        const keyNested = screenPage({ body: bodyNested, operation: "screenCompanies" }, 20, 1).key;
+
+        expect(keyAB).not.toBe(keyBA);
+
+        expect(keyAB).not.toBe(keyNested);
     });
 });

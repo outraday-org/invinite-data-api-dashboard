@@ -5,12 +5,57 @@ import { asOfDay } from "../api/financial-history";
 import { firstPage, nextPage, pageCursor, pagerFor } from "../keyset-pager";
 
 export type ScreenField = components["schemas"]["ScreenFieldEntry"];
-type ScreenFilter = components["schemas"]["ScreenFilter"];
+export type ScreenFilter = components["schemas"]["ScreenFilter"];
+export type ScreenWhere = components["schemas"]["ScreenWhere"];
+export type ScreenWhereGroup = components["schemas"]["ScreenWhereGroup"];
+export type ScreenWhereLeafGroup = components["schemas"]["ScreenWhereLeafGroup"];
 
 export type ScreenBasis = ScreenField["supported_bases"][number];
 export type ScreenOperator = ScreenFilter["op"];
+export type ScreenCombinator = "and" | "or";
+export type ScreenMode = "advanced" | "simple";
 
-export type ScreenFilterDraft = { field: string; operator: ScreenOperator; values: ReadonlyArray<string> };
+export const SCREEN_LIMITS = {
+    maxChildren: 20,
+    maxDepth: 3,
+    maxLeaves: 20,
+} as const;
+
+export const SCREEN_OPERATORS = [
+    "between",
+    "eq",
+    "gt",
+    "gte",
+    "in",
+    "is_null",
+    "lt",
+    "lte",
+    "ne",
+    "not_in",
+    "not_null",
+] as const satisfies ReadonlyArray<ScreenOperator>;
+
+export type ScreenFilterDraft = {
+    field: string;
+    id?: string;
+    operator: ScreenOperator;
+    values: ReadonlyArray<string>;
+};
+
+export type ScreenLeafNode = {
+    filter: ScreenFilterDraft;
+    id: string;
+    kind: "leaf";
+};
+
+export type ScreenGroupNode = {
+    children: ReadonlyArray<ScreenTreeNode>;
+    combinator: ScreenCombinator;
+    id: string;
+    kind: "group";
+};
+
+export type ScreenTreeNode = ScreenGroupNode | ScreenLeafNode;
 
 export type ScreenFieldKind = ScreenField["kind"];
 
@@ -74,7 +119,9 @@ export type ScreenDraft = {
     filters: ReadonlyArray<ScreenFilterDraft>;
     includeDelisted: boolean;
     maxPeriodAgeMonths: number;
+    mode?: ScreenMode;
     sort: string;
+    where?: ScreenGroupNode;
 };
 
 type ScreenOperationBody = operations["screenCompanies"]["requestBody"]["content"]["application/json"];
@@ -128,7 +175,266 @@ export function editScreenFilter(
 
     const keepValues = previous?.field === field.key && screenFilterInput(field, previous.operator) === input;
 
-    return { field: field.key, operator, values: keepValues && input !== "none" ? previous.values : input === "boolean" ? ["true"] : [] };
+    return {
+        ...(previous?.id ? { id: previous.id } : {}),
+        field: field.key,
+        operator,
+        values: keepValues && input !== "none" ? previous.values : input === "boolean" ? ["true"] : [],
+    };
+}
+
+let nextNodeSequence = 1;
+
+export function createScreenNodeId(prefix: "filter" | "group" = "filter"): string {
+    return `${prefix}-${nextNodeSequence++}`;
+}
+
+export function ensureFilterIds(filters: ReadonlyArray<ScreenFilterDraft>): Array<ScreenFilterDraft> {
+    return filters.map(filter => filter.id ? filter : { ...filter, id: createScreenNodeId("filter") });
+}
+
+export function createScreenLeafNode(filter: ScreenFilterDraft): ScreenLeafNode {
+    const id = filter.id ?? createScreenNodeId("filter");
+
+    return { filter: { ...filter, id }, id, kind: "leaf" };
+}
+
+export function createScreenGroupNode(
+    combinator: ScreenCombinator = "and",
+    children: ReadonlyArray<ScreenTreeNode> = [],
+): ScreenGroupNode {
+    return { children, combinator, id: createScreenNodeId("group"), kind: "group" };
+}
+
+export function screenDraftMode(draft: ScreenDraft): ScreenMode {
+    return draft.mode ?? "simple";
+}
+
+export function isAllAndGroup(group: ScreenGroupNode): boolean {
+    return group.combinator === "and" && group.children.every(child => child.kind === "leaf" || isAllAndGroup(child));
+}
+
+export function canReturnToSimple(where: ScreenGroupNode | undefined): boolean {
+    return !where || isAllAndGroup(where);
+}
+
+export function collectGroupLeaves(group: ScreenGroupNode): Array<ScreenFilterDraft> {
+    const leaves: Array<ScreenFilterDraft> = [];
+
+    for (const child of group.children) {
+        if (child.kind === "leaf") leaves.push(child.filter);
+        else leaves.push(...collectGroupLeaves(child));
+    }
+
+    return leaves;
+}
+
+export function countGroupLeaves(group: ScreenGroupNode): number {
+    let total = 0;
+
+    for (const child of group.children) {
+        total += child.kind === "leaf" ? 1 : countGroupLeaves(child);
+    }
+
+    return total;
+}
+
+/** Entering Advanced wraps the ordered flat leaves in a root `and` group. */
+export function enterAdvancedMode(draft: ScreenDraft): ScreenDraft {
+    if (screenDraftMode(draft) === "advanced" && draft.where) return draft;
+
+    const filters = ensureFilterIds(draft.filters);
+
+    return {
+        ...draft,
+        filters,
+        mode: "advanced",
+        where: createScreenGroupNode("and", filters.map(createScreenLeafNode)),
+    };
+}
+
+/** Lossless return to Simple for all-AND expressions, preserving order; returns null when any OR group exists. */
+export function returnToSimpleMode(draft: ScreenDraft): null | ScreenDraft {
+    if (screenDraftMode(draft) === "simple") return draft;
+
+    if (!canReturnToSimple(draft.where)) return null;
+
+    const filters = draft.where ? collectGroupLeaves(draft.where) : draft.filters;
+
+    return {
+        ...draft,
+        filters: ensureFilterIds(filters),
+        mode: "simple",
+        where: undefined,
+    };
+}
+
+/** Explicit confirmed reset to Simple when returning from an expression with OR; never flattens OR leaves. */
+export function resetToSimpleMode(
+    draft: ScreenDraft,
+    catalog: ReadonlyArray<ScreenField>,
+    fallbackFilters?: ReadonlyArray<ScreenFilterDraft>,
+): ScreenDraft {
+    const choices = screenFieldChoices(catalog, draft.basis);
+
+    const usableFallback = (fallbackFilters ?? []).filter((filter) => {
+        const field = choices.filters.find(candidate => candidate.key === filter.field);
+
+        return field ? field.operators.includes(filter.operator) : false;
+    });
+
+    const first = choices.filters.at(0);
+
+    const firstOperator = first?.operators.at(0);
+
+    const defaultFilter = first && firstOperator ? editScreenFilter(null, first, firstOperator) : null;
+
+    const nextFilters = usableFallback.length > 0
+        ? usableFallback.map(({ id: _discard, ...rest }) => rest)
+        : defaultFilter
+            ? [defaultFilter]
+            : [];
+
+    return {
+        ...draft,
+        filters: ensureFilterIds(nextFilters),
+        mode: "simple",
+        where: undefined,
+    };
+}
+
+export function updateGroupInTree(
+    root: ScreenGroupNode,
+    targetId: string,
+    updater: (group: ScreenGroupNode) => ScreenGroupNode,
+): ScreenGroupNode {
+    if (root.id === targetId) return updater(root);
+
+    const children = root.children.map(child => child.kind === "group" ? updateGroupInTree(child, targetId, updater) : child);
+
+    return children.some((child, index) => child !== root.children[index]) ? { ...root, children } : root;
+}
+
+export function updateLeafInTree(
+    root: ScreenGroupNode,
+    targetId: string,
+    nextFilter: ScreenFilterDraft,
+): ScreenGroupNode {
+    const children = root.children.map((child) => {
+        if (child.kind === "leaf") {
+            return child.id === targetId ? { ...child, filter: { ...nextFilter, id: child.id } } : child;
+        }
+
+        return updateLeafInTree(child, targetId, nextFilter);
+    });
+
+    return children.some((child, index) => child !== root.children[index]) ? { ...root, children } : root;
+}
+
+export function removeNodeFromTree(root: ScreenGroupNode, targetId: string): ScreenGroupNode {
+    let changed = false;
+
+    const children: Array<ScreenTreeNode> = [];
+
+    for (const child of root.children) {
+        if (child.id === targetId) {
+            changed = true;
+
+            continue;
+        }
+
+        if (child.kind === "group") {
+            const next = removeNodeFromTree(child, targetId);
+
+            if (next !== child) changed = true;
+
+            children.push(next);
+        }
+        else {
+            children.push(child);
+        }
+    }
+
+    return changed ? { ...root, children } : root;
+}
+
+export function addLeafToGroup(
+    root: ScreenGroupNode,
+    groupId: string,
+    filter: ScreenFilterDraft,
+): { leafId: string; tree: ScreenGroupNode } {
+    const leaf = createScreenLeafNode(filter);
+
+    return {
+        leafId: leaf.id,
+        tree: updateGroupInTree(root, groupId, group => ({ ...group, children: [...group.children, leaf] })),
+    };
+}
+
+export function addChildGroupToGroup(
+    root: ScreenGroupNode,
+    groupId: string,
+    combinator: ScreenCombinator = "or",
+    initialFilter?: ScreenFilterDraft,
+): { groupId: string; leafId?: string; tree: ScreenGroupNode } {
+    const leaf = initialFilter ? createScreenLeafNode(initialFilter) : undefined;
+
+    const childGroup = createScreenGroupNode(combinator, leaf ? [leaf] : []);
+
+    return {
+        groupId: childGroup.id,
+        leafId: leaf?.id,
+        tree: updateGroupInTree(root, groupId, group => ({ ...group, children: [...group.children, childGroup] })),
+    };
+}
+
+export type IncompatibleLeaf = {
+    field: string;
+    id?: string;
+    path: string;
+};
+
+/** Leaves whose field or operator is unavailable for the draft's current basis/catalog, keyed by group path. */
+export function incompatibleScreenLeaves(
+    draft: ScreenDraft,
+    catalog: ReadonlyArray<ScreenField>,
+): Array<IncompatibleLeaf> {
+    const choices = screenFieldChoices(catalog, draft.basis);
+
+    const isCompatible = (filter: ScreenFilterDraft) => {
+        const field = choices.filters.find(candidate => candidate.key === filter.field);
+
+        return Boolean(field?.operators.includes(filter.operator));
+    };
+
+    if (screenDraftMode(draft) === "simple") {
+        const issues: Array<IncompatibleLeaf> = [];
+
+        for (const [index, filter] of draft.filters.entries()) {
+            if (!isCompatible(filter)) issues.push({ field: filter.field, id: filter.id, path: `Filter ${index + 1}` });
+        }
+
+        return issues;
+    }
+
+    const issues: Array<IncompatibleLeaf> = [];
+
+    const visit = (group: ScreenGroupNode, groupPath: string) => {
+        for (const [index, child] of group.children.entries()) {
+            if (child.kind === "leaf") {
+                if (!isCompatible(child.filter)) {
+                    issues.push({ field: child.filter.field, id: child.id, path: `${groupPath} → Filter ${index + 1}` });
+                }
+            }
+            else {
+                visit(child, `${groupPath}.${index + 1}`);
+            }
+        }
+    };
+
+    if (draft.where) visit(draft.where, "Group 1");
+
+    return issues;
 }
 
 /** A basis change keeps incompatible predicates visible for correction before another screen can run. */
@@ -236,12 +542,58 @@ function wireFilter(field: ScreenField, draft: ScreenFilterDraft): null | Screen
     return numbers.length === 1 ? { field: key, op, value: first } : null;
 }
 
+type WireWhereNode = ScreenFilter | ScreenWhere | ScreenWhereGroup | ScreenWhereLeafGroup;
+
+function compileWhereGroup(
+    group: ScreenGroupNode,
+    choices: ReadonlyArray<ScreenField>,
+    depth: number,
+    path: string,
+    state: { leaves: number },
+): Selection<ScreenWhere | ScreenWhereGroup | ScreenWhereLeafGroup> {
+    if (depth > SCREEN_LIMITS.maxDepth) return invalid(`Groups can be nested at most ${SCREEN_LIMITS.maxDepth} levels deep.`);
+
+    if (group.children.length === 0) return invalid(`${path} cannot be empty.`);
+
+    if (group.children.length > SCREEN_LIMITS.maxChildren) return invalid(`${path} can have at most ${SCREEN_LIMITS.maxChildren} items.`);
+
+    const compiled: Array<WireWhereNode> = [];
+
+    for (const [index, child] of group.children.entries()) {
+        if (child.kind === "group") {
+            const nested = compileWhereGroup(child, choices, depth + 1, `${path}.${index + 1}`, state);
+
+            if (!nested.ok) return nested;
+
+            compiled.push(nested.value);
+        }
+        else {
+            state.leaves += 1;
+
+            if (state.leaves > SCREEN_LIMITS.maxLeaves) return invalid(`Choose 1 to ${SCREEN_LIMITS.maxLeaves} filters in total.`);
+
+            const field = choices.find(candidate => candidate.key === child.filter.field);
+
+            if (!field) return invalid(`${path} → Filter ${index + 1} is unavailable for this basis.`);
+
+            const filter = wireFilter(field, child.filter);
+
+            if (!filter) return invalid(`Check the operator and values for ${path} → Filter ${index + 1}.`);
+
+            compiled.push(filter);
+        }
+    }
+
+    return {
+        ok: true,
+        value: (group.combinator === "and" ? { and: compiled } : { or: compiled }) as ScreenWhere | ScreenWhereGroup | ScreenWhereLeafGroup,
+    };
+}
+
 export function buildScreenBody(draft: ScreenDraft, catalog: ReadonlyArray<ScreenField>): Selection<ScreenBody> {
     if (draft.asOf && !asOfDay.safeParse(draft.asOf).success) return invalid("Enter a valid as-of date.");
 
     const choices = screenFieldChoices(catalog, draft.basis);
-
-    if (draft.filters.length < 1 || draft.filters.length > 20) return invalid("Choose 1 to 20 filters.");
 
     if (draft.columns.length > 30 || draft.columns.some(key => !choices.columns.some(field => field.key === key)))
         return invalid("Choose up to 30 columns available for this basis.");
@@ -253,6 +605,37 @@ export function buildScreenBody(draft: ScreenDraft, catalog: ReadonlyArray<Scree
 
     if (!Number.isSafeInteger(draft.maxPeriodAgeMonths) || draft.maxPeriodAgeMonths < 1)
         return invalid("Enter a positive whole number of months.");
+
+    const base = {
+        ...(draft.asOf ? { as_of: draft.asOf } : {}),
+        basis: draft.basis,
+        columns: [...draft.columns],
+        include_delisted: draft.includeDelisted,
+        max_period_age_months: draft.maxPeriodAgeMonths,
+        sort: draft.sort,
+    };
+
+    if (screenDraftMode(draft) === "advanced") {
+        if (!draft.where) return invalid("Group 1 cannot be empty.");
+
+        const state = { leaves: 0 };
+
+        const compiled = compileWhereGroup(draft.where, choices.filters, 1, "Group 1", state);
+
+        if (!compiled.ok) return compiled;
+
+        if (state.leaves < 1) return invalid(`Choose 1 to ${SCREEN_LIMITS.maxLeaves} filters in total.`);
+
+        return {
+            ok: true,
+            value: {
+                ...base,
+                where: compiled.value as ScreenWhere,
+            },
+        };
+    }
+
+    if (draft.filters.length < 1 || draft.filters.length > SCREEN_LIMITS.maxLeaves) return invalid(`Choose 1 to ${SCREEN_LIMITS.maxLeaves} filters.`);
 
     const filters: Array<ScreenFilter> = [];
 
@@ -271,13 +654,8 @@ export function buildScreenBody(draft: ScreenDraft, catalog: ReadonlyArray<Scree
     return {
         ok: true,
         value: {
-            ...(draft.asOf ? { as_of: draft.asOf } : {}),
-            basis: draft.basis,
-            columns: [...draft.columns],
+            ...base,
             filters,
-            include_delisted: draft.includeDelisted,
-            max_period_age_months: draft.maxPeriodAgeMonths,
-            sort: draft.sort,
         },
     };
 }
@@ -433,6 +811,8 @@ export function screenPresetDraft(preset: ScreenPreset, draft: ScreenDraft, cata
         basis: "ttm",
         columns,
         filters: preset.filters.map(filter => ({ field: filter.field, operator: filter.operator, values: [filter.value] })),
+        mode: "simple",
         sort: choices.sorts.some(field => field.key === first) ? first : "cik",
+        where: undefined,
     };
 }

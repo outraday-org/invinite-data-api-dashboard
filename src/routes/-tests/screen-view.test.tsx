@@ -64,8 +64,13 @@ function company(ticker: string, cik: string, value?: number, basis: ScreenBasis
     };
 }
 
-function setup(initial: Partial<Pick<Props, "initialCompanies" | "initialDraft" | "initialTab">> & { fields?: Array<ScreenField> } = {}) {
-    const { fields, ...props } = initial;
+function setup(
+    initial: Partial<Pick<Props, "accountRevision" | "initialCompanies" | "initialDraft" | "initialTab" | "pageSize">> & {
+        fields?: Array<ScreenField>;
+        staleTime?: number;
+    } = {},
+) {
+    const { fields, staleTime, ...props } = initial;
 
     const catalog = vi.fn<Props["adapter"]["catalog"]>().mockImplementation(({ cursor }) => Promise.resolve(
         fields
@@ -77,9 +82,9 @@ function setup(initial: Partial<Pick<Props, "initialCompanies" | "initialDraft" 
 
     const request = vi.fn<Props["adapter"]["request"]>();
 
-    const client = new QueryClient();
+    const client = new QueryClient(staleTime === undefined ? undefined : { defaultOptions: { queries: { staleTime } } });
 
-    render(
+    const rendered = render(
         <QueryClientProvider client={client}>
             <ScreenView
                 adapter={{ catalog, request }}
@@ -91,7 +96,20 @@ function setup(initial: Partial<Pick<Props, "initialCompanies" | "initialDraft" 
         </QueryClientProvider>,
     );
 
-    return { catalog, request };
+    const rerenderView = (nextProps: Partial<Pick<Props, "accountRevision" | "pageSize">>) => rendered.rerender(
+        <QueryClientProvider client={client}>
+            <ScreenView
+                adapter={{ catalog, request }}
+                companyLink={row => <a href={`/fixture-companies/${row.cik}`}>{row.ticker ?? row.cik}</a>}
+                initialDraft={draft}
+                pageSize={2}
+                {...props}
+                {...nextProps}
+            />
+        </QueryClientProvider>,
+    );
+
+    return { catalog, client, request, rerenderView };
 }
 
 async function choose(name: string, option: string) {
@@ -185,7 +203,7 @@ describe("Screen and Matrix synthetic fixture view", () => {
         expect(request).toHaveBeenCalledTimes(2);
     });
 
-    it("resets on basis, field and operator edits and renders the corresponding controls", async () => {
+    it("keeps applied results on basis, field and operator edits until Run and renders the corresponding controls", async () => {
         const { request } = setup();
 
         request.mockResolvedValue({ data: [company("FIX1", "1", 0)], next_cursor: "fixture-next" });
@@ -196,13 +214,22 @@ describe("Screen and Matrix synthetic fixture view", () => {
 
         expect(screen.getByText("Page 2")).toBeInTheDocument();
 
+        expect(request).toHaveBeenCalledTimes(2);
+
         await choose("Basis", "Annual");
 
-        expect(screen.queryByText("Page 2")).not.toBeInTheDocument();
+        // Draft edit keeps last applied results & Page 2, marks unapplied changes, sends zero extra requests.
+        expect(screen.getByText("Page 2")).toBeInTheDocument();
+
+        expect(screen.getByText("Unapplied changes")).toBeInTheDocument();
+
+        expect(request).toHaveBeenCalledTimes(2);
 
         await runScreen();
 
         expect(await screen.findByText("Page 1")).toBeInTheDocument();
+
+        expect(screen.queryByText("Unapplied changes")).not.toBeInTheDocument();
 
         expect(screen.queryByRole("columnheader", { name: "Total Revenue Growth % (QoQ) (pct)" })).not.toBeInTheDocument();
 
@@ -210,7 +237,9 @@ describe("Screen and Matrix synthetic fixture view", () => {
 
         await choose("Filter 1 field", "Sector");
 
-        expect(screen.queryByText("Page 1")).not.toBeInTheDocument();
+        expect(screen.getByText("Page 1")).toBeInTheDocument();
+
+        expect(screen.getByText("Unapplied changes")).toBeInTheDocument();
 
         fireEvent.change(screen.getByLabelText("Filter 1 value"), { target: { value: "Technology" } });
 
@@ -222,7 +251,7 @@ describe("Screen and Matrix synthetic fixture view", () => {
 
         await choose("Filter 1 operator", "In list");
 
-        expect(screen.queryByText("Page 1")).not.toBeInTheDocument();
+        expect(screen.getByText("Unapplied changes")).toBeInTheDocument();
 
         const values = screen.getByLabelText("Filter 1 values");
 
@@ -455,6 +484,30 @@ describe("Screen and Matrix synthetic fixture view", () => {
         expect(request.mock.calls).toEqual([[expected], [expected]]);
     });
 
+    it("drops Matrix results on a date change, which has no unapplied state, without a request", async () => {
+        const { request } = setup();
+
+        request.mockResolvedValueOnce({ data: [company("FIXA", "1", 8)], next_cursor: null });
+
+        fireEvent.click(screen.getByRole("tab", { name: "Matrix" }));
+
+        fireEvent.change(await screen.findByLabelText("Companies"), { target: { value: "FIXA" } });
+
+        fireEvent.click(screen.getByRole("button", { name: "Run matrix" }));
+
+        expect(await screen.findByRole("link", { name: "FIXA" })).toBeInTheDocument();
+
+        const date = screen.getByLabelText("As of");
+
+        fireEvent.change(date, { target: { value: "2026-06-30" } });
+
+        fireEvent.blur(date);
+
+        await waitFor(() => expect(screen.queryByRole("link", { name: "FIXA" })).not.toBeInTheDocument());
+
+        expect(request).toHaveBeenCalledTimes(1);
+    });
+
     describe("typed fields, groups, flags and presets", () => {
         const typed = (key: string, kind: ScreenField["kind"], value_type: ScreenField["value_type"], operators: ScreenField["operators"], extra: Partial<ScreenField> = {}): ScreenField => ({
             ...gross, default_basis: null, key, kind, label: key, operators, projectable: true, sortable: false, supported_bases: ["ttm", "annual", "quarterly"], unit: null, value_type, ...extra,
@@ -644,6 +697,330 @@ describe("Screen and Matrix synthetic fixture view", () => {
             expect(row.getByText("number")).toBeInTheDocument();
 
             expect(row.getByRole("cell", { name: "Price To Earnings (Latest Close)" })).toBeInTheDocument();
+        });
+    });
+
+    describe("grouped boolean authoring, applied selection, caching and focus", () => {
+        it("authors root OR and 3-level nested groups, enforces depth limit, and pages with the exact applied where body", async () => {
+            const { request } = setup({ staleTime: 60_000 });
+
+            request.mockResolvedValueOnce({ data: [company("FIXOR1", "1", 10)], next_cursor: "or-next" })
+                .mockResolvedValueOnce({ data: [company("FIXOR2", "2", 20)], next_cursor: null });
+
+            await screen.findByRole("button", { name: "Run screen" });
+
+            // Enter Advanced: wraps existing leaf in root AND
+            fireEvent.click(screen.getByRole("button", { name: "Advanced" }));
+
+            // Switch root to Match any (OR)
+            const rootMode = screen.getByRole("group", { name: "Group 1 match mode" });
+
+            fireEvent.click(within(rootMode).getByRole("button", { name: "Match any" }));
+
+            // Add nested level-2 group (Group 1.2)
+            fireEvent.click(screen.getByRole("button", { name: "Add group to Group 1" }));
+
+            // Switch Group 1.2 to Match all (AND) and set its filter value
+            const g2Mode = screen.getByRole("group", { name: "Group 1.2 match mode" });
+
+            fireEvent.click(within(g2Mode).getByRole("button", { name: "Match all" }));
+
+            fireEvent.change(screen.getByLabelText("Group 1.2 filter 1 value"), { target: { value: "5" } });
+
+            // Add level-3 group (Group 1.2.2)
+            fireEvent.click(screen.getByRole("button", { name: "Add group to Group 1.2" }));
+
+            fireEvent.change(screen.getByLabelText("Group 1.2.2 filter 1 value"), { target: { value: "2" } });
+
+            // Level 3 must NOT offer Add group (max 3 group levels including root)
+            expect(screen.queryByRole("button", { name: "Add group to Group 1.2.2" })).not.toBeInTheDocument();
+
+            // Zero requests during authoring
+            expect(request).not.toHaveBeenCalled();
+
+            await runScreen();
+
+            expect(await screen.findByRole("link", { name: "FIXOR1" })).toBeInTheDocument();
+
+            expect(request).toHaveBeenCalledTimes(1);
+
+            const expectedBody = {
+                basis: "ttm",
+                columns: [gross.key, growth.key],
+                include_delisted: false,
+                max_period_age_months: 18,
+                sort: "cik",
+                where: {
+                    or: [
+                        { field: gross.key, op: "gte", value: 0 },
+                        {
+                            and: [
+                                { field: gross.key, op: "gte", value: 5 },
+                                {
+                                    or: [
+                                        { field: gross.key, op: "gte", value: 2 },
+                                    ],
+                                },
+                            ],
+                        },
+                    ],
+                },
+            };
+
+            expect(request.mock.calls[0]?.[0]).toEqual({
+                body: expectedBody,
+                operation: "screenCompanies",
+                query: { limit: 2 },
+            });
+
+            // Page 2 reuses the exact same applied where body with cursor in query
+            fireEvent.click(screen.getByRole("button", { name: "Next" }));
+
+            expect(await screen.findByRole("link", { name: "FIXOR2" })).toBeInTheDocument();
+
+            expect(request).toHaveBeenCalledTimes(2);
+
+            expect(request.mock.calls[1]?.[0]).toEqual({
+                body: expectedBody,
+                operation: "screenCompanies",
+                query: { cursor: "or-next", limit: 2 },
+            });
+
+            // Previous reuses cached page 1 with zero additional network requests
+            fireEvent.click(screen.getByRole("button", { name: "Previous" }));
+
+            expect(await screen.findByRole("link", { name: "FIXOR1" })).toBeInTheDocument();
+
+            expect(request).toHaveBeenCalledTimes(2);
+        });
+
+        it("supports lossless all-AND return to Simple and requires confirmed reset for OR without flattening", async () => {
+            const { request } = setup();
+
+            await screen.findByRole("button", { name: "Run screen" });
+
+            fireEvent.click(screen.getByRole("button", { name: "Add filter" }));
+
+            fireEvent.change(screen.getByLabelText("Filter 2 value"), { target: { value: "15" } });
+
+            // Simple -> Advanced -> Simple (all-AND) is lossless and preserves order
+            fireEvent.click(screen.getByRole("button", { name: "Advanced" }));
+
+            fireEvent.click(screen.getByRole("button", { name: "Simple" }));
+
+            expect(screen.getByLabelText("Filter 1 value")).toHaveValue("0");
+
+            expect(screen.getByLabelText("Filter 2 value")).toHaveValue("15");
+
+            // Enter Advanced and switch to OR -> returning to Simple requires confirmation
+            fireEvent.click(screen.getByRole("button", { name: "Advanced" }));
+
+            fireEvent.click(within(screen.getByRole("group", { name: "Group 1 match mode" })).getByRole("button", { name: "Match any" }));
+
+            fireEvent.click(screen.getByRole("button", { name: "Simple" }));
+
+            expect(await screen.findByText("Reset grouped filters?")).toBeInTheDocument();
+
+            // Cancel preserves the OR tree
+            fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+
+            expect(screen.getByRole("group", { name: "Group 1 (Match any)" })).toBeInTheDocument();
+
+            // Confirm resets cleanly without flattening the 2 OR leaves into 2 AND leaves
+            fireEvent.click(screen.getByRole("button", { name: "Simple" }));
+
+            fireEvent.click(await screen.findByRole("button", { name: "Reset to Simple" }));
+
+            expect(screen.queryByLabelText("Filter 2 value")).not.toBeInTheDocument();
+
+            expect(screen.getByLabelText("Filter 1 value")).toHaveValue("0");
+
+            expect(request).not.toHaveBeenCalled();
+        });
+
+        it("keeps applied results and cursor stack on locally invalid Run and marks incompatible grouped leaves by path", async () => {
+            const { request } = setup({
+                initialDraft: { ...draft, filters: [{ field: growth.key, operator: "gte", values: ["10"] }] },
+            });
+
+            request.mockResolvedValueOnce({ data: [company("FIXA", "1", 10)], next_cursor: "next-a" })
+                .mockResolvedValueOnce({ data: [company("FIXA2", "2", 20)], next_cursor: null });
+
+            await screen.findByRole("button", { name: "Run screen" });
+
+            fireEvent.click(screen.getByRole("button", { name: "Advanced" }));
+
+            await runScreen();
+
+            expect(await screen.findByRole("link", { name: "FIXA" })).toBeInTheDocument();
+
+            expect(request).toHaveBeenCalledTimes(1);
+
+            // Switch basis to Annual: growth is unavailable in Group 1 -> Filter 1
+            await choose("Basis", "Annual");
+
+            expect(screen.getByRole("note")).toHaveTextContent("Group 1 → Filter 1");
+
+            expect(screen.getByText("Unapplied changes")).toBeInTheDocument();
+
+            // Locally invalid Run keeps FIXA visible and sends zero extra requests
+            await runScreen();
+
+            expect(screen.getByRole("alert")).toHaveTextContent("Group 1 → Filter 1 is unavailable for this basis.");
+
+            expect(screen.getByRole("link", { name: "FIXA" })).toBeInTheDocument();
+
+            expect(request).toHaveBeenCalledTimes(1);
+
+            // Paging while unapplied continues using the last applied body
+            fireEvent.click(screen.getByRole("button", { name: "Next" }));
+
+            expect(await screen.findByRole("link", { name: "FIXA2" })).toBeInTheDocument();
+
+            expect(request).toHaveBeenCalledTimes(2);
+
+            expect(request.mock.calls[1]?.[0]).toMatchObject({
+                body: { basis: "ttm", where: { and: [{ field: growth.key, op: "gte", value: 10 }] } },
+                query: { cursor: "next-a", limit: 2 },
+            });
+
+            // Removing the last child creates an empty group; Run refuses it with zero extra requests
+            fireEvent.click(screen.getByRole("button", { name: "Remove Group 1 filter 1" }));
+
+            await runScreen();
+
+            expect(screen.getByRole("alert")).toHaveTextContent("Group 1 cannot be empty.");
+
+            expect(request).toHaveBeenCalledTimes(2);
+        });
+
+        it("reuses fresh cached page 1 on A->B->A without reusing A's old cursor stack, and preserves unchanged Run behavior", async () => {
+            const { request } = setup({ staleTime: 60_000 });
+
+            request
+                .mockResolvedValueOnce({ data: [company("FIXA1", "1", 1)], next_cursor: "a-page-2" })
+                .mockResolvedValueOnce({ data: [company("FIXA2", "2", 2)], next_cursor: null })
+                .mockResolvedValueOnce({ data: [company("FIXB1", "3", 3)], next_cursor: null })
+                .mockResolvedValueOnce({ data: [company("FIXA1_REFETCH", "4", 4)], next_cursor: null });
+
+            await screen.findByRole("button", { name: "Run screen" });
+
+            // Run A -> Page 1 -> Next -> Page 2
+            await runScreen();
+
+            expect(await screen.findByRole("link", { name: "FIXA1" })).toBeInTheDocument();
+
+            fireEvent.click(screen.getByRole("button", { name: "Next" }));
+
+            expect(await screen.findByRole("link", { name: "FIXA2" })).toBeInTheDocument();
+
+            expect(screen.getByText("Page 2")).toBeInTheDocument();
+
+            expect(request).toHaveBeenCalledTimes(2);
+
+            // Explicit unchanged Run from page 2 resets to page 1 (cached, 0 new network calls)
+            await runScreen();
+
+            expect(await screen.findByRole("link", { name: "FIXA1" })).toBeInTheDocument();
+
+            expect(screen.getByText("Page 1")).toBeInTheDocument();
+
+            expect(request).toHaveBeenCalledTimes(2);
+
+            // Advance A to page 2 again, then switch to B
+            fireEvent.click(screen.getByRole("button", { name: "Next" }));
+
+            expect(await screen.findByRole("link", { name: "FIXA2" })).toBeInTheDocument();
+
+            fireEvent.change(screen.getByLabelText("Filter 1 value"), { target: { value: "50" } });
+
+            await runScreen();
+
+            expect(await screen.findByRole("link", { name: "FIXB1" })).toBeInTheDocument();
+
+            expect(request).toHaveBeenCalledTimes(3);
+
+            // Switch back to A: reuses fresh cached page 1 (0 new network calls) and is at Page 1, NOT Page 2
+            fireEvent.change(screen.getByLabelText("Filter 1 value"), { target: { value: "0" } });
+
+            await runScreen();
+
+            expect(await screen.findByRole("link", { name: "FIXA1" })).toBeInTheDocument();
+
+            expect(screen.getByText("Page 1")).toBeInTheDocument();
+
+            expect(request).toHaveBeenCalledTimes(3);
+
+            // Explicit unchanged Run on page 1 refetches
+            await runScreen();
+
+            expect(await screen.findByRole("link", { name: "FIXA1_REFETCH" })).toBeInTheDocument();
+
+            expect(request).toHaveBeenCalledTimes(4);
+        });
+
+        it("re-keys and resets to page 1 on page size and account revision changes, and never deduplicates raw rows", async () => {
+            const { request, rerenderView } = setup();
+
+            request
+                .mockResolvedValueOnce({ data: [company("DUP", "1", 1), company("DUP", "1", 1)], next_cursor: "p2" })
+                .mockResolvedValueOnce({ data: [company("FIXP2", "2", 2)], next_cursor: null })
+                .mockResolvedValueOnce({ data: [company("FIXSIZE", "3", 3)], next_cursor: "size-next" })
+                .mockResolvedValueOnce({ data: [company("FIXACC", "4", 4)], next_cursor: null });
+
+            await runScreen();
+
+            // Both duplicate upstream rows are rendered (no client deduplication)
+            expect(await screen.findAllByRole("link", { name: "DUP" })).toHaveLength(2);
+
+            fireEvent.click(screen.getByRole("button", { name: "Next" }));
+
+            expect(await screen.findByRole("link", { name: "FIXP2" })).toBeInTheDocument();
+
+            // Page size change resets to page 1 and sends limit=5 with no cursor
+            rerenderView({ pageSize: 5 });
+
+            expect(await screen.findByRole("link", { name: "FIXSIZE" })).toBeInTheDocument();
+
+            expect(screen.getByText("Page 1")).toBeInTheDocument();
+
+            expect(request.mock.calls.at(-1)?.[0]).toMatchObject({ query: { limit: 5 } });
+
+            expect(request.mock.calls.at(-1)?.[0].query).not.toHaveProperty("cursor");
+
+            // Account revision change re-keys and refetches page 1
+            rerenderView({ accountRevision: 99, pageSize: 5 });
+
+            expect(await screen.findByRole("link", { name: "FIXACC" })).toBeInTheDocument();
+        });
+
+        it("renders empty and remote rejection states and restores focus after add and remove", async () => {
+            const { request } = setup();
+
+            request
+                .mockResolvedValueOnce({ data: [], next_cursor: null })
+                .mockRejectedValueOnce(new ApiRequestError(503, { error: "unavailable", message: "Screen off" }));
+
+            await screen.findByRole("button", { name: "Run screen" });
+
+            // Focus moves to newly added filter control, then to surviving neighbor on remove
+            fireEvent.click(screen.getByRole("button", { name: "Add filter" }));
+
+            await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("button", { name: "Filter 2 field" })));
+
+            fireEvent.click(screen.getByRole("button", { name: "Remove filter 2" }));
+
+            await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("button", { name: "Filter 1 field" })));
+
+            // Empty result state
+            await runScreen();
+
+            expect(await screen.findByText("No companies match this request.")).toBeInTheDocument();
+
+            // Remote rejection state
+            await runScreen();
+
+            expect(await screen.findByText("Screen request failed")).toBeInTheDocument();
         });
     });
 });

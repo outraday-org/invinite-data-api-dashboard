@@ -4696,6 +4696,11 @@
       "ScreenFieldEntry",
       "ScreenFilter",
       "ScreenFilterValue",
+      "ScreenWhere",
+      "ScreenWhereAndInner",
+      "ScreenWhereGroup",
+      "ScreenWhereGroupAndInner",
+      "ScreenWhereLeafGroup",
       "Script",
       "ScriptAlert",
       "ScriptAlertBatchWriteItem",
@@ -5575,6 +5580,11 @@
       "ScreenFieldEntry",
       "ScreenFilter",
       "ScreenFilterValue",
+      "ScreenWhere",
+      "ScreenWhereAndInner",
+      "ScreenWhereGroup",
+      "ScreenWhereGroupAndInner",
+      "ScreenWhereLeafGroup",
       "Script",
       "ScriptAlert",
       "ScriptAlertBatchWriteItem",
@@ -5697,13 +5707,13 @@
   "provenance": {
     "repository": "https://github.com/outraday-org/invinite-data-api",
     "version": "1.0.0",
-    "specSha256": "5d60d3dcdd116ffc16494e64f3bf6abf47ba4f516f1a619e599e0d4d7903597e",
+    "specSha256": "0cd9f4110ae67789f5544afe2a7fa0e0691c3d0c3ec2a24e82b3683491a3f5c6",
     "sourceHashes": {
-      "openapi.json": "5d60d3dcdd116ffc16494e64f3bf6abf47ba4f516f1a619e599e0d4d7903597e",
+      "openapi.json": "0cd9f4110ae67789f5544afe2a7fa0e0691c3d0c3ec2a24e82b3683491a3f5c6",
       "openapitools.json": "0350a3db0a0a0adf49a7c7cdefe7eff466964480780e911b197763d202db1390",
-      "package.json": "3bf25c2ec6a94f19b1ccc305bd4cc083fbb3d5e5938baf7d022e7e9f6faa3896",
+      "package.json": "786c515830af7cae90d8dff5f676a22110030ee3c88187d95062f7074534fb31",
       "scripts/check-data-sdk-names.ts": "0c0b3da0a1f4350532162dac83069a5c1f6f7e7859e6bae7f9b0d7cc4dbe140d",
-      "scripts/prepare-data-sdk-spec.mjs": "c4980e45f5e86668fc9761dd3bf44d348035710be1c9f3f210f2982b7f6c4815",
+      "scripts/prepare-data-sdk-spec.mjs": "6bf2fd39947f01f94a77d02d2b4a68951663d1820bf6af0f8b3cdce743b443d4",
       "scripts/reference-artifacts.ts": "0ef8e67cb5454a3f50f43de77b0be1aebb7897164ddf3f5288b58dc7d0f47255",
       "sdks/data/config/python.json": "f38535bb1ef4da9409ce5a36b935dc708adab8c059f98199094bc620bf845791",
       "sdks/data/config/typescript.json": "6d7f95d2e9e2aa4121e4a87ef894480d271d647d0a391063417ee550f8430abb",
@@ -5727,7 +5737,7 @@
       "sdks/data/templates/typescript/pagination.mustache": "791dca34379f51b41544f3af56b50b404fa77e7ceaa1e38d8d3ebca9f1da7be2",
       "sdks/data/templates/typescript/webhooks.mustache": "ccac959040569b6b0077e4f0d2ea12faeba39059576588ddd6f0bffda21274da"
     },
-    "revision": "05c10f1ba310346806af70d63deac1c56b6e5243",
-    "fingerprint": "f505ff6e01ca330f1702552f3e0d2e587e72ba49c5ccbec9dfac0a6be8b92d5e"
+    "revision": "aeb5b4aa5bc4a1efb10518703b72c58dd9841412",
+    "fingerprint": "f9e0d3c22f24879487ff3a3c8c3d136aa73207359cbcb3cfaea611c0be05c8a2"
   }
 }

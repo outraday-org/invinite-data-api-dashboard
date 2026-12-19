@@ -155,4 +155,90 @@ describe("Screen server transport", () => {
 
         expect(fetch).not.toHaveBeenCalled();
     });
+
+    it("forwards grouped where bodies unchanged across pages with cursor in query only", async () => {
+        const grouped = {
+            basis: "ttm" as const,
+            columns: ["is_total_revenue"],
+            where: {
+                or: [
+                    { field: "sector", op: "eq" as const, value: "Technology" },
+                    {
+                        and: [
+                            { field: "is_spac", op: "eq" as const, value: false },
+                            {
+                                or: [
+                                    { field: "is_total_revenue", op: "gt" as const, value: 100 },
+                                    { field: "sic", op: "between" as const, value: [3570, 3579] },
+                                ],
+                            },
+                        ],
+                    },
+                ],
+            },
+        };
+
+        const requests: Array<Request> = [];
+
+        vi.stubGlobal("fetch", (request: Request) => {
+            requests.push(request.clone());
+
+            return Promise.resolve(Response.json(page));
+        });
+
+        await getScreenPage({ data: { apiKey: "test-key", body: grouped, query: { limit: 5 } } });
+
+        await getScreenPage({ data: { apiKey: "test-key", body: grouped, query: { cursor: "page-2", limit: 5 } } });
+
+        expect(requests).toHaveLength(2);
+
+        expect(requests.map(request => new URL(request.url).searchParams.get("cursor"))).toEqual([null, "page-2"]);
+
+        expect(await Promise.all(requests.map(request => request.json()))).toEqual([grouped, grouped]);
+    });
+
+    it("rejects invalid exclusive/bounded Screen bodies without fetching", async () => {
+        const fetch = vi.fn();
+
+        vi.stubGlobal("fetch", fetch);
+
+        const leaf = { field: "is_total_revenue", op: "gt" as const, value: 0 };
+
+        const invalids: ReadonlyArray<unknown> = [
+            // Both filters and where
+            { ...body, where: { and: [leaf] } },
+            // Neither filters nor where
+            { basis: "ttm", columns: ["is_total_revenue"] },
+            // Empty group
+            { basis: "ttm", where: { and: [] } },
+            // Nested empty group
+            { basis: "ttm", where: { and: [leaf, { or: [] }] } },
+            // Both and + or on one group
+            { basis: "ttm", where: { and: [leaf], or: [leaf] } },
+            // Extra property on group
+            { basis: "ttm", where: { and: [leaf], id: "group-1" } },
+            // Extra property on leaf
+            { basis: "ttm", where: { and: [{ ...leaf, id: "filter-1" }] } },
+            // Depth 4 (exceeds 3 group levels including root)
+            { basis: "ttm", where: { and: [{ or: [{ and: [{ or: [leaf] }] }] }] } },
+            // 21 total leaves across groups
+            {
+                basis: "ttm",
+                where: {
+                    and: [
+                        { or: Array.from({ length: 11 }, () => leaf) },
+                        { or: Array.from({ length: 10 }, () => leaf) },
+                    ],
+                },
+            },
+            // 21 children in one group
+            { basis: "ttm", where: { and: Array.from({ length: 21 }, () => leaf) } },
+        ];
+
+        for (const invalid of invalids) {
+            await expect(getScreenPage({ data: { apiKey: "test-key", body: invalid, query: {} } })).rejects.toThrow();
+        }
+
+        expect(fetch).not.toHaveBeenCalled();
+    });
 });

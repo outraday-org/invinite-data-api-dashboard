@@ -3677,7 +3677,7 @@ export interface paths {
          * Screen operating companies
          * @description List operating companies that match prepared annual, trailing-twelve-month or single-quarter financial filters.
          *
-         *     Combine one to twenty filters. Values use the units from GET /v1/catalog/screen-fields: 10% growth is 10 here. Annual growth supports YoY only; TTM and quarterly QoQ compare with the same basis one quarter earlier. Submit the same body with the next cursor in the query. Market, profile, valuation and dividend fields are current TTM values without history. A data refresh expires the cursor.
+         *     Send 1–20 filters or a where group. Values use the units from GET /v1/catalog/screen-fields: 10% growth is 10 here. Annual growth supports YoY only; TTM and quarterly QoQ compare with the same basis one quarter earlier. Submit the same body with the next cursor in the query. Market, profile, valuation and dividend fields are current TTM values without history. A data refresh expires the cursor.
          *
          *     Set as_of in the request body to screen archived snapshots; the period age is measured from that date. A snapshot reflects a 10-K, 10-Q, qualifying earnings release 8-K or other covered report. Historical values use today’s calculation rules and split basis. Debt maturity fields (TTM only) then use the newest maturity table filed before that date.
          *
@@ -9555,7 +9555,7 @@ export interface components {
         Insider: {
             /**
              * @description Reporting-owner CIK
-             * @example 0001007844
+             * @example 0001214156
              */
             owner_cik: string;
             /**
@@ -9608,7 +9608,7 @@ export interface components {
         InsiderDetail: {
             /**
              * @description Reporting-owner CIK
-             * @example 0001007844
+             * @example 0001214156
              */
             owner_cik: string;
             /**
@@ -24241,6 +24241,30 @@ export interface components {
             /** @description A string for text and date fields (dates are YYYY-MM-DD), a number for numeric fields, a boolean for is_spac; an array for in / not_in (strings or numbers) and two ordered bounds for between (numbers, or dates for a date field; two whole numbers from 0 to 9999 for sic). */
             value?: Array<number> | Array<string> | boolean | number | string;
         };
+        /**
+         * ScreenWhere
+         * @description The root group of a grouped Screen predicate: exactly one of and (every child matches) or or (at least one child matches). Children are filters or nested groups. At most 3 group levels including this one, 20 predicates in total and 20 children per group.
+         */
+        ScreenWhere: {
+            and?: Array<components["schemas"]["ScreenFilter"] | components["schemas"]["ScreenWhereGroup"]>;
+            or?: Array<components["schemas"]["ScreenFilter"] | components["schemas"]["ScreenWhereGroup"]>;
+        };
+        /**
+         * ScreenWhereGroup
+         * @description A second-level group of where: exactly one of and or or over filters or one more level of groups.
+         */
+        ScreenWhereGroup: {
+            and?: Array<components["schemas"]["ScreenFilter"] | components["schemas"]["ScreenWhereLeafGroup"]>;
+            or?: Array<components["schemas"]["ScreenFilter"] | components["schemas"]["ScreenWhereLeafGroup"]>;
+        };
+        /**
+         * ScreenWhereLeafGroup
+         * @description A third-level group of where: exactly one of and or or over filters only.
+         */
+        ScreenWhereLeafGroup: {
+            and?: Array<components["schemas"]["ScreenFilter"]>;
+            or?: Array<components["schemas"]["ScreenFilter"]>;
+        };
         /** MetricsMatrixRow */
         MetricsMatrixRow: {
             company: components["schemas"]["CompanyRef"];
@@ -29044,7 +29068,7 @@ export interface operations {
             path: {
                 /**
                  * @description Reporting-owner CIK (any padding) or the insider's name. Case, spaces, `-` and `_` do not matter (`nancy-pelosi`, `Nancy_Pelosi` and `pelosinancy` are one name). A name that fits several people answers 409 `ambiguous_name` with the candidates.
-                 * @example 0001007844
+                 * @example 0001214156
                  */
                 owner: string;
             };
@@ -29070,6 +29094,135 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "owner_cik": "0001214156",
+                     *       "name": "COOK TIMOTHY D",
+                     *       "name_variants": [
+                     *         "COOK TIMOTHY D"
+                     *       ],
+                     *       "entity_kind": "person",
+                     *       "issuer_count": 1,
+                     *       "active_issuer_count": 1,
+                     *       "first_filed_at": "2022-09-27T00:00:00.000Z",
+                     *       "last_filed_at": "2026-10-05T22:42:45.000Z",
+                     *       "relationships": [
+                     *         {
+                     *           "company": {
+                     *             "cik": "0000320193",
+                     *             "ticker": "AAPL",
+                     *             "name": "Apple Inc."
+                     *           },
+                     *           "is_director": true,
+                     *           "is_officer": true,
+                     *           "officer_title": "Executive Chair",
+                     *           "officer_titles": [
+                     *             "Chief Executive Officer",
+                     *             "Executive Chair"
+                     *           ],
+                     *           "is_ten_percent_owner": false,
+                     *           "other_text": null,
+                     *           "first_filed_at": "2022-09-27T00:00:00.000Z",
+                     *           "last_filed_at": "2026-10-05T22:42:45.000Z",
+                     *           "is_active": true,
+                     *           "latest_shares": 3432778
+                     *         }
+                     *       ],
+                     *       "portfolio": {
+                     *         "value": 1128457111.94,
+                     *         "positions": 1,
+                     *         "priced_weight": 1,
+                     *         "as_of": "2026-10-02"
+                     *       },
+                     *       "return_stats": {
+                     *         "purchase": {
+                     *           "from_trade_date": {
+                     *             "m1": null,
+                     *             "m3": null,
+                     *             "m6": null,
+                     *             "y1": null
+                     *           },
+                     *           "from_filed_date": {
+                     *             "m1": null,
+                     *             "m3": null,
+                     *             "m6": null,
+                     *             "y1": null
+                     *           }
+                     *         },
+                     *         "sale": {
+                     *           "from_trade_date": {
+                     *             "m1": {
+                     *               "trades": 30,
+                     *               "hit_rate": 0.566667,
+                     *               "avg_return": 0.0188169115,
+                     *               "avg_excess": -0.0009751828,
+                     *               "median_excess": -0.0041976391
+                     *             },
+                     *             "m3": {
+                     *               "trades": 26,
+                     *               "hit_rate": 0.269231,
+                     *               "avg_return": 0.1136476548,
+                     *               "avg_excess": 0.0343859158,
+                     *               "median_excess": 0.047531498
+                     *             },
+                     *             "m6": {
+                     *               "trades": 26,
+                     *               "hit_rate": 0.423077,
+                     *               "avg_return": 0.1304323729,
+                     *               "avg_excess": 0.0265021273,
+                     *               "median_excess": 0.0134515374
+                     *             },
+                     *             "y1": {
+                     *               "trades": 20,
+                     *               "hit_rate": 0.65,
+                     *               "avg_return": 0.211608155,
+                     *               "avg_excess": 0.0230217949,
+                     *               "median_excess": -0.0186867089
+                     *             }
+                     *           },
+                     *           "from_filed_date": {
+                     *             "m1": {
+                     *               "trades": 30,
+                     *               "hit_rate": 0.566667,
+                     *               "avg_return": 0.039555039,
+                     *               "avg_excess": 0.0149801432,
+                     *               "median_excess": -0.0041976391
+                     *             },
+                     *             "m3": {
+                     *               "trades": 26,
+                     *               "hit_rate": 0.269231,
+                     *               "avg_return": 0.1308697032,
+                     *               "avg_excess": 0.0377661382,
+                     *               "median_excess": 0.0358929364
+                     *             },
+                     *             "m6": {
+                     *               "trades": 26,
+                     *               "hit_rate": 0.269231,
+                     *               "avg_return": 0.1350542881,
+                     *               "avg_excess": 0.0279948586,
+                     *               "median_excess": 0.0174015344
+                     *             },
+                     *             "y1": {
+                     *               "trades": 20,
+                     *               "hit_rate": 0.45,
+                     *               "avg_return": 0.2171564704,
+                     *               "avg_excess": 0.024468952,
+                     *               "median_excess": 0.037543223
+                     *             }
+                     *           }
+                     *         }
+                     *       },
+                     *       "links": {
+                     *         "trades": "/v1/insider-trades?owner=0001214156",
+                     *         "positions": "/v1/insider-positions?owner=0001214156",
+                     *         "sale_notices": "/v1/insider-sale-notices?owner=0001214156",
+                     *         "filer": "/v1/filers/0001214156"
+                     *       },
+                     *       "meta": {
+                     *         "resolved": null
+                     *       }
+                     *     }
+                     */
                     "application/json": components["schemas"]["InsiderDetail"];
                 };
             };
@@ -29108,7 +29261,7 @@ export interface operations {
             path: {
                 /**
                  * @description Reporting-owner CIK (any padding) or the insider's name. Case, spaces, `-` and `_` do not matter (`nancy-pelosi`, `Nancy_Pelosi` and `pelosinancy` are one name). A name that fits several people answers 409 `ambiguous_name` with the candidates.
-                 * @example 0001007844
+                 * @example 0001214156
                  */
                 owner: string;
             };
@@ -29134,6 +29287,30 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "estimated": false,
+                     *       "method": "insider-performance-v1",
+                     *       "series": [
+                     *         {
+                     *           "date": "2023-04-01",
+                     *           "index": 100
+                     *         }
+                     *       ],
+                     *       "returns": {
+                     *         "m1": -0.06586911315645028,
+                     *         "m3": -0.024540060749649206,
+                     *         "ytd": 0.2091885511578866,
+                     *         "y1": 0.2092775176192745,
+                     *         "since_start": 0.99351122
+                     *       },
+                     *       "priced_weight": 1,
+                     *       "positions_count": 1,
+                     *       "meta": {
+                     *         "resolved": null
+                     *       }
+                     *     }
+                     */
                     "application/json": components["schemas"]["InsiderPerformance"];
                 };
             };
@@ -29167,7 +29344,7 @@ export interface operations {
             path: {
                 /**
                  * @description Reporting-owner CIK (any padding) or the insider's name. Case, spaces, `-` and `_` do not matter (`nancy-pelosi`, `Nancy_Pelosi` and `pelosinancy` are one name). A name that fits several people answers 409 `ambiguous_name` with the candidates.
-                 * @example 0001007844
+                 * @example 0001214156
                  */
                 owner: string;
             };
@@ -29193,6 +29370,58 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "as_of": "2026-10-02",
+                     *       "method": "insider-portfolio-v1",
+                     *       "coverage": {
+                     *         "statement": "Exact share counts reported on Forms 3, 4 and 5 for the issuers in our insider coverage; a position without a close is listed unpriced",
+                     *         "priced_weight": 1,
+                     *         "positions_total": 1,
+                     *         "positions_priced": 1
+                     *       },
+                     *       "positions": [
+                     *         {
+                     *           "company": {
+                     *             "cik": "0000320193",
+                     *             "ticker": "AAPL",
+                     *             "name": "Apple Inc."
+                     *           },
+                     *           "ticker": "AAPL",
+                     *           "name": "Common Stock",
+                     *           "asset_type": "common",
+                     *           "sector": "Technology",
+                     *           "shares": 3432778,
+                     *           "value": 1128457111.94,
+                     *           "weight": 1,
+                     *           "value_low": null,
+                     *           "value_high": null,
+                     *           "priced": true,
+                     *           "source": "transaction"
+                     *         }
+                     *       ],
+                     *       "sectors": [
+                     *         {
+                     *           "sector": "Technology",
+                     *           "weight": 1
+                     *         }
+                     *       ],
+                     *       "as_of_resolved": {
+                     *         "requested": null,
+                     *         "snapshot_date": "2026-10-02",
+                     *         "close_date": "2026-12-17"
+                     *       },
+                     *       "estimated": false,
+                     *       "meta": {
+                     *         "resolved": null,
+                     *         "as_of_resolved": {
+                     *           "requested": null,
+                     *           "snapshot_date": "2026-10-02",
+                     *           "close_date": "2026-12-17"
+                     *         }
+                     *       }
+                     *     }
+                     */
                     "application/json": components["schemas"]["InsiderPortfolio"];
                 };
             };
@@ -30903,6 +31132,170 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "id": "P000197",
+                     *       "name": "Nancy Pelosi",
+                     *       "first_name": "Nancy",
+                     *       "last_name": "Pelosi",
+                     *       "party": "Democrat",
+                     *       "chamber": "house",
+                     *       "state": "CA",
+                     *       "district": 11,
+                     *       "in_office": true,
+                     *       "terms": [
+                     *         {
+                     *           "chamber": "house",
+                     *           "state": "CA",
+                     *           "district": 5,
+                     *           "party": "Democrat",
+                     *           "start_date": "1987-01-06",
+                     *           "end_date": "1989-01-03"
+                     *         }
+                     *       ],
+                     *       "stats": {
+                     *         "trades_12m": 30,
+                     *         "last_filed_at": "2026-12-11",
+                     *         "last_transaction_date": "2026-11-16"
+                     *       },
+                     *       "portfolio": {
+                     *         "as_of": "2026-11-16",
+                     *         "est_value_min": 96373895.77,
+                     *         "est_value_max": 451920710.19,
+                     *         "positions": 67,
+                     *         "estimated": true
+                     *       },
+                     *       "return_stats": {
+                     *         "purchase": {
+                     *           "from_trade_date": {
+                     *             "m1": {
+                     *               "trades": 79,
+                     *               "hit_rate": 0.632911,
+                     *               "avg_return": 0.0420251034,
+                     *               "avg_excess": 0.0394416776,
+                     *               "median_excess": 0.0189346493
+                     *             },
+                     *             "m3": {
+                     *               "trades": 79,
+                     *               "hit_rate": 0.544304,
+                     *               "avg_return": 0.0354344191,
+                     *               "avg_excess": 0.0217647591,
+                     *               "median_excess": 0.0170129018
+                     *             },
+                     *             "m6": {
+                     *               "trades": 73,
+                     *               "hit_rate": 0.589041,
+                     *               "avg_return": 0.1083483441,
+                     *               "avg_excess": 0.0550739022,
+                     *               "median_excess": 0.0255965134
+                     *             },
+                     *             "y1": {
+                     *               "trades": 61,
+                     *               "hit_rate": 0.622951,
+                     *               "avg_return": 0.2425395205,
+                     *               "avg_excess": 0.1272645397,
+                     *               "median_excess": 0.1227889522
+                     *             }
+                     *           },
+                     *           "from_filed_date": {
+                     *             "m1": {
+                     *               "trades": 79,
+                     *               "hit_rate": 0.468354,
+                     *               "avg_return": 0.0461056294,
+                     *               "avg_excess": 0.0345378663,
+                     *               "median_excess": -0.0011960244
+                     *             },
+                     *             "m3": {
+                     *               "trades": 79,
+                     *               "hit_rate": 0.506329,
+                     *               "avg_return": 0.0120226277,
+                     *               "avg_excess": 0.0020522725,
+                     *               "median_excess": 0.005535575
+                     *             },
+                     *             "m6": {
+                     *               "trades": 71,
+                     *               "hit_rate": 0.591549,
+                     *               "avg_return": 0.1159712865,
+                     *               "avg_excess": 0.0520938559,
+                     *               "median_excess": 0.0275059558
+                     *             },
+                     *             "y1": {
+                     *               "trades": 61,
+                     *               "hit_rate": 0.52459,
+                     *               "avg_return": 0.2222955687,
+                     *               "avg_excess": 0.1038048533,
+                     *               "median_excess": 0.0730378183
+                     *             }
+                     *           }
+                     *         },
+                     *         "sale": {
+                     *           "from_trade_date": {
+                     *             "m1": {
+                     *               "trades": 48,
+                     *               "hit_rate": 0.4375,
+                     *               "avg_return": 0.0650056679,
+                     *               "avg_excess": 0.0353677483,
+                     *               "median_excess": 0.0276817373
+                     *             },
+                     *             "m3": {
+                     *               "trades": 48,
+                     *               "hit_rate": 0.395833,
+                     *               "avg_return": 0.1088401538,
+                     *               "avg_excess": 0.0927610276,
+                     *               "median_excess": 0.0554275598
+                     *             },
+                     *             "m6": {
+                     *               "trades": 48,
+                     *               "hit_rate": 0.416667,
+                     *               "avg_return": 0.2578066999,
+                     *               "avg_excess": 0.1679988682,
+                     *               "median_excess": 0.0473522136
+                     *             },
+                     *             "y1": {
+                     *               "trades": 41,
+                     *               "hit_rate": 0.292683,
+                     *               "avg_return": 0.4834321084,
+                     *               "avg_excess": 0.262774103,
+                     *               "median_excess": 0.2252583008
+                     *             }
+                     *           },
+                     *           "from_filed_date": {
+                     *             "m1": {
+                     *               "trades": 48,
+                     *               "hit_rate": 0.354167,
+                     *               "avg_return": 0.040108238,
+                     *               "avg_excess": 0.0328228064,
+                     *               "median_excess": 0.0242794287
+                     *             },
+                     *             "m3": {
+                     *               "trades": 48,
+                     *               "hit_rate": 0.5,
+                     *               "avg_return": 0.0653641847,
+                     *               "avg_excess": 0.0460886733,
+                     *               "median_excess": 0.001037703
+                     *             },
+                     *             "m6": {
+                     *               "trades": 48,
+                     *               "hit_rate": 0.395833,
+                     *               "avg_return": 0.2014289745,
+                     *               "avg_excess": 0.1096055847,
+                     *               "median_excess": 0.0380080754
+                     *             },
+                     *             "y1": {
+                     *               "trades": 41,
+                     *               "hit_rate": 0.341463,
+                     *               "avg_return": 0.3901859667,
+                     *               "avg_excess": 0.1873705295,
+                     *               "median_excess": 0.1638874907
+                     *             }
+                     *           }
+                     *         }
+                     *       },
+                     *       "meta": {
+                     *         "resolved": null
+                     *       }
+                     *     }
+                     */
                     "application/json": components["schemas"]["PoliticianDetail"];
                 };
             };
@@ -30967,6 +31360,30 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "estimated": true,
+                     *       "method": "politician-portfolio-v1",
+                     *       "series": [
+                     *         {
+                     *           "date": "2020-01-16",
+                     *           "index": 100
+                     *         }
+                     *       ],
+                     *       "returns": {
+                     *         "m1": 0.000324,
+                     *         "m3": -0.064103,
+                     *         "ytd": 0.003192,
+                     *         "y1": 0.020623,
+                     *         "since_start": 0.804658
+                     *       },
+                     *       "priced_weight": 0.584001,
+                     *       "positions_count": null,
+                     *       "meta": {
+                     *         "resolved": null
+                     *       }
+                     *     }
+                     */
                     "application/json": components["schemas"]["PoliticianPerformance"];
                 };
             };
@@ -31026,6 +31443,53 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "as_of": "2026-12-18",
+                     *       "estimated": true,
+                     *       "method": "politician-portfolio-v1",
+                     *       "coverage": {
+                     *         "statement": "Estimate from the member's latest annual report and the filed trades (the midpoint of each filed value range); positions with a closing price are revalued with it, the rest keep the estimate.",
+                     *         "priced_weight": 0.593991,
+                     *         "positions_total": 67,
+                     *         "positions_priced": 33
+                     *       },
+                     *       "positions": [
+                     *         {
+                     *           "company": {
+                     *             "cik": "0000320193",
+                     *             "ticker": "AAPL",
+                     *             "name": "Apple Inc."
+                     *           },
+                     *           "ticker": "AAPL",
+                     *           "name": "Apple Inc. (AAPL)",
+                     *           "asset_type": "stock",
+                     *           "sector": "Technology",
+                     *           "shares": 55175.45979548,
+                     *           "value": 18137828.898568,
+                     *           "weight": 0.066742,
+                     *           "value_low": 6488267.31,
+                     *           "value_high": 32441330.11,
+                     *           "priced": true,
+                     *           "source": "annual_report"
+                     *         }
+                     *       ],
+                     *       "sectors": [
+                     *         {
+                     *           "sector": "Other",
+                     *           "weight": 0.405364
+                     *         }
+                     *       ],
+                     *       "meta": {
+                     *         "resolved": null,
+                     *         "as_of_resolved": {
+                     *           "requested": null,
+                     *           "snapshot_date": "2026-11-16",
+                     *           "close_date": "2026-12-17"
+                     *         }
+                     *       }
+                     *     }
+                     */
                     "application/json": components["schemas"]["PoliticianPortfolio"];
                 };
             };
@@ -39376,7 +39840,7 @@ export interface operations {
             path: {
                 /**
                  * @description Reporting-owner CIK (any padding) or the insider's name. Case, spaces, `-` and `_` do not matter (`nancy-pelosi`, `Nancy_Pelosi` and `pelosinancy` are one name). A name that fits several people answers 409 `ambiguous_name` with the candidates.
-                 * @example 0001007844
+                 * @example 0001214156
                  */
                 owner: string;
             };
@@ -39403,6 +39867,62 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "data": [
+                     *         {
+                     *           "date": "2026-10-02",
+                     *           "items": [
+                     *             {
+                     *               "company": {
+                     *                 "cik": "0000320193",
+                     *                 "ticker": "AAPL",
+                     *                 "name": "Apple Inc."
+                     *               },
+                     *               "ticker": "AAPL",
+                     *               "name": "Apple Inc.",
+                     *               "before": {
+                     *                 "shares": 3654959,
+                     *                 "value": 1219623268.71,
+                     *                 "weight": 1
+                     *               },
+                     *               "after": {
+                     *                 "shares": 3432778,
+                     *                 "value": 1145483690.82,
+                     *                 "weight": 1
+                     *               },
+                     *               "change": "decreased",
+                     *               "transaction_ids": [
+                     *                 "ecfc88a2a38c2457a3203c9d6ddb54ec:18e5da93aaec79923bef:0",
+                     *                 "ecfc88a2a38c2457a3203c9d6ddb54ec:465a144666a4b00be721:0",
+                     *                 "ecfc88a2a38c2457a3203c9d6ddb54ec:9741b28e6a67b0862cba:0",
+                     *                 "ecfc88a2a38c2457a3203c9d6ddb54ec:b3c54c78e61f17d25c3b:0",
+                     *                 "ecfc88a2a38c2457a3203c9d6ddb54ec:e6902df34e3901251466:0"
+                     *               ],
+                     *               "codes": [
+                     *                 "G",
+                     *                 "S"
+                     *               ]
+                     *             }
+                     *           ]
+                     *         }
+                     *       ],
+                     *       "has_more": false,
+                     *       "next_cursor": null,
+                     *       "meta": {
+                     *         "resolved": [],
+                     *         "coverage": {
+                     *           "state": "complete"
+                     *         },
+                     *         "source": {
+                     *           "dataset_release": null,
+                     *           "version_id": null,
+                     *           "accession": null,
+                     *           "fetched_at": null
+                     *         }
+                     *       }
+                     *     }
+                     */
                     "application/json": {
                         /** @description The rows of this page */
                         data: Array<components["schemas"]["InsiderPortfolioChange"]>;
@@ -40228,6 +40748,45 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "data": [
+                     *         {
+                     *           "owner_cik": "0002134647",
+                     *           "name": "Abd El Hak Hesham",
+                     *           "name_variants": [
+                     *             "Abd El Hak Hesham"
+                     *           ],
+                     *           "entity_kind": "person",
+                     *           "issuer_count": 1,
+                     *           "active_issuer_count": 1,
+                     *           "first_filed_at": "2026-06-08T00:00:00.000Z",
+                     *           "last_filed_at": "2026-11-12T22:11:07.000Z",
+                     *           "ranking": null
+                     *         }
+                     *       ],
+                     *       "has_more": true,
+                     *       "next_cursor": "eyJ2IjoyLCJhZnRlciI6WyJBTU9OIENSSVNUSUFOTyBSIiwiMTU1OTY2NSJdLCJmIjoiZDJmMmYwZTNmZDgyMWQ4ZSJ9",
+                     *       "meta": {
+                     *         "coverage": {
+                     *           "state": "complete"
+                     *         },
+                     *         "source": {
+                     *           "dataset_release": null,
+                     *           "version_id": null,
+                     *           "accession": null,
+                     *           "fetched_at": null
+                     *         },
+                     *         "resolved": [
+                     *           {
+                     *             "input": "nancy-pelosi",
+                     *             "id": "P000197",
+                     *             "name": "Nancy Pelosi"
+                     *           }
+                     *         ]
+                     *       }
+                     *     }
+                     */
                     "application/json": {
                         /** @description The rows of this page */
                         data: Array<components["schemas"]["Insider"]>;
@@ -43548,6 +44107,54 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "data": [
+                     *         {
+                     *           "id": "B001314",
+                     *           "name": "Aaron Bean",
+                     *           "first_name": "Aaron",
+                     *           "last_name": "Bean",
+                     *           "party": "Republican",
+                     *           "chamber": "house",
+                     *           "state": "FL",
+                     *           "district": 4,
+                     *           "in_office": true,
+                     *           "terms": [
+                     *             {
+                     *               "chamber": "house",
+                     *               "state": "FL",
+                     *               "district": 4,
+                     *               "party": "Republican",
+                     *               "start_date": "2023-01-03",
+                     *               "end_date": "2025-01-03"
+                     *             }
+                     *           ],
+                     *           "ranking": null
+                     *         }
+                     *       ],
+                     *       "has_more": true,
+                     *       "next_cursor": "eyJ2IjoyLCJhZnRlciI6WyJBbG1hIFMuIEFkYW1zIiwiQTAwMDM3MCJdLCJmIjoiNDUzYzRkY2IwMjE5YWFiZiJ9",
+                     *       "meta": {
+                     *         "coverage": {
+                     *           "state": "complete"
+                     *         },
+                     *         "source": {
+                     *           "dataset_release": null,
+                     *           "version_id": null,
+                     *           "accession": null,
+                     *           "fetched_at": null
+                     *         },
+                     *         "resolved": [
+                     *           {
+                     *             "input": "nancy-pelosi",
+                     *             "id": "P000197",
+                     *             "name": "Nancy Pelosi"
+                     *           }
+                     *         ]
+                     *       }
+                     *     }
+                     */
                     "application/json": {
                         /** @description The rows of this page */
                         data: Array<components["schemas"]["Politician"]>;
@@ -43691,6 +44298,65 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "data": [
+                     *         {
+                     *           "id": "58014",
+                     *           "politician": {
+                     *             "id": "P000608",
+                     *             "name": "Scott H. Peters",
+                     *             "party": "Democrat",
+                     *             "chamber": "house",
+                     *             "state": "CA",
+                     *             "district": 50
+                     *           },
+                     *           "owner": "spouse",
+                     *           "asset": {
+                     *             "name": "U.S. Treasury Bill",
+                     *             "type": "treasury",
+                     *             "ticker": null,
+                     *             "company": null
+                     *           },
+                     *           "option": null,
+                     *           "side": "purchase",
+                     *           "transaction_date": "2026-11-09",
+                     *           "notification_date": "2026-11-30",
+                     *           "filed_at": "2026-12-16",
+                     *           "filing_lag_days": 37,
+                     *           "amount": {
+                     *             "low": 100001,
+                     *             "high": 250000,
+                     *             "label": "$100,001 - $250,000"
+                     *           },
+                     *           "cap_gains_over_200": null,
+                     *           "description": null,
+                     *           "comment": null,
+                     *           "filing": {
+                     *             "id": "house:20038024",
+                     *             "type": "ptr",
+                     *             "report_url": "https://disclosures-clerk.house.gov/public_disc/ptr-pdfs/2026/20038024.pdf"
+                     *           },
+                     *           "filing_status": "parsed",
+                     *           "returns_after": null
+                     *         }
+                     *       ],
+                     *       "has_more": true,
+                     *       "next_cursor": "eyJ2IjoyLCJhZnRlciI6WyIyMDI2LTEyLTE1Iiw1Nzk5MF0sImYiOiJlMDgyMzZkYWQ1NjExOWQwIn0",
+                     *       "meta": {
+                     *         "resolved": [],
+                     *         "coverage": {
+                     *           "state": "complete"
+                     *         },
+                     *         "source": {
+                     *           "dataset_release": null,
+                     *           "version_id": null,
+                     *           "accession": null,
+                     *           "fetched_at": null
+                     *         }
+                     *       }
+                     *     }
+                     */
                     "application/json": {
                         /** @description The rows of this page */
                         data: Array<components["schemas"]["PoliticianTrade"]>;
@@ -45763,46 +46429,45 @@ export interface operations {
                 /**
                  * @example {
                  *       "basis": "ttm",
-                 *       "filters": [
-                 *         {
-                 *           "field": "sector",
-                 *           "op": "in",
-                 *           "value": [
-                 *             "Technology"
-                 *           ]
-                 *         },
-                 *         {
-                 *           "field": "country_code",
-                 *           "op": "in",
-                 *           "value": [
-                 *             "US"
-                 *           ]
-                 *         },
-                 *         {
-                 *           "field": "ratio_gross_margin_pct",
-                 *           "op": "gte",
-                 *           "value": 40
-                 *         },
-                 *         {
-                 *           "field": "growth_total_revenue:yoy",
-                 *           "op": "gt",
-                 *           "value": 10
-                 *         }
-                 *       ],
+                 *       "where": {
+                 *         "and": [
+                 *           {
+                 *             "field": "is_total_revenue",
+                 *             "op": "gt",
+                 *             "value": 100000000
+                 *           },
+                 *           {
+                 *             "or": [
+                 *               {
+                 *                 "field": "ratio_net_margin_pct",
+                 *                 "op": "gt",
+                 *                 "value": 20
+                 *               },
+                 *               {
+                 *                 "field": "growth_total_revenue:yoy",
+                 *                 "op": "gt",
+                 *                 "value": 10
+                 *               }
+                 *             ]
+                 *           }
+                 *         ]
+                 *       },
                  *       "columns": [
                  *         "is_total_revenue",
-                 *         "ratio_gross_margin_pct"
+                 *         "ratio_net_margin_pct",
+                 *         "growth_total_revenue:yoy"
                  *       ],
                  *       "sort": "-is_total_revenue"
                  *     }
                  */
-                "application/json": {
+                "application/json": (unknown | unknown) & {
                     /**
                      * @default ttm
                      * @enum {string}
                      */
                     basis?: "annual" | "quarterly" | "ttm";
-                    filters: Array<components["schemas"]["ScreenFilter"]>;
+                    filters?: Array<components["schemas"]["ScreenFilter"]>;
+                    where?: components["schemas"]["ScreenWhere"];
                     /** @description Fields to return: numeric keys come back in `values`, typed identity fields (for example `country_code`, `list_date`, `is_spac`) as properties of the row, and `value_flags` names the markers of the projected numeric keys. */
                     columns?: Array<string>;
                     /** @description CIK or a sortable field (a number, text or date field; see GET /v1/catalog/screen-fields). Prefix with - for descending. Missing values always sort last; text sorts by byte value, then CIK. */

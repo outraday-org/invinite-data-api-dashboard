@@ -3839,10 +3839,10 @@
   "provenance": {
     "repository": "https://github.com/outraday-org/invinite-data-api",
     "version": "1.0.0",
-    "specSha256": "5d60d3dcdd116ffc16494e64f3bf6abf47ba4f516f1a619e599e0d4d7903597e",
+    "specSha256": "0cd9f4110ae67789f5544afe2a7fa0e0691c3d0c3ec2a24e82b3683491a3f5c6",
     "sourceHashes": {
-      "openapi.json": "5d60d3dcdd116ffc16494e64f3bf6abf47ba4f516f1a619e599e0d4d7903597e",
-      "package.json": "3bf25c2ec6a94f19b1ccc305bd4cc083fbb3d5e5938baf7d022e7e9f6faa3896",
+      "openapi.json": "0cd9f4110ae67789f5544afe2a7fa0e0691c3d0c3ec2a24e82b3683491a3f5c6",
+      "package.json": "786c515830af7cae90d8dff5f676a22110030ee3c88187d95062f7074534fb31",
       "scripts/alert-field-manifest.ts": "23f995e46cd9fb1c39e8a4c1459721038e6e8e752f5e8b0ff9585be9f41bba25",
       "scripts/export-reference.ts": "a979572f332c516fbd64da9e1733f43b1060488a9e95ef94a2bd03a33d9125fa",
       "scripts/generate-alert-contract.ts": "c40b85d3e34cddcaff89f60b33285d0553801330dfa59ccff07455304ffa8d37",
@@ -3879,7 +3879,7 @@
       "src/lib/macro/catalog.ts": "2130d3a030bd3d5f1fc5bc6099a2fc35942f68033ad98058620d30177f7e9be8",
       "src/lib/news/constants.ts": "f071269c4d6e3a97f2247dd2694d26227dc4a571d3933938bc79af18022ef7f3"
     },
-    "revision": "5b9747d310cc86749deabcd1f6d5e7797d89e947",
-    "fingerprint": "01cf40e8c13f6b0968d736949a84f1bb0997e324a834cc4fc259ff2affc69d08"
+    "revision": "aeb5b4aa5bc4a1efb10518703b72c58dd9841412",
+    "fingerprint": "8a468bce1d546ba0f5a1ae37285e73fb8116c39938fb96c9829e0b02204e7dac"
   }
 }
