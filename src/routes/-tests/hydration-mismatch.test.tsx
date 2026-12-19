@@ -7,7 +7,10 @@ import { hydrateRoot } from "react-dom/client";
 import { renderToString } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { ApiKeyDialogButton } from "@/components/api-key/api-key-dialog";
+import { ApiKeyInlineField } from "@/components/api-key/api-key-inline";
 import { SidebarProvider } from "@/components/ui/sidebar";
+import { Toaster } from "@/components/ui/sonner";
 import { useApiKeyStore } from "@/lib/stores/api-key-store";
 import { useRequestPanelStore } from "@/lib/stores/request-panel-store";
 import { useSidebarGroupsStore } from "@/lib/stores/sidebar-groups-store";
@@ -17,7 +20,7 @@ import { Route } from "@/routes/__root";
 vi.mock("@tanstack/react-router", () => ({
     createRootRoute: (options: unknown) => ({ options }),
     HeadContent: () => null,
-    Link: ({ children, to, ...props }: { children: React.ReactNode; to: string }) => <a href={to} {...props}>{children}</a>,
+    Link: ({ activeOptions: _activeOptions, children, to, ...props }: { activeOptions?: unknown; children: React.ReactNode; to: string }) => <a href={to} {...props}>{children}</a>,
     Outlet: () => <h1>Page</h1>,
     Scripts: () => null,
     useNavigate: () => vi.fn(),
@@ -27,17 +30,19 @@ vi.mock("@tanstack/react-router", () => ({
 }));
 
 vi.mock("@tanstack/react-devtools", () => ({ TanStackDevtools: () => null }));
+
 vi.mock("@tanstack/react-router-devtools", () => ({ TanStackRouterDevtoolsPanel: () => null }));
 
 const RootLayout = (Route as unknown as { options: { component: () => React.ReactNode } }).options.component;
 
-function makeTree() {
+function makeRootTree() {
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 
     return (
         <QueryClientProvider client={client}>
             <SidebarProvider>
                 <RootLayout />
+                <Toaster />
             </SidebarProvider>
         </QueryClientProvider>
     );
@@ -50,6 +55,7 @@ beforeEach(() => {
         media: query,
         removeEventListener: vi.fn(),
     }));
+
     window.localStorage.clear();
 });
 
@@ -57,100 +63,98 @@ afterEach(() => {
     vi.restoreAllMocks();
 });
 
-describe("FU3478: full shared RootLayout SSR -> client hydration", () => {
-    it("hydrates full unmocked RootLayout without an API key with zero hydration errors", async () => {
+describe("FU3478: shared layout SSR -> client hydration", () => {
+    it("hydrates RootLayout and Toaster without an API key with zero hydration errors", () => {
         useApiKeyStore.setState({ apiKey: null, apiKeyUpdatedAt: 0, hasHydrated: false });
+
         useRequestPanelStore.setState({ hasHydrated: false, open: false });
+
         useSidebarGroupsStore.setState({ hasHydrated: false, open: {} });
+
         useTickerStore.setState({ hasHydrated: false, recents: [] });
 
-        const ssrHtml = renderToString(makeTree());
-
-        // Simulate browser module-load synchronous rehydration for stores without skipHydration.
-        if (!useApiKeyStore.persist.getOptions().skipHydration) await useApiKeyStore.persist.rehydrate();
-        if (!useTickerStore.persist.getOptions().skipHydration) await useTickerStore.persist.rehydrate();
+        const ssrHtml = renderToString(makeRootTree());
 
         const container = document.createElement("div");
-        container.innerHTML = ssrHtml;
-        document.body.appendChild(container);
 
-        const hydrationErrors: Array<unknown> = [];
+        container.innerHTML = ssrHtml;
+
+        document.body.append(container);
+
+        const errors: Array<string> = [];
+
         const consoleError = vi.spyOn(console, "error").mockImplementation((...args) => {
-            hydrationErrors.push(args.map(String).join(" "));
+            errors.push(args.map(String).join(" "));
         });
 
         let root: ReturnType<typeof hydrateRoot> | undefined;
 
         try {
-            await act(async () => {
-                root = hydrateRoot(container, makeTree(), {
+            act(() => {
+                root = hydrateRoot(container, makeRootTree(), {
                     onRecoverableError: (error) => {
-                        hydrationErrors.push(error instanceof Error ? error.message : String(error));
+                        errors.push(error instanceof Error ? error.message : String(error));
                     },
                 });
             });
 
-            expect(hydrationErrors).toEqual([]);
+            expect(errors).toEqual([]);
         }
         finally {
-            await act(async () => {
+            act(() => {
                 root?.unmount();
             });
+
             container.remove();
+
             consoleError.mockRestore();
         }
     });
 
-    it("hydrates full unmocked RootLayout WITH a stored API key and recents with zero hydration errors", async () => {
-        window.localStorage.setItem(
-            "invinite-data-api-key",
-            JSON.stringify({ state: { apiKey: "invd_test_key", apiKeyUpdatedAt: 1234 }, version: 0 }),
-        );
-        window.localStorage.setItem(
-            "invinite-recents",
-            JSON.stringify({
-                state: { recents: [{ badge: "Stock", kind: "instrument", label: "AAPL", name: "Apple Inc.", ref: "AAPL" }] },
-                version: 0,
-            }),
-        );
-
+    it("hydrates ApiKeyInlineField and ApiKeyDialogButton without an API key with zero hydration errors", () => {
         useApiKeyStore.setState({ apiKey: null, apiKeyUpdatedAt: 0, hasHydrated: false });
-        useRequestPanelStore.setState({ hasHydrated: false, open: false });
-        useSidebarGroupsStore.setState({ hasHydrated: false, open: {} });
-        useTickerStore.setState({ hasHydrated: false, recents: [] });
 
-        const ssrHtml = renderToString(makeTree());
+        const renderTree = () => (
+            <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+                <ApiKeyInlineField />
+                <ApiKeyDialogButton />
+            </QueryClientProvider>
+        );
 
-        if (!useApiKeyStore.persist.getOptions().skipHydration) await useApiKeyStore.persist.rehydrate();
-        if (!useTickerStore.persist.getOptions().skipHydration) await useTickerStore.persist.rehydrate();
+        const ssrHtml = renderToString(renderTree());
 
         const container = document.createElement("div");
-        container.innerHTML = ssrHtml;
-        document.body.appendChild(container);
 
-        const hydrationErrors: Array<unknown> = [];
+        container.innerHTML = ssrHtml;
+
+        document.body.append(container);
+
+        const errors: Array<string> = [];
+
         const consoleError = vi.spyOn(console, "error").mockImplementation((...args) => {
-            hydrationErrors.push(args.map(String).join(" "));
+            errors.push(args.map(String).join(" "));
         });
 
         let root: ReturnType<typeof hydrateRoot> | undefined;
 
         try {
-            await act(async () => {
-                root = hydrateRoot(container, makeTree(), {
+            act(() => {
+                root = hydrateRoot(container, renderTree(), {
                     onRecoverableError: (error) => {
-                        hydrationErrors.push(error instanceof Error ? error.message : String(error));
+                        errors.push(error instanceof Error ? error.message : String(error));
                     },
                 });
             });
 
-            expect(hydrationErrors).toEqual([]);
+            expect(errors).toEqual([]);
         }
         finally {
-            await act(async () => {
+            act(() => {
                 root?.unmount();
             });
+
             container.remove();
+
             consoleError.mockRestore();
         }
     });

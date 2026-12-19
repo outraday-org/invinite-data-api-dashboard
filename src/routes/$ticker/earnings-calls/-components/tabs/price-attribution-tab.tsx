@@ -122,7 +122,9 @@ export const UTTERANCE_FOLD_CHARS = 240;
 
 function foldUtteranceText(text: string): string {
     const slice = text.slice(0, UTTERANCE_FOLD_CHARS);
+
     const lastSpace = slice.lastIndexOf(" ");
+
     const cutoff = lastSpace >= Math.floor(UTTERANCE_FOLD_CHARS * 0.6) ? lastSpace : UTTERANCE_FOLD_CHARS;
 
     return `${slice.slice(0, cutoff).trimEnd()}…`;

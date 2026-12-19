@@ -14,7 +14,7 @@ import type {
 } from "@/lib/api/types";
 
 /**
- * Test fixtures of the politician / insider person families (Data API 20.0), written in the contract's shape (the spec
+ * Test fixtures of the politician / insider person families (Data API 19.7.0), written in the contract's shape (the spec
  * carries no examples for these schemas): Nancy Pelosi (`P000197`), Steven P. Jobs (reporting owner `1007844`) and trades
  * of both families.
  */

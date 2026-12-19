@@ -4302,6 +4302,7 @@
       "IndicatorCatalogEntry",
       "IndicatorCatalogEntryWarmup",
       "IndicatorCatalogOutput",
+      "IndicatorCatalogOutputBounds",
       "IndicatorCatalogParam",
       "IndicatorCatalogParamAppliesWhen",
       "IndicatorCondition",
@@ -5180,6 +5181,7 @@
       "IndicatorCatalogEntry",
       "IndicatorCatalogEntryWarmup",
       "IndicatorCatalogOutput",
+      "IndicatorCatalogOutputBounds",
       "IndicatorCatalogParam",
       "IndicatorCatalogParamAppliesWhen",
       "IndicatorCondition",
@@ -5695,9 +5697,9 @@
   "provenance": {
     "repository": "https://github.com/outraday-org/invinite-data-api",
     "version": "1.0.0",
-    "specSha256": "5540b5209ae2f39c0312b9b53decc671d31276666d546fceac353c232e704d74",
+    "specSha256": "5d60d3dcdd116ffc16494e64f3bf6abf47ba4f516f1a619e599e0d4d7903597e",
     "sourceHashes": {
-      "openapi.json": "5540b5209ae2f39c0312b9b53decc671d31276666d546fceac353c232e704d74",
+      "openapi.json": "5d60d3dcdd116ffc16494e64f3bf6abf47ba4f516f1a619e599e0d4d7903597e",
       "openapitools.json": "0350a3db0a0a0adf49a7c7cdefe7eff466964480780e911b197763d202db1390",
       "package.json": "3bf25c2ec6a94f19b1ccc305bd4cc083fbb3d5e5938baf7d022e7e9f6faa3896",
       "scripts/check-data-sdk-names.ts": "0c0b3da0a1f4350532162dac83069a5c1f6f7e7859e6bae7f9b0d7cc4dbe140d",
@@ -5725,7 +5727,7 @@
       "sdks/data/templates/typescript/pagination.mustache": "791dca34379f51b41544f3af56b50b404fa77e7ceaa1e38d8d3ebca9f1da7be2",
       "sdks/data/templates/typescript/webhooks.mustache": "ccac959040569b6b0077e4f0d2ea12faeba39059576588ddd6f0bffda21274da"
     },
-    "revision": "ede7159a6bb03beeec442d12fa2e2800ae09428e",
-    "fingerprint": "5aedc39a06b03c77cd186dd7724764196959b41abc2dd3e91c9b6736b3fd7226"
+    "revision": "05c10f1ba310346806af70d63deac1c56b6e5243",
+    "fingerprint": "f505ff6e01ca330f1702552f3e0d2e587e72ba49c5ccbec9dfac0a6be8b92d5e"
   }
 }

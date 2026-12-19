@@ -197,7 +197,9 @@ describe("PriceAttributionView", () => {
 
     it("folds long minute utterances behind Show more / Show less without losing text (FU3304b)", () => {
         const tailSentence = "Ending sentence that must remain reachable after expanding.";
+
         const longText = `${"Prepared remarks covering quarterly demand, margins, and regional pipeline momentum. ".repeat(5)}${tailSentence}`;
+
         const longAttribution: V2PriceAttributionResponse = {
             ...ATTRIBUTION,
             buckets: [
@@ -220,11 +222,13 @@ describe("PriceAttributionView", () => {
         fireEvent.click(toggle);
 
         expect(screen.getByText(longText)).toBeInTheDocument();
+
         expect(screen.getByRole("button", { name: "Show less" })).toHaveAttribute("aria-expanded", "true");
 
         fireEvent.click(screen.getByRole("button", { name: "Show less" }));
 
         expect(screen.queryByText(longText)).not.toBeInTheDocument();
+
         expect(screen.getByRole("button", { name: "Show more" })).toHaveAttribute("aria-expanded", "false");
     });
 });

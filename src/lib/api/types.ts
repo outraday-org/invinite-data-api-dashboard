@@ -604,7 +604,7 @@ export type FinancialFilingsQuery = ApiQuery<"/v1/financials/filings">;
 export type FinancialFilingBasis = FinancialFilingsQuery["basis"];
 export type FinancialFilingPeriod = FinancialFilingsQuery["period"];
 
-// Politicians and insider portfolios (Data API 20.0, backend tasks/2-politician-trades-and-insider-portfolios): the two
+// Politicians and insider portfolios (Data API 19.7.0, backend tasks/2-politician-trades-and-insider-portfolios): the two
 // person families. A person is named by id or by name; a name answers `meta.resolved` (200) or 409 `ambiguous_name`.
 export type V2PoliticiansResponse = ApiResponse<"/v1/politicians", "get">;
 export type V2Politician = V2PoliticiansResponse["data"][number];

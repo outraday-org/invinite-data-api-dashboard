@@ -51,7 +51,7 @@ const selection = (patch: Partial<Parameters<typeof AlertsListView>[0]["selectio
 });
 
 describe("/alerts list (`GET /v1/alerts`)", () => {
-    it("renders a politician_trade alert (Data API 20.0) by its type label, linking its page", () => {
+    it("renders a politician_trade alert (Data API 19.7.0) by its type label, linking its page", () => {
         const alert = fixtureAlert("politician_trade");
 
         render(<AlertsListView selection={selection()} state={state({ pages: [{ ...ALERTS_PAGE_FIXTURE, data: [alert] }] })} />);

@@ -24,7 +24,7 @@ export type TradeStance = "purchase" | "sale";
 
 export const politicianStance = (side: V2PoliticianSide): null | TradeStance => (side === "purchase" ? "purchase" : side === "exchange" ? null : "sale");
 
-/** Only the open-market codes carry returns (Data API 20.0): P purchase, S sale. */
+/** Only the open-market codes carry returns (Data API 19.7.0): P purchase, S sale. */
 export const insiderStance = (trade: Pick<V2InsiderTrade, "coding_code">): null | TradeStance => (trade.coding_code === "P" ? "purchase" : trade.coding_code === "S" ? "sale" : null);
 
 export type ReturnTone = "bad" | "flat" | "good";

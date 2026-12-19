@@ -1407,7 +1407,7 @@ const companyListSchema = z.string().trim().min(1).max(800).optional();
 /** Reporting-owner CIKs (`owner=`, 1–50 CIKs of digits, comma-joined by the caller). */
 const ownerSchema = z.string().trim().regex(/^\d{1,10}(,\d{1,10}){0,49}$/).optional();
 
-/** A person list for the trades: reporting-owner CIKs and / or names (Data API 20.0: "owner" takes a name too; 409 `ambiguous_name`). */
+/** A person list for the trades: reporting-owner CIKs and / or names (Data API 19.7.0: "owner" takes a name too; 409 `ambiguous_name`). */
 const ownerOrNameSchema = z.string().trim().min(1).max(800).optional();
 
 /** One of `company` / `owner` is required by the insider lists (both together narrow to both). */
@@ -1432,7 +1432,7 @@ const v2InsiderTradesSchema = z.object({
 
 /**
  * Insider trades, newest filed first (`side` buy = acquired, sell = disposed): a company's, a reporting owner's (CIK or
- * name) or, without either, every covered company's (Data API 20.0).
+ * name) or, without either, every covered company's (Data API 19.7.0).
  */
 export const getV2InsiderTrades = createServerFn({ method: "POST" })
     .inputValidator(v2InsiderTradesSchema)

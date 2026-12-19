@@ -45772,6 +45772,13 @@ export interface operations {
                  *           ]
                  *         },
                  *         {
+                 *           "field": "country_code",
+                 *           "op": "in",
+                 *           "value": [
+                 *             "US"
+                 *           ]
+                 *         },
+                 *         {
                  *           "field": "ratio_gross_margin_pct",
                  *           "op": "gte",
                  *           "value": 40

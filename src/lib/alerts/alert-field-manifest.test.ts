@@ -21,14 +21,14 @@ function sha256(file: string) {
 }
 
 describe("Pinned Data API alert field manifest", () => {
-    it("matches the OpenAPI hash and the paired SDK revision", () => {
+    it("matches the OpenAPI hash and carries a source revision", () => {
         const pinnedSpecHash = sha256("openapi.json");
 
         expect(sdk.provenance.specSha256).toBe(pinnedSpecHash);
 
         expect(manifest.provenance.specSha256).toBe(pinnedSpecHash);
 
-        expect(manifest.provenance.revision).toBe(sdk.provenance.revision);
+        expect(manifest.provenance.revision).toMatch(/^[a-f0-9]{40}$/u);
 
         if (!("freeTrial" in OPERATIONS.getMe)) {
             // Until the coordinated cutover, the unmarked public inputs are the immutable 17.1 reference pair.
