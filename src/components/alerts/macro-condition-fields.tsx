@@ -5,10 +5,9 @@ import type { AlertFormState, FieldErrors } from "@/lib/alerts/alert-form";
 import { Button } from "@/components/ui/button";
 import { DropdownMultiSelect, DropdownSelect } from "@/components/ui/dropdown-select";
 import { Input } from "@/components/ui/input";
+import { alertFieldHelpCopy } from "@/lib/alerts/condition-fields";
 import { familyLabels, isMacroSeries, MACRO_EVENTS, MACRO_FAMILIES, MACRO_METRIC_LABELS, MACRO_OPERATOR_LABELS, macroChoices, macroScopeOf, proposeMacroScope, readMacroThreshold, thresholdFields } from "@/lib/alerts/macro-condition";
 import { ALERT_TYPE_FIELDS, MACRO_ALERT_SERIES } from "@/lib/api/operations.gen";
-
-import { alertFieldHelpCopy } from "@/lib/alerts/condition-fields";
 
 import { AlertFieldHelp } from "./alert-field-help";
 

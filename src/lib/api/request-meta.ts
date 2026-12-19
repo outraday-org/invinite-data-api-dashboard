@@ -329,13 +329,16 @@ function openApiPathOf(route: string): string {
 }
 
 const freeTrialByPath = new Map<string, Set<boolean>>();
+
 const hasExplicitFreeTrial = Object.values(OPERATIONS).some(operation => "freeTrial" in operation);
 
 for (const operation of Object.values<AccessOperation & Pick<Operation, "path" | "sdk">>(OPERATIONS)) {
     const { freeTrial } = operation;
+
     const decisions = freeTrialByPath.get(operation.path) ?? new Set<boolean>();
 
     decisions.add(freeTrial ?? (operation.tier !== "enterprise" && operation.path !== "/v1/events/{event_id}/live-audio" && operation.sdk?.className !== "WebhooksApi"));
+
     freeTrialByPath.set(operation.path, decisions);
 }
 
@@ -354,6 +357,7 @@ function reachesTier(plan: Plan, tier: null | OperationTier): boolean {
 /** Method-aware endpoint decision from the operation's own marker. */
 export function operationPlanReaches(plan: Plan, operationId: OperationId): boolean | null {
     const operation: AccessOperation & Pick<Operation, "path"> = OPERATIONS[operationId];
+
     const { freeTrial } = operation;
 
     if (plan === "free" && freeTrial !== undefined) return operation.tier === null || freeTrial;
@@ -367,8 +371,11 @@ export function operationPlanReaches(plan: Plan, operationId: OperationId): bool
  */
 export function planReaches(plan: Plan, tier: null | OperationTier, path: string): boolean | null {
     if (tier === null) return true;
+
     if (/^\/v1\/stream(?:#|$)/u.test(path)) return plan !== "free" && reachesTier(plan, tier);
+
     if (!canInferRouteEligibility(plan)) return null;
+
     if (plan !== "free") return reachesTier(plan, tier);
 
     const freeTrial = freeTrialByPath.get(openApiPathOf(path));

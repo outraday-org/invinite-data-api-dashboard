@@ -61,13 +61,21 @@ describe("/account (`/v1/me`, `/v1/me/usage`)", () => {
         const me = {
             ...ME_PRO,
             credits: { ...ME_PRO.credits, prepaid_balance_usd: null, resets_at: null },
-            limits: { ...ME_PRO.limits, requests_per_second: 7, requests_per_minute: 53 },
+            limits: { ...ME_PRO.limits, requests_per_minute: 53, requests_per_second: 7 },
             plan: "free" as const,
         };
-        render(<><AccountPlanLine me={me} /><AccountSummary me={me} /></>);
+
+        render(
+            <>
+                <AccountPlanLine me={me} />
+                <AccountSummary me={me} />
+            </>,
+        );
 
         expect(screen.getByText("7 req/s · 53 req/min")).toBeInTheDocument();
+
         expect(screen.getByText("No reset")).toBeInTheDocument();
+
         expect(screen.getByText("—")).toBeInTheDocument();
     });
 

@@ -124,6 +124,7 @@ export const SECTION_DATASETS: Record<string, ReadonlyArray<V2Dataset> | V2Datas
     // The trades tab and the holdings tab (Data API 11.2).
     "insider-trades": ["insider_trades", "insider_holdings"],
     "news": "news",
+    "politician-trades": "politician_trades",
     "stock-splits": "splits",
 };
 

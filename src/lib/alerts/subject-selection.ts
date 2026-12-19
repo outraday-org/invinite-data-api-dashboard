@@ -58,6 +58,7 @@ const KINDS_BY_TYPE: Readonly<Record<string, ReadonlyArray<AlertSubjectKind>>> =
     macro: [],
     news: COMPANIES,
     news_keyword: COMPANIES,
+    politician_trade: EXCHANGE_TRADED,
     price: INSTRUMENTS,
     price_move: INSTRUMENTS,
     price_reminder: INSTRUMENTS,

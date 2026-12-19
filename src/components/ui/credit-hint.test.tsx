@@ -27,7 +27,9 @@ function badgeFor(me: V2Me, operationId: Parameters<typeof PlanBadge>[0]["operat
 describe("CreditHint", () => {
     it("distinguishes base estimate, zero, and missing cost", () => {
         expect(creditText("searchFilings", "request")).toMatch(/^[12] base credits? per request\. The actual charge may differ\.$/u);
+
         expect(creditText("getMe")).toBe("0 base credits per page");
+
         expect(creditText("healthGet")).toBeNull();
     });
 });
@@ -83,6 +85,7 @@ describe("PlanBadge", () => {
         badgeFor(ME_FREE, "getLiveAudio");
 
         const liveTier = tierLabel("getLiveAudio");
+
         expect(screen.getByText(liveTier === "PRO" ? "PRO" : "Free trial")).toBeInTheDocument();
     });
 

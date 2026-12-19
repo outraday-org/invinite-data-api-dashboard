@@ -1,9 +1,10 @@
+import type { ReactNode } from "react";
+
 import { Popover } from "@base-ui/react/popover";
 import { InfoIcon } from "lucide-react";
 
-import type { ReactNode } from "react";
-
 const EMPHASIS = /\*\*([^*\n]+)\*\*/gu;
+
 const EMPHASIS_WITH_MARKERS = /(\*\*[^*\n]+\*\*)/gu;
 
 export const plainAlertHelp = (text: ReactNode): ReactNode =>
@@ -31,7 +32,7 @@ export function AlertFieldHelp({ children, label }: { children: ReactNode; label
                             ? children.split("\n\n").map(paragraph => (
                                     <p className="whitespace-pre-line" key={paragraph}>
                                         {paragraph.split(EMPHASIS_WITH_MARKERS).map((text, index) =>
-                                            index % 2 === 0 ? text : <strong key={index}>{text.slice(2, -2)}</strong>
+                                            index % 2 === 0 ? text : <strong key={index}>{text.slice(2, -2)}</strong>,
                                         )}
                                     </p>
                                 ))

@@ -2583,7 +2583,7 @@ export interface paths {
          * List insider trades
          * @description List insider transactions reported in SEC ownership filings.
          *
-         *     Use `company` for an issuer's insiders or `owner` for one insider's transactions across every issuer (one of the two is required), with a filing or transaction date range. Results run from newest filing to oldest and include Form 4 transactions and any transaction lines supplied for Forms 3 and 5.
+         *     Use `company` for an issuer's insiders or `owner` for one insider's transactions across every issuer (an insider's CIK or name); with neither, the newest transactions across every covered company are listed. Results run from newest filing to oldest and include Form 4 transactions and any transaction lines supplied for Forms 3 and 5.
          *
          *     Both derivative and non-derivative transactions appear. Use `is_derivative=false` for non-derivative transactions alone.
          */
@@ -2610,6 +2610,116 @@ export interface paths {
          *     Pass the transaction line's `id` from `GET /v1/insider-trades`. The accession identifies the underlying filing. A derivative transaction can include exercise terms and the underlying security.
          */
         get: operations["getInsiderTrade"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/insiders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List insiders
+         * @description List and search the reporting owners behind Form 3, 4 and 5 filings across the covered companies.
+         *
+         *     Search a person by name with `q` (case, spaces, `-` and `_` do not matter), list an issuer's insiders with `company`, or rank insiders by what happened after their open-market trades with a ranking `sort`. Coverage is the issuers in the insider data.
+         */
+        get: operations["listInsiders"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/insiders/{owner}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get an insider
+         * @description Get one reporting owner with every issuer relationship, the portfolio at a glance and return statistics.
+         *
+         *     Pass the reporting-owner CIK or the insider's name. The trades of the insider stay on the insider trades list with the `owner` filter; the links name the related reads.
+         */
+        get: operations["getInsider"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/insiders/{owner}/performance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get an insider's performance
+         * @description Get the time-weighted performance index of an insider's portfolio and its returns.
+         *
+         *     Grants, exercises, tax withholding, purchases and sales only reset the weights; they never count as return. `positions_count` shows when the curve is a single stock.
+         */
+        get: operations["getInsiderPerformance"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/insiders/{owner}/portfolio": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get an insider's portfolio
+         * @description Get the valued portfolio of an insider at a date: reported share counts across issuers, valued at the last close.
+         *
+         *     Share counts come from the newest report on or before the date; a position unknown before its first report is left out, never counted as zero. Weights sum to 1 over the priced positions.
+         */
+        get: operations["getInsiderPortfolio"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/insiders/{owner}/portfolio-changes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List an insider's portfolio changes
+         * @description List what each transaction date did to an insider's portfolio, newest date first.
+         *
+         *     Every item shows the share count, value and weight before and after, the kind of change and the trades behind it. Share counts are exact; values use the close of that day.
+         */
+        get: operations["listInsiderPortfolioChanges"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3444,6 +3554,116 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/politician-trades": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List politician trades
+         * @description List the trades members of Congress disclosed in Periodic Transaction Reports, newest filing first.
+         *
+         *     Without a filter the feed runs across every member. Filter by member (id or name), company, chamber, party, state, side, asset type, owner, dates or the smallest filed amount. Amounts are filed ranges; each row carries the exact price returns after the trade.
+         */
+        get: operations["listPoliticianTrades"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/politicians": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List politicians
+         * @description List the members of the House and Senate with disclosures in the store, newest activity included.
+         *
+         *     Filter by chamber, party, state or office status, search by name with `q`, or rank members by what happened after their trades with a ranking `sort`. Returns are exact price returns; portfolios and performance are estimates.
+         */
+        get: operations["listPoliticians"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/politicians/{politician}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get a politician
+         * @description Get one member of Congress with recent activity, the estimated portfolio at a glance and return statistics.
+         *
+         *     Pass the bioguide id or the member's name. The portfolio is an estimate from filed value ranges; return statistics are exact price returns after the trades.
+         */
+        get: operations["getPolitician"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/politicians/{politician}/performance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get a politician's performance
+         * @description Get the estimated daily performance index of a member's disclosed portfolio and its returns.
+         *
+         *     The index starts at 100 and follows the estimated weights with closing prices; unpriced assets count as flat. It is an estimate from filed ranges, not an account return.
+         */
+        get: operations["getPoliticianPerformance"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/politicians/{politician}/portfolio": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get a politician's portfolio
+         * @description Get the estimated portfolio of a member of Congress at a date, with weights and sectors.
+         *
+         *     The estimate rolls the latest annual report forward with the filed trades at the midpoint of each filed range, then revalues priced positions with closing prices. Compare two `as_of` dates to see what changed. The response says `estimated: true`.
+         */
+        get: operations["getPoliticianPortfolio"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/screen": {
         parameters: {
             query?: never;
@@ -4244,7 +4464,7 @@ export interface components {
                 registrant_cik: null | string;
             };
             /** @description The data families served for this instrument: its type’s table for listed subjects, or its measured eligible historical families for a delisted subject. Dividends are omitted when no dividend row is stored or when a delisted symbol was reused. A current instrument record includes its own profile; a delisted row without a verified historical identity lists only that profile. Actual depth: `expand=coverage` on the company or fund */
-            datasets: Array<"alerts" | "beneficial_ownership" | "dividends" | "events" | "filings" | "financials" | "fiscal_periods" | "fund_holdings" | "fund_weights" | "guidance" | "holders" | "insider_holdings" | "insider_sale_notices" | "insider_trades" | "investor_documents" | "ipos" | "metrics" | "news" | "offerings" | "people" | "profile" | "segments" | "splits" | "transcripts">;
+            datasets: Array<"alerts" | "beneficial_ownership" | "dividends" | "events" | "filings" | "financials" | "fiscal_periods" | "fund_holdings" | "fund_weights" | "guidance" | "holders" | "insider_holdings" | "insider_sale_notices" | "insider_trades" | "investor_documents" | "ipos" | "metrics" | "news" | "offerings" | "people" | "politician_trades" | "profile" | "segments" | "splits" | "transcripts">;
         };
         /**
          * MetaCoverage
@@ -8457,6 +8677,7 @@ export interface components {
              * @enum {string}
              */
             source: "edgar" | "f345" | "sec_api";
+            returns_after?: components["schemas"]["ReturnsAfter"] | null;
         };
         /**
          * InsiderTradeFootnote
@@ -8470,6 +8691,62 @@ export interface components {
             id: string;
             /** @description Footnote text */
             text: string;
+        };
+        /**
+         * ReturnsAfter
+         * @description The price return after one trade, from the trade date and from the filing date, against SPY. Raw price returns: after a sale a negative return is good timing; options are measured on the underlying
+         */
+        ReturnsAfter: {
+            /**
+             * @description The symbol the returns are measured on (the underlying for an option)
+             * @example NVDA
+             */
+            basis_symbol: string;
+            from_trade_date: components["schemas"]["ReturnHorizons"];
+            from_filed_date: components["schemas"]["ReturnHorizons"];
+            /**
+             * @description The benchmark of the excess values
+             * @example SPY
+             * @enum {string}
+             */
+            benchmark: "SPY";
+            excess_from_trade_date: components["schemas"]["ReturnHorizons"];
+            excess_from_filed_date: components["schemas"]["ReturnHorizons"];
+        };
+        /**
+         * ReturnHorizons
+         * @description One value per horizon: 1, 3, 6 and 12 months
+         */
+        ReturnHorizons: {
+            /** @description Return after 1 month, a fraction (0.05 = +5 %); null until the horizon has passed or a close is missing */
+            m1: null | number;
+            /** @description Return after 3 months, a fraction (0.05 = +5 %); null until the horizon has passed or a close is missing */
+            m3: null | number;
+            /** @description Return after 6 months, a fraction (0.05 = +5 %); null until the horizon has passed or a close is missing */
+            m6: null | number;
+            /** @description Return after 12 months, a fraction (0.05 = +5 %); null until the horizon has passed or a close is missing */
+            y1: null | number;
+        };
+        /**
+         * MetaResolved
+         * @description How a person given by name was resolved (name-or-id lookup)
+         */
+        MetaResolved: {
+            /**
+             * @description The value the request sent
+             * @example nancy-pelosi
+             */
+            input: string;
+            /**
+             * @description The id it resolved to (bioguide id or reporting-owner CIK)
+             * @example P000197
+             */
+            id: string;
+            /**
+             * @description The person's name
+             * @example Nancy Pelosi
+             */
+            name: string;
         };
         /**
          * InsiderHolding
@@ -9270,6 +9547,815 @@ export interface components {
              * @example 842913
              */
             value: null | number;
+        };
+        /**
+         * Insider
+         * @description A reporting owner of Form 3, 4 and 5 filings (person or entity)
+         */
+        Insider: {
+            /**
+             * @description Reporting-owner CIK
+             * @example 0001007844
+             */
+            owner_cik: string;
+            /**
+             * @description Name as last filed
+             * @example JOBS STEVEN P
+             */
+            name: string;
+            /** @description Every spelling filed */
+            name_variants: Array<string>;
+            /**
+             * @description person or entity
+             * @enum {string}
+             */
+            entity_kind: "entity" | "person";
+            /** @description Issuers the owner has reported for */
+            issuer_count: number;
+            /** @description Issuers with a current relationship */
+            active_issuer_count: number;
+            /**
+             * Format: date-time
+             * @description First filing
+             */
+            first_filed_at: string;
+            /**
+             * Format: date-time
+             * @description Latest filing
+             */
+            last_filed_at: string;
+            ranking: components["schemas"]["RankingValue"] | null;
+        };
+        /**
+         * RankingValue
+         * @description The value a ranked directory was sorted by
+         */
+        RankingValue: {
+            /**
+             * @description The sort used
+             * @example -excess_m3_filed
+             */
+            sort: string;
+            /** @description The ranking value of this person */
+            value: null | number;
+            /** @description Trades behind the value */
+            trades: number;
+        };
+        /**
+         * InsiderDetail
+         * @description An insider with relationships, portfolio summary and return statistics
+         */
+        InsiderDetail: {
+            /**
+             * @description Reporting-owner CIK
+             * @example 0001007844
+             */
+            owner_cik: string;
+            /**
+             * @description Name as last filed
+             * @example JOBS STEVEN P
+             */
+            name: string;
+            /** @description Every spelling filed */
+            name_variants: Array<string>;
+            /**
+             * @description person or entity
+             * @enum {string}
+             */
+            entity_kind: "entity" | "person";
+            /** @description Issuers the owner has reported for */
+            issuer_count: number;
+            /** @description Issuers with a current relationship */
+            active_issuer_count: number;
+            /**
+             * Format: date-time
+             * @description First filing
+             */
+            first_filed_at: string;
+            /**
+             * Format: date-time
+             * @description Latest filing
+             */
+            last_filed_at: string;
+            /** @description One entry per issuer, newest filing first */
+            relationships: Array<components["schemas"]["InsiderRelationship"]>;
+            portfolio: components["schemas"]["InsiderPortfolioSummary"] | null;
+            return_stats: components["schemas"]["ReturnStats"];
+            links: components["schemas"]["PersonLinks"];
+            /** @description Lookup details */
+            meta: {
+                resolved: components["schemas"]["MetaResolved"] | null;
+            };
+        };
+        /**
+         * InsiderRelationship
+         * @description What one insider is to one issuer
+         */
+        InsiderRelationship: {
+            company: components["schemas"]["IssuerRef"];
+            /** @description Director */
+            is_director: boolean;
+            /** @description Officer */
+            is_officer: boolean;
+            /** @description Latest officer title */
+            officer_title: null | string;
+            /** @description Titles held, first held first */
+            officer_titles: Array<string>;
+            /** @description Ten percent owner */
+            is_ten_percent_owner: boolean;
+            /** @description Free-text relationship */
+            other_text: null | string;
+            /**
+             * Format: date-time
+             * @description First filing for this issuer
+             */
+            first_filed_at: string;
+            /**
+             * Format: date-time
+             * @description Latest filing for this issuer
+             */
+            last_filed_at: string;
+            /** @description Filed within 24 months and still holds shares */
+            is_active: boolean;
+            /** @description Shares held after the latest report */
+            latest_shares: null | number;
+        };
+        /**
+         * IssuerRef
+         * @description An issuer of the covered universe
+         */
+        IssuerRef: {
+            /**
+             * @description CIK of the company
+             * @example 0001045810
+             */
+            cik: string;
+            /**
+             * @description Ticker
+             * @example NVDA
+             */
+            ticker: null | string;
+            /**
+             * @description Name
+             * @example NVIDIA Corp
+             */
+            name: string;
+        };
+        /**
+         * InsiderPortfolioSummary
+         * @description The valued portfolio at a glance
+         */
+        InsiderPortfolioSummary: {
+            /** @description Priced value in USD */
+            value: null | number;
+            /** @description Positions */
+            positions: number;
+            /** @description Share of positions that is priced */
+            priced_weight: null | number;
+            /**
+             * Format: date
+             * @description Latest reported date
+             */
+            as_of: null | string;
+        };
+        /**
+         * ReturnStats
+         * @description Return statistics per side (purchase, sale), basis and horizon
+         */
+        ReturnStats: {
+            purchase: components["schemas"]["ReturnStatBases"];
+            sale: components["schemas"]["ReturnStatBases"];
+        };
+        /**
+         * ReturnStatBases
+         * @description Statistics of one side from the trade date and from the filing date
+         */
+        ReturnStatBases: {
+            from_trade_date: components["schemas"]["ReturnStatHorizons"];
+            from_filed_date: components["schemas"]["ReturnStatHorizons"];
+        };
+        /**
+         * ReturnStatHorizons
+         * @description One statistic per horizon (null = no trade with a value yet)
+         */
+        ReturnStatHorizons: {
+            m1: components["schemas"]["ReturnStat"] | null;
+            m3: components["schemas"]["ReturnStat"] | null;
+            m6: components["schemas"]["ReturnStat"] | null;
+            y1: components["schemas"]["ReturnStat"] | null;
+        };
+        /**
+         * ReturnStat
+         * @description Statistics of one side, basis and horizon over the trades with a value
+         */
+        ReturnStat: {
+            /** @description Trades counted */
+            trades: number;
+            /** @description Share of trades with a good outcome: a purchase that beat SPY, a sale after which the stock lagged SPY (0 to 1) */
+            hit_rate: number;
+            /** @description Mean raw price return */
+            avg_return: number;
+            /** @description Mean return minus SPY */
+            avg_excess: null | number;
+            /** @description Median return minus SPY */
+            median_excess: null | number;
+        };
+        /**
+         * PersonLinks
+         * @description Related reads of one insider
+         */
+        PersonLinks: {
+            /** @description GET path of the insider's trades */
+            trades: string;
+            /** @description GET path of the insider's positions */
+            positions: string;
+            /** @description GET path of the insider's Form 144 notices */
+            sale_notices: string;
+            /** @description GET path of the SEC filer record */
+            filer: string;
+        };
+        /**
+         * InsiderPortfolio
+         * @description The valued portfolio of an insider at a date: exact share counts from Forms 3, 4 and 5, valued at the last close
+         */
+        InsiderPortfolio: {
+            /**
+             * Format: date
+             * @description The date the portfolio is valued at
+             */
+            as_of: string;
+            /** @description Always false: share counts are reported */
+            estimated: boolean;
+            /** @description Method version */
+            method: string;
+            coverage: components["schemas"]["PortfolioCoverage"];
+            /** @description Positions, largest weight first */
+            positions: Array<components["schemas"]["PortfolioPosition"]>;
+            /** @description Weight per sector */
+            sectors: Array<components["schemas"]["PortfolioSector"]>;
+            /** @description Lookup details */
+            meta: {
+                resolved: components["schemas"]["MetaResolved"] | null;
+                as_of_resolved: components["schemas"]["PortfolioAsOf"];
+            };
+        };
+        /**
+         * PortfolioCoverage
+         * @description What the portfolio covers
+         */
+        PortfolioCoverage: {
+            /** @description Plain statement of the scope */
+            statement: string;
+            /** @description Share of the positions that is priced (0 to 1) */
+            priced_weight: null | number;
+            /** @description Positions in the portfolio */
+            positions_total: number;
+            /** @description Positions valued with a close */
+            positions_priced: number;
+        };
+        /**
+         * PortfolioPosition
+         * @description One position of a portfolio
+         */
+        PortfolioPosition: {
+            company: components["schemas"]["IssuerRef"] | null;
+            /**
+             * @description Resolved symbol
+             * @example NVDA
+             */
+            ticker: null | string;
+            /**
+             * @description Asset or security name as filed
+             * @example NVIDIA Corp - Common Stock
+             */
+            name: string;
+            /**
+             * @description Asset type (stock, option, etf, mutual_fund, bond, treasury, crypto, private, cash, other for politicians; the security class for insiders)
+             * @example stock
+             */
+            asset_type: string;
+            /**
+             * @description Sector: the issuer's sector, or Funds, Bonds, Crypto, Other
+             * @example Technology
+             */
+            sector: string;
+            /** @description Share count: exact for an insider, estimated units for a priced politician position */
+            shares: null | number;
+            /** @description Value in USD at the as-of close (priced) or the estimate (unpriced politician asset); null = unpriced insider position */
+            value: null | number;
+            /** @description Share of the portfolio value (priced value for an insider); weights sum to 1 */
+            weight: null | number;
+            /** @description Low end of the filed value range (politicians) */
+            value_low: null | number;
+            /** @description High end of the filed value range (politicians); null for an open-ended bracket */
+            value_high: null | number;
+            /** @description true when the value is shares times a close */
+            priced: boolean;
+            /**
+             * @description Where the position comes from: annual_report or trades (politicians); position, holding or transaction (insiders)
+             * @example trades
+             */
+            source: string;
+        };
+        /**
+         * PortfolioSector
+         * @description Weight of one sector
+         */
+        PortfolioSector: {
+            /** @description Sector */
+            sector: string;
+            /** @description Share of the portfolio value */
+            weight: number;
+        };
+        /**
+         * PortfolioAsOf
+         * @description The dates the as-of read used
+         */
+        PortfolioAsOf: {
+            /**
+             * Format: date
+             * @description The as_of asked for (null = latest)
+             */
+            requested: null | string;
+            /**
+             * Format: date
+             * @description Politicians: the snapshot date used; insiders: the newest change date used
+             */
+            snapshot_date: null | string;
+            /**
+             * Format: date
+             * @description The close date the priced positions were valued at
+             */
+            close_date: null | string;
+        };
+        /**
+         * InsiderPortfolioChange
+         * @description The changes of one insider's portfolio on one date
+         */
+        InsiderPortfolioChange: {
+            /**
+             * Format: date
+             * @description Transaction date
+             */
+            date: string;
+            /** @description Changed positions */
+            items: Array<components["schemas"]["InsiderPortfolioChangeItem"]>;
+        };
+        /**
+         * InsiderPortfolioChangeItem
+         * @description What one transaction date did to one position
+         */
+        InsiderPortfolioChangeItem: {
+            company: components["schemas"]["IssuerRef"];
+            /** @description Ticker */
+            ticker: null | string;
+            /** @description Security title */
+            name: null | string;
+            before: components["schemas"]["InsiderPositionState"];
+            after: components["schemas"]["InsiderPositionState"];
+            /**
+             * @description new, closed, increased, decreased or unchanged
+             * @enum {string}
+             */
+            change: "closed" | "decreased" | "increased" | "new" | "unchanged";
+            /** @description Trades behind the change (GET /v1/insider-trades/{id}) */
+            transaction_ids: Array<string>;
+            /** @description Transaction codes */
+            codes: Array<string>;
+        };
+        /**
+         * InsiderPositionState
+         * @description Shares, value and weight of a position at one point
+         */
+        InsiderPositionState: {
+            /** @description Shares; null = not reported before */
+            shares: null | number;
+            /** @description Value in USD at that day's close */
+            value: null | number;
+            /** @description Weight in the portfolio */
+            weight: null | number;
+        };
+        /**
+         * InsiderPerformance
+         * @description The time-weighted performance index of an insider's portfolio
+         */
+        InsiderPerformance: {
+            /** @description Always false */
+            estimated: boolean;
+            /** @description Method version */
+            method: string;
+            /** @description Daily index, oldest first */
+            series: Array<components["schemas"]["PerformancePoint"]>;
+            returns: components["schemas"]["PerformanceReturns"];
+            /** @description Share of the positions that was priced on the last day */
+            priced_weight: null | number;
+            /** @description Priced positions on the last day; 1 means the curve is that one stock */
+            positions_count: null | number;
+            /** @description Lookup details */
+            meta: {
+                resolved: components["schemas"]["MetaResolved"] | null;
+            };
+        };
+        /**
+         * PerformancePoint
+         * @description One day of a performance index
+         */
+        PerformancePoint: {
+            /**
+             * Format: date
+             * @description Trading day
+             */
+            date: string;
+            /** @description Index value, base 100 at the first valued day */
+            index: number;
+        };
+        /**
+         * PerformanceReturns
+         * @description Returns of the index
+         */
+        PerformanceReturns: {
+            /** @description Return over the last month, a fraction */
+            m1: null | number;
+            /** @description Return over the last 3 months, a fraction */
+            m3: null | number;
+            /** @description Return over the year to date, a fraction */
+            ytd: null | number;
+            /** @description Return over the last 12 months, a fraction */
+            y1: null | number;
+            /** @description Return over the whole series, a fraction */
+            since_start: null | number;
+        };
+        /**
+         * Politician
+         * @description A member of Congress with disclosures in the store
+         */
+        Politician: {
+            /**
+             * @description Bioguide id
+             * @example P000197
+             */
+            id: string;
+            /**
+             * @description Full name
+             * @example Nancy Pelosi
+             */
+            name: string;
+            /**
+             * @description First name
+             * @example Nancy
+             */
+            first_name: string;
+            /**
+             * @description Last name
+             * @example Pelosi
+             */
+            last_name: string;
+            /**
+             * @description Party of the latest term
+             * @example Democrat
+             */
+            party: null | string;
+            /**
+             * @description Chamber of the latest term
+             * @enum {string}
+             */
+            chamber: "house" | "senate";
+            /**
+             * @description State of the latest term
+             * @example CA
+             */
+            state: string;
+            /**
+             * @description House district of the latest term; null for a senator
+             * @example 11
+             */
+            district: null | number;
+            /** @description The member currently holds a seat */
+            in_office: boolean;
+            /** @description Terms since the history starts, oldest first */
+            terms: Array<components["schemas"]["PoliticianTerm"]>;
+            ranking: components["schemas"]["RankingValue"] | null;
+        };
+        /**
+         * PoliticianTerm
+         * @description One term in Congress
+         */
+        PoliticianTerm: {
+            /**
+             * @description house or senate
+             * @enum {string}
+             */
+            chamber: "house" | "senate";
+            /** @description State */
+            state: string;
+            /** @description District */
+            district: null | number;
+            /** @description Party */
+            party: null | string;
+            /**
+             * Format: date
+             * @description Term start
+             */
+            start_date: string;
+            /**
+             * Format: date
+             * @description Term end
+             */
+            end_date: string;
+        };
+        /**
+         * PoliticianDetail
+         * @description A member of Congress with activity, estimated portfolio and return statistics
+         */
+        PoliticianDetail: {
+            /**
+             * @description Bioguide id
+             * @example P000197
+             */
+            id: string;
+            /**
+             * @description Full name
+             * @example Nancy Pelosi
+             */
+            name: string;
+            /**
+             * @description First name
+             * @example Nancy
+             */
+            first_name: string;
+            /**
+             * @description Last name
+             * @example Pelosi
+             */
+            last_name: string;
+            /**
+             * @description Party of the latest term
+             * @example Democrat
+             */
+            party: null | string;
+            /**
+             * @description Chamber of the latest term
+             * @enum {string}
+             */
+            chamber: "house" | "senate";
+            /**
+             * @description State of the latest term
+             * @example CA
+             */
+            state: string;
+            /**
+             * @description House district of the latest term; null for a senator
+             * @example 11
+             */
+            district: null | number;
+            /** @description The member currently holds a seat */
+            in_office: boolean;
+            /** @description Terms since the history starts, oldest first */
+            terms: Array<components["schemas"]["PoliticianTerm"]>;
+            stats: components["schemas"]["PoliticianStats"];
+            portfolio: components["schemas"]["PoliticianPortfolioSummary"] | null;
+            return_stats: components["schemas"]["ReturnStats"];
+            /** @description Lookup details */
+            meta: {
+                resolved: components["schemas"]["MetaResolved"] | null;
+            };
+        };
+        /**
+         * PoliticianStats
+         * @description Activity of a member
+         */
+        PoliticianStats: {
+            /** @description Trades filed in the last 12 months */
+            trades_12m: number;
+            /**
+             * Format: date
+             * @description Newest filing date
+             */
+            last_filed_at: null | string;
+            /**
+             * Format: date
+             * @description Newest transaction date
+             */
+            last_transaction_date: null | string;
+        };
+        /**
+         * PoliticianPortfolioSummary
+         * @description The estimated portfolio at a glance
+         */
+        PoliticianPortfolioSummary: {
+            /**
+             * Format: date
+             * @description Date of the estimate
+             */
+            as_of: string;
+            /** @description Sum of the low ends of the filed ranges */
+            est_value_min: null | number;
+            /** @description Sum of the high ends; null when a bracket is open-ended */
+            est_value_max: null | number;
+            /** @description Positions */
+            positions: number;
+            /** @description Always true: filed ranges, not balances */
+            estimated: boolean;
+        };
+        /**
+         * PoliticianTrade
+         * @description One transaction row of a Periodic Transaction Report (STOCK Act). Amounts are filed ranges
+         */
+        PoliticianTrade: {
+            /**
+             * @description Transaction id
+             * @example 48213
+             */
+            id: string;
+            politician: components["schemas"]["PoliticianRef"] | null;
+            /**
+             * @description Whose trade: the member, spouse, joint, dependent child or unknown
+             * @enum {string}
+             */
+            owner: "dependent" | "joint" | "self" | "spouse" | "unknown";
+            /** @description The asset traded */
+            asset: {
+                /**
+                 * @description Asset name as filed
+                 * @example NVIDIA Corp - Common Stock (NVDA)
+                 */
+                name: string;
+                /**
+                 * @description Asset type
+                 * @enum {string}
+                 */
+                type: "bond" | "cash" | "crypto" | "etf" | "mutual_fund" | "option" | "other" | "private" | "stock" | "treasury";
+                /**
+                 * @description Resolved ticker, else the ticker stated in the filing
+                 * @example NVDA
+                 */
+                ticker: null | string;
+                company: components["schemas"]["IssuerRef"] | null;
+            };
+            /** @description Option terms */
+            option: null | {
+                /**
+                 * @description call or put
+                 * @enum {string|null}
+                 */
+                type: "call" | "put" | null;
+                /** @description Strike price */
+                strike: null | number;
+                /**
+                 * Format: date
+                 * @description Expiry
+                 */
+                expiry: null | string;
+                /** @description Contracts */
+                contracts: null | number;
+            };
+            /**
+             * @description purchase, sale, sale_partial or exchange
+             * @enum {string}
+             */
+            side: "exchange" | "purchase" | "sale" | "sale_partial";
+            /**
+             * Format: date
+             * @description Date of the transaction
+             */
+            transaction_date: string;
+            /**
+             * Format: date
+             * @description Date the member was notified
+             */
+            notification_date: null | string;
+            /**
+             * Format: date
+             * @description Filing date
+             */
+            filed_at: string;
+            /** @description Days between transaction and filing (the STOCK Act allows 45) */
+            filing_lag_days: number;
+            /** @description The filed amount range */
+            amount: {
+                /** @description Low end in USD */
+                low: number;
+                /** @description High end in USD; null for an open-ended bracket */
+                high: null | number;
+                /**
+                 * @description The bracket as printed
+                 * @example $1,001 - $15,000
+                 */
+                label: string;
+            };
+            /** @description Capital gains over $200 marked on the filing */
+            cap_gains_over_200: boolean | null;
+            /** @description Free-text description as filed */
+            description: null | string;
+            /** @description Free-text comment as filed */
+            comment: null | string;
+            /** @description The source filing */
+            filing: {
+                /**
+                 * @description Filing id (house:<DocID> or senate:<uuid>)
+                 * @example house:20035143
+                 */
+                id: string;
+                /**
+                 * @description Filing type
+                 * @enum {string}
+                 */
+                type: "ptr" | "ptr_amendment";
+                /** @description The report at the House Clerk or Senate eFD */
+                report_url: string;
+            };
+            /**
+             * @description Parse state of the filing
+             * @example parsed
+             * @enum {string}
+             */
+            filing_status: "ocr_parsed" | "parsed";
+            returns_after: components["schemas"]["ReturnsAfter"] | null;
+        };
+        /**
+         * PoliticianRef
+         * @description A member of Congress named on a trade
+         */
+        PoliticianRef: {
+            /**
+             * @description Bioguide id
+             * @example P000197
+             */
+            id: string;
+            /**
+             * @description Full name
+             * @example Nancy Pelosi
+             */
+            name: string;
+            /**
+             * @description Party
+             * @example Democrat
+             */
+            party: null | string;
+            /**
+             * @description house or senate
+             * @enum {string}
+             */
+            chamber: "house" | "senate";
+            /**
+             * @description Two-letter state
+             * @example CA
+             */
+            state: string;
+            /**
+             * @description House district; null for a senator
+             * @example 11
+             */
+            district: null | number;
+        };
+        /**
+         * PoliticianPortfolio
+         * @description The estimated portfolio of a member at a date: filed ranges rolled forward, priced positions revalued with closes
+         */
+        PoliticianPortfolio: {
+            /**
+             * Format: date
+             * @description The date the portfolio is valued at
+             */
+            as_of: string;
+            /** @description Always true */
+            estimated: boolean;
+            /**
+             * @description The estimate method and its link
+             * @example politician-portfolio-v1
+             */
+            method: string;
+            coverage: components["schemas"]["PortfolioCoverage"];
+            /** @description Positions, largest weight first */
+            positions: Array<components["schemas"]["PortfolioPosition"]>;
+            /** @description Weight per sector */
+            sectors: Array<components["schemas"]["PortfolioSector"]>;
+            /** @description Lookup details */
+            meta: {
+                resolved: components["schemas"]["MetaResolved"] | null;
+                as_of_resolved: components["schemas"]["PortfolioAsOf"];
+            };
+        };
+        /**
+         * PoliticianPerformance
+         * @description The estimated performance index of a member's portfolio
+         */
+        PoliticianPerformance: {
+            /** @description Always true */
+            estimated: boolean;
+            /** @description Method version */
+            method: string;
+            /** @description Daily index, oldest first */
+            series: Array<components["schemas"]["PerformancePoint"]>;
+            returns: components["schemas"]["PerformanceReturns"];
+            /** @description Share of the portfolio that was priced on the last day */
+            priced_weight: null | number;
+            /** @description Positions behind the last day */
+            positions_count: null | number;
+            /** @description Lookup details */
+            meta: {
+                resolved: components["schemas"]["MetaResolved"] | null;
+            };
         };
         /**
          * Ipo
@@ -10931,7 +12017,7 @@ export interface components {
              * @example invalid_parameter
              * @enum {string}
              */
-            code: "alert_user_limit_reached" | "alert_user_paused" | "conflict" | "cursor_mismatch" | "excluded" | "forbidden" | "free_ip_credits_exhausted" | "free_ip_rate_limited" | "idempotency_in_flight" | "insufficient_credits" | "internal" | "invalid_parameter" | "not_covered" | "not_found" | "plan_required" | "rate_limited" | "restart_required" | "unauthorized" | "unavailable" | "unknown_parameter";
+            code: "alert_user_limit_reached" | "alert_user_paused" | "ambiguous_name" | "conflict" | "cursor_mismatch" | "excluded" | "forbidden" | "free_ip_credits_exhausted" | "free_ip_rate_limited" | "idempotency_in_flight" | "insufficient_credits" | "internal" | "invalid_parameter" | "not_covered" | "not_found" | "plan_required" | "rate_limited" | "restart_required" | "unauthorized" | "unavailable" | "unknown_parameter";
             /**
              * @description The query parameter the problem is about
              * @example limit
@@ -12049,7 +13135,7 @@ export interface components {
                 };
             };
         };
-        Alert: components["schemas"]["BeneficialOwnershipAlert"] | components["schemas"]["DividendAlert"] | components["schemas"]["EarningsCallAlert"] | components["schemas"]["EarningsCallKeywordAlert"] | components["schemas"]["EarningsResultsAlert"] | components["schemas"]["EventCountdownAlert"] | components["schemas"]["FilingAlert"] | components["schemas"]["FilingKeywordAlert"] | components["schemas"]["FundamentalMetricAlert"] | components["schemas"]["HaltAlert"] | components["schemas"]["HolderChangeAlert"] | components["schemas"]["IndicatorAlert"] | components["schemas"]["InsiderSaleNoticeAlert"] | components["schemas"]["InsiderTradeAlert"] | components["schemas"]["IpoStageAlert"] | components["schemas"]["MacroAlert"] | components["schemas"]["NewsAlert"] | components["schemas"]["NewsKeywordAlert"] | components["schemas"]["PriceAlert"] | components["schemas"]["PriceMoveAlert"] | components["schemas"]["PriceReminderAlert"] | components["schemas"]["ScriptAlert"] | components["schemas"]["VolumeSpikeAlert"];
+        Alert: components["schemas"]["BeneficialOwnershipAlert"] | components["schemas"]["DividendAlert"] | components["schemas"]["EarningsCallAlert"] | components["schemas"]["EarningsCallKeywordAlert"] | components["schemas"]["EarningsResultsAlert"] | components["schemas"]["EventCountdownAlert"] | components["schemas"]["FilingAlert"] | components["schemas"]["FilingKeywordAlert"] | components["schemas"]["FundamentalMetricAlert"] | components["schemas"]["HaltAlert"] | components["schemas"]["HolderChangeAlert"] | components["schemas"]["IndicatorAlert"] | components["schemas"]["InsiderSaleNoticeAlert"] | components["schemas"]["InsiderTradeAlert"] | components["schemas"]["IpoStageAlert"] | components["schemas"]["MacroAlert"] | components["schemas"]["NewsAlert"] | components["schemas"]["NewsKeywordAlert"] | components["schemas"]["PoliticianTradeAlert"] | components["schemas"]["PriceAlert"] | components["schemas"]["PriceMoveAlert"] | components["schemas"]["PriceReminderAlert"] | components["schemas"]["ScriptAlert"] | components["schemas"]["VolumeSpikeAlert"];
         /** Alert */
         FilingAlert: {
             /** @description Alert id (`alt_…`) */
@@ -15254,6 +16340,125 @@ export interface components {
                 active_duration_seconds?: number;
             };
         };
+        /** Alert */
+        PoliticianTradeAlert: {
+            /** @description Alert id (`alt_…`) */
+            id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "politician_trade";
+            /** @enum {string} */
+            status: "active" | "disabled" | "expired" | "paused" | "scheduled" | "triggered";
+            /** @description Why the platform disabled the alert (`script_error`: its script aborted on 3 bars in a row); null otherwise */
+            disabled_reason: null | string;
+            condition: components["schemas"]["PoliticianTradeAlertCondition"];
+            trigger: components["schemas"]["PoliticianTradeAlertTrigger"];
+            /** @description Webhooks the fires are delivered to (empty = pull feed and WebSocket only) */
+            webhook_ids: Array<string>;
+            /** @description Your id of the alert (unique per account) */
+            client_reference_id: null | string;
+            /** @description Your end user's id */
+            external_user_id: null | string;
+            /** @description Your own key / value pairs (≤ 50 keys, ≤ 8 KB), echoed in every event */
+            metadata: {
+                [key: string]: unknown;
+            };
+            /** @description The one company's ticker; null for several companies */
+            symbol: null | string;
+            /** @description The one company's CIK (10 digits); null for several companies */
+            cik: null | string;
+            /** @description Fires so far */
+            fire_count: number;
+            /** Format: date-time */
+            last_fired_at: null | string;
+            /** @description Bumped by every change (optimistic updates) */
+            version: number;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        /**
+         * PoliticianTradeAlertCondition
+         * @description The politician_trade alert condition.
+         */
+        PoliticianTradeAlertCondition: {
+            /** @description Companies by CIK. */
+            ciks?: Array<string>;
+            /** @description Companies by ticker; a US ETF ticker for the types that take ETFs. */
+            symbols?: Array<string>;
+            politicians?: Array<string>;
+            sides?: Array<"exchange" | "purchase" | "sale" | "sale_partial">;
+            /** @description Whose trade: the member, the spouse, joint, a dependent child or unknown. */
+            owners?: Array<"dependent" | "joint" | "self" | "spouse" | "unknown">;
+            /** @description The low end of the filed amount range is at least this many USD. */
+            amount_gte?: number;
+        };
+        /**
+         * PoliticianTradeAlertTrigger
+         * @description max_fires and cooldown_seconds require mode every_time. delete_on_expiry requires expires_at.
+         */
+        PoliticianTradeAlertTrigger: {
+            /**
+             * @description Repeat mode; once becomes triggered after the first fire (default every_time).
+             * @default every_time
+             * @enum {string}
+             */
+            mode?: "every_time" | "once";
+            /** @description Minimum seconds between fires (at most 366 days) */
+            cooldown_seconds?: number;
+            /** @description The alert becomes `triggered` after this many fires */
+            max_fires?: number;
+            /**
+             * Format: date-time
+             * @description The alert becomes `expired` then
+             */
+            expires_at?: string;
+            /** @description Delete instead of `expired` (needs expires_at) */
+            delete_on_expiry?: boolean;
+            /**
+             * Format: date-time
+             * @description The alert is `scheduled` until then
+             */
+            activate_at?: string;
+            /**
+             * Format: date-time
+             * @description No fires until then
+             */
+            pause_until?: string;
+            /** @description Fires only inside this window: `weekly` (days + from / to in a time zone) or `every` (an anchor, an interval and an active duration) Weekly windows require timezone, days, from and to. Every windows require anchor_at, interval, unit and active_duration_seconds. */
+            active_window?: {
+                /**
+                 * @description Weekly hours or a recurring window.
+                 * @enum {string}
+                 */
+                type: "every" | "weekly";
+                /** @description IANA time zone (default America/New_York). Must name an IANA time zone known to the runtime. */
+                timezone?: string;
+                /** @description Weekdays of a weekly window. */
+                days?: Array<"fr" | "mo" | "sa" | "su" | "th" | "tu" | "we">;
+                /** @description HH:MM (weekly) (HH:MM, 24 h) */
+                from?: string;
+                /** @description HH:MM (weekly) (HH:MM, 24 h) */
+                to?: string;
+                /**
+                 * Format: date-time
+                 * @description Start of the first window (every)
+                 */
+                anchor_at?: string;
+                /** @description Number of units between recurring windows. */
+                interval?: number;
+                /**
+                 * @description Unit of the schedule interval.
+                 * @enum {string}
+                 */
+                unit?: "days" | "hours" | "weeks";
+                /** @description Window length (every) */
+                active_duration_seconds?: number;
+            };
+        };
         /**
          * AlertQuotaUsage
          * @description The account's CURRENT alert limits and their use (every page of GET /v1/alerts carries it, whatever the filters): the plan's defaults, or the limits an ENTERPRISE contract sets instead. Alerts with status active, paused or scheduled count; script and indicator alerts are a subset with their own limit. Plan defaults (active / script): FREE 0 / 0, LITE 50 / 5, STANDARD 500 / 50, PRO 2,000 / 500, ENTERPRISE 2,000 / 500. Daily matches: LITE 1,000, STANDARD 10,000, PRO 50,000, ENTERPRISE 50,000 or the contract's value; a match above it is neither logged nor delivered. Daily delivery attempts, retries included, are three times the match limit.
@@ -18125,6 +19330,116 @@ export interface components {
                 active_duration_seconds?: number;
             };
         };
+        /**
+         * @description politician_trade: see PoliticianTradeAlertConditionInput for the condition and cross-field rules. US ETF subjects are refused; use a company subject.
+         * @example {
+         *       "type": "politician_trade",
+         *       "condition": {
+         *         "ciks": [
+         *           "1234567"
+         *         ],
+         *         "politicians": [
+         *           "P000197"
+         *         ],
+         *         "sides": [
+         *           "purchase"
+         *         ],
+         *         "amount_gte": 15001
+         *       }
+         *     }
+         */
+        CreatePoliticianTradeAlertRequest: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "politician_trade";
+            condition: components["schemas"]["PoliticianTradeAlertConditionInput"];
+            trigger?: components["schemas"]["PoliticianTradeAlertTriggerInput"];
+            webhook_ids?: components["schemas"]["AlertWebhookIds"];
+            client_reference_id?: components["schemas"]["AlertClientReferenceId"];
+            external_user_id?: components["schemas"]["AlertExternalUserId"];
+            metadata?: components["schemas"]["AlertMetadata"];
+        };
+        /**
+         * PoliticianTradeAlertConditionInput
+         * @description The politician_trade alert condition.
+         */
+        PoliticianTradeAlertConditionInput: {
+            /** @description Companies by CIK. */
+            ciks?: Array<string>;
+            /** @description Companies by ticker; a US ETF ticker for the types that take ETFs. */
+            symbols?: Array<string>;
+            politicians?: Array<string>;
+            sides?: Array<"exchange" | "purchase" | "sale" | "sale_partial">;
+            /** @description Whose trade: the member, the spouse, joint, a dependent child or unknown. */
+            owners?: Array<"dependent" | "joint" | "self" | "spouse" | "unknown">;
+            /** @description The low end of the filed amount range is at least this many USD. */
+            amount_gte?: number;
+        };
+        /**
+         * PoliticianTradeAlertTriggerInput
+         * @description max_fires and cooldown_seconds require mode every_time. delete_on_expiry requires expires_at.
+         */
+        PoliticianTradeAlertTriggerInput: {
+            /**
+             * @description Repeat mode; once becomes triggered after the first fire (default every_time).
+             * @default every_time
+             * @enum {string}
+             */
+            mode?: "every_time" | "once";
+            /** @description Minimum seconds between fires (at most 366 days) */
+            cooldown_seconds?: number;
+            /** @description The alert becomes `triggered` after this many fires */
+            max_fires?: number;
+            /**
+             * Format: date-time
+             * @description The alert becomes `expired` then
+             */
+            expires_at?: string;
+            /** @description Delete instead of `expired` (needs expires_at) */
+            delete_on_expiry?: boolean;
+            /**
+             * Format: date-time
+             * @description The alert is `scheduled` until then
+             */
+            activate_at?: string;
+            /**
+             * Format: date-time
+             * @description No fires until then
+             */
+            pause_until?: string;
+            /** @description Fires only inside this window: `weekly` (days + from / to in a time zone) or `every` (an anchor, an interval and an active duration) Weekly windows require timezone, days, from and to. Every windows require anchor_at, interval, unit and active_duration_seconds. */
+            active_window?: {
+                /**
+                 * @description Weekly hours or a recurring window.
+                 * @enum {string}
+                 */
+                type: "every" | "weekly";
+                /** @description IANA time zone (default America/New_York). Must name an IANA time zone known to the runtime. */
+                timezone?: string;
+                /** @description Weekdays of a weekly window. */
+                days?: Array<"fr" | "mo" | "sa" | "su" | "th" | "tu" | "we">;
+                /** @description HH:MM (weekly) (HH:MM, 24 h) */
+                from?: string;
+                /** @description HH:MM (weekly) (HH:MM, 24 h) */
+                to?: string;
+                /**
+                 * Format: date-time
+                 * @description Start of the first window (every)
+                 */
+                anchor_at?: string;
+                /** @description Number of units between recurring windows. */
+                interval?: number;
+                /**
+                 * @description Unit of the schedule interval.
+                 * @enum {string}
+                 */
+                unit?: "days" | "hours" | "weeks";
+                /** @description Window length (every) */
+                active_duration_seconds?: number;
+            };
+        };
         UpdateFilingAlertRequest: {
             /** @enum {string} */
             type: "filing";
@@ -18401,6 +19716,18 @@ export interface components {
             /** @description Apply only to this version (409 conflict otherwise) */
             version?: number;
         };
+        UpdatePoliticianTradeAlertRequest: {
+            /** @enum {string} */
+            type: "politician_trade";
+            condition?: components["schemas"]["PoliticianTradeAlertConditionInput"];
+            trigger?: components["schemas"]["PoliticianTradeAlertTriggerInput"];
+            webhook_ids?: components["schemas"]["AlertWebhookIds"];
+            client_reference_id?: components["schemas"]["AlertClientReferenceId"] | null;
+            external_user_id?: components["schemas"]["AlertExternalUserId"] | null;
+            metadata?: components["schemas"]["AlertMetadata"];
+            /** @description Apply only to this version (409 conflict otherwise) */
+            version?: number;
+        };
         AlertSettingsUpdateRequest: {
             /** @description Apply only to this version (409 conflict otherwise) */
             version?: number;
@@ -18496,7 +19823,7 @@ export interface components {
             param: null | string;
             remedy: string;
         };
-        AlertBatchItem: components["schemas"]["AlertBatchActionItem"] | components["schemas"]["BeneficialOwnershipAlertBatchWriteItem"] | components["schemas"]["DividendAlertBatchWriteItem"] | components["schemas"]["EarningsCallAlertBatchWriteItem"] | components["schemas"]["EarningsCallKeywordAlertBatchWriteItem"] | components["schemas"]["EarningsResultsAlertBatchWriteItem"] | components["schemas"]["EventCountdownAlertBatchWriteItem"] | components["schemas"]["FilingAlertBatchWriteItem"] | components["schemas"]["FilingKeywordAlertBatchWriteItem"] | components["schemas"]["FundamentalMetricAlertBatchWriteItem"] | components["schemas"]["HaltAlertBatchWriteItem"] | components["schemas"]["HolderChangeAlertBatchWriteItem"] | components["schemas"]["IndicatorAlertBatchWriteItem"] | components["schemas"]["InsiderSaleNoticeAlertBatchWriteItem"] | components["schemas"]["InsiderTradeAlertBatchWriteItem"] | components["schemas"]["IpoStageAlertBatchWriteItem"] | components["schemas"]["MacroAlertBatchWriteItem"] | components["schemas"]["NewsAlertBatchWriteItem"] | components["schemas"]["NewsKeywordAlertBatchWriteItem"] | components["schemas"]["PriceAlertBatchWriteItem"] | components["schemas"]["PriceMoveAlertBatchWriteItem"] | components["schemas"]["PriceReminderAlertBatchWriteItem"] | components["schemas"]["ScriptAlertBatchWriteItem"] | components["schemas"]["VolumeSpikeAlertBatchWriteItem"];
+        AlertBatchItem: components["schemas"]["AlertBatchActionItem"] | components["schemas"]["BeneficialOwnershipAlertBatchWriteItem"] | components["schemas"]["DividendAlertBatchWriteItem"] | components["schemas"]["EarningsCallAlertBatchWriteItem"] | components["schemas"]["EarningsCallKeywordAlertBatchWriteItem"] | components["schemas"]["EarningsResultsAlertBatchWriteItem"] | components["schemas"]["EventCountdownAlertBatchWriteItem"] | components["schemas"]["FilingAlertBatchWriteItem"] | components["schemas"]["FilingKeywordAlertBatchWriteItem"] | components["schemas"]["FundamentalMetricAlertBatchWriteItem"] | components["schemas"]["HaltAlertBatchWriteItem"] | components["schemas"]["HolderChangeAlertBatchWriteItem"] | components["schemas"]["IndicatorAlertBatchWriteItem"] | components["schemas"]["InsiderSaleNoticeAlertBatchWriteItem"] | components["schemas"]["InsiderTradeAlertBatchWriteItem"] | components["schemas"]["IpoStageAlertBatchWriteItem"] | components["schemas"]["MacroAlertBatchWriteItem"] | components["schemas"]["NewsAlertBatchWriteItem"] | components["schemas"]["NewsKeywordAlertBatchWriteItem"] | components["schemas"]["PoliticianTradeAlertBatchWriteItem"] | components["schemas"]["PriceAlertBatchWriteItem"] | components["schemas"]["PriceMoveAlertBatchWriteItem"] | components["schemas"]["PriceReminderAlertBatchWriteItem"] | components["schemas"]["ScriptAlertBatchWriteItem"] | components["schemas"]["VolumeSpikeAlertBatchWriteItem"];
         FilingAlertBatchWriteItem: {
             /** @enum {string} */
             op: "create" | "upsert";
@@ -18819,6 +20146,20 @@ export interface components {
             /** @description Apply only to this version (409 conflict otherwise) */
             version?: number;
         };
+        PoliticianTradeAlertBatchWriteItem: {
+            /** @enum {string} */
+            op: "create" | "upsert";
+            /** @enum {string} */
+            type: "politician_trade";
+            condition: components["schemas"]["PoliticianTradeAlertConditionInput"];
+            trigger?: components["schemas"]["PoliticianTradeAlertTriggerInput"];
+            webhook_ids?: components["schemas"]["AlertWebhookIds"];
+            client_reference_id?: components["schemas"]["AlertClientReferenceId"];
+            external_user_id?: components["schemas"]["AlertExternalUserId"];
+            metadata?: components["schemas"]["AlertMetadata"];
+            /** @description Apply only to this version (409 conflict otherwise) */
+            version?: number;
+        };
         AlertBatchActionItem: {
             /** @enum {string} */
             op: "delete" | "pause" | "resume";
@@ -18843,7 +20184,7 @@ export interface components {
             occurred_at: string;
             payload: components["schemas"]["AlertFiredData"];
         };
-        AlertFiredData: components["schemas"]["BeneficialOwnershipAlertFiredData"] | components["schemas"]["DividendAlertFiredData"] | components["schemas"]["EarningsCallAlertFiredData"] | components["schemas"]["EarningsCallKeywordAlertFiredData"] | components["schemas"]["EarningsResultsAlertFiredData"] | components["schemas"]["EventCountdownAlertFiredData"] | components["schemas"]["FilingAlertFiredData"] | components["schemas"]["FilingKeywordAlertFiredData"] | components["schemas"]["FundamentalMetricAlertFiredData"] | components["schemas"]["HaltAlertFiredData"] | components["schemas"]["HolderChangeAlertFiredData"] | components["schemas"]["IndicatorAlertFiredData"] | components["schemas"]["InsiderSaleNoticeAlertFiredData"] | components["schemas"]["InsiderTradeAlertFiredData"] | components["schemas"]["IpoStageAlertFiredData"] | components["schemas"]["MacroAlertFiredData"] | components["schemas"]["NewsAlertFiredData"] | components["schemas"]["NewsKeywordAlertFiredData"] | components["schemas"]["PriceAlertFiredData"] | components["schemas"]["PriceMoveAlertFiredData"] | components["schemas"]["PriceReminderAlertFiredData"] | components["schemas"]["ScriptAlertFiredData"] | components["schemas"]["VolumeSpikeAlertFiredData"];
+        AlertFiredData: components["schemas"]["BeneficialOwnershipAlertFiredData"] | components["schemas"]["DividendAlertFiredData"] | components["schemas"]["EarningsCallAlertFiredData"] | components["schemas"]["EarningsCallKeywordAlertFiredData"] | components["schemas"]["EarningsResultsAlertFiredData"] | components["schemas"]["EventCountdownAlertFiredData"] | components["schemas"]["FilingAlertFiredData"] | components["schemas"]["FilingKeywordAlertFiredData"] | components["schemas"]["FundamentalMetricAlertFiredData"] | components["schemas"]["HaltAlertFiredData"] | components["schemas"]["HolderChangeAlertFiredData"] | components["schemas"]["IndicatorAlertFiredData"] | components["schemas"]["InsiderSaleNoticeAlertFiredData"] | components["schemas"]["InsiderTradeAlertFiredData"] | components["schemas"]["IpoStageAlertFiredData"] | components["schemas"]["MacroAlertFiredData"] | components["schemas"]["NewsAlertFiredData"] | components["schemas"]["NewsKeywordAlertFiredData"] | components["schemas"]["PoliticianTradeAlertFiredData"] | components["schemas"]["PriceAlertFiredData"] | components["schemas"]["PriceMoveAlertFiredData"] | components["schemas"]["PriceReminderAlertFiredData"] | components["schemas"]["ScriptAlertFiredData"] | components["schemas"]["VolumeSpikeAlertFiredData"];
         /**
          * FilingAlertFiredData
          * @description A filing fire: its reason details follow FilingFireDetails. Synthetic tests use representative example facts.
@@ -18923,7 +20264,7 @@ export interface components {
              * @description Alert type
              * @enum {string}
              */
-            type: "beneficial_ownership" | "dividend" | "earnings_call" | "earnings_call_keyword" | "earnings_results" | "event_countdown" | "filing" | "filing_keyword" | "fundamental_metric" | "halt" | "holder_change" | "indicator" | "insider_sale_notice" | "insider_trade" | "ipo_stage" | "macro" | "news" | "news_keyword" | "price" | "price_move" | "price_reminder" | "script" | "volume_spike";
+            type: "beneficial_ownership" | "dividend" | "earnings_call" | "earnings_call_keyword" | "earnings_results" | "event_countdown" | "filing" | "filing_keyword" | "fundamental_metric" | "halt" | "holder_change" | "indicator" | "insider_sale_notice" | "insider_trade" | "ipo_stage" | "macro" | "news" | "news_keyword" | "politician_trade" | "price" | "price_move" | "price_reminder" | "script" | "volume_spike";
             /** @description Your reference, as set on the alert */
             client_reference_id: null | string;
             /** @description Your end user, as set on the alert */
@@ -21308,6 +22649,140 @@ export interface components {
             approximate_sale_date: null | string;
             replaces_accession: null | string;
         };
+        /**
+         * PoliticianTradeAlertFiredData
+         * @description A politician_trade fire: its reason details follow PoliticianTradeFireDetails. Synthetic tests use representative example facts.
+         * @example {
+         *       "alert": {
+         *         "id": "alt_01JD2Q4X7Y8Z9A0B1C2D3E4F5G",
+         *         "type": "politician_trade",
+         *         "metadata": {},
+         *         "external_user_id": null,
+         *         "client_reference_id": "example-alert"
+         *       },
+         *       "reason": {
+         *         "summary": "A politician trade matched the rule.",
+         *         "details": {
+         *           "filing_id": "house:20035143",
+         *           "filing_type": "ptr",
+         *           "chamber": "house",
+         *           "politician": {
+         *             "id": "P000197",
+         *             "name": "Nancy Pelosi",
+         *             "party": "Democrat",
+         *             "chamber": "house",
+         *             "state": "CA",
+         *             "district": 11
+         *           },
+         *           "filing_date": "2026-12-17",
+         *           "report_url": "https://disclosures-clerk.house.gov/public_disc/ptr-pdfs/2026/20035143.pdf",
+         *           "trade": {
+         *             "id": 1,
+         *             "owner": "spouse",
+         *             "assetName": "Example Corp - Common Stock (EXM)",
+         *             "assetType": "stock",
+         *             "ticker": "EXM",
+         *             "companyCik": "1234567",
+         *             "side": "purchase",
+         *             "transactionDate": "2026-12-10",
+         *             "notificationDate": "2026-12-12",
+         *             "amountLow": "1000001",
+         *             "amountHigh": "5000000",
+         *             "amountLabel": "$1,000,001 - $5,000,000",
+         *             "optionType": null,
+         *             "strike": null,
+         *             "expiry": null,
+         *             "contracts": null,
+         *             "capGainsOver200": null,
+         *             "description": null,
+         *             "comment": null
+         *           }
+         *         }
+         *       },
+         *       "source": {
+         *         "kind": "politician.filed",
+         *         "key": "politician:house:20035143:part:1"
+         *       },
+         *       "subject": {
+         *         "cik": "1234567",
+         *         "symbol": null
+         *       },
+         *       "event_id": "evt_01JD2Q4X7Y8Z9A0B1C2D3E4F5G",
+         *       "fired_at": "2026-12-17T14:05:06.067Z",
+         *       "alert_type": "politician_trade"
+         *     }
+         */
+        PoliticianTradeAlertFiredData: {
+            /** @description Account event id; deduplicate on this value. */
+            event_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            alert_type: "politician_trade";
+            alert: components["schemas"]["AlertFiredAlertRef"];
+            /** Format: date-time */
+            fired_at: string;
+            reason: {
+                summary: string;
+                details: components["schemas"]["PoliticianTradeFireDetails"];
+            };
+            source?: components["schemas"]["AlertFireSource"];
+            /** @description Fires suppressed since the prior delivered fire. */
+            suppressed_since_last?: number;
+            /** @enum {string} */
+            delivery_skipped?: "alert_user_fire_cap" | "fire_cap";
+            /**
+             * @description Synthetic test delivery with representative example facts.
+             * @enum {boolean}
+             */
+            test?: true;
+            subject?: components["schemas"]["AlertFireSubject"];
+        };
+        /**
+         * PoliticianTradeFireDetails
+         * @description Facts emitted by politician_trade alerts, including historical optional fields.
+         */
+        PoliticianTradeFireDetails: {
+            filing_id: string;
+            filing_type: string;
+            chamber: string;
+            politician: {
+                id: null | string;
+                name: string;
+                party: null | string;
+                chamber: string;
+                state: null | string;
+                district: null | number;
+            };
+            /**
+             * Format: date
+             * @description Filing date of the Periodic Transaction Report.
+             */
+            filing_date: string;
+            report_url: null | string;
+            trade: {
+                id: number;
+                owner: string;
+                assetName: string;
+                assetType: string;
+                ticker: null | string;
+                companyCik: null | string;
+                side: string;
+                transactionDate: string;
+                notificationDate: null | string;
+                amountLow: null | string;
+                amountHigh: null | string;
+                amountLabel: string;
+                optionType: null | string;
+                strike: null | string;
+                expiry: null | string;
+                contracts: null | number;
+                capGainsOver200: boolean | null;
+                description: null | string;
+                comment: null | string;
+            };
+        };
         /** AlertEvent */
         AlertStatusChangedEvent: {
             /** @description Event id (`evt_…`; the `webhook-id` of its deliveries) */
@@ -21336,7 +22811,7 @@ export interface components {
                  * @description Alert type
                  * @enum {string}
                  */
-                type: "beneficial_ownership" | "dividend" | "earnings_call" | "earnings_call_keyword" | "earnings_results" | "event_countdown" | "filing" | "filing_keyword" | "fundamental_metric" | "halt" | "holder_change" | "indicator" | "insider_sale_notice" | "insider_trade" | "ipo_stage" | "macro" | "news" | "news_keyword" | "price" | "price_move" | "price_reminder" | "script" | "volume_spike";
+                type: "beneficial_ownership" | "dividend" | "earnings_call" | "earnings_call_keyword" | "earnings_results" | "event_countdown" | "filing" | "filing_keyword" | "fundamental_metric" | "halt" | "holder_change" | "indicator" | "insider_sale_notice" | "insider_trade" | "ipo_stage" | "macro" | "news" | "news_keyword" | "politician_trade" | "price" | "price_move" | "price_reminder" | "script" | "volume_spike";
                 /** @description Your reference, as set on the alert */
                 client_reference_id: null | string;
                 /** @description Your end user, as set on the alert */
@@ -22613,12 +24088,14 @@ export interface components {
             description: string;
             /** @description Parameter unit; percentage values are percentage points, not fractions. */
             unit?: string;
-            /** @description Structured mode applicability; keep inactive UI drafts locally but omit inactive options on save. */
+            /** @description Structured applicability rule: either { parameter, values } (mode-scoped) or { any_present } (active when any named parameter is set). Keep inactive UI drafts locally, omit inactive options on save. */
             applies_when?: {
                 /** @description The controlling parameter name. */
-                parameter: string;
+                parameter?: string;
                 /** @description Values for which this option is active. */
-                values: Array<string>;
+                values?: Array<string>;
+                /** @description Parameter names of which at least one must be set for this option to apply. */
+                any_present?: Array<string>;
             };
         };
         /**
@@ -22635,6 +24112,29 @@ export interface components {
              * @enum {string}
              */
             capability: "dynamicBand" | "guardedEdge" | "scalar" | "staticBand";
+            /**
+             * @description Unit/scale domain of this output; only compatible scale families may be compared.
+             * @enum {string}
+             */
+            scale_family: "bounded_0_100" | "bounded_neg1_1" | "bounded_neg100_0" | "bounded_neg100_100" | "dimensionless" | "percent" | "price" | "price_delta" | "volume";
+            /** @description Optional mathematical range bounds for constant threshold validation. */
+            bounds?: {
+                /** @description Lower domain bound, if bounded below. */
+                min?: number;
+                /** @description Upper domain bound, if bounded above. */
+                max?: number;
+                /** @description Whether the lower bound is inclusive. */
+                inclusive_min?: boolean;
+                /** @description Whether the upper bound is inclusive. */
+                inclusive_max?: boolean;
+            };
+            /**
+             * @description Series continuity kind (continuous, step, regime_masked, event, band, or guarded_edge).
+             * @enum {string}
+             */
+            series_kind: "band" | "continuous" | "event" | "guarded_edge" | "regime_masked" | "step";
+            /** @description Whether rollingLowest / rollingHighest wrappers are allowed on this output. */
+            allow_rolling_extreme: boolean;
             /** @description Legal trigger operand positions. */
             positions: Array<"lhs" | "rhs">;
             /** @description Supported trigger comparators. */
@@ -23451,15 +24951,21 @@ export interface components {
             /** @enum {string} */
             type: "error";
             /** @enum {string} */
-            code: "attach_failed" | "bad_message" | "channel_unavailable" | "forbidden_tier" | "keywords_required" | "not_found" | "not_live" | "resume_unavailable" | "subscription_limit" | "unavailable";
+            code: "ambiguous_name" | "attach_failed" | "bad_message" | "channel_unavailable" | "forbidden_tier" | "keywords_required" | "not_found" | "not_live" | "resume_unavailable" | "subscription_limit" | "unavailable";
             message: string;
             /** Format: uuid */
             subscription_id?: string;
             /**
-             * @description news for a refusal of a news frame (channel_unavailable = live news is switched off; read GET /v1/news); alerts for an account alert subscription or macro for a US macro subscription
+             * @description news for a refusal of a news frame (channel_unavailable = live news is switched off; read GET /v1/news); alerts for an account alert subscription or macro for a US macro subscription; insider-trades.live / politician-trades.live for a live trades frame (not_found = no person of that name, ambiguous_name = several: `candidates` lists them; read GET /v1/insiders or GET /v1/politicians?q=)
              * @enum {string}
              */
-            channel?: "alerts" | "macro" | "news";
+            channel?: "alerts" | "insider-trades.live" | "macro" | "news" | "politician-trades.live";
+            /** @description ambiguous_name: up to 10 people the name fits */
+            candidates?: Array<{
+                id?: string;
+                name?: string;
+                detail?: null | string;
+            }>;
         };
         /** @description Client frame: follow new news items. One news subscription per connection; a second subscribe replaces the filters. No filter = every item. tickers and ciks together = either; every other filter narrows */
         StreamSubscribeNews: {
@@ -23665,9 +25171,126 @@ export interface components {
             /** @enum {string} */
             channel: "news";
         };
+        /** @description Client frame: follow new insider transactions (Forms 3, 4 and 5) as they are filed. One subscription per connection; a second subscribe replaces the filters. No filter = every covered company. There is no per-client replay: after a reconnect read the REST feed with `filed_at.gte` for the gap. Plans below the stream's plan read the same rows from the REST feed */
+        StreamSubscribeInsiderTrades: {
+            /** @enum {string} */
+            type: "subscribe";
+            /** @enum {string} */
+            channel: "insider-trades.live";
+            /** @description Tickers (BRK.B and BRK-B both match) and / or CIKs of the issuer; either matches */
+            company?: Array<string>;
+            /** @description Reporting-owner CIKs or names: an id or a name; case, spaces, - and _ do not matter. A name that fits several people is refused with `ambiguous_name` and the candidates */
+            owner?: Array<string>;
+            /**
+             * @description buy = acquired, sell = disposed
+             * @enum {string}
+             */
+            side?: "buy" | "sell";
+        };
+        /** @description Client frame: stop following insider trades */
+        StreamUnsubscribeInsiderTrades: {
+            /** @enum {string} */
+            type: "unsubscribe";
+            /** @enum {string} */
+            channel: "insider-trades.live";
+        };
+        /** @description The insider trades subscription is active, with its resolved filters */
+        StreamInsiderTradesSubscribedEvent: {
+            /** @enum {string} */
+            type: "subscribed";
+            /** @enum {string} */
+            channel: "insider-trades.live";
+            filters: {
+                /** @description Upper-case tickers and unpadded CIKs */
+                company: Array<string>;
+                /** @description The ids the names resolved to */
+                people: Array<string>;
+                /** @description The names that were resolved (an id passes unchanged) */
+                resolved: Array<{
+                    input: string;
+                    id: string;
+                    name: string;
+                }>;
+                side: null | string;
+                chamber: null | string;
+            };
+        };
+        /** @description The insider trades subscription ended (on request) */
+        StreamInsiderTradesUnsubscribedEvent: {
+            /** @enum {string} */
+            type: "unsubscribed";
+            /** @enum {string} */
+            channel: "insider-trades.live";
+        };
+        /** @description One new insider transaction: `item` is the row of GET /v1/insider-trades (`returns_after` is null at publication) */
+        StreamInsiderTradeEvent: {
+            /** @enum {string} */
+            type: "insider_trade";
+            /** @enum {string} */
+            channel: "insider-trades.live";
+            item: components["schemas"]["InsiderTrade"];
+        };
+        /** @description Client frame: follow new trades of members of Congress as their Periodic Transaction Reports are filed. One subscription per connection; a second subscribe replaces the filters. No filter = every trade. There is no per-client replay: after a reconnect read the REST feed with `filed_at.gte` for the gap. Plans below the stream's plan read the same rows from the REST feed */
+        StreamSubscribePoliticianTrades: {
+            /** @enum {string} */
+            type: "subscribe";
+            /** @enum {string} */
+            channel: "politician-trades.live";
+            /** @description Tickers (BRK.B and BRK-B both match) and / or CIKs of the issuer; either matches */
+            company?: Array<string>;
+            /** @description Bioguide ids or names: an id or a name; case, spaces, - and _ do not matter. A name that fits several people is refused with `ambiguous_name` and the candidates */
+            politician?: Array<string>;
+            /** @enum {string} */
+            side?: "exchange" | "purchase" | "sale" | "sale_partial";
+            /** @enum {string} */
+            chamber?: "house" | "senate";
+        };
+        /** @description Client frame: stop following politician trades */
+        StreamUnsubscribePoliticianTrades: {
+            /** @enum {string} */
+            type: "unsubscribe";
+            /** @enum {string} */
+            channel: "politician-trades.live";
+        };
+        /** @description The politician trades subscription is active, with its resolved filters */
+        StreamPoliticianTradesSubscribedEvent: {
+            /** @enum {string} */
+            type: "subscribed";
+            /** @enum {string} */
+            channel: "politician-trades.live";
+            filters: {
+                /** @description Upper-case tickers and unpadded CIKs */
+                company: Array<string>;
+                /** @description The ids the names resolved to */
+                people: Array<string>;
+                /** @description The names that were resolved (an id passes unchanged) */
+                resolved: Array<{
+                    input: string;
+                    id: string;
+                    name: string;
+                }>;
+                side: null | string;
+                chamber: null | string;
+            };
+        };
+        /** @description The politician trades subscription ended (on request) */
+        StreamPoliticianTradesUnsubscribedEvent: {
+            /** @enum {string} */
+            type: "unsubscribed";
+            /** @enum {string} */
+            channel: "politician-trades.live";
+        };
+        /** @description One new trade of a member of Congress: `item` is the row of GET /v1/politician-trades (`returns_after` is null at publication) */
+        StreamPoliticianTradeEvent: {
+            /** @enum {string} */
+            type: "politician_trade";
+            /** @enum {string} */
+            channel: "politician-trades.live";
+            item: components["schemas"]["PoliticianTrade"];
+        };
         AlertWebhookEnvelope: components["schemas"]["AccountFireCapReachedWebhookEvent"] | components["schemas"]["AlertFiredBatchWebhookEvent"] | components["schemas"]["AlertFiredWebhookEvent"] | components["schemas"]["AlertStatusChangedWebhookEvent"] | components["schemas"]["AlertUserFireCapReachedWebhookEvent"] | components["schemas"]["WebhookDisabledWebhookEvent"] | components["schemas"]["WebhookTestWebhookEvent"];
-        AlertCreateRequest: components["schemas"]["CreateBeneficialOwnershipAlertRequest"] | components["schemas"]["CreateDividendAlertRequest"] | components["schemas"]["CreateEarningsCallAlertRequest"] | components["schemas"]["CreateEarningsCallKeywordAlertRequest"] | components["schemas"]["CreateEarningsResultsAlertRequest"] | components["schemas"]["CreateEventCountdownAlertRequest"] | components["schemas"]["CreateFilingAlertRequest"] | components["schemas"]["CreateFilingKeywordAlertRequest"] | components["schemas"]["CreateFundamentalMetricAlertRequest"] | components["schemas"]["CreateHaltAlertRequest"] | components["schemas"]["CreateHolderChangeAlertRequest"] | components["schemas"]["CreateIndicatorAlertRequest"] | components["schemas"]["CreateInsiderSaleNoticeAlertRequest"] | components["schemas"]["CreateInsiderTradeAlertRequest"] | components["schemas"]["CreateIpoStageAlertRequest"] | components["schemas"]["CreateMacroAlertRequest"] | components["schemas"]["CreateNewsAlertRequest"] | components["schemas"]["CreateNewsKeywordAlertRequest"] | components["schemas"]["CreatePriceAlertRequest"] | components["schemas"]["CreatePriceMoveAlertRequest"] | components["schemas"]["CreatePriceReminderAlertRequest"] | components["schemas"]["CreateScriptAlertRequest"] | components["schemas"]["CreateVolumeSpikeAlertRequest"];
-        AlertUpdateRequest: components["schemas"]["AlertSettingsUpdateRequest"] | components["schemas"]["UpdateBeneficialOwnershipAlertRequest"] | components["schemas"]["UpdateDividendAlertRequest"] | components["schemas"]["UpdateEarningsCallAlertRequest"] | components["schemas"]["UpdateEarningsCallKeywordAlertRequest"] | components["schemas"]["UpdateEarningsResultsAlertRequest"] | components["schemas"]["UpdateEventCountdownAlertRequest"] | components["schemas"]["UpdateFilingAlertRequest"] | components["schemas"]["UpdateFilingKeywordAlertRequest"] | components["schemas"]["UpdateFundamentalMetricAlertRequest"] | components["schemas"]["UpdateHaltAlertRequest"] | components["schemas"]["UpdateHolderChangeAlertRequest"] | components["schemas"]["UpdateIndicatorAlertRequest"] | components["schemas"]["UpdateInsiderSaleNoticeAlertRequest"] | components["schemas"]["UpdateInsiderTradeAlertRequest"] | components["schemas"]["UpdateIpoStageAlertRequest"] | components["schemas"]["UpdateMacroAlertRequest"] | components["schemas"]["UpdateNewsAlertRequest"] | components["schemas"]["UpdateNewsKeywordAlertRequest"] | components["schemas"]["UpdatePriceAlertRequest"] | components["schemas"]["UpdatePriceMoveAlertRequest"] | components["schemas"]["UpdatePriceReminderAlertRequest"] | components["schemas"]["UpdateScriptAlertRequest"] | components["schemas"]["UpdateVolumeSpikeAlertRequest"];
+        AlertCreateRequest: components["schemas"]["CreateBeneficialOwnershipAlertRequest"] | components["schemas"]["CreateDividendAlertRequest"] | components["schemas"]["CreateEarningsCallAlertRequest"] | components["schemas"]["CreateEarningsCallKeywordAlertRequest"] | components["schemas"]["CreateEarningsResultsAlertRequest"] | components["schemas"]["CreateEventCountdownAlertRequest"] | components["schemas"]["CreateFilingAlertRequest"] | components["schemas"]["CreateFilingKeywordAlertRequest"] | components["schemas"]["CreateFundamentalMetricAlertRequest"] | components["schemas"]["CreateHaltAlertRequest"] | components["schemas"]["CreateHolderChangeAlertRequest"] | components["schemas"]["CreateIndicatorAlertRequest"] | components["schemas"]["CreateInsiderSaleNoticeAlertRequest"] | components["schemas"]["CreateInsiderTradeAlertRequest"] | components["schemas"]["CreateIpoStageAlertRequest"] | components["schemas"]["CreateMacroAlertRequest"] | components["schemas"]["CreateNewsAlertRequest"] | components["schemas"]["CreateNewsKeywordAlertRequest"] | components["schemas"]["CreatePoliticianTradeAlertRequest"] | components["schemas"]["CreatePriceAlertRequest"] | components["schemas"]["CreatePriceMoveAlertRequest"] | components["schemas"]["CreatePriceReminderAlertRequest"] | components["schemas"]["CreateScriptAlertRequest"] | components["schemas"]["CreateVolumeSpikeAlertRequest"];
+        AlertUpdateRequest: components["schemas"]["AlertSettingsUpdateRequest"] | components["schemas"]["UpdateBeneficialOwnershipAlertRequest"] | components["schemas"]["UpdateDividendAlertRequest"] | components["schemas"]["UpdateEarningsCallAlertRequest"] | components["schemas"]["UpdateEarningsCallKeywordAlertRequest"] | components["schemas"]["UpdateEarningsResultsAlertRequest"] | components["schemas"]["UpdateEventCountdownAlertRequest"] | components["schemas"]["UpdateFilingAlertRequest"] | components["schemas"]["UpdateFilingKeywordAlertRequest"] | components["schemas"]["UpdateFundamentalMetricAlertRequest"] | components["schemas"]["UpdateHaltAlertRequest"] | components["schemas"]["UpdateHolderChangeAlertRequest"] | components["schemas"]["UpdateIndicatorAlertRequest"] | components["schemas"]["UpdateInsiderSaleNoticeAlertRequest"] | components["schemas"]["UpdateInsiderTradeAlertRequest"] | components["schemas"]["UpdateIpoStageAlertRequest"] | components["schemas"]["UpdateMacroAlertRequest"] | components["schemas"]["UpdateNewsAlertRequest"] | components["schemas"]["UpdateNewsKeywordAlertRequest"] | components["schemas"]["UpdatePoliticianTradeAlertRequest"] | components["schemas"]["UpdatePriceAlertRequest"] | components["schemas"]["UpdatePriceMoveAlertRequest"] | components["schemas"]["UpdatePriceReminderAlertRequest"] | components["schemas"]["UpdateScriptAlertRequest"] | components["schemas"]["UpdateVolumeSpikeAlertRequest"];
         /** AlertBatchRequest */
         AlertBatchRequest: {
             items: Array<components["schemas"]["AlertBatchItem"]>;
@@ -24004,7 +25627,7 @@ export interface operations {
                  *       "client_reference_id": "watchlist-aapl-8k"
                  *     }
                  */
-                "application/json": components["schemas"]["CreateBeneficialOwnershipAlertRequest"] | components["schemas"]["CreateDividendAlertRequest"] | components["schemas"]["CreateEarningsCallAlertRequest"] | components["schemas"]["CreateEarningsCallKeywordAlertRequest"] | components["schemas"]["CreateEarningsResultsAlertRequest"] | components["schemas"]["CreateEventCountdownAlertRequest"] | components["schemas"]["CreateFilingAlertRequest"] | components["schemas"]["CreateFilingKeywordAlertRequest"] | components["schemas"]["CreateFundamentalMetricAlertRequest"] | components["schemas"]["CreateHaltAlertRequest"] | components["schemas"]["CreateHolderChangeAlertRequest"] | components["schemas"]["CreateIndicatorAlertRequest"] | components["schemas"]["CreateInsiderSaleNoticeAlertRequest"] | components["schemas"]["CreateInsiderTradeAlertRequest"] | components["schemas"]["CreateIpoStageAlertRequest"] | components["schemas"]["CreateMacroAlertRequest"] | components["schemas"]["CreateNewsAlertRequest"] | components["schemas"]["CreateNewsKeywordAlertRequest"] | components["schemas"]["CreatePriceAlertRequest"] | components["schemas"]["CreatePriceMoveAlertRequest"] | components["schemas"]["CreatePriceReminderAlertRequest"] | components["schemas"]["CreateScriptAlertRequest"] | components["schemas"]["CreateVolumeSpikeAlertRequest"];
+                "application/json": components["schemas"]["CreateBeneficialOwnershipAlertRequest"] | components["schemas"]["CreateDividendAlertRequest"] | components["schemas"]["CreateEarningsCallAlertRequest"] | components["schemas"]["CreateEarningsCallKeywordAlertRequest"] | components["schemas"]["CreateEarningsResultsAlertRequest"] | components["schemas"]["CreateEventCountdownAlertRequest"] | components["schemas"]["CreateFilingAlertRequest"] | components["schemas"]["CreateFilingKeywordAlertRequest"] | components["schemas"]["CreateFundamentalMetricAlertRequest"] | components["schemas"]["CreateHaltAlertRequest"] | components["schemas"]["CreateHolderChangeAlertRequest"] | components["schemas"]["CreateIndicatorAlertRequest"] | components["schemas"]["CreateInsiderSaleNoticeAlertRequest"] | components["schemas"]["CreateInsiderTradeAlertRequest"] | components["schemas"]["CreateIpoStageAlertRequest"] | components["schemas"]["CreateMacroAlertRequest"] | components["schemas"]["CreateNewsAlertRequest"] | components["schemas"]["CreateNewsKeywordAlertRequest"] | components["schemas"]["CreatePoliticianTradeAlertRequest"] | components["schemas"]["CreatePriceAlertRequest"] | components["schemas"]["CreatePriceMoveAlertRequest"] | components["schemas"]["CreatePriceReminderAlertRequest"] | components["schemas"]["CreateScriptAlertRequest"] | components["schemas"]["CreateVolumeSpikeAlertRequest"];
             };
         };
         responses: {
@@ -27408,6 +29031,183 @@ export interface operations {
             503: components["responses"]["ServiceUnavailable"];
         };
     };
+    getInsider: {
+        parameters: {
+            query?: {
+                /**
+                 * @description Comma list of root-level fields to keep (R7)
+                 * @example fiscal_year,period_end
+                 */
+                fields?: string;
+            };
+            header?: never;
+            path: {
+                /**
+                 * @description Reporting-owner CIK (any padding) or the insider's name. Case, spaces, `-` and `_` do not matter (`nancy-pelosi`, `Nancy_Pelosi` and `pelosinancy` are one name). A name that fits several people answers 409 `ambiguous_name` with the candidates.
+                 * @example 0001007844
+                 */
+                owner: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The resource */
+            200: {
+                headers: {
+                    "X-Request-Id": components["headers"]["X-Request-Id"];
+                    "ETag": components["headers"]["ETag"];
+                    "Cache-Control": components["headers"]["Cache-Control"];
+                    "X-Credits-Charged": components["headers"]["X-Credits-Charged"];
+                    "X-Credits-Remaining": components["headers"]["X-Credits-Remaining"];
+                    "X-RateLimit-Limit-Second": components["headers"]["X-RateLimit-Limit-Second"];
+                    "X-RateLimit-Remaining-Second": components["headers"]["X-RateLimit-Remaining-Second"];
+                    "X-RateLimit-Limit-Minute": components["headers"]["X-RateLimit-Limit-Minute"];
+                    "X-RateLimit-Remaining-Minute": components["headers"]["X-RateLimit-Remaining-Minute"];
+                    "X-RateLimit-Reset": components["headers"]["X-RateLimit-Reset"];
+                    "RateLimit": components["headers"]["RateLimit"];
+                    "RateLimit-Policy": components["headers"]["RateLimit-Policy"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InsiderDetail"];
+                };
+            };
+            304: components["responses"]["NotModified"];
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            402: components["responses"]["PaymentRequired"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            429: components["responses"]["TooManyRequests"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    getInsiderPerformance: {
+        parameters: {
+            query?: {
+                /**
+                 * @description First day of the series (default the start of the index)
+                 * @example 2024-01-01
+                 */
+                from?: string;
+                /**
+                 * @description Last day of the series (default the latest)
+                 * @example 2025-12-31
+                 */
+                to?: string;
+                /**
+                 * @description Comma list of root-level fields to keep (R7)
+                 * @example fiscal_year,period_end
+                 */
+                fields?: string;
+            };
+            header?: never;
+            path: {
+                /**
+                 * @description Reporting-owner CIK (any padding) or the insider's name. Case, spaces, `-` and `_` do not matter (`nancy-pelosi`, `Nancy_Pelosi` and `pelosinancy` are one name). A name that fits several people answers 409 `ambiguous_name` with the candidates.
+                 * @example 0001007844
+                 */
+                owner: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The resource */
+            200: {
+                headers: {
+                    "X-Request-Id": components["headers"]["X-Request-Id"];
+                    "ETag": components["headers"]["ETag"];
+                    "Cache-Control": components["headers"]["Cache-Control"];
+                    "X-Credits-Charged": components["headers"]["X-Credits-Charged"];
+                    "X-Credits-Remaining": components["headers"]["X-Credits-Remaining"];
+                    "X-RateLimit-Limit-Second": components["headers"]["X-RateLimit-Limit-Second"];
+                    "X-RateLimit-Remaining-Second": components["headers"]["X-RateLimit-Remaining-Second"];
+                    "X-RateLimit-Limit-Minute": components["headers"]["X-RateLimit-Limit-Minute"];
+                    "X-RateLimit-Remaining-Minute": components["headers"]["X-RateLimit-Remaining-Minute"];
+                    "X-RateLimit-Reset": components["headers"]["X-RateLimit-Reset"];
+                    "RateLimit": components["headers"]["RateLimit"];
+                    "RateLimit-Policy": components["headers"]["RateLimit-Policy"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InsiderPerformance"];
+                };
+            };
+            304: components["responses"]["NotModified"];
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            402: components["responses"]["PaymentRequired"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            429: components["responses"]["TooManyRequests"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    getInsiderPortfolio: {
+        parameters: {
+            query?: {
+                /**
+                 * @description Value the portfolio at this date (any date within the insider data); default the latest
+                 * @example 2025-06-30
+                 */
+                as_of?: string;
+                /**
+                 * @description Comma list of root-level fields to keep (R7)
+                 * @example fiscal_year,period_end
+                 */
+                fields?: string;
+            };
+            header?: never;
+            path: {
+                /**
+                 * @description Reporting-owner CIK (any padding) or the insider's name. Case, spaces, `-` and `_` do not matter (`nancy-pelosi`, `Nancy_Pelosi` and `pelosinancy` are one name). A name that fits several people answers 409 `ambiguous_name` with the candidates.
+                 * @example 0001007844
+                 */
+                owner: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The resource */
+            200: {
+                headers: {
+                    "X-Request-Id": components["headers"]["X-Request-Id"];
+                    "ETag": components["headers"]["ETag"];
+                    "Cache-Control": components["headers"]["Cache-Control"];
+                    "X-Credits-Charged": components["headers"]["X-Credits-Charged"];
+                    "X-Credits-Remaining": components["headers"]["X-Credits-Remaining"];
+                    "X-RateLimit-Limit-Second": components["headers"]["X-RateLimit-Limit-Second"];
+                    "X-RateLimit-Remaining-Second": components["headers"]["X-RateLimit-Remaining-Second"];
+                    "X-RateLimit-Limit-Minute": components["headers"]["X-RateLimit-Limit-Minute"];
+                    "X-RateLimit-Remaining-Minute": components["headers"]["X-RateLimit-Remaining-Minute"];
+                    "X-RateLimit-Reset": components["headers"]["X-RateLimit-Reset"];
+                    "RateLimit": components["headers"]["RateLimit"];
+                    "RateLimit-Policy": components["headers"]["RateLimit-Policy"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InsiderPortfolio"];
+                };
+            };
+            304: components["responses"]["NotModified"];
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            402: components["responses"]["PaymentRequired"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            429: components["responses"]["TooManyRequests"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
     getInsiderPosition: {
         parameters: {
             query?: {
@@ -29059,6 +30859,183 @@ export interface operations {
             402: components["responses"]["PaymentRequired"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    getPolitician: {
+        parameters: {
+            query?: {
+                /**
+                 * @description Comma list of root-level fields to keep (R7)
+                 * @example fiscal_year,period_end
+                 */
+                fields?: string;
+            };
+            header?: never;
+            path: {
+                /**
+                 * @description Bioguide id (`P000197`) or the member's name. Case, spaces, `-` and `_` do not matter (`nancy-pelosi`, `Nancy_Pelosi` and `pelosinancy` are one name). A name that fits several people answers 409 `ambiguous_name` with the candidates.
+                 * @example P000197
+                 */
+                politician: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The resource */
+            200: {
+                headers: {
+                    "X-Request-Id": components["headers"]["X-Request-Id"];
+                    "ETag": components["headers"]["ETag"];
+                    "Cache-Control": components["headers"]["Cache-Control"];
+                    "X-Credits-Charged": components["headers"]["X-Credits-Charged"];
+                    "X-Credits-Remaining": components["headers"]["X-Credits-Remaining"];
+                    "X-RateLimit-Limit-Second": components["headers"]["X-RateLimit-Limit-Second"];
+                    "X-RateLimit-Remaining-Second": components["headers"]["X-RateLimit-Remaining-Second"];
+                    "X-RateLimit-Limit-Minute": components["headers"]["X-RateLimit-Limit-Minute"];
+                    "X-RateLimit-Remaining-Minute": components["headers"]["X-RateLimit-Remaining-Minute"];
+                    "X-RateLimit-Reset": components["headers"]["X-RateLimit-Reset"];
+                    "RateLimit": components["headers"]["RateLimit"];
+                    "RateLimit-Policy": components["headers"]["RateLimit-Policy"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PoliticianDetail"];
+                };
+            };
+            304: components["responses"]["NotModified"];
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            402: components["responses"]["PaymentRequired"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            429: components["responses"]["TooManyRequests"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    getPoliticianPerformance: {
+        parameters: {
+            query?: {
+                /**
+                 * @description First day of the series (default the start of the index)
+                 * @example 2024-01-01
+                 */
+                from?: string;
+                /**
+                 * @description Last day of the series (default the latest)
+                 * @example 2025-12-31
+                 */
+                to?: string;
+                /**
+                 * @description Comma list of root-level fields to keep (R7)
+                 * @example fiscal_year,period_end
+                 */
+                fields?: string;
+            };
+            header?: never;
+            path: {
+                /**
+                 * @description Bioguide id (`P000197`) or the member's name. Case, spaces, `-` and `_` do not matter (`nancy-pelosi`, `Nancy_Pelosi` and `pelosinancy` are one name). A name that fits several people answers 409 `ambiguous_name` with the candidates.
+                 * @example P000197
+                 */
+                politician: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The resource */
+            200: {
+                headers: {
+                    "X-Request-Id": components["headers"]["X-Request-Id"];
+                    "ETag": components["headers"]["ETag"];
+                    "Cache-Control": components["headers"]["Cache-Control"];
+                    "X-Credits-Charged": components["headers"]["X-Credits-Charged"];
+                    "X-Credits-Remaining": components["headers"]["X-Credits-Remaining"];
+                    "X-RateLimit-Limit-Second": components["headers"]["X-RateLimit-Limit-Second"];
+                    "X-RateLimit-Remaining-Second": components["headers"]["X-RateLimit-Remaining-Second"];
+                    "X-RateLimit-Limit-Minute": components["headers"]["X-RateLimit-Limit-Minute"];
+                    "X-RateLimit-Remaining-Minute": components["headers"]["X-RateLimit-Remaining-Minute"];
+                    "X-RateLimit-Reset": components["headers"]["X-RateLimit-Reset"];
+                    "RateLimit": components["headers"]["RateLimit"];
+                    "RateLimit-Policy": components["headers"]["RateLimit-Policy"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PoliticianPerformance"];
+                };
+            };
+            304: components["responses"]["NotModified"];
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            402: components["responses"]["PaymentRequired"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            429: components["responses"]["TooManyRequests"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    getPoliticianPortfolio: {
+        parameters: {
+            query?: {
+                /**
+                 * @description Value the portfolio at this date (any date on or after the first disclosure); default the latest
+                 * @example 2025-06-30
+                 */
+                as_of?: string;
+                /**
+                 * @description Comma list of root-level fields to keep (R7)
+                 * @example fiscal_year,period_end
+                 */
+                fields?: string;
+            };
+            header?: never;
+            path: {
+                /**
+                 * @description Bioguide id (`P000197`) or the member's name. Case, spaces, `-` and `_` do not matter (`nancy-pelosi`, `Nancy_Pelosi` and `pelosinancy` are one name). A name that fits several people answers 409 `ambiguous_name` with the candidates.
+                 * @example P000197
+                 */
+                politician: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The resource */
+            200: {
+                headers: {
+                    "X-Request-Id": components["headers"]["X-Request-Id"];
+                    "ETag": components["headers"]["ETag"];
+                    "Cache-Control": components["headers"]["Cache-Control"];
+                    "X-Credits-Charged": components["headers"]["X-Credits-Charged"];
+                    "X-Credits-Remaining": components["headers"]["X-Credits-Remaining"];
+                    "X-RateLimit-Limit-Second": components["headers"]["X-RateLimit-Limit-Second"];
+                    "X-RateLimit-Remaining-Second": components["headers"]["X-RateLimit-Remaining-Second"];
+                    "X-RateLimit-Limit-Minute": components["headers"]["X-RateLimit-Limit-Minute"];
+                    "X-RateLimit-Remaining-Minute": components["headers"]["X-RateLimit-Remaining-Minute"];
+                    "X-RateLimit-Reset": components["headers"]["X-RateLimit-Reset"];
+                    "RateLimit": components["headers"]["RateLimit"];
+                    "RateLimit-Policy": components["headers"]["RateLimit-Policy"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PoliticianPortfolio"];
+                };
+            };
+            304: components["responses"]["NotModified"];
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            402: components["responses"]["PaymentRequired"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
             429: components["responses"]["TooManyRequests"];
             500: components["responses"]["InternalError"];
             503: components["responses"]["ServiceUnavailable"];
@@ -31855,7 +33832,7 @@ export interface operations {
                  * @description Only alerts of this type
                  * @example filing
                  */
-                type?: "beneficial_ownership" | "dividend" | "earnings_call" | "earnings_call_keyword" | "earnings_results" | "event_countdown" | "filing" | "filing_keyword" | "fundamental_metric" | "halt" | "holder_change" | "indicator" | "insider_sale_notice" | "insider_trade" | "ipo_stage" | "macro" | "news" | "news_keyword" | "price" | "price_move" | "price_reminder" | "script" | "volume_spike";
+                type?: "beneficial_ownership" | "dividend" | "earnings_call" | "earnings_call_keyword" | "earnings_results" | "event_countdown" | "filing" | "filing_keyword" | "fundamental_metric" | "halt" | "holder_change" | "indicator" | "insider_sale_notice" | "insider_trade" | "ipo_stage" | "macro" | "news" | "news_keyword" | "politician_trade" | "price" | "price_move" | "price_reminder" | "script" | "volume_spike";
                 /**
                  * @description Only alerts of this end user (your own id, set at create)
                  * @example user_8812
@@ -37203,7 +39180,7 @@ export interface operations {
                  */
                 "company"?: string;
                 /**
-                 * @description Reporting-owner CIK (all digits, any padding): the insider's own rows across every issuer; a comma list of 1–50 reads several owners. One of `company` / `owner` is required
+                 * @description Reporting-owner CIK (all digits, any padding) or the insider's name: the insider's own rows across every issuer; a comma list of 1–50 reads several owners. Case, spaces, `-` and `_` do not matter (`nancy-pelosi`, `Nancy_Pelosi` and `pelosinancy` are one name). A name that fits several people answers 409 `ambiguous_name` with the candidates. One of `company` / `owner` is required
                  * @example 0001214156
                  */
                 "owner"?: string;
@@ -37350,6 +39327,106 @@ export interface operations {
             402: components["responses"]["PaymentRequired"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            429: components["responses"]["TooManyRequests"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    listInsiderPortfolioChanges: {
+        parameters: {
+            query?: {
+                /**
+                 * @description Ticker (`AAPL`) or CIK of a company (all digits, any padding); a comma list of 1–50 reads several companies in one request (R2). A fund is not a company (GET /v1/funds): an ETF, closed-end fund or ETN answers one 404 `not_covered` naming what is served for it (`datasets` of GET /v1/instruments/{symbol}); a closed-end fund is served where its type has the family (earnings events, IPOs, Form D offerings, beneficial ownership filings). In a mixed list the served subjects answer. Optional: narrows the list to these companies.
+                 * @example AAPL
+                 */
+                "company"?: string;
+                /**
+                 * @description Kind of change
+                 * @example increased
+                 */
+                "change"?: "closed" | "decreased" | "increased" | "new" | "unchanged";
+                /**
+                 * @description `date` on or after this value
+                 * @example 2025-01-01
+                 */
+                "date.gte"?: string;
+                /**
+                 * @description `date` on or before this value
+                 * @example 2025-01-01
+                 */
+                "date.lte"?: string;
+                /**
+                 * @description Comma list of root-level fields to keep (R7)
+                 * @example fiscal_year,period_end
+                 */
+                "fields"?: string;
+                /**
+                 * @description Rows per page (default 25, max 200)
+                 * @example 25
+                 */
+                "limit"?: number;
+                /**
+                 * @description Opaque `next_cursor` of the previous page; reuse it with the SAME filters (changed filters → 400 cursor_mismatch)
+                 * @example eyJ2IjoyfQ
+                 */
+                "cursor"?: string;
+            };
+            header?: never;
+            path: {
+                /**
+                 * @description Reporting-owner CIK (any padding) or the insider's name. Case, spaces, `-` and `_` do not matter (`nancy-pelosi`, `Nancy_Pelosi` and `pelosinancy` are one name). A name that fits several people answers 409 `ambiguous_name` with the candidates.
+                 * @example 0001007844
+                 */
+                owner: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A page of rows */
+            200: {
+                headers: {
+                    "X-Request-Id": components["headers"]["X-Request-Id"];
+                    "ETag": components["headers"]["ETag"];
+                    "Cache-Control": components["headers"]["Cache-Control"];
+                    "X-Credits-Charged": components["headers"]["X-Credits-Charged"];
+                    "X-Credits-Remaining": components["headers"]["X-Credits-Remaining"];
+                    "X-RateLimit-Limit-Second": components["headers"]["X-RateLimit-Limit-Second"];
+                    "X-RateLimit-Remaining-Second": components["headers"]["X-RateLimit-Remaining-Second"];
+                    "X-RateLimit-Limit-Minute": components["headers"]["X-RateLimit-Limit-Minute"];
+                    "X-RateLimit-Remaining-Minute": components["headers"]["X-RateLimit-Remaining-Minute"];
+                    "X-RateLimit-Reset": components["headers"]["X-RateLimit-Reset"];
+                    "RateLimit": components["headers"]["RateLimit"];
+                    "RateLimit-Policy": components["headers"]["RateLimit-Policy"];
+                    "Link": components["headers"]["Link"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description The rows of this page */
+                        data: Array<components["schemas"]["InsiderPortfolioChange"]>;
+                        /** @description true when a next page exists */
+                        has_more: boolean;
+                        /** @description Opaque cursor of the next page; null on the last page */
+                        next_cursor: null | string;
+                        /** @description Page metadata */
+                        meta: {
+                            coverage?: components["schemas"]["MetaCoverage"];
+                            source?: components["schemas"]["MetaSource"];
+                            /** @description The people given by name that were resolved (empty when every value was an id) */
+                            resolved?: Array<components["schemas"]["MetaResolved"]>;
+                        };
+                    };
+                };
+            };
+            304: components["responses"]["NotModified"];
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            402: components["responses"]["PaymentRequired"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
             429: components["responses"]["TooManyRequests"];
             500: components["responses"]["InternalError"];
             503: components["responses"]["ServiceUnavailable"];
@@ -37551,7 +39628,7 @@ export interface operations {
                  */
                 company?: string;
                 /**
-                 * @description Reporting owner's CIK. Separate up to 50 reporting owners with commas. When company is omitted, the API checks every issuer in the selected snapshot. It returns 403 if any is ineligible. Supply company, owner, or both.
+                 * @description Reporting owner's CIK. Separate up to 50 reporting owners with commas. When company is omitted, the API checks every issuer in the selected snapshot. It returns 403 if any is ineligible. Supply company, owner, or both. Each value may be the CIK or the person's name. Case, spaces, `-` and `_` do not matter; a name that fits several people answers 409 `ambiguous_name` with the candidates.
                  * @example 0001214156
                  */
                 owner?: string;
@@ -38067,6 +40144,119 @@ export interface operations {
             503: components["responses"]["ServiceUnavailable"];
         };
     };
+    listInsiders: {
+        parameters: {
+            query?: {
+                /**
+                 * @description Search by name (at least 2 characters): matches regardless of case, spaces, `-` and `_`
+                 * @example steven jobs
+                 */
+                q?: string;
+                /**
+                 * @description Ticker (`AAPL`) or CIK of a company (all digits, any padding); a comma list of 1–50 reads several companies in one request (R2). A fund is not a company (GET /v1/funds): an ETF, closed-end fund or ETN answers one 404 `not_covered` naming what is served for it (`datasets` of GET /v1/instruments/{symbol}); a closed-end fund is served where its type has the family (earnings events, IPOs, Form D offerings, beneficial ownership filings). In a mixed list the served subjects answer. Optional: narrows the list to these companies.
+                 * @example AAPL
+                 */
+                company?: string;
+                /**
+                 * @description Relationship to the issuer (needs `company`, or any issuer without it)
+                 * @example officer
+                 */
+                role?: "director" | "officer" | "other" | "ten_percent_owner";
+                /**
+                 * @description true = only current relationships (filed within 24 months and still holding shares); with `company`, the issuer's current insiders
+                 * @example true
+                 */
+                active?: boolean;
+                /**
+                 * @description person or entity (a fund, trust or company)
+                 * @example person
+                 */
+                entity_kind?: "entity" | "person";
+                /**
+                 * @description Side the ranking sorts count: purchase (default) or sale. Only used with a ranking sort
+                 * @example purchase
+                 */
+                side?: "purchase" | "sale";
+                /**
+                 * @description Smallest number of trades behind a ranking value, so one lucky trade does not top the list (default 5). Only used with a ranking sort
+                 * @example 5
+                 */
+                min_trades?: number;
+                /**
+                 * @description Sort field (`-` = descending). Ranking sorts: `excess_<m1|m3|m6|y1>_<filed|trade>` (mean return minus SPY) and `hit_rate_<m1|m3|m6|y1>_<filed|trade>`, for the `side` given; `filed` measures from the filing date (what a follower could earn), `trade` from the trade date. The id tiebreaker is always appended. Default `name`
+                 * @example -excess_m3_filed
+                 */
+                sort?: "-excess_m1_filed" | "-excess_m1_trade" | "-excess_m3_filed" | "-excess_m3_trade" | "-excess_m6_filed" | "-excess_m6_trade" | "-excess_y1_filed" | "-excess_y1_trade" | "-hit_rate_m1_filed" | "-hit_rate_m1_trade" | "-hit_rate_m3_filed" | "-hit_rate_m3_trade" | "-hit_rate_m6_filed" | "-hit_rate_m6_trade" | "-hit_rate_y1_filed" | "-hit_rate_y1_trade" | "-last_filed_at" | "-name" | "excess_m1_filed" | "excess_m1_trade" | "excess_m3_filed" | "excess_m3_trade" | "excess_m6_filed" | "excess_m6_trade" | "excess_y1_filed" | "excess_y1_trade" | "hit_rate_m1_filed" | "hit_rate_m1_trade" | "hit_rate_m3_filed" | "hit_rate_m3_trade" | "hit_rate_m6_filed" | "hit_rate_m6_trade" | "hit_rate_y1_filed" | "hit_rate_y1_trade" | "last_filed_at" | "name";
+                /**
+                 * @description Comma list of root-level fields to keep (R7)
+                 * @example fiscal_year,period_end
+                 */
+                fields?: string;
+                /**
+                 * @description Rows per page (default 25, max 200)
+                 * @example 25
+                 */
+                limit?: number;
+                /**
+                 * @description Opaque `next_cursor` of the previous page; reuse it with the SAME filters (changed filters → 400 cursor_mismatch)
+                 * @example eyJ2IjoyfQ
+                 */
+                cursor?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A page of rows */
+            200: {
+                headers: {
+                    "X-Request-Id": components["headers"]["X-Request-Id"];
+                    "ETag": components["headers"]["ETag"];
+                    "Cache-Control": components["headers"]["Cache-Control"];
+                    "X-Credits-Charged": components["headers"]["X-Credits-Charged"];
+                    "X-Credits-Remaining": components["headers"]["X-Credits-Remaining"];
+                    "X-RateLimit-Limit-Second": components["headers"]["X-RateLimit-Limit-Second"];
+                    "X-RateLimit-Remaining-Second": components["headers"]["X-RateLimit-Remaining-Second"];
+                    "X-RateLimit-Limit-Minute": components["headers"]["X-RateLimit-Limit-Minute"];
+                    "X-RateLimit-Remaining-Minute": components["headers"]["X-RateLimit-Remaining-Minute"];
+                    "X-RateLimit-Reset": components["headers"]["X-RateLimit-Reset"];
+                    "RateLimit": components["headers"]["RateLimit"];
+                    "RateLimit-Policy": components["headers"]["RateLimit-Policy"];
+                    "Link": components["headers"]["Link"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description The rows of this page */
+                        data: Array<components["schemas"]["Insider"]>;
+                        /** @description true when a next page exists */
+                        has_more: boolean;
+                        /** @description Opaque cursor of the next page; null on the last page */
+                        next_cursor: null | string;
+                        /** @description Page metadata */
+                        meta: {
+                            coverage?: components["schemas"]["MetaCoverage"];
+                            source?: components["schemas"]["MetaSource"];
+                            /** @description The people given by name that were resolved (empty when every value was an id) */
+                            resolved?: Array<components["schemas"]["MetaResolved"]>;
+                        };
+                    };
+                };
+            };
+            304: components["responses"]["NotModified"];
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            402: components["responses"]["PaymentRequired"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            429: components["responses"]["TooManyRequests"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
     listInsiderSaleNotices: {
         parameters: {
             query?: {
@@ -38076,7 +40266,7 @@ export interface operations {
                  */
                 "company"?: string;
                 /**
-                 * @description Seller CIK (all digits, any padding): that person's notices across issuers; a comma list of 1–50 reads several sellers. With `company` too = the sellers' notices on those companies; without `company` and `owner` = every issuer's notices of a filed window of at most 7 days
+                 * @description Seller CIK (all digits, any padding): that person's notices across issuers; a comma list of 1–50 reads several sellers. With `company` too = the sellers' notices on those companies; without `company` and `owner` = every issuer's notices of a filed window of at most 7 days Each value may be the CIK or the person's name. Case, spaces, `-` and `_` do not matter; a name that fits several people answers 409 `ambiguous_name` with the candidates.
                  * @example 0001214156
                  */
                 "owner"?: string;
@@ -38264,6 +40454,7 @@ export interface operations {
             402: components["responses"]["PaymentRequired"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
             429: components["responses"]["TooManyRequests"];
             500: components["responses"]["InternalError"];
             503: components["responses"]["ServiceUnavailable"];
@@ -38273,12 +40464,12 @@ export interface operations {
         parameters: {
             query?: {
                 /**
-                 * @description Ticker (`AAPL`) or CIK of a company (all digits, any padding); a comma list of 1–50 reads several companies in one request (R2). A fund is not a company (GET /v1/funds): an ETF, closed-end fund or ETN answers one 404 `not_covered` naming what is served for it (`datasets` of GET /v1/instruments/{symbol}); a closed-end fund is served where its type has the family (earnings events, IPOs, Form D offerings, beneficial ownership filings). In a mixed list the served subjects answer. One of the scope filters of this list is required.
+                 * @description Ticker (`AAPL`) or CIK of a company (all digits, any padding); a comma list of 1–50 reads several companies in one request (R2). A fund is not a company (GET /v1/funds): an ETF, closed-end fund or ETN answers one 404 `not_covered` naming what is served for it (`datasets` of GET /v1/instruments/{symbol}); a closed-end fund is served where its type has the family (earnings events, IPOs, Form D offerings, beneficial ownership filings). In a mixed list the served subjects answer. Optional: narrows the list to these companies.
                  * @example AAPL
                  */
                 "company"?: string;
                 /**
-                 * @description Reporting-owner CIK (all digits, any padding): the insider's own rows across every issuer; a comma list of 1–50 reads several owners. One of `company` / `owner` is required
+                 * @description Reporting-owner CIK (all digits, any padding) or the insider's name: the insider's own rows across every issuer; a comma list of 1–50 reads several owners. Case, spaces, `-` and `_` do not matter (`nancy-pelosi`, `Nancy_Pelosi` and `pelosinancy` are one name). A name that fits several people answers 409 `ambiguous_name` with the candidates. Without `company` and `owner` the newest rows across every covered company are listed
                  * @example 0001214156
                  */
                 "owner"?: string;
@@ -38437,6 +40628,8 @@ export interface operations {
                         meta: {
                             coverage?: components["schemas"]["MetaCoverage"];
                             source?: components["schemas"]["MetaSource"];
+                            /** @description The people given by name that were resolved (empty when every value was an id) */
+                            resolved?: Array<components["schemas"]["MetaResolved"]>;
                         };
                     };
                 };
@@ -38447,6 +40640,7 @@ export interface operations {
             402: components["responses"]["PaymentRequired"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
             429: components["responses"]["TooManyRequests"];
             500: components["responses"]["InternalError"];
             503: components["responses"]["ServiceUnavailable"];
@@ -41265,6 +43459,262 @@ export interface operations {
             402: components["responses"]["PaymentRequired"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    listPoliticians: {
+        parameters: {
+            query?: {
+                /**
+                 * @description Search by name (at least 2 characters): matches regardless of case, spaces, `-` and `_`
+                 * @example pelosi
+                 */
+                q?: string;
+                /**
+                 * @description Chamber of the latest term
+                 * @example house
+                 */
+                chamber?: "house" | "senate";
+                /**
+                 * @description Party of the latest term, e.g. Democrat, Republican, Independent
+                 * @example Democrat
+                 */
+                party?: string;
+                /**
+                 * @description Two-letter state of the latest term
+                 * @example CA
+                 */
+                state?: string;
+                /**
+                 * @description true = members holding a seat now; false = former members
+                 * @example true
+                 */
+                in_office?: boolean;
+                /**
+                 * @description Side the ranking sorts count: purchase (default) or sale. Only used with a ranking sort
+                 * @example purchase
+                 */
+                side?: "purchase" | "sale";
+                /**
+                 * @description Smallest number of trades behind a ranking value, so one lucky trade does not top the list (default 5). Only used with a ranking sort
+                 * @example 5
+                 */
+                min_trades?: number;
+                /**
+                 * @description Sort field (`-` = descending). Ranking sorts: `excess_<m1|m3|m6|y1>_<filed|trade>` (mean return minus SPY) and `hit_rate_<m1|m3|m6|y1>_<filed|trade>`, for the `side` given; `filed` measures from the filing date (what a follower could earn), `trade` from the trade date. The id tiebreaker is always appended. Default `name`
+                 * @example -excess_m3_filed
+                 */
+                sort?: "-excess_m1_filed" | "-excess_m1_trade" | "-excess_m3_filed" | "-excess_m3_trade" | "-excess_m6_filed" | "-excess_m6_trade" | "-excess_y1_filed" | "-excess_y1_trade" | "-hit_rate_m1_filed" | "-hit_rate_m1_trade" | "-hit_rate_m3_filed" | "-hit_rate_m3_trade" | "-hit_rate_m6_filed" | "-hit_rate_m6_trade" | "-hit_rate_y1_filed" | "-hit_rate_y1_trade" | "-name" | "excess_m1_filed" | "excess_m1_trade" | "excess_m3_filed" | "excess_m3_trade" | "excess_m6_filed" | "excess_m6_trade" | "excess_y1_filed" | "excess_y1_trade" | "hit_rate_m1_filed" | "hit_rate_m1_trade" | "hit_rate_m3_filed" | "hit_rate_m3_trade" | "hit_rate_m6_filed" | "hit_rate_m6_trade" | "hit_rate_y1_filed" | "hit_rate_y1_trade" | "name";
+                /**
+                 * @description Comma list of root-level fields to keep (R7)
+                 * @example fiscal_year,period_end
+                 */
+                fields?: string;
+                /**
+                 * @description Rows per page (default 25, max 200)
+                 * @example 25
+                 */
+                limit?: number;
+                /**
+                 * @description Opaque `next_cursor` of the previous page; reuse it with the SAME filters (changed filters → 400 cursor_mismatch)
+                 * @example eyJ2IjoyfQ
+                 */
+                cursor?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A page of rows */
+            200: {
+                headers: {
+                    "X-Request-Id": components["headers"]["X-Request-Id"];
+                    "ETag": components["headers"]["ETag"];
+                    "Cache-Control": components["headers"]["Cache-Control"];
+                    "X-Credits-Charged": components["headers"]["X-Credits-Charged"];
+                    "X-Credits-Remaining": components["headers"]["X-Credits-Remaining"];
+                    "X-RateLimit-Limit-Second": components["headers"]["X-RateLimit-Limit-Second"];
+                    "X-RateLimit-Remaining-Second": components["headers"]["X-RateLimit-Remaining-Second"];
+                    "X-RateLimit-Limit-Minute": components["headers"]["X-RateLimit-Limit-Minute"];
+                    "X-RateLimit-Remaining-Minute": components["headers"]["X-RateLimit-Remaining-Minute"];
+                    "X-RateLimit-Reset": components["headers"]["X-RateLimit-Reset"];
+                    "RateLimit": components["headers"]["RateLimit"];
+                    "RateLimit-Policy": components["headers"]["RateLimit-Policy"];
+                    "Link": components["headers"]["Link"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description The rows of this page */
+                        data: Array<components["schemas"]["Politician"]>;
+                        /** @description true when a next page exists */
+                        has_more: boolean;
+                        /** @description Opaque cursor of the next page; null on the last page */
+                        next_cursor: null | string;
+                        /** @description Page metadata */
+                        meta: {
+                            coverage?: components["schemas"]["MetaCoverage"];
+                            source?: components["schemas"]["MetaSource"];
+                            /** @description The people given by name that were resolved (empty when every value was an id) */
+                            resolved?: Array<components["schemas"]["MetaResolved"]>;
+                        };
+                    };
+                };
+            };
+            304: components["responses"]["NotModified"];
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            402: components["responses"]["PaymentRequired"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            429: components["responses"]["TooManyRequests"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    listPoliticianTrades: {
+        parameters: {
+            query?: {
+                /**
+                 * @description Bioguide id or name of a member; a comma list of 1–50 reads several. Case, spaces, `-` and `_` do not matter (`nancy-pelosi`, `Nancy_Pelosi` and `pelosinancy` are one name). A name that fits several people answers 409 `ambiguous_name` with the candidates.
+                 * @example P000197
+                 */
+                "politician"?: string;
+                /**
+                 * @description Ticker (`AAPL`) or CIK of a company (all digits, any padding); a comma list of 1–50 reads several companies in one request (R2). A fund is not a company (GET /v1/funds): an ETF, closed-end fund or ETN answers one 404 `not_covered` naming what is served for it (`datasets` of GET /v1/instruments/{symbol}); a closed-end fund is served where its type has the family (earnings events, IPOs, Form D offerings, beneficial ownership filings). In a mixed list the served subjects answer. Optional: narrows the list to these companies.
+                 * @example AAPL
+                 */
+                "company"?: string;
+                /**
+                 * @description Chamber
+                 * @example house
+                 */
+                "chamber"?: "house" | "senate";
+                /**
+                 * @description Party of the member's latest term
+                 * @example Democrat
+                 */
+                "party"?: string;
+                /**
+                 * @description Two-letter state of the member's latest term
+                 * @example CA
+                 */
+                "state"?: string;
+                /**
+                 * @description Side of the trade
+                 * @example purchase
+                 */
+                "side"?: "exchange" | "purchase" | "sale" | "sale_partial";
+                /**
+                 * @description Asset type
+                 * @example stock
+                 */
+                "asset_type"?: "bond" | "cash" | "crypto" | "etf" | "mutual_fund" | "option" | "other" | "private" | "stock" | "treasury";
+                /**
+                 * @description Whose trade
+                 * @example spouse
+                 */
+                "owner"?: "dependent" | "joint" | "self" | "spouse" | "unknown";
+                /**
+                 * @description `transaction_date` on or after this value
+                 * @example 2025-01-01
+                 */
+                "transaction_date.gte"?: string;
+                /**
+                 * @description `transaction_date` on or before this value
+                 * @example 2025-01-01
+                 */
+                "transaction_date.lte"?: string;
+                /**
+                 * @description `filed_at` on or after this value
+                 * @example 2025-01-01
+                 */
+                "filed_at.gte"?: string;
+                /**
+                 * @description `filed_at` on or before this value
+                 * @example 2025-01-01
+                 */
+                "filed_at.lte"?: string;
+                /**
+                 * @description Filed range whose low end is at least this many USD
+                 * @example 1000001
+                 */
+                "amount.gte"?: number;
+                /**
+                 * @description Sort field (`-` = descending); the id tiebreaker is always appended. Default `-filed_at`
+                 * @example -filed_at
+                 */
+                "sort"?: "-filed_at" | "filed_at";
+                /**
+                 * @description Comma list of root-level fields to keep (R7)
+                 * @example fiscal_year,period_end
+                 */
+                "fields"?: string;
+                /**
+                 * @description Rows per page (default 25, max 200)
+                 * @example 25
+                 */
+                "limit"?: number;
+                /**
+                 * @description Opaque `next_cursor` of the previous page; reuse it with the SAME filters (changed filters → 400 cursor_mismatch)
+                 * @example eyJ2IjoyfQ
+                 */
+                "cursor"?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A page of rows */
+            200: {
+                headers: {
+                    "X-Request-Id": components["headers"]["X-Request-Id"];
+                    "ETag": components["headers"]["ETag"];
+                    "Cache-Control": components["headers"]["Cache-Control"];
+                    "X-Credits-Charged": components["headers"]["X-Credits-Charged"];
+                    "X-Credits-Remaining": components["headers"]["X-Credits-Remaining"];
+                    "X-RateLimit-Limit-Second": components["headers"]["X-RateLimit-Limit-Second"];
+                    "X-RateLimit-Remaining-Second": components["headers"]["X-RateLimit-Remaining-Second"];
+                    "X-RateLimit-Limit-Minute": components["headers"]["X-RateLimit-Limit-Minute"];
+                    "X-RateLimit-Remaining-Minute": components["headers"]["X-RateLimit-Remaining-Minute"];
+                    "X-RateLimit-Reset": components["headers"]["X-RateLimit-Reset"];
+                    "RateLimit": components["headers"]["RateLimit"];
+                    "RateLimit-Policy": components["headers"]["RateLimit-Policy"];
+                    "Link": components["headers"]["Link"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description The rows of this page */
+                        data: Array<components["schemas"]["PoliticianTrade"]>;
+                        /** @description true when a next page exists */
+                        has_more: boolean;
+                        /** @description Opaque cursor of the next page; null on the last page */
+                        next_cursor: null | string;
+                        /** @description Page metadata */
+                        meta: {
+                            coverage?: components["schemas"]["MetaCoverage"];
+                            source?: components["schemas"]["MetaSource"];
+                            /** @description The people given by name that were resolved (empty when every value was an id) */
+                            resolved?: Array<components["schemas"]["MetaResolved"]>;
+                        };
+                    };
+                };
+            };
+            304: components["responses"]["NotModified"];
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            402: components["responses"]["PaymentRequired"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
             429: components["responses"]["TooManyRequests"];
             500: components["responses"]["InternalError"];
             503: components["responses"]["ServiceUnavailable"];
@@ -44195,7 +46645,7 @@ export interface operations {
                              * @description Product family
                              * @enum {string}
                              */
-                            family: "alerts" | "bulk_data" | "company" | "earnings_calls" | "financials" | "insider_trades" | "institutional_ownership" | "ipos" | "market" | "metadata" | "news" | "ownership_forms" | "screen" | "sec_filings";
+                            family: "alerts" | "bulk_data" | "company" | "earnings_calls" | "financials" | "insider_trades" | "institutional_ownership" | "ipos" | "market" | "metadata" | "news" | "ownership_forms" | "politician_trades" | "screen" | "sec_filings";
                             /**
                              * @description Over the last 24 hours; too little traffic to judge reads as operational
                              * @enum {string}
@@ -44214,7 +46664,7 @@ export interface operations {
                              * @description Docs group of the v2 API
                              * @enum {string}
                              */
-                            group: "alert_events" | "alert_users" | "alerts" | "bulk_data" | "calendar" | "call_analytics" | "catalog" | "companies" | "corporate_actions" | "events" | "filings" | "financials" | "funds" | "guidance" | "holdings" | "insider_trades" | "instruments" | "investor_documents" | "macro" | "metrics" | "news" | "offerings" | "ownership" | "screen" | "scripts" | "transcripts" | "webhooks";
+                            group: "alert_events" | "alert_users" | "alerts" | "bulk_data" | "calendar" | "call_analytics" | "catalog" | "companies" | "corporate_actions" | "events" | "filings" | "financials" | "funds" | "guidance" | "holdings" | "insider_trades" | "instruments" | "investor_documents" | "macro" | "metrics" | "news" | "offerings" | "ownership" | "politicians" | "screen" | "scripts" | "transcripts" | "webhooks";
                             /** @description Docs group title (e.g. Insider trades) */
                             name: string;
                             /**
@@ -44437,7 +46887,7 @@ export interface operations {
                              * @description Product family
                              * @enum {string}
                              */
-                            family: "account" | "alerts" | "bulk_data" | "company" | "earnings_calls" | "financials" | "insider_trades" | "institutional_ownership" | "ipos" | "market" | "metadata" | "news" | "ownership_forms" | "screen" | "sec_filings" | "websocket";
+                            family: "account" | "alerts" | "bulk_data" | "company" | "earnings_calls" | "financials" | "insider_trades" | "institutional_ownership" | "ipos" | "market" | "metadata" | "news" | "ownership_forms" | "politician_trades" | "screen" | "sec_filings" | "websocket";
                             routes: Array<{
                                 /** @description Fastify route pattern; `#` = WebSocket channel */
                                 route: string;
@@ -44584,7 +47034,7 @@ export interface operations {
                  *       "version": 1
                  *     }
                  */
-                "application/json": components["schemas"]["AlertSettingsUpdateRequest"] | components["schemas"]["UpdateBeneficialOwnershipAlertRequest"] | components["schemas"]["UpdateDividendAlertRequest"] | components["schemas"]["UpdateEarningsCallAlertRequest"] | components["schemas"]["UpdateEarningsCallKeywordAlertRequest"] | components["schemas"]["UpdateEarningsResultsAlertRequest"] | components["schemas"]["UpdateEventCountdownAlertRequest"] | components["schemas"]["UpdateFilingAlertRequest"] | components["schemas"]["UpdateFilingKeywordAlertRequest"] | components["schemas"]["UpdateFundamentalMetricAlertRequest"] | components["schemas"]["UpdateHaltAlertRequest"] | components["schemas"]["UpdateHolderChangeAlertRequest"] | components["schemas"]["UpdateIndicatorAlertRequest"] | components["schemas"]["UpdateInsiderSaleNoticeAlertRequest"] | components["schemas"]["UpdateInsiderTradeAlertRequest"] | components["schemas"]["UpdateIpoStageAlertRequest"] | components["schemas"]["UpdateMacroAlertRequest"] | components["schemas"]["UpdateNewsAlertRequest"] | components["schemas"]["UpdateNewsKeywordAlertRequest"] | components["schemas"]["UpdatePriceAlertRequest"] | components["schemas"]["UpdatePriceMoveAlertRequest"] | components["schemas"]["UpdatePriceReminderAlertRequest"] | components["schemas"]["UpdateScriptAlertRequest"] | components["schemas"]["UpdateVolumeSpikeAlertRequest"];
+                "application/json": components["schemas"]["AlertSettingsUpdateRequest"] | components["schemas"]["UpdateBeneficialOwnershipAlertRequest"] | components["schemas"]["UpdateDividendAlertRequest"] | components["schemas"]["UpdateEarningsCallAlertRequest"] | components["schemas"]["UpdateEarningsCallKeywordAlertRequest"] | components["schemas"]["UpdateEarningsResultsAlertRequest"] | components["schemas"]["UpdateEventCountdownAlertRequest"] | components["schemas"]["UpdateFilingAlertRequest"] | components["schemas"]["UpdateFilingKeywordAlertRequest"] | components["schemas"]["UpdateFundamentalMetricAlertRequest"] | components["schemas"]["UpdateHaltAlertRequest"] | components["schemas"]["UpdateHolderChangeAlertRequest"] | components["schemas"]["UpdateIndicatorAlertRequest"] | components["schemas"]["UpdateInsiderSaleNoticeAlertRequest"] | components["schemas"]["UpdateInsiderTradeAlertRequest"] | components["schemas"]["UpdateIpoStageAlertRequest"] | components["schemas"]["UpdateMacroAlertRequest"] | components["schemas"]["UpdateNewsAlertRequest"] | components["schemas"]["UpdateNewsKeywordAlertRequest"] | components["schemas"]["UpdatePoliticianTradeAlertRequest"] | components["schemas"]["UpdatePriceAlertRequest"] | components["schemas"]["UpdatePriceMoveAlertRequest"] | components["schemas"]["UpdatePriceReminderAlertRequest"] | components["schemas"]["UpdateScriptAlertRequest"] | components["schemas"]["UpdateVolumeSpikeAlertRequest"];
             };
         };
         responses: {

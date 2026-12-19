@@ -4,6 +4,7 @@ import { z } from "zod";
 
 import type { SecPanelTarget } from "@/components/sec/sec-source-panel";
 
+import { InsiderProfileBanner } from "@/components/people/insider-profile-banner";
 import { HolderChangesList } from "@/components/sec/holder-views";
 import { ChangeTypeChips } from "@/components/sec/ownership-views";
 import {
@@ -240,6 +241,8 @@ function SecFilerPage() {
             <div className="scroll-mt-20" id={FILER_ANCHORS.profile}>
                 <SecFilerHeader cik={cik} data={filer.data} error={filer.error} isLoading={filer.isLoading} />
             </div>
+
+            <InsiderProfileBanner cik={cik} enabled={filer.data !== null && !isManager} />
 
             <Section title="Lifecycle">
                 <SecLifecycleView data={filer.data} error={filer.error} isLoading={filer.isLoading} />

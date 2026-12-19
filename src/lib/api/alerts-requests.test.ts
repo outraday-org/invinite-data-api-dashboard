@@ -139,11 +139,15 @@ describe("createAlert", () => {
         if (!projected) return;
 
         await requests.createAlertRequest(createApiClient("k"), { body: projected, validateOnly: true });
+
         await requests.createAlertRequest(createApiClient("k"), { body: projected });
 
         expect(sent[0].url).toBe("https://api.test/v1/alerts?validate_only=true");
+
         expect(sent[1].url).toBe("https://api.test/v1/alerts");
+
         expect(sent[0].body).toBe(sent[1].body);
+
         expect(JSON.parse(sent[1].body).condition).toEqual({ form_types: ["8-K"] });
     });
 

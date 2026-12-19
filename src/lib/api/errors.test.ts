@@ -142,6 +142,18 @@ describe("problem+json (v2)", () => {
         ]);
     });
 
+    it("keeps the candidates of an ambiguous_name 409 across the server-function boundary", () => {
+        const candidates = [{ detail: "Senate · CA", id: "P000001", name: "Nancy Pelosi" }, { detail: null, id: "P000002", name: "Nancy Pelosi Jr." }];
+
+        const original = thrownBy({ ...PROBLEM, candidates, code: "ambiguous_name", status: 409 }, 409);
+
+        expect(original.candidates).toEqual(candidates);
+
+        const revived = fromSerialized(JSON.parse(JSON.stringify(original)));
+
+        expect(revived?.candidates).toEqual(candidates);
+    });
+
     it("recognises the v2 plan gate (403 plan_required), not any other 403", () => {
         expect(isTierError(thrownBy({ ...PROBLEM, code: "plan_required", status: 403 }, 403))).toBe(true);
 

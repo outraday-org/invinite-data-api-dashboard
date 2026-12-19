@@ -1,8 +1,8 @@
 {
   "provenance": {
     "repository": "https://github.com/outraday-org/invinite-data-api",
-    "revision": "42ef1aa8984a6b9fd07ca7655e1927ebf8491083",
-    "note": "Written by `pnpm generate:data-api-alerts --catalogs-from <data-api checkout>`; never hand-edited."
+    "revision": "uncommitted on top of ede7159a6bb03beeec442d12fa2e2800ae09428e",
+    "note": "Exported from invinite-data-api INDICATOR_CATALOG_ROWS; never hand-edited."
   },
   "indicators": [
     {
@@ -205,6 +205,13 @@
           "series_key": "support-1-band",
           "label": "support 1 band",
           "capability": "dynamicBand",
+          "scale_family": "price",
+          "bounds": {
+            "min": 0,
+            "inclusive_min": true
+          },
+          "series_kind": "band",
+          "allow_rolling_extreme": false,
           "positions": [
             "rhs"
           ],
@@ -222,6 +229,13 @@
           "series_key": "support-1-upper",
           "label": "support 1 upper",
           "capability": "guardedEdge",
+          "scale_family": "price",
+          "bounds": {
+            "min": 0,
+            "inclusive_min": true
+          },
+          "series_kind": "guarded_edge",
+          "allow_rolling_extreme": false,
           "positions": [
             "rhs"
           ],
@@ -240,6 +254,13 @@
           "series_key": "support-1-lower",
           "label": "support 1 lower",
           "capability": "guardedEdge",
+          "scale_family": "price",
+          "bounds": {
+            "min": 0,
+            "inclusive_min": true
+          },
+          "series_kind": "guarded_edge",
+          "allow_rolling_extreme": false,
           "positions": [
             "rhs"
           ],
@@ -258,6 +279,13 @@
           "series_key": "support-2-band",
           "label": "support 2 band",
           "capability": "dynamicBand",
+          "scale_family": "price",
+          "bounds": {
+            "min": 0,
+            "inclusive_min": true
+          },
+          "series_kind": "band",
+          "allow_rolling_extreme": false,
           "positions": [
             "rhs"
           ],
@@ -275,6 +303,13 @@
           "series_key": "support-2-upper",
           "label": "support 2 upper",
           "capability": "guardedEdge",
+          "scale_family": "price",
+          "bounds": {
+            "min": 0,
+            "inclusive_min": true
+          },
+          "series_kind": "guarded_edge",
+          "allow_rolling_extreme": false,
           "positions": [
             "rhs"
           ],
@@ -293,6 +328,13 @@
           "series_key": "support-2-lower",
           "label": "support 2 lower",
           "capability": "guardedEdge",
+          "scale_family": "price",
+          "bounds": {
+            "min": 0,
+            "inclusive_min": true
+          },
+          "series_kind": "guarded_edge",
+          "allow_rolling_extreme": false,
           "positions": [
             "rhs"
           ],
@@ -311,6 +353,13 @@
           "series_key": "support-3-band",
           "label": "support 3 band",
           "capability": "dynamicBand",
+          "scale_family": "price",
+          "bounds": {
+            "min": 0,
+            "inclusive_min": true
+          },
+          "series_kind": "band",
+          "allow_rolling_extreme": false,
           "positions": [
             "rhs"
           ],
@@ -328,6 +377,13 @@
           "series_key": "support-3-upper",
           "label": "support 3 upper",
           "capability": "guardedEdge",
+          "scale_family": "price",
+          "bounds": {
+            "min": 0,
+            "inclusive_min": true
+          },
+          "series_kind": "guarded_edge",
+          "allow_rolling_extreme": false,
           "positions": [
             "rhs"
           ],
@@ -346,6 +402,13 @@
           "series_key": "support-3-lower",
           "label": "support 3 lower",
           "capability": "guardedEdge",
+          "scale_family": "price",
+          "bounds": {
+            "min": 0,
+            "inclusive_min": true
+          },
+          "series_kind": "guarded_edge",
+          "allow_rolling_extreme": false,
           "positions": [
             "rhs"
           ],
@@ -364,6 +427,13 @@
           "series_key": "support-4-band",
           "label": "support 4 band",
           "capability": "dynamicBand",
+          "scale_family": "price",
+          "bounds": {
+            "min": 0,
+            "inclusive_min": true
+          },
+          "series_kind": "band",
+          "allow_rolling_extreme": false,
           "positions": [
             "rhs"
           ],
@@ -381,6 +451,13 @@
           "series_key": "support-4-upper",
           "label": "support 4 upper",
           "capability": "guardedEdge",
+          "scale_family": "price",
+          "bounds": {
+            "min": 0,
+            "inclusive_min": true
+          },
+          "series_kind": "guarded_edge",
+          "allow_rolling_extreme": false,
           "positions": [
             "rhs"
           ],
@@ -399,6 +476,13 @@
           "series_key": "support-4-lower",
           "label": "support 4 lower",
           "capability": "guardedEdge",
+          "scale_family": "price",
+          "bounds": {
+            "min": 0,
+            "inclusive_min": true
+          },
+          "series_kind": "guarded_edge",
+          "allow_rolling_extreme": false,
           "positions": [
             "rhs"
           ],
@@ -417,6 +501,13 @@
           "series_key": "support-5-band",
           "label": "support 5 band",
           "capability": "dynamicBand",
+          "scale_family": "price",
+          "bounds": {
+            "min": 0,
+            "inclusive_min": true
+          },
+          "series_kind": "band",
+          "allow_rolling_extreme": false,
           "positions": [
             "rhs"
           ],
@@ -434,6 +525,13 @@
           "series_key": "support-5-upper",
           "label": "support 5 upper",
           "capability": "guardedEdge",
+          "scale_family": "price",
+          "bounds": {
+            "min": 0,
+            "inclusive_min": true
+          },
+          "series_kind": "guarded_edge",
+          "allow_rolling_extreme": false,
           "positions": [
             "rhs"
           ],
@@ -452,6 +550,13 @@
           "series_key": "support-5-lower",
           "label": "support 5 lower",
           "capability": "guardedEdge",
+          "scale_family": "price",
+          "bounds": {
+            "min": 0,
+            "inclusive_min": true
+          },
+          "series_kind": "guarded_edge",
+          "allow_rolling_extreme": false,
           "positions": [
             "rhs"
           ],
@@ -470,6 +575,13 @@
           "series_key": "support-6-band",
           "label": "support 6 band",
           "capability": "dynamicBand",
+          "scale_family": "price",
+          "bounds": {
+            "min": 0,
+            "inclusive_min": true
+          },
+          "series_kind": "band",
+          "allow_rolling_extreme": false,
           "positions": [
             "rhs"
           ],
@@ -487,6 +599,13 @@
           "series_key": "support-6-upper",
           "label": "support 6 upper",
           "capability": "guardedEdge",
+          "scale_family": "price",
+          "bounds": {
+            "min": 0,
+            "inclusive_min": true
+          },
+          "series_kind": "guarded_edge",
+          "allow_rolling_extreme": false,
           "positions": [
             "rhs"
           ],
@@ -505,6 +624,13 @@
           "series_key": "support-6-lower",
           "label": "support 6 lower",
           "capability": "guardedEdge",
+          "scale_family": "price",
+          "bounds": {
+            "min": 0,
+            "inclusive_min": true
+          },
+          "series_kind": "guarded_edge",
+          "allow_rolling_extreme": false,
           "positions": [
             "rhs"
           ],
@@ -523,6 +649,13 @@
           "series_key": "support-7-band",
           "label": "support 7 band",
           "capability": "dynamicBand",
+          "scale_family": "price",
+          "bounds": {
+            "min": 0,
+            "inclusive_min": true
+          },
+          "series_kind": "band",
+          "allow_rolling_extreme": false,
           "positions": [
             "rhs"
           ],
@@ -540,6 +673,13 @@
           "series_key": "support-7-upper",
           "label": "support 7 upper",
           "capability": "guardedEdge",
+          "scale_family": "price",
+          "bounds": {
+            "min": 0,
+            "inclusive_min": true
+          },
+          "series_kind": "guarded_edge",
+          "allow_rolling_extreme": false,
           "positions": [
             "rhs"
           ],
@@ -558,6 +698,13 @@
           "series_key": "support-7-lower",
           "label": "support 7 lower",
           "capability": "guardedEdge",
+          "scale_family": "price",
+          "bounds": {
+            "min": 0,
+            "inclusive_min": true
+          },
+          "series_kind": "guarded_edge",
+          "allow_rolling_extreme": false,
           "positions": [
             "rhs"
           ],
@@ -576,6 +723,13 @@
           "series_key": "support-8-band",
           "label": "support 8 band",
           "capability": "dynamicBand",
+          "scale_family": "price",
+          "bounds": {
+            "min": 0,
+            "inclusive_min": true
+          },
+          "series_kind": "band",
+          "allow_rolling_extreme": false,
           "positions": [
             "rhs"
           ],
@@ -593,6 +747,13 @@
           "series_key": "support-8-upper",
           "label": "support 8 upper",
           "capability": "guardedEdge",
+          "scale_family": "price",
+          "bounds": {
+            "min": 0,
+            "inclusive_min": true
+          },
+          "series_kind": "guarded_edge",
+          "allow_rolling_extreme": false,
           "positions": [
             "rhs"
           ],
@@ -611,6 +772,13 @@
           "series_key": "support-8-lower",
           "label": "support 8 lower",
           "capability": "guardedEdge",
+          "scale_family": "price",
+          "bounds": {
+            "min": 0,
+            "inclusive_min": true
+          },
+          "series_kind": "guarded_edge",
+          "allow_rolling_extreme": false,
           "positions": [
             "rhs"
           ],
@@ -629,6 +797,13 @@
           "series_key": "resistance-1-band",
           "label": "resistance 1 band",
           "capability": "dynamicBand",
+          "scale_family": "price",
+          "bounds": {
+            "min": 0,
+            "inclusive_min": true
+          },
+          "series_kind": "band",
+          "allow_rolling_extreme": false,
           "positions": [
             "rhs"
           ],
@@ -646,6 +821,13 @@
           "series_key": "resistance-1-upper",
           "label": "resistance 1 upper",
           "capability": "guardedEdge",
+          "scale_family": "price",
+          "bounds": {
+            "min": 0,
+            "inclusive_min": true
+          },
+          "series_kind": "guarded_edge",
+          "allow_rolling_extreme": false,
           "positions": [
             "rhs"
           ],
@@ -664,6 +846,13 @@
           "series_key": "resistance-1-lower",
           "label": "resistance 1 lower",
           "capability": "guardedEdge",
+          "scale_family": "price",
+          "bounds": {
+            "min": 0,
+            "inclusive_min": true
+          },
+          "series_kind": "guarded_edge",
+          "allow_rolling_extreme": false,
           "positions": [
             "rhs"
           ],
@@ -682,6 +871,13 @@
           "series_key": "resistance-2-band",
           "label": "resistance 2 band",
           "capability": "dynamicBand",
+          "scale_family": "price",
+          "bounds": {
+            "min": 0,
+            "inclusive_min": true
+          },
+          "series_kind": "band",
+          "allow_rolling_extreme": false,
           "positions": [
             "rhs"
           ],
@@ -699,6 +895,13 @@
           "series_key": "resistance-2-upper",
           "label": "resistance 2 upper",
           "capability": "guardedEdge",
+          "scale_family": "price",
+          "bounds": {
+            "min": 0,
+            "inclusive_min": true
+          },
+          "series_kind": "guarded_edge",
+          "allow_rolling_extreme": false,
           "positions": [
             "rhs"
           ],
@@ -717,6 +920,13 @@
           "series_key": "resistance-2-lower",
           "label": "resistance 2 lower",
           "capability": "guardedEdge",
+          "scale_family": "price",
+          "bounds": {
+            "min": 0,
+            "inclusive_min": true
+          },
+          "series_kind": "guarded_edge",
+          "allow_rolling_extreme": false,
           "positions": [
             "rhs"
           ],
@@ -735,6 +945,13 @@
           "series_key": "resistance-3-band",
           "label": "resistance 3 band",
           "capability": "dynamicBand",
+          "scale_family": "price",
+          "bounds": {
+            "min": 0,
+            "inclusive_min": true
+          },
+          "series_kind": "band",
+          "allow_rolling_extreme": false,
           "positions": [
             "rhs"
           ],
@@ -752,6 +969,13 @@
           "series_key": "resistance-3-upper",
           "label": "resistance 3 upper",
           "capability": "guardedEdge",
+          "scale_family": "price",
+          "bounds": {
+            "min": 0,
+            "inclusive_min": true
+          },
+          "series_kind": "guarded_edge",
+          "allow_rolling_extreme": false,
           "positions": [
             "rhs"
           ],
@@ -770,6 +994,13 @@
           "series_key": "resistance-3-lower",
           "label": "resistance 3 lower",
           "capability": "guardedEdge",
+          "scale_family": "price",
+          "bounds": {
+            "min": 0,
+            "inclusive_min": true
+          },
+          "series_kind": "guarded_edge",
+          "allow_rolling_extreme": false,
           "positions": [
             "rhs"
           ],
@@ -788,6 +1019,13 @@
           "series_key": "resistance-4-band",
           "label": "resistance 4 band",
           "capability": "dynamicBand",
+          "scale_family": "price",
+          "bounds": {
+            "min": 0,
+            "inclusive_min": true
+          },
+          "series_kind": "band",
+          "allow_rolling_extreme": false,
           "positions": [
             "rhs"
           ],
@@ -805,6 +1043,13 @@
           "series_key": "resistance-4-upper",
           "label": "resistance 4 upper",
           "capability": "guardedEdge",
+          "scale_family": "price",
+          "bounds": {
+            "min": 0,
+            "inclusive_min": true
+          },
+          "series_kind": "guarded_edge",
+          "allow_rolling_extreme": false,
           "positions": [
             "rhs"
           ],
@@ -823,6 +1068,13 @@
           "series_key": "resistance-4-lower",
           "label": "resistance 4 lower",
           "capability": "guardedEdge",
+          "scale_family": "price",
+          "bounds": {
+            "min": 0,
+            "inclusive_min": true
+          },
+          "series_kind": "guarded_edge",
+          "allow_rolling_extreme": false,
           "positions": [
             "rhs"
           ],
@@ -841,6 +1093,13 @@
           "series_key": "resistance-5-band",
           "label": "resistance 5 band",
           "capability": "dynamicBand",
+          "scale_family": "price",
+          "bounds": {
+            "min": 0,
+            "inclusive_min": true
+          },
+          "series_kind": "band",
+          "allow_rolling_extreme": false,
           "positions": [
             "rhs"
           ],
@@ -858,6 +1117,13 @@
           "series_key": "resistance-5-upper",
           "label": "resistance 5 upper",
           "capability": "guardedEdge",
+          "scale_family": "price",
+          "bounds": {
+            "min": 0,
+            "inclusive_min": true
+          },
+          "series_kind": "guarded_edge",
+          "allow_rolling_extreme": false,
           "positions": [
             "rhs"
           ],
@@ -876,6 +1142,13 @@
           "series_key": "resistance-5-lower",
           "label": "resistance 5 lower",
           "capability": "guardedEdge",
+          "scale_family": "price",
+          "bounds": {
+            "min": 0,
+            "inclusive_min": true
+          },
+          "series_kind": "guarded_edge",
+          "allow_rolling_extreme": false,
           "positions": [
             "rhs"
           ],
@@ -894,6 +1167,13 @@
           "series_key": "resistance-6-band",
           "label": "resistance 6 band",
           "capability": "dynamicBand",
+          "scale_family": "price",
+          "bounds": {
+            "min": 0,
+            "inclusive_min": true
+          },
+          "series_kind": "band",
+          "allow_rolling_extreme": false,
           "positions": [
             "rhs"
           ],
@@ -911,6 +1191,13 @@
           "series_key": "resistance-6-upper",
           "label": "resistance 6 upper",
           "capability": "guardedEdge",
+          "scale_family": "price",
+          "bounds": {
+            "min": 0,
+            "inclusive_min": true
+          },
+          "series_kind": "guarded_edge",
+          "allow_rolling_extreme": false,
           "positions": [
             "rhs"
           ],
@@ -929,6 +1216,13 @@
           "series_key": "resistance-6-lower",
           "label": "resistance 6 lower",
           "capability": "guardedEdge",
+          "scale_family": "price",
+          "bounds": {
+            "min": 0,
+            "inclusive_min": true
+          },
+          "series_kind": "guarded_edge",
+          "allow_rolling_extreme": false,
           "positions": [
             "rhs"
           ],
@@ -947,6 +1241,13 @@
           "series_key": "resistance-7-band",
           "label": "resistance 7 band",
           "capability": "dynamicBand",
+          "scale_family": "price",
+          "bounds": {
+            "min": 0,
+            "inclusive_min": true
+          },
+          "series_kind": "band",
+          "allow_rolling_extreme": false,
           "positions": [
             "rhs"
           ],
@@ -964,6 +1265,13 @@
           "series_key": "resistance-7-upper",
           "label": "resistance 7 upper",
           "capability": "guardedEdge",
+          "scale_family": "price",
+          "bounds": {
+            "min": 0,
+            "inclusive_min": true
+          },
+          "series_kind": "guarded_edge",
+          "allow_rolling_extreme": false,
           "positions": [
             "rhs"
           ],
@@ -982,6 +1290,13 @@
           "series_key": "resistance-7-lower",
           "label": "resistance 7 lower",
           "capability": "guardedEdge",
+          "scale_family": "price",
+          "bounds": {
+            "min": 0,
+            "inclusive_min": true
+          },
+          "series_kind": "guarded_edge",
+          "allow_rolling_extreme": false,
           "positions": [
             "rhs"
           ],
@@ -1000,6 +1315,13 @@
           "series_key": "resistance-8-band",
           "label": "resistance 8 band",
           "capability": "dynamicBand",
+          "scale_family": "price",
+          "bounds": {
+            "min": 0,
+            "inclusive_min": true
+          },
+          "series_kind": "band",
+          "allow_rolling_extreme": false,
           "positions": [
             "rhs"
           ],
@@ -1017,6 +1339,13 @@
           "series_key": "resistance-8-upper",
           "label": "resistance 8 upper",
           "capability": "guardedEdge",
+          "scale_family": "price",
+          "bounds": {
+            "min": 0,
+            "inclusive_min": true
+          },
+          "series_kind": "guarded_edge",
+          "allow_rolling_extreme": false,
           "positions": [
             "rhs"
           ],
@@ -1035,6 +1364,13 @@
           "series_key": "resistance-8-lower",
           "label": "resistance 8 lower",
           "capability": "guardedEdge",
+          "scale_family": "price",
+          "bounds": {
+            "min": 0,
+            "inclusive_min": true
+          },
+          "series_kind": "guarded_edge",
+          "allow_rolling_extreme": false,
           "positions": [
             "rhs"
           ],
@@ -1099,21 +1435,27 @@
           "type": "integer",
           "default": null,
           "minimum": 1,
-          "description": "Wrap the series in its own rolling LOW over this many bars (a squeeze: band width crossing below its rolling low). Takes precedence over rollingHighest."
+          "description": "Wrap the series in its own rolling LOW over this many bars (a squeeze: band width crossing below its rolling low). Mutually exclusive with rollingHighest."
         },
         {
           "name": "rollingHighest",
           "type": "integer",
           "default": null,
           "minimum": 1,
-          "description": "Wrap the series in its own rolling HIGH over this many bars."
+          "description": "Wrap the series in its own rolling HIGH over this many bars. Mutually exclusive with rollingLowest."
         },
         {
           "name": "rollingOffset",
           "type": "integer",
-          "default": 0,
+          "default": null,
           "minimum": 1,
-          "description": "Read the rolling low / high this many bars back. The window otherwise includes the current bar, so the series can never cross below its own rolling low; 1 compares with the previous bars' extreme (a squeeze)."
+          "description": "Read the rolling low / high this many bars back. The window otherwise includes the current bar, so the series can never cross below its own rolling low; 1 compares with the previous bars' extreme (a squeeze).",
+          "applies_when": {
+            "any_present": [
+              "rollingLowest",
+              "rollingHighest"
+            ]
+          }
         }
       ],
       "outputs": [
@@ -1121,6 +1463,13 @@
           "series_key": "sma",
           "label": "sma",
           "capability": "scalar",
+          "scale_family": "price",
+          "bounds": {
+            "min": 0,
+            "inclusive_min": true
+          },
+          "series_kind": "continuous",
+          "allow_rolling_extreme": true,
           "positions": [
             "lhs",
             "rhs"
@@ -1196,25 +1545,38 @@
           "description": "The number of RSI bars used by the smoothing average."
         },
         {
+          "name": "offset",
+          "type": "integer",
+          "default": 0,
+          "minimum": 0,
+          "description": "The chart's presentation shift. The RSI line ignores it; the moving-average series refuses any value but 0 (alerts apply no shift)."
+        },
+        {
           "name": "rollingLowest",
           "type": "integer",
           "default": null,
           "minimum": 1,
-          "description": "Wrap the series in its own rolling LOW over this many bars (a squeeze: band width crossing below its rolling low). Takes precedence over rollingHighest."
+          "description": "Wrap the series in its own rolling LOW over this many bars (a squeeze: band width crossing below its rolling low). Mutually exclusive with rollingHighest."
         },
         {
           "name": "rollingHighest",
           "type": "integer",
           "default": null,
           "minimum": 1,
-          "description": "Wrap the series in its own rolling HIGH over this many bars."
+          "description": "Wrap the series in its own rolling HIGH over this many bars. Mutually exclusive with rollingLowest."
         },
         {
           "name": "rollingOffset",
           "type": "integer",
-          "default": 0,
+          "default": null,
           "minimum": 1,
-          "description": "Read the rolling low / high this many bars back. The window otherwise includes the current bar, so the series can never cross below its own rolling low; 1 compares with the previous bars' extreme (a squeeze)."
+          "description": "Read the rolling low / high this many bars back. The window otherwise includes the current bar, so the series can never cross below its own rolling low; 1 compares with the previous bars' extreme (a squeeze).",
+          "applies_when": {
+            "any_present": [
+              "rollingLowest",
+              "rollingHighest"
+            ]
+          }
         }
       ],
       "outputs": [
@@ -1222,6 +1584,15 @@
           "series_key": "rsi",
           "label": "rsi",
           "capability": "scalar",
+          "scale_family": "bounded_0_100",
+          "bounds": {
+            "min": 0,
+            "max": 100,
+            "inclusive_min": true,
+            "inclusive_max": true
+          },
+          "series_kind": "continuous",
+          "allow_rolling_extreme": true,
           "positions": [
             "lhs",
             "rhs"
@@ -1242,6 +1613,15 @@
           "series_key": "maSeries",
           "label": "maSeries",
           "capability": "scalar",
+          "scale_family": "bounded_0_100",
+          "bounds": {
+            "min": 0,
+            "max": 100,
+            "inclusive_min": true,
+            "inclusive_max": true
+          },
+          "series_kind": "continuous",
+          "allow_rolling_extreme": true,
           "positions": [
             "lhs",
             "rhs"
@@ -1314,6 +1694,13 @@
           "series_key": "band",
           "label": "band",
           "capability": "staticBand",
+          "scale_family": "price",
+          "bounds": {
+            "min": 0,
+            "inclusive_min": true
+          },
+          "series_kind": "band",
+          "allow_rolling_extreme": false,
           "positions": [
             "rhs"
           ],
@@ -1332,7 +1719,385 @@
           "series_key": "lower",
           "label": "lower",
           "capability": "scalar",
+          "scale_family": "price",
+          "bounds": {
+            "min": 0,
+            "inclusive_min": true
+          },
+          "series_kind": "continuous",
+          "allow_rolling_extreme": false,
           "positions": [
+            "rhs"
+          ],
+          "comparators": [
+            "crossing",
+            "crossing_up",
+            "crossing_down"
+          ],
+          "filter_eligible": false,
+          "scalar_feed_eligible": false,
+          "evaluation_policies": [
+            "bar_close",
+            "pre_close"
+          ]
+        },
+        {
+          "series_key": "upper",
+          "label": "upper",
+          "capability": "scalar",
+          "scale_family": "price",
+          "bounds": {
+            "min": 0,
+            "inclusive_min": true
+          },
+          "series_kind": "continuous",
+          "allow_rolling_extreme": false,
+          "positions": [
+            "rhs"
+          ],
+          "comparators": [
+            "crossing",
+            "crossing_up",
+            "crossing_down"
+          ],
+          "filter_eligible": false,
+          "scalar_feed_eligible": false,
+          "evaluation_policies": [
+            "bar_close",
+            "pre_close"
+          ]
+        }
+      ],
+      "eligible": true,
+      "reason": null
+    },
+    {
+      "id": "pivotsHighLow",
+      "name": "Pivot points high / low",
+      "group": "support_resistance",
+      "series_keys": [
+        "lastPivotHigh",
+        "lastPivotLow",
+        "unbrokenHighBreak",
+        "unbrokenLowBreak"
+      ],
+      "params": [
+        {
+          "name": "highLeftBars",
+          "type": "integer",
+          "default": 10,
+          "minimum": 1,
+          "description": "Bars to the left of a pivot high."
+        },
+        {
+          "name": "highRightBars",
+          "type": "integer",
+          "default": 10,
+          "minimum": 1,
+          "description": "Bars to the right of a pivot high."
+        },
+        {
+          "name": "lowLeftBars",
+          "type": "integer",
+          "default": 10,
+          "minimum": 1,
+          "description": "Bars to the left of a pivot low."
+        },
+        {
+          "name": "lowRightBars",
+          "type": "integer",
+          "default": 10,
+          "minimum": 1,
+          "description": "Bars to the right of a pivot low."
+        },
+        {
+          "name": "breakRule",
+          "type": "string",
+          "default": "wick",
+          "options": [
+            "wick",
+            "close"
+          ],
+          "description": "Whether an unbroken pivot break triggers on a bar's wick (high/low) or close."
+        },
+        {
+          "name": "rollingLowest",
+          "type": "integer",
+          "default": null,
+          "minimum": 1,
+          "description": "Wrap the series in its own rolling LOW over this many bars (a squeeze: band width crossing below its rolling low). Mutually exclusive with rollingHighest."
+        },
+        {
+          "name": "rollingHighest",
+          "type": "integer",
+          "default": null,
+          "minimum": 1,
+          "description": "Wrap the series in its own rolling HIGH over this many bars. Mutually exclusive with rollingLowest."
+        },
+        {
+          "name": "rollingOffset",
+          "type": "integer",
+          "default": null,
+          "minimum": 1,
+          "description": "Read the rolling low / high this many bars back. The window otherwise includes the current bar, so the series can never cross below its own rolling low; 1 compares with the previous bars' extreme (a squeeze).",
+          "applies_when": {
+            "any_present": [
+              "rollingLowest",
+              "rollingHighest"
+            ]
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "series_key": "lastPivotHigh",
+          "label": "lastPivotHigh",
+          "capability": "scalar",
+          "scale_family": "price",
+          "bounds": {
+            "min": 0,
+            "inclusive_min": true
+          },
+          "series_kind": "step",
+          "allow_rolling_extreme": true,
+          "positions": [
+            "lhs",
+            "rhs"
+          ],
+          "comparators": [
+            "crossing",
+            "crossing_up",
+            "crossing_down"
+          ],
+          "filter_eligible": true,
+          "scalar_feed_eligible": true,
+          "evaluation_policies": [
+            "bar_close",
+            "pre_close"
+          ]
+        },
+        {
+          "series_key": "lastPivotLow",
+          "label": "lastPivotLow",
+          "capability": "scalar",
+          "scale_family": "price",
+          "bounds": {
+            "min": 0,
+            "inclusive_min": true
+          },
+          "series_kind": "step",
+          "allow_rolling_extreme": true,
+          "positions": [
+            "lhs",
+            "rhs"
+          ],
+          "comparators": [
+            "crossing",
+            "crossing_up",
+            "crossing_down"
+          ],
+          "filter_eligible": true,
+          "scalar_feed_eligible": true,
+          "evaluation_policies": [
+            "bar_close",
+            "pre_close"
+          ]
+        },
+        {
+          "series_key": "unbrokenHighBreak",
+          "label": "unbrokenHighBreak",
+          "capability": "scalar",
+          "scale_family": "price",
+          "bounds": {
+            "min": 0,
+            "inclusive_min": true
+          },
+          "series_kind": "event",
+          "allow_rolling_extreme": false,
+          "positions": [
+            "rhs"
+          ],
+          "comparators": [
+            "crossing_up"
+          ],
+          "filter_eligible": false,
+          "scalar_feed_eligible": false,
+          "evaluation_policies": [
+            "bar_close"
+          ]
+        },
+        {
+          "series_key": "unbrokenLowBreak",
+          "label": "unbrokenLowBreak",
+          "capability": "scalar",
+          "scale_family": "price",
+          "bounds": {
+            "min": 0,
+            "inclusive_min": true
+          },
+          "series_kind": "event",
+          "allow_rolling_extreme": false,
+          "positions": [
+            "rhs"
+          ],
+          "comparators": [
+            "crossing_down"
+          ],
+          "filter_eligible": false,
+          "scalar_feed_eligible": false,
+          "evaluation_policies": [
+            "bar_close"
+          ]
+        }
+      ],
+      "eligible": true,
+      "reason": null
+    },
+    {
+      "id": "williamsR",
+      "name": "Williams %R",
+      "group": "oscillator",
+      "series_keys": [
+        "williamsR"
+      ],
+      "params": [
+        {
+          "name": "length",
+          "type": "integer",
+          "default": 14,
+          "minimum": 1,
+          "description": "The look-back length in bars."
+        },
+        {
+          "name": "rollingLowest",
+          "type": "integer",
+          "default": null,
+          "minimum": 1,
+          "description": "Wrap the series in its own rolling LOW over this many bars (a squeeze: band width crossing below its rolling low). Mutually exclusive with rollingHighest."
+        },
+        {
+          "name": "rollingHighest",
+          "type": "integer",
+          "default": null,
+          "minimum": 1,
+          "description": "Wrap the series in its own rolling HIGH over this many bars. Mutually exclusive with rollingLowest."
+        },
+        {
+          "name": "rollingOffset",
+          "type": "integer",
+          "default": null,
+          "minimum": 1,
+          "description": "Read the rolling low / high this many bars back. The window otherwise includes the current bar, so the series can never cross below its own rolling low; 1 compares with the previous bars' extreme (a squeeze).",
+          "applies_when": {
+            "any_present": [
+              "rollingLowest",
+              "rollingHighest"
+            ]
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "series_key": "williamsR",
+          "label": "williamsR",
+          "capability": "scalar",
+          "scale_family": "bounded_neg100_0",
+          "bounds": {
+            "min": -100,
+            "max": 0,
+            "inclusive_min": true,
+            "inclusive_max": true
+          },
+          "series_kind": "continuous",
+          "allow_rolling_extreme": true,
+          "positions": [
+            "lhs",
+            "rhs"
+          ],
+          "comparators": [
+            "crossing",
+            "crossing_up",
+            "crossing_down"
+          ],
+          "filter_eligible": true,
+          "scalar_feed_eligible": true,
+          "evaluation_policies": [
+            "bar_close",
+            "pre_close"
+          ]
+        }
+      ],
+      "eligible": true,
+      "reason": null
+    },
+    {
+      "id": "trendLine",
+      "name": "Trendline (from a drawing)",
+      "group": "drawing",
+      "series_keys": [
+        "line"
+      ],
+      "params": [
+        {
+          "name": "t1",
+          "type": "number",
+          "default": null,
+          "description": "The first anchor's time in milliseconds since the epoch."
+        },
+        {
+          "name": "p1",
+          "type": "number",
+          "default": null,
+          "description": "The first anchor's price."
+        },
+        {
+          "name": "t2",
+          "type": "number",
+          "default": null,
+          "description": "The second anchor's time in milliseconds since the epoch."
+        },
+        {
+          "name": "p2",
+          "type": "number",
+          "default": null,
+          "description": "The second anchor's price."
+        },
+        {
+          "name": "extendLeft",
+          "type": "boolean",
+          "default": false,
+          "description": "The line or zone also holds before its first anchor."
+        },
+        {
+          "name": "extendRight",
+          "type": "boolean",
+          "default": false,
+          "description": "The line or zone also holds after its second anchor."
+        },
+        {
+          "name": "priceMode",
+          "type": "string",
+          "default": null,
+          "options": [
+            "log"
+          ],
+          "description": "`log` interpolates the line in log price space; absent = linear."
+        }
+      ],
+      "outputs": [
+        {
+          "series_key": "line",
+          "label": "line",
+          "capability": "scalar",
+          "scale_family": "price",
+          "bounds": {
+            "min": 0,
+            "inclusive_min": true
+          },
+          "series_kind": "continuous",
+          "allow_rolling_extreme": false,
+          "positions": [
+            "lhs",
             "rhs"
           ],
           "comparators": [
@@ -1346,12 +2111,61 @@
             "bar_close",
             "pre_close"
           ]
+        }
+      ],
+      "eligible": true,
+      "reason": null
+    },
+    {
+      "id": "vwap",
+      "name": "VWAP",
+      "group": "volume",
+      "series_keys": [
+        "vwap"
+      ],
+      "params": [
+        {
+          "name": "rollingLowest",
+          "type": "integer",
+          "default": null,
+          "minimum": 1,
+          "description": "Wrap the series in its own rolling LOW over this many bars (a squeeze: band width crossing below its rolling low). Mutually exclusive with rollingHighest."
         },
         {
-          "series_key": "upper",
-          "label": "upper",
+          "name": "rollingHighest",
+          "type": "integer",
+          "default": null,
+          "minimum": 1,
+          "description": "Wrap the series in its own rolling HIGH over this many bars. Mutually exclusive with rollingLowest."
+        },
+        {
+          "name": "rollingOffset",
+          "type": "integer",
+          "default": null,
+          "minimum": 1,
+          "description": "Read the rolling low / high this many bars back. The window otherwise includes the current bar, so the series can never cross below its own rolling low; 1 compares with the previous bars' extreme (a squeeze).",
+          "applies_when": {
+            "any_present": [
+              "rollingLowest",
+              "rollingHighest"
+            ]
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "series_key": "vwap",
+          "label": "vwap",
           "capability": "scalar",
+          "scale_family": "price",
+          "bounds": {
+            "min": 0,
+            "inclusive_min": true
+          },
+          "series_kind": "continuous",
+          "allow_rolling_extreme": true,
           "positions": [
+            "lhs",
             "rhs"
           ],
           "comparators": [
@@ -1359,7 +2173,7 @@
             "crossing_up",
             "crossing_down"
           ],
-          "filter_eligible": false,
+          "filter_eligible": true,
           "scalar_feed_eligible": true,
           "evaluation_policies": [
             "bar_close",

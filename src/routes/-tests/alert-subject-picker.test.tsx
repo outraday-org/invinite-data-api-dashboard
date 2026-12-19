@@ -126,12 +126,15 @@ describe("alert-only subject picker", () => {
         const input = screen.getByRole("combobox", { name: "Search companies and instruments" });
 
         await waitFor(() => expect(input).toHaveFocus());
+
         fireEvent.keyDown(input, { key: "Escape" });
 
         await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 
         expect(screen.getByRole("textbox", { name: "Companies and instruments" })).toHaveValue("");
+
         expect(lookup.search).not.toHaveBeenCalled();
+
         expect(lookup.resolve).not.toHaveBeenCalled();
     });
 

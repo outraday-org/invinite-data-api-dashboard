@@ -7,9 +7,9 @@ import type {
 import { ALERT_TYPE_FIELDS } from "@/lib/api/operations.gen";
 import { isRecord } from "@/lib/guards";
 
-import fieldHelp from "./alert-field-help.generated.json";
-
 import type { AlertField } from "../../../scripts/alert-fields.mjs";
+
+import fieldHelp from "./alert-field-help.generated.json";
 
 export type FieldKind
     = | "template"
@@ -345,6 +345,11 @@ const TYPE_PRESENTATION: Partial<
     news_keyword: {
         earnings_only: { help: "Limit matches to earnings news. With this enabled, keywords are optional." },
     },
+    politician_trade: {
+        amount_gte: { help: "Fires only when the low end of the filed amount range is at least this many dollars.", label: "Minimum amount (USD)" },
+        owners: { help: "Whose trade it is on the report: the member, a spouse, joint or a dependent.", label: "Whose trade" },
+        politicians: { help: "Members of Congress by id (P000197) or by name; empty = every member.", label: "Politicians", placeholder: "P000197, nancy-pelosi" },
+    },
 };
 
 export type ConditionFieldSpec = FieldSpec & { name: AlertConditionField };
@@ -368,6 +373,7 @@ const INLINE_CONDITION_ORDER: Partial<Record<AlertType, ReadonlyArray<AlertCondi
     ipo_stage: ["stages", "is_spac"],
     news: ["kinds", "earnings_only", "sources"],
     news_keyword: ["earnings_only", "keywords", "match", "scope", "sources"],
+    politician_trade: ["politicians", "sides", "owners", "amount_gte"],
     price: ["operator", "level"],
     price_move: ["direction", "pct", "baseline", "window_minutes"],
     price_reminder: ["frequency", "at", "days", "time_of_day_minutes", "timezone"],
@@ -411,6 +417,7 @@ export function conditionFieldsFor(
     return ALERT_TYPE_FIELDS[type].condition.map((field) => {
         const sharedHelp = alertFieldHelpCopy(`${type}.${field.name}`)
             ?? (field.name === "sources" ? alertFieldHelpCopy("news.sources") : undefined);
+
         return {
             ...presentField(field, {
                 ...FIELD_SPECS[field.name],
@@ -463,6 +470,7 @@ export function triggerFieldsFor(
         .filter(field => field.name !== "active_window")
         .map((field) => {
             const sharedHelp = alertFieldHelpCopy(`trigger.${field.name}`);
+
             return {
                 ...presentField(field, {
                     ...TRIGGER_PRESENTATION[field.name],

@@ -138,7 +138,8 @@ export function createAlertSubjectLookup(
         const normalized = normalizeAlertSubjectIdentifier(input);
 
         const requestContext: ResolveAlertSubjectsInput["context"] = {
-            type,
+            // The resolver's context has no `politician_trade`: its companies resolve under the insider policy (exchange-traded issuers).
+            type: type === "politician_trade" ? "insider_trade" : type,
             ...(context.event ? { event: context.event } : {}),
             ...(context.volumeMode ? { volumeMode: context.volumeMode } : {}),
             ...(market ? { assetClass: market === "crypto" ? "crypto" : market === "commodity" ? "commodity" : "stock" } : {}),

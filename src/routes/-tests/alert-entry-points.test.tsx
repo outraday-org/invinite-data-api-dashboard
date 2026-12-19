@@ -68,6 +68,20 @@ describe("Create alert on ticker pages", () => {
         expect(toCreateBody(prefilledForm("ipo_stage", undefined))).toMatchObject({ body: { condition: {}, type: "ipo_stage" }, errors: {} });
     });
 
+    it("politician trades: a market-wide entry that creates a politician_trade alert; a fund has none", () => {
+        render(<MarketAlertEntryPoints types={ENTRY_TYPES.politicians} />);
+
+        expect(screen.getByRole("link", { name: "Create politician trade alert" })).toHaveAttribute("href", "/alerts/new?type=politician_trade");
+
+        expect(ENTRY_TYPES.politicians).toEqual(["politician_trade"]);
+
+        expect(entryTypesFor(ENTRY_TYPES.politicians, AAPL_INSTRUMENT)).toEqual(["politician_trade"]);
+
+        expect(entryTypesFor(ENTRY_TYPES.politicians, SPY_INSTRUMENT)).toEqual([]);
+
+        expect(toCreateBody(prefilledForm("politician_trade", undefined))).toMatchObject({ body: { condition: {}, type: "politician_trade" }, errors: {} });
+    });
+
     it("new filing and holder entry types follow their owning data pages and ETF rule", () => {
         expect(ENTRY_TYPES.insiders).toEqual(["insider_trade"]);
 

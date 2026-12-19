@@ -11288,6 +11288,541 @@ export const ALERT_TYPE_FIELDS = {
             }
         ]
     },
+    "politician_trade": {
+        "condition": [
+            {
+                "description": "Companies by CIK.",
+                "kind": "string-list",
+                "maxItems": 100,
+                "name": "ciks",
+                "required": false
+            },
+            {
+                "description": "Companies by ticker; a US ETF ticker for the types that take ETFs.",
+                "kind": "string-list",
+                "maxItems": 100,
+                "name": "symbols",
+                "required": false
+            },
+            {
+                "description": "",
+                "kind": "string-list",
+                "maxItems": 100,
+                "name": "politicians",
+                "required": false
+            },
+            {
+                "description": "",
+                "enum": [
+                    "purchase",
+                    "sale",
+                    "sale_partial",
+                    "exchange"
+                ],
+                "kind": "enum-list",
+                "maxItems": 4,
+                "name": "sides",
+                "required": false
+            },
+            {
+                "description": "Whose trade: the member, the spouse, joint, a dependent child or unknown.",
+                "enum": [
+                    "self",
+                    "spouse",
+                    "joint",
+                    "dependent",
+                    "unknown"
+                ],
+                "kind": "enum-list",
+                "maxItems": 5,
+                "name": "owners",
+                "required": false
+            },
+            {
+                "description": "The low end of the filed amount range is at least this many USD.",
+                "kind": "number",
+                "min": 0,
+                "name": "amount_gte",
+                "required": false
+            }
+        ],
+        "example": {
+            "condition": {
+                "amount_gte": 15001,
+                "ciks": [
+                    "1234567"
+                ],
+                "politicians": [
+                    "P000197"
+                ],
+                "sides": [
+                    "purchase"
+                ]
+            },
+            "type": "politician_trade"
+        },
+        "fieldHints": {
+            "amount_gte": {
+                "source": null,
+                "unit": "USD",
+                "vocabulary": "number"
+            },
+            "ciks": {
+                "source": {
+                    "endpoint": "/v1/alert-subjects:resolve",
+                    "lookup": "issuer"
+                },
+                "unit": null,
+                "vocabulary": "subject"
+            },
+            "owners": {
+                "source": {
+                    "enum": [
+                        "self",
+                        "spouse",
+                        "joint",
+                        "dependent",
+                        "unknown"
+                    ]
+                },
+                "unit": null,
+                "vocabulary": "closed"
+            },
+            "politicians": {
+                "source": {
+                    "endpoint": "/v1/politicians",
+                    "lookup": "politician"
+                },
+                "unit": null,
+                "vocabulary": "identifier"
+            },
+            "sides": {
+                "source": {
+                    "enum": [
+                        "purchase",
+                        "sale",
+                        "sale_partial",
+                        "exchange"
+                    ]
+                },
+                "unit": null,
+                "vocabulary": "closed"
+            },
+            "symbols": {
+                "source": {
+                    "endpoint": "/v1/alert-subjects:resolve",
+                    "lookup": "issuer"
+                },
+                "unit": null,
+                "vocabulary": "subject"
+            }
+        },
+        "firedDetails": [
+            {
+                "description": "",
+                "kind": "string",
+                "name": "filing_id",
+                "required": true
+            },
+            {
+                "description": "",
+                "kind": "string",
+                "name": "filing_type",
+                "required": true
+            },
+            {
+                "description": "",
+                "kind": "string",
+                "name": "chamber",
+                "required": true
+            },
+            {
+                "description": "",
+                "kind": "json",
+                "name": "politician",
+                "required": true
+            },
+            {
+                "description": "Filing date of the Periodic Transaction Report.",
+                "kind": "string",
+                "name": "filing_date",
+                "required": true
+            },
+            {
+                "description": "",
+                "kind": "string",
+                "name": "report_url",
+                "required": true
+            },
+            {
+                "description": "",
+                "kind": "json",
+                "name": "trade",
+                "required": true
+            }
+        ],
+        "firedExample": {
+            "alert": {
+                "client_reference_id": "example-alert",
+                "external_user_id": null,
+                "id": "alt_01JD2Q4X7Y8Z9A0B1C2D3E4F5G",
+                "metadata": {},
+                "type": "politician_trade"
+            },
+            "alert_type": "politician_trade",
+            "event_id": "evt_01JD2Q4X7Y8Z9A0B1C2D3E4F5G",
+            "fired_at": "2026-12-17T14:05:06.067Z",
+            "reason": {
+                "details": {
+                    "chamber": "house",
+                    "filing_date": "2026-12-17",
+                    "filing_id": "house:20035143",
+                    "filing_type": "ptr",
+                    "politician": {
+                        "chamber": "house",
+                        "district": 11,
+                        "id": "P000197",
+                        "name": "Nancy Pelosi",
+                        "party": "Democrat",
+                        "state": "CA"
+                    },
+                    "report_url": "https://disclosures-clerk.house.gov/public_disc/ptr-pdfs/2026/20035143.pdf",
+                    "trade": {
+                        "amountHigh": "5000000",
+                        "amountLabel": "$1,000,001 - $5,000,000",
+                        "amountLow": "1000001",
+                        "assetName": "Example Corp - Common Stock (EXM)",
+                        "assetType": "stock",
+                        "capGainsOver200": null,
+                        "comment": null,
+                        "companyCik": "1234567",
+                        "contracts": null,
+                        "description": null,
+                        "expiry": null,
+                        "id": 1,
+                        "notificationDate": "2026-12-12",
+                        "optionType": null,
+                        "owner": "spouse",
+                        "side": "purchase",
+                        "strike": null,
+                        "ticker": "EXM",
+                        "transactionDate": "2026-12-10"
+                    }
+                },
+                "summary": "A politician trade matched the rule."
+            },
+            "source": {
+                "key": "politician:house:20035143:part:1",
+                "kind": "politician.filed"
+            },
+            "subject": {
+                "cik": "1234567",
+                "symbol": null
+            }
+        },
+        "requestSchema": {
+            "additionalProperties": false,
+            "description": "politician_trade: see PoliticianTradeAlertConditionInput for the condition and cross-field rules. US ETF subjects are refused; use a company subject.",
+            "properties": {
+                "client_reference_id": {
+                    "description": "Your id; a second create with it returns the live alert",
+                    "maxLength": 200,
+                    "type": "string"
+                },
+                "condition": {
+                    "additionalProperties": false,
+                    "description": "The politician_trade alert condition.",
+                    "properties": {
+                        "amount_gte": {
+                            "description": "The low end of the filed amount range is at least this many USD.",
+                            "minimum": 0,
+                            "type": "number"
+                        },
+                        "ciks": {
+                            "description": "Companies by CIK.",
+                            "items": {
+                                "description": "Company CIK, 1–10 digits.",
+                                "pattern": "^\\d{1,10}$",
+                                "type": "string"
+                            },
+                            "maxItems": 100,
+                            "minItems": 1,
+                            "type": "array"
+                        },
+                        "owners": {
+                            "description": "Whose trade: the member, the spouse, joint, a dependent child or unknown.",
+                            "items": {
+                                "enum": [
+                                    "self",
+                                    "spouse",
+                                    "joint",
+                                    "dependent",
+                                    "unknown"
+                                ],
+                                "type": "string"
+                            },
+                            "maxItems": 5,
+                            "minItems": 1,
+                            "type": "array"
+                        },
+                        "politicians": {
+                            "items": {
+                                "description": "Member of Congress by bioguide id (GET /v1/politicians).",
+                                "pattern": "^[A-Z]\\d{6}$",
+                                "type": "string"
+                            },
+                            "maxItems": 100,
+                            "minItems": 1,
+                            "type": "array"
+                        },
+                        "sides": {
+                            "items": {
+                                "enum": [
+                                    "purchase",
+                                    "sale",
+                                    "sale_partial",
+                                    "exchange"
+                                ],
+                                "type": "string"
+                            },
+                            "maxItems": 4,
+                            "minItems": 1,
+                            "type": "array"
+                        },
+                        "symbols": {
+                            "description": "Companies by ticker; a US ETF ticker for the types that take ETFs.",
+                            "items": {
+                                "description": "Company ticker symbol.",
+                                "pattern": "^[A-Za-z][A-Za-z0-9.\\-/]{0,11}$",
+                                "type": "string"
+                            },
+                            "maxItems": 100,
+                            "minItems": 1,
+                            "type": "array"
+                        }
+                    },
+                    "title": "PoliticianTradeAlertConditionInput",
+                    "type": "object"
+                },
+                "external_user_id": {
+                    "description": "Your end user's id (filters lists and events; 1–200 characters, not . or .., which no URL path can name)",
+                    "maxLength": 200,
+                    "type": "string"
+                },
+                "metadata": {
+                    "additionalProperties": true,
+                    "description": "Your own key / value pairs (≤ 50 keys, ≤ 8 KB), echoed in every event",
+                    "type": "object"
+                },
+                "trigger": {
+                    "additionalProperties": false,
+                    "description": "max_fires and cooldown_seconds require mode every_time. delete_on_expiry requires expires_at.",
+                    "properties": {
+                        "activate_at": {
+                            "description": "The alert is `scheduled` until then",
+                            "format": "date-time",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$",
+                            "type": "string"
+                        },
+                        "active_window": {
+                            "additionalProperties": false,
+                            "description": "Fires only inside this window: `weekly` (days + from / to in a time zone) or `every` (an anchor, an interval and an active duration) Weekly windows require timezone, days, from and to. Every windows require anchor_at, interval, unit and active_duration_seconds.",
+                            "properties": {
+                                "active_duration_seconds": {
+                                    "description": "Window length (every)",
+                                    "maximum": 9007199254740991,
+                                    "minimum": 60,
+                                    "type": "integer"
+                                },
+                                "anchor_at": {
+                                    "description": "Start of the first window (every)",
+                                    "format": "date-time",
+                                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$",
+                                    "type": "string"
+                                },
+                                "days": {
+                                    "description": "Weekdays of a weekly window.",
+                                    "items": {
+                                        "enum": [
+                                            "mo",
+                                            "tu",
+                                            "we",
+                                            "th",
+                                            "fr",
+                                            "sa",
+                                            "su"
+                                        ],
+                                        "type": "string"
+                                    },
+                                    "maxItems": 7,
+                                    "minItems": 1,
+                                    "type": "array"
+                                },
+                                "from": {
+                                    "description": "HH:MM (weekly) (HH:MM, 24 h)",
+                                    "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+                                    "type": "string"
+                                },
+                                "interval": {
+                                    "description": "Number of units between recurring windows.",
+                                    "maximum": 1000000,
+                                    "minimum": 1,
+                                    "type": "integer"
+                                },
+                                "timezone": {
+                                    "description": "IANA time zone (default America/New_York). Must name an IANA time zone known to the runtime.",
+                                    "type": "string"
+                                },
+                                "to": {
+                                    "description": "HH:MM (weekly) (HH:MM, 24 h)",
+                                    "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+                                    "type": "string"
+                                },
+                                "type": {
+                                    "description": "Weekly hours or a recurring window.",
+                                    "enum": [
+                                        "weekly",
+                                        "every"
+                                    ],
+                                    "type": "string"
+                                },
+                                "unit": {
+                                    "description": "Unit of the schedule interval.",
+                                    "enum": [
+                                        "hours",
+                                        "days",
+                                        "weeks"
+                                    ],
+                                    "type": "string"
+                                }
+                            },
+                            "required": [
+                                "type"
+                            ],
+                            "type": "object"
+                        },
+                        "cooldown_seconds": {
+                            "description": "Minimum seconds between fires (at most 366 days)",
+                            "maximum": 31622400,
+                            "minimum": 0,
+                            "type": "integer"
+                        },
+                        "delete_on_expiry": {
+                            "description": "Delete instead of `expired` (needs expires_at)",
+                            "type": "boolean"
+                        },
+                        "expires_at": {
+                            "description": "The alert becomes `expired` then",
+                            "format": "date-time",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$",
+                            "type": "string"
+                        },
+                        "max_fires": {
+                            "description": "The alert becomes `triggered` after this many fires",
+                            "maximum": 1000000,
+                            "minimum": 1,
+                            "type": "integer"
+                        },
+                        "mode": {
+                            "default": "every_time",
+                            "description": "Repeat mode; once becomes triggered after the first fire (default every_time).",
+                            "enum": [
+                                "once",
+                                "every_time"
+                            ],
+                            "type": "string"
+                        },
+                        "pause_until": {
+                            "description": "No fires until then",
+                            "format": "date-time",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$",
+                            "type": "string"
+                        }
+                    },
+                    "title": "PoliticianTradeAlertTriggerInput",
+                    "type": "object"
+                },
+                "type": {
+                    "enum": [
+                        "politician_trade"
+                    ],
+                    "type": "string"
+                },
+                "webhook_ids": {
+                    "description": "Webhook ids (≤ 10)",
+                    "items": {
+                        "maxLength": 64,
+                        "type": "string"
+                    },
+                    "maxItems": 10,
+                    "type": "array"
+                }
+            },
+            "required": [
+                "type",
+                "condition"
+            ],
+            "type": "object"
+        },
+        "trigger": [
+            {
+                "description": "Repeat mode; once becomes triggered after the first fire (default every_time).",
+                "enum": [
+                    "once",
+                    "every_time"
+                ],
+                "kind": "enum",
+                "name": "mode",
+                "required": false
+            },
+            {
+                "description": "Minimum seconds between fires (at most 366 days)",
+                "kind": "integer",
+                "max": 31622400,
+                "min": 0,
+                "name": "cooldown_seconds",
+                "required": false
+            },
+            {
+                "description": "The alert becomes `triggered` after this many fires",
+                "kind": "integer",
+                "max": 1000000,
+                "min": 1,
+                "name": "max_fires",
+                "required": false
+            },
+            {
+                "description": "The alert becomes `expired` then",
+                "kind": "datetime",
+                "name": "expires_at",
+                "required": false
+            },
+            {
+                "description": "Delete instead of `expired` (needs expires_at)",
+                "kind": "boolean",
+                "name": "delete_on_expiry",
+                "required": false
+            },
+            {
+                "description": "The alert is `scheduled` until then",
+                "kind": "datetime",
+                "name": "activate_at",
+                "required": false
+            },
+            {
+                "description": "No fires until then",
+                "kind": "datetime",
+                "name": "pause_until",
+                "required": false
+            },
+            {
+                "description": "Fires only inside this window: `weekly` (days + from / to in a time zone) or `every` (an anchor, an interval and an active duration) Weekly windows require timezone, days, from and to. Every windows require anchor_at, interval, unit and active_duration_seconds.",
+                "kind": "json",
+                "name": "active_window",
+                "required": false
+            }
+        ]
+    },
     "price": {
         "condition": [
             {
@@ -15828,6 +16363,117 @@ export const OPERATIONS = {
         "summary": "Get a fund",
         "tier": "lite"
     },
+    "getInsider": {
+        "cli": {
+            "action": "insider",
+            "group": "insider-trades",
+            "positional": "owner"
+        },
+        "credits": 1,
+        "docsUrl": "https://data.invinite.com/docs/get--_v1_insiders_{owner}",
+        "freeTrial": true,
+        "method": "GET",
+        "path": "/v1/insiders/{owner}",
+        "sdk": {
+            "body": null,
+            "className": "InsiderTradesApi",
+            "params": {
+                "fields": {
+                    "kind": "string",
+                    "py": "fields",
+                    "ts": "fields"
+                },
+                "owner": {
+                    "kind": "string",
+                    "py": "owner",
+                    "ts": "owner"
+                }
+            },
+            "py": "get_insider",
+            "ts": "getInsider"
+        },
+        "summary": "Get an insider",
+        "tier": "lite"
+    },
+    "getInsiderPerformance": {
+        "cli": {
+            "action": "performance",
+            "group": "insider-trades",
+            "positional": "owner"
+        },
+        "credits": 1,
+        "docsUrl": "https://data.invinite.com/docs/get--_v1_insiders_{owner}_performance",
+        "freeTrial": true,
+        "method": "GET",
+        "path": "/v1/insiders/{owner}/performance",
+        "sdk": {
+            "body": null,
+            "className": "InsiderTradesApi",
+            "params": {
+                "from": {
+                    "kind": "date",
+                    "py": "var_from",
+                    "ts": "from"
+                },
+                "to": {
+                    "kind": "date",
+                    "py": "to",
+                    "ts": "to"
+                },
+                "fields": {
+                    "kind": "string",
+                    "py": "fields",
+                    "ts": "fields"
+                },
+                "owner": {
+                    "kind": "string",
+                    "py": "owner",
+                    "ts": "owner"
+                }
+            },
+            "py": "get_insider_performance",
+            "ts": "getInsiderPerformance"
+        },
+        "summary": "Get an insider's performance",
+        "tier": "lite"
+    },
+    "getInsiderPortfolio": {
+        "cli": {
+            "action": "portfolio",
+            "group": "insider-trades",
+            "positional": "owner"
+        },
+        "credits": 1,
+        "docsUrl": "https://data.invinite.com/docs/get--_v1_insiders_{owner}_portfolio",
+        "freeTrial": true,
+        "method": "GET",
+        "path": "/v1/insiders/{owner}/portfolio",
+        "sdk": {
+            "body": null,
+            "className": "InsiderTradesApi",
+            "params": {
+                "as_of": {
+                    "kind": "date",
+                    "py": "as_of",
+                    "ts": "asOf"
+                },
+                "fields": {
+                    "kind": "string",
+                    "py": "fields",
+                    "ts": "fields"
+                },
+                "owner": {
+                    "kind": "string",
+                    "py": "owner",
+                    "ts": "owner"
+                }
+            },
+            "py": "get_insider_portfolio",
+            "ts": "getInsiderPortfolio"
+        },
+        "summary": "Get an insider's portfolio",
+        "tier": "lite"
+    },
     "getInsiderPosition": {
         "cli": {
             "action": "position",
@@ -16362,6 +17008,117 @@ export const OPERATIONS = {
             "ts": "getPerson"
         },
         "summary": "Get a person",
+        "tier": "lite"
+    },
+    "getPolitician": {
+        "cli": {
+            "action": "get",
+            "group": "politicians",
+            "positional": "politician"
+        },
+        "credits": 1,
+        "docsUrl": "https://data.invinite.com/docs/get--_v1_politicians_{politician}",
+        "freeTrial": true,
+        "method": "GET",
+        "path": "/v1/politicians/{politician}",
+        "sdk": {
+            "body": null,
+            "className": "PoliticiansApi",
+            "params": {
+                "fields": {
+                    "kind": "string",
+                    "py": "fields",
+                    "ts": "fields"
+                },
+                "politician": {
+                    "kind": "string",
+                    "py": "politician",
+                    "ts": "politician"
+                }
+            },
+            "py": "get_politician",
+            "ts": "getPolitician"
+        },
+        "summary": "Get a politician",
+        "tier": "lite"
+    },
+    "getPoliticianPerformance": {
+        "cli": {
+            "action": "performance",
+            "group": "politicians",
+            "positional": "politician"
+        },
+        "credits": 1,
+        "docsUrl": "https://data.invinite.com/docs/get--_v1_politicians_{politician}_performance",
+        "freeTrial": true,
+        "method": "GET",
+        "path": "/v1/politicians/{politician}/performance",
+        "sdk": {
+            "body": null,
+            "className": "PoliticiansApi",
+            "params": {
+                "from": {
+                    "kind": "date",
+                    "py": "var_from",
+                    "ts": "from"
+                },
+                "to": {
+                    "kind": "date",
+                    "py": "to",
+                    "ts": "to"
+                },
+                "fields": {
+                    "kind": "string",
+                    "py": "fields",
+                    "ts": "fields"
+                },
+                "politician": {
+                    "kind": "string",
+                    "py": "politician",
+                    "ts": "politician"
+                }
+            },
+            "py": "get_politician_performance",
+            "ts": "getPoliticianPerformance"
+        },
+        "summary": "Get a politician's performance",
+        "tier": "lite"
+    },
+    "getPoliticianPortfolio": {
+        "cli": {
+            "action": "portfolio",
+            "group": "politicians",
+            "positional": "politician"
+        },
+        "credits": 1,
+        "docsUrl": "https://data.invinite.com/docs/get--_v1_politicians_{politician}_portfolio",
+        "freeTrial": true,
+        "method": "GET",
+        "path": "/v1/politicians/{politician}/portfolio",
+        "sdk": {
+            "body": null,
+            "className": "PoliticiansApi",
+            "params": {
+                "as_of": {
+                    "kind": "date",
+                    "py": "as_of",
+                    "ts": "asOf"
+                },
+                "fields": {
+                    "kind": "string",
+                    "py": "fields",
+                    "ts": "fields"
+                },
+                "politician": {
+                    "kind": "string",
+                    "py": "politician",
+                    "ts": "politician"
+                }
+            },
+            "py": "get_politician_portfolio",
+            "ts": "getPoliticianPortfolio"
+        },
+        "summary": "Get a politician's portfolio",
         "tier": "lite"
     },
     "getPressRelease": {
@@ -19535,6 +20292,68 @@ export const OPERATIONS = {
         "summary": "List insider holdings",
         "tier": "lite"
     },
+    "listInsiderPortfolioChanges": {
+        "cli": {
+            "action": "changes",
+            "group": "insider-trades",
+            "positional": "owner"
+        },
+        "credits": 1,
+        "docsUrl": "https://data.invinite.com/docs/get--_v1_insiders_{owner}_portfolio-changes",
+        "freeTrial": true,
+        "method": "GET",
+        "path": "/v1/insiders/{owner}/portfolio-changes",
+        "sdk": {
+            "body": null,
+            "className": "InsiderTradesApi",
+            "params": {
+                "company": {
+                    "kind": "string",
+                    "py": "company",
+                    "ts": "company"
+                },
+                "change": {
+                    "kind": "string",
+                    "py": "change",
+                    "ts": "change"
+                },
+                "date.gte": {
+                    "kind": "date",
+                    "py": "date_gte",
+                    "ts": "dateGte"
+                },
+                "date.lte": {
+                    "kind": "date",
+                    "py": "date_lte",
+                    "ts": "dateLte"
+                },
+                "fields": {
+                    "kind": "string",
+                    "py": "fields",
+                    "ts": "fields"
+                },
+                "limit": {
+                    "kind": "number",
+                    "py": "limit",
+                    "ts": "limit"
+                },
+                "cursor": {
+                    "kind": "string",
+                    "py": "cursor",
+                    "ts": "cursor"
+                },
+                "owner": {
+                    "kind": "string",
+                    "py": "owner",
+                    "ts": "owner"
+                }
+            },
+            "py": "list_insider_portfolio_changes",
+            "ts": "listInsiderPortfolioChanges"
+        },
+        "summary": "List an insider's portfolio changes",
+        "tier": "lite"
+    },
     "listInsiderPositionObservations": {
         "cli": {
             "action": "position-observations",
@@ -19642,6 +20461,83 @@ export const OPERATIONS = {
             "ts": "listInsiderPositions"
         },
         "summary": "List latest reported insider positions",
+        "tier": "lite"
+    },
+    "listInsiders": {
+        "cli": {
+            "action": "insiders",
+            "group": "insider-trades",
+            "positional": "q"
+        },
+        "credits": 1,
+        "docsUrl": "https://data.invinite.com/docs/get--_v1_insiders",
+        "freeTrial": true,
+        "method": "GET",
+        "path": "/v1/insiders",
+        "sdk": {
+            "body": null,
+            "className": "InsiderTradesApi",
+            "params": {
+                "q": {
+                    "kind": "string",
+                    "py": "q",
+                    "ts": "q"
+                },
+                "company": {
+                    "kind": "string",
+                    "py": "company",
+                    "ts": "company"
+                },
+                "role": {
+                    "kind": "string",
+                    "py": "role",
+                    "ts": "role"
+                },
+                "active": {
+                    "kind": "boolean",
+                    "py": "active",
+                    "ts": "active"
+                },
+                "entity_kind": {
+                    "kind": "string",
+                    "py": "entity_kind",
+                    "ts": "entityKind"
+                },
+                "side": {
+                    "kind": "string",
+                    "py": "side",
+                    "ts": "side"
+                },
+                "min_trades": {
+                    "kind": "number",
+                    "py": "min_trades",
+                    "ts": "minTrades"
+                },
+                "sort": {
+                    "kind": "string",
+                    "py": "sort",
+                    "ts": "sort"
+                },
+                "fields": {
+                    "kind": "string",
+                    "py": "fields",
+                    "ts": "fields"
+                },
+                "limit": {
+                    "kind": "number",
+                    "py": "limit",
+                    "ts": "limit"
+                },
+                "cursor": {
+                    "kind": "string",
+                    "py": "cursor",
+                    "ts": "cursor"
+                }
+            },
+            "py": "list_insiders",
+            "ts": "listInsiders"
+        },
+        "summary": "List insiders",
         "tier": "lite"
     },
     "listInsiderSaleNotices": {
@@ -21103,6 +21999,190 @@ export const OPERATIONS = {
             "ts": "listPeople"
         },
         "summary": "List people",
+        "tier": "lite"
+    },
+    "listPoliticians": {
+        "cli": {
+            "action": "list",
+            "group": "politicians",
+            "positional": "q"
+        },
+        "credits": 1,
+        "docsUrl": "https://data.invinite.com/docs/get--_v1_politicians",
+        "freeTrial": true,
+        "method": "GET",
+        "path": "/v1/politicians",
+        "sdk": {
+            "body": null,
+            "className": "PoliticiansApi",
+            "params": {
+                "q": {
+                    "kind": "string",
+                    "py": "q",
+                    "ts": "q"
+                },
+                "chamber": {
+                    "kind": "string",
+                    "py": "chamber",
+                    "ts": "chamber"
+                },
+                "party": {
+                    "kind": "string",
+                    "py": "party",
+                    "ts": "party"
+                },
+                "state": {
+                    "kind": "string",
+                    "py": "state",
+                    "ts": "state"
+                },
+                "in_office": {
+                    "kind": "boolean",
+                    "py": "in_office",
+                    "ts": "inOffice"
+                },
+                "side": {
+                    "kind": "string",
+                    "py": "side",
+                    "ts": "side"
+                },
+                "min_trades": {
+                    "kind": "number",
+                    "py": "min_trades",
+                    "ts": "minTrades"
+                },
+                "sort": {
+                    "kind": "string",
+                    "py": "sort",
+                    "ts": "sort"
+                },
+                "fields": {
+                    "kind": "string",
+                    "py": "fields",
+                    "ts": "fields"
+                },
+                "limit": {
+                    "kind": "number",
+                    "py": "limit",
+                    "ts": "limit"
+                },
+                "cursor": {
+                    "kind": "string",
+                    "py": "cursor",
+                    "ts": "cursor"
+                }
+            },
+            "py": "list_politicians",
+            "ts": "listPoliticians"
+        },
+        "summary": "List politicians",
+        "tier": "lite"
+    },
+    "listPoliticianTrades": {
+        "cli": {
+            "action": "trades",
+            "group": "politicians",
+            "positional": "politician"
+        },
+        "credits": 1,
+        "docsUrl": "https://data.invinite.com/docs/get--_v1_politician-trades",
+        "freeTrial": true,
+        "method": "GET",
+        "path": "/v1/politician-trades",
+        "sdk": {
+            "body": null,
+            "className": "PoliticiansApi",
+            "params": {
+                "politician": {
+                    "kind": "string",
+                    "py": "politician",
+                    "ts": "politician"
+                },
+                "company": {
+                    "kind": "string",
+                    "py": "company",
+                    "ts": "company"
+                },
+                "chamber": {
+                    "kind": "string",
+                    "py": "chamber",
+                    "ts": "chamber"
+                },
+                "party": {
+                    "kind": "string",
+                    "py": "party",
+                    "ts": "party"
+                },
+                "state": {
+                    "kind": "string",
+                    "py": "state",
+                    "ts": "state"
+                },
+                "side": {
+                    "kind": "string",
+                    "py": "side",
+                    "ts": "side"
+                },
+                "asset_type": {
+                    "kind": "string",
+                    "py": "asset_type",
+                    "ts": "assetType"
+                },
+                "owner": {
+                    "kind": "string",
+                    "py": "owner",
+                    "ts": "owner"
+                },
+                "transaction_date.gte": {
+                    "kind": "date",
+                    "py": "transaction_date_gte",
+                    "ts": "transactionDateGte"
+                },
+                "transaction_date.lte": {
+                    "kind": "date",
+                    "py": "transaction_date_lte",
+                    "ts": "transactionDateLte"
+                },
+                "filed_at.gte": {
+                    "kind": "date",
+                    "py": "filed_at_gte",
+                    "ts": "filedAtGte"
+                },
+                "filed_at.lte": {
+                    "kind": "date",
+                    "py": "filed_at_lte",
+                    "ts": "filedAtLte"
+                },
+                "amount.gte": {
+                    "kind": "number",
+                    "py": "amount_gte",
+                    "ts": "amountGte"
+                },
+                "sort": {
+                    "kind": "string",
+                    "py": "sort",
+                    "ts": "sort"
+                },
+                "fields": {
+                    "kind": "string",
+                    "py": "fields",
+                    "ts": "fields"
+                },
+                "limit": {
+                    "kind": "number",
+                    "py": "limit",
+                    "ts": "limit"
+                },
+                "cursor": {
+                    "kind": "string",
+                    "py": "cursor",
+                    "ts": "cursor"
+                }
+            },
+            "py": "list_politician_trades",
+            "ts": "listPoliticianTrades"
+        },
+        "summary": "List politician trades",
         "tier": "lite"
     },
     "listQa": {
@@ -23385,6 +24465,11 @@ export const OPERATION_IDS_BY_ROUTE: Readonly<Record<string, OperationId>> = {
     "GET /v1/insider-sale-notices": "listInsiderSaleNotices",
     "GET /v1/insider-trades": "listInsiderTrades",
     "GET /v1/insider-trades/{id}": "getInsiderTrade",
+    "GET /v1/insiders": "listInsiders",
+    "GET /v1/insiders/{owner}": "getInsider",
+    "GET /v1/insiders/{owner}/performance": "getInsiderPerformance",
+    "GET /v1/insiders/{owner}/portfolio": "getInsiderPortfolio",
+    "GET /v1/insiders/{owner}/portfolio-changes": "listInsiderPortfolioChanges",
     "GET /v1/instruments": "listInstruments",
     "GET /v1/instruments/{symbol}": "getInstrument",
     "GET /v1/investor-documents": "listInvestorDocuments",
@@ -23420,6 +24505,11 @@ export const OPERATION_IDS_BY_ROUTE: Readonly<Record<string, OperationId>> = {
     "GET /v1/participants": "listParticipants",
     "GET /v1/people": "listPeople",
     "GET /v1/people/{person_id}": "getPerson",
+    "GET /v1/politician-trades": "listPoliticianTrades",
+    "GET /v1/politicians": "listPoliticians",
+    "GET /v1/politicians/{politician}": "getPolitician",
+    "GET /v1/politicians/{politician}/performance": "getPoliticianPerformance",
+    "GET /v1/politicians/{politician}/portfolio": "getPoliticianPortfolio",
     "GET /v1/scripts": "listScripts",
     "GET /v1/scripts/{id}": "getScript",
     "GET /v1/scripts/{id}/versions": "listScriptVersions",
@@ -23487,6 +24577,7 @@ const SHARED_WEBHOOK_2 = {
     "macro": "#/components/schemas/MacroAlertFiredData",
     "news": "#/components/schemas/NewsAlertFiredData",
     "news_keyword": "#/components/schemas/NewsKeywordAlertFiredData",
+    "politician_trade": "#/components/schemas/PoliticianTradeAlertFiredData",
     "price": "#/components/schemas/PriceAlertFiredData",
     "price_move": "#/components/schemas/PriceMoveAlertFiredData",
     "price_reminder": "#/components/schemas/PriceReminderAlertFiredData",
@@ -23537,6 +24628,7 @@ const SHARED_WEBHOOK_6 = [
                 "ipo_stage",
                 "beneficial_ownership",
                 "insider_sale_notice",
+                "politician_trade",
             ],
             "type": "string",
         },
@@ -23619,6 +24711,7 @@ const SHARED_WEBHOOK_3 = [
                 "ipo_stage",
                 "beneficial_ownership",
                 "insider_sale_notice",
+                "politician_trade",
             ],
             "type": "string",
         },
@@ -23793,6 +24886,7 @@ const SHARED_WEBHOOK_14 = [
                 "ipo_stage",
                 "beneficial_ownership",
                 "insider_sale_notice",
+                "politician_trade",
             ],
             "type": "string",
         },
@@ -30858,6 +31952,476 @@ const SHARED_WEBHOOK_270 = {
     "value": "insider_sale_notice",
 };
 
+const SHARED_WEBHOOK_284 = {
+    "chamber": "house",
+    "filing_date": "2026-12-17",
+    "filing_id": "house:20035143",
+    "filing_type": "ptr",
+    "politician": {
+        "chamber": "house",
+        "district": 11,
+        "id": "P000197",
+        "name": "Nancy Pelosi",
+        "party": "Democrat",
+        "state": "CA",
+    },
+    "report_url": "https://disclosures-clerk.house.gov/public_disc/ptr-pdfs/2026/20035143.pdf",
+    "trade": {
+        "amountHigh": "5000000",
+        "amountLabel": "$1,000,001 - $5,000,000",
+        "amountLow": "1000001",
+        "assetName": "Example Corp - Common Stock (EXM)",
+        "assetType": "stock",
+        "capGainsOver200": null,
+        "comment": null,
+        "companyCik": "1234567",
+        "contracts": null,
+        "description": null,
+        "expiry": null,
+        "id": 1,
+        "notificationDate": "2026-12-12",
+        "optionType": null,
+        "owner": "spouse",
+        "side": "purchase",
+        "strike": null,
+        "ticker": "EXM",
+        "transactionDate": "2026-12-10",
+    },
+};
+
+const SHARED_WEBHOOK_283 = {
+    "details": SHARED_WEBHOOK_284,
+    "summary": "A politician trade matched the rule.",
+};
+
+const SHARED_WEBHOOK_282 = {
+    "alert": {
+        "client_reference_id": "example-alert",
+        "external_user_id": null,
+        "id": "alt_01JD2Q4X7Y8Z9A0B1C2D3E4F5G",
+        "metadata": {},
+        "type": "politician_trade",
+    },
+    "alert_type": "politician_trade",
+    "event_id": "evt_01JD2Q4X7Y8Z9A0B1C2D3E4F5G",
+    "fired_at": "2026-12-17T14:05:06.067Z",
+    "reason": SHARED_WEBHOOK_283,
+    "source": {
+        "key": "politician:house:20035143:part:1",
+        "kind": "politician.filed",
+    },
+    "subject": {
+        "cik": "1234567",
+        "symbol": null,
+    },
+};
+
+const SHARED_WEBHOOK_293 = {
+    "additionalProperties": false,
+    "fields": [
+        {
+            "name": "id",
+            "required": true,
+            "schema": {
+                "nullable": true,
+                "type": "string",
+            },
+        },
+        {
+            "name": "name",
+            "required": true,
+            "schema": {
+                "type": "string",
+            },
+        },
+        {
+            "name": "party",
+            "required": true,
+            "schema": {
+                "nullable": true,
+                "type": "string",
+            },
+        },
+        {
+            "name": "chamber",
+            "required": true,
+            "schema": {
+                "type": "string",
+            },
+        },
+        {
+            "name": "state",
+            "required": true,
+            "schema": {
+                "nullable": true,
+                "type": "string",
+            },
+        },
+        {
+            "name": "district",
+            "required": true,
+            "schema": {
+                "maximum": 9007199254740991,
+                "minimum": -9007199254740991,
+                "nullable": true,
+                "type": "integer",
+            },
+        },
+    ],
+    "type": "object",
+};
+
+const SHARED_WEBHOOK_292 = {
+    "name": "politician",
+    "required": true,
+    "schema": SHARED_WEBHOOK_293,
+};
+
+const SHARED_WEBHOOK_296 = [
+    {
+        "name": "id",
+        "required": true,
+        "schema": {
+            "maximum": 9007199254740991,
+            "minimum": -9007199254740991,
+            "type": "integer",
+        },
+    },
+    {
+        "name": "owner",
+        "required": true,
+        "schema": {
+            "type": "string",
+        },
+    },
+    {
+        "name": "assetName",
+        "required": true,
+        "schema": {
+            "type": "string",
+        },
+    },
+    {
+        "name": "assetType",
+        "required": true,
+        "schema": {
+            "type": "string",
+        },
+    },
+    {
+        "name": "ticker",
+        "required": true,
+        "schema": {
+            "nullable": true,
+            "type": "string",
+        },
+    },
+    {
+        "name": "companyCik",
+        "required": true,
+        "schema": {
+            "nullable": true,
+            "type": "string",
+        },
+    },
+    {
+        "name": "side",
+        "required": true,
+        "schema": {
+            "type": "string",
+        },
+    },
+    {
+        "name": "transactionDate",
+        "required": true,
+        "schema": {
+            "type": "string",
+        },
+    },
+    {
+        "name": "notificationDate",
+        "required": true,
+        "schema": {
+            "nullable": true,
+            "type": "string",
+        },
+    },
+    {
+        "name": "amountLow",
+        "required": true,
+        "schema": {
+            "nullable": true,
+            "type": "string",
+        },
+    },
+    {
+        "name": "amountHigh",
+        "required": true,
+        "schema": {
+            "nullable": true,
+            "type": "string",
+        },
+    },
+    {
+        "name": "amountLabel",
+        "required": true,
+        "schema": {
+            "type": "string",
+        },
+    },
+    {
+        "name": "optionType",
+        "required": true,
+        "schema": {
+            "nullable": true,
+            "type": "string",
+        },
+    },
+    {
+        "name": "strike",
+        "required": true,
+        "schema": {
+            "nullable": true,
+            "type": "string",
+        },
+    },
+    {
+        "name": "expiry",
+        "required": true,
+        "schema": {
+            "nullable": true,
+            "type": "string",
+        },
+    },
+    {
+        "name": "contracts",
+        "required": true,
+        "schema": {
+            "maximum": 9007199254740991,
+            "minimum": -9007199254740991,
+            "nullable": true,
+            "type": "integer",
+        },
+    },
+    {
+        "name": "capGainsOver200",
+        "required": true,
+        "schema": {
+            "nullable": true,
+            "type": "boolean",
+        },
+    },
+    {
+        "name": "description",
+        "required": true,
+        "schema": {
+            "nullable": true,
+            "type": "string",
+        },
+    },
+    {
+        "name": "comment",
+        "required": true,
+        "schema": {
+            "nullable": true,
+            "type": "string",
+        },
+    },
+];
+
+const SHARED_WEBHOOK_295 = {
+    "additionalProperties": false,
+    "fields": SHARED_WEBHOOK_296,
+    "type": "object",
+};
+
+const SHARED_WEBHOOK_294 = {
+    "name": "trade",
+    "required": true,
+    "schema": SHARED_WEBHOOK_295,
+};
+
+const SHARED_WEBHOOK_291 = [
+    {
+        "name": "filing_id",
+        "required": true,
+        "schema": {
+            "type": "string",
+        },
+    },
+    {
+        "name": "filing_type",
+        "required": true,
+        "schema": {
+            "type": "string",
+        },
+    },
+    {
+        "name": "chamber",
+        "required": true,
+        "schema": {
+            "type": "string",
+        },
+    },
+    SHARED_WEBHOOK_292,
+    {
+        "name": "filing_date",
+        "required": true,
+        "schema": {
+            "description": "Filing date of the Periodic Transaction Report.",
+            "format": "date",
+            "type": "string",
+        },
+    },
+    {
+        "name": "report_url",
+        "required": true,
+        "schema": {
+            "nullable": true,
+            "type": "string",
+        },
+    },
+    SHARED_WEBHOOK_294,
+];
+
+const SHARED_WEBHOOK_290 = {
+    "additionalProperties": false,
+    "description": "Facts emitted by politician_trade alerts, including historical optional fields.",
+    "fields": SHARED_WEBHOOK_291,
+    "type": "object",
+};
+
+const SHARED_WEBHOOK_289 = {
+    "name": "details",
+    "required": true,
+    "schema": SHARED_WEBHOOK_290,
+};
+
+const SHARED_WEBHOOK_288 = [
+    {
+        "name": "summary",
+        "required": true,
+        "schema": {
+            "type": "string",
+        },
+    },
+    SHARED_WEBHOOK_289,
+];
+
+const SHARED_WEBHOOK_287 = {
+    "additionalProperties": false,
+    "fields": SHARED_WEBHOOK_288,
+    "type": "object",
+};
+
+const SHARED_WEBHOOK_286 = {
+    "name": "reason",
+    "required": true,
+    "schema": SHARED_WEBHOOK_287,
+};
+
+const SHARED_WEBHOOK_285 = [
+    {
+        "name": "event_id",
+        "required": true,
+        "schema": {
+            "description": "Account event id; deduplicate on this value.",
+            "type": "string",
+        },
+    },
+    {
+        "name": "alert_type",
+        "required": true,
+        "schema": {
+            "enum": [
+                "politician_trade",
+            ],
+            "type": "string",
+        },
+    },
+    SHARED_WEBHOOK_12,
+    {
+        "name": "fired_at",
+        "required": true,
+        "schema": {
+            "format": "date-time",
+            "type": "string",
+        },
+    },
+    SHARED_WEBHOOK_286,
+    {
+        "name": "source",
+        "required": false,
+        "schema": {
+            "additionalProperties": false,
+            "fields": [
+                {
+                    "name": "kind",
+                    "required": true,
+                    "schema": {
+                        "description": "Source event kind.",
+                        "type": "string",
+                    },
+                },
+                {
+                    "name": "key",
+                    "required": true,
+                    "schema": {
+                        "description": "Stable upstream deduplication key.",
+                        "type": "string",
+                    },
+                },
+            ],
+            "type": "object",
+        },
+    },
+    {
+        "name": "suppressed_since_last",
+        "required": false,
+        "schema": {
+            "description": "Fires suppressed since the prior delivered fire.",
+            "minimum": 1,
+            "type": "integer",
+        },
+    },
+    {
+        "name": "delivery_skipped",
+        "required": false,
+        "schema": {
+            "enum": [
+                "fire_cap",
+                "alert_user_fire_cap",
+            ],
+            "type": "string",
+        },
+    },
+    {
+        "name": "test",
+        "required": false,
+        "schema": {
+            "description": "Synthetic test delivery with representative example facts.",
+            "enum": [
+                true,
+            ],
+            "type": "boolean",
+        },
+    },
+    SHARED_WEBHOOK_21,
+];
+
+const SHARED_WEBHOOK_281 = {
+    "additionalProperties": false,
+    "description": "A politician_trade fire: its reason details follow PoliticianTradeFireDetails. Synthetic tests use representative example facts.",
+    "example": SHARED_WEBHOOK_282,
+    "fields": SHARED_WEBHOOK_285,
+    "type": "object",
+};
+
+const SHARED_WEBHOOK_280 = {
+    "schema": SHARED_WEBHOOK_281,
+    "value": "politician_trade",
+};
+
 const SHARED_WEBHOOK_7 = [
     SHARED_WEBHOOK_8,
     SHARED_WEBHOOK_24,
@@ -30882,6 +32446,7 @@ const SHARED_WEBHOOK_7 = [
     SHARED_WEBHOOK_247,
     SHARED_WEBHOOK_257,
     SHARED_WEBHOOK_270,
+    SHARED_WEBHOOK_280,
 ];
 
 const SHARED_WEBHOOK_0 = {
@@ -30891,13 +32456,13 @@ const SHARED_WEBHOOK_0 = {
     "variants": SHARED_WEBHOOK_7,
 };
 
-const SHARED_WEBHOOK_289 = {
+const SHARED_WEBHOOK_306 = {
     "name": "data",
     "required": true,
     "schema": SHARED_WEBHOOK_0,
 };
 
-const SHARED_WEBHOOK_288 = [
+const SHARED_WEBHOOK_305 = [
     {
         "name": "type",
         "required": true,
@@ -30916,21 +32481,21 @@ const SHARED_WEBHOOK_288 = [
             "type": "string",
         },
     },
-    SHARED_WEBHOOK_289,
+    SHARED_WEBHOOK_306,
 ];
 
-const SHARED_WEBHOOK_287 = {
+const SHARED_WEBHOOK_304 = {
     "additionalProperties": false,
-    "fields": SHARED_WEBHOOK_288,
+    "fields": SHARED_WEBHOOK_305,
     "type": "object",
 };
 
-const SHARED_WEBHOOK_286 = {
-    "schema": SHARED_WEBHOOK_287,
+const SHARED_WEBHOOK_303 = {
+    "schema": SHARED_WEBHOOK_304,
     "value": "alert.fired",
 };
 
-const SHARED_WEBHOOK_295 = [
+const SHARED_WEBHOOK_312 = [
     {
         "name": "event_id",
         "required": true,
@@ -31013,19 +32578,19 @@ const SHARED_WEBHOOK_295 = [
     },
 ];
 
-const SHARED_WEBHOOK_294 = {
+const SHARED_WEBHOOK_311 = {
     "description": "An alert changed status on its own: it expired (`expires_at`), triggered and stopped (`once` / `max_fires`), became active (`activate_at` / the end of `pause_until`), or — a script / indicator alert — was disabled because its script failed 3 bars in a row (`script_error`, with `error_class` and `error`)",
-    "fields": SHARED_WEBHOOK_295,
+    "fields": SHARED_WEBHOOK_312,
     "type": "object",
 };
 
-const SHARED_WEBHOOK_293 = {
+const SHARED_WEBHOOK_310 = {
     "name": "data",
     "required": true,
-    "schema": SHARED_WEBHOOK_294,
+    "schema": SHARED_WEBHOOK_311,
 };
 
-const SHARED_WEBHOOK_292 = [
+const SHARED_WEBHOOK_309 = [
     {
         "name": "type",
         "required": true,
@@ -31044,21 +32609,21 @@ const SHARED_WEBHOOK_292 = [
             "type": "string",
         },
     },
-    SHARED_WEBHOOK_293,
+    SHARED_WEBHOOK_310,
 ];
 
-const SHARED_WEBHOOK_291 = {
+const SHARED_WEBHOOK_308 = {
     "additionalProperties": false,
-    "fields": SHARED_WEBHOOK_292,
+    "fields": SHARED_WEBHOOK_309,
     "type": "object",
 };
 
-const SHARED_WEBHOOK_290 = {
-    "schema": SHARED_WEBHOOK_291,
+const SHARED_WEBHOOK_307 = {
+    "schema": SHARED_WEBHOOK_308,
     "value": "alert.status_changed",
 };
 
-const SHARED_WEBHOOK_301 = [
+const SHARED_WEBHOOK_318 = [
     {
         "name": "event_id",
         "required": true,
@@ -31115,19 +32680,19 @@ const SHARED_WEBHOOK_301 = [
     },
 ];
 
-const SHARED_WEBHOOK_300 = {
+const SHARED_WEBHOOK_317 = {
     "description": "A webhook was disabled: it answered 410 (`gone`) or only failures for 72 h with at least 10 failed attempts in a row (`failing`). Its open deliveries are dead. Recorded on the pull feed (GET /v1/alert-events) and mailed to the account; never sent to a webhook (the webhook is the one that failed)",
-    "fields": SHARED_WEBHOOK_301,
+    "fields": SHARED_WEBHOOK_318,
     "type": "object",
 };
 
-const SHARED_WEBHOOK_299 = {
+const SHARED_WEBHOOK_316 = {
     "name": "data",
     "required": true,
-    "schema": SHARED_WEBHOOK_300,
+    "schema": SHARED_WEBHOOK_317,
 };
 
-const SHARED_WEBHOOK_298 = [
+const SHARED_WEBHOOK_315 = [
     {
         "name": "type",
         "required": true,
@@ -31146,21 +32711,21 @@ const SHARED_WEBHOOK_298 = [
             "type": "string",
         },
     },
-    SHARED_WEBHOOK_299,
+    SHARED_WEBHOOK_316,
 ];
 
-const SHARED_WEBHOOK_297 = {
+const SHARED_WEBHOOK_314 = {
     "additionalProperties": false,
-    "fields": SHARED_WEBHOOK_298,
+    "fields": SHARED_WEBHOOK_315,
     "type": "object",
 };
 
-const SHARED_WEBHOOK_296 = {
-    "schema": SHARED_WEBHOOK_297,
+const SHARED_WEBHOOK_313 = {
+    "schema": SHARED_WEBHOOK_314,
     "value": "webhook.disabled",
 };
 
-const SHARED_WEBHOOK_307 = [
+const SHARED_WEBHOOK_324 = [
     {
         "name": "event_id",
         "required": true,
@@ -31216,19 +32781,19 @@ const SHARED_WEBHOOK_307 = [
     },
 ];
 
-const SHARED_WEBHOOK_306 = {
+const SHARED_WEBHOOK_323 = {
     "description": "`POST /v1/webhooks/{id}:test`: one event to that webhook only",
-    "fields": SHARED_WEBHOOK_307,
+    "fields": SHARED_WEBHOOK_324,
     "type": "object",
 };
 
-const SHARED_WEBHOOK_305 = {
+const SHARED_WEBHOOK_322 = {
     "name": "data",
     "required": true,
-    "schema": SHARED_WEBHOOK_306,
+    "schema": SHARED_WEBHOOK_323,
 };
 
-const SHARED_WEBHOOK_304 = [
+const SHARED_WEBHOOK_321 = [
     {
         "name": "type",
         "required": true,
@@ -31247,21 +32812,21 @@ const SHARED_WEBHOOK_304 = [
             "type": "string",
         },
     },
-    SHARED_WEBHOOK_305,
+    SHARED_WEBHOOK_322,
 ];
 
-const SHARED_WEBHOOK_303 = {
+const SHARED_WEBHOOK_320 = {
     "additionalProperties": false,
-    "fields": SHARED_WEBHOOK_304,
+    "fields": SHARED_WEBHOOK_321,
     "type": "object",
 };
 
-const SHARED_WEBHOOK_302 = {
-    "schema": SHARED_WEBHOOK_303,
+const SHARED_WEBHOOK_319 = {
+    "schema": SHARED_WEBHOOK_320,
     "value": "webhook.test",
 };
 
-const SHARED_WEBHOOK_313 = [
+const SHARED_WEBHOOK_330 = [
     {
         "name": "event_id",
         "required": true,
@@ -31304,19 +32869,19 @@ const SHARED_WEBHOOK_313 = [
     },
 ];
 
-const SHARED_WEBHOOK_312 = {
+const SHARED_WEBHOOK_329 = {
     "description": "The account reached its daily match limit, sent once per UTC day to every active webhook. Further matches of that day are neither logged nor delivered; matching resumes at 00:00 UTC. An end user's own cap has its own event, `alert_user.fire_cap_reached`",
-    "fields": SHARED_WEBHOOK_313,
+    "fields": SHARED_WEBHOOK_330,
     "type": "object",
 };
 
-const SHARED_WEBHOOK_311 = {
+const SHARED_WEBHOOK_328 = {
     "name": "data",
     "required": true,
-    "schema": SHARED_WEBHOOK_312,
+    "schema": SHARED_WEBHOOK_329,
 };
 
-const SHARED_WEBHOOK_310 = [
+const SHARED_WEBHOOK_327 = [
     {
         "name": "type",
         "required": true,
@@ -31335,21 +32900,21 @@ const SHARED_WEBHOOK_310 = [
             "type": "string",
         },
     },
-    SHARED_WEBHOOK_311,
+    SHARED_WEBHOOK_328,
 ];
 
-const SHARED_WEBHOOK_309 = {
+const SHARED_WEBHOOK_326 = {
     "additionalProperties": false,
-    "fields": SHARED_WEBHOOK_310,
+    "fields": SHARED_WEBHOOK_327,
     "type": "object",
 };
 
-const SHARED_WEBHOOK_308 = {
-    "schema": SHARED_WEBHOOK_309,
+const SHARED_WEBHOOK_325 = {
+    "schema": SHARED_WEBHOOK_326,
     "value": "account.fire_cap_reached",
 };
 
-const SHARED_WEBHOOK_318 = {
+const SHARED_WEBHOOK_335 = {
     "description": "An end user reached its daily fire cap (`max_fires_per_day` of the user, else the account default; once per user and UTC day, to every active webhook of the account). Its further fires of the day stay on the pull feed with `delivery_skipped: alert_user_fire_cap` and do not count against the account's cap; deliveries resume at 00:00 UTC",
     "fields": [
         {
@@ -31389,13 +32954,13 @@ const SHARED_WEBHOOK_318 = {
     "type": "object",
 };
 
-const SHARED_WEBHOOK_317 = {
+const SHARED_WEBHOOK_334 = {
     "name": "data",
     "required": true,
-    "schema": SHARED_WEBHOOK_318,
+    "schema": SHARED_WEBHOOK_335,
 };
 
-const SHARED_WEBHOOK_316 = [
+const SHARED_WEBHOOK_333 = [
     {
         "name": "type",
         "required": true,
@@ -31414,30 +32979,30 @@ const SHARED_WEBHOOK_316 = [
             "type": "string",
         },
     },
-    SHARED_WEBHOOK_317,
+    SHARED_WEBHOOK_334,
 ];
 
-const SHARED_WEBHOOK_315 = {
+const SHARED_WEBHOOK_332 = {
     "additionalProperties": false,
-    "fields": SHARED_WEBHOOK_316,
+    "fields": SHARED_WEBHOOK_333,
     "type": "object",
 };
 
-const SHARED_WEBHOOK_314 = {
-    "schema": SHARED_WEBHOOK_315,
+const SHARED_WEBHOOK_331 = {
+    "schema": SHARED_WEBHOOK_332,
     "value": "alert_user.fire_cap_reached",
 };
 
-const SHARED_WEBHOOK_285 = [
-    SHARED_WEBHOOK_286,
-    SHARED_WEBHOOK_290,
-    SHARED_WEBHOOK_296,
-    SHARED_WEBHOOK_302,
-    SHARED_WEBHOOK_308,
-    SHARED_WEBHOOK_314,
+const SHARED_WEBHOOK_302 = [
+    SHARED_WEBHOOK_303,
+    SHARED_WEBHOOK_307,
+    SHARED_WEBHOOK_313,
+    SHARED_WEBHOOK_319,
+    SHARED_WEBHOOK_325,
+    SHARED_WEBHOOK_331,
 ];
 
-const SHARED_WEBHOOK_284 = {
+const SHARED_WEBHOOK_301 = {
     "discriminator": {
         "mapping": {
             "account.fire_cap_reached": "#/components/schemas/AccountFireCapReachedWebhookEvent",
@@ -31491,23 +33056,23 @@ const SHARED_WEBHOOK_284 = {
         },
     ],
     "type": "object",
-    "variants": SHARED_WEBHOOK_285,
+    "variants": SHARED_WEBHOOK_302,
 };
 
-const SHARED_WEBHOOK_283 = {
-    "items": SHARED_WEBHOOK_284,
+const SHARED_WEBHOOK_300 = {
+    "items": SHARED_WEBHOOK_301,
     "maxItems": 500,
     "minItems": 1,
     "type": "array",
 };
 
-const SHARED_WEBHOOK_282 = {
+const SHARED_WEBHOOK_299 = {
     "name": "events",
     "required": true,
-    "schema": SHARED_WEBHOOK_283,
+    "schema": SHARED_WEBHOOK_300,
 };
 
-const SHARED_WEBHOOK_281 = [
+const SHARED_WEBHOOK_298 = [
     {
         "name": "batch_id",
         "required": true,
@@ -31515,12 +33080,12 @@ const SHARED_WEBHOOK_281 = [
             "type": "string",
         },
     },
-    SHARED_WEBHOOK_282,
+    SHARED_WEBHOOK_299,
 ];
 
-const SHARED_WEBHOOK_280 = {
+const SHARED_WEBHOOK_297 = {
     "additionalProperties": false,
-    "fields": SHARED_WEBHOOK_281,
+    "fields": SHARED_WEBHOOK_298,
     "type": "object",
 };
 
@@ -31555,7 +33120,7 @@ export const WEBHOOKS: ReadonlyArray<WebhookEntry> = [
         "acknowledgement": [
             "2XX: Acknowledged; anything else is retried (410 disables)",
         ],
-        "data": SHARED_WEBHOOK_280,
+        "data": SHARED_WEBHOOK_297,
         "description": "alert.fired.batch",
         "headers": [
             {
@@ -31581,7 +33146,7 @@ export const WEBHOOKS: ReadonlyArray<WebhookEntry> = [
         "acknowledgement": [
             "2XX: Acknowledged; anything else is retried (410 disables)",
         ],
-        "data": SHARED_WEBHOOK_294,
+        "data": SHARED_WEBHOOK_311,
         "description": "alert.status_changed",
         "headers": [
             {
@@ -31607,7 +33172,7 @@ export const WEBHOOKS: ReadonlyArray<WebhookEntry> = [
         "acknowledgement": [
             "2XX: Acknowledged; anything else is retried (410 disables)",
         ],
-        "data": SHARED_WEBHOOK_300,
+        "data": SHARED_WEBHOOK_317,
         "description": "webhook.disabled",
         "headers": [
             {
@@ -31633,7 +33198,7 @@ export const WEBHOOKS: ReadonlyArray<WebhookEntry> = [
         "acknowledgement": [
             "2XX: Acknowledged; anything else is retried (410 disables)",
         ],
-        "data": SHARED_WEBHOOK_306,
+        "data": SHARED_WEBHOOK_323,
         "description": "webhook.test",
         "headers": [
             {
@@ -31659,7 +33224,7 @@ export const WEBHOOKS: ReadonlyArray<WebhookEntry> = [
         "acknowledgement": [
             "2XX: Acknowledged; anything else is retried (410 disables)",
         ],
-        "data": SHARED_WEBHOOK_312,
+        "data": SHARED_WEBHOOK_329,
         "description": "account.fire_cap_reached",
         "headers": [
             {
@@ -31685,7 +33250,7 @@ export const WEBHOOKS: ReadonlyArray<WebhookEntry> = [
         "acknowledgement": [
             "2XX: Acknowledged; anything else is retried (410 disables)",
         ],
-        "data": SHARED_WEBHOOK_318,
+        "data": SHARED_WEBHOOK_335,
         "description": "alert_user.fire_cap_reached",
         "headers": [
             {
@@ -31759,12 +33324,12 @@ export const WEBHOOK_ENVELOPE: WebhookSchema = {
     ],
     "type": "object",
     "variants": [
-        SHARED_WEBHOOK_286,
-        SHARED_WEBHOOK_290,
-        SHARED_WEBHOOK_296,
-        SHARED_WEBHOOK_302,
-        SHARED_WEBHOOK_308,
-        SHARED_WEBHOOK_314,
+        SHARED_WEBHOOK_303,
+        SHARED_WEBHOOK_307,
+        SHARED_WEBHOOK_313,
+        SHARED_WEBHOOK_319,
+        SHARED_WEBHOOK_325,
+        SHARED_WEBHOOK_331,
         {
             "schema": {
                 "additionalProperties": false,
@@ -31790,7 +33355,7 @@ export const WEBHOOK_ENVELOPE: WebhookSchema = {
                     {
                         "name": "data",
                         "required": true,
-                        "schema": SHARED_WEBHOOK_280,
+                        "schema": SHARED_WEBHOOK_297,
                     },
                 ],
                 "type": "object",

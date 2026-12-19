@@ -27,6 +27,7 @@ import {
     Receipt,
     Rocket,
     Rss,
+    Scale,
     ScanText,
     TrendingUp,
     TrendingUpDown,
@@ -93,6 +94,7 @@ import {
     activeAlertSubjects,
     changeTriggerField,
     clockOf,
+    DEFAULT_STRUCTURED_INDICATOR_CONDITION,
     filingScopeErrorOf,
     growthRuleError,
     setIndicatorPreset,
@@ -104,9 +106,9 @@ import {
 import { alertFormSummaryCard } from "@/lib/alerts/alert-form-summary";
 import { personIssuersOf } from "@/lib/alerts/alert-person-options";
 import {
-    alertFieldHelpCopy,
     ACTIVE_WINDOW_DAYS,
     ACTIVE_WINDOW_UNITS,
+    alertFieldHelpCopy,
     CONDITION_FIELDS,
     fieldLabel,
     INDICATOR_STRUCTURED_FIELDS,
@@ -584,14 +586,14 @@ function helpIsPinned(
 
 /** One field's editor by its kind (the field map's `FieldSpec`). */
 export function FieldInput({
-    indicatorCatalog,
-    closeOnly = false,
-    evaluationPolicies,
     alertType = "filing",
+    closeOnly = false,
     defaultContext = {},
     error,
+    evaluationPolicies,
     fieldKey,
     formCodeCompatible,
+    indicatorCatalog,
     onChange,
     schema,
     scriptChoices,
@@ -876,12 +878,12 @@ export function FieldInput({
                 <div aria-describedby={requiredId} aria-label={spec.label} role="group">
                     {requiredId && <span className="sr-only" id={requiredId}>Required</span>}
                     <AlertStructuredValue
-                        indicatorCatalog={indicatorCatalog}
-                        closeOnly={closeOnly}
-                        evaluationPolicies={evaluationPolicies}
                         alertType={alertType}
+                        closeOnly={closeOnly}
                         context={defaultContext}
+                        evaluationPolicies={evaluationPolicies}
                         id={id}
+                        indicatorCatalog={indicatorCatalog}
                         label={spec.label}
                         onChange={next =>
                             onChange(
@@ -1069,9 +1071,9 @@ export function FieldInput({
         <FieldShell
             error={error}
             help={range && !sessionMultiplier && !spec.sharedHelp ? [spec.help, `**${range.trim()}**`].filter(Boolean).join(" ") : spec.help}
-            helpRange={!sessionMultiplier && spec.sharedHelp ? range.trim() || undefined : undefined}
             helpMode={helpIsPinned(spec) ? "always" : "popup"}
             helpPopover={!sessionMultiplier ? spec.sharedHelp : undefined}
+            helpRange={!sessionMultiplier && spec.sharedHelp ? range.trim() || undefined : undefined}
             htmlFor={grouped ? undefined : id}
             label={spec.label}
             required={dynamicallyRequired}
@@ -1401,6 +1403,7 @@ const ALERT_TYPE_PICKER_GLYPHS = {
     Receipt,
     Rocket,
     Rss,
+    Scale,
     ScanText,
     TrendingUp,
     TrendingUpDown,
@@ -1512,8 +1515,8 @@ function IndicatorPresetFields({ draft, error, onChange, onCustomize }: {
                         onChange={(lookbackWeeks) => {
                             if (typeof lookbackWeeks === "string") onChange({ ...draft, lookbackWeeks });
                         }}
-                        spec={{ help: "", sharedHelp: alertFieldHelpCopy("rangeHighLow.lookback"), kind: "integer", label: "Look-back", min: 1, presets: [{ label: "1M", value: "4" }, { label: "3M", value: "13" }, { label: "6M", value: "26" }, { label: "1Y", value: "52" }],
-                            required: true }}
+                        spec={{ help: "", kind: "integer", label: "Look-back", min: 1, presets: [{ label: "1M", value: "4" }, { label: "3M", value: "13" }, { label: "6M", value: "26" }, { label: "1Y", value: "52" }], required: true,
+                            sharedHelp: alertFieldHelpCopy("rangeHighLow.lookback") }}
                         value={draft.lookbackWeeks}
                     />
                     <p className="text-muted-foreground col-span-full text-xs">Uses daily bars.</p>
@@ -1678,9 +1681,9 @@ function AlertFormSummaryPanel({ state }: { state: AlertFormState }) {
  * above the buttons (a conflict, a quota, the Check result). "Check" = `validate_only` (nothing created).
  */
 export function AlertFormView({
-    indicatorCatalog,
     endUserOptions = [],
     errors,
+    indicatorCatalog,
     macroAccess = "available",
     mode,
     notice,
@@ -2017,7 +2020,10 @@ export function AlertFormView({
                 <TemplatePicker
                     errors={errors}
                     key={spec.name}
-                    onChange={template => set({ template })}
+                    onChange={template => set({
+                        ...(template.key === "range-high-low" ? { condition: { ...state.condition, interval: "1d" } } : {}),
+                        template,
+                    })}
                     state={state.template}
                     templates={templates}
                 />
@@ -2143,6 +2149,7 @@ export function AlertFormView({
         return (
             <FieldInput
                 alertType={state.type}
+                closeOnly={conditionHasLifecycle(conditionValue, catalogState)}
                 defaultContext={{
                     frequency: state.condition.frequency,
                     rearm: state.trigger.rearm,
@@ -2150,8 +2157,10 @@ export function AlertFormView({
                     volumeMode: state.condition.mode,
                 }}
                 error={error}
+                evaluationPolicies={conditionEvaluationPolicies(conditionValue, catalogState)}
                 fieldKey={fieldKey}
                 formCodeCompatible={filing ? code => filing.allows("form_types", code) : undefined}
+                indicatorCatalog={indicatorCatalog}
                 key={spec.name}
                 onChange={value => changeConditionField(spec.name, value)}
                 schema={schemaMember(
@@ -2161,9 +2170,6 @@ export function AlertFormView({
                     "properties",
                     spec.name,
                 )}
-                indicatorCatalog={indicatorCatalog}
-                closeOnly={conditionHasLifecycle(conditionValue, catalogState)}
-                evaluationPolicies={conditionEvaluationPolicies(conditionValue, catalogState)}
                 scriptChoices={scriptChoices}
                 spec={filing && spec.name === "form_categories"
                     ? {
@@ -2175,7 +2181,13 @@ export function AlertFormView({
                                 ...spec,
                                 required: state.type === "earnings_call" ? earningsNeedsKeywords(state.condition) : state.condition.earnings_only !== "true",
                             }
-                        : spec}
+                        : state.type === "indicator" && state.indicatorMode === "template" && state.template.key.trim() === "range-high-low" && spec.name === "interval"
+                            ? {
+                                    ...spec,
+                                    help: "range-high-low requires the 1d interval because lookback_weeks counts daily trading bars.",
+                                    options: ["1d"],
+                                }
+                            : spec}
                 value={marketConditionEditingValue(state, spec.name)}
             />
         );
@@ -2447,7 +2459,16 @@ export function AlertFormView({
                                     aria-label="Start from a signal"
                                     className="w-fit max-w-full self-start"
                                     id={fieldId("indicator-entry")}
-                                    onValueChange={indicatorMode => set({ indicatorMode })}
+                                    onValueChange={(indicatorMode) => {
+                                        const emptyStructured = typeof state.condition.condition !== "string" || !state.condition.condition.trim();
+
+                                        set({
+                                            ...(indicatorMode === "structured" && emptyStructured
+                                                ? { condition: { ...state.condition, condition: JSON.stringify(DEFAULT_STRUCTURED_INDICATOR_CONDITION) } }
+                                                : {}),
+                                            indicatorMode,
+                                        });
+                                    }}
                                     options={[{ label: "Built-in template", value: "template" }, { label: "Structured condition", value: "structured" }]}
                                     value={state.indicatorMode}
                                 />

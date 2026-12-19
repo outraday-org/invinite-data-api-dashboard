@@ -117,6 +117,38 @@ export function speakerNamesOf(participants: null | undefined | V2ParticipantsRe
 /** The participant's name, else "Speaker <label>" (an unnamed or unknown label): the transcript's `speakerName` rule. */
 export const utteranceSpeaker = (label: string, names: ReadonlyMap<string, string>) => speakerName({ name: names.get(label) ?? null, speaker_label: label });
 
+/** Character threshold above which a minute's spoken words fold behind a Show more / Show less toggle (FU3304b). */
+export const UTTERANCE_FOLD_CHARS = 240;
+
+function foldUtteranceText(text: string): string {
+    const slice = text.slice(0, UTTERANCE_FOLD_CHARS);
+    const lastSpace = slice.lastIndexOf(" ");
+    const cutoff = lastSpace >= Math.floor(UTTERANCE_FOLD_CHARS * 0.6) ? lastSpace : UTTERANCE_FOLD_CHARS;
+
+    return `${slice.slice(0, cutoff).trimEnd()}…`;
+}
+
+function UtteranceText({ text }: { text: string }) {
+    const [expanded, setExpanded] = React.useState(false);
+
+    if (text.length <= UTTERANCE_FOLD_CHARS) return <span>{text}</span>;
+
+    return (
+        <span className="inline">
+            <span className={expanded ? undefined : "line-clamp-3 inline"}>{expanded ? text : foldUtteranceText(text)}</span>
+            {" "}
+            <button
+                aria-expanded={expanded}
+                className="text-primary text-xs font-medium underline-offset-4 hover:underline"
+                onClick={() => setExpanded(current => !current)}
+                type="button"
+            >
+                {expanded ? "Show less" : "Show more"}
+            </button>
+        </span>
+    );
+}
+
 function UtteranceRefs({ refs }: { refs: Array<V2PriceUtteranceRef> }) {
     const names = React.useContext(SpeakerNamesContext);
 
@@ -128,7 +160,7 @@ function UtteranceRefs({ refs }: { refs: Array<V2PriceUtteranceRef> }) {
                 <li className="flex flex-wrap items-baseline gap-x-2" key={`${index}:${ref.start_ms}:${ref.speaker_label}`}>
                     <SeekButton startMs={ref.start_ms} />
                     <span className="text-muted-foreground">{utteranceSpeaker(ref.speaker_label, names)}</span>
-                    <span>{ref.text}</span>
+                    <UtteranceText text={ref.text} />
                 </li>
             ))}
         </ul>

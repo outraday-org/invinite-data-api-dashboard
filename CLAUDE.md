@@ -21,6 +21,24 @@ This is a TanStack Start (React SSR) dashboard for the Invinite financial data A
 ### API Layer (`src/lib/api/`)
 
 - **openapi.json**: the pinned data API spec, adopted from the API's versioned `reference/openapi.json` (see "Data contract ownership"). **Previous pin: Data API 15.3.0** (`data-sdk-v15.3.0`, API `d14dff20de71f7dc9e05bb15b25131c95d13dc53`, spec SHA-256 `e93223dd0c0050afe312b164b554462657a999463289bb6fe3280befaf332ab7`, SDK manifest SHA-256 `b2b4e25cadc8d1c66f4b6f801e470c6038141441ddeb41339c584014d00ec9f6`): the three Insider Positions reads. Previous pin: **Data API 15.2.0** (`data-sdk-v15.2.0`, API `4520d90f196463da38ec7285d02018ab0623f39d`, Fly v229, spec SHA-256 `0d95fcbf465f5231c3d8c19a43c87283a0aa8fc234926876a4bbe21402113eb2`, SDK manifest SHA-256 `0dca0d28b6f827566fbad42f724bece7682246f425565e6d768f15b90e4fc1b4`): the Screener (`screenCompanies`, `listMetricsMatrix`, `listScreenFields`; the PRO `/screen` page with its Screen, Matrix and Catalog tabs). Previous pin: **Data API 15.1.0** (`data-sdk-v15.1.0`, API `5deb2bda3b66670758bf182754fd36e90f4f925b`, Fly v225, spec SHA-256 `f789d9845a4406c5b1c5a3bc5f8ff34beca461b4d78322e508f0165d8a1160f3`, SDK manifest SHA-256 `7024bcf34cea0f78f927da2db47a188e2514d4a9f1e162542d3045db9d2d3b23`): statement member rows (a member-only group such as FVAV FY2026 Q3 `EarningsPerShareBasic#group`, header and two share-class members with no total, in all three as-reported views; the captured as-reported examples are FVAV) and `resolveAlertSubjects`. Previous pin: **Data API 15.0.0** (`data-sdk-v15.0.0`, API export `680eb6f2ca7cba1f4f12405d448edbe18fa7ecab`, measured source `959093329ae4a013102d5ce535c16b6322b058a7`, spec SHA-256 `3725e84df7a801c7b60ee147ede48a525c9c62afd2b4bd249379b9406564e778`). Management uses `/alerts/webhooks` and the payload reference uses `/alerts/webhooks/reference`. Previous pin: **Data API 14.2.0** (`data-sdk-v14.2.0`, API `7e00170048e8259902b7af33b30f15ef2bc2c3d0`, spec SHA-256 `766d70fcd461a914a4d511972fa78005460d5c9a0cd8a9efd86cf520fa7c64a6`), with optional 13F coverage dates. Previous pin: **Data API 14.1.0** (`data-sdk-v14.1.0`, API `de71897beca655a42796c5b218917372a0e21aa5`, spec SHA-256 `11b644bdedbc2e631bded5fc886d151897f2fa976ab682d0d86cf1f45e3b7bd2`), with 23 typed alert variants. `openapi.json` and `sdk-contract.json` are copied from the same producer revision. Previous pin: **Data API 13.3.0** (`data-sdk-v13.3.0`, API `044c7d6e02eed88f3b3587b826dc382d58bc0180`), with measured delisted historical datasets. Previous pin: **Data API 13.2.0** (`data-sdk-v13.2.0`, API `ca7f0da`), with segment metrics, member links and section readiness described under Data contract ownership. Previous pin: **Data API 13.1.0** (`data-sdk-v13.1.0`, API `b90cba1`): `IpoListing.security_type` may be null, and registration families include `S-11`, `10-12`, `S-4` and `1-A`. Previous pin: **Data API 12.4.0** (`data-sdk-v12.4.0`, API `c960c8a`): market-wide news lists, enabled news search and bounded transcript searches with up to 50 companies. The published reference and SDK contract have 149 operation IDs. Before: **Data API 12.3** (invinite-data-api `tasks/market-wide-filings-list` task 7, 2026-11-27): `reference/openapi.json` + `reference/sdk-contract.json` of tag `data-sdk-v12.3.0` (invinite-data-api `ac46ec5`, SDK 12.3.0, Fly v199; 148 HTTP operations, unchanged). 12.3: `GET /v1/filings` without `symbol` = every filer's filings, newest first, in the last 7 New York days (≤ 7 days, `limit` ≤ 200, cursor; `meta.form_facet` omitted market-wide; `/filings`, see "Filings"), `symbol=` also takes any SEC filer CIK and an open registration's proposed ticker, `Filing.symbol` is nullable (a filer without an instrument) and every row names its filer (`Filing.filer {cik, name, role}`), and `/v1/ipos` has the stage `dormant` (an announcement over a year old without a registration; `V2_IPO_STAGES`). Before: **Data API 12.2** (backend `tasks/sec-bulk-downloads` task 8, 2026-11-26): `reference/openapi.json` + `reference/sdk-contract.json` of tag `data-sdk-v12.2.0` (invinite-data-api `7a9eca9`, SDK 12.2.0, Fly v198; 148 HTTP operations). 12.2 adds the tag "Bulk data" (Enterprise, 0 credits): `listBulkFiles`, `getBulkFileDownload`, `createBulkExport` (`Idempotency-Key`; 202 new, 200 replay), `listBulkExports`, `getBulkExport`, `getBulkExportDownload` (a download answers `{ url, expires_at, filename, bytes, sha256, content_type }`, `Cache-Control: no-store`), all on `/sec/datasets` (see "Filings"), and the `/status` family / group `bulk_data` (`FAMILY_LABELS` "Bulk data"). Before: **Data API 12.1** ("earnings extraction", backend financialdatasets-parity 3/6, 2026-11-26): `reference/openapi.json` + `reference/sdk-contract.json` of tag `data-sdk-v12.1.0` (invinite-data-api `f196ad7`, SDK 12.1.0, Fly v195; it also carries the additive `FundListItem.is_active`). 12.1 adds `GET /v1/non-gaap` (`listNonGaapMetrics`, PRO: adjusted figures of the results releases with GAAP start, adjustment lines, `reconciled`; call page Non-GAAP tab), `GET /v1/kpi-series` (`listKpiSeries`, PRO: catalog KPIs as series; call page KPI series tab), `GET /v1/catalog/kpis` (`listKpiCatalog`, FREE; `/catalog?tab=kpis`) and qualitative guidance (`GuidanceItem.statement_text` / `qualifier` / `source_url` / `source_accession`, `listGuidance` `qualitative`; the guidance table shows the statement and its qualifier in the Range column and a "Release" link in Sources). Before: **Data API 12.0** (invinite-data-api `tasks/directory-listed-default` task 7, 2026-11-26): `reference/openapi.json` + `reference/sdk-contract.json` of tag `data-sdk-v12.0.0` (invinite-data-api `d541344`, SDK 12.0.0, Fly v193). 12.0 (major): `is_active` of `/v1/instruments` and `/v1/funds` is `"true" | "false" | "all"` (absent = listed today; type `V2ActiveFilter`), `Company.is_delisted` is gone (a delisted stock has no company profile: `/v1/companies/{symbol}` answers 404 `not_covered`; the dashboard never asks it for a delisted symbol, see "Navigation from `datasets`"), `/v1/people` leaves call operators out unless `role=operator`. Before: **Data API 11.5** ("ownership forms", backend financialdatasets-parity 2/4, 2026-11-26): `reference/openapi.json` + `reference/sdk-contract.json` of tag `data-sdk-v11.5.0` (invinite-data-api `c39e99e`, SDK 11.5.0). 11.5 adds the tag Ownership: `GET /v1/beneficial-ownership` (Schedule 13D / 13G) and `GET /v1/insider-sale-notices` (Form 144), both on `/ownership-filings`. Before: **Data API 11.4** (backend `earnings/tasks/capture-mode-on-events` task 3, 2026-11-25): `reference/openapi.json` + `reference/sdk-contract.json` of tag `data-sdk-v11.4.0` (invinite-data-api `1a16da6`, SDK 11.4.0, Fly v187). 11.4 adds `Event.capture_mode` / `Event.awaiting_replay` (the call status badge); 11.3 added the insider `source` `edgar` ("Realtime SEC filing feed" in `insider-trades` `SOURCE_LABELS`). Before: 11.2 (`4d55509`). Earlier history: it was the US macro reference pinned in "US macro pages" (API commit `d19ac33`, byte-identical to the one of `eb6efa3d3923c38bf26ec67cd88da994ef5ec0ed`), based on the Data API 11.0.0 contract (tag `data-sdk-v11.0.0`, API commit `79fe20a`). Its status groups include Corporate actions, Calendar, Offerings and Macro. 10.3.0 spells a pay-as-you-go account `payg` in `/v1/me/usage` too, so `PLAN_LABELS` has no `prepaid`, and the earnings-call transcript / document alert events need PRO; 10.1 / 10.2 were additive. 10.0 (tag `data-sdk-v10.0.0`; invinite `tasks-julian/todo-0/data-api-pricing-v2` task 4): 10.0 moved 32 STANDARD operations to LITE (filings, filers, documents, guidance, holders, metrics, news items, people, IPOs, offerings) and 8 to PRO (transcript, Q&A, stats, investor documents and their two searches), added `payg` to `/v1/me.plan` (credits without a plan, reaches what PRO reaches except live data, the API's 403 says which) and made LITE internal use (no licensing right) with the note `internal_use`; 9.0 had introduced the five tiers and `by_contract`. Copy it over, then `pnpm generate:api` (its output is committed after `pnpm run check`'s `eslint --fix`, which re-sorts it). `pnpm-workspace.yaml` holds pnpm 11's `allowBuilds` (esbuild `true`; `@parcel/watcher`, `msw`, `sharp`, `unrs-resolver` `false` — prebuilt binaries / an unused msw worker): without a decision for every dependency build script pnpm 11 stops with `ERR_PNPM_IGNORED_BUILDS`. A new dependency with a build script needs its own entry
+- **Indicator alert semantics candidate (local `invinite-data-api` `reference/`, uncommitted on top of
+  `ede7159a6bb03beeec442d12fa2e2800ae09428e`, re-exported 2026-12-18;
+  `INV/tasks-julian/todo-0/indicator-alert-semantics-and-parity/` task 7)**: `openapi.json` (SHA-256
+  `5540b5209ae2f39c0312b9b53decc671d31276666d546fceac353c232e704d74`), `sdk-contract.json` (SHA-256
+  `539c55d33a8766ca6b59645935815e38dd57de7b5763a17a4f8e81f80334f776`), and `alert-field-manifest.json` (SHA-256
+  `14f2c0bc0f907fb977ecb79031187be7737a0aadf38b95f4ea3cd7b81c6bf325`) copied byte-identical; `schema.d.ts` /
+  `operations.gen.ts` regenerated (`pnpm generate:api` + `eslint --fix src/lib/api/schema.d.ts`). Enriches
+  `IndicatorCatalogOutput` with `scale_family`, `bounds`, `series_kind`, `allow_rolling_extreme`, and `applies_when`
+  `{ any_present }`. `src/lib/alerts/indicator-catalog.fixtures.json` refreshed from the same uncommitted tree
+  (`autoSr`, `sma`, `rsi`, `rectangle`, `pivotsHighLow`, `williamsR`, `trendLine`, `vwap`; `rsi.offset` added,
+  `allow_rolling_extreme: false` on `rectangle` / `trendLine`, whose rows publish no `rolling*` params — the form
+  hides `rolling*` and the checker refuses them by name wherever the selected output disallows them).
+- **Insiders & Politicians candidate (Data API 20.0, local task-6 bundle of invinite-data-api `reference/`; not released, published or deployed;
+  backend `tasks/2-politician-trades-and-insider-portfolios/` task 7)**: `openapi.json`, `sdk-contract.json`,
+  `alert-field-manifest.json` copied byte-identical (182 HTTP operations + `streamEvents`); `schema.d.ts` /
+  `operations.gen.ts` regenerated (`scripts/alert-fields.mjs` knows the manifest lookup `politician` → `/v1/politicians`). Re-copy from the
+  release tag once it exists. `listInsiderTrades` allows no filter (the feed) and `owner` is a CIK or a name; every trade row has
+  `returns_after` (null on a live frame). See "Insiders & Politicians" below.
 - **Local zone candidate (not released or deployed)**: the matched `reference/openapi.json`, `sdk-contract.json` and
   `alert-field-manifest.json` from producer revision `42ef1aa8984a6b9fd07ca7655e1927ebf8491083` are adopted for
   zone authoring (OpenAPI SHA-256 `7eb5e41102b68d24cc910163a3a470a8c6ede2b0a95d2f2885ca4474df497268`).
@@ -705,7 +723,7 @@ File-based routing with TanStack Router. The route tree is auto-generated in `ro
 - **Navigation table** (`src/lib/navigation.ts`): every page is ONE named constant (`HOME_NAV`, `FUNDS_NAV`, …) that
   the lists reference: `MARKET_NAV` (Home, Earnings calendar, Live calls, IPOs, Market holidays, then `MACRO_NAV`),
   `BROWSE_NAV` (the other global pages; a new route adds its constant here in the commit of its route), `NAV_GROUPS`
-  (ui-redesign task 4: the sidebar's groups Market · Securities · Filings · News & search · US macro · Build with their
+  (ui-redesign task 4: the sidebar's groups Market · Securities · Insiders & Politicians · Filings · News & search · US macro · Build with their
   `defaultOpen`; every page but Account in exactly one, `navigation.test.ts`), `navGroupOfPath` (the group of a path:
   the page or one below it, `/` only exactly), `ACCOUNT_NAV`, `HELP_NAV` (status, licensing), `INSTRUMENT_SECTION_GROUPS` (Overview · Earnings · Filings · Financials ·
   Ownership · Corporate actions · News; by `datasets`), `filerContextAnchors`, `API_FAMILIES` (landing, below), `searchPages`
@@ -1250,6 +1268,43 @@ File-based routing with TanStack Router. The route tree is auto-generated in `ro
   Fixtures appended to `src/lib/alerts/alerts-fixtures.ts` (the spec's `smoke-a` / defaults / `createScript` examples,
   `ODD_USER_ID`).
 
+### Insiders & Politicians (backend `tasks/2-politician-trades-and-insider-portfolios` task 7, Data API 20.0)
+
+- **Sidebar group "Insiders & Politicians"** (`NAV_GROUPS`, between Securities and Filings, `defaultOpen`): Trades feed
+  `/insider-politician-trades`, Insiders `/insiders`, Politicians `/politicians`. Ticker tab "Politician trades"
+  (`/$ticker/politician-trades`, dataset `politician_trades`) after "Insider trades". `API_FAMILIES` Ownership holds
+  `/v1/insiders`, `/v1/politicians`, `/v1/politician-trades`; the `/status` family `politician_trades` is labelled in
+  `api-status.tsx`.
+- **Trades feed** (`src/routes/insider-politician-trades.tsx`, `src/lib/trades/{feed,feed-search,use-trades-feed}.ts`): tabs All /
+  Insiders / Politicians (`?tab=`), `?company=` (tickers / CIKs), `?side=` (buy / sell; partial sale and exchange on the Politicians
+  tab), `?chamber=`. Each source is read by its own cursor (`useV2InsiderTradesInfinite({ feed: true })` = `listInsiderTrades` without
+  a filter, `usePoliticianTradesInfinite`); `mergeFeed` sorts the loaded rows by filed day (an insider's instant, a politician row
+  after the insiders of its day) and hides rows older than the oldest day a source with more pages has read (the note under the
+  count says how many wait for the next "Load more"). Insider rows carry the issuer CIK only (no ticker on `InsiderTrade`).
+- **Live**: `src/lib/live/use-live-trades.ts` joins the tab's one `/v1/stream` socket twice (`insider-trades.live`,
+  `politician-trades.live`; frames and subscribe builders in `ws-frames.ts`), rows newest first, one per kind + id, `onResubscribed`
+  refetches the lists (no replay). On by default where the plan reaches the stream (`useLiveDefault`, PRO); below it there is no
+  Live switch and no socket (`?live=true` does not open one). A stop (`forbidden_tier`, `channel_unavailable`, `not_found`,
+  `ambiguous_name`, 4029 …) turns the switch off and says why (`LiveStopNotice`).
+- **Directories**: `/politicians` (`?q=` ≥ 2 characters, `?chamber=&party=&state=`, in office) and `/insiders` (`?q=`, `?role=`,
+  `?active=`, `?kind=`); "Best timing" (`?ranking=best`) sorts `-excess_m3_filed` with `min_trades=5` and adds the ranking column
+  (`RankingCell`: value + trades behind it). Sorts: `src/lib/trades/sorts.ts` (checked against the spec's enums).
+- **Person pages**: `/politicians/$politician` (tabs Performance · Allocation `?asof=` · Trade history) and `/insiders/$owner`
+  (Allocation `?asof=` · Trade history · Changes `?change=` · Performance · Positions · Sale notices). The param is an id or a
+  name: `meta.resolved` of the profile replaces the URL with the canonical id; a 409 `ambiguous_name` shows the candidates
+  (`ApiRequestError.candidates`, `PersonResolutionState`), each a link. Sub-reads wait for the profile and use its id. Estimated
+  views (politicians) say "Estimated from disclosed ranges" with the API's `method`. The returns columns (`returns-cells.tsx`) show
+  one horizon at a time (1M / 3M / 6M / 1Y): from the trade date, from the filing date and vs SPY; green is a good outcome (a
+  falling price after a SALE), "—" for rows without `returns_after` (insider codes other than P / S).
+- **Person links**: `TraderLink` (`src/components/people/trader-link.tsx`) → `/insiders/$owner` / `/politicians/$politician` for
+  the ticker's Insider trades tab (trades + holdings), the insider position views and source dialog, the Form 144 seller; 13D / 13G
+  holders and 13F managers keep `SecurityLink` → `/sec/$cik`; speakers keep `PersonLink`. The filer page shows an "Insider
+  profile →" banner when `getInsider` answers (not asked for 13F managers).
+- **Alerts**: `politician_trade` (condition `politicians`, `sides`, `owners`, `amount_gte`, `ciks` / `symbols`): type label,
+  picker row (Market events), subject kinds (exchange-traded; the resolver has no such context, so it resolves under `insider_trade`),
+  Create-alert entry point on the person pages and the ticker tab (`ENTRY_TYPES.politicians`).
+- Tests: `src/routes/-tests/people-trades-pages.test.tsx`, `src/lib/trades/*.test.ts(x)`, `src/lib/live/use-live-trades.test.tsx`.
+
 ### Reference (O7 group 7: catalog, companies, status)
 
 - **`/catalog`** (`src/routes/catalog.tsx`, `BROWSE_NAV` "Catalog"): tabs Metrics | Sections | Forms | Event types |
@@ -1478,7 +1533,7 @@ with no view states why here. Data API 11.2 (backend financialdatasets-parity 1-
 (`listInsiderHoldings`, `listFinancialVintages`, `listExchangeCatalog`, `listSectorCatalog`); Data API 11.5 (ownership forms) two
 (`listBeneficialOwnershipFilings`, `listInsiderSaleNotices`); Data API 12.1 (earnings extraction) three (`listNonGaapMetrics`,
 `listKpiSeries`, `listKpiCatalog`); Data API 12.2 (SEC bulk data, backend sec-bulk-downloads task 8) six
-(`listBulkFiles`, `getBulkFileDownload`, `createBulkExport`, `listBulkExports`, `getBulkExport`, `getBulkExportDownload`). Data API 14.1 adds `listFinancialFilings`; the debt-schedules candidate `listDebtSchedules`. **Coverage inventory (Data API 15.4.0): 161 rows**, one per operation ID in `openapi.json`. This includes the 160 HTTP operations of `operations.gen.ts` (three Positions operations added to 15.2.0) and the WebSocket `streamEvents` (`WS /v1/stream`, one
+(`listBulkFiles`, `getBulkFileDownload`, `createBulkExport`, `listBulkExports`, `getBulkExport`, `getBulkExportDownload`). Data API 14.1 adds `listFinancialFilings`; the debt-schedules candidate `listDebtSchedules`. Data API 20.0 (backend politician-trades-and-insider-portfolios) ten (`listPoliticians`, `getPolitician`, `listPoliticianTrades`, `getPoliticianPortfolio`, `getPoliticianPerformance`, `listInsiders`, `getInsider`, `getInsiderPortfolio`, `listInsiderPortfolioChanges`, `getInsiderPerformance`). **Coverage inventory (Data API 20.0 candidate, 183 rows incl. `streamEvents`; 15.4.0 had 161)**, one per operation ID in `openapi.json`. This includes the 160 HTTP operations of `operations.gen.ts` (three Positions operations added to 15.2.0) and the WebSocket `streamEvents` (`WS /v1/stream`, one
 row naming its channels). `src/lib/api/coverage.test.ts` parses this table against `openapi.json` and fails on a
 missing, duplicate or unknown id: a new operation of the spec needs its row (page or reason) here.
 
@@ -1550,7 +1605,17 @@ missing, duplicate or unknown id: a new operation of the spec needs its row (pag
 | `listGuidance` | `GET /v1/guidance` | call page · Guidance tab (+ history dialog; a statement without a number shows `statement_text` + `qualifier`; source/citation evidence remains in the API but is hidden in the ordinary table) |
 | `listHolderChanges` | `GET /v1/holder-changes` | `/$ticker/holders?tab=changes` (`type`, `filer`, `prior_period_end`) |
 | `listHolders` | `GET /v1/holders` | `/$ticker/holders` (`instruments=` on the overview / 13F; `source=13dg` on the 13D / 13G tab) |
-| `listInsiderTrades` | `GET /v1/insider-trades` | `/$ticker/insider-trades` (filed / traded days, `is_derivative`, `sort`, `owner` = "Insider CIKs") |
+| `listInsiderTrades` | `GET /v1/insider-trades` | `/$ticker/insider-trades` (filed / traded days, `is_derivative`, `sort`, `owner` = "Insider CIKs"); `/insider-politician-trades` (no filter = every covered company; `returns_after` on every row; Data API 20.0); `/insiders/$owner` Trade history (`owner=` id or name) |
+| `listPoliticians` | `GET /v1/politicians` | `/politicians` (name search, chamber / party / state / in office, "Best timing" = `sort=-excess_m3_filed&min_trades=5`) |
+| `getPolitician` | `GET /v1/politicians/{politician}` | `/politicians/$politician` header (id or name: `meta.resolved` replaces the URL with the id, a 409 `ambiguous_name` lists `candidates`) |
+| `listPoliticianTrades` | `GET /v1/politician-trades` | `/insider-politician-trades` (Politicians / All tabs), `/politicians/$politician` Trade history (`politician=`), `/$ticker/politician-trades` (`company=`) |
+| `getPoliticianPortfolio` | `GET /v1/politicians/{politician}/portfolio` | `/politicians/$politician` Allocation (`?asof=` = `as_of`; "Estimated from disclosed ranges") |
+| `getPoliticianPerformance` | `GET /v1/politicians/{politician}/performance` | `/politicians/$politician` Performance |
+| `listInsiders` | `GET /v1/insiders` | `/insiders` (name search, role / active / kind, "Best timing") |
+| `getInsider` | `GET /v1/insiders/{owner}` | `/insiders/$owner` header (id or name, as `getPolitician`); the "Insider profile →" banner of `/sec/$cik` |
+| `getInsiderPortfolio` | `GET /v1/insiders/{owner}/portfolio` | `/insiders/$owner` Allocation (`?asof=`), Performance ("follows <ticker>" when `positions_count` = 1) |
+| `listInsiderPortfolioChanges` | `GET /v1/insiders/{owner}/portfolio-changes` | `/insiders/$owner` Changes (`?change=`) |
+| `getInsiderPerformance` | `GET /v1/insiders/{owner}/performance` | `/insiders/$owner` Performance |
 | `listInsiderHoldings` | `GET /v1/insider-holdings` | `/$ticker/insider-trades?tab=holdings` (`company`, `owner`, `is_derivative`, `sort`; Data API 11.2) |
 | `listInsiderPositions` | `GET /v1/insider-positions` | `/$ticker/insider-trades?tab=positions` (list and full-filter summary) |
 | `getInsiderPosition` | `GET /v1/insider-positions/{id}` | Positions drilldown on the originating snapshot |
@@ -1593,7 +1658,7 @@ missing, duplicate or unknown id: a new operation of the spec needs its row (pag
 | `listFilingFacts` | `GET /v1/filings/{accession}/facts` | `/filings/$accession` Facts tab (O7 group 3) |
 | `listFilingHoldings` | `GET /v1/filings/{accession}/holdings` | `/filings/$accession` Holdings tab, 13F-HR / NPORT-P only (O7 group 3) |
 | `listFilingNotes` | `GET /v1/filings/{accession}/notes` | `/filings/$accession` Notes tab (O7 group 3) |
-| `streamEvents` | `WS /v1/stream` (one row, four channels) | `events.live`: call page · live player and transcript; `news`: `/$ticker/news`, `/news-feed` "Live"; `filings` (`new_filing`): `/$ticker/filings` "Live", `/filings` (O7 group 3); `alerts` (`alert_event`): `/alerts/events` "Live" (alerts task 2) |
+| `streamEvents` | `WS /v1/stream` (one row, six channels) | `events.live`: call page · live player and transcript; `news`: `/$ticker/news`, `/news-feed` "Live"; `filings` (`new_filing`): `/$ticker/filings` "Live", `/filings` (O7 group 3); `alerts` (`alert_event`): `/alerts/events` "Live" (alerts task 2); `insider-trades.live` + `politician-trades.live` (PRO): `/insider-politician-trades` "Live" (Data API 20.0) |
 | `listMetricCatalog` | `GET /v1/catalog/metrics` | `/catalog` Metrics (`statement`; every financial metric label links `/catalog?q=<metric_id>`; O7 group 7) |
 | `listSectionCatalog` | `GET /v1/catalog/sections` | `/catalog?tab=sections` (`form`; O7 group 7) |
 | `listFormCatalog` | `GET /v1/catalog/forms` | `/catalog?tab=forms` (O7 group 7) |
@@ -1607,7 +1672,7 @@ missing, duplicate or unknown id: a new operation of the spec needs its row (pag
 | `listDividendTypeCatalog` | `GET /v1/catalog/dividend-types` | `/catalog?tab=dividend-types`; shared dividends Type column and alert-form dividend-type picker names |
 | `listFilingItemCatalog` | `GET /v1/catalog/form-8k-items` | `/catalog?tab=form-8k-items`; alert-form `items` picker titles and the `$ticker/filings` 8-K items filter (Data API 15.5) |
 | `listInsiderTransactionCodeCatalog` | `GET /v1/catalog/form4-transaction-codes` | `/catalog?tab=form4-transaction-codes`; alert-form insider_trade `codes` picker names (Data API 15.5) |
-| `listIndicatorCatalog` | `GET /v1/catalog/indicators` | Alert editor built-in indicator operands and script series inputs (open picker, explicit paging); alert detail resolves stored indicator names without paging |
+| `listIndicatorCatalog` | `GET /v1/catalog/indicators` | Alert editor built-in indicator operands and script series inputs (open picker, auto-loads every page for full-catalog search; excludes `drawing` group); alert detail resolves stored indicator names without paging |
 | `listKpiCatalog` | `GET /v1/catalog/kpis` | `/catalog?tab=kpis` (sector, KPI, unit, period kinds; `?sector=` picker filtered in the page; Data API 12.1) |
 | `listSectorCatalog` | `GET /v1/catalog/sectors` | `/catalog?tab=sectors` (industries per sector); `/instruments?view=companies` (the sector picker's choices and the `?sector=` check; Data API 11.2) |
 | `listCompanies` | `GET /v1/companies` | `/instruments?view=companies` (Companies tab: `q`, `exchange`, `sector` (only one `/v1/catalog/sectors` names), `sort`; O7 group 7) |

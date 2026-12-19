@@ -1,17 +1,18 @@
 import { useState } from "react";
 
+import type { IndicatorCatalogQuery, IndicatorOutput, IndicatorPosition, IndicatorScaleFamily } from "@/lib/alerts/indicator-capabilities";
 import type { JsonValue, V2IndicatorCatalogEntry } from "@/lib/api/types";
 
 import { Button } from "@/components/ui/button";
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
 import { DropdownMultiSelect, DropdownSelect } from "@/components/ui/dropdown-select";
 import { Input } from "@/components/ui/input";
+import { capabilitiesNeedNewerApi, indicatorCatalogState, isRollingExtremeParameter, lifecycleOutput, outputAllowed, parameterApplies } from "@/lib/alerts/indicator-capabilities";
 import { enumWords } from "@/lib/alerts/labels";
 import { isTierError } from "@/lib/api/errors";
 import { useIndicatorCatalogInfinite } from "@/lib/api/queries";
 import { isRecord } from "@/lib/guards";
-import type { IndicatorCatalogQuery, IndicatorPosition } from "@/lib/alerts/indicator-capabilities";
-import { capabilitiesNeedNewerApi, indicatorCatalogState, lifecycleOutput, outputAllowed, parameterApplies } from "@/lib/alerts/indicator-capabilities";
+import { useCompleteCatalog } from "@/lib/reference/catalog-labels";
 
 const UNSET = "";
 
@@ -22,11 +23,16 @@ type Parameter = V2IndicatorCatalogEntry["params"][number];
 
 const catalogLabel = (label: string, id: string) => label === id ? id : `${label} (${id})`;
 
-function indicatorGroups(entries: ReadonlyArray<V2IndicatorCatalogEntry>, position: IndicatorPosition) {
+const outputMatchesScale = (output: IndicatorOutput, allowedScaleFamily?: IndicatorScaleFamily) =>
+    !allowedScaleFamily || output.scale_family === allowedScaleFamily;
+
+function indicatorGroups(entries: ReadonlyArray<V2IndicatorCatalogEntry>, position: IndicatorPosition, allowedScaleFamily?: IndicatorScaleFamily) {
     const groups = new Map<string, Array<{ label: string; value: string }>>();
 
     for (const entry of entries) {
-        if (!entry.eligible || (entry.outputs && !entry.outputs.some(output => outputAllowed(output, position)))) continue;
+        if (!entry.eligible || entry.group === "drawing") continue;
+
+        if (entry.outputs && !entry.outputs.some(output => outputAllowed(output, position) && outputMatchesScale(output, allowedScaleFamily))) continue;
 
         const options = groups.get(entry.group) ?? [];
 
@@ -178,7 +184,9 @@ function editableParameter(param: Parameter, value: JsonValue) {
     }
 }
 
-function IndicatorParameters({ entry, id, onChange, value }: {
+function IndicatorParameters({ allowRollingExtreme, entry, id, onChange, value }: {
+    /** The selected output's `allow_rolling_extreme`; `false` hides the rolling-extreme wrapper's parameters. */
+    allowRollingExtreme: boolean;
     entry: undefined | V2IndicatorCatalogEntry;
     id: string;
     onChange: (value: JsonValue | undefined) => void;
@@ -186,12 +194,19 @@ function IndicatorParameters({ entry, id, onChange, value }: {
 }) {
     const params = isRecord<JsonValue>(value) ? value : undefined;
 
-    const definitions = entry?.eligible ? entry.params : [];
+    const definitions = (entry?.eligible ? entry.params : []).filter(param => allowRollingExtreme || !isRollingExtremeParameter(param.name));
 
     const update = (name: string, next: JsonValue | undefined) => {
         const updated = { ...params, [name]: next };
 
         if (next === undefined) delete updated[name];
+
+        if (name === "rollingLowest" && next !== undefined) delete updated.rollingHighest;
+
+        if (name === "rollingHighest" && next !== undefined) delete updated.rollingLowest;
+
+        if ((name === "rollingLowest" || name === "rollingHighest") && next === undefined && updated.rollingLowest === undefined && updated.rollingHighest === undefined)
+            delete updated.rollingOffset;
 
         const entries = Object.entries(updated).filter((pair): pair is [string, JsonValue] => pair[1] !== undefined);
 
@@ -235,7 +250,7 @@ function IndicatorParameters({ entry, id, onChange, value }: {
                             })}
                             {Object.entries(params ?? {}).filter(([name]) => !names.has(name)).map(([name, stored]) => (
                                 <div className="flex flex-wrap items-center gap-2" key={name}>
-                                    <span className="wrap-anywhere">{`${name}: ${originalText(stored)} (not verified)`}</span>
+                                    <span className="wrap-anywhere">{`${name}: ${originalText(stored)} (${!allowRollingExtreme && isRollingExtremeParameter(name) ? "not supported by this series" : "not verified"})`}</span>
                                     <Button onClick={() => update(name, undefined)} size="sm" type="button" variant="ghost">{`Remove ${name}`}</Button>
                                 </div>
                             ))}
@@ -248,7 +263,8 @@ function IndicatorParameters({ entry, id, onChange, value }: {
     );
 }
 
-export function AlertIndicatorFields({ catalog: sharedCatalog, position = "rhs", id, object, onChange }: {
+export function AlertIndicatorFields({ allowedScaleFamily, catalog: sharedCatalog, id, object, onChange, position = "rhs" }: {
+    allowedScaleFamily?: IndicatorScaleFamily;
     catalog?: IndicatorCatalogQuery;
     position?: IndicatorPosition;
     id: string;
@@ -261,15 +277,19 @@ export function AlertIndicatorFields({ catalog: sharedCatalog, position = "rhs",
 
     const catalog = sharedCatalog ?? localCatalog;
 
+    useCompleteCatalog(catalog, open && !catalog.protocolError);
+
     const { entries } = indicatorCatalogState(catalog);
 
     const entry = entries.find(candidate => candidate.id === object.indicator_id);
 
-    const series = entry?.eligible ? entry.series_keys.filter(key => {
-        const output = entry.outputs?.find(candidate => candidate.series_key === key);
+    const series = entry?.eligible
+        ? entry.series_keys.filter((key) => {
+                const output = entry.outputs?.find(candidate => candidate.series_key === key);
 
-        return !output || outputAllowed(output, position);
-    }) : [];
+                return !output || (outputAllowed(output, position) && outputMatchesScale(output, allowedScaleFamily));
+            })
+        : [];
 
     const output = entry?.outputs?.find(candidate => candidate.series_key === object.series_key);
 
@@ -278,6 +298,17 @@ export function AlertIndicatorFields({ catalog: sharedCatalog, position = "rhs",
     const readSeries = object.series_key !== undefined ? originalText(object.series_key) : UNSET;
 
     const missingStatus = open && catalog.complete && !catalog.isStale ? "not in catalog" : "not verified";
+
+    const groups = indicatorGroups(entries, position, allowedScaleFamily);
+
+    const offered = groups.some(group => group.options.some(option => option.value === readIndicator));
+
+    // A stored indicator the picker does not offer (a drawing, another scale, an unsupported entry) still shows its name.
+    const indicatorLabel = !readIndicator || offered
+        ? undefined
+        : !entry
+                ? `${readIndicator} (${missingStatus})`
+                : `${catalogLabel(entry.name, entry.id)} (${!entry.eligible ? "unsupported" : entry.group === "drawing" ? "drawing" : "incompatible"})`;
 
     const changeIndicator = (next: string) => {
         if (next === object.indicator_id) return;
@@ -293,7 +324,13 @@ export function AlertIndicatorFields({ catalog: sharedCatalog, position = "rhs",
         if (next) {
             updated.indicator_id = next;
 
-            const keys = entries.find(candidate => candidate.id === next && candidate.eligible)?.series_keys;
+            const chosen = entries.find(candidate => candidate.id === next && candidate.eligible);
+
+            const keys = chosen?.series_keys.filter((key) => {
+                const candidateOutput = chosen.outputs?.find(item => item.series_key === key);
+
+                return !candidateOutput || (outputAllowed(candidateOutput, position) && outputMatchesScale(candidateOutput, allowedScaleFamily));
+            });
 
             if (keys?.length === 1) updated.series_key = keys[0];
         }
@@ -314,7 +351,7 @@ export function AlertIndicatorFields({ catalog: sharedCatalog, position = "rhs",
 
     const retryPages = catalog.error && !catalog.isFetchNextPageError && catalog.data;
 
-    const loadMore = catalog.hasNextPage && !catalog.protocolError && !retryPages;
+    const retryNextPage = catalog.hasNextPage && !catalog.protocolError && !retryPages && catalog.isFetchNextPageError;
 
     const incompleteCoverage = Boolean(catalog.data && !catalog.complete && !catalog.hasNextPage && !catalog.protocolError && !catalog.error && !catalog.isFetching);
 
@@ -325,9 +362,9 @@ export function AlertIndicatorFields({ catalog: sharedCatalog, position = "rhs",
                 <DropdownSelect
                     aria-label="Indicator"
                     className={triggerClass}
-                    groups={indicatorGroups(entries, position)}
+                    groups={groups}
                     id={`${id}-indicator_id`}
-                    label={readIndicator && !entry?.eligible ? entry ? `${catalogLabel(entry.name, entry.id)} (unsupported)` : `${readIndicator} (${missingStatus})` : undefined}
+                    label={indicatorLabel}
                     onOpenChange={setOpen}
                     onValueChange={changeIndicator}
                     options={object.indicator_id !== undefined ? [{ label: "Clear indicator", value: UNSET }] : []}
@@ -335,7 +372,6 @@ export function AlertIndicatorFields({ catalog: sharedCatalog, position = "rhs",
                     searchable
                     value={readIndicator || undefined}
                 >
-                    {catalog.hasNextPage && <p className="px-2 py-1 text-xs">Search covers loaded indicators only.</p>}
                     {catalog.isFetching && <p className="px-2 py-1 text-xs" role="status">Loading indicators…</p>}
                     {catalog.protocolError === "invalid_cursor" && <p className="px-2 py-1 text-xs" role="status">Catalog paging stopped because the server returned an invalid cursor.</p>}
                     {catalog.protocolError === "page_limit" && <p className="px-2 py-1 text-xs" role="status">The catalog page limit was reached. Only loaded indicators are shown.</p>}
@@ -343,7 +379,7 @@ export function AlertIndicatorFields({ catalog: sharedCatalog, position = "rhs",
                     {catalog.error && <p className="px-2 py-1 text-xs" role="status">{isTierError(catalog.error) ? "Your plan does not include this catalog." : "The indicator catalog could not be loaded."}</p>}
                     {catalog.complete && !catalog.isStale && !entries.some(candidate => candidate.eligible) && <p className="px-2 py-1 text-xs" role="status">No eligible indicators are listed.</p>}
                     {(initialError || retryPages) && <DropdownMenuItem closeOnClick={false} disabled={catalog.isFetching} onClick={() => void catalog.refetch()}>Retry catalog</DropdownMenuItem>}
-                    {loadMore && <DropdownMenuItem closeOnClick={false} disabled={catalog.isFetching} onClick={() => void catalog.fetchNextPage()}>{catalog.isFetchNextPageError ? "Retry next page" : "Load more indicators"}</DropdownMenuItem>}
+                    {retryNextPage && <DropdownMenuItem closeOnClick={false} disabled={catalog.isFetching} onClick={() => void catalog.fetchNextPage()}>Retry next page</DropdownMenuItem>}
                 </DropdownSelect>
                 {entry?.reason && !entry.eligible && <p className="text-muted-foreground text-xs">{entry.reason}</p>}
             </div>
@@ -365,10 +401,16 @@ export function AlertIndicatorFields({ catalog: sharedCatalog, position = "rhs",
                 />
             </div>
             {capabilitiesNeedNewerApi(entry) && <p className="text-muted-foreground text-xs" role="status">Automatic zone capabilities are unavailable on this API version. Saved settings are kept for inspection.</p>}
-            {lifecycleOutput(output) && <p className="text-muted-foreground text-xs">Live selector: this alert follows the selected side and rank, not a pinned historical zone. Evaluated at bar close against Close or final-bar Last only; wick touches are not entries. A replacement or missing zone cannot manufacture a transition.</p>}
+            {lifecycleOutput(output) && (
+                <p className="text-muted-foreground text-xs">
+                    {output?.series_kind === "event"
+                        ? "Event output: evaluated at bar close against Close or final-bar Last only."
+                        : "Live selector: this alert follows the selected side and rank, not a pinned historical zone. Evaluated at bar close against Close or final-bar Last only; wick touches are not entries. A replacement or missing zone cannot manufacture a transition."}
+                </p>
+            )}
             {entry?.warmup && <p className="text-muted-foreground text-xs">{entry.warmup.description}</p>}
             {entry?.limitations?.map(note => <p className="text-muted-foreground text-xs" key={note}>{note}</p>)}
-            <IndicatorParameters entry={entry} id={`${id}-params`} key={readIndicator} onChange={next => changeField("params", next)} value={object.params} />
+            <IndicatorParameters allowRollingExtreme={output?.allow_rolling_extreme !== false} entry={entry} id={`${id}-params`} key={readIndicator} onChange={next => changeField("params", next)} value={object.params} />
         </div>
     );
 }

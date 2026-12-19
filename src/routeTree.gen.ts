@@ -20,6 +20,7 @@ import { Route as LicensingRouteImport } from './routes/licensing'
 import { Route as IpoCalendarRouteImport } from './routes/ipo-calendar'
 import { Route as InstrumentsRouteImport } from './routes/instruments'
 import { Route as InstitutionsRouteImport } from './routes/institutions'
+import { Route as InsiderPoliticianTradesRouteImport } from './routes/insider-politician-trades'
 import { Route as FundsRouteImport } from './routes/funds'
 import { Route as EarningsCalendarRouteImport } from './routes/earnings-calendar'
 import { Route as CatalogRouteImport } from './routes/catalog'
@@ -28,8 +29,10 @@ import { Route as AccountRouteImport } from './routes/account'
 import { Route as AlertsRouteRouteImport } from './routes/alerts/route'
 import { Route as TickerRouteRouteImport } from './routes/$ticker/route'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as PoliticiansIndexRouteImport } from './routes/politicians/index'
 import { Route as PeopleIndexRouteImport } from './routes/people/index'
 import { Route as OfferingsIndexRouteImport } from './routes/offerings/index'
+import { Route as InsidersIndexRouteImport } from './routes/insiders/index'
 import { Route as FilingsIndexRouteImport } from './routes/filings/index'
 import { Route as AlertsIndexRouteImport } from './routes/alerts/index'
 import { Route as TickerIndexRouteImport } from './routes/$ticker/index'
@@ -39,8 +42,10 @@ import { Route as UsMacroInflationRouteImport } from './routes/us-macro/inflatio
 import { Route as UsMacroGdpRouteImport } from './routes/us-macro/gdp'
 import { Route as SecDatasetsRouteImport } from './routes/sec/datasets'
 import { Route as SecCikRouteImport } from './routes/sec/$cik'
+import { Route as PoliticiansPoliticianRouteImport } from './routes/politicians/$politician'
 import { Route as PeoplePersonIdRouteImport } from './routes/people/$personId'
 import { Route as OfferingsOfferingIdRouteImport } from './routes/offerings/$offeringId'
+import { Route as InsidersOwnerRouteImport } from './routes/insiders/$owner'
 import { Route as FilingsAccessionRouteImport } from './routes/filings/$accession'
 import { Route as AlertsNewRouteImport } from './routes/alerts/new'
 import { Route as AlertsEventsRouteImport } from './routes/alerts/events'
@@ -50,6 +55,7 @@ import { Route as AlertsUsersIndexRouteImport } from './routes/alerts/users/inde
 import { Route as AlertsScriptsIndexRouteImport } from './routes/alerts/scripts/index'
 import { Route as TickerStockSplitsIndexRouteImport } from './routes/$ticker/stock-splits/index'
 import { Route as TickerSegmentedFinancialsIndexRouteImport } from './routes/$ticker/segmented-financials/index'
+import { Route as TickerPoliticianTradesIndexRouteImport } from './routes/$ticker/politician-trades/index'
 import { Route as TickerNewsIndexRouteImport } from './routes/$ticker/news/index'
 import { Route as TickerMarketHolidaysIndexRouteImport } from './routes/$ticker/market-holidays/index'
 import { Route as TickerIposIndexRouteImport } from './routes/$ticker/ipos/index'
@@ -128,6 +134,11 @@ const InstitutionsRoute = InstitutionsRouteImport.update({
   path: '/institutions',
   getParentRoute: () => rootRouteImport,
 } as any)
+const InsiderPoliticianTradesRoute = InsiderPoliticianTradesRouteImport.update({
+  id: '/insider-politician-trades',
+  path: '/insider-politician-trades',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const FundsRoute = FundsRouteImport.update({
   id: '/funds',
   path: '/funds',
@@ -168,6 +179,11 @@ const IndexRoute = IndexRouteImport.update({
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PoliticiansIndexRoute = PoliticiansIndexRouteImport.update({
+  id: '/politicians/',
+  path: '/politicians/',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const PeopleIndexRoute = PeopleIndexRouteImport.update({
   id: '/people/',
   path: '/people/',
@@ -176,6 +192,11 @@ const PeopleIndexRoute = PeopleIndexRouteImport.update({
 const OfferingsIndexRoute = OfferingsIndexRouteImport.update({
   id: '/offerings/',
   path: '/offerings/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const InsidersIndexRoute = InsidersIndexRouteImport.update({
+  id: '/insiders/',
+  path: '/insiders/',
   getParentRoute: () => rootRouteImport,
 } as any)
 const FilingsIndexRoute = FilingsIndexRouteImport.update({
@@ -223,6 +244,11 @@ const SecCikRoute = SecCikRouteImport.update({
   path: '/sec/$cik',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PoliticiansPoliticianRoute = PoliticiansPoliticianRouteImport.update({
+  id: '/politicians/$politician',
+  path: '/politicians/$politician',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const PeoplePersonIdRoute = PeoplePersonIdRouteImport.update({
   id: '/people/$personId',
   path: '/people/$personId',
@@ -231,6 +257,11 @@ const PeoplePersonIdRoute = PeoplePersonIdRouteImport.update({
 const OfferingsOfferingIdRoute = OfferingsOfferingIdRouteImport.update({
   id: '/offerings/$offeringId',
   path: '/offerings/$offeringId',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const InsidersOwnerRoute = InsidersOwnerRouteImport.update({
+  id: '/insiders/$owner',
+  path: '/insiders/$owner',
   getParentRoute: () => rootRouteImport,
 } as any)
 const FilingsAccessionRoute = FilingsAccessionRouteImport.update({
@@ -277,6 +308,12 @@ const TickerSegmentedFinancialsIndexRoute =
   TickerSegmentedFinancialsIndexRouteImport.update({
     id: '/segmented-financials/',
     path: '/segmented-financials/',
+    getParentRoute: () => TickerRouteRoute,
+  } as any)
+const TickerPoliticianTradesIndexRoute =
+  TickerPoliticianTradesIndexRouteImport.update({
+    id: '/politician-trades/',
+    path: '/politician-trades/',
     getParentRoute: () => TickerRouteRoute,
   } as any)
 const TickerNewsIndexRoute = TickerNewsIndexRouteImport.update({
@@ -410,6 +447,7 @@ export interface FileRoutesByFullPath {
   '/catalog': typeof CatalogRoute
   '/earnings-calendar': typeof EarningsCalendarRoute
   '/funds': typeof FundsRoute
+  '/insider-politician-trades': typeof InsiderPoliticianTradesRoute
   '/institutions': typeof InstitutionsRoute
   '/instruments': typeof InstrumentsRoute
   '/ipo-calendar': typeof IpoCalendarRoute
@@ -425,8 +463,10 @@ export interface FileRoutesByFullPath {
   '/alerts/events': typeof AlertsEventsRoute
   '/alerts/new': typeof AlertsNewRoute
   '/filings/$accession': typeof FilingsAccessionRoute
+  '/insiders/$owner': typeof InsidersOwnerRoute
   '/offerings/$offeringId': typeof OfferingsOfferingIdRoute
   '/people/$personId': typeof PeoplePersonIdRoute
+  '/politicians/$politician': typeof PoliticiansPoliticianRoute
   '/sec/$cik': typeof SecCikRoute
   '/sec/datasets': typeof SecDatasetsRoute
   '/us-macro/gdp': typeof UsMacroGdpRoute
@@ -436,8 +476,10 @@ export interface FileRoutesByFullPath {
   '/$ticker/': typeof TickerIndexRoute
   '/alerts/': typeof AlertsIndexRoute
   '/filings': typeof FilingsIndexRoute
+  '/insiders': typeof InsidersIndexRoute
   '/offerings': typeof OfferingsIndexRoute
   '/people': typeof PeopleIndexRoute
+  '/politicians': typeof PoliticiansIndexRoute
   '/alerts/scripts/$id': typeof AlertsScriptsIdRoute
   '/alerts/users/$externalUserId': typeof AlertsUsersExternalUserIdRoute
   '/alerts/webhooks/$id': typeof AlertsWebhooksIdRoute
@@ -459,6 +501,7 @@ export interface FileRoutesByFullPath {
   '/$ticker/ipos': typeof TickerIposIndexRoute
   '/$ticker/market-holidays': typeof TickerMarketHolidaysIndexRoute
   '/$ticker/news': typeof TickerNewsIndexRoute
+  '/$ticker/politician-trades': typeof TickerPoliticianTradesIndexRoute
   '/$ticker/segmented-financials': typeof TickerSegmentedFinancialsIndexRoute
   '/$ticker/stock-splits': typeof TickerStockSplitsIndexRoute
   '/alerts/scripts': typeof AlertsScriptsIndexRoute
@@ -473,6 +516,7 @@ export interface FileRoutesByTo {
   '/catalog': typeof CatalogRoute
   '/earnings-calendar': typeof EarningsCalendarRoute
   '/funds': typeof FundsRoute
+  '/insider-politician-trades': typeof InsiderPoliticianTradesRoute
   '/institutions': typeof InstitutionsRoute
   '/instruments': typeof InstrumentsRoute
   '/ipo-calendar': typeof IpoCalendarRoute
@@ -488,8 +532,10 @@ export interface FileRoutesByTo {
   '/alerts/events': typeof AlertsEventsRoute
   '/alerts/new': typeof AlertsNewRoute
   '/filings/$accession': typeof FilingsAccessionRoute
+  '/insiders/$owner': typeof InsidersOwnerRoute
   '/offerings/$offeringId': typeof OfferingsOfferingIdRoute
   '/people/$personId': typeof PeoplePersonIdRoute
+  '/politicians/$politician': typeof PoliticiansPoliticianRoute
   '/sec/$cik': typeof SecCikRoute
   '/sec/datasets': typeof SecDatasetsRoute
   '/us-macro/gdp': typeof UsMacroGdpRoute
@@ -499,8 +545,10 @@ export interface FileRoutesByTo {
   '/$ticker': typeof TickerIndexRoute
   '/alerts': typeof AlertsIndexRoute
   '/filings': typeof FilingsIndexRoute
+  '/insiders': typeof InsidersIndexRoute
   '/offerings': typeof OfferingsIndexRoute
   '/people': typeof PeopleIndexRoute
+  '/politicians': typeof PoliticiansIndexRoute
   '/alerts/scripts/$id': typeof AlertsScriptsIdRoute
   '/alerts/users/$externalUserId': typeof AlertsUsersExternalUserIdRoute
   '/alerts/webhooks/$id': typeof AlertsWebhooksIdRoute
@@ -522,6 +570,7 @@ export interface FileRoutesByTo {
   '/$ticker/ipos': typeof TickerIposIndexRoute
   '/$ticker/market-holidays': typeof TickerMarketHolidaysIndexRoute
   '/$ticker/news': typeof TickerNewsIndexRoute
+  '/$ticker/politician-trades': typeof TickerPoliticianTradesIndexRoute
   '/$ticker/segmented-financials': typeof TickerSegmentedFinancialsIndexRoute
   '/$ticker/stock-splits': typeof TickerStockSplitsIndexRoute
   '/alerts/scripts': typeof AlertsScriptsIndexRoute
@@ -539,6 +588,7 @@ export interface FileRoutesById {
   '/catalog': typeof CatalogRoute
   '/earnings-calendar': typeof EarningsCalendarRoute
   '/funds': typeof FundsRoute
+  '/insider-politician-trades': typeof InsiderPoliticianTradesRoute
   '/institutions': typeof InstitutionsRoute
   '/instruments': typeof InstrumentsRoute
   '/ipo-calendar': typeof IpoCalendarRoute
@@ -554,8 +604,10 @@ export interface FileRoutesById {
   '/alerts/events': typeof AlertsEventsRoute
   '/alerts/new': typeof AlertsNewRoute
   '/filings/$accession': typeof FilingsAccessionRoute
+  '/insiders/$owner': typeof InsidersOwnerRoute
   '/offerings/$offeringId': typeof OfferingsOfferingIdRoute
   '/people/$personId': typeof PeoplePersonIdRoute
+  '/politicians/$politician': typeof PoliticiansPoliticianRoute
   '/sec/$cik': typeof SecCikRoute
   '/sec/datasets': typeof SecDatasetsRoute
   '/us-macro/gdp': typeof UsMacroGdpRoute
@@ -565,8 +617,10 @@ export interface FileRoutesById {
   '/$ticker/': typeof TickerIndexRoute
   '/alerts/': typeof AlertsIndexRoute
   '/filings/': typeof FilingsIndexRoute
+  '/insiders/': typeof InsidersIndexRoute
   '/offerings/': typeof OfferingsIndexRoute
   '/people/': typeof PeopleIndexRoute
+  '/politicians/': typeof PoliticiansIndexRoute
   '/alerts/scripts/$id': typeof AlertsScriptsIdRoute
   '/alerts/users/$externalUserId': typeof AlertsUsersExternalUserIdRoute
   '/alerts/webhooks/$id': typeof AlertsWebhooksIdRoute
@@ -588,6 +642,7 @@ export interface FileRoutesById {
   '/$ticker/ipos/': typeof TickerIposIndexRoute
   '/$ticker/market-holidays/': typeof TickerMarketHolidaysIndexRoute
   '/$ticker/news/': typeof TickerNewsIndexRoute
+  '/$ticker/politician-trades/': typeof TickerPoliticianTradesIndexRoute
   '/$ticker/segmented-financials/': typeof TickerSegmentedFinancialsIndexRoute
   '/$ticker/stock-splits/': typeof TickerStockSplitsIndexRoute
   '/alerts/scripts/': typeof AlertsScriptsIndexRoute
@@ -606,6 +661,7 @@ export interface FileRouteTypes {
     | '/catalog'
     | '/earnings-calendar'
     | '/funds'
+    | '/insider-politician-trades'
     | '/institutions'
     | '/instruments'
     | '/ipo-calendar'
@@ -621,8 +677,10 @@ export interface FileRouteTypes {
     | '/alerts/events'
     | '/alerts/new'
     | '/filings/$accession'
+    | '/insiders/$owner'
     | '/offerings/$offeringId'
     | '/people/$personId'
+    | '/politicians/$politician'
     | '/sec/$cik'
     | '/sec/datasets'
     | '/us-macro/gdp'
@@ -632,8 +690,10 @@ export interface FileRouteTypes {
     | '/$ticker/'
     | '/alerts/'
     | '/filings'
+    | '/insiders'
     | '/offerings'
     | '/people'
+    | '/politicians'
     | '/alerts/scripts/$id'
     | '/alerts/users/$externalUserId'
     | '/alerts/webhooks/$id'
@@ -655,6 +715,7 @@ export interface FileRouteTypes {
     | '/$ticker/ipos'
     | '/$ticker/market-holidays'
     | '/$ticker/news'
+    | '/$ticker/politician-trades'
     | '/$ticker/segmented-financials'
     | '/$ticker/stock-splits'
     | '/alerts/scripts'
@@ -669,6 +730,7 @@ export interface FileRouteTypes {
     | '/catalog'
     | '/earnings-calendar'
     | '/funds'
+    | '/insider-politician-trades'
     | '/institutions'
     | '/instruments'
     | '/ipo-calendar'
@@ -684,8 +746,10 @@ export interface FileRouteTypes {
     | '/alerts/events'
     | '/alerts/new'
     | '/filings/$accession'
+    | '/insiders/$owner'
     | '/offerings/$offeringId'
     | '/people/$personId'
+    | '/politicians/$politician'
     | '/sec/$cik'
     | '/sec/datasets'
     | '/us-macro/gdp'
@@ -695,8 +759,10 @@ export interface FileRouteTypes {
     | '/$ticker'
     | '/alerts'
     | '/filings'
+    | '/insiders'
     | '/offerings'
     | '/people'
+    | '/politicians'
     | '/alerts/scripts/$id'
     | '/alerts/users/$externalUserId'
     | '/alerts/webhooks/$id'
@@ -718,6 +784,7 @@ export interface FileRouteTypes {
     | '/$ticker/ipos'
     | '/$ticker/market-holidays'
     | '/$ticker/news'
+    | '/$ticker/politician-trades'
     | '/$ticker/segmented-financials'
     | '/$ticker/stock-splits'
     | '/alerts/scripts'
@@ -734,6 +801,7 @@ export interface FileRouteTypes {
     | '/catalog'
     | '/earnings-calendar'
     | '/funds'
+    | '/insider-politician-trades'
     | '/institutions'
     | '/instruments'
     | '/ipo-calendar'
@@ -749,8 +817,10 @@ export interface FileRouteTypes {
     | '/alerts/events'
     | '/alerts/new'
     | '/filings/$accession'
+    | '/insiders/$owner'
     | '/offerings/$offeringId'
     | '/people/$personId'
+    | '/politicians/$politician'
     | '/sec/$cik'
     | '/sec/datasets'
     | '/us-macro/gdp'
@@ -760,8 +830,10 @@ export interface FileRouteTypes {
     | '/$ticker/'
     | '/alerts/'
     | '/filings/'
+    | '/insiders/'
     | '/offerings/'
     | '/people/'
+    | '/politicians/'
     | '/alerts/scripts/$id'
     | '/alerts/users/$externalUserId'
     | '/alerts/webhooks/$id'
@@ -783,6 +855,7 @@ export interface FileRouteTypes {
     | '/$ticker/ipos/'
     | '/$ticker/market-holidays/'
     | '/$ticker/news/'
+    | '/$ticker/politician-trades/'
     | '/$ticker/segmented-financials/'
     | '/$ticker/stock-splits/'
     | '/alerts/scripts/'
@@ -800,6 +873,7 @@ export interface RootRouteChildren {
   CatalogRoute: typeof CatalogRoute
   EarningsCalendarRoute: typeof EarningsCalendarRoute
   FundsRoute: typeof FundsRoute
+  InsiderPoliticianTradesRoute: typeof InsiderPoliticianTradesRoute
   InstitutionsRoute: typeof InstitutionsRoute
   InstrumentsRoute: typeof InstrumentsRoute
   IpoCalendarRoute: typeof IpoCalendarRoute
@@ -812,8 +886,10 @@ export interface RootRouteChildren {
   StatusRoute: typeof StatusRoute
   TranscriptSearchRoute: typeof TranscriptSearchRoute
   FilingsAccessionRoute: typeof FilingsAccessionRoute
+  InsidersOwnerRoute: typeof InsidersOwnerRoute
   OfferingsOfferingIdRoute: typeof OfferingsOfferingIdRoute
   PeoplePersonIdRoute: typeof PeoplePersonIdRoute
+  PoliticiansPoliticianRoute: typeof PoliticiansPoliticianRoute
   SecCikRoute: typeof SecCikRoute
   SecDatasetsRoute: typeof SecDatasetsRoute
   UsMacroGdpRoute: typeof UsMacroGdpRoute
@@ -821,8 +897,10 @@ export interface RootRouteChildren {
   UsMacroLaborRoute: typeof UsMacroLaborRoute
   UsMacroYieldCurveRoute: typeof UsMacroYieldCurveRoute
   FilingsIndexRoute: typeof FilingsIndexRoute
+  InsidersIndexRoute: typeof InsidersIndexRoute
   OfferingsIndexRoute: typeof OfferingsIndexRoute
   PeopleIndexRoute: typeof PeopleIndexRoute
+  PoliticiansIndexRoute: typeof PoliticiansIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -904,6 +982,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof InstitutionsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/insider-politician-trades': {
+      id: '/insider-politician-trades'
+      path: '/insider-politician-trades'
+      fullPath: '/insider-politician-trades'
+      preLoaderRoute: typeof InsiderPoliticianTradesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/funds': {
       id: '/funds'
       path: '/funds'
@@ -960,6 +1045,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/politicians/': {
+      id: '/politicians/'
+      path: '/politicians'
+      fullPath: '/politicians'
+      preLoaderRoute: typeof PoliticiansIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/people/': {
       id: '/people/'
       path: '/people'
@@ -972,6 +1064,13 @@ declare module '@tanstack/react-router' {
       path: '/offerings'
       fullPath: '/offerings'
       preLoaderRoute: typeof OfferingsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/insiders/': {
+      id: '/insiders/'
+      path: '/insiders'
+      fullPath: '/insiders'
+      preLoaderRoute: typeof InsidersIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/filings/': {
@@ -1037,6 +1136,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SecCikRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/politicians/$politician': {
+      id: '/politicians/$politician'
+      path: '/politicians/$politician'
+      fullPath: '/politicians/$politician'
+      preLoaderRoute: typeof PoliticiansPoliticianRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/people/$personId': {
       id: '/people/$personId'
       path: '/people/$personId'
@@ -1049,6 +1155,13 @@ declare module '@tanstack/react-router' {
       path: '/offerings/$offeringId'
       fullPath: '/offerings/$offeringId'
       preLoaderRoute: typeof OfferingsOfferingIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/insiders/$owner': {
+      id: '/insiders/$owner'
+      path: '/insiders/$owner'
+      fullPath: '/insiders/$owner'
+      preLoaderRoute: typeof InsidersOwnerRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/filings/$accession': {
@@ -1112,6 +1225,13 @@ declare module '@tanstack/react-router' {
       path: '/segmented-financials'
       fullPath: '/$ticker/segmented-financials'
       preLoaderRoute: typeof TickerSegmentedFinancialsIndexRouteImport
+      parentRoute: typeof TickerRouteRoute
+    }
+    '/$ticker/politician-trades/': {
+      id: '/$ticker/politician-trades/'
+      path: '/politician-trades'
+      fullPath: '/$ticker/politician-trades'
+      preLoaderRoute: typeof TickerPoliticianTradesIndexRouteImport
       parentRoute: typeof TickerRouteRoute
     }
     '/$ticker/news/': {
@@ -1290,6 +1410,7 @@ interface TickerRouteRouteChildren {
   TickerIposIndexRoute: typeof TickerIposIndexRoute
   TickerMarketHolidaysIndexRoute: typeof TickerMarketHolidaysIndexRoute
   TickerNewsIndexRoute: typeof TickerNewsIndexRoute
+  TickerPoliticianTradesIndexRoute: typeof TickerPoliticianTradesIndexRoute
   TickerSegmentedFinancialsIndexRoute: typeof TickerSegmentedFinancialsIndexRoute
   TickerStockSplitsIndexRoute: typeof TickerStockSplitsIndexRoute
   TickerEarningsCallsEventIdIndexRoute: typeof TickerEarningsCallsEventIdIndexRoute
@@ -1315,6 +1436,7 @@ const TickerRouteRouteChildren: TickerRouteRouteChildren = {
   TickerIposIndexRoute: TickerIposIndexRoute,
   TickerMarketHolidaysIndexRoute: TickerMarketHolidaysIndexRoute,
   TickerNewsIndexRoute: TickerNewsIndexRoute,
+  TickerPoliticianTradesIndexRoute: TickerPoliticianTradesIndexRoute,
   TickerSegmentedFinancialsIndexRoute: TickerSegmentedFinancialsIndexRoute,
   TickerStockSplitsIndexRoute: TickerStockSplitsIndexRoute,
   TickerEarningsCallsEventIdIndexRoute: TickerEarningsCallsEventIdIndexRoute,
@@ -1365,6 +1487,7 @@ const rootRouteChildren: RootRouteChildren = {
   CatalogRoute: CatalogRoute,
   EarningsCalendarRoute: EarningsCalendarRoute,
   FundsRoute: FundsRoute,
+  InsiderPoliticianTradesRoute: InsiderPoliticianTradesRoute,
   InstitutionsRoute: InstitutionsRoute,
   InstrumentsRoute: InstrumentsRoute,
   IpoCalendarRoute: IpoCalendarRoute,
@@ -1377,8 +1500,10 @@ const rootRouteChildren: RootRouteChildren = {
   StatusRoute: StatusRoute,
   TranscriptSearchRoute: TranscriptSearchRoute,
   FilingsAccessionRoute: FilingsAccessionRoute,
+  InsidersOwnerRoute: InsidersOwnerRoute,
   OfferingsOfferingIdRoute: OfferingsOfferingIdRoute,
   PeoplePersonIdRoute: PeoplePersonIdRoute,
+  PoliticiansPoliticianRoute: PoliticiansPoliticianRoute,
   SecCikRoute: SecCikRoute,
   SecDatasetsRoute: SecDatasetsRoute,
   UsMacroGdpRoute: UsMacroGdpRoute,
@@ -1386,8 +1511,10 @@ const rootRouteChildren: RootRouteChildren = {
   UsMacroLaborRoute: UsMacroLaborRoute,
   UsMacroYieldCurveRoute: UsMacroYieldCurveRoute,
   FilingsIndexRoute: FilingsIndexRoute,
+  InsidersIndexRoute: InsidersIndexRoute,
   OfferingsIndexRoute: OfferingsIndexRoute,
   PeopleIndexRoute: PeopleIndexRoute,
+  PoliticiansIndexRoute: PoliticiansIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

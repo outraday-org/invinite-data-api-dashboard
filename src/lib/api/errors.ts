@@ -17,7 +17,12 @@ export type ApiErrorExtensionValue = boolean | null | number | string;
 
 export type ApiErrorExtensions = Record<string, ApiErrorExtensionValue>;
 
+/** A person an `ambiguous_name` 409 (a name that fits several insiders / politicians) offers to pick from. */
+export type ApiErrorCandidate = { detail: null | string; id: string; name: string };
+
 export type ApiErrorBody = {
+    /** `ambiguous_name` 409: up to 10 people the name fits. */
+    candidates?: Array<ApiErrorCandidate>;
     /** The SEC store's reason (`SecStoreError.code`, e.g. `search_provider_not_registered`); absent elsewhere. */
     code?: string;
     error: string;
@@ -40,6 +45,9 @@ export type ApiErrorReadiness = { reason: null | string; status: string };
 
 export class ApiRequestError extends Error {
     body: ApiErrorBody;
+
+    /** `body.candidates`: the people an `ambiguous_name` answer lists, else an empty list. */
+    candidates: ReadonlyArray<ApiErrorCandidate>;
 
     code: string;
 
@@ -64,6 +72,8 @@ export class ApiRequestError extends Error {
         this.code = body.error;
 
         this.extensions = body.extensions ?? {};
+
+        this.candidates = body.candidates ?? [];
 
         this.reason = body.code ?? null;
 
@@ -104,7 +114,27 @@ function toProblemBody(record: Record<string, unknown>): ApiErrorBody {
 
     if (extensions) body.extensions = extensions;
 
+    const candidates = toCandidates(record.candidates);
+
+    if (candidates) body.candidates = candidates;
+
     return body;
+}
+
+function toCandidates(value: unknown): Array<ApiErrorCandidate> | null {
+    if (!Array.isArray(value)) return null;
+
+    const candidates = value.flatMap((item: unknown): Array<ApiErrorCandidate> => {
+        if (typeof item !== "object" || item === null) return [];
+
+        const { detail, id, name } = item as Record<string, unknown>;
+
+        if (typeof id !== "string" || typeof name !== "string") return [];
+
+        return [{ detail: typeof detail === "string" ? detail : null, id, name }];
+    });
+
+    return candidates.length > 0 ? candidates : null;
 }
 
 function toParamProblems(value: unknown): Array<ApiErrorParamProblem> | null {
@@ -150,6 +180,10 @@ function toErrorBody(value: unknown, status: number): ApiErrorBody {
     const errors = toParamProblems(record.errors);
 
     if (errors) body.errors = errors;
+
+    const candidates = toCandidates(record.candidates);
+
+    if (candidates) body.candidates = candidates;
 
     const readiness = toReadiness(record.readiness);
 

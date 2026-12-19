@@ -603,3 +603,38 @@ export type FinancialFiling = FinancialFilingsResponse["data"][number];
 export type FinancialFilingsQuery = ApiQuery<"/v1/financials/filings">;
 export type FinancialFilingBasis = FinancialFilingsQuery["basis"];
 export type FinancialFilingPeriod = FinancialFilingsQuery["period"];
+
+// Politicians and insider portfolios (Data API 20.0, backend tasks/2-politician-trades-and-insider-portfolios): the two
+// person families. A person is named by id or by name; a name answers `meta.resolved` (200) or 409 `ambiguous_name`.
+export type V2PoliticiansResponse = ApiResponse<"/v1/politicians", "get">;
+export type V2Politician = V2PoliticiansResponse["data"][number];
+export type V2PoliticianDetail = ApiResponse<"/v1/politicians/{politician}", "get">;
+export type V2PoliticianTradesResponse = ApiResponse<"/v1/politician-trades", "get">;
+export type V2PoliticianTrade = V2PoliticianTradesResponse["data"][number];
+export type V2PoliticianPortfolio = ApiResponse<"/v1/politicians/{politician}/portfolio", "get">;
+export type V2PoliticianPerformance = ApiResponse<"/v1/politicians/{politician}/performance", "get">;
+export type V2InsidersResponse = ApiResponse<"/v1/insiders", "get">;
+export type V2Insider = V2InsidersResponse["data"][number];
+export type V2InsiderDetail = ApiResponse<"/v1/insiders/{owner}", "get">;
+export type V2InsiderRelationship = V2InsiderDetail["relationships"][number];
+export type V2InsiderPortfolio = ApiResponse<"/v1/insiders/{owner}/portfolio", "get">;
+export type V2InsiderPortfolioChangesResponse = ApiResponse<"/v1/insiders/{owner}/portfolio-changes", "get">;
+export type V2InsiderPortfolioChange = V2InsiderPortfolioChangesResponse["data"][number];
+export type V2InsiderPortfolioChangeItem = V2InsiderPortfolioChange["items"][number];
+export type V2InsiderPerformance = ApiResponse<"/v1/insiders/{owner}/performance", "get">;
+export type V2PersonPortfolio = V2InsiderPortfolio | V2PoliticianPortfolio;
+export type V2PersonPerformance = V2InsiderPerformance | V2PoliticianPerformance;
+export type V2PortfolioPosition = V2PersonPortfolio["positions"][number];
+export type V2PortfolioSector = V2PersonPortfolio["sectors"][number];
+export type V2ReturnStats = V2PoliticianDetail["return_stats"];
+export type V2ReturnStat = NonNullable<V2ReturnStats["purchase"]["from_filed_date"]["m3"]>;
+/** `returns_after` of a trade row: price returns and SPY excess at 1, 3, 6 and 12 months from the trade and the filing date. */
+export type V2ReturnsAfter = NonNullable<NonNullable<V2PoliticianTrade["returns_after"]>>;
+export type V2ReturnHorizon = keyof V2ReturnsAfter["from_trade_date"];
+export type V2PoliticiansSort = NonNullable<ApiQuery<"/v1/politicians">["sort"]>;
+export type V2InsidersSort = NonNullable<ApiQuery<"/v1/insiders">["sort"]>;
+export type V2PoliticianTradesSort = NonNullable<ApiQuery<"/v1/politician-trades">["sort"]>;
+export type V2PoliticianSide = V2PoliticianTrade["side"];
+export type V2PoliticianChamber = V2Politician["chamber"];
+export type V2InsiderRoleFilter = NonNullable<ApiQuery<"/v1/insiders">["role"]>;
+export type V2InsiderChangeKind = NonNullable<ApiQuery<"/v1/insiders/{owner}/portfolio-changes">["change"]>;

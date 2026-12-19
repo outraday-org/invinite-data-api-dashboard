@@ -6,7 +6,7 @@ import type { InsiderPositionRecord, InsiderPositionsResponse, InsiderResolvedPo
 import type { SecState } from "@/lib/sec/readiness";
 
 import { OwnershipPie } from "@/components/charts/ownership-pie";
-import { SecurityLink } from "@/components/sec/security-link";
+import { TraderLink } from "@/components/people/trader-link";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { DataTable } from "@/components/ui/data-table";
@@ -56,7 +56,7 @@ const REASONS = {
 export const positionReason = (reason: InsiderUnresolvedPosition["reason_codes"][number]) => REASONS[reason];
 
 function PositionOwner({ owner }: { owner: InsiderPositionRecord["owner"] }) {
-    return <SecurityLink security={{ cik: owner.cik }}>{owner.name ?? `CIK ${owner.cik}`}</SecurityLink>;
+    return <TraderLink id={owner.cik} kind="insider">{owner.name ?? `CIK ${owner.cik}`}</TraderLink>;
 }
 
 function PositionTerms({ terms }: Pick<InsiderResolvedPosition, "terms">) {

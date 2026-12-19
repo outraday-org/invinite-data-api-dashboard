@@ -73,6 +73,7 @@
   "lookups": {
     "issuer": "/v1/alert-subjects:resolve",
     "reporting_owner": "/v1/insider-trades",
+    "politician": "/v1/politicians",
     "manager": "/v1/holders",
     "script_version": "/v1/scripts",
     "indicator": "/v1/catalog/indicators"
@@ -3741,15 +3742,107 @@
       },
       "unit": null,
       "bounds": null
+    },
+    {
+      "type": "politician_trade",
+      "path": "ciks",
+      "kind": "subject",
+      "cardinality": "many",
+      "max": 100,
+      "required": false,
+      "source": {
+        "lookup": "issuer",
+        "endpoint": "/v1/alert-subjects:resolve"
+      },
+      "unit": null,
+      "bounds": null
+    },
+    {
+      "type": "politician_trade",
+      "path": "symbols",
+      "kind": "subject",
+      "cardinality": "many",
+      "max": 100,
+      "required": false,
+      "source": {
+        "lookup": "issuer",
+        "endpoint": "/v1/alert-subjects:resolve"
+      },
+      "unit": null,
+      "bounds": null
+    },
+    {
+      "type": "politician_trade",
+      "path": "politicians",
+      "cardinality": "many",
+      "max": 100,
+      "required": false,
+      "kind": "identifier",
+      "source": {
+        "lookup": "politician",
+        "endpoint": "/v1/politicians"
+      },
+      "unit": null,
+      "bounds": null
+    },
+    {
+      "type": "politician_trade",
+      "path": "sides",
+      "cardinality": "many",
+      "max": 4,
+      "required": false,
+      "kind": "closed",
+      "source": {
+        "enum": [
+          "purchase",
+          "sale",
+          "sale_partial",
+          "exchange"
+        ]
+      },
+      "unit": null,
+      "bounds": null
+    },
+    {
+      "type": "politician_trade",
+      "path": "owners",
+      "cardinality": "many",
+      "max": 5,
+      "required": false,
+      "kind": "closed",
+      "source": {
+        "enum": [
+          "self",
+          "spouse",
+          "joint",
+          "dependent",
+          "unknown"
+        ]
+      },
+      "unit": null,
+      "bounds": null
+    },
+    {
+      "type": "politician_trade",
+      "path": "amount_gte",
+      "cardinality": "one",
+      "max": null,
+      "required": false,
+      "kind": "number",
+      "source": null,
+      "unit": "USD",
+      "bounds": {
+        "minimum": 0
+      }
     }
   ],
   "provenance": {
     "repository": "https://github.com/outraday-org/invinite-data-api",
     "version": "1.0.0",
-    "specSha256": "ea1368cab3ae688a31d5e8714da006c679d5d947b51f8fd58a7c50bae2d1a9de",
+    "specSha256": "5540b5209ae2f39c0312b9b53decc671d31276666d546fceac353c232e704d74",
     "sourceHashes": {
-      "openapi.json": "ea1368cab3ae688a31d5e8714da006c679d5d947b51f8fd58a7c50bae2d1a9de",
-      "package.json": "95ad3de4ac4c54a1b531a7e4e1f55c673b1e6550d0136c47e504892dbd74b154",
+      "openapi.json": "5540b5209ae2f39c0312b9b53decc671d31276666d546fceac353c232e704d74",
+      "package.json": "3bf25c2ec6a94f19b1ccc305bd4cc083fbb3d5e5938baf7d022e7e9f6faa3896",
       "scripts/alert-field-manifest.ts": "23f995e46cd9fb1c39e8a4c1459721038e6e8e752f5e8b0ff9585be9f41bba25",
       "scripts/export-reference.ts": "a979572f332c516fbd64da9e1733f43b1060488a9e95ef94a2bd03a33d9125fa",
       "scripts/generate-alert-contract.ts": "c40b85d3e34cddcaff89f60b33285d0553801330dfa59ccff07455304ffa8d37",
@@ -3768,25 +3861,25 @@
       "src/alerts/conditions/evaluation.ts": "ec9b5ec219865492781ab2e9a8fa0b6b099f4913f9a9afb94167c584d81dfb2f",
       "src/alerts/conditions/eventCountdown.ts": "7d48a7aaa7ca09635e916833d45c8aa4a438988632658ceaa6ebcc6ead3d825c",
       "src/alerts/conditions/filing.ts": "3d481e9e62c6d84133a0504d80e56eccb4a22a133997daa210bf8edfa55cb301",
-      "src/alerts/conditions/filingEvents.ts": "c185bfa7ebf572fe285ce5dac26404818bd6b3d20900cccff6215e3a58f43cdb",
+      "src/alerts/conditions/filingEvents.ts": "9ffbe4a010891abe33323de479a5dce6d70fd9eab362a0ec4543c264e61a19b7",
       "src/alerts/conditions/filingKeyword.ts": "56ca6a2f8168517c396601f2fd98ebeb28d4881c5612b0f423ce225dd6bf8b12",
       "src/alerts/conditions/fundamentalMetric.ts": "6c67ef3fd571736c9b604149b2ec42bc4db4a15b28b8271ef96e0fbca7e2d60f",
       "src/alerts/conditions/halt.ts": "544339e6577b9be103433282a5a983ea03ab8523b62081429ce8e2c1b54b79b4",
-      "src/alerts/conditions/index.ts": "9152354ed28d355acf519fe4eb6e5ca144ef5c3e97dd03bc34fc713d80ddee8b",
+      "src/alerts/conditions/index.ts": "43506188f97ab2558f58acd1048a8690582e16fb66a215be33d77a231c918315",
       "src/alerts/conditions/indicator.ts": "b3c534fd6ead986dcb2fd3c6d68996ee6aa18ace3d9b0194e92c3cd8d3322b31",
       "src/alerts/conditions/macro.ts": "25b1ac959f87d6f3bf2b3290c8851f4f6ab44a7139a3427d7a5fa5d3c7182a06",
       "src/alerts/conditions/news.ts": "ce503cd21c0cfb4d69fe4eb587562a9c320ab6505712ec3cac368fad548e8c9c",
       "src/alerts/conditions/newsKeyword.ts": "4ba3657885987308041c1fd483bab0ce7ece5075d05cba29fd5ec035ebec8303",
       "src/alerts/conditions/price.ts": "6535c6d2216c00057ace9e5b7327d475fbf7c1481b9f0ee814481f27f76b9e34",
       "src/alerts/conditions/script.ts": "bef0fb4bfd28277d92290e48f28f0a2e1184581e5f32c57a37ebf2891be5f2fc",
-      "src/alerts/fieldManifestFacts.ts": "c75b219abd3013126cb230d734d4a1b0dc97026e7cb168250347cc4d2e62b7e3",
+      "src/alerts/fieldManifestFacts.ts": "0083b346126cf05fbda47138f663ffd9a55a4eea0d8a50aa523fc91878d6e1be",
       "src/alerts/rules/filingFormRules.ts": "0bcd38826c2806530fdd84e385555ffdaef3818aa2f4a7e6135fefafe28f3af7",
       "src/alerts/rules/filingFormSelection.ts": "9f5181d391e4ccca6610b5991010844ee020b7e82dd1c819df91da38bdd9e074",
-      "src/alerts/types.ts": "6b9e5a2d42e55294971ca3bb5423256af187011e5e1fd98e5648cf26e39abe9f",
+      "src/alerts/types.ts": "7f014ee71f1c582e8791e9a577359c724558971ff8e92f2e37f69c9c0c588ae7",
       "src/lib/macro/catalog.ts": "2130d3a030bd3d5f1fc5bc6099a2fc35942f68033ad98058620d30177f7e9be8",
       "src/lib/news/constants.ts": "f071269c4d6e3a97f2247dd2694d26227dc4a571d3933938bc79af18022ef7f3"
     },
-    "revision": "794cf363ac8dbf29ace77f425dd98490f9316591",
-    "fingerprint": "2bf4fcd9762e7cde56f3d94354b01ab50a75535d4006d0d23ba2116f4034e049"
+    "revision": "ede7159a6bb03beeec442d12fa2e2800ae09428e",
+    "fingerprint": "78e1e32df2fa35e7fc90f7dfc8f0b9f53882f0157a667200846102571c783eac"
   }
 }

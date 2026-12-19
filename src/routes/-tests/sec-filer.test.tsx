@@ -6,7 +6,6 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { V2FilerHoldingChangesResponse, V2FilerHoldingsResponse, V2FilerResponse } from "@/lib/api/types";
 
-import { tierLabel } from "@/components/ui/credit-hint";
 import { HolderChangesList } from "@/components/sec/holder-views";
 import { cikOf, SecFilerMatches } from "@/components/sec/sec-filer-lookup";
 import {
@@ -20,6 +19,7 @@ import {
     SecPortfolioView,
     SecPrivateOfferingsView,
 } from "@/components/sec/sec-filer-views";
+import { tierLabel } from "@/components/ui/credit-hint";
 import { ApiRequestError, fromSerialized, throwApiError } from "@/lib/api/errors";
 import http from "@/lib/sec/fixtures/manager-availability-http.json";
 import { V2_FILER_HOLDINGS, V2_FILER_HOLDINGS_RANGE, V2_FILERS, V2_FILING_PRE_IPO, V2_FILINGS, V2_OFFERINGS } from "@/lib/sec/v2-fixtures";

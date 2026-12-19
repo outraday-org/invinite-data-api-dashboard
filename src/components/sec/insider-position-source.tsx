@@ -2,6 +2,7 @@ import type { OperationId } from "@/lib/api/operations.gen";
 import type { InsiderPositionDetailResponse, InsiderPositionObservation, InsiderPositionRecord } from "@/lib/api/types";
 import type { SecState } from "@/lib/sec/readiness";
 
+import { TraderLink } from "@/components/people/trader-link";
 import { FilingLink } from "@/components/sec/holder-views";
 import { exactQuantity, positionBasis, positionReason } from "@/components/sec/insider-position-views";
 import { FactGrid } from "@/components/sec/ownership-views";
@@ -104,7 +105,7 @@ function PinnedDetail({ detail }: { detail: InsiderPositionDetailResponse }) {
         <>
             <div className="text-xs">
                 <FactGrid facts={[
-                    ["Insider", record.owner.name ?? record.owner.cik],
+                    ["Insider", <TraderLink id={record.owner.cik} key="insider" kind="insider">{record.owner.name ?? record.owner.cik}</TraderLink>],
                     ["Owner CIK", record.owner.cik],
                     ["Security", record.security_class?.title],
                     ["Position ID", record.position_id],

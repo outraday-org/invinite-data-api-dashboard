@@ -8,13 +8,19 @@ import {
     ALERTS_CHANNEL,
     alertsSubscribeFrame,
     EARNINGS_FRAME_TYPES,
+    INSIDER_TRADES_LIVE_CHANNEL,
+    insiderTradesSubscribeFrame,
     liveWsUrl,
     NEWS_LIVE_CHANNEL,
     newsSubscribeFrame,
     parseAlertsFrame,
     parseFilingFrame,
+    parseInsiderTradesFrame,
     parseNewsFrame,
+    parsePoliticianTradesFrame,
     parseServerFrame,
+    POLITICIAN_TRADES_LIVE_CHANNEL,
+    politicianTradesSubscribeFrame,
     subscribeFrame,
     toAssignments,
     toLiveSegment,
@@ -423,5 +429,41 @@ describe("alerts frames (mirrors the spec's WebSocket*Alerts* schemas and IDA ty
         const many = Array.from({ length: 150 }, (_, index) => `alt_${index}`);
 
         expect(alertsSubscribeFrame({ alertIds: many }).alert_ids).toHaveLength(100);
+    });
+});
+
+describe("trades frames (mirrors the spec's Stream*Trade* schemas)", () => {
+    const insiderItem = { filed_at: "2026-12-10T21:00:00Z", id: "it-1", returns_after: null };
+
+    it("parses the item, subscribed, unsubscribed and error frames of each channel; other channels are 'other'", () => {
+        expect(parseInsiderTradesFrame(JSON.stringify({ channel: INSIDER_TRADES_LIVE_CHANNEL, item: insiderItem, type: "insider_trade" }))).toEqual({
+            frame: { channel: INSIDER_TRADES_LIVE_CHANNEL, item: insiderItem, type: "insider_trade" },
+            kind: "frame",
+        });
+
+        expect(parsePoliticianTradesFrame(JSON.stringify({ channel: POLITICIAN_TRADES_LIVE_CHANNEL, filters: { chamber: null, company: ["AAPL"], people: [], resolved: [], side: null }, type: "subscribed" })).kind).toBe("frame");
+
+        expect(parsePoliticianTradesFrame(JSON.stringify({ channel: POLITICIAN_TRADES_LIVE_CHANNEL, type: "unsubscribed" })).kind).toBe("frame");
+
+        const ambiguous = parseInsiderTradesFrame(JSON.stringify({ candidates: [{ detail: null, id: "1", name: "A" }], channel: INSIDER_TRADES_LIVE_CHANNEL, code: "ambiguous_name", message: "m", type: "error" }));
+
+        expect(ambiguous.kind).toBe("frame");
+
+        // One channel's parser leaves the other's frames alone.
+        expect(parseInsiderTradesFrame(JSON.stringify({ channel: POLITICIAN_TRADES_LIVE_CHANNEL, type: "unsubscribed" })).kind).toBe("other");
+
+        expect(parseInsiderTradesFrame(JSON.stringify({ channel: "news", type: "unsubscribed" })).kind).toBe("other");
+
+        expect(parseInsiderTradesFrame("not json").kind).toBe("other");
+
+        expect(parseInsiderTradesFrame(JSON.stringify({ channel: INSIDER_TRADES_LIVE_CHANNEL, item: {}, type: "insider_trade" })).kind).toBe("malformed");
+    });
+
+    it("subscribe frames leave an empty filter out", () => {
+        expect(insiderTradesSubscribeFrame()).toEqual({ channel: INSIDER_TRADES_LIVE_CHANNEL, type: "subscribe" });
+
+        expect(insiderTradesSubscribeFrame({ company: ["AAPL"], owner: ["steven-jobs"], side: "sell" })).toEqual({ channel: INSIDER_TRADES_LIVE_CHANNEL, company: ["AAPL"], owner: ["steven-jobs"], side: "sell", type: "subscribe" });
+
+        expect(politicianTradesSubscribeFrame({ chamber: "senate", company: [], politician: ["P000197"], side: "purchase" })).toEqual({ chamber: "senate", channel: POLITICIAN_TRADES_LIVE_CHANNEL, politician: ["P000197"], side: "purchase", type: "subscribe" });
     });
 });

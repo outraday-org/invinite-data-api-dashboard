@@ -20,6 +20,7 @@
     {"section": "Market events", "value": "news", "label": "News by kind", "glyph": "Rss"},
     {"section": "Market events", "value": "halt", "label": "Trading halt", "glyph": "CirclePause"},
     {"section": "Market events", "value": "insider_trade", "label": "Insider trade (Form 4)", "glyph": "UserCheck"},
+    {"section": "Market events", "value": "politician_trade", "label": "Politician trade (STOCK Act)", "glyph": "Scale"},
     {"section": "Market events", "value": "holder_change", "label": "Fund holding change (13F)", "glyph": "Landmark"},
     {"section": "Market events", "value": "ipo_stage", "label": "IPO stage", "glyph": "Rocket"},
     {"section": "Market events", "value": "beneficial_ownership", "label": "Major stake (13D / 13G)", "glyph": "ChartPie"},

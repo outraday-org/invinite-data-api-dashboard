@@ -512,6 +512,125 @@ export function newsSubscribeFrame({ ciks, earningsOnly, kinds, sources, tickers
     } as const;
 }
 
+// ── Trades (`insider-trades.live` / `politician-trades.live`, PRO; backend tasks/2-politician-trades-and-insider-portfolios
+// task 6) ───────────────────────────────────────────────────────────────────────────────────────────────────────────────
+// Mirrors the spec's `StreamInsiderTrade*` / `StreamPoliticianTrade*` schemas (IDA `routes/websocket/types/
+// ownershipLiveMessages.ts`) — change both or neither. One subscription per channel and socket; `item` is the row of the
+// REST list (`returns_after` null at publication). Every frame carries its `channel`.
+
+export const INSIDER_TRADES_LIVE_CHANNEL = "insider-trades.live";
+
+export const POLITICIAN_TRADES_LIVE_CHANNEL = "politician-trades.live";
+
+export type TradesChannel = typeof INSIDER_TRADES_LIVE_CHANNEL | typeof POLITICIAN_TRADES_LIVE_CHANNEL;
+
+export const TRADES_WS_ERROR_CODES = ["bad_message", "forbidden_tier", "channel_unavailable", "unavailable", "not_found", "ambiguous_name"] as const;
+
+const tradesChannelFrames = <TChannel extends TradesChannel, TType extends "insider_trade" | "politician_trade">(channel: TChannel, itemType: TType) => {
+    const literal = z.literal(channel);
+
+    return z.discriminatedUnion("type", [
+        z.object({
+            channel: literal,
+            filters: z.object({
+                chamber: z.string().nullable(),
+                company: z.array(z.string()),
+                people: z.array(z.string()),
+                resolved: z.array(z.object({ id: z.string(), input: z.string(), name: z.string() })),
+                side: z.string().nullable(),
+            }),
+            type: z.literal("subscribed"),
+        }),
+        z.object({
+            channel: literal,
+            item: z.looseObject({ filed_at: z.string(), id: z.string() }),
+            type: z.literal(itemType),
+        }),
+        z.object({ channel: literal, type: z.literal("unsubscribed") }),
+        z.object({
+            candidates: z.array(z.object({ detail: z.string().nullish(), id: z.string(), name: z.string() })).optional(),
+            channel: literal,
+            code: z.enum(TRADES_WS_ERROR_CODES),
+            message: z.string(),
+            type: z.literal("error"),
+        }),
+    ]);
+};
+
+export const insiderTradesFrameSchema = tradesChannelFrames(INSIDER_TRADES_LIVE_CHANNEL, "insider_trade");
+
+export const politicianTradesFrameSchema = tradesChannelFrames(POLITICIAN_TRADES_LIVE_CHANNEL, "politician_trade");
+
+export type InsiderTradesServerFrame = z.infer<typeof insiderTradesFrameSchema>;
+
+export type PoliticianTradesServerFrame = z.infer<typeof politicianTradesFrameSchema>;
+
+export type TradesServerFrame = InsiderTradesServerFrame | PoliticianTradesServerFrame;
+
+/** One raw socket `message`: a frame of the channel, anything else on the socket (`other`), or a malformed frame of it. */
+export type ParsedTradesFrame<TFrame> = { frame: TFrame; kind: "frame" } | { kind: "malformed" } | { kind: "other" };
+
+function parseChannelFrame<TFrame>(data: unknown, channel: TradesChannel, itemType: string, parse: (value: unknown) => { data: TFrame; success: true } | { success: false }): ParsedTradesFrame<TFrame> {
+    if (typeof data !== "string") return { kind: "other" };
+
+    let value: unknown;
+
+    try {
+        value = JSON.parse(data);
+    }
+    catch {
+        return { kind: "other" };
+    }
+
+    if (typeof value !== "object" || value === null) return { kind: "other" };
+
+    const record = value as Record<string, unknown>;
+
+    if (record.channel !== channel && record.type !== itemType) return { kind: "other" };
+
+    const parsed = parse(value);
+
+    return parsed.success ? { frame: parsed.data, kind: "frame" } : { kind: "malformed" };
+}
+
+export const parseInsiderTradesFrame = (data: unknown) =>
+    parseChannelFrame<InsiderTradesServerFrame>(data, INSIDER_TRADES_LIVE_CHANNEL, "insider_trade", value => insiderTradesFrameSchema.safeParse(value));
+
+export const parsePoliticianTradesFrame = (data: unknown) =>
+    parseChannelFrame<PoliticianTradesServerFrame>(data, POLITICIAN_TRADES_LIVE_CHANNEL, "politician_trade", value => politicianTradesFrameSchema.safeParse(value));
+
+export type InsiderTradesSubscribeOptions = { company?: ReadonlyArray<string>; owner?: ReadonlyArray<string>; side?: "buy" | "sell" };
+
+export type PoliticianTradesSubscribeOptions = {
+    chamber?: "house" | "senate";
+    company?: ReadonlyArray<string>;
+    politician?: ReadonlyArray<string>;
+    side?: "exchange" | "purchase" | "sale" | "sale_partial";
+};
+
+/** The `insider-trades.live` subscribe frame; an empty filter is left out (no filter = every new trade). */
+export function insiderTradesSubscribeFrame({ company, owner, side }: InsiderTradesSubscribeOptions = {}) {
+    return {
+        channel: INSIDER_TRADES_LIVE_CHANNEL,
+        type: "subscribe",
+        ...(company?.length ? { company: [...company] } : {}),
+        ...(owner?.length ? { owner: [...owner] } : {}),
+        ...(side ? { side } : {}),
+    } as const;
+}
+
+/** The `politician-trades.live` subscribe frame. */
+export function politicianTradesSubscribeFrame({ chamber, company, politician, side }: PoliticianTradesSubscribeOptions = {}) {
+    return {
+        channel: POLITICIAN_TRADES_LIVE_CHANNEL,
+        type: "subscribe",
+        ...(company?.length ? { company: [...company] } : {}),
+        ...(politician?.length ? { politician: [...politician] } : {}),
+        ...(side ? { side } : {}),
+        ...(chamber ? { chamber } : {}),
+    } as const;
+}
+
 // ── Filings (`filings`, STANDARD; backend tasks/data-api-dashboard O7 group 3) ─────────────────────────────────────
 // Mirrors the spec's `WebSocketNewFilingEvent` / `WebSocketFiling` (IDA `src/lib/ablyRealtimeListener.ts`
 // `toWebSocketFiling`) — change both or neither. `new_filing` is broadcast to EVERY connection of the stream: there is

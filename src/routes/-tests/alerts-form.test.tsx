@@ -25,13 +25,12 @@ import { AlertFormView, rangeText } from "@/components/alerts/alert-form-view";
 import { isCreateAlertRequest } from "@/lib/alerts/alert-contract";
 import fieldControlFixtures from "@/lib/alerts/alert-editor-field-controls.fixtures.json";
 import indicatorFixtures from "@/lib/alerts/alert-editor-indicator-presets.fixtures.json";
-import zoneCatalogFixture from "@/lib/alerts/indicator-catalog.fixtures.json";
-import { isRecord } from "@/lib/guards";
 import expectedPickerRows from "@/lib/alerts/alert-editor-menu.fixtures.json";
 import {
     emptyAlertForm,
     fromAlert,
     prefilledForm,
+    toCreateBody,
     toUpdateBody,
 } from "@/lib/alerts/alert-form";
 import {
@@ -42,10 +41,12 @@ import {
     SCRIPT_V2_OK,
     TEMPLATES_FIXTURE,
 } from "@/lib/alerts/alerts-fixtures";
-import { ALERT_TYPES, ALERT_TYPE_PICKER_INFO } from "@/lib/alerts/labels";
 import { CONDITION_FIELDS } from "@/lib/alerts/condition-fields";
+import zoneCatalogFixture from "@/lib/alerts/indicator-catalog.fixtures.json";
+import { ALERT_TYPE_PICKER_INFO, ALERT_TYPES } from "@/lib/alerts/labels";
 import { ApiRequestError } from "@/lib/api/errors";
 import { ALERT_TYPE_FIELDS } from "@/lib/api/operations.gen";
+import { isRecord } from "@/lib/guards";
 import { FILING_ITEM_CATALOG_FIXTURE, INSIDER_TRANSACTION_CODE_CATALOG_FIXTURE } from "@/lib/reference/reference-fixtures";
 import { useApiKeyStore } from "@/lib/stores/api-key-store";
 
@@ -153,6 +154,8 @@ const scriptCatalog = vi.hoisted(() => ({
     versions: new Map<string, Array<ScriptVersion>>(),
 }));
 
+const alertTemplates = vi.hoisted(() => ({ data: null as null | typeof TEMPLATES_FIXTURE }));
+
 vi.mock("@/lib/api/queries", () => ({
     ALERT_QUERY_KEYS: {
         alert: ["a"],
@@ -165,7 +168,7 @@ vi.mock("@/lib/api/queries", () => ({
     useAlertPersonOptions: () => ({ data: null, error: null, isPending: false }),
     useAlertsQuota: () => ({ data: null }),
     useAlertTemplates: () => ({
-        data: TEMPLATES_FIXTURE,
+        data: alertTemplates.data ?? TEMPLATES_FIXTURE,
         error: null,
         isLoading: false,
     }),
@@ -243,6 +246,8 @@ vi.mock("sonner", () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
 
 beforeEach(() => {
     useApiKeyStore.setState({ apiKeyUpdatedAt: 0 });
+
+    alertTemplates.data = null;
 
     formCatalog.error = null;
 
@@ -377,6 +382,18 @@ describe("AlertFormView (one form from the field map)", () => {
         ]);
 
         expect(screen.queryByRole("button", { name: "Stage" })).toBeNull();
+    });
+
+    it("renders the politician_trade fields in editor order: Politicians, Trade side, Whose trade and the minimum amount", () => {
+        render(view({ state: prefilledForm("politician_trade", undefined) }));
+
+        const condition = within(screen.getByRole("region", { name: "Condition" }));
+
+        const labels = ["Politicians", "Trade side", "Whose trade", "Minimum amount (USD)"].map(label => condition.getByText(label));
+
+        expectControlOrder(labels);
+
+        expect(screen.getAllByText("Politician trade (STOCK Act)").length).toBeGreaterThan(0);
     });
 
     it.each(["news", "halt", "insider_trade", "holder_change", "ipo_stage", "beneficial_ownership", "insider_sale_notice"] as const)(
@@ -882,7 +899,9 @@ describe("AlertFormView (one form from the field map)", () => {
         expect(explanation).toBeVisible();
 
         expect(explanation).toHaveTextContent("requires the price to move through the level");
+
         fireEvent.keyDown(explanation, { key: "Escape" });
+
         expect(screen.queryByRole("button", { name: "About Price" })).toBeNull();
 
         const levelHelpId = screen.getByLabelText("Price").getAttribute("aria-describedby");
@@ -898,21 +917,31 @@ describe("AlertFormView (one form from the field map)", () => {
 
     it.each(ALERT_TYPES)("renders the %s editor without a label-only info popover", (type) => {
         render(view({ state: emptyAlertForm(type) }));
+
         expect(screen.getByRole("button", { name: "Alert type" })).toHaveTextContent(ALERT_TYPE_PICKER_INFO[type].label);
+
         for (const trigger of screen.queryAllByRole("button", { name: /^About /u })) {
             const label = trigger.getAttribute("aria-label")?.slice("About ".length);
+
             fireEvent.click(trigger);
+
             const popup = screen.getByRole("dialog", { name: `About ${label}` });
-            expect(popup.textContent?.trim().replace(/[.。]$/u, "")).not.toBe(label);
+
+            expect(popup.textContent.trim().replace(/[.。]$/u, "")).not.toBe(label);
+
             fireEvent.keyDown(popup, { key: "Escape" });
         }
     });
 
     it("explains the SEC categories and the effect of an empty selection", async () => {
         render(view({ state: emptyAlertForm("filing") }));
+
         fireEvent.click(screen.getByRole("button", { name: "About Filing categories" }));
+
         const help = await screen.findByRole("dialog", { name: "About Filing categories" });
+
         expect(help).toHaveTextContent("groups of SEC filing forms");
+
         expect(help).toHaveTextContent("Leave this empty to allow every category");
     });
 
@@ -2539,6 +2568,7 @@ describe("automatic zone editor integration", () => {
         const raw: ReadonlyArray<unknown> = zoneCatalogFixture.indicators;
 
         indicatorCatalog.complete = true;
+
         indicatorCatalog.data = { pages: [{ data: raw.filter((entry): entry is V2IndicatorCatalogEntry => isRecord(entry) && typeof entry.id === "string" && Array.isArray(entry.params)) }] };
     };
 
@@ -2546,26 +2576,37 @@ describe("automatic zone editor integration", () => {
         const initial = prefilledForm("indicator", "AAPL");
 
         initial.indicatorMode = "structured";
+
         initial.condition.interval = "1d";
-        initial.condition.condition = JSON.stringify({ lhs: { kind: "price", source: "close" }, comparator: "entering", rhs: { kind: "indicator", indicator_id: "autoSr", series_key: "support-1-band", params: { toleranceAtr: 1.5, tolerancePercent: 0.75 } } });
+
+        initial.condition.condition = JSON.stringify({ comparator: "entering", lhs: { kind: "price", source: "close" }, rhs: { indicator_id: "autoSr", kind: "indicator", params: { toleranceAtr: 1.5, tolerancePercent: 0.75 }, series_key: "support-1-band" } });
 
         return initial;
     };
 
     it("selects built-in zones without a chart or script and offers all 48 RHS outputs", async () => {
         loadZones();
+
         const initial = initialZone();
 
-        initial.condition.condition = JSON.stringify({ lhs: { kind: "price", source: "close" }, comparator: "crossing_up", rhs: { kind: "indicator" } });
+        initial.condition.condition = JSON.stringify({ comparator: "crossing_up", lhs: { kind: "price", source: "close" }, rhs: { kind: "indicator" } });
+
         render(<CreateAlertForm initial={initial} />);
 
         fireEvent.click(screen.getByRole("button", { name: "Indicator" }));
+
         fireEvent.click(await screen.findByRole("menuitemradio", { name: "Support & Resistance Zones (autoSr)" }));
+
         expect(screen.getByRole("button", { name: "Series" })).toHaveTextContent("Choose a series");
+
         fireEvent.click(screen.getByRole("button", { name: "Series" }));
+
         expect(screen.getAllByRole("menuitemradio")).toHaveLength(48);
+
         fireEvent.click(screen.getByRole("menuitemradio", { name: "support 1 band" }));
+
         expect(screen.getByRole("button", { name: "is" })).toHaveTextContent("entering");
+
         expect(screen.queryByLabelText(/Script version/u)).toBeNull();
     });
 
@@ -2575,59 +2616,85 @@ describe("automatic zone editor integration", () => {
         render(<CreateAlertForm initial={initialZone()} />);
 
         expect(screen.getByText(/Live selector: this alert follows/u)).toBeVisible();
+
         expect(screen.getByRole("spinbutton", { name: "toleranceAtr" })).toHaveValue(1.5);
+
         expect(screen.queryByRole("spinbutton", { name: "tolerancePercent" })).toBeNull();
 
         fireEvent.click(screen.getByRole("button", { name: "mode" }));
+
         fireEvent.click(await screen.findByRole("menuitemradio", { name: "percent" }));
 
         expect(screen.getByRole("spinbutton", { name: "tolerancePercent" })).toHaveValue(0.75);
+
         expect(screen.queryByRole("spinbutton", { name: "toleranceAtr" })).toBeNull();
 
         fireEvent.click(screen.getByRole("button", { name: "mode" }));
+
         fireEvent.click(await screen.findByRole("menuitemradio", { name: "atr" }));
 
         expect(screen.getByRole("spinbutton", { name: "toleranceAtr" })).toHaveValue(1.5);
 
         fireEvent.click(screen.getByRole("button", { name: "Series" }));
+
         fireEvent.click(await screen.findByRole("menuitemradio", { name: "resistance 8 upper" }));
 
         expect(screen.getByRole("button", { name: "is" })).toHaveTextContent("crossing");
+
         fireEvent.click(screen.getByRole("button", { name: "is" }));
+
         expect(screen.queryByRole("menuitemradio", { name: "entering" })).toBeNull();
+
         fireEvent.keyDown(screen.getByRole("menuitemradio", { name: "crossing" }), { key: "Escape" });
 
         fireEvent.click(screen.getByRole("button", { name: "Check" }));
+
         await screen.findByText("The API accepted this alert");
+
         fireEvent.click(screen.getByRole("button", { name: "Create alert" }));
+
         await waitFor(() => expect(mutations.calls).toHaveLength(2));
 
         expect(mutations.calls[0].input.body).toEqual(mutations.calls[1].input.body);
-        expect(mutations.calls[0].input.body).toHaveProperty("condition.condition.rhs", { kind: "indicator", indicator_id: "autoSr", series_key: "resistance-8-upper", params: { toleranceAtr: 1.5, mode: "atr" } });
+
+        expect(mutations.calls[0].input.body).toHaveProperty("condition.condition.rhs", { indicator_id: "autoSr", kind: "indicator", params: { mode: "atr", toleranceAtr: 1.5 }, series_key: "resistance-8-upper" });
     });
 
     it("removes unsupported price sources and evaluation policies without rewriting a saved invalid policy", async () => {
         loadZones();
+
         const initial = initialZone();
 
-        initial.condition.evaluation = JSON.stringify({ kind: "pre_close", offset_minutes: 15, exchange: "NYSE" });
+        initial.condition.evaluation = JSON.stringify({ exchange: "NYSE", kind: "pre_close", offset_minutes: 15 });
+
         render(<CreateAlertForm initial={initial} />);
 
         fireEvent.click(screen.getByRole("button", { name: "Source" }));
+
         expect(screen.queryByRole("menuitemradio", { name: "high" })).toBeNull();
+
         expect(screen.getByRole("menuitemradio", { name: "close" })).toBeVisible();
+
         expect(screen.getByRole("menuitemradio", { name: "last" })).toBeVisible();
+
         fireEvent.keyDown(screen.getByRole("menuitemradio", { name: "close" }), { key: "Escape" });
 
         expect(screen.getByRole("button", { name: "Evaluate" })).toHaveTextContent("pre_close");
+
         fireEvent.click(screen.getByRole("button", { name: "Evaluate" }));
+
         expect(screen.queryByRole("menuitemradio", { name: "pre close" })).toBeNull();
+
         fireEvent.click(screen.getByRole("menuitemradio", { name: "bar close" }));
 
         expect(screen.queryByRole("spinbutton", { name: "Offset minutes" })).toBeNull();
+
         await waitFor(() => expect(screen.getByRole("button", { name: "Check" })).toBeEnabled());
+
         fireEvent.click(screen.getByRole("button", { name: "Check" }));
+
         await screen.findByText("The API accepted this alert");
+
         expect(mutations.calls[0].input.body).toHaveProperty("condition.evaluation", { kind: "bar_close" });
     });
 
@@ -2641,19 +2708,25 @@ describe("automatic zone editor integration", () => {
 
     it("offers exactly the evaluation policies the selected output accepts", async () => {
         loadZones();
+
         reshapeOutput("support-1-band", { evaluation_policies: ["bar_close", "pre_close"] });
+
         render(<CreateAlertForm initial={initialZone()} />);
 
         fireEvent.click(screen.getByRole("button", { name: "Evaluate" }));
+
         expect(await screen.findByRole("menuitemradio", { name: "pre close" })).toBeVisible();
     });
 
     it("keeps the comparator when the new output lists no comparator", async () => {
         loadZones();
+
         reshapeOutput("resistance-8-upper", { comparators: [] });
+
         render(<CreateAlertForm initial={initialZone()} />);
 
         fireEvent.click(screen.getByRole("button", { name: "Series" }));
+
         fireEvent.click(await screen.findByRole("menuitemradio", { name: "resistance 8 upper" }));
 
         expect(screen.getByRole("button", { name: "is" })).toHaveTextContent("entering");
@@ -2661,15 +2734,21 @@ describe("automatic zone editor integration", () => {
 
     it("keeps unknown saved output inspectable and blocks Check without a verified capability", async () => {
         loadZones();
+
         const initial = initialZone();
 
         initial.condition.condition = initial.condition.condition?.toString().replace("support-1-band", "future-output");
+
         render(<CreateAlertForm initial={initial} />);
 
         expect(screen.getByRole("button", { name: "Series" })).toHaveTextContent("future-output (not listed)");
+
         await waitFor(() => expect(screen.getByRole("button", { name: "Check" })).toBeEnabled());
+
         fireEvent.click(screen.getByRole("button", { name: "Check" }));
+
         await screen.findByText(/Choose a catalogued output/u);
+
         expect(mutations.calls).toHaveLength(0);
     });
 });
@@ -3042,13 +3121,13 @@ describe("native market form submissions", () => {
 
         fireEvent.click(picker);
 
-        expect(await screen.findByText("Search covers loaded indicators only.")).toBeVisible();
+        await waitFor(() => expect(indicatorCatalog.fetchNextPage).toHaveBeenCalledOnce());
+
+        expect(screen.queryByText("Search covers loaded indicators only.")).toBeNull();
+
+        expect(screen.queryByRole("menuitem", { name: "Load more indicators" })).toBeNull();
 
         expect(screen.queryByRole("menuitemradio", { name: /Legacy indicator/u })).toBeNull();
-
-        fireEvent.click(screen.getByRole("menuitem", { name: "Load more indicators" }));
-
-        expect(indicatorCatalog.fetchNextPage).toHaveBeenCalledOnce();
 
         indicatorCatalog.data.pages.push({ data: [
             { eligible: true, group: "trend", id: "ema", name: "Exponential moving average", params: [], reason: null, series_keys: ["value"] },
@@ -3617,5 +3696,321 @@ describe("native market form submissions", () => {
         await waitFor(() => expect(onDone).toHaveBeenCalledTimes(1));
 
         expect(mutations.calls[1]).toEqual({ input: { body: { condition: { ...condition, baseline: "prior_close", window_minutes: 60 }, type: "price_move", version: 5 }, id: source.id }, operation: "updateAlert" });
+    });
+});
+
+describe("standalone dashboard indicator alert parity", () => {
+    const fixtureIndicators = () => zoneCatalogFixture.indicators as unknown as Array<V2IndicatorCatalogEntry>;
+
+    const chooseOption = async (label: string, option: string, section = "Condition") => {
+        const region = screen.getByRole("region", { name: section });
+
+        fireEvent.click(within(region).getByRole("button", { name: label }));
+
+        fireEvent.click(await screen.findByRole("menuitemradio", { name: option }));
+    };
+
+    it("excludes drawing indicators (rectangle, trendLine) from the generic indicator picker", async () => {
+        indicatorCatalog.data = { pages: [{ data: fixtureIndicators() }] };
+
+        indicatorCatalog.complete = true;
+
+        indicatorCatalog.hasNextPage = false;
+
+        const initial = prefilledForm("indicator", "AAPL");
+
+        initial.indicatorMode = "structured";
+
+        initial.condition.interval = "1d";
+
+        initial.condition.condition = JSON.stringify({
+            comparator: "crossing_up",
+            lhs: { kind: "price", source: "close" },
+            rhs: { indicator_id: "sma", kind: "indicator", series_key: "sma" },
+        });
+
+        render(<CreateAlertForm initial={initial} />);
+
+        fireEvent.click(screen.getByRole("button", { name: "Indicator" }));
+
+        expect(await screen.findByRole("menuitemradio", { name: /Simple moving average \(sma\)/u })).toBeVisible();
+
+        expect(screen.queryByRole("menuitemradio", { name: /rectangle/iu })).toBeNull();
+
+        expect(screen.queryByRole("menuitemradio", { name: /trendLine/iu })).toBeNull();
+    });
+
+    it("auto-loads remaining catalog pages on open so search finds indicators from page 2 without manual paging", async () => {
+        const all = fixtureIndicators();
+
+        const page1 = all.filter(entry => entry.id === "sma" || entry.id === "rsi");
+
+        const page2 = all.filter(entry => entry.id === "vwap" || entry.id === "pivotsHighLow");
+
+        indicatorCatalog.data = { pages: [{ data: page1 }] };
+
+        indicatorCatalog.complete = false;
+
+        indicatorCatalog.hasNextPage = true;
+
+        const initial = prefilledForm("indicator", "AAPL");
+
+        initial.indicatorMode = "structured";
+
+        initial.condition.interval = "1h";
+
+        initial.condition.condition = JSON.stringify({
+            comparator: "crossing_up",
+            lhs: { kind: "price", source: "close" },
+            rhs: { indicator_id: "sma", kind: "indicator", series_key: "sma" },
+        });
+
+        const mounted = render(<CreateAlertForm initial={initial} />);
+
+        fireEvent.click(screen.getByRole("button", { name: "Indicator" }));
+
+        await waitFor(() => expect(indicatorCatalog.fetchNextPage).toHaveBeenCalledOnce());
+
+        indicatorCatalog.data = { pages: [{ data: page1 }, { data: page2 }] };
+
+        indicatorCatalog.hasNextPage = false;
+
+        indicatorCatalog.complete = true;
+
+        mounted.rerender(<CreateAlertForm initial={initial} />);
+
+        const search = await screen.findByRole("textbox", { name: /Search/iu });
+
+        fireEvent.change(search, { target: { value: "vwap" } });
+
+        expect(await screen.findByRole("menuitemradio", { name: /vwap/iu })).toBeVisible();
+
+        fireEvent.change(search, { target: { value: "pivotsHighLow" } });
+
+        expect(await screen.findByRole("menuitemradio", { name: /pivotsHighLow/iu })).toBeVisible();
+    });
+
+    it("hides incompatible RHS kinds and shows inline errors for out-of-bounds constants, identical sides, and cross-scale alerts", async () => {
+        indicatorCatalog.data = { pages: [{ data: fixtureIndicators() }] };
+
+        indicatorCatalog.complete = true;
+
+        indicatorCatalog.hasNextPage = false;
+
+        const crossScale = prefilledForm("indicator", "AAPL");
+
+        crossScale.indicatorMode = "structured";
+
+        crossScale.condition.interval = "1d";
+
+        crossScale.condition.condition = JSON.stringify({
+            comparator: "crossing_up",
+            lhs: { indicator_id: "rsi", kind: "indicator", series_key: "rsi" },
+            rhs: { kind: "price", source: "close" },
+        });
+
+        const first = render(<CreateAlertForm initial={crossScale} />);
+
+        expect(screen.getByRole("alert")).toHaveTextContent(/Cannot compare/u);
+
+        const rhsFieldset = screen.getByRole("group", { name: "compared to" });
+
+        fireEvent.click(within(rhsFieldset).getByRole("button", { name: "Kind" }));
+
+        expect(await screen.findByRole("menuitemradio", { name: "value" })).toBeVisible();
+
+        expect(screen.getByRole("menuitemradio", { name: "indicator" })).toBeVisible();
+
+        expect(screen.queryByRole("menuitemradio", { name: "price" })).toBeNull();
+
+        expect(screen.queryByRole("menuitemradio", { name: "volume" })).toBeNull();
+
+        first.unmount();
+
+        const outOfBounds = prefilledForm("indicator", "AAPL");
+
+        outOfBounds.indicatorMode = "structured";
+
+        outOfBounds.condition.interval = "1d";
+
+        outOfBounds.condition.condition = JSON.stringify({
+            comparator: "crossing_up",
+            lhs: { indicator_id: "rsi", kind: "indicator", series_key: "rsi" },
+            rhs: { kind: "value", value: 100 },
+        });
+
+        const second = render(<CreateAlertForm initial={outOfBounds} />);
+
+        expect(screen.getByRole("alert")).toHaveTextContent(/cannot be crossed above/u);
+
+        second.unmount();
+
+        const identical = prefilledForm("indicator", "AAPL");
+
+        identical.indicatorMode = "structured";
+
+        identical.condition.interval = "1d";
+
+        identical.condition.condition = JSON.stringify({
+            comparator: "crossing_up",
+            lhs: { kind: "price", source: "close" },
+            rhs: { kind: "price", source: "last" },
+        });
+
+        render(<CreateAlertForm initial={identical} />);
+
+        expect(screen.getByRole("alert")).toHaveTextContent(/identical/u);
+    });
+
+    it("gates rollingOffset on rollingLowest/rollingHighest and keeps the two rolling extremes mutually exclusive", () => {
+        indicatorCatalog.data = { pages: [{ data: fixtureIndicators() }] };
+
+        indicatorCatalog.complete = true;
+
+        indicatorCatalog.hasNextPage = false;
+
+        const initial = prefilledForm("indicator", "AAPL");
+
+        initial.indicatorMode = "structured";
+
+        initial.condition.interval = "1d";
+
+        initial.condition.condition = JSON.stringify({
+            comparator: "crossing_up",
+            lhs: { kind: "price", source: "close" },
+            rhs: { indicator_id: "sma", kind: "indicator", params: { length: 20 }, series_key: "sma" },
+        });
+
+        render(<CreateAlertForm initial={initial} />);
+
+        expect(screen.queryByLabelText("rollingOffset")).toBeNull();
+
+        fireEvent.change(screen.getByLabelText("rollingLowest"), { target: { value: "10" } });
+
+        expect(screen.getByLabelText("rollingOffset")).toBeVisible();
+
+        fireEvent.change(screen.getByLabelText("rollingHighest"), { target: { value: "20" } });
+
+        expect(screen.getByLabelText("rollingLowest")).toHaveValue(null);
+
+        expect(screen.getByLabelText("rollingHighest")).toHaveValue(20);
+    });
+
+    it("refuses fast >= slow on ema-cross / macd-signal-cross templates and locks range-high-low to 1d", async () => {
+        const baseTemplate = TEMPLATES_FIXTURE.data[0];
+
+        const templateList: typeof TEMPLATES_FIXTURE.data = [
+            {
+                ...baseTemplate,
+                description: "Alert when a fast moving average crosses a slow one.",
+                fidelity: "exact",
+                inputs: [
+                    { default: 50, kind: "int", max: 500, min: 2, name: "fast", title: "Fast" },
+                    { default: 200, kind: "int", max: 500, min: 2, name: "slow", title: "Slow" },
+                ],
+                key: "ema-cross",
+                title: "Moving Average Cross",
+            },
+            {
+                ...baseTemplate,
+                description: "Alert when MACD crosses its signal line.",
+                fidelity: "exact",
+                inputs: [
+                    { default: 12, kind: "int", max: 200, min: 2, name: "fast", title: "Fast" },
+                    { default: 26, kind: "int", max: 200, min: 2, name: "slow", title: "Slow" },
+                    { default: 9, kind: "int", max: 200, min: 2, name: "signal", title: "Signal" },
+                ],
+                key: "macd-signal-cross",
+                title: "MACD Signal Cross",
+            },
+            {
+                ...baseTemplate,
+                description: "Alert on a new multi-week high or low.",
+                fidelity: "lossy",
+                inputs: [
+                    { default: 52, kind: "int", max: 260, min: 1, name: "lookback_weeks", title: "Lookback weeks" },
+                ],
+                key: "range-high-low",
+                title: "New High / Low",
+            },
+        ];
+
+        alertTemplates.data = { ...TEMPLATES_FIXTURE, data: templateList };
+
+        const emaState = prefilledForm("indicator", "AAPL");
+
+        emaState.indicatorMode = "template";
+
+        emaState.condition.interval = "1d";
+
+        emaState.template = { inputs: { fast: "200", slow: "50" }, key: "ema-cross" };
+
+        const emaResult = toCreateBody(emaState, templateList);
+
+        expect(emaResult.body).toBeNull();
+
+        expect(emaResult.errors["condition.template.inputs.fast"]).toBe("The fast moving average must be shorter than the slow one.");
+
+        const macdState = prefilledForm("indicator", "AAPL");
+
+        macdState.indicatorMode = "template";
+
+        macdState.condition.interval = "1d";
+
+        macdState.template = { inputs: { fast: "26", slow: "12" }, key: "macd-signal-cross" };
+
+        const macdResult = toCreateBody(macdState, templateList);
+
+        expect(macdResult.body).toBeNull();
+
+        expect(macdResult.errors["condition.template.inputs.fast"]).toBe("The MACD fast length must be shorter than the slow one.");
+
+        const rangeBad = prefilledForm("indicator", "AAPL");
+
+        rangeBad.indicatorMode = "template";
+
+        rangeBad.condition.interval = "1h";
+
+        rangeBad.template = { inputs: { lookback_weeks: "52" }, key: "range-high-low" };
+
+        const rangeResult = toCreateBody(rangeBad, templateList);
+
+        expect(rangeResult.body).toBeNull();
+
+        expect(rangeResult.errors["condition.interval"]).toBe("range-high-low requires the 1d interval because lookback_weeks counts daily trading bars.");
+
+        const initial = prefilledForm("indicator", "AAPL");
+
+        initial.condition.interval = "1h";
+
+        render(<CreateAlertForm initial={initial} />);
+
+        await chooseOption("Template", "New High / Low (range-high-low)");
+
+        expect(screen.getByRole("button", { name: "Interval" })).toHaveTextContent("1d");
+
+        fireEvent.click(screen.getByRole("button", { name: "Interval" }));
+
+        expect(screen.queryByRole("menuitemradio", { name: "1h" })).toBeNull();
+    });
+
+    it("seeds Price (close) crossing_up SMA(200) when switching to Structured condition from an empty state", async () => {
+        indicatorCatalog.data = { pages: [{ data: fixtureIndicators() }] };
+
+        indicatorCatalog.complete = true;
+
+        indicatorCatalog.hasNextPage = false;
+
+        const initial = prefilledForm("indicator", "AAPL");
+
+        initial.condition.interval = "1d";
+
+        render(<CreateAlertForm initial={initial} />);
+
+        await chooseOption("Start from a signal", "Structured condition");
+
+        expect(screen.getByRole("button", { name: "Indicator" })).toHaveTextContent("Simple moving average (sma)");
+
+        expect(screen.getByLabelText("length")).toHaveValue(200);
     });
 });

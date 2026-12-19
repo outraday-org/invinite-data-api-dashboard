@@ -34,6 +34,36 @@ describe("navigation table", () => {
         expect(MARKET_NAV.map(page => page.label).slice(0, 5)).toEqual(NAV_GROUPS[0].pages.map(page => page.label));
     });
 
+    it("the group \"Insiders & Politicians\" sits between Securities and Filings, open by default, with the feed and both directories", () => {
+        const ids = NAV_GROUPS.map(group => group.id);
+
+        const group = NAV_GROUPS.find(entry => entry.label === "Insiders & Politicians")!;
+
+        expect(ids.indexOf(group.id)).toBe(ids.indexOf("securities") + 1);
+
+        expect(ids[ids.indexOf(group.id) + 1]).toBe("filings");
+
+        expect(group.defaultOpen).toBe(true);
+
+        expect(group.pages.map(page => page.to)).toEqual(["/insider-politician-trades", "/insiders", "/politicians"]);
+
+        expect(navGroupOfPath("/politicians/P000197")?.id).toBe(group.id);
+
+        expect(navGroupOfPath("/insiders/1007844")?.id).toBe(group.id);
+
+        expect(searchPages("congress").map(page => page.label)).toContain("Politicians");
+    });
+
+    it("the ticker tab Politician trades follows Insider trades and needs the politician_trades dataset", () => {
+        const ownership = INSTRUMENT_SECTION_GROUPS.find(group => group.label === "Ownership")!;
+
+        expect(ownership.items.map(item => item.label)).toEqual(["Holders", "Holdings", "Insider trades", "Politician trades"]);
+
+        expect(visibleInstrumentItems(["profile", "insider_trades"]).map(item => item.label)).not.toContain("Politician trades");
+
+        expect(visibleInstrumentItems(["profile", "politician_trades"]).map(item => item.label)).toContain("Politician trades");
+    });
+
     it("the group of a path: the page or one below it; `/` only exactly; a ticker page none", () => {
         expect(navGroupOfPath("/")?.id).toBe("market");
 

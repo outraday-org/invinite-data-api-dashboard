@@ -10,7 +10,7 @@ import { BatchResultsView } from "@/components/alerts/alert-parts";
 import { AlertsListView } from "@/components/alerts/alerts-list-view";
 import { batchChunks, confirmWords } from "@/components/alerts/use-alert-actions";
 import { affectedText, ConfirmAction } from "@/components/ui/confirm-action";
-import { ALERT_FILING, ALERT_INDICATOR, ALERT_PRICE, ALERTS_PAGE_FIXTURE, BATCH_PARTIAL } from "@/lib/alerts/alerts-fixtures";
+import { ALERT_FILING, ALERT_INDICATOR, ALERT_PRICE, ALERTS_PAGE_FIXTURE, BATCH_PARTIAL, fixtureAlert } from "@/lib/alerts/alerts-fixtures";
 import { ApiRequestError } from "@/lib/api/errors";
 import { useAlertsInfinite } from "@/lib/api/queries";
 import { alertsRequest, Route } from "@/routes/alerts/index";
@@ -51,6 +51,14 @@ const selection = (patch: Partial<Parameters<typeof AlertsListView>[0]["selectio
 });
 
 describe("/alerts list (`GET /v1/alerts`)", () => {
+    it("renders a politician_trade alert (Data API 20.0) by its type label, linking its page", () => {
+        const alert = fixtureAlert("politician_trade");
+
+        render(<AlertsListView selection={selection()} state={state({ pages: [{ ...ALERTS_PAGE_FIXTURE, data: [alert] }] })} />);
+
+        expect(screen.getByRole("link", { name: "Politician trade" })).toHaveAttribute("href", `/alerts/${alert.id}`);
+    });
+
     it("one row per alert: type linking its page, what it watches, status, webhooks, end user, fires, last fired", () => {
         render(<AlertsListView selection={selection()} state={state()} />);
 

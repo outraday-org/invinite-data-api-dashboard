@@ -1407,6 +1407,9 @@ const companyListSchema = z.string().trim().min(1).max(800).optional();
 /** Reporting-owner CIKs (`owner=`, 1–50 CIKs of digits, comma-joined by the caller). */
 const ownerSchema = z.string().trim().regex(/^\d{1,10}(,\d{1,10}){0,49}$/).optional();
 
+/** A person list for the trades: reporting-owner CIKs and / or names (Data API 20.0: "owner" takes a name too; 409 `ambiguous_name`). */
+const ownerOrNameSchema = z.string().trim().min(1).max(800).optional();
+
 /** One of `company` / `owner` is required by the insider lists (both together narrow to both). */
 const companyOrOwner = (data: { company?: string; owner?: string }) => Boolean(data.company || data.owner);
 
@@ -1420,14 +1423,17 @@ const v2InsiderTradesSchema = z.object({
     /** true = derivative-security lines only, false = non-derivative only; omitted = both. */
     isDerivative: z.boolean().optional(),
     limit: pageLimitSchema,
-    owner: ownerSchema,
+    owner: ownerOrNameSchema,
     side: z.enum(["buy", "sell"] as const satisfies ReadonlyArray<V2InsiderSide>).optional(),
     sort: z.enum(["filed_at", "-filed_at"] as const satisfies ReadonlyArray<V2InsiderTradesSort>).optional(),
     transactionDateGte: z.iso.date().optional(),
     transactionDateLte: z.iso.date().optional(),
-}).refine(companyOrOwner, "company or owner is required");
+});
 
-/** A company's (or reporting owner's) insider trades, newest filed first (`side` buy = acquired, sell = disposed). */
+/**
+ * Insider trades, newest filed first (`side` buy = acquired, sell = disposed): a company's, a reporting owner's (CIK or
+ * name) or, without either, every covered company's (Data API 20.0).
+ */
 export const getV2InsiderTrades = createServerFn({ method: "POST" })
     .inputValidator(v2InsiderTradesSchema)
     .handler(async ({ data }): Promise<V2InsiderTradesResponse> => {

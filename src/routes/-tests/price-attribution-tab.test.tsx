@@ -2,7 +2,7 @@
 import type * as React from "react";
 import type * as Recharts from "recharts";
 
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { V2PriceAttributionResponse } from "@/lib/api/types";
@@ -193,5 +193,38 @@ describe("PriceAttributionView", () => {
         expect(headers.some(header => /price|volume/i.test(header))).toBe(false);
 
         expect(within(table).getAllByRole("row")).toHaveLength(3);
+    });
+
+    it("folds long minute utterances behind Show more / Show less without losing text (FU3304b)", () => {
+        const tailSentence = "Ending sentence that must remain reachable after expanding.";
+        const longText = `${"Prepared remarks covering quarterly demand, margins, and regional pipeline momentum. ".repeat(5)}${tailSentence}`;
+        const longAttribution: V2PriceAttributionResponse = {
+            ...ATTRIBUTION,
+            buckets: [
+                {
+                    ...ATTRIBUTION.buckets[1],
+                    utterance_refs: [{ speaker_label: "A", start_ms: 65_000, text: longText }],
+                },
+            ],
+            top_minutes: [],
+        };
+
+        render(<PriceAttributionView data={longAttribution} error={null} isLoading={false} />);
+
+        expect(screen.queryByText(longText)).not.toBeInTheDocument();
+
+        const toggle = screen.getByRole("button", { name: "Show more" });
+
+        expect(toggle).toHaveAttribute("aria-expanded", "false");
+
+        fireEvent.click(toggle);
+
+        expect(screen.getByText(longText)).toBeInTheDocument();
+        expect(screen.getByRole("button", { name: "Show less" })).toHaveAttribute("aria-expanded", "true");
+
+        fireEvent.click(screen.getByRole("button", { name: "Show less" }));
+
+        expect(screen.queryByText(longText)).not.toBeInTheDocument();
+        expect(screen.getByRole("button", { name: "Show more" })).toHaveAttribute("aria-expanded", "false");
     });
 });

@@ -236,7 +236,7 @@ describe("MediaState (v2 problems)", () => {
         expect(screen.getByText(`${tierLabel("getTranscript")} plan required`)).toBeInTheDocument();
     });
 
-    it.each(["listGuidance", "getTranscript"] as const)("badges %s's plan refusal with its pinned tier", operationId => {
+    it.each(["listGuidance", "getTranscript"] as const)("badges %s's plan refusal with its pinned tier", (operationId) => {
         const label = tierLabel(operationId);
 
         expect(label).not.toBeNull();

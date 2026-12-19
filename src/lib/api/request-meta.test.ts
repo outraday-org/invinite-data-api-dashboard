@@ -131,26 +131,39 @@ describe("planReaches", () => {
 
     it("resolves operation-level access and preserves the plan ladder for Standard", () => {
         expect(planReaches("standard", "standard", "/v1/segments")).toBe(true);
+
         expect(operationPlanReaches("pro", "listDatasets")).toBe(false);
+
         expect(operationPlanReaches("enterprise", "listDatasets")).toBe(true);
+
         expect(operationPlanReaches("free", "listDatasets")).toBe(false);
+
         expect(operationPlanReaches("payg", "listFilings")).toBe(candidate ? null : true);
+
         expect(operationPlanReaches("payg", "getTranscript")).toBe(candidate ? null : false);
+
         expect(operationPlanReaches("free", "getTranscript")).toBe(true);
+
         expect(operationPlanReaches("free", "listWebhooks")).toBe(false);
+
         expect(operationPlanReaches("free", "createAlert")).toBe(!candidate);
+
         expect(operationPlanReaches("free", "getLiveAudio")).toBe(candidate); // nominal, not availability
     });
 
     it("keeps path-only coverage separate from method-aware decisions", () => {
         expect(planReaches("free", STREAM_TIER, "/v1/stream#news")).toBe(false);
+
         expect(planReaches("free", "lite", "/v1/webhooks/:id(^[A-Za-z0-9_-]+)::test")).toBe(false);
+
         expect(planReaches("free", "lite", "/v1/alerts::batch")).toBe(!candidate);
+
         expect(planReaches("free", "lite", "/v1/unmatched-test-route")).toBe(!candidate);
     });
 
     it("every account tier has a badge label; PRO remains the stream's tier floor", () => {
         expect(PLAN_ORDER.map(tier => TIER_BADGE_LABELS[tier])).toEqual(["FREE", "LITE", "STANDARD", "PRO", "ENTERPRISE"]);
+
         expect(STREAM_TIER).toBe("pro");
     });
 });

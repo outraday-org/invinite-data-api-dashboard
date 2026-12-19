@@ -410,9 +410,9 @@ function CreateAlertFormBody({
     return (
         <>
             <AlertFormView
-                indicatorCatalog={indicatorCatalog}
                 endUserOptions={endUserOptions}
                 errors={errors}
+                indicatorCatalog={indicatorCatalog}
                 macroAccess={macroAccess}
                 mode="create"
                 notice={<WriteOutcomeNotice outcome={outcome} />}
@@ -600,9 +600,9 @@ function EditAlertFormBody({
     return (
         <>
             <AlertFormView
-                indicatorCatalog={indicatorCatalog}
                 endUserOptions={endUserOptions}
                 errors={errors}
+                indicatorCatalog={indicatorCatalog}
                 macroAccess={macroAccess}
                 mode="edit"
                 notice={

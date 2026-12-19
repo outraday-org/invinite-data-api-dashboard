@@ -6,8 +6,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { SearchCoverage, V2InvestorDocumentSearchHit, V2InvestorDocumentSearchResponse } from "@/lib/api/types";
 
-import { tierLabel } from "@/components/ui/credit-hint";
 import { searchBaseCostText } from "@/components/search/search-box";
+import { tierLabel } from "@/components/ui/credit-hint";
 import { ApiRequestError } from "@/lib/api/errors";
 import { useV2InvestorDocumentSearch } from "@/lib/api/queries";
 import { SEARCH_MODES } from "@/lib/earnings/labels";

@@ -408,10 +408,12 @@ describe("licensing below STANDARD (Data API 17.0)", () => {
 
         if ("freeTrial" in OPERATIONS.getMe) {
             expect(screen.getByText("The API does not publish route eligibility for this account plan.")).toBeInTheDocument();
+
             expect(screen.queryByText("Tier-eligible routes")).toBeNull();
         }
         else {
             expect(familyReach(V2_LICENSING.families, "payg")).toEqual(familyReach(V2_LICENSING.families, "lite"));
+
             expect(familyReach(V2_LICENSING.families, "payg")[1]).toMatchObject({ reachable: 0, total: 2 });
         }
     });

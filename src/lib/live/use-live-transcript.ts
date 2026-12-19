@@ -6,7 +6,7 @@ import { INITIAL_LIVE_HIGHLIGHTS, liveHighlightsReducer } from "./live-highlight
 import { INITIAL_LIVE_PRICES, livePricesReducer } from "./live-prices-reducer";
 import { INITIAL_LIVE_TRANSCRIPT, liveTranscriptReducer } from "./live-transcript-reducer";
 // The backoff and the re-subscribe delay (`attach_failed` / `unavailable`) of every `/v1/stream` hook.
-import { MAX_RECONNECT_TRIES, reconnectDelayMs, RESUBSCRIBE_AFTER_MS, streamDeliveryHeld, STREAM_DELIVERY_HELD_TEXT } from "./stream-socket";
+import { MAX_RECONNECT_TRIES, reconnectDelayMs, RESUBSCRIBE_AFTER_MS, STREAM_DELIVERY_HELD_TEXT, streamDeliveryHeld } from "./stream-socket";
 import {
     liveWsUrl,
     parseServerFrame,
