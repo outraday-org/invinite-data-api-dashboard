@@ -2107,8 +2107,9 @@ export type V2IposInput = {
 };
 
 /** Offerings by cursor (one row per offering: registration track + listing-calendar row). `enabled: false` holds the
- * first request (the Upcoming tab's undated tail waits for the dated list). */
-export function useV2IposInfinite(input: V2IposInput, { enabled = true }: { enabled?: boolean } = {}) {
+ * first request (the Upcoming tab's undated tail waits for the dated list). SEC filer metadata opts out of automatic
+ * refresh: one bounded page, then only explicit paging. */
+export function useV2IposInfinite(input: V2IposInput, { automaticRefresh = true, enabled = true }: { automaticRefresh?: boolean; enabled?: boolean } = {}) {
     return useEarningsInfinite<V2IposResponse>({
         enabled,
         errorMessage: null,
@@ -2124,7 +2125,8 @@ export function useV2IposInfinite(input: V2IposInput, { enabled = true }: { enab
             input.listingDateGte ?? "",
             input.listingDateLte ?? "",
         ],
-        refetchInterval: refetchWhileCoveragePending,
+        refetchCachedPages: automaticRefresh ? undefined : false,
+        refetchInterval: automaticRefresh ? refetchWhileCoveragePending : undefined,
         staleTime: SEC_STALE_MS,
     });
 }

@@ -1,0 +1,70 @@
+import type { V2Ipo } from "@/lib/api/types";
+
+import { SecReadinessNotice } from "@/components/sec/sec-readiness-notice";
+import { Button } from "@/components/ui/button";
+import { Notice } from "@/components/ui/notice";
+import { Section } from "@/components/ui/section";
+import { useV2IposInfinite } from "@/lib/api/queries";
+import { isV2GenuineEmpty } from "@/lib/sec/readiness";
+
+import { IpoStatementsAction, IpoStatementsDialog } from "./ipo-statements";
+
+const OFFERINGS_PAGE = 50;
+
+const normalizedCik = (value: null | string | undefined) =>
+    value && /^\d{1,10}$/.test(value) && Number(value) > 0 ? String(Number(value)) : null;
+
+/** Require every stated issuer identity to agree; a matching company never lends a sibling CIK its statements. */
+function isIssuerOffering(ipo: V2Ipo, cik: string) {
+    const identities = [ipo.company?.cik, ipo.sources.registration?.cik].filter(value => value != null);
+
+    return identities.length > 0 && identities.every(value => normalizedCik(value) === cik);
+}
+
+/** One bounded issuer-scoped metadata read, independent of filing filters and lifecycle classification. */
+export function SecIpoStatements({ cik, onSelect, selectedId }: { cik: string; onSelect: (id: string | undefined) => void; selectedId?: string }) {
+    const issuerCik = normalizedCik(cik);
+
+    const query = useV2IposInfinite({ company: issuerCik ?? "", limit: OFFERINGS_PAGE }, { automaticRefresh: false, enabled: issuerCik !== null });
+
+    const pages = query.data?.pages ?? [];
+
+    const allRows = pages.flatMap(page => page.data);
+
+    const offerings = allRows.filter(ipo => issuerCik !== null && isIssuerOffering(ipo, issuerCik));
+
+    // Resolve the selection from this CIK's current metadata, never from retained dialog state or a previous issuer.
+    const selected = offerings.find(ipo => ipo.ipo_id === selectedId) ?? null;
+
+    const mismatched = offerings.length !== allRows.length;
+
+    if (!query.isLoading && !query.error && !query.hasNextPage && !mismatched && offerings.length === 0
+        && pages.length > 0 && pages.every(page => isV2GenuineEmpty(page.meta.coverage))) return null;
+
+    return (
+        <Section description="As-filed registration statements, by IPO offering. Select an offering to load its financials." title="IPO statements">
+            {query.isLoading && <p role="status">Loading IPO offerings…</p>}
+            {pages.map((page, index) => <SecReadinessNotice coverage={page.meta.coverage} key={index} titles={{ pending: "IPO offering metadata is not ready yet." }} />)}
+            {query.error ? <SecReadinessNotice error={query.error} title="Failed to load IPO offerings" /> : null}
+            {mismatched && <Notice title="Some offerings could not be matched to this SEC filer." />}
+            <ul className="flex flex-col gap-3">
+                {offerings.map(ipo => (
+                    <li className="flex flex-wrap items-center justify-between gap-2" key={ipo.ipo_id}>
+                        <div className="min-w-0">
+                            <div className="font-medium">{ipo.sources.registration ? `${ipo.sources.registration.form_family} · ${ipo.sources.registration.track_key}` : ipo.issuer_name}</div>
+                            <div className="break-all text-xs text-muted-foreground">{ipo.ipo_id}</div>
+                        </div>
+                        <IpoStatementsAction ipo={ipo} onOpen={offering => onSelect(offering.ipo_id)} />
+                    </li>
+                ))}
+            </ul>
+            {query.hasNextPage && (
+                <Button disabled={query.isFetchingNextPage} onClick={() => void query.fetchNextPage()} size="sm" variant="outline">
+                    {query.isFetchingNextPage ? "Loading offerings…" : "More IPO offerings"}
+                </Button>
+            )}
+            {selectedId && !selected && !query.isLoading && <Notice title="The selected offering is not in this filer's loaded IPO offerings." />}
+            <IpoStatementsDialog ipo={selected} onClose={() => onSelect(undefined)} />
+        </Section>
+    );
+}

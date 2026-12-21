@@ -310,7 +310,25 @@ describe("/ipo-calendar (`/v1/ipos`, `/v1/ipos/{ipo_id}`)", () => {
 
         render(<IposView error={null} hasNextPage={false} isFetchingNextPage={false} isLoading={false} onLoadMore={() => undefined} onOpen={onOpen} onOpenFinancials={onOpenFinancials} pages={[{ ...V2_IPOS, data: [ordinary, pending, listingOnly] }]} />);
 
+        const headers = screen.getAllByRole("columnheader").map(header => header.textContent);
+
+        expect(headers.indexOf("Statements")).toBe(headers.indexOf("Issuer") + 1);
+
         const button = screen.getByRole("button", { name: `View registration statements for ${ordinary.issuer_name}` });
+
+        const row = button.closest("tr")!;
+
+        const cells = within(row).getAllByRole("cell");
+
+        expect(within(cells[headers.indexOf("Statements")]).getByRole("button")).toBe(button);
+
+        expect(within(cells[headers.indexOf("Sources")]).queryByRole("button")).toBeNull();
+
+        expect(button).toHaveAttribute("type", "button");
+
+        button.focus();
+
+        expect(button).toHaveFocus();
 
         expect(button).toHaveTextContent("Financials");
 

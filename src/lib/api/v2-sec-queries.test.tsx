@@ -417,6 +417,40 @@ describe("useV2InsiderTradesInfinite", () => {
 });
 
 describe("useV2IposInfinite", () => {
+    it("keeps SEC metadata bounded, unpolled and keyed to the issuer; further pages require a click", async () => {
+        vi.mocked(getV2Ipos).mockResolvedValue({ ...V2_IPOS, data: [], meta: { coverage: { state: "pending" } }, next_cursor: "more" });
+
+        const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+
+        const Provider = ({ children }: { children: React.ReactNode }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>;
+
+        const { rerender, result } = renderHook(({ company }) => useV2IposInfinite({ company, limit: 50 }, { automaticRefresh: false }), { initialProps: { company: "2156369" }, wrapper: Provider });
+
+        await waitFor(() => expect(result.current.data?.pages).toHaveLength(1));
+
+        expect(getV2Ipos).toHaveBeenCalledTimes(1);
+
+        const query = client.getQueryCache().getAll()[0];
+
+        expect(query.options).toMatchObject({ refetchOnMount: false, refetchOnReconnect: false, refetchOnWindowFocus: false });
+
+        expect(query.options).toHaveProperty("refetchInterval", undefined);
+
+        await act(() => result.current.fetchNextPage());
+
+        expect(getV2Ipos).toHaveBeenLastCalledWith({ data: { apiKey: "test-key", company: "2156369", cursor: "more", limit: 50 } });
+
+        vi.mocked(getV2Ipos).mockReturnValueOnce(new Promise(() => undefined));
+
+        rerender({ company: "2116411" });
+
+        expect(result.current.data).toBeNull();
+
+        await waitFor(() => expect(getV2Ipos).toHaveBeenLastCalledWith({ data: { apiKey: "test-key", company: "2116411", cursor: undefined, limit: 50 } }));
+
+        client.clear();
+    });
+
     it("market-wide (no company), the stage list and the sort", async () => {
         vi.mocked(getV2Ipos).mockResolvedValue(V2_IPOS);
 

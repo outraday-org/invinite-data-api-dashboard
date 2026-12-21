@@ -9,12 +9,12 @@ import type { V2Ipo, V2IposResponse, V2IpoStage } from "@/lib/api/types";
 
 import { ENTRY_TYPES, MarketAlertEntryPoints } from "@/components/alerts/create-alert-button";
 import { IpoFinancialsPanel } from "@/components/ipo/ipo-financials-panel";
+import { IpoStatementsAction, IpoStatementsDialog } from "@/components/ipo/ipo-statements";
 import { SecReadinessNotice } from "@/components/sec/sec-readiness-notice";
 import { V2MetaLine } from "@/components/sec/v2-meta-line";
 import { Badge } from "@/components/ui/badge";
 import { DataTable } from "@/components/ui/data-table";
 import { DayRange } from "@/components/ui/day-range";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { FilterBar, FilterField } from "@/components/ui/filter-bar";
 import { FilterSelect } from "@/components/ui/filter-select";
 import { PageContainer } from "@/components/ui/page-container";
@@ -189,6 +189,11 @@ const ipoColumns = (openFinancials?: (ipo: V2Ipo) => void): Array<ColumnDef<V2Ip
         header: "Issuer",
     },
     {
+        cell: ({ row }) => <IpoStatementsAction ipo={row.original} onOpen={openFinancials} />,
+        header: "Statements",
+        id: "statements",
+    },
+    {
         accessorKey: "stage",
         // A dormant announcement (over a year old, no registration) reads grey.
         cell: ({ row }) => <Badge variant={row.original.stage === "dormant" ? "secondary" : "outline"}>{IPO_STAGE_LABELS[row.original.stage]}</Badge>,
@@ -222,13 +227,7 @@ const ipoColumns = (openFinancials?: (ipo: V2Ipo) => void): Array<ColumnDef<V2Ip
     },
     {
         cell: ({ row }) => {
-            const ipo = row.original;
-
-            const { listing, registration } = ipo.sources;
-
-            const available = ipo.has_financials === true;
-
-            const inspectable = available || (ipo.has_financials !== false && registration?.form_family === "S-1");
+            const { listing, registration } = row.original.sources;
 
             return (
                 <div className="flex flex-wrap gap-1">
@@ -238,18 +237,6 @@ const ipoColumns = (openFinancials?: (ipo: V2Ipo) => void): Array<ColumnDef<V2Ip
                         </Badge>
                     )}
                     {listing && <Badge title="Listing calendar" variant="secondary">Listing</Badge>}
-                    {available && !openFinancials && <Badge variant="outline">Financials</Badge>}
-                    {inspectable && openFinancials && (
-                        <Badge
-                            aria-label={`View registration statements for ${ipo.issuer_name || ipo.ipo_id}`}
-                            className="cursor-pointer hover:bg-muted"
-                            onClick={() => openFinancials(ipo)}
-                            render={<button type="button" />}
-                            variant={available ? "outline" : "ghost"}
-                        >
-                            {available ? "Financials" : "View statements"}
-                        </Badge>
-                    )}
                 </div>
             );
         },
@@ -446,14 +433,9 @@ export function IpoDetailTabs({ initialTab, ipo }: { initialTab: IpoDetailTab; i
 
 function IpoDetailDialog({ initialTab, ipo, onClose }: { initialTab: IpoDetailTab; ipo: null | V2Ipo; onClose: () => void }) {
     return (
-        <Dialog onOpenChange={open => !open && onClose()} open={ipo !== null}>
-            <DialogContent className="max-h-[85dvh] overflow-y-auto sm:max-w-4xl">
-                <DialogHeader>
-                    <DialogTitle>{ipo?.issuer_name ?? "Offering"}</DialogTitle>
-                </DialogHeader>
-                {ipo && <IpoDetailTabs initialTab={initialTab} ipo={ipo} key={`${ipo.ipo_id}:${initialTab}`} />}
-            </DialogContent>
-        </Dialog>
+        <IpoStatementsDialog ipo={ipo} onClose={onClose}>
+            {ipo && <IpoDetailTabs initialTab={initialTab} ipo={ipo} key={`${ipo.ipo_id}:${initialTab}`} />}
+        </IpoStatementsDialog>
     );
 }
 

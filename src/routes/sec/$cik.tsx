@@ -4,6 +4,7 @@ import { z } from "zod";
 
 import type { SecPanelTarget } from "@/components/sec/sec-source-panel";
 
+import { SecIpoStatements } from "@/components/ipo/sec-ipo-statements";
 import { InsiderProfileBanner } from "@/components/people/insider-profile-banner";
 import { HolderChangesList } from "@/components/sec/holder-views";
 import { ChangeTypeChips } from "@/components/sec/ownership-views";
@@ -49,6 +50,7 @@ const filerSearchSchema = z.object({
     form: optionalText(20),
     from: optionalDay(),
     instruments: optionalEnum(["all"]),
+    ipo: optionalText(160),
     period: optionalDay(),
     to: optionalDay(),
 });
@@ -241,6 +243,8 @@ function SecFilerPage() {
             <div className="scroll-mt-20" id={FILER_ANCHORS.profile}>
                 <SecFilerHeader cik={cik} data={filer.data} error={filer.error} isLoading={filer.isLoading} />
             </div>
+
+            {filer.data && <SecIpoStatements cik={cik} key={cik} onSelect={ipo => onChange({ ipo })} selectedId={search.ipo} />}
 
             <InsiderProfileBanner cik={cik} enabled={filer.data !== null && !isManager} />
 
