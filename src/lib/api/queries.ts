@@ -11,7 +11,7 @@ import type { ValueLookup } from "@/lib/financials/value-ref";
 import type { SecState } from "@/lib/sec/readiness";
 
 import { INSIDER_TRADES_CAP, MANAGERS_CAP, managersOfHolders, mergePeople, ownersOfTrades } from "@/lib/alerts/alert-person-options";
-import { exclusivePointInTime, filingAccession, matchesPointInTime, requireHistoricalEcho } from "@/lib/api/financial-history";
+import { exclusivePointInTime, filingAccession, matchesFactSelector, matchesIpoSelector, matchesPointInTime, requireHistoricalEcho } from "@/lib/api/financial-history";
 import { deniedAvailability } from "@/lib/earnings/event-availability";
 import { LIVE_MEMBERSHIP_MAX_AGE_MS } from "@/lib/earnings/live-membership";
 import { debtSchedulePendingRefetch } from "@/lib/financials/debt-schedules";
@@ -155,7 +155,9 @@ import type {
     V2InvestorDocumentsResponse,
     V2InvestorDocumentsSort,
     V2IpoDetail,
+    V2IpoFinancialBasis,
     V2IpoFinancials,
+    V2IpoFinancialStatement,
     V2IposResponse,
     V2IposSort,
     V2IpoStage,
@@ -221,6 +223,7 @@ import { ApiRequestError, errorDescription, fromSerialized, isUnauthorized, reth
 import { GUIDANCE_CONTRACT_STAMP, GUIDANCE_KEY_ROOT } from "./guidance-contract";
 import { indicatorCatalogProgress } from "./indicator-catalog-pagination";
 import { fileRequests, requestsOf } from "./request-meta";
+import { FINANCIAL_CONTRACT_PIN } from "./request-middleware";
 import {
     getAlertTypeCatalog,
     getApiBaseUrl,
@@ -2192,7 +2195,7 @@ export type V2FinancialsInput = {
     fiscalYearLte?: number;
     limit?: number;
     period: FiscalPeriodType;
-    /** As-reported only: drop Invinite-derived values. */
+    /** Both bases: include only directly reported values (`quality === "reported"`), plus necessary structural ancestors. */
     reportedOnly?: boolean;
     /** Any of; omitted = all three. */
     statement?: Array<StatementType>;
@@ -2211,6 +2214,7 @@ function fetchStatementsPage(input: V2FinancialsInput, cursor: null | string, ap
         fiscalYearLte: input.fiscalYearLte,
         limit: input.limit,
         period: input.period,
+        reportedOnly: input.reportedOnly,
         statement: input.statement,
     };
 
@@ -2225,7 +2229,7 @@ function fetchStatementsPage(input: V2FinancialsInput, cursor: null | string, ap
         }
     }
 
-    const data = { ...base, displaySign: input.displaySign, reportedOnly: input.reportedOnly };
+    const data = { ...base, displaySign: input.displaySign };
 
     switch (input.view) {
         case "detailed":
@@ -2256,6 +2260,7 @@ export function useV2FinancialsInfinite(input: V2FinancialsInput) {
         queryKey: [
             "v2",
             "financials",
+            FINANCIAL_CONTRACT_PIN,
             input.basis,
             input.view,
             input.company,
@@ -2263,7 +2268,7 @@ export function useV2FinancialsInfinite(input: V2FinancialsInput) {
             input.period,
             input.asOf ?? "",
             input.filing ?? "",
-            asReported ? String(input.reportedOnly ?? "") : "",
+            String(input.reportedOnly ?? ""),
             asReported ? input.displaySign ?? "" : "",
             input.limit ?? "",
             input.fiscalYearGte ?? "",
@@ -2365,13 +2370,53 @@ export function useV2SegmentsDetailedInfinite(input: V2SegmentsInput) {
     });
 }
 
-/** Why a standardized fact has its value; idle for a null id. */
-export function useV2Fact(factId: null | string) {
+/** Column, cutoff, and filter scope bound to a standardized fact explanation or place lookup. */
+export type V2FactScope = PointInTimeSelection & {
+    basis?: V2FinancialsBasis;
+    company?: string;
+    displaySign?: V2DisplaySign;
+    maxDepth?: number;
+    maxMembers?: number;
+    member?: string;
+    period?: FiscalPeriodType | string;
+    reportedOnly?: boolean;
+    statement?: StatementType;
+};
+
+const factScopeKey = (options: V2FactScope) => [
+    options.company ?? "",
+    options.statement ?? "",
+    options.basis ?? "standardized",
+    options.period ?? "",
+    options.member ?? "",
+    options.asOf ?? "",
+    options.filing ?? "",
+    options.displaySign ?? "",
+    String(options.reportedOnly ?? ""),
+    options.maxDepth ?? "",
+    options.maxMembers ?? "",
+];
+
+/** Why a standardized fact has its value; idle for a null id or conflicting selectors; fails closed on selector mismatch. */
+export function useV2Fact(factId: null | string, options: V2FactScope = {}) {
     return useEarningsQuery<V2FactResponse>({
-        enabled: Boolean(factId),
+        enabled: Boolean(factId) && exclusivePointInTime(options),
         errorMessage: null,
-        load: apiKey => getV2Fact({ data: { apiKey, factId: factId ?? "" } }),
-        queryKey: ["v2", "fact", factId ?? ""],
+        load: async (apiKey) => {
+            const response = await getV2Fact({
+                data: {
+                    apiKey,
+                    asOf: options.asOf,
+                    factId: factId ?? "",
+                    filing: options.filing,
+                    maxDepth: options.maxDepth,
+                    maxMembers: options.maxMembers,
+                },
+            });
+
+            return requireHistoricalEcho(response, response.fact_id === factId && matchesFactSelector(response.selector, options));
+        },
+        queryKey: ["v2", "fact", FINANCIAL_CONTRACT_PIN, factId ?? "", ...factScopeKey(options)],
         staleTime: FINANCIALS_STALE_MS,
     });
 }
@@ -2398,7 +2443,7 @@ export function useFinancialVintages(target: FinancialVintagesTarget | null) {
                 periodStart: target?.periodStart ?? undefined,
             },
         }),
-        queryKey: ["v2", "financial-vintages", target?.company ?? "", target?.concept ?? "", target?.member ?? "", target?.periodEnd ?? "", target?.periodStart ?? ""],
+        queryKey: ["v2", "financial-vintages", FINANCIAL_CONTRACT_PIN, target?.company ?? "", target?.concept ?? "", target?.member ?? "", target?.periodEnd ?? "", target?.periodStart ?? ""],
         refetchOnReconnect: false,
         refetchOnWindowFocus: false,
         staleTime: FINANCIALS_STALE_MS,
@@ -2472,7 +2517,7 @@ function rejectReportedResponse(response: V2StatementsResponse, message: string)
 /** Formula data is shared by the explained cells of one exact rendition. */
 export function useAsReportedDetailedPeriod(target: AsReportedDetailedPeriodTarget | null) {
     return useEarningsQuery({
-        enabled: target !== null,
+        enabled: target !== null && exclusivePointInTime(target),
         errorMessage: null,
         load: async (apiKey) => {
             if (!target) throw new Error("No period selected.");
@@ -2505,7 +2550,7 @@ export function useAsReportedDetailedPeriod(target: AsReportedDetailedPeriodTarg
 
             return response;
         },
-        queryKey: ["v2", "financials-detailed-period", target],
+        queryKey: ["v2", "financials-detailed-period", FINANCIAL_CONTRACT_PIN, target],
         refetchOnReconnect: false,
         refetchOnWindowFocus: false,
         retry: false,
@@ -2520,7 +2565,7 @@ export function useAsReportedDetailedPeriod(target: AsReportedDetailedPeriodTarg
  */
 export function useReportedValueLookup(company: null | string, lookup: null | ValueLookup, scope?: ReportedLookupScope) {
     return useEarningsQuery<V2AsReportedDetailedResponse>({
-        enabled: Boolean(company) && lookup !== null,
+        enabled: Boolean(company) && lookup !== null && exclusivePointInTime(scope ?? {}),
         errorMessage: null,
         load: async (apiKey) => {
             const response = await getV2AsReportedDetailed({
@@ -2544,7 +2589,7 @@ export function useReportedValueLookup(company: null | string, lookup: null | Va
 
             return response;
         },
-        queryKey: ["v2", "financials-value-lookup", company ?? "", lookup?.period ?? "", lookup?.fiscalYearGte ?? "", lookup?.fiscalYearLte ?? "", scope?.asOf ?? "", scope?.filing ?? "", scope?.displaySign ?? "", scope?.reportedOnly ?? false],
+        queryKey: ["v2", "financials-value-lookup", FINANCIAL_CONTRACT_PIN, company ?? "", lookup?.period ?? "", lookup?.fiscalYearGte ?? "", lookup?.fiscalYearLte ?? "", scope?.asOf ?? "", scope?.filing ?? "", scope?.displaySign ?? "", scope?.reportedOnly ?? false],
         retry: false,
         staleTime: FINANCIALS_STALE_MS,
     });
@@ -2631,18 +2676,60 @@ export function useIpo(ipoId: string) {
     });
 }
 
-/** Fetch only when the Financials tab is opened; do not poll a potentially billed read. */
-export function useIpoFinancials(ipoId: string) {
+export type V2IpoFinancialsOptions = PointInTimeSelection & {
+    basis?: V2IpoFinancialBasis;
+    reportedOnly?: boolean;
+    statement?: V2IpoFinancialStatement;
+    /** Offering registration track key (e.g. `333-299903`); included in the query key to prevent prior-track cache reuse. */
+    trackKey?: string;
+    withFormula?: boolean;
+};
+
+export const ipoFinancialsQueryKey = (ipoId: string, options: V2IpoFinancialsOptions = {}) => [
+    "v2",
+    "ipo-financials",
+    FINANCIAL_CONTRACT_PIN,
+    ipoId,
+    options.trackKey ?? "",
+    options.basis ?? "as_reported",
+    options.statement ?? "",
+    options.filing ?? "",
+    options.asOf ?? "",
+    String(options.reportedOnly ?? false),
+    String(options.withFormula ?? false),
+] as const;
+
+/** Fetch only when the Financials tab is opened; scoped by offering, track, basis, statement, cutoff, filters and proof. */
+export function useIpoFinancials(ipoId: string, options: V2IpoFinancialsOptions = {}) {
+    const enabled = ipoId.length > 0 && !ipoId.startsWith("l-") && exclusivePointInTime(options);
+
     return useEarningsQuery<V2IpoFinancials>({
-        enabled: ipoId.length > 0,
+        enabled,
         errorMessage: null,
-        load: apiKey => getIpoFinancials({ data: { apiKey, ipoId } }),
-        queryKey: ["v2", "ipo-financials", ipoId],
+        load: async (apiKey) => {
+            const response = await getIpoFinancials({
+                data: {
+                    apiKey,
+                    asOf: options.asOf,
+                    basis: options.basis,
+                    filing: options.filing,
+                    ipoId,
+                    reportedOnly: options.reportedOnly,
+                    statement: options.statement,
+                    withFormula: options.withFormula,
+                },
+            });
+
+            return requireHistoricalEcho(response, matchesIpoSelector(response.meta.selector, options));
+        },
+        queryKey: ipoFinancialsQueryKey(ipoId, options),
         refetchOnReconnect: false,
         refetchOnWindowFocus: false,
         staleTime: SEC_STALE_MS,
     });
 }
+
+export const useV2IpoFinancials = useIpoFinancials;
 
 // Browse lists (backend tasks/data-api-dashboard O5): `/instruments` and `/institutions` by cursor.
 
@@ -2766,13 +2853,26 @@ export function useV2EventsById(eventIds: ReadonlyArray<string>) {
     });
 }
 
-/** The places of one standardized fact's source facts (`/v1/fact-places?fact=`, PRO; one page); idle for a null id. */
-export function useV2FactPlaces(factId: null | string, options: { limit?: number; status?: Array<V2FactPlaceStatus> } = {}) {
+export type V2FactPlacesOptions = V2FactScope & { limit?: number; status?: Array<V2FactPlaceStatus> };
+
+/** The places of one standardized fact's source facts (`/v1/fact-places?fact=`, PRO; one page); idle for a null id or conflicting selectors. */
+export function useV2FactPlaces(factId: null | string, options: V2FactPlacesOptions = {}) {
     return useEarningsQuery<V2FactPlacesResponse>({
-        enabled: Boolean(factId),
+        enabled: Boolean(factId) && exclusivePointInTime(options),
         errorMessage: null,
-        load: apiKey => getV2FactPlaces({ data: { apiKey, fact: factId ?? "", limit: options.limit, status: options.status } }),
-        queryKey: ["v2", "fact-places", factId ?? "", key(options.status), options.limit ?? ""],
+        load: apiKey => getV2FactPlaces({
+            data: {
+                apiKey,
+                asOf: options.asOf,
+                fact: factId ?? "",
+                filing: options.filing,
+                limit: options.limit,
+                maxDepth: options.maxDepth,
+                maxMembers: options.maxMembers,
+                status: options.status,
+            },
+        }),
+        queryKey: ["v2", "fact-places", FINANCIAL_CONTRACT_PIN, factId ?? "", ...factScopeKey(options), key(options.status), options.limit ?? ""],
         staleTime: FINANCIALS_STALE_MS,
     });
 }

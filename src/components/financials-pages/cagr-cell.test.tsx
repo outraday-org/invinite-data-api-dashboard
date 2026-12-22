@@ -127,4 +127,55 @@ describe("CAGR calculation disclosure", () => {
 
         expect(screen.queryByText(/N\/M means/)).toBeNull();
     });
+
+    it("renders quality markers, keyboard labels, QualityBadge and reason codes in plain and expanded CAGR cells", async () => {
+        const openChart = vi.fn();
+
+        const computed = V2_CAGR_CALCULATIONS.data[0].calculations!.computed_negative;
+
+        const { unmount } = render(
+            <div onClick={openChart} onKeyDown={openChart} role="button" tabIndex={0}>
+                <CagrCell
+                    calculation={computed}
+                    horizon={5}
+                    metric="Diluted EPS (5Y CAGR)"
+                    period="2025"
+                    quality="estimated"
+                    reasonCodes={["inherited_estimate"]}
+                    value={-0.1}
+                />
+            </div>,
+        );
+
+        const trigger = screen.getByRole("button", { name: /Diluted EPS \(5Y CAGR\), 2025, 5-year CAGR: -10\.00% \(Estimated\. At least one used operand is estimated/ });
+
+        expect(trigger.querySelector("[data-quality-marker=\"estimated\"]")).toHaveTextContent("≈");
+
+        fireEvent.click(trigger);
+
+        expect(await screen.findByTestId("cagr-quality-reasons")).toHaveTextContent(/inherited_estimate/);
+
+        expect(screen.getByText("Estimated")).toBeInTheDocument();
+
+        expect(openChart).not.toHaveBeenCalled();
+
+        unmount();
+
+        // Plain unevaluated / legacy cell with explicit null (unknown) quality shows ? and accessible description.
+        const { container } = render(
+            <CagrCell
+                calculation={{ status: "not_evaluated" }}
+                horizon={5}
+                metric="Revenue (5Y CAGR)"
+                period="2025"
+                quality={null}
+                reasonCodes={["not_evaluated"]}
+                value={-0.05}
+            />,
+        );
+
+        expect(container.querySelector("[data-quality-marker=\"unknown\"]")).toHaveTextContent("?");
+
+        expect(container.querySelector(".sr-only")).toHaveTextContent(/Unknown quality/);
+    });
 });

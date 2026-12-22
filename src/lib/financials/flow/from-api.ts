@@ -4,15 +4,26 @@ import { V2_STATEMENT_KEYS } from "@/lib/api/v2";
 import { financialMetricLabel } from "@/lib/financials/metric-labels";
 import { xbrlNameText } from "@/lib/financials/statements";
 
-import type { FlowBasis, FlowFact, FlowMemberRow, FlowTerm } from "./types";
+import type { FlowBasis, FlowFact, FlowMemberRow, FlowQuality, FlowTerm } from "./types";
 
 /** The fields of a detailed record the Flow builder reads (both bases; the rest of the record is ignored). */
 type DetailedFact = Partial<Pick<V2AsReportedDetailedFact, "company_label" | "label">> & {
     calculation?: ReadonlyArray<{ concept?: string; metric_id?: string; weight: number }>;
-    derived?: unknown;
+    quality?: unknown;
     unit?: unknown;
     value: number;
 };
+
+const FLOW_QUALITIES = new Set<Exclude<FlowQuality, null>>(["calculated", "estimated", "reported"]);
+
+/** Preserve only canonical quality values (including explicit null); omit malformed or legacy inputs. */
+export function parseFlowQuality(value: unknown): FlowQuality | undefined {
+    if (value === null) return null;
+
+    return typeof value === "string" && FLOW_QUALITIES.has(value as Exclude<FlowQuality, null>)
+        ? value as Exclude<FlowQuality, null>
+        : undefined;
+}
 
 const isDetailedFact = (fact: unknown): fact is DetailedFact =>
     typeof fact === "object" && fact !== null && "value" in fact && typeof fact.value === "number" && Number.isFinite(fact.value);
@@ -71,9 +82,11 @@ export function flowFactsOf(row: undefined | V2StatementPeriod, statement: State
 
         const calculation = flowTerms(fact.calculation);
 
+        const quality = parseFlowQuality(fact.quality);
+
         facts.set(key, {
             ...(calculation ? { calculation } : {}),
-            ...(typeof fact.derived === "boolean" ? { derived: fact.derived } : {}),
+            ...(quality !== undefined ? { quality } : {}),
             ...(typeof fact.unit === "string" ? { unit: fact.unit } : {}),
             key,
             label,
@@ -112,8 +125,11 @@ export function flowMembersOf(row: undefined | V2StatementPeriod, statement: Sta
 
         const label = fact.company_label?.trim() || xbrlNameText(dimension.member) || dimension.member;
 
+        const quality = parseFlowQuality(fact.quality);
+
         return [{
-            ...(typeof fact.derived === "boolean" ? { derived: fact.derived } : {}),
+            ...(quality !== undefined ? { quality } : {}),
+            ...(typeof fact.unit === "string" ? { unit: fact.unit } : {}),
             axis: dimension.axis,
             concept: fact.concept,
             key: fact.key,

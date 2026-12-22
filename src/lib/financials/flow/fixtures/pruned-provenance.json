@@ -27,7 +27,6 @@
           "facts": {
             "NetIncomeLoss": {
               "value": 63000000,
-              "derived": false,
               "label": "Net income (loss)",
               "company_label": "Net income (loss)",
               "decimals": -6,
@@ -39,11 +38,11 @@
               "original_value": null,
               "original_label": "Net income",
               "original_filing_date": "2011-10-25",
-              "original_accession": "0001193125-11-280739"
+              "original_accession": "0001193125-11-280739",
+              "quality": "reported"
             },
             "DepreciationAndAmortization": {
               "value": 278000000,
-              "derived": false,
               "label": "Depreciation of fixed assets, including internal-use software and website development, and other amortization",
               "company_label": "Depreciation of fixed assets, including internal-use software and website development, and other amortization",
               "decimals": -6,
@@ -55,11 +54,11 @@
               "original_value": null,
               "original_label": null,
               "original_filing_date": null,
-              "original_accession": null
+              "original_accession": null,
+              "quality": "reported"
             },
             "ShareBasedCompensation": {
               "value": 144000000,
-              "derived": false,
               "label": "Stock-based compensation",
               "company_label": "Stock-based compensation",
               "decimals": -6,
@@ -71,11 +70,11 @@
               "original_value": null,
               "original_label": null,
               "original_filing_date": null,
-              "original_accession": null
+              "original_accession": null,
+              "quality": "reported"
             },
             "OtherOperatingIncomeExpenseNet": {
               "value": -37000000,
-              "derived": false,
               "label": "Other operating expense (income), net",
               "company_label": "Other operating expense (income), net",
               "decimals": -6,
@@ -87,11 +86,11 @@
               "original_value": null,
               "original_label": null,
               "original_filing_date": null,
-              "original_accession": null
+              "original_accession": null,
+              "quality": "reported"
             },
             "GainLossOnSaleOfInvestments": {
               "value": 6000000,
-              "derived": false,
               "label": "Losses (gains) on sales of marketable securities, net",
               "company_label": "Losses (gains) on sales of marketable securities, net",
               "decimals": -6,
@@ -103,11 +102,11 @@
               "original_value": null,
               "original_label": null,
               "original_filing_date": null,
-              "original_accession": null
+              "original_accession": null,
+              "quality": "reported"
             },
             "OtherNoncashIncomeExpense": {
               "value": 38000000,
-              "derived": false,
               "label": "Other expense (income), net",
               "company_label": "Other expense (income), net",
               "decimals": -6,
@@ -119,11 +118,11 @@
               "original_value": null,
               "original_label": null,
               "original_filing_date": null,
-              "original_accession": null
+              "original_accession": null,
+              "quality": "reported"
             },
             "DeferredIncomeTaxExpenseBenefit": {
               "value": 34000000,
-              "derived": false,
               "label": "Deferred income taxes",
               "company_label": "Deferred income taxes",
               "decimals": -6,
@@ -135,38 +134,84 @@
               "original_value": null,
               "original_label": null,
               "original_filing_date": null,
-              "original_accession": null
+              "original_accession": null,
+              "quality": "reported"
             },
             "ExcessTaxBenefitFromShareBasedCompensationOperatingActivities": {
               "value": 0,
-              "derived": true,
               "label": "Excess tax benefits from stock-based compensation",
               "company_label": "Excess tax benefits from stock-based compensation",
               "decimals": -6,
               "formula": {
-                "formula_str": "1018724|ExcessTaxBenefitFromShareBasedCompensationOperatingActivities|2011-01-01T00:00:00|2011-09-30T00:00:00|-|- - 1018724|ExcessTaxBenefitFromShareBasedCompensationOperatingActivities|2011-01-01T00:00:00|2011-06-30T00:00:00|-|-",
-                "members": [
+                "version": 1,
+                "method": "cumulative_difference",
+                "reason_codes": [],
+                "target": {
+                  "start": "2011-07-01",
+                  "end": "2011-09-30",
+                  "days": 92
+                },
+                "expression": {
+                  "op": "subtract",
+                  "args": [
+                    {
+                      "ref": "ytd_9m"
+                    },
+                    {
+                      "ref": "ytd_6m"
+                    }
+                  ]
+                },
+                "operands": [
                   {
-                    "type": "reported",
-                    "value": 61000000,
-                    "concept": "ExcessTaxBenefitFromShareBasedCompensationOperatingActivities",
-                    "start_date": "2011-01-01",
-                    "end_date": "2011-09-30",
-                    "instant_date": null,
-                    "segment": null,
-                    "fiscal_period_type": null
+                    "ref": "ytd_9m",
+                    "source_id": "1018724|ExcessTaxBenefitFromShareBasedCompensationOperatingActivities|2011-01-01|2011-09-30",
+                    "accession": "0001193125-12-436012",
+                    "form": "10-Q",
+                    "period_start": "2011-01-01",
+                    "period_end": "2011-09-30",
+                    "days": 273,
+                    "value_as_filed": "61000000",
+                    "unit": "USD",
+                    "scale": 1000000,
+                    "split_factor": null,
+                    "sign_applied": 1,
+                    "normalized_value": "61000000",
+                    "coefficient": "1",
+                    "contribution": "61000000",
+                    "precision": -6,
+                    "quality": "reported",
+                    "source_cell": null,
+                    "nested_proof": null
                   },
                   {
-                    "type": "reported",
-                    "value": 61000000,
-                    "concept": "ExcessTaxBenefitFromShareBasedCompensationOperatingActivities",
-                    "start_date": "2011-01-01",
-                    "end_date": "2011-06-30",
-                    "instant_date": null,
-                    "segment": null,
-                    "fiscal_period_type": null
+                    "ref": "ytd_6m",
+                    "source_id": "1018724|ExcessTaxBenefitFromShareBasedCompensationOperatingActivities|2011-01-01|2011-06-30",
+                    "accession": "0001193125-12-436012",
+                    "form": "10-Q",
+                    "period_start": "2011-01-01",
+                    "period_end": "2011-06-30",
+                    "days": 181,
+                    "value_as_filed": "61000000",
+                    "unit": "USD",
+                    "scale": 1000000,
+                    "split_factor": null,
+                    "sign_applied": 1,
+                    "normalized_value": "61000000",
+                    "coefficient": "-1",
+                    "contribution": "-61000000",
+                    "precision": -6,
+                    "quality": "reported",
+                    "source_cell": null,
+                    "nested_proof": null
                   }
-                ]
+                ],
+                "result": "0",
+                "rounding": {
+                  "mode": "half_even",
+                  "scale": 0
+                },
+                "uncertainty": null
               },
               "accession": "0001193125-12-436012",
               "html_tag_id": null,
@@ -175,11 +220,11 @@
               "original_value": null,
               "original_label": null,
               "original_filing_date": null,
-              "original_accession": null
+              "original_accession": null,
+              "quality": "calculated"
             },
             "IncreaseDecreaseInInventories": {
               "value": 587000000,
-              "derived": false,
               "label": "Inventories",
               "company_label": "Inventories",
               "decimals": -6,
@@ -191,11 +236,11 @@
               "original_value": null,
               "original_label": null,
               "original_filing_date": null,
-              "original_accession": null
+              "original_accession": null,
+              "quality": "reported"
             },
             "IncreaseDecreaseInAccountsReceivable": {
               "value": 75000000,
-              "derived": false,
               "label": "Accounts receivable, net and other",
               "company_label": "Accounts receivable, net and other",
               "decimals": -6,
@@ -207,11 +252,11 @@
               "original_value": null,
               "original_label": null,
               "original_filing_date": null,
-              "original_accession": null
+              "original_accession": null,
+              "quality": "reported"
             },
             "IncreaseDecreaseInAccountsPayable": {
               "value": 848000000,
-              "derived": false,
               "label": "Accounts payable",
               "company_label": "Accounts payable",
               "decimals": -6,
@@ -223,11 +268,11 @@
               "original_value": null,
               "original_label": null,
               "original_filing_date": null,
-              "original_accession": null
+              "original_accession": null,
+              "quality": "reported"
             },
             "IncreaseDecreaseInAccruedLiabilities": {
               "value": 109000000,
-              "derived": false,
               "label": "Accrued expenses and other",
               "company_label": "Accrued expenses and other",
               "decimals": -6,
@@ -239,11 +284,11 @@
               "original_value": null,
               "original_label": null,
               "original_filing_date": null,
-              "original_accession": null
+              "original_accession": null,
+              "quality": "reported"
             },
             "AdditionsToUnearnedRevenue": {
               "value": 239000000,
-              "derived": false,
               "label": "Additions to unearned revenue",
               "company_label": "Additions to unearned revenue",
               "decimals": -6,
@@ -255,11 +300,11 @@
               "original_value": null,
               "original_label": null,
               "original_filing_date": null,
-              "original_accession": null
+              "original_accession": null,
+              "quality": "reported"
             },
             "AmortizationOfPreviouslyUnearnedRevenue": {
               "value": 249000000,
-              "derived": false,
               "label": "Amortization of previously unearned revenue",
               "company_label": "Amortization of previously unearned revenue",
               "decimals": -6,
@@ -271,11 +316,11 @@
               "original_value": null,
               "original_label": null,
               "original_filing_date": null,
-              "original_accession": null
+              "original_accession": null,
+              "quality": "reported"
             },
             "NetCashProvidedByUsedInOperatingActivities": {
               "value": 797000000,
-              "derived": false,
               "label": "Net cash provided by (used in) operating activities",
               "company_label": "Net cash provided by (used in) operating activities",
               "decimals": -6,
@@ -345,11 +390,11 @@
               "original_value": null,
               "original_label": null,
               "original_filing_date": null,
-              "original_accession": null
+              "original_accession": null,
+              "quality": "reported"
             },
             "PaymentsToAcquirePropertyPlantAndEquipment": {
               "value": 529000000,
-              "derived": false,
               "label": "Purchases of fixed assets, including internal-use software and website development",
               "company_label": "Purchases of fixed assets, including internal-use software and website development",
               "decimals": -6,
@@ -361,11 +406,11 @@
               "original_value": null,
               "original_label": null,
               "original_filing_date": null,
-              "original_accession": null
+              "original_accession": null,
+              "quality": "reported"
             },
             "PaymentsToAcquireBusinessesAndInterestInAffiliates": {
               "value": 48000000,
-              "derived": false,
               "label": "Acquisitions, net of cash acquired, and other",
               "company_label": "Acquisitions, net of cash acquired, and other",
               "decimals": -6,
@@ -377,11 +422,11 @@
               "original_value": null,
               "original_label": null,
               "original_filing_date": null,
-              "original_accession": null
+              "original_accession": null,
+              "quality": "reported"
             },
             "ProceedsFromSaleMaturityAndCollectionsOfInvestments": {
               "value": 1964000000,
-              "derived": false,
               "label": "Sales and maturities of marketable securities and other investments",
               "company_label": "Sales and maturities of marketable securities and other investments",
               "decimals": -6,
@@ -393,11 +438,11 @@
               "original_value": null,
               "original_label": null,
               "original_filing_date": null,
-              "original_accession": null
+              "original_accession": null,
+              "quality": "reported"
             },
             "PaymentsToAcquireInvestments": {
               "value": 1287000000,
-              "derived": false,
               "label": "Purchases of marketable securities and other investments",
               "company_label": "Purchases of marketable securities and other investments",
               "decimals": -6,
@@ -409,11 +454,11 @@
               "original_value": null,
               "original_label": null,
               "original_filing_date": null,
-              "original_accession": null
+              "original_accession": null,
+              "quality": "reported"
             },
             "NetCashProvidedByUsedInInvestingActivities": {
               "value": 100000000,
-              "derived": false,
               "label": "Net cash provided by (used in) investing activities",
               "company_label": "Net cash provided by (used in) investing activities",
               "decimals": -6,
@@ -443,38 +488,84 @@
               "original_value": null,
               "original_label": null,
               "original_filing_date": null,
-              "original_accession": null
+              "original_accession": null,
+              "quality": "reported"
             },
             "ExcessTaxBenefitFromShareBasedCompensationFinancingActivities": {
               "value": 0,
-              "derived": true,
               "label": "Excess tax benefits from stock-based compensation",
               "company_label": "Excess tax benefits from stock-based compensation",
               "decimals": -6,
               "formula": {
-                "formula_str": "1018724|ExcessTaxBenefitFromShareBasedCompensationFinancingActivities|2011-01-01T00:00:00|2011-09-30T00:00:00|-|- - 1018724|ExcessTaxBenefitFromShareBasedCompensationFinancingActivities|2011-01-01T00:00:00|2011-06-30T00:00:00|-|-",
-                "members": [
+                "version": 1,
+                "method": "cumulative_difference",
+                "reason_codes": [],
+                "target": {
+                  "start": "2011-07-01",
+                  "end": "2011-09-30",
+                  "days": 92
+                },
+                "expression": {
+                  "op": "subtract",
+                  "args": [
+                    {
+                      "ref": "ytd_9m"
+                    },
+                    {
+                      "ref": "ytd_6m"
+                    }
+                  ]
+                },
+                "operands": [
                   {
-                    "type": "reported",
-                    "value": 61000000,
-                    "concept": "ExcessTaxBenefitFromShareBasedCompensationFinancingActivities",
-                    "start_date": "2011-01-01",
-                    "end_date": "2011-09-30",
-                    "instant_date": null,
-                    "segment": null,
-                    "fiscal_period_type": null
+                    "ref": "ytd_9m",
+                    "source_id": "1018724|ExcessTaxBenefitFromShareBasedCompensationFinancingActivities|2011-01-01|2011-09-30",
+                    "accession": "0001193125-12-436012",
+                    "form": "10-Q",
+                    "period_start": "2011-01-01",
+                    "period_end": "2011-09-30",
+                    "days": 273,
+                    "value_as_filed": "61000000",
+                    "unit": "USD",
+                    "scale": 1000000,
+                    "split_factor": null,
+                    "sign_applied": 1,
+                    "normalized_value": "61000000",
+                    "coefficient": "1",
+                    "contribution": "61000000",
+                    "precision": -6,
+                    "quality": "reported",
+                    "source_cell": null,
+                    "nested_proof": null
                   },
                   {
-                    "type": "reported",
-                    "value": 61000000,
-                    "concept": "ExcessTaxBenefitFromShareBasedCompensationFinancingActivities",
-                    "start_date": "2011-01-01",
-                    "end_date": "2011-06-30",
-                    "instant_date": null,
-                    "segment": null,
-                    "fiscal_period_type": null
+                    "ref": "ytd_6m",
+                    "source_id": "1018724|ExcessTaxBenefitFromShareBasedCompensationFinancingActivities|2011-01-01|2011-06-30",
+                    "accession": "0001193125-12-436012",
+                    "form": "10-Q",
+                    "period_start": "2011-01-01",
+                    "period_end": "2011-06-30",
+                    "days": 181,
+                    "value_as_filed": "61000000",
+                    "unit": "USD",
+                    "scale": 1000000,
+                    "split_factor": null,
+                    "sign_applied": 1,
+                    "normalized_value": "61000000",
+                    "coefficient": "-1",
+                    "contribution": "-61000000",
+                    "precision": -6,
+                    "quality": "reported",
+                    "source_cell": null,
+                    "nested_proof": null
                   }
-                ]
+                ],
+                "result": "0",
+                "rounding": {
+                  "mode": "half_even",
+                  "scale": 0
+                },
+                "uncertainty": null
               },
               "accession": "0001193125-12-436012",
               "html_tag_id": null,
@@ -483,11 +574,11 @@
               "original_value": null,
               "original_label": null,
               "original_filing_date": null,
-              "original_accession": null
+              "original_accession": null,
+              "quality": "calculated"
             },
             "ProceedsFromRepaymentsOfLongTermDebtAndCapitalSecurities": {
               "value": 9000000,
-              "derived": false,
               "label": "Proceeds from long-term debt and other",
               "company_label": "Proceeds from long-term debt and other",
               "decimals": -6,
@@ -499,11 +590,11 @@
               "original_value": null,
               "original_label": null,
               "original_filing_date": null,
-              "original_accession": null
+              "original_accession": null,
+              "quality": "reported"
             },
             "RepaymentsOfLongTermDebtAndCapitalSecurities": {
               "value": 91000000,
-              "derived": false,
               "label": "Repayments of long-term debt, capital lease, and finance lease obligations",
               "company_label": "Repayments of long-term debt, capital lease, and finance lease obligations",
               "decimals": -6,
@@ -515,11 +606,11 @@
               "original_value": null,
               "original_label": null,
               "original_filing_date": null,
-              "original_accession": null
+              "original_accession": null,
+              "quality": "reported"
             },
             "NetCashProvidedByUsedInFinancingActivities": {
               "value": -82000000,
-              "derived": false,
               "label": "Net cash provided by (used in) financing activities",
               "company_label": "Net cash provided by (used in) financing activities",
               "decimals": -6,
@@ -549,11 +640,11 @@
               "original_value": null,
               "original_label": null,
               "original_filing_date": null,
-              "original_accession": null
+              "original_accession": null,
+              "quality": "reported"
             },
             "EffectOfExchangeRateOnCashAndCashEquivalents": {
               "value": -39000000,
-              "derived": false,
               "label": "Foreign-currency effect on cash and cash equivalents",
               "company_label": "Foreign-currency effect on cash and cash equivalents",
               "decimals": -6,
@@ -565,11 +656,11 @@
               "original_value": null,
               "original_label": null,
               "original_filing_date": null,
-              "original_accession": null
+              "original_accession": null,
+              "quality": "reported"
             },
             "CashAndCashEquivalentsPeriodIncreaseDecrease": {
               "value": 776000000,
-              "derived": false,
               "label": "Net increase (decrease) in cash and cash equivalents",
               "company_label": "Net increase (decrease) in cash and cash equivalents",
               "decimals": -6,
@@ -599,11 +690,11 @@
               "original_value": null,
               "original_label": null,
               "original_filing_date": null,
-              "original_accession": null
+              "original_accession": null,
+              "quality": "reported"
             },
             "InterestPaid": {
               "value": 4000000,
-              "derived": false,
               "label": "Cash paid for interest on long term debt",
               "company_label": "Cash paid for interest on long term debt",
               "decimals": -6,
@@ -615,11 +706,11 @@
               "original_value": null,
               "original_label": null,
               "original_filing_date": null,
-              "original_accession": null
+              "original_accession": null,
+              "quality": "reported"
             },
             "IncomeTaxesPaidNet": {
               "value": 12000000,
-              "derived": false,
               "label": "Cash paid for income taxes (net of refunds)",
               "company_label": "Cash paid for income taxes (net of refunds)",
               "decimals": -6,
@@ -631,11 +722,11 @@
               "original_value": null,
               "original_label": null,
               "original_filing_date": null,
-              "original_accession": null
+              "original_accession": null,
+              "quality": "reported"
             },
             "CashAndCashEquivalentsAtCarryingValue": {
               "value": 2823000000,
-              "derived": false,
               "label": "Cash and cash equivalents",
               "company_label": "Cash and cash equivalents",
               "decimals": -6,
@@ -647,7 +738,8 @@
               "original_value": null,
               "original_label": null,
               "original_filing_date": null,
-              "original_accession": null
+              "original_accession": null,
+              "quality": "reported"
             }
           },
           "member_facts": []
@@ -687,7 +779,6 @@
           "facts": {
             "NetIncomeLoss": {
               "value": 63000000,
-              "derived": false,
               "label": "Net income (loss)",
               "company_label": "Net income (loss)",
               "decimals": -6,
@@ -713,11 +804,11 @@
               "original_value": null,
               "original_label": "Net income",
               "original_filing_date": "2011-10-25",
-              "original_accession": "0001193125-11-280739"
+              "original_accession": "0001193125-11-280739",
+              "quality": "reported"
             },
             "SalesRevenueGoodsNet": {
               "value": 9382000000,
-              "derived": false,
               "label": "Net product sales",
               "company_label": "Net product sales",
               "decimals": -6,
@@ -729,11 +820,11 @@
               "original_value": null,
               "original_label": null,
               "original_filing_date": null,
-              "original_accession": null
+              "original_accession": null,
+              "quality": "reported"
             },
             "SalesRevenueServicesNet": {
               "value": 1494000000,
-              "derived": false,
               "label": "Net services sales",
               "company_label": "Net services sales",
               "decimals": -6,
@@ -745,11 +836,11 @@
               "original_value": null,
               "original_label": null,
               "original_filing_date": null,
-              "original_accession": null
+              "original_accession": null,
+              "quality": "reported"
             },
             "SalesRevenueNet": {
               "value": 10876000000,
-              "derived": false,
               "label": "Total net sales",
               "company_label": "Total net sales",
               "decimals": -6,
@@ -771,11 +862,11 @@
               "original_value": null,
               "original_label": "Net sales",
               "original_filing_date": "2011-10-25",
-              "original_accession": "0001193125-11-280739"
+              "original_accession": "0001193125-11-280739",
+              "quality": "reported"
             },
             "CostOfGoodsAndServicesSold": {
               "value": 8325000000,
-              "derived": false,
               "label": "Cost of sales",
               "company_label": "Cost of sales",
               "decimals": -6,
@@ -787,11 +878,11 @@
               "original_value": null,
               "original_label": null,
               "original_filing_date": null,
-              "original_accession": null
+              "original_accession": null,
+              "quality": "reported"
             },
             "FulfillmentExpense": {
               "value": 1121000000,
-              "derived": false,
               "label": "Fulfillment",
               "company_label": "Fulfillment",
               "decimals": -6,
@@ -803,11 +894,11 @@
               "original_value": null,
               "original_label": null,
               "original_filing_date": null,
-              "original_accession": null
+              "original_accession": null,
+              "quality": "reported"
             },
             "MarketingExpense": {
               "value": 370000000,
-              "derived": false,
               "label": "Marketing",
               "company_label": "Marketing",
               "decimals": -6,
@@ -819,11 +910,11 @@
               "original_value": null,
               "original_label": null,
               "original_filing_date": null,
-              "original_accession": null
+              "original_accession": null,
+              "quality": "reported"
             },
             "TechnologyAndContentExpense": {
               "value": 769000000,
-              "derived": false,
               "label": "Technology and content",
               "company_label": "Technology and content",
               "decimals": -6,
@@ -835,11 +926,11 @@
               "original_value": null,
               "original_label": null,
               "original_filing_date": null,
-              "original_accession": null
+              "original_accession": null,
+              "quality": "reported"
             },
             "GeneralAndAdministrativeExpense": {
               "value": 175000000,
-              "derived": false,
               "label": "General and administrative",
               "company_label": "General and administrative",
               "decimals": -6,
@@ -851,11 +942,11 @@
               "original_value": null,
               "original_label": null,
               "original_filing_date": null,
-              "original_accession": null
+              "original_accession": null,
+              "quality": "reported"
             },
             "OtherCostAndExpenseOperating": {
               "value": 37000000,
-              "derived": false,
               "label": "Other operating expense (income), net",
               "company_label": "Other operating expense (income), net",
               "decimals": -6,
@@ -867,11 +958,11 @@
               "original_value": null,
               "original_label": null,
               "original_filing_date": null,
-              "original_accession": null
+              "original_accession": null,
+              "quality": "reported"
             },
             "CostsAndExpenses": {
               "value": 10797000000,
-              "derived": false,
               "label": "Total operating expenses",
               "company_label": "Total operating expenses",
               "decimals": -6,
@@ -909,11 +1000,11 @@
               "original_value": null,
               "original_label": null,
               "original_filing_date": null,
-              "original_accession": null
+              "original_accession": null,
+              "quality": "reported"
             },
             "OperatingIncomeLoss": {
               "value": 79000000,
-              "derived": false,
               "label": "Income (loss) from operations",
               "company_label": "Income (loss) from operations",
               "decimals": -6,
@@ -935,11 +1026,11 @@
               "original_value": null,
               "original_label": "Income from operations",
               "original_filing_date": "2011-10-25",
-              "original_accession": "0001193125-11-280739"
+              "original_accession": "0001193125-11-280739",
+              "quality": "reported"
             },
             "InvestmentIncomeInterest": {
               "value": 16000000,
-              "derived": false,
               "label": "Interest income",
               "company_label": "Interest income",
               "decimals": -6,
@@ -951,11 +1042,11 @@
               "original_value": null,
               "original_label": null,
               "original_filing_date": null,
-              "original_accession": null
+              "original_accession": null,
+              "quality": "reported"
             },
             "InterestExpense": {
               "value": 17000000,
-              "derived": false,
               "label": "Interest expense",
               "company_label": "Interest expense",
               "decimals": -6,
@@ -967,11 +1058,11 @@
               "original_value": null,
               "original_label": null,
               "original_filing_date": null,
-              "original_accession": null
+              "original_accession": null,
+              "quality": "reported"
             },
             "OtherNonoperatingIncomeExpense": {
               "value": 52000000,
-              "derived": false,
               "label": "Other income (expense), net",
               "company_label": "Other income (expense), net",
               "decimals": -6,
@@ -983,11 +1074,11 @@
               "original_value": null,
               "original_label": null,
               "original_filing_date": null,
-              "original_accession": null
+              "original_accession": null,
+              "quality": "reported"
             },
             "NonoperatingIncomeExpense": {
               "value": 51000000,
-              "derived": false,
               "label": "Total non-operating income (expense)",
               "company_label": "Total non-operating income (expense)",
               "decimals": -6,
@@ -1013,11 +1104,11 @@
               "original_value": null,
               "original_label": null,
               "original_filing_date": null,
-              "original_accession": null
+              "original_accession": null,
+              "quality": "reported"
             },
             "IncomeLossFromContinuingOperationsBeforeIncomeTaxesMinorityInterestAndIncomeLossFromEquityMethodInvestments": {
               "value": 130000000,
-              "derived": false,
               "label": "Income (loss) before income taxes",
               "company_label": "Income (loss) before income taxes",
               "decimals": -6,
@@ -1039,11 +1130,11 @@
               "original_value": null,
               "original_label": "Income before income taxes",
               "original_filing_date": "2011-10-25",
-              "original_accession": "0001193125-11-280739"
+              "original_accession": "0001193125-11-280739",
+              "quality": "reported"
             },
             "IncomeTaxExpenseBenefit": {
               "value": 67000000,
-              "derived": false,
               "label": "Provision for income taxes",
               "company_label": "Provision for income taxes",
               "decimals": -6,
@@ -1055,38 +1146,84 @@
               "original_value": null,
               "original_label": null,
               "original_filing_date": null,
-              "original_accession": null
+              "original_accession": null,
+              "quality": "reported"
             },
             "IncomeLossFromEquityMethodInvestments": {
               "value": 0,
-              "derived": true,
               "label": "Equity-method investment activity, net of tax",
               "company_label": "Equity-method investment activity, net of tax",
               "decimals": -6,
               "formula": {
-                "formula_str": "1018724|IncomeLossFromEquityMethodInvestments|2011-01-01T00:00:00|2011-09-30T00:00:00|-|- - 1018724|IncomeLossFromEquityMethodInvestments|2011-01-01T00:00:00|2011-06-30T00:00:00|-|-",
-                "members": [
+                "version": 1,
+                "method": "cumulative_difference",
+                "reason_codes": [],
+                "target": {
+                  "start": "2011-07-01",
+                  "end": "2011-09-30",
+                  "days": 92
+                },
+                "expression": {
+                  "op": "subtract",
+                  "args": [
+                    {
+                      "ref": "ytd_9m"
+                    },
+                    {
+                      "ref": "ytd_6m"
+                    }
+                  ]
+                },
+                "operands": [
                   {
-                    "type": "reported",
-                    "value": -2000000,
-                    "concept": "IncomeLossFromEquityMethodInvestments",
-                    "start_date": "2011-01-01",
-                    "end_date": "2011-09-30",
-                    "instant_date": null,
-                    "segment": null,
-                    "fiscal_period_type": null
+                    "ref": "ytd_9m",
+                    "source_id": "1018724|IncomeLossFromEquityMethodInvestments|2011-01-01|2011-09-30",
+                    "accession": "0001193125-12-436012",
+                    "form": "10-Q",
+                    "period_start": "2011-01-01",
+                    "period_end": "2011-09-30",
+                    "days": 273,
+                    "value_as_filed": "-2000000",
+                    "unit": "USD",
+                    "scale": 1000000,
+                    "split_factor": null,
+                    "sign_applied": 1,
+                    "normalized_value": "-2000000",
+                    "coefficient": "1",
+                    "contribution": "-2000000",
+                    "precision": -6,
+                    "quality": "reported",
+                    "source_cell": null,
+                    "nested_proof": null
                   },
                   {
-                    "type": "reported",
-                    "value": -2000000,
-                    "concept": "IncomeLossFromEquityMethodInvestments",
-                    "start_date": "2011-01-01",
-                    "end_date": "2011-06-30",
-                    "instant_date": null,
-                    "segment": null,
-                    "fiscal_period_type": null
+                    "ref": "ytd_6m",
+                    "source_id": "1018724|IncomeLossFromEquityMethodInvestments|2011-01-01|2011-06-30",
+                    "accession": "0001193125-12-436012",
+                    "form": "10-Q",
+                    "period_start": "2011-01-01",
+                    "period_end": "2011-06-30",
+                    "days": 181,
+                    "value_as_filed": "-2000000",
+                    "unit": "USD",
+                    "scale": 1000000,
+                    "split_factor": null,
+                    "sign_applied": 1,
+                    "normalized_value": "-2000000",
+                    "coefficient": "-1",
+                    "contribution": "2000000",
+                    "precision": -6,
+                    "quality": "reported",
+                    "source_cell": null,
+                    "nested_proof": null
                   }
-                ]
+                ],
+                "result": "0",
+                "rounding": {
+                  "mode": "half_even",
+                  "scale": 0
+                },
+                "uncertainty": null
               },
               "accession": "0001193125-12-436012",
               "html_tag_id": null,
@@ -1095,11 +1232,11 @@
               "original_value": null,
               "original_label": null,
               "original_filing_date": null,
-              "original_accession": null
+              "original_accession": null,
+              "quality": "calculated"
             },
             "EarningsPerShareBasic": {
               "value": 0.007,
-              "derived": false,
               "label": "Basic earnings per share",
               "company_label": "Basic earnings per share",
               "decimals": 2,
@@ -1111,11 +1248,11 @@
               "original_value": null,
               "original_label": null,
               "original_filing_date": null,
-              "original_accession": null
+              "original_accession": null,
+              "quality": "reported"
             },
             "EarningsPerShareDiluted": {
               "value": 0.007,
-              "derived": false,
               "label": "Diluted earnings per share",
               "company_label": "Diluted earnings per share",
               "decimals": 2,
@@ -1127,11 +1264,11 @@
               "original_value": null,
               "original_label": null,
               "original_filing_date": null,
-              "original_accession": null
+              "original_accession": null,
+              "quality": "reported"
             },
             "WeightedAverageNumberOfSharesOutstandingBasic": {
               "value": 9080000000,
-              "derived": false,
               "label": "Basic",
               "company_label": "Basic",
               "decimals": -6,
@@ -1143,11 +1280,11 @@
               "original_value": null,
               "original_label": null,
               "original_filing_date": null,
-              "original_accession": null
+              "original_accession": null,
+              "quality": "reported"
             },
             "WeightedAverageNumberOfDilutedSharesOutstanding": {
               "value": 9220000000,
-              "derived": false,
               "label": "Diluted",
               "company_label": "Diluted",
               "decimals": -6,
@@ -1159,7 +1296,8 @@
               "original_value": null,
               "original_label": null,
               "original_filing_date": null,
-              "original_accession": null
+              "original_accession": null,
+              "quality": "reported"
             }
           },
           "member_facts": []

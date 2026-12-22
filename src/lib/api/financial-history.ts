@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import type { V2StatementsResponse } from "./types";
+import type { V2FactSelector, V2IpoFinancialBasis, V2IpoFinancialSelector, V2StatementsResponse } from "./types";
 
 import { ApiRequestError } from "./errors";
 import { fileRequests, requestsOf } from "./request-meta";
@@ -39,4 +39,59 @@ export function matchesPointInTime(actual: null | PointInTime | undefined, reque
 
     return (actual?.as_of ?? undefined) === requested.asOf
         && (actual?.filing ?? undefined) === (normal?.data ?? requested.filing);
+}
+
+/** Fail closed unless a fact explanation echoes the exact requested mode and cutoff selector. */
+export function matchesFactSelector(actual: null | undefined | V2FactSelector, requested: PointInTimeSelection): boolean {
+    if (!actual) return false;
+
+    if (requested.asOf && requested.filing) return false;
+
+    if (requested.asOf) {
+        return actual.mode === "as_of" && actual.as_of === requested.asOf && actual.filing === null;
+    }
+
+    if (requested.filing) {
+        const normal = filingAccession.safeParse(requested.filing);
+
+        return actual.mode === "filing" && actual.as_of === null && actual.filing === (normal.data ?? requested.filing);
+    }
+
+    return actual.mode === "current" && actual.as_of === null && actual.filing === null;
+}
+
+export type IpoSelectorExpectation = PointInTimeSelection & {
+    basis?: V2IpoFinancialBasis;
+    reportedOnly?: boolean;
+    withFormula?: boolean;
+};
+
+/** Fail closed unless an offering financials response echoes the exact requested basis, cutoff, and filters. */
+export function matchesIpoSelector(
+    actual: null | undefined | V2IpoFinancialSelector,
+    requested: IpoSelectorExpectation,
+): boolean {
+    if (!actual) return false;
+
+    if (requested.asOf && requested.filing) return false;
+
+    const expectedBasis: V2IpoFinancialBasis = requested.basis ?? "as_reported";
+
+    if (actual.basis !== expectedBasis) return false;
+
+    if (actual.reported_only !== Boolean(requested.reportedOnly)) return false;
+
+    if (actual.with_formula !== Boolean(requested.withFormula)) return false;
+
+    if (requested.asOf) {
+        return actual.mode === "as_of" && actual.as_of === requested.asOf && actual.filing === null;
+    }
+
+    if (requested.filing) {
+        const normal = filingAccession.safeParse(requested.filing);
+
+        return actual.mode === "filing" && actual.as_of === null && actual.filing === (normal.data ?? requested.filing);
+    }
+
+    return actual.mode === "current" && actual.as_of === null && actual.filing === null;
 }

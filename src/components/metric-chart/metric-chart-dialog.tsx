@@ -23,6 +23,8 @@ export type MetricChartDataPoint = {
 
 type MetricChartDialogProps = {
     connectNulls?: boolean;
+    /** Distinct nonblank ISO currencies observed across the plotted series; >1 blocks mixed-currency charting. */
+    currencies?: ReadonlyArray<string>;
     /** The points in the table's column order (newest period first); the chart reads oldest → newest. */
     data: Array<MetricChartDataPoint>;
     description?: string;
@@ -66,6 +68,7 @@ export function ChartRowButton({ label, onOpen }: { label: string; onOpen: () =>
 
 export function MetricChartDialog({
     connectNulls = true,
+    currencies,
     data,
     description,
     formatValue,
@@ -80,6 +83,18 @@ export function MetricChartDialog({
             setChartType("bar");
         }
     }, [metricLabel, open]);
+
+    const distinctCurrencies = React.useMemo(
+        () => [...new Set((currencies ?? []).map(c => c.trim().toUpperCase()).filter(Boolean))].sort(),
+        [currencies],
+    );
+
+    const isMixedCurrency = distinctCurrencies.length > 1;
+
+    const effectiveDescription = [
+        distinctCurrencies.length === 1 ? `Currency: ${distinctCurrencies[0]}` : null,
+        description,
+    ].filter(Boolean).join(" · ");
 
     // Oldest → newest (the tables list the newest period first).
     const chartData = React.useMemo(
@@ -105,86 +120,97 @@ export function MetricChartDialog({
             <DialogContent className="sm:max-w-4xl">
                 <DialogHeader>
                     <DialogTitle>{metricLabel}</DialogTitle>
-                    {description && <DialogDescription>{description}</DialogDescription>}
+                    {effectiveDescription && <DialogDescription>{effectiveDescription}</DialogDescription>}
                 </DialogHeader>
-                <SegmentedButtons
-                    aria-label="Chart type"
-                    onChange={setChartType}
-                    options={CHART_TYPE_OPTIONS}
-                    value={chartType}
-                />
+                {!isMixedCurrency && (
+                    <SegmentedButtons
+                        aria-label="Chart type"
+                        onChange={setChartType}
+                        options={CHART_TYPE_OPTIONS}
+                        value={chartType}
+                    />
+                )}
                 <div className="h-[320px] w-full sm:h-[360px]">
-                    {hasValues
+                    {isMixedCurrency
                         ? (
-                                <ResponsiveContainer height="100%" width="100%">
-                                    {chartType === "bar"
-                                        ? (
-                                                <BarChart data={chartData} margin={{ bottom: 0, left: 4, right: 20, top: 16 }}>
-                                                    <XAxis
-                                                        dataKey="period"
-                                                        tick={{ fill: "var(--muted-foreground)" }}
-                                                        tickLine={false}
-                                                    />
-                                                    <YAxis
-                                                        tick={{ fill: "var(--muted-foreground)" }}
-                                                        tickFormatter={formatAxisValue}
-                                                        width={60}
-                                                    />
-                                                    <Tooltip
-                                                        cursor={{ fill: "var(--muted)" }}
-                                                        formatter={value =>
-                                                            typeof value === "number"
-                                                                ? formatAxisValue(value)
-                                                                : value}
-                                                    />
-                                                    <Bar
-                                                        dataKey="value"
-                                                        fill="var(--color-chart-1)"
-                                                        name={metricLabel}
-                                                        radius={[4, 4, 0, 0]}
-                                                    />
-                                                </BarChart>
-                                            )
-                                        : (
-                                                <LineChart data={chartData} margin={{ bottom: 20, left: 12, right: 20, top: 12 }}>
-                                                    <XAxis
-                                                        dataKey="period"
-                                                        tick={{ fill: "var(--muted-foreground)" }}
-                                                        tickLine={false}
-                                                    />
-                                                    <YAxis
-                                                        tick={{ fill: "var(--muted-foreground)" }}
-                                                        tickFormatter={formatAxisValue}
-                                                        width={60}
-                                                    />
-                                                    <Tooltip
-                                                        cursor={{ stroke: "var(--muted-foreground)" }}
-                                                        formatter={value =>
-                                                            typeof value === "number"
-                                                                ? formatAxisValue(value)
-                                                                : value}
-                                                    />
-                                                    <Line
-                                                        connectNulls={connectNulls}
-                                                        dataKey="value"
-                                                        dot={false}
-                                                        name={metricLabel}
-                                                        stroke="var(--color-chart-1)"
-                                                        strokeWidth={2}
-                                                        type="monotone"
-                                                    />
-                                                </LineChart>
-                                            )}
-                                </ResponsiveContainer>
-                            )
-                        : (
-                                <div className={cn(
-                                    "text-muted-foreground text-sm flex h-full items-center justify-center",
-                                )}
+                                <div
+                                    className="text-muted-foreground flex h-full items-center justify-center px-6 text-center text-sm"
+                                    data-testid="mixed-currency-chart-notice"
                                 >
-                                    No chart data available.
+                                    {`Mixed currencies (${distinctCurrencies.join(", ")}) cannot be plotted or summed on one axis. Inspect each period's currency in the table.`}
                                 </div>
-                            )}
+                            )
+                        : hasValues
+                            ? (
+                                    <ResponsiveContainer height="100%" width="100%">
+                                        {chartType === "bar"
+                                            ? (
+                                                    <BarChart data={chartData} margin={{ bottom: 0, left: 4, right: 20, top: 16 }}>
+                                                        <XAxis
+                                                            dataKey="period"
+                                                            tick={{ fill: "var(--muted-foreground)" }}
+                                                            tickLine={false}
+                                                        />
+                                                        <YAxis
+                                                            tick={{ fill: "var(--muted-foreground)" }}
+                                                            tickFormatter={formatAxisValue}
+                                                            width={60}
+                                                        />
+                                                        <Tooltip
+                                                            cursor={{ fill: "var(--muted)" }}
+                                                            formatter={value =>
+                                                                typeof value === "number"
+                                                                    ? formatAxisValue(value)
+                                                                    : value}
+                                                        />
+                                                        <Bar
+                                                            dataKey="value"
+                                                            fill="var(--color-chart-1)"
+                                                            name={metricLabel}
+                                                            radius={[4, 4, 0, 0]}
+                                                        />
+                                                    </BarChart>
+                                                )
+                                            : (
+                                                    <LineChart data={chartData} margin={{ bottom: 20, left: 12, right: 20, top: 12 }}>
+                                                        <XAxis
+                                                            dataKey="period"
+                                                            tick={{ fill: "var(--muted-foreground)" }}
+                                                            tickLine={false}
+                                                        />
+                                                        <YAxis
+                                                            tick={{ fill: "var(--muted-foreground)" }}
+                                                            tickFormatter={formatAxisValue}
+                                                            width={60}
+                                                        />
+                                                        <Tooltip
+                                                            cursor={{ stroke: "var(--muted-foreground)" }}
+                                                            formatter={value =>
+                                                                typeof value === "number"
+                                                                    ? formatAxisValue(value)
+                                                                    : value}
+                                                        />
+                                                        <Line
+                                                            connectNulls={connectNulls}
+                                                            dataKey="value"
+                                                            dot={false}
+                                                            name={metricLabel}
+                                                            stroke="var(--color-chart-1)"
+                                                            strokeWidth={2}
+                                                            type="monotone"
+                                                        />
+                                                    </LineChart>
+                                                )}
+                                    </ResponsiveContainer>
+                                )
+                            : (
+                                    <div className={cn(
+                                        "text-muted-foreground text-sm flex h-full items-center justify-center",
+                                    )}
+                                    >
+                                        No chart data available.
+                                    </div>
+                                )}
                 </div>
             </DialogContent>
         </Dialog>

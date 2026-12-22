@@ -37,6 +37,7 @@ export type TreeRow = {
     nodes?: ReadonlyMap<number, V2AsReportedPresentationNode>;
     parentId: null | string;
     preserve?: boolean;
+    standardizedNodes?: ReadonlyMap<number, V2StandardizedPresentationNode>;
     title?: string;
     values: Record<string, null | number | undefined>;
 };

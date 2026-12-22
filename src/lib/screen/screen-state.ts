@@ -106,11 +106,96 @@ export function timeBasisName(timeBasis: ScreenField["time_basis"]): null | stri
     return Object.hasOwn(TIME_BASIS_NAMES, timeBasis) ? TIME_BASIS_NAMES[timeBasis] : (timeBasis as string).replaceAll("_", " ");
 }
 
-/** Value flags of the API (`value_flags`) and what each means to a reader. */
+export type ValueFlagInfo = {
+    kind: "modifier" | "quality";
+    label: string;
+    symbol?: string;
+    tooltip: string;
+};
+
+/** Value flags of the API (`value_flags`) and what each means to a reader. Absence of flags proves nothing. */
 export const VALUE_FLAGS = {
-    class_a: { label: "Class A", tooltip: "Class A as reported; this filer states EPS only per share class" },
-    provisional_close: { label: "Provisional", tooltip: "latest close, final after 6 sessions" },
-} as const;
+    class_a: {
+        kind: "modifier",
+        label: "Class A",
+        tooltip: "Class A as reported; this filer states EPS only per share class",
+    },
+    provisional_close: {
+        kind: "modifier",
+        label: "Provisional",
+        tooltip: "latest close, final after 6 sessions",
+    },
+    quality_calculated: {
+        kind: "quality",
+        label: "Calculated",
+        symbol: "◇",
+        tooltip: "Calculated from verified filing inputs without estimates",
+    },
+    quality_estimated: {
+        kind: "quality",
+        label: "Estimated",
+        symbol: "≈",
+        tooltip: "Estimated or inherits an estimated input",
+    },
+    quality_reported: {
+        kind: "quality",
+        label: "Reported",
+        tooltip: "Directly reported in an eligible filing",
+    },
+    quality_unknown: {
+        kind: "quality",
+        label: "Unknown quality",
+        symbol: "?",
+        tooltip: "Provenance quality is unknown due to missing or incomplete evidence; never inferred as reported",
+    },
+} as const satisfies Record<string, ValueFlagInfo>;
+
+export type ResolvedValueFlag = ValueFlagInfo & {
+    flag: string;
+    known: boolean;
+};
+
+/**
+ * Resolve raw `value_flags` entries into display metadata.
+ * Preserves combined flags and unknown future flags without ever synthesizing `quality_reported` when flags are absent.
+ */
+export function resolveScreenValueFlags(flags: ReadonlyArray<string> | undefined): Array<ResolvedValueFlag> {
+    if (!flags || flags.length === 0) return [];
+
+    const seen = new Set<string>();
+
+    const resolved: Array<ResolvedValueFlag> = [];
+
+    for (const flag of flags) {
+        if (!flag || seen.has(flag)) continue;
+
+        seen.add(flag);
+
+        if (Object.hasOwn(VALUE_FLAGS, flag)) {
+            resolved.push({ flag, known: true, ...VALUE_FLAGS[flag as keyof typeof VALUE_FLAGS] });
+        }
+        else {
+            resolved.push({ flag, kind: "modifier", known: false, label: flag, tooltip: flag });
+        }
+    }
+
+    return resolved;
+}
+
+/** Extract canonical provenance quality from `value_flags`; returns `undefined` when no quality flag is present (absence proves nothing). */
+export function screenValueQuality(flags: ReadonlyArray<string> | undefined): "calculated" | "estimated" | "reported" | null | undefined {
+    if (!flags || flags.length === 0) return undefined;
+
+    if (flags.includes("quality_estimated")) return "estimated";
+
+    if (flags.includes("quality_unknown")) return null;
+
+    if (flags.includes("quality_calculated")) return "calculated";
+
+    if (flags.includes("quality_reported")) return "reported";
+
+    return undefined;
+}
 
 export type ScreenDraft = {
     asOf?: string;

@@ -19,12 +19,20 @@ import { canonical, hash, loadFlowEvaluator } from "./flow-corpus-audit.mjs";
 
 const equal = (left, right) => canonical(left) === canonical(right);
 
-const withoutMetadata = ({ derived: _derived, unit: _unit, ...financial }) => financial;
+const withoutMetadata = ({ quality: _quality, unit: _unit, ...financial }) => financial;
 
-const metadata = raw => ({
-    ...(typeof raw?.derived === "boolean" ? { derived: raw.derived } : {}),
-    ...(typeof raw?.unit === "string" ? { unit: raw.unit } : {}),
-});
+const QUALITIES = new Set(["calculated", "estimated", "reported"]);
+
+const parseQuality = value => (value === null ? null : typeof value === "string" && QUALITIES.has(value) ? value : undefined);
+
+const metadata = (raw) => {
+    const quality = parseQuality(raw?.quality);
+
+    return {
+        ...(quality !== undefined ? { quality } : {}),
+        ...(typeof raw?.unit === "string" ? { unit: raw.unit } : {}),
+    };
+};
 
 // Independent reference from backend catalog rows whose declared unit is shares, not candidate root policy.
 const COUNT_ROOT_KEYS = new Set([
@@ -82,18 +90,22 @@ export function expectedPresentation(input, choice, original, isPerShare) {
     for (const key of realRootKeys) selected.add(key);
 
     const witness = [
-        ...[...selected].filter(key => facts.has(key)).map(key => ({ derived: facts.get(key).derived ?? "unknown", key, kind: "consolidated" })),
-        ...printed.filter(member => selectedPrinted.has(member.key)).map(member => ({ derived: member.derived ?? "unknown", key: member.key, kind: "printed" })),
+        ...[...selected].filter(key => facts.has(key)).map(key => ({ key, kind: "consolidated", quality: facts.get(key).quality ?? "unknown" })),
+        ...printed.filter(member => selectedPrinted.has(member.key)).map(member => ({ key: member.key, kind: "printed", quality: member.quality ?? "unknown" })),
     ];
 
-    const derived = witness.some(fact => fact.derived === true);
+    const reason = witness.some(fact => fact.quality === "estimated")
+        ? "estimated"
+        : witness.some(fact => fact.quality === "calculated")
+            ? "calculated"
+            : witness.some(fact => fact.quality !== "reported")
+                ? "unknown"
+                : undefined;
 
-    const unknown = witness.some(fact => fact.derived === "unknown");
-
-    if (input.basis === "as-reported" && (derived || unknown)) {
+    if (input.basis === "as-reported" && reason) {
         const totalKeys = roots.flatMap(key => facts.has(key) ? [key] : spec.extraFacts?.find(extra => extra.key === key)?.calculation?.map(part => part.key) ?? []);
 
-        return { graph: empty, reason: derived ? "derived" : "unknown", requestActive: false, roots, segmentStatus: "inactive", state: "totals-only", totals: [...new Set(totalKeys)].flatMap(key => facts.get(key) ?? []), witness };
+        return { graph: empty, reason, requestActive: false, roots, segmentStatus: "inactive", state: "totals-only", totals: [...new Set(totalKeys)].flatMap(key => facts.get(key) ?? []), witness };
     }
 
     const segmentId = segments.flowSegmentId(input.statement, choice);
@@ -130,8 +142,7 @@ export function verifySnapshot(input, before, after, expected) {
     for (const member of after.members) {
         const source = raw.member_facts?.find(candidate => candidate.key === member.key);
 
-        // The as-reported member contract intentionally supplies no unit.
-        if (member.derived !== metadata(source).derived) failures.push(`member provenance not source-backed: ${member.key}`);
+        if (!equal(metadata(member), metadata(source))) failures.push(`member provenance not source-backed: ${member.key}`);
     }
 
     for (const field of ["graph", "roots", "state", "requestActive", "segmentStatus", "reason", "totals"]) {

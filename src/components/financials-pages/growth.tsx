@@ -49,12 +49,20 @@ export function growthRows(periods: ReadonlyArray<V2GrowthPeriod>): Array<Metric
             let row = rowMap.get(key);
 
             if (!row) {
-                row = { key, label: `${financialMetricLabel(metricId)} (${BASIS_SHORT_LABELS[period.basis]})`, metricId, sources: {}, values: {} };
+                row = { key, label: `${financialMetricLabel(metricId)} (${BASIS_SHORT_LABELS[period.basis]})`, metricId, qualities: {}, reasonCodes: {}, sources: {}, values: {} };
 
                 rowMap.set(key, row);
             }
 
             row.values[label] = value;
+
+            if (row.qualities) {
+                row.qualities[label] = Object.hasOwn(period.quality, metricId) ? period.quality[metricId] : null;
+            }
+
+            if (row.reasonCodes) {
+                row.reasonCodes[label] = Object.hasOwn(period.reason_codes, metricId) ? period.reason_codes[metricId] : [];
+            }
 
             if (row.sources && period.source) row.sources[label] = period.source;
         }

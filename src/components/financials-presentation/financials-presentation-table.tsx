@@ -3,7 +3,7 @@ import * as React from "react";
 
 import type { PointInTime } from "@/lib/api/financial-history";
 import type { AsReportedDetailedPeriodTarget, AsReportedPageScope } from "@/lib/api/queries";
-import type { StatementType } from "@/lib/api/types";
+import type { StatementType, V2FactQuality, V2StandardizedPresentationNode } from "@/lib/api/types";
 
 import { PeriodTableFrame } from "@/components/financial-metrics/metrics-list-body";
 import { ChartRowButton, MetricChartDialog } from "@/components/metric-chart/metric-chart-dialog";
@@ -15,25 +15,66 @@ import { PERIOD_CELL, STATEMENT_LABEL_CELL, STICKY_FIRST_CELL } from "@/lib/layo
 import { cn, formatNumberEnCompact, formatPercentCompact } from "@/lib/utils";
 
 import type { AsReportedExplainTarget } from "./as-reported-explain-dialog";
+import type { VisibleQualityFlags } from "./formula-breakdown";
 import type { PresentationPeriod, TreeRow } from "./types";
 
 import { AsReportedExplainDialog } from "./as-reported-explain-dialog";
 import { ExpandCollapseButtons } from "./expand-collapse-buttons";
 import { filedValuesTarget } from "./filed-values";
+import {
+    proofStatusLabel,
+    QualityCellMarker,
+    qualityDescription,
+    qualityLabel,
+    QualityLegend,
+    reasonCodeText,
+    sourceKindLabel,
+} from "./formula-breakdown";
 import { PeriodHeadLabel } from "./period-head";
+import {
+    computeReportedScales,
+    formatFlatCellValue,
+    formatReportedValue,
+    formatStatementScaleNote,
+    resolveReportedUnitKind,
+    rowReportedUnitKind,
+} from "./reported-format";
 import { reportedTreeRows } from "./reported-tree";
 import { addFactTypes, flattenToValueMap, mergedTreeRows } from "./utils";
+
+const AS_REPORTED_HEAD_CELL = "w-[200px] min-w-[200px] max-w-[240px] sm:w-[280px] sm:min-w-[280px] sm:max-w-[320px] xl:w-[320px] xl:min-w-[320px] xl:max-w-[360px]";
+
+const AS_REPORTED_LABEL_CELL = `${AS_REPORTED_HEAD_CELL} h-auto min-h-9 whitespace-normal align-top`;
+
+function standardizedNodeTitle(node: undefined | V2StandardizedPresentationNode): string | undefined {
+    if (!node) return undefined;
+
+    const parts = [
+        qualityLabel(node.quality),
+        sourceKindLabel(node.source_kind),
+        node.proof_status !== "complete" ? proofStatusLabel(node.proof_status) : null,
+        node.reason_codes.length > 0 ? node.reason_codes.map(reasonCodeText).join("; ") : null,
+        "Switch to Detailed view for full formula proof",
+    ].filter(Boolean);
+
+    return parts.join("\n");
+}
 
 /**
  * The presentation tree of a statement (one column per period, newest first): group rows medium weight, totals
  * semibold with a hairline above, 12 px indentation per level; a standardized tree collapses (Expand / Collapse all in
  * the toolbar row beside `toolbar`, the currency and hint line).
+ *
+ * Both As-Reported and Standardized presentation cells show upgraded non-color quality indicators (`◇` Calculated,
+ * `≈` Estimated, `?` Unknown quality; none on directly Reported or empty cells) with accessible descriptions and a
+ * conditional toolbar legend while keeping chart data strictly numeric and unscaled.
  */
 export function FinancialsPresentationTable({
     actions,
     asReported = false,
     periods,
     pointInTime,
+    reportedCurrency,
     reportedScope,
     statement,
     toolbar,
@@ -42,10 +83,19 @@ export function FinancialsPresentationTable({
     asReported?: boolean;
     periods: Array<PresentationPeriod>;
     pointInTime?: null | PointInTime;
+    reportedCurrency?: null | string;
     reportedScope?: AsReportedPageScope;
     statement: StatementType;
     toolbar?: React.ReactNode;
 }) {
+    const tableId = React.useId();
+
+    const calculatedDescriptionId = `${tableId}-calculated`;
+
+    const estimatedDescriptionId = `${tableId}-estimated`;
+
+    const unknownDescriptionId = `${tableId}-unknown`;
+
     const periodLabels = React.useMemo(() => periods.map(p => p.label), [periods]);
 
     const typedPeriods = React.useMemo(() => {
@@ -63,15 +113,47 @@ export function FinancialsPresentationTable({
 
     const canonicalTree = React.useMemo(() => asReported ? reportedRows : mergedTreeRows(typedPeriods), [asReported, reportedRows, typedPeriods]);
 
-    const parentById = React.useMemo(() => {
-        const m = new Map<string, null | string>();
+    const rowById = React.useMemo(() => {
+        const m = new Map<string, Omit<TreeRow, "values">>();
 
         for (const row of canonicalTree) {
-            m.set(rowId(row), row.parentId);
+            m.set(rowId(row), row);
         }
 
         return m;
     }, [canonicalTree]);
+
+    const labelCounts = React.useMemo(() => {
+        const counts = new Map<string, number>();
+
+        for (const row of canonicalTree) {
+            counts.set(row.label, (counts.get(row.label) ?? 0) + 1);
+        }
+
+        return counts;
+    }, [canonicalTree]);
+
+    const qualifiedLabel = React.useCallback((row: Omit<TreeRow, "values">) => {
+        if ((labelCounts.get(row.label) ?? 0) <= 1) return row.label;
+
+        const parts = [row.label];
+
+        let currentParentId = row.parentId;
+
+        while (currentParentId) {
+            const parent = rowById.get(currentParentId);
+
+            if (!parent) break;
+
+            parts.unshift(parent.label);
+
+            if ((labelCounts.get(parent.label) ?? 0) <= 1) break;
+
+            currentParentId = parent.parentId;
+        }
+
+        return parts.join(" · ");
+    }, [labelCounts, rowById]);
 
     const valueMaps = React.useMemo(() => {
         return typedPeriods.map((p) => {
@@ -107,16 +189,16 @@ export function FinancialsPresentationTable({
         while (p) {
             if (asReported ? collapsed.has(p) : !expanded.has(p)) return false;
 
-            const nextParent = parentById.get(p);
+            const nextParent = rowById.get(p)?.parentId;
 
             p = nextParent === undefined ? null : nextParent;
         }
 
         return true;
-    }, [asReported, collapsed, expanded, isCollapsible, parentById]);
+    }, [asReported, collapsed, expanded, isCollapsible, rowById]);
 
     const rows: Array<TreeRow> = React.useMemo(() => {
-        if (asReported) return reportedRows.filter(isVisible).filter(row => row.preserve || !Object.values(row.values).every(value => value === 0));
+        if (asReported) return reportedRows.filter(isVisible);
 
         return canonicalTree
             .filter(isVisible)
@@ -138,7 +220,7 @@ export function FinancialsPresentationTable({
 
     const [detailedPeriod, setDetailedPeriod] = React.useState<AsReportedDetailedPeriodTarget | null>(null);
 
-    const explain = (row: TreeRow, index: number) => {
+    const explain = (row: TreeRow, index: number, displayedText?: string) => {
         const node = row.nodes?.get(index);
 
         const period = periods[index]?.reportedPeriod;
@@ -149,7 +231,10 @@ export function FinancialsPresentationTable({
 
         const cik = period.company.cik;
 
-        const selectedPeriod = node.derived
+        const needsDetailedProof = (node.quality === "calculated" || node.quality === "estimated")
+            && node.proof_status !== "unavailable";
+
+        const selectedPeriod = needsDetailedProof
             ? {
                     ...scope,
                     accession: period.source.accession,
@@ -169,9 +254,10 @@ export function FinancialsPresentationTable({
             concept: node.concept,
             detailedPeriod: selectedPeriod,
             dimensions: node.dimensions,
+            displayedText: displayedText ?? null,
             fact: { ...node, value: node.value },
             memberKey: node.dimensions?.length ? node.key : undefined,
-            period: `${row.label} · ${periods[index].label}`,
+            period: `${qualifiedLabel(row)} · ${periods[index].label}`,
             scope,
             vintages: filedValuesTarget(cik, node.concept, period.period_end, statement === "balance-sheet" ? null : period.period_start, node.dimensions),
         });
@@ -182,8 +268,77 @@ export function FinancialsPresentationTable({
         [],
     );
 
+    const reportedScales = React.useMemo(
+        () => (asReported ? computeReportedScales(reportedRows) : null),
+        [asReported, reportedRows],
+    );
+
+    const scaleNote = React.useMemo(
+        () => (asReported && reportedScales ? formatStatementScaleNote(reportedScales, reportedCurrency ?? null) : null),
+        [asReported, reportedCurrency, reportedScales],
+    );
+
+    const hasScaledRows = Boolean(reportedScales && (reportedScales.monetary.divisor > 1 || reportedScales.shares.divisor > 1));
+
+    const cellQualityOf = React.useCallback((row: TreeRow, index: number): undefined | V2FactQuality => {
+        if (asReported) {
+            const node = row.nodes?.get(index);
+
+            return node ? (node.quality ?? null) : undefined;
+        }
+
+        const stdNode = row.standardizedNodes?.get(index);
+
+        return stdNode ? (stdNode.quality ?? null) : undefined;
+    }, [asReported]);
+
+    const visibleQuality = React.useMemo<VisibleQualityFlags>(() => {
+        const flags: VisibleQualityFlags = { calculated: false, estimated: false, unknown: false };
+
+        for (const row of rows) {
+            for (let index = 0; index < periodLabels.length; index += 1) {
+                const label = periodLabels[index];
+
+                if (row.values[label] == null) continue;
+
+                const quality = cellQualityOf(row, index);
+
+                if (quality === "calculated") flags.calculated = true;
+                else if (quality === "estimated") flags.estimated = true;
+                else if (quality === null) flags.unknown = true;
+            }
+        }
+
+        return flags;
+    }, [cellQualityOf, periodLabels, rows]);
+
+    const qualityDescIdOf = (quality: undefined | V2FactQuality): null | string => {
+        if (quality === "calculated") return calculatedDescriptionId;
+
+        if (quality === "estimated") return estimatedDescriptionId;
+
+        if (quality === null) return unknownDescriptionId;
+
+        return null;
+    };
+
+    const hasAnyQualityLegend = visibleQuality.calculated || visibleQuality.estimated || visibleQuality.unknown;
+
+    const effectiveToolbar = scaleNote || hasAnyQualityLegend || toolbar
+        ? (
+                <>
+                    {scaleNote && <span data-testid="financials-meta">{scaleNote}</span>}
+                    <QualityLegend flags={visibleQuality} />
+                    {toolbar}
+                </>
+            )
+        : toolbar;
+
     return (
         <>
+            {visibleQuality.calculated && <span className="sr-only" id={calculatedDescriptionId}>Calculated</span>}
+            {visibleQuality.estimated && <span className="sr-only" id={estimatedDescriptionId}>Estimated</span>}
+            {visibleQuality.unknown && <span className="sr-only" id={unknownDescriptionId}>Unknown quality</span>}
             <PeriodTableFrame
                 actions={actions || isCollapsible
                     ? (
@@ -198,12 +353,12 @@ export function FinancialsPresentationTable({
                             </>
                         )
                     : undefined}
-                toolbar={toolbar}
+                toolbar={effectiveToolbar}
             >
                 <Table>
                     <TableHeader>
                         <TableRow>
-                            <TableHead className={cn(STICKY_FIRST_CELL, STATEMENT_LABEL_CELL)}>
+                            <TableHead className={cn(STICKY_FIRST_CELL, asReported ? AS_REPORTED_HEAD_CELL : STATEMENT_LABEL_CELL)}>
                                 Metric
                             </TableHead>
                             {periods.map(period => (
@@ -214,10 +369,19 @@ export function FinancialsPresentationTable({
                         </TableRow>
                     </TableHeader>
                     <TableBody className="divide-y-0">
-                        {rows.map((row) => {
+                        {rows.map((row, rowIndex) => {
                             const id = rowId(row);
 
                             const canChart = chartable(row);
+
+                            const accessibleLabel = qualifiedLabel(row);
+
+                            const rowUnitKind = asReported ? rowReportedUnitKind(row) : null;
+
+                            const isUnscaledUnknownRow = asReported
+                                && hasScaledRows
+                                && rowUnitKind === "unknown"
+                                && Object.values(row.values).some(value => value != null);
 
                             return (
                                 <TableRow
@@ -225,15 +389,15 @@ export function FinancialsPresentationTable({
                                     key={id}
                                     onClick={canChart ? () => setSelectedRow(row) : undefined}
                                 >
-                                    <TableCell className={cn(STICKY_FIRST_CELL, STATEMENT_LABEL_CELL)}>
-                                        <div className="flex min-w-0 items-center gap-1" style={{ paddingLeft: row.depth * 12 }}>
+                                    <TableCell className={cn(STICKY_FIRST_CELL, asReported ? AS_REPORTED_LABEL_CELL : STATEMENT_LABEL_CELL)}>
+                                        <div className={cn("flex min-w-0 gap-1", asReported ? "items-start" : "items-center")} style={{ paddingLeft: row.depth * 12 }}>
                                             {isCollapsible
                                                 ? (
                                                         allExpandableIds.has(id)
                                                             ? (
                                                                     <button
                                                                         aria-expanded={isExpanded(id)}
-                                                                        aria-label={`${isExpanded(id) ? "Collapse" : "Expand"} ${row.label}`}
+                                                                        aria-label={`${isExpanded(id) ? "Collapse" : "Expand"} ${accessibleLabel}`}
                                                                         className="text-muted-foreground hover:text-foreground inline-flex size-6 shrink-0 items-center justify-center rounded"
                                                                         onClick={(event) => {
                                                                             event.stopPropagation();
@@ -263,43 +427,97 @@ export function FinancialsPresentationTable({
 
                                             <div
                                                 className={cn(
-                                                    "min-w-0 flex-1 truncate",
+                                                    "min-w-0 flex-1",
+                                                    asReported ? "whitespace-normal break-words leading-5" : "truncate",
                                                     row.isTotal ? "font-semibold" : row.hasChildren ? "font-medium" : null,
                                                 )}
                                                 title={row.title ? `${row.label} · ${row.title}` : row.label}
                                             >
                                                 {row.label}
+                                                {isUnscaledUnknownRow && (
+                                                    <span className="text-muted-foreground ml-1.5 inline-block text-[11px] font-normal">
+                                                        Unscaled
+                                                    </span>
+                                                )}
                                             </div>
                                             {!asReported && <MetricCatalogLink label={row.label} metricId={row.metricId} />}
-                                            {canChart && <ChartRowButton label={row.label} onOpen={() => setSelectedRow(row)} />}
+                                            {canChart && <ChartRowButton label={accessibleLabel} onOpen={() => setSelectedRow(row)} />}
                                         </div>
                                     </TableCell>
 
                                     {periodLabels.map((label, index) => {
                                         const val = row.values[label];
 
-                                        const text = val == null ? (row.hasChildren ? "" : "—") : getFormatValue(row.metricId)(val);
+                                        const node = row.nodes?.get(index);
+
+                                        const stdNode = row.standardizedNodes?.get(index);
+
+                                        const quality = val != null ? cellQualityOf(row, index) : undefined;
+
+                                        const qualityDescId = quality !== undefined ? qualityDescIdOf(quality) : null;
+
+                                        const showMarker = val != null && quality !== undefined && quality !== "reported";
+
+                                        const formatted = val == null
+                                            ? null
+                                            : (asReported && reportedScales
+                                                    ? formatReportedValue(val, resolveReportedUnitKind(node), reportedScales)
+                                                    : {
+                                                            isUnscaledFallback: false,
+                                                            text: stdNode
+                                                                ? formatFlatCellValue(row.metricId, {
+                                                                        currency: stdNode.currency,
+                                                                        unit: stdNode.unit,
+                                                                        unitKind: stdNode.unit_kind,
+                                                                        value: val,
+                                                                    })
+                                                                : getFormatValue(row.metricId)(val),
+                                                        });
+
+                                        const text = formatted ? formatted.text : (row.hasChildren ? "" : "—");
+
+                                        const valueId = `${tableId}-v-${rowIndex}-${index}`;
+
+                                        const describedBy = qualityDescId
+                                            ? `${valueId} ${qualityDescId}`
+                                            : (asReported && val != null ? valueId : undefined);
+
+                                        const title = asReported
+                                            ? (quality !== undefined ? (qualityDescription(quality) ?? undefined) : undefined)
+                                            : (val != null ? standardizedNodeTitle(stdNode) : undefined);
 
                                         const className = cn("tabular-nums", row.isTotal && "font-semibold");
 
                                         return (
                                             <TableCell className={PERIOD_CELL} key={label}>
-                                                {row.nodes?.get(index) && val != null && periods[index].reportedPeriod
+                                                {node && val != null && periods[index].reportedPeriod
                                                     ? (
                                                             <button
-                                                                aria-label={`Explain ${row.label}, ${label}`}
+                                                                aria-describedby={describedBy}
+                                                                aria-label={`Explain ${accessibleLabel}, ${label}`}
                                                                 className={cn(className, "rounded-sm focus-visible:outline-2 focus-visible:outline-ring")}
                                                                 onClick={(event) => {
                                                                     event.stopPropagation();
 
-                                                                    explain(row, index);
+                                                                    explain(row, index, text);
                                                                 }}
+                                                                title={title}
                                                                 type="button"
                                                             >
-                                                                {text}
+                                                                <span id={valueId}>{text}</span>
+                                                                {showMarker && <QualityCellMarker quality={quality} />}
                                                             </button>
                                                         )
-                                                    : <span className={className}>{text}</span>}
+                                                    : (
+                                                            <span
+                                                                aria-describedby={qualityDescId ? `${valueId} ${qualityDescId}` : undefined}
+                                                                className={className}
+                                                                title={title}
+                                                            >
+                                                                <span id={qualityDescId ? valueId : undefined}>{text}</span>
+                                                                {showMarker && <QualityCellMarker quality={quality} />}
+                                                            </span>
+                                                        )}
                                             </TableCell>
                                         );
                                     })}
@@ -310,6 +528,23 @@ export function FinancialsPresentationTable({
                 </Table>
             </PeriodTableFrame>
             <MetricChartDialog
+                currencies={selectedRow
+                    ? [...new Set(
+                            periodLabels.flatMap((label, index) => {
+                                if (selectedRow.values[label] == null) return [];
+
+                                const cellNode = asReported ? selectedRow.nodes?.get(index) : selectedRow.standardizedNodes?.get(index);
+
+                                const unitKind = asReported ? resolveReportedUnitKind(cellNode) : resolveReportedUnitKind(cellNode ? { concept: selectedRow.metricId, currency: cellNode.currency, unit: cellNode.unit, unit_kind: cellNode.unit_kind } : undefined);
+
+                                if (unitKind !== "monetary" && unitKind !== "per_share") return [];
+
+                                const currency = cellNode?.currency?.trim() || periods[index]?.reportedPeriod?.currency?.trim() || reportedCurrency || "";
+
+                                return currency ? [currency.toUpperCase()] : [];
+                            }),
+                        )]
+                    : undefined}
                 data={selectedRow
                     ? periodLabels.map(period => ({
                             period,
@@ -318,7 +553,7 @@ export function FinancialsPresentationTable({
                     : []}
                 description={pointInTimeLabel(pointInTime)}
                 formatValue={selectedRow ? getFormatValue(selectedRow.metricId) : undefined}
-                metricLabel={selectedRow?.label ?? ""}
+                metricLabel={selectedRow ? qualifiedLabel(selectedRow) : ""}
                 onOpenChange={(open) => {
                     if (!open) {
                         setSelectedRow(null);

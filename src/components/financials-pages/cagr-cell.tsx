@@ -1,7 +1,9 @@
 import { Popover } from "@base-ui/react/popover";
+import * as React from "react";
 
-import type { V2CagrCalculation } from "@/lib/api/types";
+import type { V2CagrCalculation, V2FactQuality } from "@/lib/api/types";
 
+import { QualityBadge, QualityCellMarker, qualityDescription, reasonCodeText } from "@/components/financials-presentation/formula-breakdown";
 import { formatFractionPercentCompact } from "@/lib/utils";
 
 /** Display vocabulary only. Outcomes and endpoint selection remain entirely server-owned. */
@@ -21,18 +23,52 @@ export function cagrExplanation(calculation: undefined | V2CagrCalculation): { l
     }
 }
 
-export function CagrCell({ calculation, horizon, metric, period, value }: {
+function qualityReasonSummary(quality: undefined | V2FactQuality, reasonCodes: ReadonlyArray<string> | undefined): null | string {
+    const parts: Array<string> = [];
+
+    if (quality !== undefined) {
+        const desc = qualityDescription(quality);
+
+        if (desc) parts.push(desc);
+    }
+
+    if (reasonCodes && reasonCodes.length > 0) parts.push(...reasonCodes.map(reasonCodeText));
+
+    return parts.length > 0 ? parts.join(". ") : null;
+}
+
+export function CagrCell({ calculation, horizon, metric, period, quality, reasonCodes, value }: {
     calculation?: V2CagrCalculation;
     horizon: number;
     metric: string;
     period: string;
+    quality?: V2FactQuality;
+    reasonCodes?: ReadonlyArray<string>;
     value: number | undefined;
 }) {
+    const noteId = React.useId();
+
+    const qualitySummary = value !== undefined ? qualityReasonSummary(quality, reasonCodes) : null;
+
     if (!calculation || calculation.status === "not_evaluated") {
-        // Nothing evaluated: render as before the calculation feature (plain number or dash), no disclosure.
-        return value === undefined
-            ? <span aria-label={`${metric}, ${period}, ${horizon}-year CAGR: not available`} className="text-muted-foreground">—</span>
-            : <span className="tabular-nums">{formatFractionPercentCompact(value)}</span>;
+        // Nothing evaluated: render as a plain number or dash, preserving any explicit quality indicator (`◇`, `≈`, `?`).
+        if (value === undefined) {
+            return <span aria-label={`${metric}, ${period}, ${horizon}-year CAGR: not available`} className="text-muted-foreground">—</span>;
+        }
+
+        const hasExplicitQuality = quality !== undefined;
+
+        return (
+            <span
+                aria-describedby={qualitySummary ? noteId : undefined}
+                className="inline-flex items-baseline tabular-nums"
+                title={qualitySummary ?? undefined}
+            >
+                <span>{formatFractionPercentCompact(value)}</span>
+                {hasExplicitQuality ? <QualityCellMarker quality={quality} /> : null}
+                {qualitySummary ? <span className="sr-only" id={noteId}>{` (${qualitySummary})`}</span> : null}
+            </span>
+        );
     }
 
     const explanation = cagrExplanation(calculation);
@@ -44,27 +80,51 @@ export function CagrCell({ calculation, horizon, metric, period, value }: {
         { endpoint: calculation.end, name: "End" },
     ];
 
+    const showMarker = value !== undefined && quality !== undefined;
+
+    const triggerLabel = qualitySummary
+        ? `${metric}, ${period}, ${horizon}-year CAGR: ${text} (${qualitySummary}). Show calculation explanation`
+        : `${metric}, ${period}, ${horizon}-year CAGR: ${text}. Show calculation explanation`;
+
     return (
         <Popover.Root>
             <Popover.Trigger
-                aria-label={`${metric}, ${period}, ${horizon}-year CAGR: ${text}. Show calculation explanation`}
-                className="tabular-nums text-foreground cursor-pointer rounded underline decoration-dotted underline-offset-4 focus-visible:outline-2"
+                aria-label={triggerLabel}
+                className="text-foreground inline-flex cursor-pointer items-baseline rounded underline decoration-dotted underline-offset-4 tabular-nums focus-visible:outline-2"
                 onClick={event => event.stopPropagation()}
                 onKeyDown={event => event.stopPropagation()}
                 type="button"
             >
-                {text}
+                <span>{text}</span>
+                {showMarker ? <QualityCellMarker quality={quality} /> : null}
             </Popover.Trigger>
             <Popover.Portal>
                 <Popover.Positioner className="z-50" sideOffset={6}>
                     <Popover.Popup className="bg-popover text-popover-foreground w-80 max-w-[calc(100vw-2rem)] rounded-md border p-4 text-sm shadow-md" onClick={event => event.stopPropagation()} onKeyDown={event => event.stopPropagation()}>
-                        <Popover.Title className="font-medium">
-                            {horizon}
-                            -year CAGR ·
-                            {" "}
-                            {period}
-                        </Popover.Title>
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                            <Popover.Title className="font-medium">
+                                {horizon}
+                                -year CAGR ·
+                                {" "}
+                                {period}
+                            </Popover.Title>
+                            {quality !== undefined ? <QualityBadge quality={quality} /> : null}
+                        </div>
                         <Popover.Description className="mt-2">{explanation.reason}</Popover.Description>
+                        {reasonCodes && reasonCodes.length > 0 && (
+                            <div className="mt-2.5 rounded border border-amber-500/40 bg-amber-500/5 px-2.5 py-2 text-xs" data-testid="cagr-quality-reasons">
+                                <p className="font-medium">Quality &amp; evidence notes</p>
+                                <ul className="mt-1 list-disc space-y-0.5 pl-4">
+                                    {reasonCodes.map(code => (
+                                        <li key={code}>
+                                            <span>{reasonCodeText(code)}</span>
+                                            {" "}
+                                            <code className="text-muted-foreground text-[11px]">{code}</code>
+                                        </li>
+                                    ))}
+                                </ul>
+                            </div>
+                        )}
                         <dl className="mt-3 space-y-2 text-xs">
                             {endpoints.map(({ endpoint, name }) => (
                                 <div key={name}>
@@ -82,7 +142,7 @@ export function CagrCell({ calculation, horizon, metric, period, value }: {
                                         {endpoint.unit ? ` ${endpoint.unit}` : " · unit unknown"}
                                     </dd>
                                     {endpoint.fact_id && (
-                                        <dd className="break-all text-muted-foreground">
+                                        <dd className="text-muted-foreground break-all">
                                             {`Fact ${endpoint.fact_id}`}
                                         </dd>
                                     )}

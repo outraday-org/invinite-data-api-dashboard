@@ -312,3 +312,569 @@ describe("matching uniquely moved rows", () => {
         expect(nestedMember.nodes?.get(1)).toBe(olderServices);
     });
 });
+
+describe("anchored historical union, captions, and pagination", () => {
+    const leaf = (
+        concept: string,
+        label: string,
+        value: null | number | undefined,
+        extra: Partial<V2AsReportedPresentationNode> = {},
+    ): V2AsReportedPresentationNode => ({
+        concept,
+        depth: 0,
+        key: concept,
+        label,
+        value,
+        ...extra,
+    });
+
+    function aaplQuarterFacts(
+        quarter: number,
+        year: number,
+        options: { eps?: { basic: number; diluted: number }; zeroLine?: boolean } = {},
+    ): Array<V2AsReportedPresentationNode> {
+        const accession = `0000320193-${String(year).slice(-2)}-00000${quarter}`;
+
+        const epsBlock = options.eps
+            ? [
+                    leaf("EarningsPerShareAbstract", "Earnings per share (Abstract)", null, {
+                        children: [
+                            leaf("EarningsPerShareBasic", "Earnings Per Share, Basic", options.eps.basic, {
+                                accession,
+                                company_label: "Basic",
+                                depth: 1,
+                                html_tag_id: `eps-basic-${year}-q${quarter}`,
+                                proof_status: "complete",
+                                quality: "reported",
+                                source_kind: "xbrl",
+                            }),
+                            leaf("EarningsPerShareDiluted", "Earnings Per Share, Diluted", options.eps.diluted, {
+                                accession,
+                                company_label: "Diluted",
+                                depth: 1,
+                                html_tag_id: `eps-diluted-${year}-q${quarter}`,
+                                proof_status: "complete",
+                                quality: "reported",
+                                source_kind: "xbrl",
+                            }),
+                        ],
+                        company_label: "Earnings per share:",
+                    }),
+                ]
+            : [];
+
+        const zeroRow = options.zeroLine
+            ? [
+                    leaf("RestructuringCharges", "Restructuring Charges", 0, {
+                        accession,
+                        company_label: "Restructuring",
+                        html_tag_id: `zero-${year}-q${quarter}`,
+                        proof_status: "complete",
+                        quality: "reported",
+                        source_kind: "xbrl",
+                    }),
+                ]
+            : [];
+
+        return [
+            sales,
+            cost,
+            leaf("GrossProfit", "Gross Profit", 54_770_000_000, { accession, company_label: "Gross margin", is_total: true }),
+            leaf("OperatingExpensesAbstract", "Operating Expenses [Abstract]", null, {
+                children: [
+                    leaf("ResearchAndDevelopmentExpense", "Research and Development Expense", 8_000_000_000, { accession, company_label: "Research and development", depth: 1 }),
+                    leaf("SellingGeneralAndAdministrativeExpense", "Selling, General and Administrative Expense", 6_500_000_000, { accession, company_label: "Selling, general and administrative", depth: 1 }),
+                    leaf("OperatingExpenses", "Operating Expenses", 14_500_000_000, { accession, company_label: "Total operating expenses", depth: 1, is_total: true }),
+                ],
+                company_label: "Operating expenses:",
+            }),
+            leaf("OperatingIncomeLoss", "Operating Income (Loss)", 40_270_000_000, { accession, company_label: "Operating income", is_total: true }),
+            ...zeroRow,
+            leaf("NonoperatingIncomeExpense", "Nonoperating Income (Expense)", 250_000_000, { accession, company_label: "Other income/(expense), net" }),
+            leaf("IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest", "Income (Loss) before Income Taxes", 40_520_000_000, {
+                accession,
+                company_label: "Income before provision for income taxes",
+                is_total: true,
+            }),
+            leaf("IncomeTaxExpenseBenefit", "Income Tax Expense (Benefit)", 6_200_000_000, { accession, company_label: "Provision for income taxes" }),
+            leaf("NetIncomeLoss", "Net Income (Loss)", 34_320_000_000, { accession, company_label: "Net income", is_total: true }),
+            ...epsBlock,
+            leaf("WeightedAverageNumberOfSharesOutstandingAbstract", "Weighted Average Shares [Abstract]", null, {
+                children: [
+                    leaf("WeightedAverageNumberOfSharesOutstandingBasic", "Weighted Average Number of Shares Outstanding, Basic", 15_100_000_000, {
+                        accession,
+                        company_label: "Basic",
+                        depth: 1,
+                        html_tag_id: quarter === 4 ? null : `shares-basic-${year}-q${quarter}`,
+                        proof_status: "complete",
+                        quality: quarter === 4 ? "calculated" : "reported",
+                        source_kind: quarter === 4 ? "calculation" : "xbrl",
+                    }),
+                    leaf("WeightedAverageNumberOfSharesOutstandingDiluted", "Weighted Average Number of Shares Outstanding, Diluted", 15_200_000_000, {
+                        accession,
+                        company_label: "Diluted",
+                        depth: 1,
+                        html_tag_id: quarter === 4 ? null : `shares-diluted-${year}-q${quarter}`,
+                        proof_status: "complete",
+                        quality: quarter === 4 ? "calculated" : "reported",
+                        source_kind: quarter === 4 ? "calculation" : "xbrl",
+                    }),
+                ],
+                company_label: "Shares used in computing earnings per share:",
+            }),
+        ];
+    }
+
+    it.each([4, 8] as const)("places historical Q1–Q3 EPS after Net income and before Shares across %i columns when Q4 omits EPS", (count) => {
+        const specs = [
+            { label: "Q4 2026", quarter: 4, year: 2026 },
+            { eps: { basic: 1.85, diluted: 1.84 }, label: "Q3 2026", quarter: 3, year: 2026 },
+            { eps: { basic: 1.65, diluted: 1.64 }, label: "Q2 2026", quarter: 2, year: 2026 },
+            { eps: { basic: 2.41, diluted: 2.4 }, label: "Q1 2026", quarter: 1, year: 2026 },
+            { label: "Q4 2025", quarter: 4, year: 2025 },
+            { eps: { basic: 1.57, diluted: 1.56 }, label: "Q3 2025", quarter: 3, year: 2025 },
+            { eps: { basic: 1.53, diluted: 1.52 }, label: "Q2 2025", quarter: 2, year: 2025 },
+            { eps: { basic: 2.19, diluted: 2.18 }, label: "Q1 2025", quarter: 1, year: 2025 },
+        ].slice(0, count);
+
+        const periods = specs.map(spec => period(spec.label, aaplQuarterFacts(spec.quarter, spec.year, { eps: spec.eps })));
+
+        const rows = reportedTreeRows(periods);
+
+        const keys = rows.map(row => row.metricId);
+
+        expect(keys.filter(key => key === "EarningsPerShareAbstract")).toHaveLength(1);
+
+        const netIncomeIndex = keys.indexOf("NetIncomeLoss");
+
+        const epsAbstractIndex = keys.indexOf("EarningsPerShareAbstract");
+
+        const sharesAbstractIndex = keys.indexOf("WeightedAverageNumberOfSharesOutstandingAbstract");
+
+        expect(epsAbstractIndex).toBe(netIncomeIndex + 1);
+
+        expect(sharesAbstractIndex).toBe(epsAbstractIndex + 3);
+
+        const epsAbstract = rows[epsAbstractIndex];
+
+        const epsBasic = rows[epsAbstractIndex + 1];
+
+        const epsDiluted = rows[epsAbstractIndex + 2];
+
+        const sharesBasic = rows[sharesAbstractIndex + 1];
+
+        expect(epsBasic).toMatchObject({ depth: 1, label: "Basic", metricId: "EarningsPerShareBasic", parentId: epsAbstract.id });
+
+        expect(epsDiluted).toMatchObject({ depth: 1, label: "Diluted", metricId: "EarningsPerShareDiluted", parentId: epsAbstract.id });
+
+        expect(epsBasic.values["Q4 2026"]).toBeUndefined();
+
+        expect(epsBasic.nodes?.has(0)).toBe(false);
+
+        expect(epsBasic.values["Q3 2026"]).toBe(1.85);
+
+        expect(epsBasic.nodes?.get(1)).toBe(periods[1].facts.find(f => f.concept === "EarningsPerShareAbstract")?.children?.[0]);
+
+        if (count === 8) {
+            expect(epsBasic.values["Q4 2025"]).toBeUndefined();
+
+            expect(epsBasic.nodes?.has(4)).toBe(false);
+
+            expect(epsBasic.values["Q1 2025"]).toBe(2.19);
+        }
+
+        // Identical "Basic" captions under EPS and Shares have distinct paths, links, and cells.
+        expect(epsBasic.id).not.toBe(sharesBasic.id);
+
+        expect(epsBasic.parentId).not.toBe(sharesBasic.parentId);
+
+        expect(epsBasic.chartId).not.toBe(sharesBasic.chartId);
+
+        expect(epsBasic.values["Q3 2026"]).not.toBe(sharesBasic.values["Q3 2026"]);
+
+        // Subtotals from Task 2 carry isTotal.
+        expect(rows.find(row => row.metricId === "OperatingIncomeLoss")?.isTotal).toBe(true);
+
+        expect(rows.find(row => row.metricId === "IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest")?.isTotal).toBe(true);
+
+        expect(rows.find(row => row.metricId === "NetIncomeLoss")?.isTotal).toBe(true);
+    });
+
+    it("covers Q1-newest, annual, explicit Q4 EPS, legitimate zero rows, and empty or preliminary newest periods", () => {
+        // Q1-newest with older Q4 missing EPS
+        const q1Newest = reportedTreeRows([
+            period("Q1 2027", aaplQuarterFacts(1, 2027, { eps: { basic: 2.5, diluted: 2.48 } })),
+            period("Q4 2026", aaplQuarterFacts(4, 2026)),
+        ]);
+
+        const q1Eps = q1Newest.find(row => row.metricId === "EarningsPerShareBasic")!;
+
+        expect(q1Eps.values).toEqual({ "Q1 2027": 2.5, "Q4 2026": undefined });
+
+        expect(q1Eps.nodes?.has(1)).toBe(false);
+
+        // Annual with older-only line
+        const annual = reportedTreeRows([
+            period("2026", aaplQuarterFacts(4, 2026)),
+            period("2025", aaplQuarterFacts(4, 2025, { zeroLine: true })),
+        ]);
+
+        const zeroAnnual = annual.find(row => row.metricId === "RestructuringCharges")!;
+
+        expect(zeroAnnual.values).toEqual({ 2025: 0, 2026: undefined });
+
+        expect(zeroAnnual.nodes?.has(1)).toBe(true);
+
+        // Explicit Q4 EPS value shown alongside Q1–Q3
+        const explicitQ4 = reportedTreeRows([
+            period("Q4 2026", aaplQuarterFacts(4, 2026, { eps: { basic: 1.92, diluted: 1.91 } })),
+            period("Q3 2026", aaplQuarterFacts(3, 2026, { eps: { basic: 1.85, diluted: 1.84 } })),
+        ]);
+
+        expect(explicitQ4.find(row => row.metricId === "EarningsPerShareBasic")?.values).toEqual({ "Q3 2026": 1.85, "Q4 2026": 1.92 });
+
+        // Empty newest period falls back to next full period and still merges older-only EPS
+        const emptyNewest = reportedTreeRows([
+            period("Q4 2026", []),
+            period("Q3 2026", aaplQuarterFacts(3, 2026)),
+            period("Q2 2026", aaplQuarterFacts(2, 2026, { eps: { basic: 1.65, diluted: 1.64 } })),
+        ]);
+
+        expect(emptyNewest.find(row => row.metricId === "EarningsPerShareBasic")?.values).toEqual({
+            "Q2 2026": 1.65,
+            "Q3 2026": undefined,
+            "Q4 2026": undefined,
+        });
+
+        // Preliminary newest period keeps its column 0 cells while Q2 EPS merges into Q3 baseline
+        const prelimNode = leaf("NetIncomeLoss", "Net Income (Loss)", 35_000_000_000, { company_label: "Net income" });
+
+        const prelimNewest = reportedTreeRows([
+            { ...period("Q4 2026", [prelimNode]), preliminary: true },
+            period("Q3 2026", aaplQuarterFacts(3, 2026)),
+            period("Q2 2026", aaplQuarterFacts(2, 2026, { eps: { basic: 1.65, diluted: 1.64 } })),
+        ]);
+
+        expect(prelimNewest.find(row => row.metricId === "NetIncomeLoss")?.nodes?.get(0)).toBe(prelimNode);
+
+        expect(prelimNewest.find(row => row.metricId === "EarningsPerShareBasic")?.values["Q2 2026"]).toBe(1.65);
+    });
+
+    it("inserts missing runs after nearest predecessor, before next successor, or appended with no anchors, never reordering existing siblings", () => {
+        const a = leaf("A", "A", 1);
+
+        const b = leaf("B", "B", 2);
+
+        const c = leaf("C", "C", 3);
+
+        const beforeA1 = leaf("X1", "X1", 10);
+
+        const beforeA2 = leaf("X2", "X2", 11);
+
+        const afterA1 = leaf("Y1", "Y1", 20);
+
+        const afterA2 = leaf("Y2", "Y2", 21);
+
+        const afterB = leaf("Z1", "Z1", 30);
+
+        // Successor-only run [X1, X2] before A; predecessor runs [Y1, Y2] after A and [Z1] after B
+        const anchored = reportedTreeRows([
+            period("Q4", [a, b, c]),
+            period("Q3", [beforeA1, beforeA2, a, afterA1, afterA2, b, afterB, c]),
+        ]);
+
+        expect(anchored.map(row => row.metricId)).toEqual(["X1", "X2", "A", "Y1", "Y2", "B", "Z1", "C"]);
+
+        // Reversed anchors in older period never reorder existing siblings [A, B]
+        const reversed = reportedTreeRows([
+            period("Q4", [a, b]),
+            period("Q3", [b, afterB, a]),
+        ]);
+
+        expect(reversed.map(row => row.metricId)).toEqual(["A", "B", "Z1"]);
+
+        // No shared anchors at all -> appended in original sibling order
+        const noAnchors = reportedTreeRows([
+            period("Q4", [a, b]),
+            period("Q3", [beforeA1, beforeA2]),
+        ]);
+
+        expect(noAnchors.map(row => row.metricId)).toEqual(["A", "B", "X1", "X2"]);
+    });
+
+    it("prunes historical wrappers left empty when all descendants align elsewhere and never reintroduces suppressed repeated keys", () => {
+        const netIncome = leaf("NetIncomeLoss", "Net income", 100);
+
+        const movedWrapper = leaf("OldWrapperAbstract", "Old wrapper", null, { children: [leaf("NetIncomeLoss", "Net income", 90, { depth: 1 })] });
+
+        const rows = reportedTreeRows([
+            period("Q4", [netIncome]),
+            period("Q3", [movedWrapper]),
+        ]);
+
+        expect(rows.map(row => row.metricId)).toEqual(["NetIncomeLoss"]);
+
+        expect(rows[0].values).toEqual({ Q3: 90, Q4: 100 });
+
+        // Repeated key with a unique child on a different path is never reintroduced as a detached parent
+        const dupA = leaf("DupTotal", "Dup", 10);
+
+        const dupB = leaf("DupTotal", "Dup", 20);
+
+        const uniqueChild = leaf("UniqueChild", "Unique child", 5, { depth: 2 });
+
+        const repeatedGuard = reportedTreeRows([
+            period("Q4", [leaf("P1", "P1", null, { children: [dupA] }), leaf("P2", "P2", null, { children: [dupB] })]),
+            period("Q3", [leaf("P3", "P3", null, { children: [leaf("DupTotal", "Dup", 30, { children: [uniqueChild], depth: 1 })] })]),
+        ]);
+
+        expect(repeatedGuard.filter(row => row.metricId === "DupTotal")).toHaveLength(2);
+
+        expect(repeatedGuard.some(row => row.metricId === "P3")).toBe(false);
+    });
+
+    it("aligns older-only grouped members (FVAV member-only EPS) and keeps #group promotion IDs stable on pagination", () => {
+        const fvavFacts = FVAV_MEMBER_ONLY_PRESENTATION.data[0].statements.income_statement?.facts ?? [];
+
+        const fvavNetIncome = fvavFacts[0];
+
+        const shares = leaf("WeightedAverageNumberOfSharesOutstandingBasic", "Basic shares", 1_000_000);
+
+        const rows = reportedTreeRows([
+            period("Q4", [fvavNetIncome, shares]),
+            period("Q3", [...fvavFacts, shares]),
+        ]);
+
+        expect(rows.map(row => row.metricId)).toEqual([
+            "NetIncomeLoss",
+            "EarningsPerShareBasic#group",
+            "EarningsPerShareBasic|us-gaap:StatementClassOfStockAxis=fvav:ClassAOrdinarySharesSubjectToPossibleRedemptionMember",
+            "EarningsPerShareBasic|us-gaap:StatementClassOfStockAxis=fvav:ClassAAndBOrdinarySharesNotSubjectToRedemptionMember",
+            "WeightedAverageNumberOfSharesOutstandingBasic",
+        ]);
+
+        expect(rows.some(row => row.metricId === "EarningsPerShareBasic")).toBe(false);
+
+        // #group promotion across pages updates parentId and depth together while retaining consolidated id and chartId
+        const page1 = [period("Q4", [total])];
+
+        const page1Rows = reportedTreeRows(page1);
+
+        const page2Rows = reportedTreeRows([...page1, period("Q3", [sales])]);
+
+        const promotedTotal = page2Rows.find(row => row.metricId === total.key)!;
+
+        const groupHeader = page2Rows.find(row => row.metricId === sales.key)!;
+
+        expect(promotedTotal.id).toBe(page1Rows[0].id);
+
+        expect(promotedTotal.chartId).toBe(page1Rows[0].chartId);
+
+        expect(promotedTotal.parentId).toBe(groupHeader.id);
+
+        expect(promotedTotal.depth).toBe(groupHeader.depth + 1);
+    });
+
+    it("keeps earlier inserts stable on pagination and withdraws unsafe matches when a later page proves a key repeated", () => {
+        const page1Periods = [
+            period("Q4 2026", aaplQuarterFacts(4, 2026)),
+            period("Q3 2026", aaplQuarterFacts(3, 2026, { eps: { basic: 1.85, diluted: 1.84 } })),
+            period("Q2 2026", aaplQuarterFacts(2, 2026, { eps: { basic: 1.65, diluted: 1.64 } })),
+            period("Q1 2026", aaplQuarterFacts(1, 2026, { eps: { basic: 2.41, diluted: 2.4 } })),
+        ];
+
+        const page2Periods = [
+            ...page1Periods,
+            period("Q4 2025", aaplQuarterFacts(4, 2025)),
+            period("Q3 2025", aaplQuarterFacts(3, 2025, { eps: { basic: 1.57, diluted: 1.56 } })),
+        ];
+
+        const firstPageRows = reportedTreeRows(page1Periods);
+
+        const twoPageRows = reportedTreeRows(page2Periods);
+
+        expect(twoPageRows.map(row => [row.id, row.parentId, row.chartId])).toEqual(
+            firstPageRows.map(row => [row.id, row.parentId, row.chartId]),
+        );
+
+        // Pagination ambiguity exception: page 2 repeats K (moved in Q3) and H (historical-only under W)
+        const p1 = [
+            period("Q4", [leaf("ParentA", "Parent A", null, { children: [leaf("K", "K", 10, { depth: 1 })] })]),
+            period("Q3", [
+                leaf("ParentA", "Parent A", null, { children: [leaf("K", "K", 11, { depth: 1 })] }),
+                leaf("WrapperW", "Wrapper W", null, { children: [leaf("H", "H", 50, { depth: 1 })] }),
+            ]),
+            period("Q2", [leaf("ParentB", "Parent B", null, { children: [leaf("K", "K", 12, { depth: 1 })] })]),
+        ];
+
+        const beforePage2 = reportedTreeRows(p1);
+
+        expect(beforePage2.find(row => row.metricId === "K")?.values).toEqual({ Q2: 12, Q3: 11, Q4: 10 });
+
+        expect(beforePage2.some(row => row.metricId === "WrapperW")).toBe(true);
+
+        expect(beforePage2.some(row => row.metricId === "H")).toBe(true);
+
+        const p2 = [
+            ...p1,
+            period("Q1", [
+                leaf("ParentA", "Parent A", null, { children: [leaf("K", "K", 13, { depth: 1 }), leaf("H", "H", 60, { depth: 1 })] }),
+                leaf("ParentC", "Parent C", null, { children: [leaf("K", "K", 14, { depth: 1 }), leaf("H", "H", 61, { depth: 1 })] }),
+            ]),
+        ];
+
+        const afterPage2 = reportedTreeRows(p2);
+
+        const kRow = afterPage2.find(row => row.metricId === "K")!;
+
+        // Exact-path cells (Q4, Q3, Q1 under ParentA) preserved; unsafe cross-parent Q2 match withdrawn
+        expect(kRow.values).toEqual({ Q1: 13, Q2: undefined, Q3: 11, Q4: 10 });
+
+        expect(kRow.nodes?.has(2)).toBe(false);
+
+        // Unsafe historical-only H withdrawn and emptied WrapperW pruned
+        expect(afterPage2.some(row => row.metricId === "H")).toBe(false);
+
+        expect(afterPage2.some(row => row.metricId === "WrapperW")).toBe(false);
+    });
+
+    it("prefers nonblank company_label over label over concept and preserves alternate taxonomy label in title", () => {
+        const printed = leaf("OperatingIncomeLoss", "Operating Income (Loss)", 40, { company_label: "Operating income" });
+
+        const blankCompany = leaf("GrossProfit", "Gross Profit", 50, { company_label: "   " });
+
+        const conceptOnly = leaf("CustomConcept", "  ", 60, { company_label: "" });
+
+        const sameLabel = leaf("NetIncomeLoss", "Net income", 30, { company_label: "Net income" });
+
+        const rows = reportedTreeRows([period("Q3", [printed, blankCompany, conceptOnly, sameLabel, sales])]);
+
+        expect(rows.find(row => row.metricId === "OperatingIncomeLoss")).toMatchObject({
+            label: "Operating income",
+            title: "Operating Income (Loss)",
+        });
+
+        expect(rows.find(row => row.metricId === "GrossProfit")).toMatchObject({
+            label: "Gross Profit",
+            title: undefined,
+        });
+
+        expect(rows.find(row => row.metricId === "CustomConcept")).toMatchObject({
+            label: "CustomConcept",
+            title: undefined,
+        });
+
+        expect(rows.find(row => row.metricId === "NetIncomeLoss")).toMatchObject({
+            label: "Net income",
+            title: undefined,
+        });
+
+        // Member row keeps both alternate taxonomy label and dimension text
+        expect(rows.find(row => row.metricId === products.key)).toMatchObject({
+            label: "Products",
+            title: "Net sales · Product",
+        });
+    });
+
+    it("keeps label changes separate from proven key identity and never collapses html:* and XBRL lines by label", () => {
+        const periods = [
+            {
+                facts: [
+                    {
+                        company_label: "Total net sales",
+                        concept: "ifrs-full:Revenue",
+                        currency: "EUR",
+                        depth: 0,
+                        is_total: true,
+                        key: "ifrs-full:Revenue",
+                        label: "Revenue",
+                        proof_status: "complete" as const,
+                        quality: "reported" as const,
+                        source_kind: "xbrl" as const,
+                        unit: "eur",
+                        unit_kind: "money" as const,
+                        value: 15_673_000_000,
+                    },
+                ],
+                label: "2024",
+            },
+            {
+                facts: [
+                    {
+                        company_label: "Revenue",
+                        concept: "ifrs-full:Revenue",
+                        currency: "EUR",
+                        depth: 0,
+                        is_total: true,
+                        key: "ifrs-full:Revenue",
+                        label: "Revenue",
+                        proof_status: "complete" as const,
+                        quality: "reported" as const,
+                        source_kind: "xbrl" as const,
+                        unit: "eur",
+                        unit_kind: "money" as const,
+                        value: 13_247_000_000,
+                    },
+                    {
+                        company_label: "Total net sales",
+                        concept: "html:income_statement:revenue",
+                        currency: "EUR",
+                        depth: 0,
+                        is_total: false,
+                        key: "html:income_statement:revenue",
+                        label: "Total net sales",
+                        proof_status: "complete" as const,
+                        quality: "reported" as const,
+                        source_kind: "html" as const,
+                        unit: "eur",
+                        unit_kind: "money" as const,
+                        value: 11_727_000_000,
+                    },
+                ],
+                label: "9M 2024",
+            },
+        ];
+
+        const rows = reportedTreeRows(periods);
+
+        // Same proven key aligns across periods; unmapped html:* stays separate even with identical caption.
+        expect(rows.map(row => [row.metricId, row.label, row.values])).toEqual([
+            ["ifrs-full:Revenue", "Total net sales", { "9M 2024": 13_247_000_000, "2024": 15_673_000_000 }],
+            ["html:income_statement:revenue", "Total net sales", { "9M 2024": 11_727_000_000, "2024": undefined }],
+        ]);
+
+        // Prior caption change is preserved separately in title when different from label/taxonomy label.
+        const renamed = reportedTreeRows([
+            {
+                facts: [
+                    {
+                        company_label: "Total net sales",
+                        concept: "us-gaap:Revenues",
+                        depth: 0,
+                        key: "us-gaap:Revenues",
+                        label: "Revenues",
+                        value: 28_263_000_000,
+                    },
+                ],
+                label: "2024",
+            },
+            {
+                facts: [
+                    {
+                        company_label: "Net system and service sales",
+                        concept: "us-gaap:Revenues",
+                        depth: 0,
+                        key: "us-gaap:Revenues",
+                        label: "Revenues",
+                        value: 27_559_000_000,
+                    },
+                ],
+                label: "2023",
+            },
+        ]);
+
+        expect(renamed).toHaveLength(1);
+
+        expect(renamed[0].title).toContain("Previously: Net system and service sales");
+    });
+});

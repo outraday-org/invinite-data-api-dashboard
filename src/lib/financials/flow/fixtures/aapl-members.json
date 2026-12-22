@@ -4,7 +4,7 @@
     {
       "company_label": "Products",
       "concept": "RevenueFromContractWithCustomerExcludingAssessedTax",
-      "derived": false,
+      "quality": "reported",
       "dimensions": [
         {
           "axis": "srt:ProductOrServiceAxis",
@@ -18,7 +18,7 @@
     {
       "company_label": "Services",
       "concept": "RevenueFromContractWithCustomerExcludingAssessedTax",
-      "derived": false,
+      "quality": "reported",
       "dimensions": [
         {
           "axis": "srt:ProductOrServiceAxis",

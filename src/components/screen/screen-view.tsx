@@ -10,6 +10,7 @@ import type { ScreenCompaniesResponse } from "@/lib/api/types";
 import type { KeysetPager } from "@/lib/keyset-pager";
 import type { ScreenBasis, ScreenCombinator, ScreenDraft, ScreenField, ScreenFilterDraft, ScreenGroupNode, ScreenOperator } from "@/lib/screen/screen-state";
 
+import { QualityLegend } from "@/components/financials-presentation/formula-breakdown";
 import { ScreenGroupEditor } from "@/components/screen/screen-group-editor";
 import { Button } from "@/components/ui/button";
 import { ConfirmAction } from "@/components/ui/confirm-action";
@@ -31,7 +32,7 @@ import { matchesPointInTime, requireHistoricalEcho } from "@/lib/api/financial-h
 import { DASH, formatDay, formatNumber } from "@/lib/format";
 import { firstPage, pageNumber, previousPage } from "@/lib/keyset-pager";
 import { screenFieldName } from "@/lib/screen/screen-field-names";
-import { addChildGroupToGroup, addLeafToGroup, advanceScreenPage, buildScreenBody, buildScreenMatrixQuery, countGroupLeaves, createScreenNodeId, editScreenFilter, ensureFilterIds, enterAdvancedMode, groupScreenFields, incompatibleScreenLeaves, loadScreenFields, missingPresetFields, removeNodeFromTree, resetToSimpleMode, returnToSimpleMode, SCREEN_LIMITS, SCREEN_PRESETS, screenDraftForBasis, screenDraftMode, screenFieldChoices, screenFieldGroup, screenFilterInput, screenPage, screenPresetDraft, timeBasisName, updateGroupInTree, updateLeafInTree, VALUE_FLAGS } from "@/lib/screen/screen-state";
+import { addChildGroupToGroup, addLeafToGroup, advanceScreenPage, buildScreenBody, buildScreenMatrixQuery, countGroupLeaves, createScreenNodeId, editScreenFilter, ensureFilterIds, enterAdvancedMode, groupScreenFields, incompatibleScreenLeaves, loadScreenFields, missingPresetFields, removeNodeFromTree, resetToSimpleMode, resolveScreenValueFlags, returnToSimpleMode, SCREEN_LIMITS, SCREEN_PRESETS, screenDraftForBasis, screenDraftMode, screenFieldChoices, screenFieldGroup, screenFilterInput, screenPage, screenPresetDraft, screenValueQuality, timeBasisName, updateGroupInTree, updateLeafInTree } from "@/lib/screen/screen-state";
 
 export type ScreenTab = "catalog" | "matrix" | "screen";
 type Selection = Parameters<typeof screenPage>[0];
@@ -326,7 +327,7 @@ function Condition({
     );
 }
 
-/** One result value of its field's own type, with the API's per-value markers as badges. */
+/** One result value of its field's own type, with the API's per-value markers as accessible badges. */
 function ResultValue({ field, fieldKey, row }: { field: ScreenField | undefined; fieldKey: string; row: ResultRow }) {
     const raw = field && field.value_type !== "number" ? row[fieldKey] : row.values[fieldKey];
 
@@ -340,22 +341,27 @@ function ResultValue({ field, fieldKey, row }: { field: ScreenField | undefined;
                     ? field?.value_type === "date" ? formatDay(raw) : raw
                     : DASH;
 
-    const flags = text === DASH ? [] : row.value_flags?.[fieldKey] ?? [];
+    const flags = text === DASH ? [] : resolveScreenValueFlags(row.value_flags?.[fieldKey]);
 
     return (
-        <span className="inline-flex items-center gap-1.5">
-            <span>{text}</span>
-            {flags.map((flag) => {
-                const known = Object.hasOwn(VALUE_FLAGS, flag) ? VALUE_FLAGS[flag as keyof typeof VALUE_FLAGS] : undefined;
+        <span className="inline-flex flex-wrap items-center gap-1.5">
+            <span className={typeof raw === "number" ? "tabular-nums" : undefined}>{text}</span>
+            {flags.map((item) => {
+                const isEstimated = item.flag === "quality_estimated";
 
                 return (
                     <span
-                        className="bg-muted text-muted-foreground inline-flex h-5 items-center rounded-full border px-1.5 text-xs"
-                        data-flag={flag}
-                        key={flag}
-                        title={known?.tooltip ?? flag}
+                        aria-label={`${item.label}: ${item.tooltip}`}
+                        className={isEstimated
+                            ? "inline-flex h-5 items-center gap-0.5 rounded-full border border-amber-500/50 bg-amber-500/10 px-1.5 text-xs text-amber-900 dark:text-amber-200"
+                            : "bg-muted text-muted-foreground inline-flex h-5 items-center gap-0.5 rounded-full border px-1.5 text-xs"}
+                        data-flag={item.flag}
+                        data-flag-kind={item.kind}
+                        key={item.flag}
+                        title={item.tooltip}
                     >
-                        {known?.label ?? flag}
+                        {item.symbol ? <span aria-hidden="true">{item.symbol}</span> : null}
+                        <span>{item.label}</span>
                     </span>
                 );
             })}
@@ -677,6 +683,22 @@ export function ScreenView({
 
     const coverage = result.data?.meta?.coverage;
 
+    const visibleQualityFlags = (() => {
+        const flags = { calculated: false, estimated: false, unknown: false };
+
+        for (const row of result.data?.data ?? []) {
+            for (const key of selected) {
+                const quality = screenValueQuality(row.value_flags?.[key]);
+
+                if (quality === "calculated") flags.calculated = true;
+                else if (quality === "estimated") flags.estimated = true;
+                else if (quality === null) flags.unknown = true;
+            }
+        }
+
+        return flags;
+    })();
+
     const changeDate = (day?: string) => {
         if (tab === "matrix") resetResults();
 
@@ -993,6 +1015,7 @@ export function ScreenView({
                                                         exportConfig={page.asOf ? { dataset: tab, scope: "companies", selection: { as_of: page.asOf } } : undefined}
                                                         isLoading={result.isLoading}
                                                         rows={result.data?.data ?? []}
+                                                        toolbarMeta={<QualityLegend flags={visibleQualityFlags} />}
                                                     />
                                                     <KeysetPagerNav
                                                         hasNext={nextCursor !== null && !page.pager.stack.includes(nextCursor)}

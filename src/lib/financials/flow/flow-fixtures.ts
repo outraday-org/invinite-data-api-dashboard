@@ -76,17 +76,20 @@ export function fixtureRow(
     } as unknown as V2StatementPeriod;
 }
 
+const withDefaultReportedQuality = (entry: Record<string, unknown>): Record<string, unknown> => ("quality" in entry ? entry : { ...entry, quality: "reported" });
+
 /**
  * SYNTHETIC reported-status scenario reusing only the captured geometry/labels for UI regression tests.
  * This is NOT provenance for the captured filing: in particular, AAPL Q4 differences are not reported facts.
+ * Explicit `quality` values (including `null`, `"calculated"`, `"estimated"`) are preserved unchanged.
  * The original fixtureRow and statements.json remain untouched and must return unknown eligibility.
  */
 export function syntheticReportedRow(...args: Parameters<typeof fixtureRow>): V2StatementPeriod {
     const [name, basis, statement, suppliedFacts, suppliedMembers] = args;
 
-    const facts = Object.fromEntries(Object.entries(suppliedFacts ?? fixtureFacts(name, basis, statement) ?? {}).map(([key, fact]) => [key, { ...fact, derived: false }]));
+    const facts = Object.fromEntries(Object.entries(suppliedFacts ?? fixtureFacts(name, basis, statement) ?? {}).map(([key, fact]) => [key, withDefaultReportedQuality(fact)]));
 
-    const members = suppliedMembers?.map(member => ({ ...member, derived: false }));
+    const members = suppliedMembers?.map(member => withDefaultReportedQuality(member));
 
     return fixtureRow(name, basis, statement, facts, members);
 }

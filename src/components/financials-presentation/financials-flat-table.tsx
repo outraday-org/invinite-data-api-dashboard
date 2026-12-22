@@ -2,7 +2,7 @@ import * as React from "react";
 
 import type { PointInTime } from "@/lib/api/financial-history";
 import type { AsReportedPageScope } from "@/lib/api/queries";
-import type { V2StatementPeriod } from "@/lib/api/types";
+import type { V2FactQuality, V2StatementPeriod } from "@/lib/api/types";
 import type { StatementColumn, StatementLine } from "@/lib/financials/statements";
 
 import { ExportMenu } from "@/components/api/export-menu";
@@ -19,21 +19,34 @@ import { cn, formatNumberEnCompact, formatPercentCompact } from "@/lib/utils";
 import type { AsReportedExplainTarget } from "./as-reported-explain-dialog";
 import type { ExplainTarget } from "./fact-explain-dialog";
 import type { FiledValuesDialogTarget } from "./filed-values";
+import type { VisibleQualityFlags } from "./formula-breakdown";
 
 import { AsReportedExplainDialog } from "./as-reported-explain-dialog";
 import { FactExplainDialog } from "./fact-explain-dialog";
 import { FiledValuesDialog, filedValuesTarget } from "./filed-values";
+import {
+    proofStatusLabel,
+    QualityCellMarker,
+    qualityLabel,
+    QualityLegend,
+    reasonCodeText,
+    sourceKindLabel,
+} from "./formula-breakdown";
 import { PeriodHeadLabel } from "./period-head";
+import { formatFlatCellValue, resolveReportedUnitKind } from "./reported-format";
 
 const formatterOf = (id: string) => (id === "is_effective_tax_rate" ? formatPercentCompact : formatNumberEnCompact);
 
-/** A cell's tooltip: derivation, formula, unit and filing (the detailed view's lineage). */
-function cellTitle(cell: NonNullable<StatementLine["values"][number]>) {
+/** A cell's tooltip: canonical quality, source kind, proof availability, reason codes, unit and filing. */
+function cellTitle(cell: NonNullable<StatementLine["values"][number]>, isSummaryWithoutExplain: boolean) {
     const parts = [
-        cell.derived ? "Computed by Invinite (Q4 / TTM / YTD derivation)" : null,
-        cell.formula ? `Formula: ${cell.formula}` : null,
+        qualityLabel(cell.quality),
+        sourceKindLabel(cell.sourceKind),
+        cell.proofStatus !== "complete" ? proofStatusLabel(cell.proofStatus) : null,
+        cell.reasonCodes.length > 0 ? cell.reasonCodes.map(reasonCodeText).join("; ") : null,
         cell.unit ? `Unit: ${cell.unit}` : null,
         cell.accession ? `Filing ${cell.accession}` : null,
+        isSummaryWithoutExplain ? "Switch to Detailed view for full formula proof" : null,
     ].filter(Boolean);
 
     return parts.length > 0 ? parts.join("\n") : undefined;
@@ -41,14 +54,15 @@ function cellTitle(cell: NonNullable<StatementLine["values"][number]>) {
 
 /**
  * The flat statement table of the summary / detailed views: one line per metric / concept, one column per period
- * (newest first). A derived value looks like a filed one (its tooltip says it is derived); a click charts the line. A detailed value is a
- * button: "Explain this number" without charting the line — a standardized one by its fact id (`/v1/facts/{id}`), an
- * as-reported one from the fact itself (formula, operands, filing; `cik` = the company's, for the EDGAR links; `rows` =
- * the loaded periods, where a formula member's own filing is looked up first). `filedValues` (the as-reported summary,
- * whose lines are filed concepts): a filed value is a button that opens its "Filed values" (`/v1/financials/vintages`
- * for the concept and the column's period); a period whose values are preliminary carries its badge.
+ * (newest first). Every numeric cell displays its canonical quality indicator (`◇` Calculated, `≈` Estimated,
+ * `?` Unknown quality; none on directly Reported or empty cells) with accessible descriptions and a conditional
+ * legend while keeping chart and export values numeric.
+ *
+ * A detailed value is a button ("Explain this number" without charting the line) bound to the active cutoff `reportedScope`:
+ * a standardized one by its fact id (`/v1/facts/{id}`), an as-reported one from the fact itself. In `filedValues`
+ * (as-reported summary), only directly reported (`quality === "reported"`) cells open "Filed values".
  */
-export function FinancialsFlatTable({ cik = null, columns, filedValues = false, lines, pointInTime, reportedScope, rows }: {
+export function FinancialsFlatTable({ cik = null, columns, filedValues = false, lines, pointInTime, reportedScope, rows, toolbar }: {
     cik?: null | string;
     columns: Array<StatementColumn>;
     filedValues?: boolean;
@@ -56,7 +70,16 @@ export function FinancialsFlatTable({ cik = null, columns, filedValues = false, 
     pointInTime?: null | PointInTime;
     reportedScope?: AsReportedPageScope;
     rows?: ReadonlyArray<V2StatementPeriod>;
+    toolbar?: React.ReactNode;
 }) {
+    const tableId = React.useId();
+
+    const calculatedDescriptionId = `${tableId}-calculated`;
+
+    const estimatedDescriptionId = `${tableId}-estimated`;
+
+    const unknownDescriptionId = `${tableId}-unknown`;
+
     const [selected, setSelected] = useChartSelection(lines, line => line.id);
 
     const [explaining, setExplaining] = React.useState<ExplainTarget | null>(null);
@@ -71,11 +94,53 @@ export function FinancialsFlatTable({ cik = null, columns, filedValues = false, 
 
     const exportRows = React.useMemo(() => canExport ? statementExportRows(lines, columns) : [], [canExport, columns, lines]);
 
+    const visibleQuality = React.useMemo<VisibleQualityFlags>(() => {
+        const flags: VisibleQualityFlags = { calculated: false, estimated: false, unknown: false };
+
+        for (const line of lines) {
+            for (const cell of line.values) {
+                if (!cell) continue;
+
+                if (cell.quality === "calculated") flags.calculated = true;
+                else if (cell.quality === "estimated") flags.estimated = true;
+                else if (cell.quality === null) flags.unknown = true;
+            }
+        }
+
+        return flags;
+    }, [lines]);
+
+    const qualityDescIdOf = (quality: V2FactQuality): null | string => {
+        if (quality === "calculated") return calculatedDescriptionId;
+
+        if (quality === "estimated") return estimatedDescriptionId;
+
+        if (quality === null) return unknownDescriptionId;
+
+        return null;
+    };
+
+    const hasLegend = visibleQuality.calculated || visibleQuality.estimated || visibleQuality.unknown;
+
+    const effectiveToolbar = hasLegend || toolbar
+        ? (
+                <>
+                    <QualityLegend flags={visibleQuality} />
+                    {toolbar}
+                </>
+            )
+        : undefined;
+
     return (
         <>
-            <PeriodTableFrame actions={canExport && (
-                <ExportMenu config={{ dataset: reportedScope?.statement ?? (filedValues ? "as-reported" : "standardized"), scope: reportedScope?.company ?? cik ?? "financials", selection }} failed={false} hasNextPage={false} isFetchingNextPage={false} rows={exportRows} />
-            )}
+            {visibleQuality.calculated && <span className="sr-only" id={calculatedDescriptionId}>Calculated</span>}
+            {visibleQuality.estimated && <span className="sr-only" id={estimatedDescriptionId}>Estimated</span>}
+            {visibleQuality.unknown && <span className="sr-only" id={unknownDescriptionId}>Unknown quality</span>}
+            <PeriodTableFrame
+                actions={canExport && (
+                    <ExportMenu config={{ dataset: reportedScope?.statement ?? (filedValues ? "as-reported" : "standardized"), scope: reportedScope?.company ?? cik ?? "financials", selection }} failed={false} hasNextPage={false} isFetchingNextPage={false} rows={exportRows} />
+                )}
+                toolbar={effectiveToolbar}
             >
                 <Table>
                     <TableHeader>
@@ -89,7 +154,7 @@ export function FinancialsFlatTable({ cik = null, columns, filedValues = false, 
                         </TableRow>
                     </TableHeader>
                     <TableBody className="divide-y-0">
-                        {lines.map(line => (
+                        {lines.map((line, rowIndex) => (
                             <TableRow className="group clickable-financial-row" key={line.id} onClick={() => setSelected(line)}>
                                 <TableCell className={cn(STICKY_FIRST_CELL, STATEMENT_LABEL_CELL)}>
                                     <div className="flex min-w-0 items-center gap-1">
@@ -103,14 +168,25 @@ export function FinancialsFlatTable({ cik = null, columns, filedValues = false, 
 
                                     const concept = line.concept ?? line.id;
 
-                                    // A filed (not derived) as-reported summary value opens its filed values.
-                                    const vintages = filedValues && cell && !cell.derived && !cell.factId && !cell.reported ? filedValuesTarget(cik, concept, column.periodEnd, column.periodStart ?? null, line.dimensions) : null;
+                                    // Only a directly reported as-reported summary value opens its filed values.
+                                    const vintages = filedValues && cell && cell.quality === "reported" && !cell.factId && !cell.reported
+                                        ? filedValuesTarget(cik, concept, column.periodEnd, column.periodStart ?? null, line.dimensions)
+                                        : null;
+
+                                    const valueId = `${tableId}-v-${rowIndex}-${index}`;
+
+                                    const qualityDescId = cell ? qualityDescIdOf(cell.quality) : null;
+
+                                    const showMarker = Boolean(cell && cell.quality !== "reported");
+
+                                    const text = cell ? formatFlatCellValue(line.id, cell) : null;
 
                                     return (
                                         <TableCell className={PERIOD_CELL} key={`${line.id}:${column.label}`}>
                                             {cell?.factId || cell?.reported
                                                 ? (
                                                         <button
+                                                            aria-describedby={qualityDescId ? `${valueId} ${qualityDescId}` : undefined}
                                                             aria-label={`Explain ${line.label}, ${column.label}`}
                                                             className="tabular-nums rounded-sm focus-visible:outline-2 focus-visible:outline-ring"
                                                             onClick={(event) => {
@@ -118,18 +194,44 @@ export function FinancialsFlatTable({ cik = null, columns, filedValues = false, 
 
                                                                 const period = `${line.label} · ${column.label}`;
 
-                                                                if (cell.factId) setExplaining({ accession: cell.accession ?? null, factId: cell.factId, formula: cell.formula, htmlTagId: cell.htmlTagId ?? null, period });
-                                                                else if (cell.reported) setExplainingReported({ cik, concept, dimensions: line.dimensions, fact: cell.reported, memberKey: line.dimensions ? line.id : undefined, period, rows, scope: reportedScope, vintages: filedValuesTarget(cik, concept, column.periodEnd, column.periodStart ?? null, line.dimensions) });
+                                                                if (cell.factId) {
+                                                                    setExplaining({
+                                                                        accession: cell.accession ?? null,
+                                                                        displayedText: text,
+                                                                        factId: cell.factId,
+                                                                        formula: cell.formula ?? null,
+                                                                        htmlTagId: cell.htmlTagId ?? null,
+                                                                        period,
+                                                                        quality: cell.quality,
+                                                                        scope: reportedScope,
+                                                                    });
+                                                                }
+                                                                else if (cell.reported) {
+                                                                    setExplainingReported({
+                                                                        cik,
+                                                                        concept,
+                                                                        dimensions: line.dimensions,
+                                                                        displayedText: text,
+                                                                        fact: cell.reported,
+                                                                        memberKey: line.dimensions ? line.id : undefined,
+                                                                        period,
+                                                                        rows,
+                                                                        scope: reportedScope,
+                                                                        vintages: filedValuesTarget(cik, concept, column.periodEnd, column.periodStart ?? null, line.dimensions),
+                                                                    });
+                                                                }
                                                             }}
-                                                            title={[cellTitle(cell), "Click: explain this number"].filter(Boolean).join("\n")}
+                                                            title={[cellTitle(cell, false), "Click: explain this number"].filter(Boolean).join("\n")}
                                                             type="button"
                                                         >
-                                                            {formatterOf(line.id)(cell.value)}
+                                                            <span id={qualityDescId ? valueId : undefined}>{text}</span>
+                                                            {showMarker && <QualityCellMarker quality={cell.quality} />}
                                                         </button>
                                                     )
                                                 : cell && vintages
                                                     ? (
                                                             <button
+                                                                aria-describedby={qualityDescId ? `${valueId} ${qualityDescId}` : undefined}
                                                                 aria-label={`Filed values of ${line.label}, ${column.label}`}
                                                                 className="tabular-nums rounded-sm focus-visible:outline-2 focus-visible:outline-ring"
                                                                 onClick={(event) => {
@@ -137,16 +239,22 @@ export function FinancialsFlatTable({ cik = null, columns, filedValues = false, 
 
                                                                     setFiled({ open: true, target: { ...vintages, title: `${line.label} · ${column.label}` } });
                                                                 }}
-                                                                title={[cellTitle(cell), "Click: every filing that stated this value"].filter(Boolean).join("\n")}
+                                                                title={[cellTitle(cell, false), "Click: every filing that stated this value"].filter(Boolean).join("\n")}
                                                                 type="button"
                                                             >
-                                                                {formatterOf(line.id)(cell.value)}
+                                                                <span id={qualityDescId ? valueId : undefined}>{text}</span>
+                                                                {showMarker && <QualityCellMarker quality={cell.quality} />}
                                                             </button>
                                                         )
                                                     : cell
                                                         ? (
-                                                                <span className="tabular-nums" title={cellTitle(cell)}>
-                                                                    {formatterOf(line.id)(cell.value)}
+                                                                <span
+                                                                    aria-describedby={qualityDescId ? `${valueId} ${qualityDescId}` : undefined}
+                                                                    className="tabular-nums"
+                                                                    title={cellTitle(cell, true)}
+                                                                >
+                                                                    <span id={qualityDescId ? valueId : undefined}>{text}</span>
+                                                                    {showMarker && <QualityCellMarker quality={cell.quality} />}
                                                                 </span>
                                                             )
                                                         : <span className="tabular-nums">—</span>}
@@ -159,6 +267,26 @@ export function FinancialsFlatTable({ cik = null, columns, filedValues = false, 
                 </Table>
             </PeriodTableFrame>
             <MetricChartDialog
+                currencies={selected
+                    ? [...new Set(
+                            selected.values.flatMap((cell, index) => {
+                                if (!cell) return [];
+
+                                const unitKind = resolveReportedUnitKind({
+                                    concept: selected.concept ?? selected.id,
+                                    currency: cell.currency,
+                                    unit: cell.unit,
+                                    unit_kind: cell.unitKind,
+                                });
+
+                                if (unitKind !== "monetary" && unitKind !== "per_share") return [];
+
+                                const currency = cell.currency?.trim() || rows?.[index]?.currency?.trim() || "";
+
+                                return currency ? [currency.toUpperCase()] : [];
+                            }),
+                        )]
+                    : undefined}
                 data={selected ? columns.map((column, index) => ({ period: column.label, value: selected.values[index]?.value })) : []}
                 description={pointInTimeLabel(pointInTime)}
                 formatValue={selected ? formatterOf(selected.id) : undefined}
@@ -168,7 +296,7 @@ export function FinancialsFlatTable({ cik = null, columns, filedValues = false, 
                 }}
                 open={Boolean(selected)}
             />
-            <FactExplainDialog onClose={() => setExplaining(null)} target={explaining} />
+            <FactExplainDialog onClose={() => setExplaining(null)} rows={rows} scope={reportedScope} target={explaining} />
             {filedValues && <AsReportedExplainDialog onClose={() => setExplainingReported(null)} target={explainingReported} />}
             <FiledValuesDialog onClose={() => setFiled(current => current && { ...current, open: false })} open={filed?.open ?? false} target={filed?.target ?? null} />
         </>

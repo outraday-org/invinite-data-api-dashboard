@@ -1,5 +1,11 @@
 /** A filed formula operand and the provenance the API supplies for it. */
-import type { V2AsReportedDetailedFact, V2AsReportedDetailedResponse, V2AsReportedMemberFact, V2StatementPeriod } from "@/lib/api/types";
+import type {
+    V2AsReportedDetailedFact,
+    V2AsReportedDetailedResponse,
+    V2AsReportedMemberFact,
+    V2FormulaOperand,
+    V2StatementPeriod,
+} from "@/lib/api/types";
 
 import { V2_STATEMENT_KEYS } from "@/lib/api/v2";
 import { formatDay } from "@/lib/format";
@@ -110,6 +116,35 @@ export function refOfMember(member: {
     };
 }
 
+/** Build a validated `ValueRef` from a canonical v1 `FormulaOperand` without inferring arithmetic from UI labels. */
+export function refOfOperand(operand: V2FormulaOperand, requireProof = false): null | ValueRef {
+    const raw = operand.source_id ? refOfFactId(operand.source_id) : null;
+
+    const concept = raw?.concept ?? (operand.source_id.trim() || null);
+
+    if (!concept) return null;
+
+    const start = dayOf(operand.period.start_date) ?? raw?.start ?? null;
+
+    const end = dayOf(operand.period.end_date) ?? raw?.end ?? null;
+
+    const isInstant = start !== null && end !== null && start === end && operand.period.days === 1 && raw?.instant !== null && raw?.start === null;
+
+    const source = requireProof
+        ? (operand.accession ? { accession: operand.accession, elementId: null } : null)
+        : undefined;
+
+    return {
+        concept,
+        dimensions: raw?.dimensions ?? null,
+        end: isInstant ? null : end,
+        factId: operand.source_id,
+        instant: isInstant ? end : raw?.instant ?? null,
+        source,
+        start: isInstant ? null : start,
+    };
+}
+
 /**
  * A raw fact id (`320193|RevenueFromContractWithCustomerExcludingAssessedTax|2025-09-28T00:00:00|2026-09-26T00:00:00|-|-`,
  * cik | concept | start | end | …) as a reference; an id without a start is an instant at its end. null for anything
@@ -174,7 +209,7 @@ export function sourceInScope(source: Pick<V2StatementPeriod["source"], "filed_a
 type DetailedRow = V2AsReportedDetailedResponse["data"][number];
 
 const isDetailedFact = (fact: unknown): fact is V2AsReportedDetailedFact =>
-    typeof fact === "object" && fact !== null && "html_tag_id" in fact && "derived" in fact;
+    typeof fact === "object" && fact !== null && "html_tag_id" in fact && "quality" in fact;
 
 function rowMatches(row: { period_end: string; period_start: null | string }, ref: ValueRef) {
     const end = dayOf(row.period_end);
@@ -206,7 +241,7 @@ export function findValueSource(rows: ReadonlyArray<DetailedRow | V2StatementPer
 
                 for (const fact of block.member_facts) {
                     if (fact.concept !== ref.concept || !sameDimensions(fact.dimensions, ref.dimensions)
-                        || !("accession" in fact) || !fact.accession || fact.derived) continue;
+                        || !("accession" in fact) || !fact.accession || fact.quality !== "reported") continue;
 
                     const source = { accession: fact.accession, elementId: fact.html_tag_id };
 
@@ -225,7 +260,7 @@ export function findValueSource(rows: ReadonlyArray<DetailedRow | V2StatementPer
             for (const [id, fact] of Object.entries(facts)) {
                 if (localConcept(id) !== concept || !isDetailedFact(fact) || !fact.accession) continue;
 
-                if (!fact.derived && fact.html_tag_id) return { accession: fact.accession, elementId: fact.html_tag_id };
+                if (fact.quality === "reported" && fact.html_tag_id) return { accession: fact.accession, elementId: fact.html_tag_id };
 
                 fallback ??= { accession: fact.accession, elementId: null };
             }

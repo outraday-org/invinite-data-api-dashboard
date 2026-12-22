@@ -64,6 +64,8 @@ export function ratioRows(periods: ReadonlyArray<V2RatioPeriod>): Array<MetricsT
                         key,
                         label: formatCategoryLabel(category),
                         metricId,
+                        qualities: {},
+                        reasonCodes: {},
                         sources: {},
                         values: {},
                     };
@@ -72,6 +74,14 @@ export function ratioRows(periods: ReadonlyArray<V2RatioPeriod>): Array<MetricsT
                 }
 
                 row.values[label] = value;
+
+                if (row.qualities) {
+                    row.qualities[label] = Object.hasOwn(period.quality, metricId) ? period.quality[metricId] : null;
+                }
+
+                if (row.reasonCodes) {
+                    row.reasonCodes[label] = Object.hasOwn(period.reason_codes, metricId) ? period.reason_codes[metricId] : [];
+                }
 
                 if (row.sources && period.source) row.sources[label] = period.source;
             }

@@ -1,0 +1,1020 @@
+{
+  "version": 1,
+  "description": "Independent shared period arithmetic and canonical formula proof vectors (Task 11, Tasks 5-64 contract).",
+  "vectors": [
+    {
+      "id": "readme_worked_example_365_273_92",
+      "description": "README worked vector: FY 2025 365d (1,804,000,000) minus 9M 273d (1,815,000,000) -> Q4 92d = 1,771,358,696",
+      "kind": "period_average",
+      "method": "residual",
+      "cutoff": "2026-03-01",
+      "target": { "start_date": "2025-10-01", "end_date": "2025-12-31" },
+      "rounding": { "scale": 0, "mode": "ROUND_HALF_EVEN" },
+      "operands": [
+        {
+          "ref": "fy_2025",
+          "source_id": "1004|is_basic_weighted_average_shares_outstanding|annual|2025|4",
+          "issuer_cik": "1004",
+          "accession": "0001004-26-000001",
+          "form": "10-K",
+          "start_date": "2025-01-01",
+          "end_date": "2025-12-31",
+          "raw_value": "1804000000",
+          "unit": "shares",
+          "unit_kind": "shares",
+          "currency": null,
+          "scale": 6,
+          "concept": "WeightedAverageNumberOfSharesOutstandingBasic",
+          "metric_id": "is_basic_weighted_average_shares_outstanding",
+          "filing_date": "2026-02-15",
+          "precision": -6,
+          "quality": "reported",
+          "source_kind": "xbrl"
+        },
+        {
+          "ref": "ytd_9m_2025",
+          "source_id": "1004|is_basic_weighted_average_shares_outstanding|ytd|2025|3",
+          "issuer_cik": "1004",
+          "accession": "0001004-25-000003",
+          "form": "10-Q",
+          "start_date": "2025-01-01",
+          "end_date": "2025-09-30",
+          "raw_value": "1815000000",
+          "unit": "shares",
+          "unit_kind": "shares",
+          "currency": null,
+          "scale": 6,
+          "concept": "WeightedAverageNumberOfSharesOutstandingBasic",
+          "metric_id": "is_basic_weighted_average_shares_outstanding",
+          "filing_date": "2025-11-01",
+          "precision": -6,
+          "quality": "reported",
+          "source_kind": "xbrl"
+        }
+      ],
+      "expected": {
+        "ok": true,
+        "result": "1771358696",
+        "exact_rational": { "numerator": "40741250000", "denominator": "23" },
+        "quality": "calculated",
+        "method": "period_average_residual",
+        "unit_kind": "shares",
+        "currency": null,
+        "expected_days": [365, 273, 92]
+      }
+    },
+    {
+      "id": "equal_quarters_52_week_364_273_91",
+      "description": "52-week equal quarters (364/273/91): shows actual day counts even though weights simplify to 4 and 3",
+      "kind": "period_average",
+      "method": "residual",
+      "cutoff": "2026-11-15",
+      "target": { "start_date": "2026-06-28", "end_date": "2026-09-26" },
+      "rounding": { "scale": 0, "mode": "ROUND_HALF_EVEN" },
+      "operands": [
+        {
+          "ref": "fy_2026",
+          "source_id": "320193|is_basic_weighted_average_shares_outstanding|annual|2026|4",
+          "issuer_cik": "320193",
+          "accession": "0000320193-26-000026",
+          "form": "10-K",
+          "start_date": "2025-09-28",
+          "end_date": "2026-09-26",
+          "raw_value": "14800000000",
+          "unit": "shares",
+          "unit_kind": "shares",
+          "currency": null,
+          "scale": 3,
+          "concept": "WeightedAverageNumberOfSharesOutstandingBasic",
+          "metric_id": "is_basic_weighted_average_shares_outstanding",
+          "filing_date": "2026-10-30",
+          "precision": -3,
+          "quality": "reported",
+          "source_kind": "xbrl"
+        },
+        {
+          "ref": "ytd_9m_2026",
+          "source_id": "320193|is_basic_weighted_average_shares_outstanding|ytd|2026|3",
+          "issuer_cik": "320193",
+          "accession": "0000320193-26-000018",
+          "form": "10-Q",
+          "start_date": "2025-09-28",
+          "end_date": "2026-06-27",
+          "raw_value": "14833333333",
+          "unit": "shares",
+          "unit_kind": "shares",
+          "currency": null,
+          "scale": 3,
+          "concept": "WeightedAverageNumberOfSharesOutstandingBasic",
+          "metric_id": "is_basic_weighted_average_shares_outstanding",
+          "filing_date": "2026-07-31",
+          "precision": -3,
+          "quality": "reported",
+          "source_kind": "xbrl"
+        }
+      ],
+      "expected": {
+        "ok": true,
+        "result": "14700000001",
+        "exact_rational": { "numerator": "14700000001", "denominator": "1" },
+        "quality": "calculated",
+        "method": "period_average_residual",
+        "unit_kind": "shares",
+        "currency": null,
+        "expected_days": [364, 273, 91]
+      }
+    },
+    {
+      "id": "calendar_year_assembled_365",
+      "description": "Calendar year 2025 assembled from 4 quarters (90/91/92/92 = 365 days)",
+      "kind": "period_average",
+      "method": "assembled",
+      "cutoff": "2026-03-01",
+      "target": { "start_date": "2025-01-01", "end_date": "2025-12-31" },
+      "rounding": { "scale": 0, "mode": "ROUND_HALF_EVEN" },
+      "operands": [
+        {
+          "ref": "q1",
+          "source_id": "2001|is_basic_weighted_average_shares_outstanding|quarterly|2025|1",
+          "issuer_cik": "2001",
+          "accession": "0002001-25-000001",
+          "form": "10-Q",
+          "start_date": "2025-01-01",
+          "end_date": "2025-03-31",
+          "raw_value": "100000000",
+          "unit": "shares",
+          "unit_kind": "shares",
+          "concept": "WeightedAverageNumberOfSharesOutstandingBasic",
+          "metric_id": "is_basic_weighted_average_shares_outstanding",
+          "filing_date": "2025-05-01"
+        },
+        {
+          "ref": "q2",
+          "source_id": "2001|is_basic_weighted_average_shares_outstanding|quarterly|2025|2",
+          "issuer_cik": "2001",
+          "accession": "0002001-25-000002",
+          "form": "10-Q",
+          "start_date": "2025-04-01",
+          "end_date": "2025-06-30",
+          "raw_value": "102000000",
+          "unit": "shares",
+          "unit_kind": "shares",
+          "concept": "WeightedAverageNumberOfSharesOutstandingBasic",
+          "metric_id": "is_basic_weighted_average_shares_outstanding",
+          "filing_date": "2025-08-01"
+        },
+        {
+          "ref": "q3",
+          "source_id": "2001|is_basic_weighted_average_shares_outstanding|quarterly|2025|3",
+          "issuer_cik": "2001",
+          "accession": "0002001-25-000003",
+          "form": "10-Q",
+          "start_date": "2025-07-01",
+          "end_date": "2025-09-30",
+          "raw_value": "104000000",
+          "unit": "shares",
+          "unit_kind": "shares",
+          "concept": "WeightedAverageNumberOfSharesOutstandingBasic",
+          "metric_id": "is_basic_weighted_average_shares_outstanding",
+          "filing_date": "2025-11-01"
+        },
+        {
+          "ref": "q4",
+          "source_id": "2001|is_basic_weighted_average_shares_outstanding|quarterly|2025|4",
+          "issuer_cik": "2001",
+          "accession": "0002001-26-000001",
+          "form": "10-K",
+          "start_date": "2025-10-01",
+          "end_date": "2025-12-31",
+          "raw_value": "106000000",
+          "unit": "shares",
+          "unit_kind": "shares",
+          "concept": "WeightedAverageNumberOfSharesOutstandingBasic",
+          "metric_id": "is_basic_weighted_average_shares_outstanding",
+          "filing_date": "2026-02-15"
+        }
+      ],
+      "expected": {
+        "ok": true,
+        "result": "103019178",
+        "exact_rational": { "numerator": "7520400000", "denominator": "73" },
+        "quality": "calculated",
+        "method": "period_average_assembled",
+        "unit_kind": "shares",
+        "currency": null,
+        "expected_days": [90, 91, 92]
+      }
+    },
+    {
+      "id": "leap_year_2024_residual_366_274_92",
+      "description": "Leap year 2024: FY 366d minus 9M 274d -> Q4 92d",
+      "kind": "period_average",
+      "method": "residual",
+      "cutoff": "2025-03-01",
+      "target": { "start_date": "2024-10-01", "end_date": "2024-12-31" },
+      "rounding": { "scale": 0, "mode": "ROUND_HALF_EVEN" },
+      "operands": [
+        {
+          "ref": "fy_2024",
+          "source_id": "2002|is_basic_weighted_average_shares_outstanding|annual|2024|4",
+          "issuer_cik": "2002",
+          "accession": "0002002-25-000001",
+          "form": "10-K",
+          "start_date": "2024-01-01",
+          "end_date": "2024-12-31",
+          "raw_value": "500000000",
+          "unit": "shares",
+          "unit_kind": "shares",
+          "concept": "WeightedAverageNumberOfSharesOutstandingBasic",
+          "metric_id": "is_basic_weighted_average_shares_outstanding",
+          "filing_date": "2025-02-15"
+        },
+        {
+          "ref": "ytd_9m_2024",
+          "source_id": "2002|is_basic_weighted_average_shares_outstanding|ytd|2024|3",
+          "issuer_cik": "2002",
+          "accession": "0002002-24-000003",
+          "form": "10-Q",
+          "start_date": "2024-01-01",
+          "end_date": "2024-09-30",
+          "raw_value": "504000000",
+          "unit": "shares",
+          "unit_kind": "shares",
+          "concept": "WeightedAverageNumberOfSharesOutstandingBasic",
+          "metric_id": "is_basic_weighted_average_shares_outstanding",
+          "filing_date": "2024-11-01"
+        }
+      ],
+      "expected": {
+        "ok": true,
+        "result": "488086957",
+        "exact_rational": { "numerator": "11226000000", "denominator": "23" },
+        "quality": "calculated",
+        "method": "period_average_residual",
+        "unit_kind": "shares",
+        "currency": null,
+        "expected_days": [366, 274, 92]
+      }
+    },
+    {
+      "id": "extra_week_in_q1_371_98_91_91_91",
+      "description": "53-week fiscal year with extra week in Q1 (98d) and Q2-Q4 = 91d each",
+      "kind": "period_average",
+      "method": "assembled",
+      "cutoff": "2024-02-01",
+      "target": { "start_date": "2022-09-25", "end_date": "2023-09-30" },
+      "rounding": { "scale": 0, "mode": "ROUND_HALF_EVEN" },
+      "operands": [
+        {
+          "ref": "q1",
+          "source_id": "320193|is_diluted_weighted_average_shares_outstanding|quarterly|2023|1",
+          "issuer_cik": "320193",
+          "accession": "0000320193-23-000006",
+          "form": "10-Q",
+          "start_date": "2022-09-25",
+          "end_date": "2022-12-31",
+          "raw_value": "15892723000",
+          "unit": "shares",
+          "unit_kind": "shares",
+          "concept": "WeightedAverageNumberOfDilutedSharesOutstanding",
+          "metric_id": "is_diluted_weighted_average_shares_outstanding",
+          "filing_date": "2023-02-03"
+        },
+        {
+          "ref": "q2",
+          "source_id": "320193|is_diluted_weighted_average_shares_outstanding|quarterly|2023|2",
+          "issuer_cik": "320193",
+          "accession": "0000320193-23-000064",
+          "form": "10-Q",
+          "start_date": "2023-01-01",
+          "end_date": "2023-04-01",
+          "raw_value": "15787154000",
+          "unit": "shares",
+          "unit_kind": "shares",
+          "concept": "WeightedAverageNumberOfDilutedSharesOutstanding",
+          "metric_id": "is_diluted_weighted_average_shares_outstanding",
+          "filing_date": "2023-05-05"
+        },
+        {
+          "ref": "q3",
+          "source_id": "320193|is_diluted_weighted_average_shares_outstanding|quarterly|2023|3",
+          "issuer_cik": "320193",
+          "accession": "0000320193-23-000077",
+          "form": "10-Q",
+          "start_date": "2023-04-02",
+          "end_date": "2023-07-01",
+          "raw_value": "15697614000",
+          "unit": "shares",
+          "unit_kind": "shares",
+          "concept": "WeightedAverageNumberOfDilutedSharesOutstanding",
+          "metric_id": "is_diluted_weighted_average_shares_outstanding",
+          "filing_date": "2023-08-04"
+        },
+        {
+          "ref": "q4",
+          "source_id": "320193|is_diluted_weighted_average_shares_outstanding|quarterly|2023|4",
+          "issuer_cik": "320193",
+          "accession": "0000320193-23-000106",
+          "form": "10-K",
+          "start_date": "2023-07-02",
+          "end_date": "2023-09-30",
+          "raw_value": "15599434000",
+          "unit": "shares",
+          "unit_kind": "shares",
+          "concept": "WeightedAverageNumberOfDilutedSharesOutstanding",
+          "metric_id": "is_diluted_weighted_average_shares_outstanding",
+          "filing_date": "2023-11-03"
+        }
+      ],
+      "expected": {
+        "ok": true,
+        "result": "15747032981",
+        "exact_rational": { "numerator": "834592748000", "denominator": "53" },
+        "quality": "calculated",
+        "method": "period_average_assembled",
+        "unit_kind": "shares",
+        "currency": null,
+        "expected_days": [98, 91]
+      }
+    },
+    {
+      "id": "extra_week_in_q4_371_273_98",
+      "description": "53-week fiscal year with extra week in Q4 (98d): FY 371d minus 9M 273d",
+      "kind": "period_average",
+      "method": "residual",
+      "cutoff": "2024-02-01",
+      "target": { "start_date": "2023-06-25", "end_date": "2023-09-30" },
+      "rounding": { "scale": 0, "mode": "ROUND_HALF_EVEN" },
+      "operands": [
+        {
+          "ref": "fy_2023",
+          "source_id": "320193|is_basic_weighted_average_shares_outstanding|annual|2023|4",
+          "issuer_cik": "320193",
+          "accession": "0000320193-23-000106",
+          "form": "10-K",
+          "start_date": "2022-09-25",
+          "end_date": "2023-09-30",
+          "raw_value": "15744231000",
+          "unit": "shares",
+          "unit_kind": "shares",
+          "concept": "WeightedAverageNumberOfSharesOutstandingBasic",
+          "metric_id": "is_basic_weighted_average_shares_outstanding",
+          "filing_date": "2023-11-03"
+        },
+        {
+          "ref": "ytd_9m_2023",
+          "source_id": "320193|is_basic_weighted_average_shares_outstanding|ytd|2023|3",
+          "issuer_cik": "320193",
+          "accession": "0000320193-23-000077",
+          "form": "10-Q",
+          "start_date": "2022-09-25",
+          "end_date": "2023-06-24",
+          "raw_value": "15800000000",
+          "unit": "shares",
+          "unit_kind": "shares",
+          "concept": "WeightedAverageNumberOfSharesOutstandingBasic",
+          "metric_id": "is_basic_weighted_average_shares_outstanding",
+          "filing_date": "2023-08-04"
+        }
+      ],
+      "expected": {
+        "ok": true,
+        "result": "15588874500",
+        "exact_rational": { "numerator": "15588874500", "denominator": "1" },
+        "quality": "calculated",
+        "method": "period_average_residual",
+        "unit_kind": "shares",
+        "currency": null,
+        "expected_days": [371, 273, 98]
+      }
+    },
+    {
+      "id": "missing_q1_from_half_year_minus_q2",
+      "description": "Missing Q1 derived from H1 (181d) minus Q2 (91d) -> Q1 (90d)",
+      "kind": "period_average",
+      "method": "residual",
+      "cutoff": "2025-09-01",
+      "target": { "start_date": "2025-01-01", "end_date": "2025-03-31" },
+      "rounding": { "scale": 0, "mode": "ROUND_HALF_EVEN" },
+      "operands": [
+        {
+          "ref": "h1_2025",
+          "source_id": "2005|is_basic_weighted_average_shares_outstanding|ytd|2025|2",
+          "issuer_cik": "2005",
+          "accession": "0002005-25-000002",
+          "form": "10-Q",
+          "start_date": "2025-01-01",
+          "end_date": "2025-06-30",
+          "raw_value": "200000000",
+          "unit": "shares",
+          "unit_kind": "shares",
+          "concept": "WeightedAverageNumberOfSharesOutstandingBasic",
+          "metric_id": "is_basic_weighted_average_shares_outstanding",
+          "filing_date": "2025-08-01"
+        },
+        {
+          "ref": "q2_2025",
+          "source_id": "2005|is_basic_weighted_average_shares_outstanding|quarterly|2025|2",
+          "issuer_cik": "2005",
+          "accession": "0002005-25-000002",
+          "form": "10-Q",
+          "start_date": "2025-04-01",
+          "end_date": "2025-06-30",
+          "raw_value": "205000000",
+          "unit": "shares",
+          "unit_kind": "shares",
+          "concept": "WeightedAverageNumberOfSharesOutstandingBasic",
+          "metric_id": "is_basic_weighted_average_shares_outstanding",
+          "filing_date": "2025-08-01"
+        }
+      ],
+      "expected": {
+        "ok": true,
+        "result": "194944444",
+        "exact_rational": { "numerator": "1754500000", "denominator": "9" },
+        "quality": "calculated",
+        "method": "period_average_residual",
+        "unit_kind": "shares",
+        "currency": null,
+        "expected_days": [181, 91, 90]
+      }
+    },
+    {
+      "id": "repeating_split_and_cutoff_frozen",
+      "description": "1:3 reverse split (repeating rational 1/3) applied before cutoff; later 2:1 split after cutoff ignored",
+      "kind": "period_average",
+      "method": "residual",
+      "cutoff": "2025-12-31",
+      "target": { "start_date": "2024-10-01", "end_date": "2024-12-31" },
+      "rounding": { "scale": 0, "mode": "ROUND_HALF_EVEN" },
+      "operands": [
+        {
+          "ref": "fy_2024",
+          "source_id": "2006|is_basic_weighted_average_shares_outstanding|annual|2024|4",
+          "issuer_cik": "2006",
+          "accession": "0002006-25-000001",
+          "form": "10-K",
+          "start_date": "2024-01-01",
+          "end_date": "2024-12-31",
+          "raw_value": "300000000",
+          "unit": "shares",
+          "unit_kind": "shares",
+          "concept": "WeightedAverageNumberOfSharesOutstandingBasic",
+          "metric_id": "is_basic_weighted_average_shares_outstanding",
+          "filing_date": "2025-02-15",
+          "splits": [
+            { "symbol": "SPLT", "execution_date": "2025-06-01", "split_from": 3, "split_to": 1 },
+            { "symbol": "SPLT", "execution_date": "2026-06-01", "split_from": 1, "split_to": 2 }
+          ]
+        },
+        {
+          "ref": "ytd_9m_2024",
+          "source_id": "2006|is_basic_weighted_average_shares_outstanding|ytd|2024|3",
+          "issuer_cik": "2006",
+          "accession": "0002006-24-000003",
+          "form": "10-Q",
+          "start_date": "2024-01-01",
+          "end_date": "2024-09-30",
+          "raw_value": "306000000",
+          "unit": "shares",
+          "unit_kind": "shares",
+          "concept": "WeightedAverageNumberOfSharesOutstandingBasic",
+          "metric_id": "is_basic_weighted_average_shares_outstanding",
+          "filing_date": "2024-11-01",
+          "splits": [
+            { "symbol": "SPLT", "execution_date": "2025-06-01", "split_from": 3, "split_to": 1 },
+            { "symbol": "SPLT", "execution_date": "2026-06-01", "split_from": 1, "split_to": 2 }
+          ]
+        }
+      ],
+      "expected": {
+        "ok": true,
+        "result": "94043478",
+        "exact_rational": { "numerator": "2163000000", "denominator": "23" },
+        "quality": "calculated",
+        "method": "period_average_residual",
+        "unit_kind": "shares",
+        "currency": null,
+        "expected_days": [366, 274, 92]
+      }
+    },
+    {
+      "id": "additive_loss_accepted_eur_html_6k",
+      "description": "Foreign IFRS EUR net loss Q4 = FY (20-F XBRL) minus 9M (reviewed 6-K HTML with source_cell)",
+      "kind": "additive",
+      "method": "residual",
+      "cutoff": "2025-03-01",
+      "target": { "start_date": "2024-10-01", "end_date": "2024-12-31" },
+      "rounding": { "scale": 0, "mode": "ROUND_HALF_EVEN" },
+      "operands": [
+        {
+          "ref": "fy_2024",
+          "source_id": "1639920|is_net_income|annual|2024|4",
+          "issuer_cik": "1639920",
+          "accession": "0001639920-25-000010",
+          "form": "20-F",
+          "start_date": "2024-01-01",
+          "end_date": "2024-12-31",
+          "raw_value": "-150000000",
+          "unit": "eur",
+          "unit_kind": "money",
+          "currency": "EUR",
+          "scale": 6,
+          "concept": "ifrs-full:ProfitLossAttributableToOwnersOfParent",
+          "metric_id": "is_net_income",
+          "measurement_basis": "ifrs",
+          "filing_date": "2025-02-10",
+          "precision": -6,
+          "quality": "reported",
+          "source_kind": "xbrl"
+        },
+        {
+          "ref": "ytd_9m_2024",
+          "source_id": "1639920|html:income_statement:net_income|ytd|2024|3",
+          "issuer_cik": "1639920",
+          "accession": "0001639920-24-000033",
+          "form": "6-K",
+          "start_date": "2024-01-01",
+          "end_date": "2024-09-30",
+          "raw_value": "-90000000",
+          "unit": "eur",
+          "unit_kind": "money",
+          "currency": "EUR",
+          "scale": 6,
+          "concept": "html:income_statement:net_income",
+          "metric_id": "is_net_income",
+          "measurement_basis": "ifrs",
+          "filing_date": "2024-11-12",
+          "precision": -6,
+          "quality": "reported",
+          "source_kind": "html",
+          "source_cell": {
+            "version_ref": "0001639920-24-000033:ex99_1",
+            "table": "income_statement_0",
+            "row": "Net loss",
+            "column": "9M 2024",
+            "printed_text": "(90)",
+            "scale": 6
+          }
+        }
+      ],
+      "expected": {
+        "ok": true,
+        "result": "-60000000",
+        "exact_rational": { "numerator": "-60000000", "denominator": "1" },
+        "quality": "calculated",
+        "method": "additive_residual",
+        "unit_kind": "money",
+        "currency": "EUR",
+        "expected_days": []
+      }
+    },
+    {
+      "id": "share_movement_repurchase_is_additive_not_day_weighted",
+      "description": "Share repurchases are additive flows (FY - 9M), never day-weighted",
+      "kind": "additive",
+      "method": "residual",
+      "cutoff": "2026-03-01",
+      "target": { "start_date": "2025-10-01", "end_date": "2025-12-31" },
+      "rounding": { "scale": 0, "mode": "ROUND_HALF_EVEN" },
+      "operands": [
+        {
+          "ref": "fy_2025",
+          "source_id": "2010|StockRepurchasedAndRetiredDuringPeriodShares|annual|2025|4",
+          "issuer_cik": "2010",
+          "accession": "0002010-26-000001",
+          "form": "10-K",
+          "start_date": "2025-01-01",
+          "end_date": "2025-12-31",
+          "raw_value": "51500000",
+          "unit": "shares",
+          "unit_kind": "shares",
+          "concept": "StockRepurchasedAndRetiredDuringPeriodShares",
+          "filing_date": "2026-02-15"
+        },
+        {
+          "ref": "ytd_9m_2025",
+          "source_id": "2010|StockRepurchasedAndRetiredDuringPeriodShares|ytd|2025|3",
+          "issuer_cik": "2010",
+          "accession": "0002010-25-000003",
+          "form": "10-Q",
+          "start_date": "2025-01-01",
+          "end_date": "2025-09-30",
+          "raw_value": "40000000",
+          "unit": "shares",
+          "unit_kind": "shares",
+          "concept": "StockRepurchasedAndRetiredDuringPeriodShares",
+          "filing_date": "2025-11-01"
+        }
+      ],
+      "expected": {
+        "ok": true,
+        "result": "11500000",
+        "exact_rational": { "numerator": "11500000", "denominator": "1" },
+        "quality": "calculated",
+        "method": "additive_residual",
+        "unit_kind": "shares",
+        "currency": null,
+        "expected_days": []
+      }
+    },
+    {
+      "id": "rounding_half_even_boundary_ties_to_even",
+      "description": "Exact .5 tie rounds to even under ROUND_HALF_EVEN: (20 * 2 - 15 * 1) / 2 = 12.5 -> 12",
+      "kind": "period_average",
+      "method": "residual",
+      "cutoff": "2026-01-01",
+      "target": { "start_date": "2025-01-02", "end_date": "2025-01-03" },
+      "rounding": { "scale": 0, "mode": "ROUND_HALF_EVEN" },
+      "operands": [
+        {
+          "ref": "full",
+          "source_id": "2020|is_basic_weighted_average_shares_outstanding|annual|2025|4",
+          "issuer_cik": "2020",
+          "accession": "0002020-25-000002",
+          "form": "10-K",
+          "start_date": "2025-01-01",
+          "end_date": "2025-01-03",
+          "raw_value": "15",
+          "unit": "shares",
+          "unit_kind": "shares",
+          "concept": "WeightedAverageNumberOfSharesOutstandingBasic",
+          "metric_id": "is_basic_weighted_average_shares_outstanding",
+          "filing_date": "2025-02-01"
+        },
+        {
+          "ref": "day1",
+          "source_id": "2020|is_basic_weighted_average_shares_outstanding|quarterly|2025|1",
+          "issuer_cik": "2020",
+          "accession": "0002020-25-000001",
+          "form": "10-Q",
+          "start_date": "2025-01-01",
+          "end_date": "2025-01-01",
+          "raw_value": "20",
+          "unit": "shares",
+          "unit_kind": "shares",
+          "concept": "WeightedAverageNumberOfSharesOutstandingBasic",
+          "metric_id": "is_basic_weighted_average_shares_outstanding",
+          "filing_date": "2025-02-01"
+        }
+      ],
+      "expected": {
+        "ok": true,
+        "result": "12",
+        "exact_rational": { "numerator": "25", "denominator": "2" },
+        "quality": "calculated",
+        "method": "period_average_residual",
+        "unit_kind": "shares",
+        "currency": null,
+        "expected_days": [3, 1, 2]
+      }
+    },
+    {
+      "id": "ifrs_adjusted_weighted_average_shares",
+      "description": "IFRS AdjustedWeightedAverageShares alias accepted cleanly",
+      "kind": "period_average",
+      "method": "residual",
+      "cutoff": "2025-03-01",
+      "target": { "start_date": "2024-10-01", "end_date": "2024-12-31" },
+      "rounding": { "scale": 0, "mode": "ROUND_HALF_EVEN" },
+      "operands": [
+        {
+          "ref": "fy_2024",
+          "source_id": "1639920|is_diluted_weighted_average_shares_outstanding|annual|2024|4",
+          "issuer_cik": "1639920",
+          "accession": "0001639920-25-000010",
+          "form": "20-F",
+          "start_date": "2024-01-01",
+          "end_date": "2024-12-31",
+          "raw_value": "205000000",
+          "unit": "shares",
+          "unit_kind": "shares",
+          "concept": "ifrs-full:AdjustedWeightedAverageShares",
+          "metric_id": "is_diluted_weighted_average_shares_outstanding",
+          "measurement_basis": "ifrs",
+          "filing_date": "2025-02-10"
+        },
+        {
+          "ref": "ytd_9m_2024",
+          "source_id": "1639920|is_diluted_weighted_average_shares_outstanding|ytd|2024|3",
+          "issuer_cik": "1639920",
+          "accession": "0001639920-24-000033",
+          "form": "6-K",
+          "start_date": "2024-01-01",
+          "end_date": "2024-09-30",
+          "raw_value": "203000000",
+          "unit": "shares",
+          "unit_kind": "shares",
+          "concept": "ifrs-full:AdjustedWeightedAverageShares",
+          "metric_id": "is_diluted_weighted_average_shares_outstanding",
+          "measurement_basis": "ifrs",
+          "filing_date": "2024-11-12"
+        }
+      ],
+      "expected": {
+        "ok": true,
+        "result": "210956522",
+        "exact_rational": { "numerator": "4852000000", "denominator": "23" },
+        "quality": "calculated",
+        "method": "period_average_residual",
+        "unit_kind": "shares",
+        "currency": null,
+        "expected_days": [366, 274, 92]
+      }
+    },
+    {
+      "id": "refuse_malformed_dates",
+      "description": "Malformed date string is refused",
+      "kind": "period_average",
+      "method": "residual",
+      "cutoff": "2026-03-01",
+      "target": { "start_date": "2025-10-01", "end_date": "2025-12-31" },
+      "operands": [
+        {
+          "ref": "fy_2025",
+          "source_id": "2030|is_basic_weighted_average_shares_outstanding|annual|2025|4",
+          "issuer_cik": "2030",
+          "accession": "0002030-26-000001",
+          "form": "10-K",
+          "start_date": "2025-13-45",
+          "end_date": "2025-12-31",
+          "raw_value": "1000000",
+          "unit": "shares",
+          "concept": "WeightedAverageNumberOfSharesOutstandingBasic",
+          "metric_id": "is_basic_weighted_average_shares_outstanding"
+        }
+      ],
+      "expected": { "ok": false, "reason_code": "invalid_period_dates" }
+    },
+    {
+      "id": "refuse_coverage_gap",
+      "description": "Gap of 1 day between Q2 and Q3 is refused",
+      "kind": "period_average",
+      "method": "assembled",
+      "cutoff": "2026-03-01",
+      "target": { "start_date": "2025-01-01", "end_date": "2025-06-30" },
+      "operands": [
+        {
+          "ref": "q1",
+          "source_id": "2031|is_basic_weighted_average_shares_outstanding|quarterly|2025|1",
+          "issuer_cik": "2031",
+          "accession": "0002031-25-000001",
+          "form": "10-Q",
+          "start_date": "2025-01-01",
+          "end_date": "2025-03-30",
+          "raw_value": "1000000",
+          "unit": "shares",
+          "concept": "WeightedAverageNumberOfSharesOutstandingBasic",
+          "metric_id": "is_basic_weighted_average_shares_outstanding"
+        },
+        {
+          "ref": "q2",
+          "source_id": "2031|is_basic_weighted_average_shares_outstanding|quarterly|2025|2",
+          "issuer_cik": "2031",
+          "accession": "0002031-25-000002",
+          "form": "10-Q",
+          "start_date": "2025-04-01",
+          "end_date": "2025-06-30",
+          "raw_value": "1000000",
+          "unit": "shares",
+          "concept": "WeightedAverageNumberOfSharesOutstandingBasic",
+          "metric_id": "is_basic_weighted_average_shares_outstanding"
+        }
+      ],
+      "expected": { "ok": false, "reason_code": "coverage_gap" }
+    },
+    {
+      "id": "refuse_coverage_overlap",
+      "description": "Overlapping 1 day between Q1 and Q2 is refused",
+      "kind": "period_average",
+      "method": "assembled",
+      "cutoff": "2026-03-01",
+      "target": { "start_date": "2025-01-01", "end_date": "2025-06-30" },
+      "operands": [
+        {
+          "ref": "q1",
+          "source_id": "2032|is_basic_weighted_average_shares_outstanding|quarterly|2025|1",
+          "issuer_cik": "2032",
+          "accession": "0002032-25-000001",
+          "form": "10-Q",
+          "start_date": "2025-01-01",
+          "end_date": "2025-04-01",
+          "raw_value": "1000000",
+          "unit": "shares",
+          "concept": "WeightedAverageNumberOfSharesOutstandingBasic",
+          "metric_id": "is_basic_weighted_average_shares_outstanding"
+        },
+        {
+          "ref": "q2",
+          "source_id": "2032|is_basic_weighted_average_shares_outstanding|quarterly|2025|2",
+          "issuer_cik": "2032",
+          "accession": "0002032-25-000002",
+          "form": "10-Q",
+          "start_date": "2025-04-01",
+          "end_date": "2025-06-30",
+          "raw_value": "1000000",
+          "unit": "shares",
+          "concept": "WeightedAverageNumberOfSharesOutstandingBasic",
+          "metric_id": "is_basic_weighted_average_shares_outstanding"
+        }
+      ],
+      "expected": { "ok": false, "reason_code": "coverage_overlap" }
+    },
+    {
+      "id": "refuse_unknown_unit",
+      "description": "Unknown opaque unit without catalog declaration is refused",
+      "kind": "additive",
+      "method": "assembled",
+      "cutoff": "2026-03-01",
+      "target": { "start_date": "2025-01-01", "end_date": "2025-03-31" },
+      "operands": [
+        {
+          "ref": "q1",
+          "source_id": "2033|CustomOpaqueMetric|quarterly|2025|1",
+          "issuer_cik": "2033",
+          "accession": "0002033-25-000001",
+          "form": "10-Q",
+          "start_date": "2025-01-01",
+          "end_date": "2025-03-31",
+          "raw_value": "42",
+          "unit": "Unit99",
+          "concept": "CustomOpaqueMetric"
+        }
+      ],
+      "expected": { "ok": false, "reason_code": "unknown_unit" }
+    },
+    {
+      "id": "refuse_non_additive_eps",
+      "description": "Per-share EPS is a quotient and refused for period reconstruction",
+      "kind": "additive",
+      "method": "residual",
+      "cutoff": "2026-03-01",
+      "target": { "start_date": "2025-10-01", "end_date": "2025-12-31" },
+      "operands": [
+        {
+          "ref": "fy_2025",
+          "source_id": "2034|is_diluted_eps|annual|2025|4",
+          "issuer_cik": "2034",
+          "accession": "0002034-26-000001",
+          "form": "10-K",
+          "start_date": "2025-01-01",
+          "end_date": "2025-12-31",
+          "raw_value": "5.61",
+          "unit": "usdPerShare",
+          "concept": "EarningsPerShareDiluted",
+          "metric_id": "is_diluted_eps"
+        },
+        {
+          "ref": "ytd_9m_2025",
+          "source_id": "2034|is_diluted_eps|ytd|2025|3",
+          "issuer_cik": "2034",
+          "accession": "0002034-25-000003",
+          "form": "10-Q",
+          "start_date": "2025-01-01",
+          "end_date": "2025-09-30",
+          "raw_value": "4.38",
+          "unit": "usdPerShare",
+          "concept": "EarningsPerShareDiluted",
+          "metric_id": "is_diluted_eps"
+        }
+      ],
+      "expected": { "ok": false, "reason_code": "non_additive_quantity" }
+    },
+    {
+      "id": "refuse_ambiguous_basic_diluted_ifrs",
+      "description": "Ambiguous IFRS WeightedAverageShares without share_class disambiguation is refused",
+      "kind": "period_average",
+      "method": "residual",
+      "cutoff": "2025-03-01",
+      "target": { "start_date": "2024-10-01", "end_date": "2024-12-31" },
+      "operands": [
+        {
+          "ref": "fy_2024",
+          "source_id": "2035|WeightedAverageShares|annual|2024|4",
+          "issuer_cik": "2035",
+          "accession": "0002035-25-000001",
+          "form": "20-F",
+          "start_date": "2024-01-01",
+          "end_date": "2024-12-31",
+          "raw_value": "100000000",
+          "unit": "shares",
+          "concept": "ifrs-full:WeightedAverageShares",
+          "filing_date": "2025-02-10"
+        },
+        {
+          "ref": "ytd_9m_2024",
+          "source_id": "2035|WeightedAverageShares|ytd|2024|3",
+          "issuer_cik": "2035",
+          "accession": "0002035-24-000003",
+          "form": "6-K",
+          "start_date": "2024-01-01",
+          "end_date": "2024-09-30",
+          "raw_value": "100000000",
+          "unit": "shares",
+          "concept": "ifrs-full:WeightedAverageShares",
+          "filing_date": "2024-11-12"
+        }
+      ],
+      "expected": { "ok": false, "reason_code": "ambiguous_share_basis" }
+    },
+    {
+      "id": "refuse_inferred_dates",
+      "description": "Operand with inferred dates (rather than exact filing dates) is refused",
+      "kind": "period_average",
+      "method": "residual",
+      "cutoff": "2026-03-01",
+      "target": { "start_date": "2025-10-01", "end_date": "2025-12-31" },
+      "operands": [
+        {
+          "ref": "fy_2025",
+          "source_id": "2036|is_basic_weighted_average_shares_outstanding|annual|2025|4",
+          "issuer_cik": "2036",
+          "accession": "0002036-26-000001",
+          "form": "20-F",
+          "start_date": "2025-01-01",
+          "end_date": "2025-12-31",
+          "raw_value": "100000000",
+          "unit": "shares",
+          "concept": "WeightedAverageNumberOfSharesOutstandingBasic",
+          "metric_id": "is_basic_weighted_average_shares_outstanding",
+          "date_inferred": true
+        }
+      ],
+      "expected": { "ok": false, "reason_code": "inferred_dates_not_exact" }
+    },
+    {
+      "id": "refuse_fy_minus_h1_is_not_q4",
+      "description": "Half-year reporter: FY minus H1 leaves H2 (184d), NOT Q4 (92d) -> coverage_gap",
+      "kind": "period_average",
+      "method": "residual",
+      "cutoff": "2026-03-01",
+      "target": { "start_date": "2025-10-01", "end_date": "2025-12-31" },
+      "operands": [
+        {
+          "ref": "fy_2025",
+          "source_id": "2037|is_basic_weighted_average_shares_outstanding|annual|2025|4",
+          "issuer_cik": "2037",
+          "accession": "0002037-26-000001",
+          "form": "20-F",
+          "start_date": "2025-01-01",
+          "end_date": "2025-12-31",
+          "raw_value": "100000000",
+          "unit": "shares",
+          "concept": "WeightedAverageNumberOfSharesOutstandingBasic",
+          "metric_id": "is_basic_weighted_average_shares_outstanding"
+        },
+        {
+          "ref": "h1_2025",
+          "source_id": "2037|is_basic_weighted_average_shares_outstanding|ytd|2025|2",
+          "issuer_cik": "2037",
+          "accession": "0002037-25-000002",
+          "form": "6-K",
+          "start_date": "2025-01-01",
+          "end_date": "2025-06-30",
+          "raw_value": "100000000",
+          "unit": "shares",
+          "concept": "WeightedAverageNumberOfSharesOutstandingBasic",
+          "metric_id": "is_basic_weighted_average_shares_outstanding"
+        }
+      ],
+      "expected": { "ok": false, "reason_code": "coverage_gap" }
+    },
+    {
+      "id": "refuse_negative_share_count_residual",
+      "description": "Impossible negative weighted-average share count residual is refused",
+      "kind": "period_average",
+      "method": "residual",
+      "cutoff": "2026-03-01",
+      "target": { "start_date": "2025-10-01", "end_date": "2025-12-31" },
+      "operands": [
+        {
+          "ref": "fy_2025",
+          "source_id": "2038|is_basic_weighted_average_shares_outstanding|annual|2025|4",
+          "issuer_cik": "2038",
+          "accession": "0002038-26-000001",
+          "form": "10-K",
+          "start_date": "2025-01-01",
+          "end_date": "2025-12-31",
+          "raw_value": "100000000",
+          "unit": "shares",
+          "concept": "WeightedAverageNumberOfSharesOutstandingBasic",
+          "metric_id": "is_basic_weighted_average_shares_outstanding"
+        },
+        {
+          "ref": "ytd_9m_2025",
+          "source_id": "2038|is_basic_weighted_average_shares_outstanding|ytd|2025|3",
+          "issuer_cik": "2038",
+          "accession": "0002038-25-000003",
+          "form": "10-Q",
+          "start_date": "2025-01-01",
+          "end_date": "2025-09-30",
+          "raw_value": "200000000",
+          "unit": "shares",
+          "concept": "WeightedAverageNumberOfSharesOutstandingBasic",
+          "metric_id": "is_basic_weighted_average_shares_outstanding"
+        }
+      ],
+      "expected": { "ok": false, "reason_code": "impossible_share_count" }
+    }
+  ]
+}

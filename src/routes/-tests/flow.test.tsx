@@ -16,7 +16,7 @@ import { exportFlowPng } from "@/lib/financials/flow/export-png";
 import { AAPL_FY2026_Q4_MEMBERS, AAPL_FY2026_Q4_SEGMENTS, fixtureFacts, fixtureRow, syntheticReportedRow } from "@/lib/financials/flow/flow-fixtures";
 import * as memberComposition from "@/lib/financials/flow/members";
 import * as segmentComposition from "@/lib/financials/flow/segments";
-import { DERIVED_FLOW_NOTE, UNKNOWN_FLOW_NOTE } from "@/lib/financials/flow/statement-view";
+import { CALCULATED_FLOW_NOTE, ESTIMATED_FLOW_NOTE, FLOW_TOTALS_ONLY_NOTES } from "@/lib/financials/flow/statement-view";
 
 const route = vi.hoisted(() => ({ search: {} as Record<string, unknown> }));
 
@@ -648,16 +648,18 @@ describe("Financials Flow tab", () => {
         expect(screen.getByRole("button", { name: "Save as PNG" })).toBeDisabled();
     });
 
-    it.each((["reported", "derived", "unknown", "per-share", "no-calculation"] as const).flatMap(mode =>
+    it.each((["reported", "calculated", "estimated", "null", "unknown", "per-share", "no-calculation"] as const).flatMap(mode =>
         (["off", "product"] as const).flatMap(choice =>
             (["success", "loading", "error", "pending"] as const).map(status => ({ choice, mode, status })),
         ),
     ))("composition guard truth table: $mode / $choice / $status", ({ choice, mode, status }) => {
         route.search = { flowSegments: choice, layout: "flow" };
 
+        const qualityFor = mode === "unknown" ? undefined : mode === "null" ? null : mode === "calculated" || mode === "estimated" ? mode : "reported";
+
         const facts: Record<string, Record<string, unknown>> = mode === "per-share"
-            ? { CustomPerShare: { derived: false, value: 2 }, EarningsPerShareBasic: { calculation: [{ concept: "CustomPerShare", weight: 1 }], derived: false, value: 2 } }
-            : { Revenue: { derived: false, value: 100 }, Total: { calculation: mode === "no-calculation" ? undefined : [{ concept: "Revenue", weight: 1 }], derived: mode === "unknown" ? undefined : mode === "derived", value: 100 } };
+            ? { CustomPerShare: { quality: "reported", value: 2 }, EarningsPerShareBasic: { calculation: [{ concept: "CustomPerShare", weight: 1 }], quality: "reported", value: 2 } }
+            : { Revenue: { quality: "reported", value: 100 }, Total: { calculation: mode === "no-calculation" ? undefined : [{ concept: "Revenue", weight: 1 }], ...(qualityFor !== undefined ? { quality: qualityFor } : {}), value: 100 } };
 
         const row = fixtureRow("AAPL FY2026 Q4", "as-reported", "income-statement", facts);
 
@@ -704,21 +706,21 @@ describe("Financials Flow tab", () => {
     });
 
     it.each([
-        { colors: "role", derived: true, mode: "light", period: "ttm", quarter: 3 },
-        { colors: "node", derived: true, mode: "dark", period: "quarterly", quarter: 4 },
-        { colors: "node", derived: true, mode: "light", period: "annual", quarter: 4 },
-        { colors: "role", derived: undefined, mode: "dark", period: "ytd", quarter: 1 },
-    ] as const)("$period Q$quarter $colors/$mode: truthful totals, no part table or segment request, PNG disabled", ({ colors, derived, mode, period, quarter }) => {
+        { colors: "role", mode: "light", period: "ttm", quality: "calculated", quarter: 3, reason: "calculated" },
+        { colors: "node", mode: "dark", period: "quarterly", quality: "estimated", quarter: 4, reason: "estimated" },
+        { colors: "node", mode: "light", period: "annual", quality: null, quarter: 4, reason: "unknown" },
+        { colors: "role", mode: "dark", period: "ytd", quality: undefined, quarter: 1, reason: "unknown" },
+    ] as const)("$period Q$quarter $colors/$mode ($quality): truthful totals, no part table or segment request, PNG disabled", ({ colors, mode, period, quality, quarter, reason }) => {
         document.documentElement.classList.toggle("dark", mode === "dark");
 
         route.search = { flowColors: colors, flowSegments: "product", layout: "flow", period };
 
         const row = fixtureRow("AAPL FY2026 Q4", "as-reported", "income-statement", {
-            NetIncomeLoss: { calculation: [{ concept: "Revenue", weight: 1 }], company_label: "Real signed total", derived, value: -100 },
-            Revenue: { derived: false, value: -100 },
+            NetIncomeLoss: { calculation: [{ concept: "Revenue", weight: 1 }], company_label: "Real signed total", ...(quality !== undefined ? { quality } : {}), value: -100 },
+            Revenue: { quality: "reported", value: -100 },
         }, [
-            { concept: "Revenue", derived: false, dimensions: [{ axis: "ProductAxis", member: "Product" }], key: "Revenue|Product", value: -60 },
-            { concept: "Revenue", derived: false, dimensions: [{ axis: "ProductAxis", member: "Service" }], key: "Revenue|Service", value: -40 },
+            { concept: "Revenue", dimensions: [{ axis: "ProductAxis", member: "Product" }], key: "Revenue|Product", quality: "reported", value: -60 },
+            { concept: "Revenue", dimensions: [{ axis: "ProductAxis", member: "Service" }], key: "Revenue|Service", quality: "reported", value: -40 },
         ]);
 
         answer([{ ...row, fiscal_quarter: quarter, period }]);
@@ -727,7 +729,7 @@ describe("Financials Flow tab", () => {
 
         expect(screen.getByRole("region", { name: "Statement totals only" })).toBeInTheDocument();
 
-        expect(screen.getByText(derived === true ? DERIVED_FLOW_NOTE : UNKNOWN_FLOW_NOTE)).toBeInTheDocument();
+        expect(screen.getByText(FLOW_TOTALS_ONLY_NOTES[reason])).toBeInTheDocument();
 
         expect(screen.getByText("Real signed total")).toBeInTheDocument();
 
@@ -752,19 +754,19 @@ describe("Financials Flow tab", () => {
         document.documentElement.classList.remove("dark");
     });
 
-    it("reported YTD/Q1 draws; annual with derived subtotal suppresses; navigation recovers and idles cached segments", () => {
+    it("reported YTD/Q1 draws; annual with calculated subtotal suppresses; navigation recovers and idles cached segments", () => {
         route.search = { flowSegments: "product", layout: "flow", period: "ytd" };
 
         const reported = fixtureRow("AAPL FY2026 Q4", "as-reported", "income-statement", {
-            Revenue: { derived: false, value: 100 },
-            Subtotal: { calculation: [{ concept: "Revenue", weight: 1 }], derived: false, value: 100 },
-            Total: { calculation: [{ concept: "Subtotal", weight: 1 }], derived: false, value: 100 },
+            Revenue: { quality: "reported", value: 100 },
+            Subtotal: { calculation: [{ concept: "Revenue", weight: 1 }], quality: "reported", value: 100 },
+            Total: { calculation: [{ concept: "Subtotal", weight: 1 }], quality: "reported", value: 100 },
         });
 
         const suppressed = fixtureRow("AAPL FY2026 Q4", "as-reported", "income-statement", {
-            Revenue: { derived: false, value: 100 },
-            Subtotal: { calculation: [{ concept: "Revenue", weight: 1 }], derived: true, value: 100 },
-            Total: { calculation: [{ concept: "Subtotal", weight: 1 }], derived: false, value: 100 },
+            Revenue: { quality: "reported", value: 100 },
+            Subtotal: { calculation: [{ concept: "Revenue", weight: 1 }], quality: "calculated", value: 100 },
+            Total: { calculation: [{ concept: "Subtotal", weight: 1 }], quality: "reported", value: 100 },
         });
 
         answer([{ ...reported, fiscal_quarter: 1, period: "ytd" }, { ...suppressed, period: "annual" }]);
@@ -777,7 +779,7 @@ describe("Financials Flow tab", () => {
 
         fireEvent.click(screen.getByRole("button", { name: "Older period" }));
 
-        expect(screen.getByText(DERIVED_FLOW_NOTE)).toBeInTheDocument();
+        expect(screen.getByText(CALCULATED_FLOW_NOTE)).toBeInTheDocument();
 
         expect(segments.mock.calls.at(-1)![0].company).toBe("");
 
@@ -788,11 +790,11 @@ describe("Financials Flow tab", () => {
 
         rerender(<FlowFinancials basis="as-reported" tabs={tabs} ticker="AAPL" />);
 
-        expect(screen.getByText(DERIVED_FLOW_NOTE)).toBeInTheDocument();
+        expect(screen.getByText(CALCULATED_FLOW_NOTE)).toBeInTheDocument();
 
         fireEvent.click(screen.getByRole("button", { name: "Newer period" }));
 
-        expect(screen.queryByText(DERIVED_FLOW_NOTE)).not.toBeInTheDocument();
+        expect(screen.queryByText(CALCULATED_FLOW_NOTE)).not.toBeInTheDocument();
 
         expect(document.querySelector("svg[aria-labelledby]")).not.toBeNull();
 
@@ -801,20 +803,20 @@ describe("Financials Flow tab", () => {
         expect(segments.mock.calls.at(-1)![0].company).toBe("AAPL");
     });
 
-    it("a derived TTM cash flow has real totals, not monetary bands or synthetic residuals", () => {
+    it("a calculated TTM cash flow has real totals, not monetary bands or synthetic residuals", () => {
         route.search = { flowSegments: "product", layout: "flow", period: "ttm", statement: "cash-flow" };
 
         const row = fixtureRow("AAPL FY2026 Q4", "as-reported", "cash-flow", {
-            CashChange: { calculation: [{ concept: "CFO", weight: 1 }, { concept: "CFI", weight: 1 }], derived: true, value: -50 },
-            CFI: { derived: true, value: -150 },
-            CFO: { derived: true, value: 100 },
+            CashChange: { calculation: [{ concept: "CFO", weight: 1 }, { concept: "CFI", weight: 1 }], quality: "calculated", value: -50 },
+            CFI: { quality: "calculated", value: -150 },
+            CFO: { quality: "calculated", value: 100 },
         });
 
         answer([{ ...row, period: "ttm" }]);
 
         view();
 
-        expect(screen.getByText(DERIVED_FLOW_NOTE)).toBeInTheDocument();
+        expect(screen.getByText(CALCULATED_FLOW_NOTE)).toBeInTheDocument();
 
         expect(screen.getByText("CashChange")).toBeInTheDocument();
 
@@ -827,20 +829,20 @@ describe("Financials Flow tab", () => {
         expect(segments.mock.calls.every(call => call[0].company === "")).toBe(true);
     });
 
-    it("a derived printed row suppresses the entire otherwise reported tree", () => {
+    it("an estimated printed row suppresses the entire otherwise reported tree", () => {
         route.search = { flowSegments: "product", layout: "flow" };
 
         answer([fixtureRow("AAPL FY2026 Q4", "as-reported", "income-statement", {
-            Revenue: { derived: false, value: 100 },
-            Total: { calculation: [{ concept: "Revenue", weight: 1 }], derived: false, value: 100 },
+            Revenue: { quality: "reported", value: 100 },
+            Total: { calculation: [{ concept: "Revenue", weight: 1 }], quality: "reported", value: 100 },
         }, [
-            { concept: "Revenue", derived: true, dimensions: [{ axis: "ProductAxis", member: "Product" }], key: "Revenue|Product", value: 60 },
-            { concept: "Revenue", derived: false, dimensions: [{ axis: "ProductAxis", member: "Service" }], key: "Revenue|Service", value: 40 },
+            { concept: "Revenue", dimensions: [{ axis: "ProductAxis", member: "Product" }], key: "Revenue|Product", quality: "estimated", value: 60 },
+            { concept: "Revenue", dimensions: [{ axis: "ProductAxis", member: "Service" }], key: "Revenue|Service", quality: "reported", value: 40 },
         ])]);
 
         view();
 
-        expect(screen.getByText(DERIVED_FLOW_NOTE)).toBeInTheDocument();
+        expect(screen.getByText(ESTIMATED_FLOW_NOTE)).toBeInTheDocument();
 
         expect(screen.queryByText("Product")).not.toBeInTheDocument();
 
@@ -850,7 +852,7 @@ describe("Financials Flow tab", () => {
     });
 
     it("EPS-only is an honest empty state, never a monetary total", () => {
-        answer([fixtureRow("AAPL FY2026 Q4", "as-reported", "income-statement", { CustomPerShare: { derived: false, value: 3 }, EarningsPerShareBasic: { calculation: [{ concept: "CustomPerShare", weight: 1 }], derived: false, value: 3 } })]);
+        answer([fixtureRow("AAPL FY2026 Q4", "as-reported", "income-statement", { CustomPerShare: { quality: "reported", value: 3 }, EarningsPerShareBasic: { calculation: [{ concept: "CustomPerShare", weight: 1 }], quality: "reported", value: 3 } })]);
 
         view();
 

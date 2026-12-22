@@ -9,14 +9,38 @@ import { isPerShare, monetaryFlowFacts } from "./per-share";
 import { monetaryRootFacts } from "./root-eligibility";
 import { flowSpecFor } from "./statement-specs";
 
-export const DERIVED_FLOW_NOTE = "This statement contains derived values: its parts need not add up to its total. Part links are hidden; choose reported values to view a reported breakdown.";
+export const CALCULATED_FLOW_NOTE = "This statement contains calculated values: its parts need not add up to its total. Part links are hidden; choose reported values to view a reported breakdown.";
 
-export const UNKNOWN_FLOW_NOTE = "Derivation status is unavailable for this version; its parts are not drawn";
+export const ESTIMATED_FLOW_NOTE = "This statement contains estimated values: its parts need not add up to its total. Part links are hidden; choose reported values to view a reported breakdown.";
+
+export const UNKNOWN_FLOW_NOTE = "Value quality is unavailable for this version; its parts are not drawn.";
+
+export type FlowTotalsOnlyReason = "calculated" | "estimated" | "unknown";
+
+export const FLOW_TOTALS_ONLY_NOTES: Record<FlowTotalsOnlyReason, string> = {
+    calculated: CALCULATED_FLOW_NOTE,
+    estimated: ESTIMATED_FLOW_NOTE,
+    unknown: UNKNOWN_FLOW_NOTE,
+};
 
 export type StatementFlowView
     = | { graph: FlowGraph; kind: "graph" }
         | { kind: "no-calculation" | "no-monetary" }
-        | { kind: "totals-only"; reason: "derived" | "unknown"; totals: Array<FlowFact> };
+        | { kind: "totals-only"; reason: FlowTotalsOnlyReason; totals: Array<FlowFact> };
+
+/**
+ * Precedence for non-reported participating facts/members: estimated > calculated > unknown (null/omitted).
+ * Returns undefined only when every participating fact and selected member is positively "reported".
+ */
+export function flowTotalsOnlyReason(participating: ReadonlyArray<Pick<FlowFact, "quality">>): FlowTotalsOnlyReason | undefined {
+    if (participating.some(fact => fact.quality === "estimated")) return "estimated";
+
+    if (participating.some(fact => fact.quality === "calculated")) return "calculated";
+
+    if (participating.some(fact => fact.quality !== "reported")) return "unknown";
+
+    return undefined;
+}
 
 /** Renderer-selected valued facts only: pruned zero/scaled/depth/duplicate descendants are NOT participants. */
 function participatingFacts(facts: ReadonlyMap<string, FlowFact>, spec: FlowSpec, graph: FlowGraph): Array<FlowFact> {
@@ -67,9 +91,7 @@ export function statementFlowView(
     if (basis === "as-reported") {
         const participating = [...participatingFacts(facts, spec, graph), ...selectedStatementMembers(graph, monetaryMembers)];
 
-        const reason = participating.some(fact => fact.derived === true)
-            ? "derived"
-            : participating.some(fact => fact.derived !== false) ? "unknown" : undefined;
+        const reason = flowTotalsOnlyReason(participating);
 
         if (reason) return { kind: "totals-only", reason, totals: realRootTotals(facts, spec) };
     }

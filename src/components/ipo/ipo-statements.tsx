@@ -7,11 +7,14 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 
 import { IpoFinancialsPanel } from "./ipo-financials-panel";
 
+const UNKNOWN_AVAILABILITY_FORM_FAMILIES = new Set(["F-1", "S-1"]);
+
 /** Availability belongs to the offering, never to a sibling registration or the issuer's lifecycle. */
 export function IpoStatementsAction({ ipo, onOpen }: { ipo: V2Ipo; onOpen?: (ipo: V2Ipo) => void }) {
     const available = ipo.has_financials === true;
 
-    const inspectable = available || (ipo.has_financials !== false && ipo.sources.registration?.form_family === "S-1");
+    const inspectable = available
+        || (ipo.has_financials !== false && UNKNOWN_AVAILABILITY_FORM_FAMILIES.has(ipo.sources.registration?.form_family ?? ""));
 
     if (!inspectable || ipo.ipo_id.startsWith("l-")) return <span className="text-muted-foreground">—</span>;
 
@@ -43,7 +46,7 @@ export function IpoStatementsDialog({ children, ipo, onClose }: { children?: Rea
                     <DialogTitle>{ipo?.issuer_name ?? "Offering"}</DialogTitle>
                 </DialogHeader>
                 {ipo && <p className="text-sm text-muted-foreground">{ipo.sources.registration?.track_key ?? ipo.ipo_id}</p>}
-                {ipo && (children ?? <IpoFinancialsPanel ipo={ipo} />)}
+                {ipo && (children ?? <IpoFinancialsPanel ipo={ipo} key={`${ipo.ipo_id}:${ipo.sources.registration?.track_key ?? ""}`} />)}
             </DialogContent>
         </Dialog>
     );

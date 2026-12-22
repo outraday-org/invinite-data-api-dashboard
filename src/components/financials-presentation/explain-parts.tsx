@@ -164,6 +164,10 @@ export function FormulaExpression({ fallbackText, renderOperand, result, terms }
 
                 if (term.kind === "paren") return <span className="text-muted-foreground text-lg font-light" key={index}>{term.text}</span>;
 
+                if (term.kind === "constant") {
+                    return <TextChip key={index} text={term.unit ? `${term.text} ${term.unit}` : term.text} />;
+                }
+
                 return (
                     <React.Fragment key={index}>
                         {term.member === null ? <TextChip text={fallbackText?.(term.text) ?? term.text} /> : renderOperand(term.member)}

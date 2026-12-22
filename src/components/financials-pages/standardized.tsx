@@ -5,6 +5,7 @@ import type { V2FinancialsView } from "@/lib/api/types";
 import { FinancialsStatementsView, ViewButtons } from "@/components/financials-presentation/financials-statements-view";
 import { PeriodTypeButtons } from "@/components/financials-presentation/period-type-buttons";
 import { StatementSelect } from "@/components/financials-presentation/statement-select";
+import { Button } from "@/components/ui/button";
 import { tierLabel, usePlanAllows } from "@/components/ui/credit-hint";
 import { FilterField } from "@/components/ui/filter-bar";
 import { isTierError } from "@/lib/api/errors";
@@ -41,6 +42,9 @@ export function StandardizedFinancials(props: FinancialsTabProps) {
     return search.layout === "flow" ? <FlowFinancials basis="standardized" {...props} /> : <StandardizedTables {...props} />;
 }
 
+/** Shared tooltip across Standardized and As-Reported: label, tooltip, and results agree. */
+const REPORTED_ONLY_TOOLTIP = "Show only directly reported values from eligible XBRL and HTML filings; excludes calculated, estimated and unknown values";
+
 function StandardizedTables({ tabs, ticker }: FinancialsTabProps) {
     const [search, update] = useFinancialsSearch();
 
@@ -59,6 +63,8 @@ function StandardizedTables({ tabs, ticker }: FinancialsTabProps) {
 
     const view: V2FinancialsView = pickedView ?? (presentationRefused || presentationAllowed === false ? "summary" : "presentation");
 
+    const reportedOnly = search.reportedOnly ?? false;
+
     // `/v1/financials/standardized[/detailed|/presentation]?company=<ticker>&statement=<one>&period=<type>`, newest first.
     const { data, error, fetchNextPage, hasNextPage, isFetchingNextPage, isLoading } = useV2FinancialsInfinite({
         asOf: search.asOf,
@@ -69,6 +75,7 @@ function StandardizedTables({ tabs, ticker }: FinancialsTabProps) {
         fiscalYearLte: search.fyTo,
         limit: STATEMENT_PAGE,
         period: periodType,
+        reportedOnly: reportedOnly || undefined,
         statement: [statement],
         view,
     });
@@ -81,7 +88,7 @@ function StandardizedTables({ tabs, ticker }: FinancialsTabProps) {
 
     return (
         <FinancialsFrame
-            activeCount={financialsFilterCount(search, FINANCIAL_HISTORY_FILTERS)}
+            activeCount={financialsFilterCount(search, [...FINANCIAL_HISTORY_FILTERS, ["reportedOnly"]])}
             description={VIEW_SUBTITLES[view]}
             filters={(
                 <>
@@ -89,9 +96,20 @@ function StandardizedTables({ tabs, ticker }: FinancialsTabProps) {
                         <FiscalYearRange from={search.fyFrom} onChange={update} to={search.fyTo} />
                     </FilterField>
                     <CompanyPointInTimeControls asOf={search.asOf} basis="standardized" company={ticker} filing={search.filing} onChange={update} period={periodType} statement={statement} />
+                    <FilterField label="Reported values">
+                        <Button
+                            aria-pressed={reportedOnly}
+                            className="w-full"
+                            onClick={() => update({ reportedOnly: reportedOnly ? undefined : true })}
+                            title={REPORTED_ONLY_TOOLTIP}
+                            variant={reportedOnly ? "default" : "outline"}
+                        >
+                            Reported only
+                        </Button>
+                    </FilterField>
                 </>
             )}
-            onReset={() => update({ asOf: undefined, filing: undefined, fyFrom: undefined, fyTo: undefined })}
+            onReset={() => update({ asOf: undefined, filing: undefined, fyFrom: undefined, fyTo: undefined, reportedOnly: undefined })}
             tabs={tabs}
             what={(
                 <>
@@ -110,6 +128,14 @@ function StandardizedTables({ tabs, ticker }: FinancialsTabProps) {
                 isLoading={isLoading}
                 onLoadMore={() => fetchNextPage()}
                 pages={pages}
+                reportedScope={{
+                    asOf: search.asOf,
+                    company: ticker,
+                    filing: search.filing,
+                    period: periodType,
+                    reportedOnly: reportedOnly || undefined,
+                    statement,
+                }}
                 statement={statement}
                 view={view}
             />

@@ -5,14 +5,16 @@ import { exposedUnitOnlyConcepts } from "./flow-corpus-audit.mjs";
 import { normalizedStatement } from "./prepare-flow-corpus.mjs";
 import { verifySnapshot } from "./review-flow-changes.mjs";
 
-const input = () => ({ row: { statements: { income_statement: { facts: { Total: { derived: false, value: 10 } } } } }, statement: "income-statement" });
+const input = (quality = "reported") => ({ row: { statements: { income_statement: { facts: { Total: { quality, value: 10 } } } } }, statement: "income-statement" });
 
 const before = () => ({ asOfSourceText: "source", currency: "USD", facts: [{ key: "Total", label: "Total", value: 10 }], graph: { links: [], nodes: [], notes: [] }, members: [], period: { period: "annual" }, requestActive: false, roots: ["Total"], segmentStatus: "inactive", source: { accession: "source" }, sourceText: "source", state: "no-calculation" });
 
-const after = () => ({ ...before(), facts: [{ ...before().facts[0], derived: false }] });
+const after = (quality = "reported") => ({ ...before(), facts: [{ ...before().facts[0], ...(quality !== undefined ? { quality } : {}) }] });
 
-test("only source-backed provenance metadata may be added without changing any financial field", () => {
-    assert.deepEqual(verifySnapshot(input(), before(), after(), after()), []);
+test("only source-backed quality metadata may be added without changing any financial field", () => {
+    for (const quality of ["reported", "calculated", "estimated", null]) {
+        assert.deepEqual(verifySnapshot(input(quality), before(), after(quality), after(quality)), []);
+    }
 
     for (const change of [{ value: 20 }, { value: -10 }, { label: "Different" }, { calculation: [{ key: "Other", weight: -1 }] }]) {
         const candidate = after();
@@ -22,11 +24,14 @@ test("only source-backed provenance metadata may be added without changing any f
         assert.ok(verifySnapshot(input(), before(), candidate, after()).length > 0);
     }
 
-    const falseProvenance = after();
+    for (const spoofed of ["calculated", "estimated", null]) {
+        const falseProvenance = after(spoofed);
 
-    falseProvenance.facts[0].derived = true;
+        assert.ok(verifySnapshot(input("reported"), before(), falseProvenance, after("reported")).includes("provenance/unit not source-backed: Total"));
+    }
 
-    assert.ok(verifySnapshot(input(), before(), falseProvenance, after()).includes("provenance/unit not source-backed: Total"));
+    // Upgrading explicit null quality to reported is rejected.
+    assert.ok(verifySnapshot(input(null), before(), after("reported"), after(null)).includes("provenance/unit not source-backed: Total"));
 });
 
 test("unexplained graph/root/request/source changes never become approved suppression", () => {
@@ -36,7 +41,7 @@ test("unexplained graph/root/request/source changes never become approved suppre
 });
 
 test("preparation preserves actual source fact insertion order and never changes provenance or values", () => {
-    const row = { statements: { income_statement: { facts: { Z: { derived: true, value: 10 }, A: { derived: false, value: 10 } } } } };
+    const row = { statements: { income_statement: { facts: { Z: { quality: "calculated", value: 10 }, A: { quality: "reported", value: 10 } } } } };
 
     const normalized = normalizedStatement({ basis: "as_reported", row, statement: "income_statement", statement_id: 7 });
 

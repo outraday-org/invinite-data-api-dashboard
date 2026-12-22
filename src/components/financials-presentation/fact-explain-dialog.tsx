@@ -2,8 +2,16 @@ import * as React from "react";
 
 import type { FilingDocumentTarget } from "@/components/sec/filing-document-dialog";
 import type { SecPanelTarget } from "@/components/sec/sec-source-panel";
-import type { V2FactPlacesResponse, V2FactResponse } from "@/lib/api/types";
-import type { FactOperandModel, FactPlaceTarget } from "@/lib/financials/fact-explanation";
+import type { AsReportedPageScope, ReportedLookupScope, V2FactScope } from "@/lib/api/queries";
+import type {
+    V2FactPlacesResponse,
+    V2FactQuality,
+    V2FactResponse,
+    V2FormulaProof,
+    V2FormulaSourceCell,
+    V2StatementPeriod,
+} from "@/lib/api/types";
+import type { FactPlaceTarget } from "@/lib/financials/fact-explanation";
 import type { ValueRef } from "@/lib/financials/value-ref";
 
 import { FinancialsStateNotice } from "@/components/financial-metrics/metrics-list-body";
@@ -17,8 +25,8 @@ import { Notice } from "@/components/ui/notice";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useV2Fact, useV2FactPlaces } from "@/lib/api/queries";
-import { factExplanationModel, factPlaceTargets, readableFormula } from "@/lib/financials/fact-explanation";
-import { formulaTerms } from "@/lib/financials/formula-terms";
+import { factExplanationModel, factPlaceTargets } from "@/lib/financials/fact-explanation";
+import { buildProofModel } from "@/lib/financials/formula-terms";
 
 import type { ValueFilingTarget } from "./explain-parts";
 
@@ -27,21 +35,34 @@ import {
     ExplainFields,
     ExplainSection,
     FilingRef,
-    FormulaExpression,
     fullNumber,
     Mono,
-    OperandChip,
-    ResultChip,
     ShowInFilingButton,
     ValueFilingDialog,
     ValueHero,
 } from "./explain-parts";
+import {
+    FormulaBreakdown,
+    proofStatusLabel,
+    QualityBadge,
+    ReasonCodesNotice,
+    sourceKindLabel,
+} from "./formula-breakdown";
 
 /**
- * The value cell a reader clicked: its fact id, the formula the detailed view already carries and the filing the value
- * comes from with its inline-XBRL element ("Open the filing" at the value; null element = at the top).
+ * The standardized value cell a reader clicked: its fact id, optional canonical formula proof already on the detailed
+ * cell, the filing with its inline-XBRL element, and the active column/cutoff scope so requests stay isolated.
  */
-export type ExplainTarget = { accession?: null | string; factId: string; formula: null | string | undefined; htmlTagId?: null | string; period: string };
+export type ExplainTarget = {
+    accession?: null | string;
+    displayedText?: null | string;
+    factId: string;
+    formula?: null | V2FormulaProof;
+    htmlTagId?: null | string;
+    period: string;
+    quality?: V2FactQuality;
+    scope?: AsReportedPageScope;
+};
 
 type Loadable<T> = { data: null | T | undefined; error: unknown; isLoading: boolean };
 
@@ -79,29 +100,30 @@ function PlacesBlock({ onOpenPlace, places }: { onOpenPlace: (target: FactPlaceT
 }
 
 /**
- * "Explain this number" (pure): the standardized fact's value up front (its place in the filing as the action), the
- * mapping rule that produced it, the formula as operand chips (a raw operand opens its own filing at the value), the
- * reported facts it rests on (each opening its filing at its element) and the places in the filed document.
+ * "Explain this number" (pure): the standardized fact's value up front with canonical quality (`Reported`,
+ * `◇ Calculated`, `≈ Estimated`, or `? Unknown`), the mapping rule, the shared accessible `FormulaBreakdown`
+ * (including recursive nested proof expansion for EPS denominators/numerators), the reported source facts,
+ * and the places in the filed document.
  */
-export function FactExplanationView({ fact, filing = null, formula, onOpenFiling, onOpenPlace, onOpenSource, onOpenValue, places }: {
+export function FactExplanationView({ displayedText = null, fact, filing = null, formula = null, onOpenFiling, onOpenPlace, onOpenSource, onOpenValue, places }: {
+    displayedText?: null | string;
     fact: Loadable<V2FactResponse>;
     /** The clicked value's own filing: "Open the filing" (at the value when `elementId` is set). */
     filing?: null | { elementId: null | string; onOpen: () => void };
-    formula: null | string | undefined;
-    onOpenFiling: (accession: string) => void;
+    /** Optional canonical `FormulaProof` already on the detailed row when the fact endpoint omits it. */
+    formula?: null | V2FormulaProof;
+    onOpenFiling: (accession: string, sourceCell?: V2FormulaSourceCell) => void;
     onOpenPlace: (target: FactPlaceTarget) => void;
     /** A source fact's filing at its element (default: `onOpenFiling`, at the top). */
     onOpenSource?: (accession: string, elementId: null | string) => void;
-    /** An operand's own filing, looked up by concept and period. */
+    /** An operand's own filing, looked up by concept and period within the active cutoff scope. */
     onOpenValue?: (ref: ValueRef, title: string) => void;
     /** null = the plan lacks the places operation (no request was sent). */
     places: Loadable<V2FactPlacesResponse> | null;
 }) {
     const model = React.useMemo(() => (fact.data ? factExplanationModel(fact.data) : null), [fact.data]);
 
-    const stated = formula ?? model?.rule.formula ?? null;
-
-    const terms = React.useMemo(() => (stated && model ? formulaTerms(stated, model.operands.map(operand => operand.ref)) : []), [model, stated]);
+    const fallbackProof = React.useMemo(() => (model?.proof ? null : buildProofModel(formula)), [formula, model?.proof]);
 
     if (fact.error) return <FinancialsStateNotice error={fact.error} pendingTitle="Explanation is being prepared" title="Failed to explain this value" />;
 
@@ -109,79 +131,83 @@ export function FactExplanationView({ fact, filing = null, formula, onOpenFiling
 
     const cik = fact.data.company.cik;
 
-    const concepts = new Set(model.operands.map(operand => operand.concept ?? operand.label));
-
-    const mixed = concepts.size > 1;
-
-    const sharedConcept = !mixed ? model.operands.at(0)?.concept ?? null : null;
-
-    const matched = new Set(terms.flatMap(term => (term.kind === "operand" && term.member !== null ? [term.member] : [])));
-
-    const openable = onOpenValue !== undefined && model.operands.some(operand => operand.ref !== null);
-
-    const chip = (operand: FactOperandModel, index: number) => {
-        const { ref } = operand;
-
-        return (
-            // The operand tree has no id: its position is its identity.
-            <OperandChip
-                chip={{
-                    concept: mixed ? operand.concept ?? operand.label : null,
-                    months: operand.months,
-                    period: operand.period ?? (mixed ? null : (operand.nested > 0 ? `${operand.label} (${operand.nested} more)` : operand.label)),
-                    value: terms.length > 0 ? operand.stored : operand.value,
-                }}
-                key={index}
-                onOpen={ref && onOpenValue ? () => onOpenValue(ref, [operand.concept, operand.period].filter(Boolean).join(" · ")) : undefined}
-            />
-        );
-    };
+    const proof = model.proof ?? fallbackProof;
 
     const openSource = (accession: string, anchor: null | string) => (onOpenSource ? onOpenSource(accession, anchor) : onOpenFiling(accession));
+
+    const selectorText = model.selector.mode === "as_of" && model.selector.as_of
+        ? `As of ${model.selector.as_of}`
+        : model.selector.mode === "filing" && model.selector.filing
+            ? `Filing ${model.selector.filing}`
+            : null;
 
     return (
         <div className="flex min-w-0 flex-col gap-5 [overflow-wrap:anywhere]" data-testid="fact-explanation">
             <ValueHero
                 action={filing ? <ShowInFilingButton elementId={filing.elementId} onOpen={filing.onOpen} /> : null}
+                badge={<QualityBadge quality={model.quality} />}
                 caption={model.metricName}
-                sub={<Mono>{model.factId}</Mono>}
-                unit={model.unit}
+                sub={(
+                    <>
+                        <Mono>{model.factId}</Mono>
+                        <div>
+                            {[
+                                sourceKindLabel(model.sourceKind),
+                                proofStatusLabel(model.proofStatus),
+                                selectorText,
+                            ].filter(Boolean).join(" · ")}
+                        </div>
+                    </>
+                )}
+                unit={model.currency ?? model.unit}
                 value={model.value}
             />
 
-            <ExplainSection aside={openable && terms.length > 0 ? <span className="text-muted-foreground text-xs">Click an operand to see it in its filing</span> : null} title="Rule">
+            <ExplainSection title="Rule">
                 <ExplainFields>
                     {model.rule.kind && <ExplainField label="Kind"><Badge variant="outline">{model.rule.kind}</Badge></ExplainField>}
                     {model.rule.alias && <ExplainField label="Takes"><Mono>{model.rule.alias}</Mono></ExplainField>}
-                    {terms.length === 0 && <ExplainField label="Formula">None: the value is reported as filed</ExplainField>}
+                    {!proof && model.quality === "reported" && (
+                        <ExplainField label="Formula">None: the value is reported as filed</ExplainField>
+                    )}
                     {model.rule.notes && <ExplainField label="Notes"><span className="text-muted-foreground text-xs leading-relaxed">{model.rule.notes}</span></ExplainField>}
                 </ExplainFields>
-                {terms.length > 0 && (
-                    <div className="flex flex-col gap-1.5 border-t pt-2">
-                        <span className="text-muted-foreground">
-                            Formula
-                            {sharedConcept && (
-                                <>
-                                    {" · "}
-                                    <Mono>{sharedConcept}</Mono>
-                                </>
-                            )}
-                        </span>
-                        <FormulaExpression
-                            fallbackText={readableFormula}
-                            renderOperand={index => chip(model.operands[index], index)}
-                            result={<ResultChip value={model.value} />}
-                            terms={terms}
-                        />
-                    </div>
-                )}
             </ExplainSection>
 
-            {model.operands.length > matched.size && (
-                <ExplainSection title="Operands">
-                    <div className="flex flex-wrap gap-1.5">{model.operands.map((operand, index) => (matched.has(index) ? null : chip(operand, index)))}</div>
-                </ExplainSection>
-            )}
+            {proof
+                ? (
+                        <ExplainSection title={model.quality === "estimated" ? "Estimated calculation" : "Calculation & proof"}>
+                            <FormulaBreakdown
+                                cik={cik}
+                                displayedText={displayedText}
+                                gaps={model.gaps}
+                                onOpenFiling={onOpenFiling}
+                                onOpenValue={onOpenValue}
+                                proof={proof}
+                            />
+                        </ExplainSection>
+                    )
+                : model.quality === null
+                    ? (
+                            <ExplainSection title="Unknown quality">
+                                <p className="text-muted-foreground text-xs">
+                                    Insufficient verified evidence to classify or prove this value.
+                                </p>
+                                <ReasonCodesNotice gaps={model.gaps} reasonCodes={model.reasonCodes} />
+                            </ExplainSection>
+                        )
+                    : (model.quality !== "reported" || model.reasonCodes.length > 0 || model.gaps.length > 0)
+                            ? (
+                                    <ExplainSection title="Proof status">
+                                        <p className="text-muted-foreground text-xs">
+                                            {model.proofStatus === "unavailable"
+                                                ? "Calculation proof is unavailable for this value."
+                                                : proofStatusLabel(model.proofStatus)}
+                                        </p>
+                                        <ReasonCodesNotice gaps={model.gaps} reasonCodes={model.reasonCodes} />
+                                    </ExplainSection>
+                                )
+                            : null}
 
             <ExplainSection title="Source facts">
                 {model.sources.length === 0
@@ -220,16 +246,48 @@ export function FactExplanationView({ fact, filing = null, formula, onOpenFiling
     );
 }
 
-/** The dialog around `FactExplanationView`: asks `/v1/facts/{id}` and `/v1/fact-places?fact=` while open. */
-export function FactExplainDialog({ onClose, target }: { onClose: () => void; target: ExplainTarget | null }) {
+/**
+ * The dialog around `FactExplanationView`: asks `/v1/facts/{id}` and `/v1/fact-places?fact=` bound to the active
+ * column/cutoff `scope` while open, and passes the same cutoff `scope` through `ValueFilingDialog` so historical
+ * nested operand links never resolve current-only values.
+ */
+export function FactExplainDialog({ onClose, rows = [], scope, target }: {
+    onClose: () => void;
+    rows?: ReadonlyArray<V2StatementPeriod>;
+    scope?: AsReportedPageScope;
+    target: ExplainTarget | null;
+}) {
     const factId = target?.factId ?? null;
 
-    const fact = useV2Fact(factId);
+    const effectiveScope = target?.scope ?? scope;
+
+    const factScope: V2FactScope = React.useMemo(() => ({
+        asOf: effectiveScope?.asOf,
+        basis: "standardized",
+        company: effectiveScope?.company,
+        filing: effectiveScope?.filing,
+        period: effectiveScope?.period,
+        reportedOnly: effectiveScope?.reportedOnly,
+        statement: effectiveScope?.statement,
+    }), [effectiveScope]);
+
+    const lookupScope: ReportedLookupScope | undefined = React.useMemo(() => (
+        effectiveScope
+            ? {
+                    asOf: effectiveScope.asOf,
+                    displaySign: effectiveScope.displaySign,
+                    filing: effectiveScope.filing,
+                    reportedOnly: effectiveScope.reportedOnly,
+                }
+            : undefined
+    ), [effectiveScope]);
+
+    const fact = useV2Fact(factId, factScope);
 
     // A plan known to lack the PRO places operation sends no request (`null` = unknown plan: asked, a 403 is its notice).
     const placesAllowed = usePlanAllows("listFactPlaces");
 
-    const places = useV2FactPlaces(placesAllowed === false ? null : factId);
+    const places = useV2FactPlaces(placesAllowed === false ? null : factId, factScope);
 
     const [source, setSource] = React.useState<null | SecPanelTarget>(null);
 
@@ -251,12 +309,13 @@ export function FactExplainDialog({ onClose, target }: { onClose: () => void; ta
                         <ScrollArea className="h-0 min-w-0 grow px-4 pb-4">
                             {target && (
                                 <FactExplanationView
+                                    displayedText={target.displayedText ?? null}
                                     fact={{ data: fact.data, error: fact.error, isLoading: fact.isLoading }}
                                     filing={valueFiling
                                         ? { elementId: target.htmlTagId ?? null, onOpen: () => setDocument({ accession: valueFiling, elementId: target.htmlTagId ?? null, title: target.period }) }
                                         : null}
-                                    formula={target.formula}
-                                    onOpenFiling={accession => setDocument({ accession, elementId: null, title: target.period })}
+                                    formula={target.formula ?? null}
+                                    onOpenFiling={(accession, sourceCell) => setDocument({ accession, elementId: null, sourceCell, title: target.period })}
                                     onOpenPlace={place => setSource({ blockId: place.blockId, kind: "citation", title: `${target.period} in the filing · ${place.label.toLowerCase()}`, versionId: place.versionId })}
                                     onOpenSource={(accession, elementId) => setDocument({ accession, elementId, title: target.period })}
                                     onOpenValue={(ref, title) => setValue({ ref, title })}
@@ -269,7 +328,7 @@ export function FactExplainDialog({ onClose, target }: { onClose: () => void; ta
             </Dialog>
             <SecSourceDialog onClose={() => setSource(null)} target={source} />
             <FilingDocumentDialog onClose={() => setDocument(null)} target={document} />
-            <ValueFilingDialog cik={fact.data?.company.cik ?? null} onClose={() => setValue(null)} target={value} />
+            <ValueFilingDialog cik={fact.data?.company.cik ?? null} onClose={() => setValue(null)} rows={rows} scope={lookupScope} target={value} />
         </>
     );
 }

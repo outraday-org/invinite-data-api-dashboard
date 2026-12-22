@@ -19,14 +19,21 @@ const SHARE_COUNT_CONCEPTS = new Set([
     "WeightedAverageNumberOfSharesOutstandingBasic",
 ]);
 
+/** Authoritative share-count concept tags (US-GAAP / DEI). Namespace validation belongs to the caller. */
+export function isShareCountConcept(concept: string): boolean {
+    const trimmed = concept.trim();
+
+    const local = trimmed.split(":").at(-1)?.split("_").at(-1) ?? trimmed;
+
+    return SHARE_COUNT_CONCEPTS.has(local);
+}
+
 /** A count is NOT per-share, but it is also NOT an eligible currency root. Opaque unit ids imply nothing. */
 export function isMonetaryRootFact(fact: FlowFact): boolean {
-    const local = fact.key.split(":").at(-1)?.split("_").at(-1) ?? fact.key;
-
     return !isPerShare(fact.key, fact.unit)
         && !/^(?:xbrli[:_])?shares$/iu.test(fact.unit?.trim() ?? "")
         && !SHARE_COUNT_METRICS.has(fact.key)
-        && !SHARE_COUNT_CONCEPTS.has(local);
+        && !isShareCountConcept(fact.key);
 }
 
 /** Root resolution only. Keep original count facts/terms available to existing graph diagnostics and the adapter. */

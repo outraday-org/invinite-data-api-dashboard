@@ -21,6 +21,7 @@ import {
     missingPresetFields,
     removeNodeFromTree,
     resetToSimpleMode,
+    resolveScreenValueFlags,
     returnToSimpleMode,
     SCREEN_OPERATORS,
     SCREEN_PRESETS,
@@ -30,8 +31,10 @@ import {
     screenFilterInput,
     screenPage,
     screenPresetDraft,
+    screenValueQuality,
     timeBasisName,
     updateGroupInTree,
+    VALUE_FLAGS,
 } from "./screen-state";
 
 const allBases: ScreenField["supported_bases"] = ["ttm", "annual", "quarterly"];
@@ -663,5 +666,47 @@ describe("grouped boolean where expressions and mode transitions", () => {
         expect(keyAB).not.toBe(keyBA);
 
         expect(keyAB).not.toBe(keyNested);
+    });
+
+    it("resolves quality and legacy value_flags without inferring reported when absent", () => {
+        expect(Object.keys(VALUE_FLAGS).sort()).toEqual([
+            "class_a",
+            "provisional_close",
+            "quality_calculated",
+            "quality_estimated",
+            "quality_reported",
+            "quality_unknown",
+        ]);
+
+        // Absence of flags proves nothing: never synthesize quality_reported.
+        expect(resolveScreenValueFlags(undefined)).toEqual([]);
+
+        expect(resolveScreenValueFlags([])).toEqual([]);
+
+        expect(screenValueQuality(undefined)).toBeUndefined();
+
+        expect(screenValueQuality(["class_a", "provisional_close"])).toBeUndefined();
+
+        // Combined flags preserve distinct modifier and quality markers in order and deduplicate.
+        const combined = resolveScreenValueFlags(["class_a", "quality_estimated", "provisional_close", "quality_estimated"]);
+
+        expect(combined.map(item => [item.flag, item.label, item.symbol, item.kind, item.known])).toEqual([
+            ["class_a", "Class A", undefined, "modifier", true],
+            ["quality_estimated", "Estimated", "≈", "quality", true],
+            ["provisional_close", "Provisional", undefined, "modifier", true],
+        ]);
+
+        expect(screenValueQuality(["class_a", "quality_estimated"])).toBe("estimated");
+
+        expect(screenValueQuality(["quality_calculated"])).toBe("calculated");
+
+        expect(screenValueQuality(["quality_reported"])).toBe("reported");
+
+        expect(screenValueQuality(["quality_unknown"])).toBeNull();
+
+        // Unknown future flags are preserved verbatim without crashing or dropping.
+        expect(resolveScreenValueFlags(["future_flag"])).toEqual([
+            { flag: "future_flag", kind: "modifier", known: false, label: "future_flag", tooltip: "future_flag" },
+        ]);
     });
 });

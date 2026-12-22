@@ -14,6 +14,7 @@ import { hasStatement, presentationPeriods, statementColumns, statementLines } f
 
 import { FinancialsFlatTable } from "./financials-flat-table";
 import { FinancialsPresentationTable } from "./financials-presentation-table";
+import { sharedReportedCurrency, statementCurrencies } from "./reported-format";
 
 const VIEW_OPTIONS: Array<{ label: string; value: "flow" | V2FinancialsView }> = [
     { label: "Standard", value: "summary" },
@@ -45,14 +46,14 @@ export function ViewButtons({ badges, onValueChange, value }: {
 /** Where "Explain this number" lives: the detailed view (a standardized fact id, an as-reported value's own lineage). */
 const EXPLAIN_HINTS: Record<V2FinancialsBasis, Record<V2FinancialsView, string>> = {
     "as-reported": {
-        detailed: "Click a value to explain it: formula and operands of a computed value, source filing and its place in the filing.",
-        presentation: "Click a value to see how it came about and where it was filed.",
-        summary: "Click a filed value to see every filing that stated it; the Detailed view explains each value.",
+        detailed: "Click a value to inspect its quality, exact formula breakdown, operands and source filing.",
+        presentation: "Click a value to inspect its quality, formula breakdown and source filing.",
+        summary: "Click a reported value to see every filing that stated it; switch to Detailed for full formula breakdowns.",
     },
     "standardized": {
-        detailed: "Click a value to explain it: rule, formula, source filing and its place in the filing.",
-        presentation: "The Detailed view explains each value.",
-        summary: "The Detailed view explains each value.",
+        detailed: "Click a value to inspect its quality, mapping rule, exact formula breakdown and source filing.",
+        presentation: "Quality markers show calculated (◇), estimated (≈) and unknown (?) values; switch to Detailed for full formula breakdowns.",
+        summary: "Quality markers show calculated (◇), estimated (≈) and unknown (?) values; switch to Detailed for full formula breakdowns.",
     },
 };
 
@@ -106,10 +107,22 @@ export function FinancialsStatementsView({
         />
     );
 
-    // The line above the table: the currency and where "Explain this number" lives (the tree adds Expand / Collapse).
+    const isReportedPresentation = basis === "as-reported" && view === "presentation";
+
+    const currencies = React.useMemo(() => statementCurrencies(pages), [pages]);
+
+    const sharedCurrency = React.useMemo(() => sharedReportedCurrency(pages), [pages]);
+
+    const flatCurrencyHint = sharedCurrency
+        ? `Values in ${sharedCurrency}`
+        : currencies.length > 1
+            ? `Mixed currencies (${currencies.join(", ")}) — see period currency`
+            : null;
+
+    // The line above the table: the currency (only when verified across all loaded pages/periods) and explain hint.
     const toolbar = (
         <>
-            {meta?.currency && <span data-testid="financials-meta">{`Values in ${meta.currency}`}</span>}
+            {!isReportedPresentation && flatCurrencyHint && <span data-testid="financials-meta">{flatCurrencyHint}</span>}
             <span data-testid="explain-hint">{EXPLAIN_HINTS[basis][view]}</span>
         </>
     );
@@ -123,11 +136,23 @@ export function FinancialsStatementsView({
             pendingTitle={STATEMENTS_PENDING_TITLE}
             state={state}
             title="Failed to load financials"
-            toolbar={view === "presentation" ? undefined : toolbar}
+            toolbar={undefined}
         >
             {view === "presentation"
-                ? <FinancialsPresentationTable actions={actions} asReported={basis === "as-reported"} key={scopeKey} periods={trees} pointInTime={pointInTime} reportedScope={reportedScope} statement={statement} toolbar={toolbar} />
-                : <FinancialsFlatTable cik={rows.at(0)?.company.cik ?? null} columns={columns} filedValues={basis === "as-reported"} key={scopeKey} lines={lines} pointInTime={pointInTime} reportedScope={reportedScope} rows={rows} />}
+                ? (
+                        <FinancialsPresentationTable
+                            actions={actions}
+                            asReported={basis === "as-reported"}
+                            key={scopeKey}
+                            periods={trees}
+                            pointInTime={pointInTime}
+                            reportedCurrency={isReportedPresentation ? sharedCurrency : undefined}
+                            reportedScope={reportedScope}
+                            statement={statement}
+                            toolbar={toolbar}
+                        />
+                    )
+                : <FinancialsFlatTable cik={rows.at(0)?.company.cik ?? null} columns={columns} filedValues={basis === "as-reported"} key={scopeKey} lines={lines} pointInTime={pointInTime} reportedScope={reportedScope} rows={rows} toolbar={toolbar} />}
         </MetricsListBody>
     );
 }

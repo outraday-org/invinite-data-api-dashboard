@@ -38,7 +38,7 @@ const AS_REPORTED_VIEW_OPERATIONS = {
 const VIEW_SUBTITLES: Record<V2FinancialsView, string> = {
     detailed: `Line items with the company's captions, formula and source filing per value (${tierLabel(AS_REPORTED_VIEW_OPERATIONS.detailed)})`,
     presentation: `Financial data reported by the company (tree / presentation format, ${tierLabel(AS_REPORTED_VIEW_OPERATIONS.presentation)})`,
-    summary: "Financial data reported by the company, by XBRL concept",
+    summary: "Financial data reported by the company across eligible XBRL and HTML filing sources",
 };
 
 /** The page body of the Financials route's tab (`/$ticker/financials?view=`): the statement tables, or `?layout=flow` the Sankey. */
@@ -110,12 +110,12 @@ function AsReportedTables({ tabs, ticker }: FinancialsTabProps) {
                     <FilterField label="Signs">
                         {id => <FilterSelect aria-label="Display sign" className="w-full" id={id} onValueChange={value => update({ sign: value === "as_filed" ? undefined : value })} options={DISPLAY_SIGN_OPTIONS} value={displaySign} />}
                     </FilterField>
-                    <FilterField label="Derived values">
+                    <FilterField label="Reported values">
                         <Button
                             aria-pressed={reportedOnly}
                             className="w-full"
                             onClick={() => update({ reportedOnly: reportedOnly ? undefined : true })}
-                            title="Hide the values Invinite derived (Q4, TTM, YTD)"
+                            title="Show only directly reported values from eligible XBRL and HTML filings; excludes calculated, estimated and unknown values"
                             variant={reportedOnly ? "default" : "outline"}
                         >
                             Reported only

@@ -6,12 +6,15 @@
 /** One term of a fact's calculation: the child's key (an as-reported concept or a standardized metric id) and its weight. */
 export type FlowTerm = { key: string; weight: number };
 
+/** Canonical evidence quality from the Data API; null or omitted means insufficient evidence, never reported. */
+export type FlowQuality = "calculated" | "estimated" | "reported" | null;
+
 /** One statement line of one period: key = concept (as reported) or metric id (standardized), value in the served sign. */
 export type FlowFact = {
     calculation?: ReadonlyArray<FlowTerm>;
-    /** Only an explicit false proves a reported fact; omitted/malformed provenance is unknown. */
-    derived?: boolean;
-    /** Present only when supplied by the input (standardized facts); never inferred from row.currency. */
+    /** Only an explicit "reported" proves a reported fact; calculated, estimated, null or omitted provenance is not reported. */
+    quality?: FlowQuality;
+    /** Present only when supplied by the input; never inferred from row.currency. */
     unit?: string;
     key: string;
     label: string;
@@ -89,7 +92,7 @@ export type FlowSpec = {
  * One row the statement prints under a line (`member_facts` of the as-reported detailed record, one axis): AAPL's
  * Products / Services under net sales. `concept` = the line's concept; values in the served sign.
  */
-export type FlowMemberRow = FlowMemberRef & { concept: string; derived?: boolean; key: string; label: string; unit?: string; value: number };
+export type FlowMemberRow = FlowMemberRef & { concept: string; key: string; label: string; member: string; quality?: FlowQuality; unit?: string; value: number };
 
 /** `?flowColors=`: `role` (default) = colour by node role with the legend; `node` = one palette colour per node. */
 export const FLOW_COLOR_MODES = ["role", "node"] as const;

@@ -74,7 +74,7 @@ export function cagrRows(periods: ReadonlyArray<V2CagrPeriod>): Array<CagrTableR
             let row = rowMap.get(key);
 
             if (!row) {
-                row = { calculations: {}, horizon: period.horizon, key, label: `${financialMetricLabel(metricId)} (${period.horizon}Y CAGR)`, metricId, sources: {}, values: {} };
+                row = { calculations: {}, horizon: period.horizon, key, label: `${financialMetricLabel(metricId)} (${period.horizon}Y CAGR)`, metricId, qualities: {}, reasonCodes: {}, sources: {}, values: {} };
 
                 rowMap.set(key, row);
             }
@@ -85,9 +85,25 @@ export function cagrRows(periods: ReadonlyArray<V2CagrPeriod>): Array<CagrTableR
 
             if (row.sources && period.source) row.sources[label] = period.source;
 
-            row.values[label] = calculation && calculation.status !== "computed" && calculation.status !== "not_evaluated"
+            const numericValue = calculation && calculation.status !== "computed" && calculation.status !== "not_evaluated"
                 ? undefined
                 : period.facts[metricId] ?? (calculation?.status === "computed" ? calculation.value : undefined);
+
+            row.values[label] = numericValue;
+
+            if (row.qualities) {
+                if (Object.hasOwn(period.quality, metricId)) {
+                    row.qualities[label] = period.quality[metricId];
+                }
+                else if (numericValue !== undefined) {
+                    // Absence of quality on a numeric value is unknown (null), never reported.
+                    row.qualities[label] = null;
+                }
+            }
+
+            if (row.reasonCodes) {
+                row.reasonCodes[label] = Object.hasOwn(period.reason_codes, metricId) ? period.reason_codes[metricId] : [];
+            }
         }
     }
 
@@ -133,7 +149,17 @@ export function CagrView({ pages, ...state }: MetricsListState & { pages: Readon
                 formatValue={formatFractionPercentCompact}
                 periodLabels={labels}
                 pointInTime={pointInTime}
-                renderCell={(row, period, value) => <CagrCell calculation={row.calculations[period]} horizon={row.horizon} metric={row.label} period={period} value={value} />}
+                renderCell={(row, period, value) => (
+                    <CagrCell
+                        calculation={row.calculations[period]}
+                        horizon={row.horizon}
+                        metric={row.label}
+                        period={period}
+                        quality={row.qualities && Object.hasOwn(row.qualities, period) ? row.qualities[period] : undefined}
+                        reasonCodes={row.reasonCodes?.[period]}
+                        value={value}
+                    />
+                )}
                 rows={rows}
             />
         </MetricsListBody>

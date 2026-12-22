@@ -1,22 +1,30 @@
 /**
- * "Explain this number" (backend tasks/data-api-dashboard O7 group 4): `GET /v1/facts/{fact_id}` → a view model. The
- * spec types `rule`, `operands[]` and `source_facts[]` as free JSON, so every field is read defensively (a missing or
- * differently typed field is null, never a throw).
+ * "Explain this number" for a standardized fact (`GET /v1/facts/{fact_id}`) on the canonical `20.0.0` proof contract.
+ *
+ * Uses the same validated `ProofModel` / `ProofOperandModel` as As-Reported explanations so Standardized EPS and other
+ * nested metrics expand through numerator adjustments, denominators, and nested calculations down to filing inputs.
  */
-import type { JsonValue, V2FactPlace, V2FactResponse } from "@/lib/api/types";
+import type {
+    JsonValue,
+    V2FactPlace,
+    V2FactQuality,
+    V2FactResponse,
+    V2FactSelector,
+    V2FactSourceKind,
+    V2ProofStatus,
+} from "@/lib/api/types";
 
 import { financialMetricLabel } from "@/lib/financials/metric-labels";
 import { formatDay } from "@/lib/format";
 
-import type { ValueRef } from "./value-ref";
+import type { FormulaTerm, ProofModel, ProofOperandModel } from "./formula-terms";
 
-import { refMonths, refOfFactId, refPeriodText } from "./value-ref";
+import { buildProofModel } from "./formula-terms";
 
 type JsonObject = { [key: string]: JsonValue };
 
 const isObject = (value: JsonValue | undefined): value is JsonObject => typeof value === "object" && value !== null && !Array.isArray(value);
 
-/** A field the free JSON may leave out or set to null. */
 const isAbsent = (value: JsonValue | undefined): value is null | undefined => value === undefined || value === null;
 
 const text = (value: JsonValue | undefined): null | string => (typeof value === "string" && value.trim() ? value : null);
@@ -52,8 +60,7 @@ function periodText(fact: JsonObject): null | string {
 
 /**
  * A raw fact id in words: `320193|RevenueFromContractWithCustomerExcludingAssessedTax|2025-09-28T00:00:00|2026-09-26T00:00:00|-|-`
- * (cik | concept | start | end | …) → "RevenueFromContractWithCustomerExcludingAssessedTax · Sep 28, 2025 – Sep 26, 2026";
- * null for anything of another shape.
+ * → "RevenueFromContractWithCustomerExcludingAssessedTax · Sep 28, 2025 – Sep 26, 2026"; null for another shape.
  */
 export function factIdText(id: string): null | string {
     const parts = id.split("|");
@@ -69,14 +76,6 @@ export function factIdText(id: string): null | string {
     return period ? `${concept} · ${period}` : concept;
 }
 
-/** A raw fact id inside a formula (no spaces; `|`-separated, led by the CIK). */
-const FACT_ID_IN_FORMULA = /\b\d+\|[A-Za-z][\w.:-]*\|[^\s|]*\|[^\s|]*(?:\|[^\s|]*)*/gu;
-
-/** A formula with each raw fact id in words ("… · Sep 28, 2025 – Sep 26, 2026"); other text kept as stated. */
-export function readableFormula(formula: string): string {
-    return formula.replace(FACT_ID_IN_FORMULA, id => factIdText(id) ?? id);
-}
-
 /** A segment / dimension object in words ("srt:ProductOrServiceAxis = aapl:IPhoneMember"); none = null. */
 function segmentText(value: JsonValue | undefined): null | string {
     if (!isObject(value)) return null;
@@ -87,35 +86,16 @@ function segmentText(value: JsonValue | undefined): null | string {
 }
 
 export type FactRuleModel = {
-    /** "us_gaap:RevenueFromContractWithCustomerExcludingAssessedTax" (the concept the rule takes). */
     alias: null | string;
-    /** The rule's formula text when it computes the value. */
     formula: null | string;
-    /** alias / formula / … */
     kind: null | string;
     notes: null | string;
     ruleId: null | string;
     statement: null | string;
 };
 
-/**
- * One operand: its label, how many operands it nests, its value as weighted in the formula (`value`, a subtracted one
- * negative) and as stored (`stored`), and the filed value it names (`ref`, a raw fact id; null = a metric).
- */
-export type FactOperandModel = {
-    concept: null | string;
-    label: string;
-    months: null | number;
-    nested: number;
-    period: null | string;
-    ref: null | ValueRef;
-    stored: null | number;
-    value: null | number;
-};
-
 export type FactSourceModel = {
     accession: null | string;
-    /** The inline-XBRL element id in that filing. */
     anchor: null | string;
     basis: null | string;
     concept: string;
@@ -124,11 +104,27 @@ export type FactSourceModel = {
     value: null | number;
 };
 
+export type FactGapModel = {
+    code: null | string;
+    detail: null | string;
+    ref: null | string;
+};
+
 export type FactExplanationModel = {
+    currency: null | string;
     factId: string;
+    formulaTerms: Array<FormulaTerm>;
+    gaps: Array<FactGapModel>;
+    metricId: string;
     metricName: string;
-    operands: Array<FactOperandModel>;
+    operands: Array<ProofOperandModel>;
+    proof: null | ProofModel;
+    proofStatus: V2ProofStatus;
+    quality: V2FactQuality;
+    reasonCodes: Array<string>;
     rule: FactRuleModel;
+    selector: V2FactSelector;
+    sourceKind: V2FactSourceKind;
     sources: Array<FactSourceModel>;
     unit: null | string;
     value: number;
@@ -153,39 +149,6 @@ function ruleModel(rule: JsonValue | undefined): FactRuleModel {
     };
 }
 
-function operandModel(operand: JsonValue): FactOperandModel {
-    const object = isObject(operand) ? operand : {};
-
-    const metricId = text(object.metric_id);
-
-    // A derived fact's operands name a raw fact by `id` (cik | concept | start | end | …) and carry
-    // `weighted_value` / `stored_value` (live answer 2026-11-22, F036).
-    const id = text(object.id);
-
-    const metricName = metricId ? financialMetricLabel(metricId) || metricId : null;
-
-    const concept = text(object.concept);
-
-    const label = concept ?? text(object.label) ?? metricName ?? (id ? factIdText(id) ?? id : "Operand");
-
-    const nested = Object.values(object).find(Array.isArray);
-
-    const ref = id ? refOfFactId(id, false) : null;
-
-    const value = numeric(object.value) ?? numeric(object.weighted_value) ?? numeric(object.stored_value);
-
-    return {
-        concept: ref?.concept ?? concept ?? metricName,
-        label,
-        months: ref ? refMonths(ref) : null,
-        nested: Array.isArray(nested) ? nested.length : 0,
-        period: ref ? refPeriodText(ref) : null,
-        ref,
-        stored: numeric(object.stored_value) ?? numeric(object.value) ?? value,
-        value,
-    };
-}
-
 function sourceModel(source: JsonValue): FactSourceModel {
     const object = isObject(source) ? source : {};
 
@@ -198,22 +161,43 @@ function sourceModel(source: JsonValue): FactSourceModel {
         concept: text(object.concept) ?? text(raw.concept) ?? "—",
         period: periodText(raw),
         segment: segmentText(object.segment),
-        // A derived source fact states its value under `derived` (the enriched fact it rests on).
-        value: numeric(raw.value) ?? numeric(object.value) ?? (isObject(object.derived) ? numeric(object.derived.value) : null),
+        value: numeric(raw.value) ?? numeric(object.value),
     };
 }
 
-/** The explanation of one standardized fact, ready to render. */
+function gapModel(gap: JsonValue): FactGapModel {
+    const object = isObject(gap) ? gap : {};
+
+    return {
+        code: text(object.code) ?? text(object.reason),
+        detail: text(object.detail) ?? text(object.message),
+        ref: text(object.ref) ?? text(object.source_id),
+    };
+}
+
+/** The canonical explanation of one standardized fact, ready to render. */
 export function factExplanationModel(data: V2FactResponse): FactExplanationModel {
     const rule = ruleModel(data.rule);
 
     const ruleName = isObject(data.rule) ? text(data.rule.metric_name) : null;
 
+    const proof = buildProofModel(data.formula);
+
     return {
+        currency: data.currency ?? proof?.currency ?? null,
         factId: data.fact_id,
+        formulaTerms: proof?.terms ?? [],
+        gaps: data.gaps.map(gapModel),
+        metricId: data.metric_id,
         metricName: ruleName ?? (financialMetricLabel(data.metric_id) || data.metric_id),
-        operands: data.operands.map(operandModel),
+        operands: proof?.operands ?? [],
+        proof,
+        proofStatus: proof?.truncated && data.proof_status === "complete" ? "partial" : data.proof_status,
+        quality: data.quality,
+        reasonCodes: [...new Set([...(proof?.reasonCodes ?? []), ...data.reason_codes])],
         rule,
+        selector: data.selector,
+        sourceKind: data.source_kind,
         sources: data.source_facts.map(sourceModel),
         unit: data.unit,
         value: data.value,

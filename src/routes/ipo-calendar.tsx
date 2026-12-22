@@ -434,7 +434,13 @@ export function IpoDetailTabs({ initialTab, ipo }: { initialTab: IpoDetailTab; i
 function IpoDetailDialog({ initialTab, ipo, onClose }: { initialTab: IpoDetailTab; ipo: null | V2Ipo; onClose: () => void }) {
     return (
         <IpoStatementsDialog ipo={ipo} onClose={onClose}>
-            {ipo && <IpoDetailTabs initialTab={initialTab} ipo={ipo} key={`${ipo.ipo_id}:${initialTab}`} />}
+            {ipo && (
+                <IpoDetailTabs
+                    initialTab={initialTab}
+                    ipo={ipo}
+                    key={`${ipo.ipo_id}:${ipo.sources.registration?.track_key ?? ""}:${initialTab}`}
+                />
+            )}
         </IpoStatementsDialog>
     );
 }

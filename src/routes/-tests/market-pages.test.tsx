@@ -303,12 +303,25 @@ describe("/ipo-calendar (`/v1/ipos`, `/v1/ipos/{ipo_id}`)", () => {
 
         const pending = { ...ordinary, has_financials: null, ipo_id: "r-0002156369-333-320002", issuer_name: "Pending Corp" };
 
+        const pendingForeign = {
+            ...ordinary,
+            has_financials: null,
+            ipo_id: "r-0002156369-333-320003",
+            issuer_name: "Foreign Pending Corp",
+            sources: {
+                ...ordinary.sources,
+                registration: ordinary.sources.registration
+                    ? { ...ordinary.sources.registration, form_family: "F-1" as const, track_key: "333-320003" }
+                    : null,
+            },
+        };
+
         const listingOnly = {
             ...ordinary, has_financials: false, ipo_id: "l-LISTED", issuer_name: "Listed Corp",
             sources: { ...ordinary.sources, registration: null },
         };
 
-        render(<IposView error={null} hasNextPage={false} isFetchingNextPage={false} isLoading={false} onLoadMore={() => undefined} onOpen={onOpen} onOpenFinancials={onOpenFinancials} pages={[{ ...V2_IPOS, data: [ordinary, pending, listingOnly] }]} />);
+        render(<IposView error={null} hasNextPage={false} isFetchingNextPage={false} isLoading={false} onLoadMore={() => undefined} onOpen={onOpen} onOpenFinancials={onOpenFinancials} pages={[{ ...V2_IPOS, data: [ordinary, pending, pendingForeign, listingOnly] }]} />);
 
         const headers = screen.getAllByRole("columnheader").map(header => header.textContent);
 
@@ -334,7 +347,16 @@ describe("/ipo-calendar (`/v1/ipos`, `/v1/ipos/{ipo_id}`)", () => {
 
         expect(screen.getByRole("button", { name: "View registration statements for Pending Corp" })).toHaveTextContent("View statements");
 
+        expect(screen.getByRole("button", { name: "View registration statements for Foreign Pending Corp" })).toHaveTextContent("View statements");
+
         expect(screen.queryByRole("button", { name: "View registration statements for Listed Corp" })).toBeNull();
+
+        // Proposed symbols never render Screen, Matrix, or listed-company trading links.
+        for (const anchor of screen.queryAllByRole("link")) {
+            const href = anchor.getAttribute("href") ?? "";
+
+            expect(href).not.toMatch(/^\/(?:screen|matrix|RZRA)/i);
+        }
 
         fireEvent.click(button);
 
@@ -373,7 +395,10 @@ describe("/ipo-calendar (`/v1/ipos`, `/v1/ipos/{ipo_id}`)", () => {
 
         fireEvent.click(screen.getByRole("tab", { name: "Financials" }));
 
-        expect(ipoMocks.useIpoFinancials).toHaveBeenLastCalledWith(ipo.ipo_id);
+        expect(ipoMocks.useIpoFinancials).toHaveBeenLastCalledWith(ipo.ipo_id, expect.objectContaining({
+            basis: "as_reported",
+            trackKey: ipo.sources.registration?.track_key,
+        }));
     });
 
     it("does not ask for offering detail when entering through a Financials badge", () => {
@@ -387,7 +412,10 @@ describe("/ipo-calendar (`/v1/ipos`, `/v1/ipos/{ipo_id}`)", () => {
 
         expect(ipoMocks.useIpo).not.toHaveBeenCalled();
 
-        expect(ipoMocks.useIpoFinancials).toHaveBeenLastCalledWith(ipo.ipo_id);
+        expect(ipoMocks.useIpoFinancials).toHaveBeenLastCalledWith(ipo.ipo_id, expect.objectContaining({
+            basis: "as_reported",
+            trackKey: ipo.sources.registration?.track_key,
+        }));
     });
 
     it("the detail lists the stage timestamps and pricing", () => {

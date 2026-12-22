@@ -58,7 +58,10 @@ describe("SEC filer IPO statements", () => {
 
         fireEvent.click(screen.getByRole("button", { name: /View registration statements/ }));
 
-        expect(mocks.useIpoFinancials).toHaveBeenLastCalledWith(base.ipo_id);
+        expect(mocks.useIpoFinancials).toHaveBeenLastCalledWith(base.ipo_id, expect.objectContaining({
+            basis: "as_reported",
+            trackKey: base.sources.registration?.track_key,
+        }));
 
         expect(screen.getByRole("dialog")).toHaveTextContent(base.sources.registration?.track_key ?? "");
     });
@@ -70,29 +73,43 @@ describe("SEC filer IPO statements", () => {
 
         const pending: V2Ipo = { ...base, has_financials: null, ipo_id: "r-0002156369-333-320002", sources: { ...base.sources, registration: { ...registration, track_key: "333-320002" } } };
 
+        const pendingForeign: V2Ipo = {
+            ...base,
+            has_financials: null,
+            ipo_id: "r-0002156369-333-320003",
+            sources: { ...base.sources, registration: { ...registration, form_family: "F-1", track_key: "333-320003" } },
+        };
+
         const foreign: V2Ipo = { ...base, sources: { ...base.sources, registration: { ...registration, form_family: "F-1" } } };
 
-        metadata([page([foreign, pending, { ...base, has_financials: false, ipo_id: "r-unavailable" }, { ...base, has_financials: false, ipo_id: "l-calendar", sources: { ...base.sources, registration: null } }])]);
+        metadata([page([foreign, pending, pendingForeign, { ...base, has_financials: false, ipo_id: "r-unavailable" }, { ...base, has_financials: false, ipo_id: "l-calendar", sources: { ...base.sources, registration: null } }])]);
 
         render(<FilerStatements cik="2156369" />);
 
         const actions = screen.getAllByRole("button", { name: /View registration statements/ });
 
-        expect(actions).toHaveLength(2);
+        expect(actions).toHaveLength(3);
 
         expect(actions[0]).toHaveTextContent("Financials");
 
         expect(actions[1]).toHaveTextContent("View statements");
 
+        expect(actions[2]).toHaveTextContent("View statements");
+
         expect(screen.getByText("S-1 · 333-320002")).toBeInTheDocument();
+
+        expect(screen.getByText("F-1 · 333-320003")).toBeInTheDocument();
 
         expect(mocks.useIpoFinancials).not.toHaveBeenCalled();
 
         fireEvent.click(actions[1]);
 
-        expect(mocks.useIpoFinancials).toHaveBeenLastCalledWith(pending.ipo_id);
+        expect(mocks.useIpoFinancials).toHaveBeenLastCalledWith(pending.ipo_id, expect.objectContaining({
+            basis: "as_reported",
+            trackKey: "333-320002",
+        }));
 
-        expect(mocks.useIpoFinancials).not.toHaveBeenCalledWith(foreign.ipo_id);
+        expect(mocks.useIpoFinancials).not.toHaveBeenCalledWith(foreign.ipo_id, expect.anything());
     });
 
     it("rejects foreign and conflicting registration CIKs, including a stale selection after a CIK change", () => {
@@ -168,7 +185,17 @@ describe("SEC filer IPO statements", () => {
     });
 
     it("shows real statement pending readiness after selection, never an empty or zero statement", () => {
-        mocks.useIpoFinancials.mockReturnValue({ data: { meta: { coverage: { state: "pending" } }, periods: [] }, error: null, isPending: false });
+        mocks.useIpoFinancials.mockReturnValue({
+            data: {
+                meta: {
+                    coverage: { state: "pending" },
+                    selector: { as_of: null, basis: "as_reported", filing: null, mode: "current", reported_only: false, with_formula: true },
+                },
+                periods: [],
+            },
+            error: null,
+            isPending: false,
+        });
 
         render(<FilerStatements cik="2156369" />);
 

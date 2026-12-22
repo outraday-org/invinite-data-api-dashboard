@@ -10,6 +10,7 @@ import {
     FINANCIAL_FILINGS,
     V2_AS_REPORTED_DETAILED,
     V2_CAGR,
+    V2_FACT,
     V2_FACT_PLACES,
     V2_FINANCIAL_VINTAGES,
     V2_GROWTH,
@@ -33,6 +34,7 @@ import {
     useFinancialVintages,
     useReportedValueLookup,
     useV2CagrInfinite,
+    useV2Fact,
     useV2FactPlaces,
     useV2FinancialsInfinite,
     useV2GrowthInfinite,
@@ -48,6 +50,7 @@ import {
     getV2AsReportedDetailed,
     getV2AsReportedPresentation,
     getV2Cagr,
+    getV2Fact,
     getV2FactPlaces,
     getV2Growth,
     getV2Ratios,
@@ -96,7 +99,7 @@ beforeEach(() => {
 });
 
 describe("useV2FinancialsInfinite", () => {
-    it("standardized summary: company, one statement, period, limit; pages by next_cursor; never the as-reported switches", async () => {
+    it("standardized summary: forwards reportedOnly without leaking displaySign; pages by next_cursor", async () => {
         vi.mocked(getV2Standardized)
             .mockResolvedValueOnce(V2_STANDARDIZED)
             .mockResolvedValueOnce({ ...V2_STANDARDIZED, has_more: false, next_cursor: null });
@@ -121,17 +124,22 @@ describe("useV2FinancialsInfinite", () => {
                 company: "AAPL",
                 cursor: undefined,
                 filing: undefined,
+                fiscalYearGte: undefined,
+                fiscalYearLte: undefined,
                 limit: 8,
                 period: "quarterly",
+                reportedOnly: true,
                 statement: ["income-statement"],
             },
         });
+
+        expect(vi.mocked(getV2Standardized).mock.lastCall?.[0]?.data).not.toHaveProperty("displaySign");
 
         await act(() => result.current.fetchNextPage());
 
         await waitFor(() => expect(result.current.data?.pages).toHaveLength(2));
 
-        expect(vi.mocked(getV2Standardized).mock.lastCall?.[0]?.data).toMatchObject({ cursor: "eyJ2IjoyfQ" });
+        expect(vi.mocked(getV2Standardized).mock.lastCall?.[0]?.data).toMatchObject({ cursor: "eyJ2IjoyfQ", reportedOnly: true });
 
         expect(result.current.hasNextPage).toBe(false);
     });
@@ -822,5 +830,147 @@ describe("useFinancialStatementFilings", () => {
         expect(financialInventoryProgress([{ ...FINANCIAL_FILINGS, next_cursor: "bad" }]).error).toBeTruthy();
 
         expect(financialInventoryProgress(["a", "b", "a"].map(next_cursor => ({ ...FINANCIAL_FILINGS, has_more: true, next_cursor }))).error).toBeTruthy();
+    });
+});
+
+describe("Task 43 scoped fact proof, cache isolation, and stale response protection", () => {
+    const factId = V2_FACT.fact_id;
+
+    it("reused fact ID at two cutoffs yields independent requests, keys, and values, and never reuses pre-cutover caches", async () => {
+        const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+
+        // Pre-cutover cache entry (no FINANCIAL_CONTRACT_PIN) must never be reused.
+        client.setQueryData(["v2", "fact", factId, "0"], { ...V2_FACT, value: 999 });
+
+        const stableWrapper = ({ children }: { children: React.ReactNode }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>;
+
+        vi.mocked(getV2Fact)
+            .mockResolvedValueOnce({ ...V2_FACT, selector: { as_of: "2026-08-01", filing: null, mode: "as_of" }, value: 100 })
+            .mockResolvedValueOnce({ ...V2_FACT, selector: { as_of: "2026-11-01", filing: null, mode: "as_of" }, value: 200 });
+
+        const { rerender, result } = renderHook(
+            ({ asOf }: { asOf: string }) => useV2Fact(factId, { asOf, basis: "standardized", company: "AAPL", period: "quarterly", statement: "income-statement" }),
+            { initialProps: { asOf: "2026-08-01" }, wrapper: stableWrapper },
+        );
+
+        await waitFor(() => expect(result.current.data?.value).toBe(100));
+
+        rerender({ asOf: "2026-11-01" });
+
+        await waitFor(() => expect(result.current.data?.value).toBe(200));
+
+        expect(getV2Fact).toHaveBeenCalledTimes(2);
+
+        expect(vi.mocked(getV2Fact).mock.calls[0]?.[0].data).toMatchObject({ asOf: "2026-08-01", factId, filing: undefined });
+
+        expect(vi.mocked(getV2Fact).mock.calls[1]?.[0].data).toMatchObject({ asOf: "2026-11-01", factId, filing: undefined });
+
+        client.clear();
+    });
+
+    it("isolates cache keys by basis, displaySign, reportedOnly, and member, and stays idle on conflicting selectors", async () => {
+        const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+
+        const stableWrapper = ({ children }: { children: React.ReactNode }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>;
+
+        vi.mocked(getV2Fact).mockResolvedValue(V2_FACT);
+
+        const conflict = renderHook(() => useV2Fact(factId, { asOf: "2026-08-01", filing: "0000320193-26-000073" }), { wrapper: stableWrapper });
+
+        expect(getV2Fact).not.toHaveBeenCalled();
+
+        expect(conflict.result.current.data).toBeNull();
+
+        const initialScope: { basis: "as-reported" | "standardized"; displaySign?: "as_filed" | "cash_flow_direction"; member?: string; reportedOnly?: boolean } = {
+            basis: "standardized",
+            displaySign: "as_filed",
+            reportedOnly: false,
+        };
+
+        const { rerender } = renderHook(
+            (scope: typeof initialScope) =>
+                useV2Fact(factId, { company: "AAPL", period: "quarterly", statement: "income-statement", ...scope }),
+            { initialProps: initialScope, wrapper: stableWrapper },
+        );
+
+        await waitFor(() => expect(getV2Fact).toHaveBeenCalledTimes(1));
+
+        rerender({ basis: "standardized", displaySign: "cash_flow_direction", reportedOnly: false });
+
+        await waitFor(() => expect(getV2Fact).toHaveBeenCalledTimes(2));
+
+        rerender({ basis: "as-reported", displaySign: "cash_flow_direction", member: "us-gaap:ProductMember", reportedOnly: true });
+
+        await waitFor(() => expect(getV2Fact).toHaveBeenCalledTimes(3));
+
+        client.clear();
+    });
+
+    it("fails closed when the server returns a current selector for a historical request or revoked access (403)", async () => {
+        vi.mocked(getV2Fact).mockResolvedValueOnce(V2_FACT);
+
+        const historical = renderHook(() => useV2Fact(factId, { asOf: "2026-08-01" }), { wrapper });
+
+        await waitFor(() => expect(historical.result.current.error).toBeInstanceOf(ApiRequestError));
+
+        expect((historical.result.current.error as ApiRequestError).code).toBe("historical_scope_mismatch");
+
+        expect(historical.result.current.data).toBeNull();
+
+        vi.mocked(getV2Fact).mockRejectedValueOnce(revivedProblem(403, "plan_required", "PRO required"));
+
+        const revoked = renderHook(() => useV2Fact(factId, { filing: "0000320193-26-000073" }), { wrapper });
+
+        await waitFor(() => expect(revoked.result.current.error).toBeInstanceOf(ApiRequestError));
+
+        expect((revoked.result.current.error as ApiRequestError).code).toBe("plan_required");
+
+        expect(toast.error).not.toHaveBeenCalled();
+    });
+
+    it("ignores delayed out-of-order responses from a prior cutoff and never falls back to current places on historical miss", async () => {
+        const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+
+        const stableWrapper = ({ children }: { children: React.ReactNode }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>;
+
+        let resolveFirst!: (value: typeof V2_FACT) => void;
+
+        const firstPromise = new Promise<typeof V2_FACT>((resolve) => {
+            resolveFirst = resolve;
+        });
+
+        vi.mocked(getV2Fact)
+            .mockReturnValueOnce(firstPromise)
+            .mockResolvedValueOnce({ ...V2_FACT, selector: { as_of: "2026-11-01", filing: null, mode: "as_of" }, value: 222 });
+
+        const { rerender, result } = renderHook(
+            ({ asOf }: { asOf: string }) => useV2Fact(factId, { asOf }),
+            { initialProps: { asOf: "2026-08-01" }, wrapper: stableWrapper },
+        );
+
+        rerender({ asOf: "2026-11-01" });
+
+        await waitFor(() => expect(result.current.data?.value).toBe(222));
+
+        // Now resolve the earlier request late — active cutoff 2 must stay 222.
+        await act(async () => {
+            resolveFirst({ ...V2_FACT, selector: { as_of: "2026-08-01", filing: null, mode: "as_of" }, value: 111 });
+
+            await Promise.resolve();
+        });
+
+        expect(result.current.data?.value).toBe(222);
+
+        vi.mocked(getV2FactPlaces).mockRejectedValueOnce(revivedProblem(404, "not_found", "Missing historical place"));
+
+        const places = renderHook(() => useV2FactPlaces(factId, { asOf: "2026-08-01" }), { wrapper: stableWrapper });
+
+        await waitFor(() => expect(places.result.current.error).toBeInstanceOf(ApiRequestError));
+
+        expect(getV2FactPlaces).toHaveBeenCalledTimes(1);
+
+        expect(vi.mocked(getV2FactPlaces).mock.calls[0]?.[0].data).toMatchObject({ asOf: "2026-08-01", fact: factId });
+
+        client.clear();
     });
 });

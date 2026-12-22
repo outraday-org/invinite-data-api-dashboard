@@ -9,25 +9,126 @@ import type {
     V2AsReportedDetailedMemberFact,
     V2AsReportedFacts,
     V2AsReportedMemberFact,
+    V2FactQuality,
+    V2FactSourceKind,
     V2FilingSource,
+    V2FormulaProof,
+    V2FormulaSourceCell,
+    V2ProofStatus,
     V2Segment,
     V2StandardizedDetailedFact,
+    V2StandardizedPresentationNode,
+    V2StandardizedSummaryFact,
     V2StatementPeriod,
+    V2UnitKind,
 } from "@/lib/api/types";
 
 import { V2_STATEMENT_KEYS } from "@/lib/api/v2";
 import { financialMetricLabel } from "@/lib/financials/metric-labels";
+import { dayOf } from "@/lib/financials/value-ref";
 import { formatDay } from "@/lib/format";
 
-/** The fiscal coordinates every v2 period row carries. */
-export type PeriodCoordinates = { fiscal_quarter: number; fiscal_year: number; period: string };
+/** The fiscal coordinates every v2 period row carries (plus optional exact interval dates). */
+export type PeriodCoordinates = {
+    fiscal_quarter: number;
+    fiscal_year: number;
+    period: string;
+    period_end?: null | string;
+    period_start?: null | string;
+};
+
+const DAY_MS = 86_400_000;
+
+/** Inclusive calendar days between two `YYYY-MM-DD` dates (`null` when absent or invalid). */
+export function periodIntervalDays(start?: null | string, end?: null | string): null | number {
+    const startDay = dayOf(start);
+
+    const endDay = dayOf(end);
+
+    if (!startDay || !endDay) return null;
+
+    const diffMs = Date.parse(`${endDay}T00:00:00Z`) - Date.parse(`${startDay}T00:00:00Z`);
+
+    if (!Number.isFinite(diffMs) || diffMs < 0) return null;
+
+    return Math.round(diffMs / DAY_MS) + 1;
+}
+
+/** Human-readable exact period interval ("Jan 1, 2024 – Jun 30, 2024 (182 days)" or "Dec 31, 2024"). */
+export function periodIntervalText(start?: null | string, end?: null | string): null | string {
+    const startDay = dayOf(start);
+
+    const endDay = dayOf(end);
+
+    if (startDay && endDay) {
+        const days = periodIntervalDays(startDay, endDay);
+
+        if (startDay === endDay && days === 1) return formatDay(endDay);
+
+        return days !== null
+            ? `${formatDay(startDay)} – ${formatDay(endDay)} (${days} ${days === 1 ? "day" : "days"})`
+            : `${formatDay(startDay)} – ${formatDay(endDay)}`;
+    }
+
+    return endDay ? formatDay(endDay) : null;
+}
 
 /**
- * A period's column label: "2026" for an annual row (v2 annual rows carry `fiscal_quarter` 4), "Q2 2026" for a
- * quarterly / YTD / TTM row.
+ * A period's column label using exact period intervals: distinguishes annual, YTD H1, 9M, quarterly, TTM, and short
+ * periods without inventing Q2 for a 6-month cumulative, Q4 for a half-year residual, or a full year for a short stub.
  */
 export function periodLabel(row: PeriodCoordinates) {
-    return row.period === "annual" || !row.fiscal_quarter ? `${row.fiscal_year}` : `Q${row.fiscal_quarter} ${row.fiscal_year}`;
+    const days = periodIntervalDays(row.period_start, row.period_end);
+
+    if (row.period === "annual") {
+        if (days !== null && days > 1 && days < 300) {
+            return `Short ${row.fiscal_year} (${days}d)`;
+        }
+
+        return `${row.fiscal_year}`;
+    }
+
+    if (row.period === "ttm") {
+        return row.fiscal_quarter ? `TTM Q${row.fiscal_quarter} ${row.fiscal_year}` : `TTM ${row.fiscal_year}`;
+    }
+
+    if (row.period === "ytd") {
+        if (days !== null && days > 1) {
+            if (days >= 150 && days <= 215) return `YTD H1 ${row.fiscal_year}`;
+
+            if (days >= 245 && days <= 305) return `9M ${row.fiscal_year}`;
+
+            if (days < 70) return `YTD Short ${row.fiscal_year} (${days}d)`;
+
+            if (days >= 70 && days <= 115) return `YTD Q1 ${row.fiscal_year}`;
+
+            return `YTD ${row.fiscal_year} (${days}d)`;
+        }
+
+        if (row.fiscal_quarter === 2) return `YTD H1 ${row.fiscal_year}`;
+
+        if (row.fiscal_quarter === 3) return `9M ${row.fiscal_year}`;
+
+        if (row.fiscal_quarter === 1) return `YTD Q1 ${row.fiscal_year}`;
+
+        return `YTD ${row.fiscal_year}`;
+    }
+
+    if (days !== null && days > 1) {
+        if (days >= 150 && days <= 215) {
+            return row.fiscal_quarter === 2 ? `H1 ${row.fiscal_year}` : `6M ${row.fiscal_year} (${days}d)`;
+        }
+
+        if (days >= 245 && days <= 305) return `9M ${row.fiscal_year}`;
+
+        if (days < 70) {
+            return row.fiscal_quarter ? `Short Q${row.fiscal_quarter} ${row.fiscal_year} (${days}d)` : `Short ${row.fiscal_year} (${days}d)`;
+        }
+
+        if (days > 305) return `${row.fiscal_year} (${days}d)`;
+    }
+
+    return !row.fiscal_quarter ? `${row.fiscal_year}` : `Q${row.fiscal_quarter} ${row.fiscal_year}`;
 }
 
 /** The distinct period labels of the rows, in the API's order (newest first). */
@@ -62,19 +163,25 @@ export function filingSourceText(source: V2FilingSource) {
     ].filter(Boolean).join(" · ");
 }
 
-/** One cell of a flat statement table. */
+/** One cell of a flat statement table, preserving canonical quality, source, unit, and proof metadata. */
 export type StatementCell = {
     accession?: null | string;
-    /** Invinite computed the value (a Q4, TTM or YTD derivation); false / absent = the company reported it. */
-    derived?: boolean;
+    currency?: null | string;
     /** The standardized fact's id (the standardized detailed view only): "Explain this number" asks `/v1/facts/{id}`. */
     factId?: string;
-    formula?: null | string;
+    formula?: V2FormulaProof;
     /** The value's inline-XBRL element in its filing (the detailed views; null = a computed value or none stated). */
     htmlTagId?: null | string;
-    /** The as-reported detailed fact (its own formula, filing and element): "Explain this number" reads it, no request. */
+    proofStatus: V2ProofStatus;
+    quality: V2FactQuality;
+    reasonCodes: ReadonlyArray<string>;
+    /** The as-reported detailed fact (its own proof, filing and element): "Explain this number" reads it, no request. */
     reported?: NumericDetailedFact;
+    scale?: null | number;
+    sourceCell?: V2FormulaSourceCell;
+    sourceKind: V2FactSourceKind;
     unit?: null | string;
+    unitKind: V2UnitKind;
     value: number;
 };
 
@@ -101,29 +208,58 @@ export type StatementColumn = {
 };
 
 type NumericDetailedFact = V2AsReportedDetailedFact | (V2AsReportedDetailedMemberFact & { value: number });
-type FlatFact = number | NumericDetailedFact | V2AsReportedFacts[string] | V2StandardizedDetailedFact;
+type NumericSummaryMemberFact = V2AsReportedMemberFact & { value: number };
+type FlatFact
+    = | NumericDetailedFact
+        | NumericSummaryMemberFact
+        | V2AsReportedFacts[string]
+        | V2StandardizedDetailedFact
+        | V2StandardizedSummaryFact;
 
-const isDetailedAsReported = (fact: FlatFact): fact is NumericDetailedFact => typeof fact === "object" && "company_label" in fact;
+const isDetailedAsReported = (fact: FlatFact): fact is NumericDetailedFact => "company_label" in fact && "html_tag_id" in fact;
 
-const isDetailedStandardized = (fact: FlatFact): fact is V2StandardizedDetailedFact => typeof fact === "object" && "fact_id" in fact;
+const isDetailedStandardized = (fact: FlatFact): fact is V2StandardizedDetailedFact => "fact_id" in fact;
 
-/** A fact of a summary / detailed statement: a number, or an object with a numeric `value` (anything else is skipped). */
+/** A fact of a summary / detailed statement: an object with a numeric `value` (including `0`; anything else is skipped). */
 const isFlatFact = (fact: unknown): fact is FlatFact =>
-    typeof fact === "number"
-    || (typeof fact === "object" && fact !== null && "value" in fact && typeof fact.value === "number");
+    typeof fact === "object" && fact !== null && "value" in fact && typeof fact.value === "number";
 
 function toCell(fact: FlatFact): StatementCell {
-    if (typeof fact === "number") return { value: fact };
+    const base = {
+        currency: fact.currency ?? null,
+        proofStatus: fact.proof_status,
+        quality: fact.quality,
+        reasonCodes: fact.reason_codes,
+        scale: fact.scale ?? null,
+        sourceKind: fact.source_kind,
+        unit: fact.unit ?? null,
+        unitKind: fact.unit_kind,
+        value: fact.value,
+    };
 
     if (isDetailedStandardized(fact)) {
-        return { accession: fact.accession, factId: fact.fact_id, formula: fact.formula?.formula_str ?? null, htmlTagId: fact.html_tag_id, unit: fact.unit, value: fact.value };
+        return {
+            ...base,
+            accession: fact.accession,
+            factId: fact.fact_id,
+            formula: fact.formula,
+            htmlTagId: fact.html_tag_id,
+            sourceCell: fact.source_cell,
+        };
     }
 
     if (isDetailedAsReported(fact)) {
-        return { accession: fact.accession, derived: fact.derived, formula: fact.formula?.formula_str ?? null, htmlTagId: fact.html_tag_id, reported: fact, value: fact.value };
+        return {
+            ...base,
+            accession: fact.accession,
+            formula: fact.formula,
+            htmlTagId: fact.html_tag_id,
+            reported: fact,
+            sourceCell: fact.source_cell,
+        };
     }
 
-    return { derived: fact.derived, value: fact.value };
+    return base;
 }
 
 /** A line's label: a standardized metric in words, an as-reported concept by the company's caption, else its label. */
@@ -150,6 +286,14 @@ function statementMembers(row: V2StatementPeriod, statement: StatementType) {
     return block && "member_facts" in block ? block.member_facts : [];
 }
 
+function columnTitleText(row: V2StatementPeriod, instant: boolean) {
+    const interval = periodIntervalText(instant ? null : row.period_start, row.period_end);
+
+    const currency = row.currency?.trim() ? row.currency.trim().toUpperCase() : null;
+
+    return [interval, currency, filingSourceText(row.source)].filter(Boolean).join(" · ");
+}
+
 /**
  * The period columns of a statement page (label + the filing it was rendered from). A balance-sheet value is an instant
  * (no start): its column carries no `periodStart`, so "Filed values" asks by the period's end alone — a start would
@@ -160,17 +304,19 @@ export function statementColumns(rows: ReadonlyArray<V2StatementPeriod>, stateme
     const instant = statement === "balance-sheet";
 
     return rows.map(row => ({
-        label: periodLabel(row),
+        label: periodLabel(instant ? { ...row, period_start: null } : row),
         periodEnd: row.period_end,
         periodStart: instant ? null : row.period_start ?? null,
         preliminary: row.source.is_preliminary,
-        title: filingSourceText(row.source),
+        title: columnTitleText(row, instant),
     }));
 }
 
 /**
  * The flat table of a summary / detailed statement page: one line per metric (standardized) or concept (as
  * reported), in the order the newest period states them, older-only lines appended; one cell per period.
+ * Identity is strictly by the API's key (never collapsed by label or metric guess); label changes across periods
+ * for the same proven key are recorded separately in `title`.
  */
 export function statementLines(
     rows: ReadonlyArray<V2StatementPeriod>,
@@ -178,6 +324,8 @@ export function statementLines(
     standardized: boolean,
 ): Array<StatementLine> {
     const lines = new Map<string, StatementLine>();
+
+    const priorLabels = new Map<string, Set<string>>();
 
     const groups = new Map<string, Map<string, StatementLine>>();
 
@@ -203,9 +351,7 @@ export function statementLines(
                 }
 
                 if (typeof member.value === "number") {
-                    const cell = { derived: member.derived, value: member.value };
-
-                    line.values[index] = "formula" in member ? toCell({ ...member, value: member.value }) : cell;
+                    line.values[index] = toCell({ ...member, value: member.value });
                 }
             }
         }
@@ -217,17 +363,38 @@ export function statementLines(
 
             let line = lines.get(id);
 
-            if (!line) {
-                const label = lineLabel(id, fact, standardized);
+            const caption = lineLabel(id, fact, standardized);
 
-                line = { id, label, title: label === id ? undefined : id, values: rows.map(() => undefined) };
+            if (!line) {
+                line = { id, label: caption, title: caption === id ? undefined : id, values: rows.map(() => undefined) };
 
                 lines.set(id, line);
+            }
+            else if (!standardized && caption !== line.label && caption !== id) {
+                let seen = priorLabels.get(id);
+
+                if (!seen) {
+                    seen = new Set<string>();
+
+                    priorLabels.set(id, seen);
+                }
+
+                seen.add(caption);
             }
 
             line.values[index] = toCell(fact);
         }
     });
+
+    for (const [id, seen] of priorLabels) {
+        const line = lines.get(id);
+
+        if (!line || seen.size === 0) continue;
+
+        const prev = `Previously: ${[...seen].join(", ")}`;
+
+        line.title = line.title ? `${line.title} · ${prev}` : prev;
+    }
 
     return [
         ...[...lines.values()].flatMap(line => [...(groups.get(line.id)?.values() ?? []), line]),
@@ -235,17 +402,59 @@ export function statementLines(
     ];
 }
 
+/** Per-column Standardized presentation node map (`metric_id -> node`) for `mergedTreeRows` column binding. */
+export type StandardizedColumnNodeMap = ReadonlyMap<string, V2StandardizedPresentationNode>;
+
+function collectStandardizedNodes(
+    nodes: ReadonlyArray<V2StandardizedPresentationNode>,
+    out: Map<string, V2StandardizedPresentationNode>,
+) {
+    for (const node of nodes) {
+        if (!out.has(node.metric_id)) out.set(node.metric_id, node);
+
+        if (node.children?.length) collectStandardizedNodes(node.children, out);
+    }
+}
+
+/** Flatten one Standardized presentation tree into a `metric_id -> node` map preserving quality, units, and zero/null values. */
+export function standardizedColumnNodeMap(nodes: ReadonlyArray<V2StandardizedPresentationNode>): Map<string, V2StandardizedPresentationNode> {
+    const out = new Map<string, V2StandardizedPresentationNode>();
+
+    collectStandardizedNodes(nodes, out);
+
+    return out;
+}
+
+const isStandardizedPresentationNode = (node: unknown): node is V2StandardizedPresentationNode =>
+    typeof node === "object" && node !== null && "metric_id" in node;
+
+/** Build one `StandardizedColumnNodeMap` per loaded period column, aligned 1:1 with `presentationPeriods`. */
+export function standardizedColumnNodes(
+    rows: ReadonlyArray<V2StatementPeriod>,
+    statement: StatementType,
+): Array<StandardizedColumnNodeMap> {
+    return rows.map((row) => {
+        const facts = statementFacts(row, statement);
+
+        if (!Array.isArray(facts)) return new Map<string, V2StandardizedPresentationNode>();
+
+        return standardizedColumnNodeMap(facts.filter(isStandardizedPresentationNode));
+    });
+}
+
 /** The presentation trees of a statement page, one column per period (empty tree = the statement is absent). */
 export function presentationPeriods(rows: ReadonlyArray<V2StatementPeriod>, statement: StatementType, asReported = false) {
+    const instant = statement === "balance-sheet";
+
     return rows.map((row) => {
         const facts = statementFacts(row, statement);
 
         return {
             facts: Array.isArray(facts) ? facts : [],
-            label: periodLabel(row),
+            label: periodLabel(instant ? { ...row, period_start: null } : row),
             preliminary: row.source.is_preliminary,
             reportedPeriod: asReported ? row : undefined,
-            title: filingSourceText(row.source),
+            title: columnTitleText(row, instant),
         };
     });
 }

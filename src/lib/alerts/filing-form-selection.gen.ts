@@ -50,9 +50,10 @@ export function createFilingFormClassifier<Category extends string>(facts: Filin
         const candidates = selection.items?.length ? facts.itemFamilyForms : selection.form_types;
 
         // The allowlist selects base forms; excluding amendments does not exclude their base forms.
-        return Boolean(candidates?.length && !candidates.some((form) =>
-            filingFormMatchesSelectors(selection, normalizeFilingFormType(form))
-        ));
+        return Boolean(
+            candidates?.length &&
+            !candidates.some((form) => filingFormMatchesSelectors(selection, normalizeFilingFormType(form)))
+        );
     }
 
     return {

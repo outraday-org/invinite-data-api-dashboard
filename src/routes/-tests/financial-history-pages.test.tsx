@@ -12,6 +12,7 @@ import {
     V2_AS_REPORTED_PRESENTATION,
     V2_AS_REPORTED_SUMMARY,
     V2_CAGR_CALCULATIONS,
+    V2_FOREIGN_HTML_6K,
     V2_GROWTH,
     V2_RATIOS,
     V2_SEGMENTS,
@@ -40,7 +41,16 @@ vi.mock("@tanstack/react-start", async () => {
         inputValidator: (next: { parse: (data: unknown) => unknown }) => builder(next),
     });
 
-    return { createServerFn: () => builder() };
+    const middlewareBuilder = () => {
+        const chain = {
+            client: () => chain,
+            server: () => chain,
+        };
+
+        return chain;
+    };
+
+    return { createMiddleware: () => middlewareBuilder(), createServerFn: () => builder() };
 });
 
 const day = "2026-09-01";
@@ -375,8 +385,9 @@ describe("Financials historical route", () => {
                         source: { ...historicalSource, accession: sourceAccession, filed_at: filed },
                         statements: {
                             income_statement: { facts: [{
-                                concept: "us-gaap:Revenues", depth: 0, derived: false, html_tag_id: null,
-                                is_total: true, key: "us-gaap:Revenues", label: "Total net sales", value,
+                                concept: "us-gaap:Revenues", depth: 0, html_tag_id: null,
+                                is_total: true, key: "us-gaap:Revenues", label: "Total net sales",
+                                proof_status: "complete", quality: "reported", source_kind: "xbrl", value,
                             }] },
                         },
                     })),
@@ -390,8 +401,10 @@ describe("Financials historical route", () => {
 
         const sales = within(table).getByRole("row", { name: /Total net sales/ });
 
+        expect(screen.getByTestId("financials-meta")).toHaveTextContent("USD in millions");
+
         expect(within(sales).getAllByRole("cell").map(cell => cell.textContent)).toEqual([
-            "Total net sales", "85.78 B", "90.75 B", "119.58 B",
+            "Total net sales", "85,777", "90,753", "119,575",
         ]);
 
         expect(within(sales).queryByRole("link")).not.toBeInTheDocument();
@@ -399,6 +412,252 @@ describe("Financials historical route", () => {
         expect(recorded.find(({ path }) => path === "/v1/financials/as-reported/presentation")?.query).toMatchObject({
             "as_of": testDay, "fiscal_year.gte": "2024", "fiscal_year.lte": "2024",
         });
+    });
+
+    it("isolates a reused Standardized fact_id across two cutoffs and passes historical scope through ValueFilingDialog nested fallback lookup", async () => {
+        const factId = "320193|is_total_revenue|quarterly|2026|3";
+
+        const cutoffA = "2026-08-15";
+
+        const cutoffB = "2026-09-01";
+
+        const rawSourceId = "320193|Revenues|2025-09-28|2026-09-26|-|-";
+
+        override = ({ url }) => {
+            const asOf = url.searchParams.get("as_of");
+
+            if (url.pathname === "/v1/financials/standardized/detailed") {
+                const val = asOf === cutoffA ? 91_000_000_000 : 94_036_000_000;
+
+                return Response.json({
+                    data: [{
+                        calendar_quarter: 2,
+                        calendar_year: 2026,
+                        company,
+                        currency: "USD",
+                        fiscal_quarter: 3,
+                        fiscal_year: 2026,
+                        period: "quarterly",
+                        period_end: "2026-06-27",
+                        period_start: "2026-03-29",
+                        source: { ...historicalSource, filed_at: "2026-08-03T02:00:00Z" },
+                        statements: {
+                            income_statement: {
+                                facts: {
+                                    is_total_revenue: {
+                                        accession,
+                                        currency: "USD",
+                                        fact_id: factId,
+                                        formula: null,
+                                        html_tag_id: null,
+                                        parent_id: null,
+                                        proof_status: "complete",
+                                        quality: "calculated",
+                                        reason_codes: [],
+                                        scale: 6,
+                                        source_cell: null,
+                                        source_kind: "calculation",
+                                        split_factor: null,
+                                        unit: "usd",
+                                        unit_kind: "money",
+                                        value: val,
+                                        value_as_reported: null,
+                                    },
+                                },
+                            },
+                        },
+                    }],
+                    has_more: false,
+                    meta: { basis: "standardized", coverage: { state: "complete" }, currency: "USD", point_in_time: asOf ? { as_of: asOf, filing: null } : null },
+                    next_cursor: null,
+                });
+            }
+
+            if (url.pathname === `/v1/facts/${encodeURIComponent(factId)}`) {
+                const result = asOf === cutoffA ? "91000000000" : "94036000000";
+
+                return Response.json({
+                    company,
+                    currency: "USD",
+                    fact_id: factId,
+                    formula: {
+                        currency: "USD",
+                        expression: { ref: "fy_rev" },
+                        method: "additive_residual",
+                        operands: [{
+                            accession: null,
+                            coefficient: "1",
+                            contribution: result,
+                            currency: "USD",
+                            effective_date: null,
+                            form: "10-K",
+                            issuer_cik: "320193",
+                            normalized_value: result,
+                            period: { days: 364, end_date: "2026-09-26", start_date: "2025-09-28" },
+                            precision: -6,
+                            quality: "reported",
+                            raw_value: result,
+                            ref: "fy_rev",
+                            scale: 6,
+                            sign_adjustment: "1",
+                            source_cell: null,
+                            source_id: rawSourceId,
+                            source_kind: "xbrl",
+                            split_adjustment: "1",
+                            unit: "usd",
+                            unit_kind: "money",
+                        }],
+                        proof_status: "complete",
+                        quality: "calculated",
+                        reason_codes: [],
+                        result,
+                        rounding: { mode: "ROUND_HALF_EVEN", scale: 0 },
+                        scale: 6,
+                        source_kind: "calculation",
+                        target: { days: 91, end_date: "2026-06-27", start_date: "2026-03-29" },
+                        uncertainty: { disclosed_precision: -6, half_ulp_bound: null, method: null },
+                        unit: "usd",
+                        unit_kind: "money",
+                        version: 1,
+                    },
+                    gaps: [],
+                    metric_id: "is_total_revenue",
+                    operands: [],
+                    proof_status: "complete",
+                    quality: "calculated",
+                    reason_codes: [],
+                    rule: { kind: "formula", metric_name: "Total Revenue" },
+                    selector: { as_of: asOf, filing: null, mode: asOf ? "as_of" : "current" },
+                    source_facts: [],
+                    source_kind: "calculation",
+                    unit: "usd",
+                    value: Number(result),
+                });
+            }
+
+            if (url.pathname === "/v1/fact-places") {
+                return Response.json({ data: [], has_more: false, meta: { coverage: { state: "complete" } }, next_cursor: null });
+            }
+
+            if (url.pathname === "/v1/financials/as-reported/detailed") {
+                return Response.json({
+                    data: [],
+                    has_more: false,
+                    meta: { basis: "as_reported", coverage: { state: "complete" }, currency: "USD", point_in_time: asOf ? { as_of: asOf, filing: null } : null },
+                    next_cursor: null,
+                });
+            }
+
+            return undefined;
+        };
+
+        const history = mount(`/AAPL/financials?layout=detailed&asOf=${cutoffA}`, `/AAPL/financials?layout=detailed&asOf=${cutoffB}`);
+
+        await screen.findByRole("table");
+
+        fireEvent.click(screen.getByRole("button", { name: "Explain Total Revenue, Q3 2026" }));
+
+        const dialogB = await screen.findByTestId("fact-explanation");
+
+        expect(dialogB).toHaveTextContent("94,036,000,000");
+
+        expect(dialogB).toHaveTextContent(`As of ${cutoffB}`);
+
+        // Trigger ValueFilingDialog nested fallback lookup and assert outgoing request carries historical as_of.
+        fireEvent.click(within(dialogB).getByRole("button", { name: "Open source value" }));
+
+        await waitFor(() => {
+            const lookupReq = requests.find(req => req.url.pathname === "/v1/financials/as-reported/detailed");
+
+            expect(lookupReq?.url.searchParams.get("as_of")).toBe(cutoffB);
+        });
+
+        // Navigate back to cutoffA; the same fact_id makes a separate scoped /v1/facts request and shows 91B.
+        await act(() => {
+            history.back();
+
+            return Promise.resolve();
+        });
+
+        await waitFor(() => expect(screen.getByTestId("point-in-time-banner")).toHaveTextContent("Aug 15, 2026"));
+
+        fireEvent.click(await screen.findByRole("button", { name: "Explain Total Revenue, Q3 2026" }));
+
+        const dialogA = await screen.findByTestId("fact-explanation");
+
+        expect(dialogA).toHaveTextContent("91,000,000,000");
+
+        expect(dialogA).toHaveTextContent(`As of ${cutoffA}`);
+
+        const factRequests = requests.filter(req => req.url.pathname === `/v1/facts/${encodeURIComponent(factId)}`);
+
+        expect(factRequests.map(req => req.url.searchParams.get("as_of"))).toEqual([cutoffB, cutoffA]);
+    });
+
+    it("preserves foreign EUR currency, exact 9M/Q4 period intervals, and cutoff-scoped HTML proof under asOf and filing controls", async () => {
+        const filingAcc = "0001639920-25-000010";
+
+        const cutoff = "2025-03-01";
+
+        override = ({ url }) => {
+            if (url.pathname === "/v1/instruments/SPOT") {
+                return Response.json({ datasets: ["financials", "metrics", "segments"], ticker: "SPOT" });
+            }
+
+            if (url.pathname === "/v1/financials/standardized/detailed") {
+                const isFiling = url.searchParams.get("filing") === filingAcc;
+
+                return Response.json({
+                    ...V2_FOREIGN_HTML_6K,
+                    data: [
+                        {
+                            ...V2_FOREIGN_HTML_6K.data[0],
+                            source: { ...V2_FOREIGN_HTML_6K.data[0].source, accession: filingAcc, filed_at: "2025-02-10T12:00:00Z" },
+                        },
+                        {
+                            ...V2_FOREIGN_HTML_6K.data[0],
+                            fiscal_quarter: 3,
+                            period: "ytd" as const,
+                            period_end: "2024-09-30",
+                            period_start: "2024-01-01",
+                            source: { accession: isFiling ? filingAcc : "0001639920-24-000033", filed_at: "2024-11-12T12:00:00Z", form: "6-K", is_preliminary: false, restated: false },
+                        },
+                    ],
+                    meta: {
+                        ...V2_FOREIGN_HTML_6K.meta,
+                        point_in_time: isFiling
+                            ? { as_of: null, filing: filingAcc }
+                            : { as_of: cutoff, filing: null },
+                    },
+                });
+            }
+
+            return undefined;
+        };
+
+        mount(`/SPOT/financials?layout=detailed&asOf=${cutoff}`);
+
+        expect(await screen.findByTestId("point-in-time-banner")).toHaveTextContent("Mar 1, 2025");
+
+        expect(await screen.findByTestId("financials-meta")).toHaveTextContent("Values in EUR");
+
+        expect(screen.getByTestId("financials-meta")).not.toHaveTextContent("USD");
+
+        expect(screen.getByText("Q4 2024")).toBeInTheDocument();
+
+        expect(screen.getByText("9M 2024")).toBeInTheDocument();
+
+        expect(screen.queryByText("Q3 2024")).toBeNull();
+
+        cleanup();
+
+        mount(`/SPOT/financials?layout=detailed&filing=${filingAcc}`);
+
+        expect(await screen.findByTestId("point-in-time-banner")).toHaveTextContent(filingAcc);
+
+        expect(await screen.findByTestId("financials-meta")).toHaveTextContent("Values in EUR");
+
+        expect(screen.getByText("9M 2024")).toBeInTheDocument();
     });
 });
 
@@ -513,5 +772,29 @@ describe("Screen and Matrix historical route", () => {
         expect(history.location.search).toContain(`asOf=${newDay}`);
 
         expect(screenRequests().at(-1)?.url.searchParams.get("cursor")).toBeNull();
+    });
+
+    it("renders historical Ratios, Growth and CAGR quality markers and reason codes under asOf", async () => {
+        const historicalRatios = {
+            ...V2_RATIOS,
+            data: V2_RATIOS.data.map(row => ({ ...row, source: historicalSource })),
+            meta: { ...V2_RATIOS.meta, point_in_time: { as_of: day, filing: null } },
+        };
+
+        override = ({ url }) => url.pathname === "/v1/metrics/ratios" ? Response.json(historicalRatios) : undefined;
+
+        mount(`/AAPL/financials?view=ratios&asOf=${day}`);
+
+        const legend = await screen.findByTestId("quality-legend");
+
+        expect(legend).toHaveTextContent("Calculated");
+
+        expect(legend).toHaveTextContent("Estimated");
+
+        expect(screen.getByTestId("point-in-time-banner")).toHaveTextContent("Sep 1, 2026");
+
+        expect(document.querySelectorAll("[data-quality-marker=\"estimated\"]")).toHaveLength(1);
+
+        expect(document.body.textContent).toContain("At least one used operand is estimated");
     });
 });

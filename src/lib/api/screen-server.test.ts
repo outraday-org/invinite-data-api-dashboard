@@ -156,6 +156,30 @@ describe("Screen server transport", () => {
         expect(fetch).not.toHaveBeenCalled();
     });
 
+    it("rejects pre-IPO and offering selectors on Screen and Matrix without fetching (Task 30 isolation)", async () => {
+        const fetch = vi.fn();
+
+        vi.stubGlobal("fetch", fetch);
+
+        for (const extra of [
+            { include_pre_ipo: true },
+            { include_registrations: true },
+            { offering_id: "r-0002012345" },
+            { ipo_id: "r-0002012345" },
+        ]) {
+            await expect(getScreenPage({ data: { apiKey: "test-key", body: { ...body, ...extra }, query: {} } })).rejects.toThrow();
+
+            await expect(getScreenMatrixPage({
+                data: {
+                    apiKey: "test-key",
+                    query: { basis: "annual", company: "AAPL", metrics: "is_total_revenue", ...extra },
+                },
+            })).rejects.toThrow();
+        }
+
+        expect(fetch).not.toHaveBeenCalled();
+    });
+
     it("forwards grouped where bodies unchanged across pages with cursor in query only", async () => {
         const grouped = {
             basis: "ttm" as const,

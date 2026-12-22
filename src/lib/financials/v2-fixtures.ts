@@ -1,6 +1,6 @@
 /**
- * Trimmed v2 Financials + Metrics answers (tests only), in the shapes of the frozen contract
- * (`invinite-data-api` spec/openapi.v2.json, backend tasks/data-api-v2 task 5).
+ * Trimmed v2 Financials + Metrics + Offering answers (tests only), in the shapes of the pinned 20.0.0 contract
+ * (`invinite-data-api` reference/openapi.json, Task 41).
  */
 import type {
     FinancialFilingsResponse,
@@ -12,6 +12,7 @@ import type {
     V2FactResponse,
     V2FinancialVintagesResponse,
     V2GrowthResponse,
+    V2IpoFinancials,
     V2RatiosResponse,
     V2SegmentsDetailedResponse,
     V2SegmentsResponse,
@@ -34,19 +35,56 @@ const coordinates = (fiscalYear: number, fiscalQuarter: number, periodEnd: strin
 
 const source = (accession: string, restated = false, isPreliminary = false) => ({ accession, filed_at: "2026-08-01T20:30:00Z", form: "10-Q", is_preliminary: isPreliminary, restated });
 
+const usdReported = (value: number) => ({
+    currency: "USD",
+    proof_status: "complete" as const,
+    quality: "reported" as const,
+    reason_codes: [] as Array<string>,
+    scale: 6,
+    source_kind: "xbrl" as const,
+    unit: "usd",
+    unit_kind: "money" as const,
+    value,
+});
+
+const usdCalculated = (value: number) => ({
+    currency: "USD",
+    proof_status: "complete" as const,
+    quality: "calculated" as const,
+    reason_codes: [] as Array<string>,
+    scale: 6,
+    source_kind: "calculation" as const,
+    unit: "usd",
+    unit_kind: "money" as const,
+    value,
+});
+
 export const V2_STANDARDIZED: V2StandardizedResponse = {
     data: [
         {
             ...coordinates(2026, 3, "2026-06-27"),
             currency: "USD",
             source: source("0000320193-26-000073"),
-            statements: { income_statement: { facts: { is_net_income: 23_434_000_000, is_total_revenue: 94_036_000_000 } } },
+            statements: {
+                income_statement: {
+                    facts: {
+                        is_net_income: usdReported(23_434_000_000),
+                        is_total_revenue: usdReported(94_036_000_000),
+                    },
+                },
+            },
         },
         {
             ...coordinates(2026, 2, "2026-03-28"),
             currency: "USD",
             source: source("0000320193-26-000052", true),
-            statements: { income_statement: { facts: { is_total_revenue: 95_359_000_000 } } },
+            statements: {
+                income_statement: {
+                    facts: {
+                        is_total_revenue: usdReported(95_359_000_000),
+                    },
+                },
+            },
         },
     ],
     has_more: true,
@@ -61,6 +99,78 @@ export const V2_STANDARDIZED_PENDING: V2StandardizedResponse = {
     next_cursor: null,
 };
 
+const NET_INCOME_Q4_PROOF = {
+    currency: "USD",
+    expression: {
+        args: [
+            { ref: "fy_net_income" },
+            { ref: "ytd_9m_net_income" },
+        ],
+        op: "subtract" as const,
+    },
+    method: "residual_additive",
+    operands: [
+        {
+            accession: "0000320193-26-000026",
+            coefficient: "1",
+            contribution: "93736000000",
+            currency: "USD",
+            effective_date: null,
+            form: "10-K",
+            issuer_cik: "0000320193",
+            normalized_value: "93736000000",
+            period: { days: 364, end_date: "2026-09-26", start_date: "2025-09-28" },
+            precision: -6,
+            quality: "reported" as const,
+            raw_value: "93736000000",
+            ref: "fy_net_income",
+            scale: 6,
+            sign_adjustment: "1",
+            source_cell: null,
+            source_id: "320193|us-gaap:NetIncomeLoss|2025-09-28|2026-09-26",
+            source_kind: "xbrl" as const,
+            split_adjustment: "1",
+            unit: "usd",
+            unit_kind: "money" as const,
+        },
+        {
+            accession: "0000320193-26-000020",
+            coefficient: "-1",
+            contribution: "-70302000000",
+            currency: "USD",
+            effective_date: null,
+            form: "10-Q",
+            issuer_cik: "0000320193",
+            normalized_value: "70302000000",
+            period: { days: 273, end_date: "2026-06-27", start_date: "2025-09-28" },
+            precision: -6,
+            quality: "reported" as const,
+            raw_value: "70302000000",
+            ref: "ytd_9m_net_income",
+            scale: 6,
+            sign_adjustment: "1",
+            source_cell: null,
+            source_id: "320193|us-gaap:NetIncomeLoss|2025-09-28|2026-06-27",
+            source_kind: "xbrl" as const,
+            split_adjustment: "1",
+            unit: "usd",
+            unit_kind: "money" as const,
+        },
+    ],
+    proof_status: "complete" as const,
+    quality: "calculated" as const,
+    reason_codes: [] as Array<string>,
+    result: "23434000000",
+    rounding: { mode: "ROUND_HALF_EVEN" as const, scale: 0 },
+    scale: 6,
+    source_kind: "calculation" as const,
+    target: { days: 91, end_date: "2026-09-26", start_date: "2026-06-28" },
+    uncertainty: { disclosed_precision: -6, half_ulp_bound: "500000", method: "residual_additive" },
+    unit: "usd",
+    unit_kind: "money" as const,
+    version: 1 as const,
+};
+
 export const V2_AS_REPORTED_DETAILED: V2AsReportedDetailedResponse = {
     data: [
         {
@@ -71,26 +181,26 @@ export const V2_AS_REPORTED_DETAILED: V2AsReportedDetailedResponse = {
                 income_statement: {
                     facts: {
                         "us-gaap:NetIncomeLoss": {
+                            ...usdCalculated(23_434_000_000),
                             accession: null,
                             company_label: "Net income",
                             decimals: -6,
-                            derived: true,
-                            formula: { formula_str: "FY - Q1 - Q2 - Q3", members: [] },
+                            formula: NET_INCOME_Q4_PROOF,
                             html_tag_id: null,
                             label: "Net Income (Loss)",
                             original_accession: null,
                             original_filing_date: null,
                             original_label: null,
                             original_value: null,
+                            source_cell: null,
                             split_factor: null,
-                            value: 23_434_000_000,
                             value_as_reported: null,
                         },
                         "us-gaap:Revenues": {
+                            ...usdReported(94_036_000_000),
                             accession: "0000320193-26-000073",
                             company_label: null,
                             decimals: -6,
-                            derived: false,
                             formula: null,
                             html_tag_id: "f-12",
                             label: "Revenues",
@@ -98,8 +208,8 @@ export const V2_AS_REPORTED_DETAILED: V2AsReportedDetailedResponse = {
                             original_filing_date: null,
                             original_label: null,
                             original_value: null,
+                            source_cell: null,
                             split_factor: null,
-                            value: 94_036_000_000,
                             value_as_reported: null,
                         },
                     },
@@ -115,13 +225,11 @@ export const V2_AS_REPORTED_DETAILED: V2AsReportedDetailedResponse = {
 
 const REVENUE = "RevenueFromContractWithCustomerExcludingAssessedTax";
 
-const rawId = (start: string, end: string) => `320193|${REVENUE}|${start}T00:00:00|${end}T00:00:00|-|-`;
-
-const reportedFact = (value: number, accession: null | string, htmlTagId: null | string, derived = false) => ({
+const reportedFact = (value: number, accession: null | string, htmlTagId: null | string, calculated = false) => ({
+    ...(calculated ? usdCalculated(value) : usdReported(value)),
     accession,
     company_label: "Total net sales",
     decimals: -6,
-    derived,
     formula: null,
     html_tag_id: htmlTagId,
     label: "Revenue",
@@ -129,16 +237,48 @@ const reportedFact = (value: number, accession: null | string, htmlTagId: null |
     original_filing_date: null,
     original_label: null,
     original_value: null,
+    source_cell: null,
     split_factor: null,
-    value,
     value_as_reported: null,
 });
 
-const member = (start: string, end: string, value: number) => ({ concept: REVENUE, end_date: end, start_date: start, type: "reported" as const, value });
+const revenueOperand = (
+    ref: string,
+    start: string,
+    end: string,
+    days: number,
+    value: number,
+    coefficient: string,
+    contribution: string,
+    accession: string,
+    form: string,
+) => ({
+    accession,
+    coefficient,
+    contribution,
+    currency: "USD",
+    effective_date: null,
+    form,
+    issuer_cik: "0000320193",
+    normalized_value: String(value),
+    period: { days, end_date: end, start_date: start },
+    precision: -6,
+    quality: "reported" as const,
+    raw_value: String(value),
+    ref,
+    scale: 6,
+    sign_adjustment: "1",
+    source_cell: null,
+    source_id: `320193|${REVENUE}|${start}|${end}`,
+    source_kind: "xbrl" as const,
+    split_adjustment: "1",
+    unit: "usd",
+    unit_kind: "money" as const,
+});
 
 /**
- * As-reported detailed, quarterly (live shape of AAPL 2026-11-24): Q4 FY2026 computed as FY − Q1 − Q2 − Q3 over raw
- * fact ids, and the filed Q3 the table has loaded (its filing and element), so the Q3 member resolves without a request.
+ * As-reported detailed, quarterly (AAPL FY2026 Q4 computed as FY − Q1 − Q2 − Q3 with canonical FormulaProof),
+ * plus filed Q3 so the Q3 operand resolves without a request.
  */
 export const V2_AS_REPORTED_Q4: V2AsReportedDetailedResponse = {
     data: [
@@ -153,18 +293,42 @@ export const V2_AS_REPORTED_Q4: V2AsReportedDetailedResponse = {
                         [`us-gaap:${REVENUE}`]: {
                             ...reportedFact(114_477_000_000, "0000320193-26-000026", null, true),
                             formula: {
-                                formula_str: [
-                                    rawId("2025-09-28", "2026-09-26"),
-                                    rawId("2025-09-28", "2025-12-27"),
-                                    rawId("2025-12-28", "2026-03-28"),
-                                    rawId("2026-03-29", "2026-06-27"),
-                                ].join(" - "),
-                                members: [
-                                    member("2025-09-28", "2026-09-26", 478_834_000_000),
-                                    member("2025-09-28", "2025-12-27", 143_756_000_000),
-                                    member("2025-12-28", "2026-03-28", 111_184_000_000),
-                                    member("2026-03-29", "2026-06-27", 109_417_000_000),
+                                currency: "USD",
+                                expression: {
+                                    args: [
+                                        {
+                                            args: [
+                                                {
+                                                    args: [{ ref: "fy_2026" }, { ref: "q1_2026" }],
+                                                    op: "subtract",
+                                                },
+                                                { ref: "q2_2026" },
+                                            ],
+                                            op: "subtract",
+                                        },
+                                        { ref: "q3_2026" },
+                                    ],
+                                    op: "subtract",
+                                },
+                                method: "residual_additive",
+                                operands: [
+                                    revenueOperand("fy_2026", "2025-09-28", "2026-09-26", 364, 478_834_000_000, "1", "478834000000", "0000320193-26-000026", "10-K"),
+                                    revenueOperand("q1_2026", "2025-09-28", "2025-12-27", 91, 143_756_000_000, "-1", "-143756000000", "0000320193-26-000007", "10-Q"),
+                                    revenueOperand("q2_2026", "2025-12-28", "2026-03-28", 91, 111_184_000_000, "-1", "-111184000000", "0000320193-26-000014", "10-Q"),
+                                    revenueOperand("q3_2026", "2026-03-29", "2026-06-27", 91, 109_417_000_000, "-1", "-109417000000", "0000320193-26-000020", "10-Q"),
                                 ],
+                                proof_status: "complete",
+                                quality: "calculated",
+                                reason_codes: [],
+                                result: "114477000000",
+                                rounding: { mode: "ROUND_HALF_EVEN", scale: 0 },
+                                scale: 6,
+                                source_kind: "calculation",
+                                target: { days: 91, end_date: "2026-09-26", start_date: "2026-06-28" },
+                                uncertainty: { disclosed_precision: -6, half_ulp_bound: "2000000", method: "residual_additive" },
+                                unit: "usd",
+                                unit_kind: "money",
+                                version: 1,
                             },
                         },
                     },
@@ -212,15 +376,16 @@ export const V2_AS_REPORTED_PRESENTATION: V2AsReportedPresentationResponse = {
                 income_statement: {
                     facts: [
                         {
+                            ...usdReported(94_036_000_000),
                             children: [
-                                { concept: "us-gaap:ProductRevenue", depth: 1, key: "us-gaap:ProductRevenue", label: "Products", value: 66_000_000_000 },
-                                { concept: "us-gaap:ServiceRevenue", depth: 1, key: "us-gaap:ServiceRevenue", label: "Services", value: 28_036_000_000 },
+                                { ...usdReported(66_000_000_000), concept: "us-gaap:ProductRevenue", depth: 1, key: "us-gaap:ProductRevenue", label: "Products" },
+                                { ...usdReported(28_036_000_000), concept: "us-gaap:ServiceRevenue", depth: 1, key: "us-gaap:ServiceRevenue", label: "Services" },
                             ],
-                            concept: "us-gaap:Revenues", depth: 0,
+                            concept: "us-gaap:Revenues",
+                            depth: 0,
                             is_total: true,
                             key: "us-gaap:Revenues",
                             label: "Total net sales",
-                            value: 94_036_000_000,
                         },
                     ],
                 },
@@ -234,8 +399,18 @@ export const V2_AS_REPORTED_PRESENTATION: V2AsReportedPresentationResponse = {
 
 export const V2_RATIOS: V2RatiosResponse = {
     data: [
-        { ...coordinates(2026, 3, "2026-06-27"), ratios: { leverage: { debt_to_equity: 1.87 }, profitability: { gross_margin_pct: 46.9 } } },
-        { ...coordinates(2026, 2, "2026-03-28"), ratios: { profitability: { gross_margin_pct: 47.1 } } },
+        {
+            ...coordinates(2026, 3, "2026-06-27"),
+            quality: { debt_to_equity: "calculated", gross_margin_pct: "calculated" },
+            ratios: { leverage: { debt_to_equity: 1.87 }, profitability: { gross_margin_pct: 46.9 } },
+            reason_codes: {},
+        },
+        {
+            ...coordinates(2026, 2, "2026-03-28"),
+            quality: { gross_margin_pct: "estimated" },
+            ratios: { profitability: { gross_margin_pct: 47.1 } },
+            reason_codes: { gross_margin_pct: ["inherited_estimate"] },
+        },
     ],
     has_more: false,
     meta: { coverage: { state: "complete" } },
@@ -244,9 +419,9 @@ export const V2_RATIOS: V2RatiosResponse = {
 
 export const V2_GROWTH: V2GrowthResponse = {
     data: [
-        { ...coordinates(2026, 3, "2026-06-27"), basis: "yoy", facts: { is_total_revenue: 0.096 } },
-        { ...coordinates(2026, 3, "2026-06-27"), basis: "qoq", facts: { is_total_revenue: -0.014 } },
-        { ...coordinates(2026, 2, "2026-03-28"), basis: "yoy", facts: { is_total_revenue: 0.081 } },
+        { ...coordinates(2026, 3, "2026-06-27"), basis: "yoy", facts: { is_total_revenue: 0.096 }, quality: { is_total_revenue: "calculated" }, reason_codes: {} },
+        { ...coordinates(2026, 3, "2026-06-27"), basis: "qoq", facts: { is_total_revenue: -0.014 }, quality: { is_total_revenue: "calculated" }, reason_codes: {} },
+        { ...coordinates(2026, 2, "2026-03-28"), basis: "yoy", facts: { is_total_revenue: 0.081 }, quality: { is_total_revenue: null }, reason_codes: { is_total_revenue: ["incomplete_proof"] } },
     ],
     has_more: true,
     meta: {},
@@ -255,8 +430,8 @@ export const V2_GROWTH: V2GrowthResponse = {
 
 export const V2_CAGR: V2CagrResponse = {
     data: [
-        { ...coordinates(2025, 4, "2025-09-27"), facts: { is_total_revenue: 0.087 }, horizon: 3, period: "annual" },
-        { ...coordinates(2025, 4, "2025-09-27"), facts: { is_total_revenue: 0.112 }, horizon: 10, period: "annual" },
+        { ...coordinates(2025, 4, "2025-09-27"), facts: { is_total_revenue: 0.087 }, horizon: 3, period: "annual", quality: { is_total_revenue: "calculated" }, reason_codes: {} },
+        { ...coordinates(2025, 4, "2025-09-27"), facts: { is_total_revenue: 0.112 }, horizon: 10, period: "annual", quality: { is_total_revenue: "estimated" }, reason_codes: { is_total_revenue: ["inherited_estimate"] } },
     ],
     has_more: false,
     meta: {},
@@ -267,7 +442,7 @@ const CAGR_START = { fact_id: "selected-start-fact", fiscal_quarter: 4, fiscal_y
 
 const CAGR_END = { fact_id: "selected-end-fact", fiscal_quarter: 4, fiscal_year: 2025, unit: "USD", value: 50 };
 
-/** Every candidate outcome, raw amounts/units, diagnostic-only metrics and legacy numeric unknowns. */
+/** Every candidate outcome, raw amounts/units, diagnostic-only metrics and legacy numeric unknowns (explicit null quality). */
 export const V2_CAGR_CALCULATIONS: V2CagrResponse = {
     data: [{
         ...coordinates(2025, 4, "2025-09-27"),
@@ -287,6 +462,16 @@ export const V2_CAGR_CALCULATIONS: V2CagrResponse = {
         facts: { computed_negative: -0.1, computed_zero: 0, legacy: -0.05, legacy_without_metadata: 0.02 },
         horizon: 5,
         period: "annual",
+        quality: {
+            computed_negative: "calculated",
+            computed_zero: "calculated",
+            legacy: null,
+            legacy_without_metadata: null,
+        },
+        reason_codes: {
+            legacy: ["not_evaluated"],
+            legacy_without_metadata: ["insufficient_evidence"],
+        },
     }],
     has_more: false,
     meta: {},
@@ -332,7 +517,7 @@ export const V2_STANDARDIZED_AS_OF: V2StandardizedResponse = {
 
 const FACT_ID = "320193|is_total_revenue|quarterly|2026|3";
 
-/** The standardized detailed view: each value carries its fact id (live AAPL shape, 2026-11-21). */
+/** The standardized detailed view: each value carries its fact id and canonical proof metadata. */
 export const V2_STANDARDIZED_DETAILED: V2StandardizedDetailedResponse = {
     data: [
         {
@@ -343,14 +528,14 @@ export const V2_STANDARDIZED_DETAILED: V2StandardizedDetailedResponse = {
                 income_statement: {
                     facts: {
                         is_total_revenue: {
+                            ...usdReported(94_036_000_000),
                             accession: "0000320193-26-000073",
                             fact_id: FACT_ID,
                             formula: null,
                             html_tag_id: "f-76",
                             parent_id: null,
+                            source_cell: null,
                             split_factor: null,
-                            unit: "usd",
-                            value: 94_036_000_000,
                             value_as_reported: null,
                         },
                     },
@@ -363,12 +548,563 @@ export const V2_STANDARDIZED_DETAILED: V2StandardizedDetailedResponse = {
     next_cursor: null,
 };
 
-/** `GET /v1/facts/{fact_id}` (live AAPL shape, trimmed). */
+/**
+ * Standardized detailed quality matrix aligned with Task 11 `period_math.json` (`readme_worked_example_365_273_92`):
+ * includes reported, calculated, estimated (duration-weighted Q4 shares), and explicit null quality (unknown source).
+ */
+export const V2_STANDARDIZED_QUALITY_CASES: V2StandardizedDetailedResponse = {
+    data: [
+        {
+            ...coordinates(2025, 4, "2025-12-31"),
+            company: { cik: "0000001004", ticker: "EXMP" },
+            currency: "USD",
+            period_start: "2025-10-01",
+            source: { ...source("0001004-26-000001"), form: "10-K" },
+            statements: {
+                income_statement: {
+                    facts: {
+                        is_basic_weighted_average_shares_outstanding: {
+                            accession: "0001004-26-000001",
+                            currency: null,
+                            fact_id: "1004|is_basic_weighted_average_shares_outstanding|quarterly|2025|4",
+                            formula: {
+                                currency: null,
+                                expression: {
+                                    args: [
+                                        {
+                                            args: [
+                                                {
+                                                    args: [{ ref: "fy_2025" }, { constant: "365", unit: "days" }],
+                                                    op: "multiply",
+                                                },
+                                                {
+                                                    args: [{ ref: "ytd_9m_2025" }, { constant: "273", unit: "days" }],
+                                                    op: "multiply",
+                                                },
+                                            ],
+                                            op: "subtract",
+                                        },
+                                        { constant: "92", unit: "days" },
+                                    ],
+                                    op: "divide",
+                                },
+                                method: "period_average_residual",
+                                operands: [
+                                    {
+                                        accession: "0001004-26-000001",
+                                        coefficient: "365/92",
+                                        contribution: "7157173913.043478260869565217",
+                                        currency: null,
+                                        effective_date: null,
+                                        form: "10-K",
+                                        issuer_cik: "1004",
+                                        normalized_value: "1804000000",
+                                        period: { days: 365, end_date: "2025-12-31", start_date: "2025-01-01" },
+                                        precision: -6,
+                                        quality: "reported",
+                                        raw_value: "1804000000",
+                                        ref: "fy_2025",
+                                        scale: 6,
+                                        sign_adjustment: "1",
+                                        source_cell: null,
+                                        source_id: "1004|is_basic_weighted_average_shares_outstanding|annual|2025|4",
+                                        source_kind: "xbrl",
+                                        split_adjustment: "1",
+                                        unit: "shares",
+                                        unit_kind: "shares",
+                                    },
+                                    {
+                                        accession: "0001004-25-000003",
+                                        coefficient: "-273/92",
+                                        contribution: "-5385815217.391304347826086957",
+                                        currency: null,
+                                        effective_date: null,
+                                        form: "10-Q",
+                                        issuer_cik: "1004",
+                                        normalized_value: "1815000000",
+                                        period: { days: 273, end_date: "2025-09-30", start_date: "2025-01-01" },
+                                        precision: -6,
+                                        quality: "reported",
+                                        raw_value: "1815000000",
+                                        ref: "ytd_9m_2025",
+                                        scale: 6,
+                                        sign_adjustment: "1",
+                                        source_cell: null,
+                                        source_id: "1004|is_basic_weighted_average_shares_outstanding|ytd|2025|3",
+                                        source_kind: "xbrl",
+                                        split_adjustment: "1",
+                                        unit: "shares",
+                                        unit_kind: "shares",
+                                    },
+                                ],
+                                proof_status: "complete",
+                                quality: "estimated",
+                                reason_codes: ["estimated_residual_average_shares"],
+                                result: "1771358696",
+                                rounding: { mode: "ROUND_HALF_EVEN", scale: 0 },
+                                scale: 6,
+                                source_kind: "calculation",
+                                target: { days: 92, end_date: "2025-12-31", start_date: "2025-10-01" },
+                                uncertainty: { disclosed_precision: -6, half_ulp_bound: "3467391.304347826087", method: "period_average_residual" },
+                                unit: "shares",
+                                unit_kind: "shares",
+                                version: 1,
+                            },
+                            html_tag_id: null,
+                            parent_id: null,
+                            proof_status: "complete",
+                            quality: "estimated",
+                            reason_codes: ["estimated_residual_average_shares"],
+                            scale: 6,
+                            source_cell: null,
+                            source_kind: "calculation",
+                            split_factor: null,
+                            unit: "shares",
+                            unit_kind: "shares",
+                            value: 1_771_358_696,
+                            value_as_reported: null,
+                        },
+                        is_other_operating_income: {
+                            accession: null,
+                            currency: null,
+                            fact_id: "1004|is_other_operating_income|quarterly|2025|4",
+                            formula: null,
+                            html_tag_id: null,
+                            parent_id: null,
+                            proof_status: "unavailable",
+                            quality: null,
+                            reason_codes: ["insufficient_evidence"],
+                            scale: null,
+                            source_cell: null,
+                            source_kind: null,
+                            split_factor: null,
+                            unit: null,
+                            unit_kind: "unknown",
+                            value: 4_200_000,
+                            value_as_reported: null,
+                        },
+                    },
+                },
+            },
+        },
+    ],
+    has_more: false,
+    meta: { basis: "standardized", coverage: { state: "complete", through: "2025-12-31" }, currency: "USD", point_in_time: null },
+    next_cursor: null,
+};
+
+/**
+ * Foreign IFRS EUR Q4 fixture aligned with Task 11 `additive_loss_accepted_eur_html_6k`:
+ * FY (20-F XBRL) minus 9M (reviewed 6-K HTML with source_cell and HTML unit evidence).
+ */
+export const V2_FOREIGN_HTML_6K: V2StandardizedDetailedResponse = {
+    data: [
+        {
+            ...coordinates(2024, 4, "2024-12-31"),
+            company: { cik: "0001639920", ticker: "SPOT" },
+            currency: "EUR",
+            period_start: "2024-10-01",
+            source: { ...source("0001639920-25-000010"), form: "20-F" },
+            statements: {
+                income_statement: {
+                    facts: {
+                        is_net_income: {
+                            accession: "0001639920-25-000010",
+                            currency: "EUR",
+                            fact_id: "1639920|is_net_income|quarterly|2024|4",
+                            formula: {
+                                currency: "EUR",
+                                expression: {
+                                    args: [{ ref: "fy_2024" }, { ref: "ytd_9m_2024" }],
+                                    op: "subtract",
+                                },
+                                method: "residual_additive",
+                                operands: [
+                                    {
+                                        accession: "0001639920-25-000010",
+                                        coefficient: "1",
+                                        contribution: "-150000000",
+                                        currency: "EUR",
+                                        effective_date: null,
+                                        form: "20-F",
+                                        issuer_cik: "1639920",
+                                        normalized_value: "-150000000",
+                                        period: { days: 366, end_date: "2024-12-31", start_date: "2024-01-01" },
+                                        precision: -6,
+                                        quality: "reported",
+                                        raw_value: "-150000000",
+                                        ref: "fy_2024",
+                                        scale: 6,
+                                        sign_adjustment: "1",
+                                        source_cell: null,
+                                        source_id: "1639920|is_net_income|annual|2024|4",
+                                        source_kind: "xbrl",
+                                        split_adjustment: "1",
+                                        unit: "eur",
+                                        unit_kind: "money",
+                                    },
+                                    {
+                                        accession: "0001639920-24-000033",
+                                        coefficient: "-1",
+                                        contribution: "90000000",
+                                        currency: "EUR",
+                                        effective_date: null,
+                                        form: "6-K",
+                                        issuer_cik: "1639920",
+                                        normalized_value: "-90000000",
+                                        period: { days: 274, end_date: "2024-09-30", start_date: "2024-01-01" },
+                                        precision: -6,
+                                        quality: "reported",
+                                        raw_value: "-90000000",
+                                        ref: "ytd_9m_2024",
+                                        scale: 6,
+                                        sign_adjustment: "1",
+                                        source_cell: {
+                                            column: "Nine Months Ended September 30, 2024",
+                                            printed_text: "(90)",
+                                            row: "Net loss attributable to owners of the parent",
+                                            scale: 6,
+                                            table: "income_statement_0",
+                                            version_ref: "0001639920-24-000033:ex99_1",
+                                        },
+                                        source_id: "1639920|html:income_statement:net_income|ytd|2024|3",
+                                        source_kind: "html",
+                                        split_adjustment: "1",
+                                        unit: "eur",
+                                        unit_kind: "money",
+                                    },
+                                ],
+                                proof_status: "complete",
+                                quality: "calculated",
+                                reason_codes: [],
+                                result: "-60000000",
+                                rounding: { mode: "ROUND_HALF_EVEN", scale: 0 },
+                                scale: 6,
+                                source_kind: "calculation",
+                                target: { days: 92, end_date: "2024-12-31", start_date: "2024-10-01" },
+                                uncertainty: { disclosed_precision: -6, half_ulp_bound: "1000000", method: "residual_additive" },
+                                unit: "eur",
+                                unit_kind: "money",
+                                version: 1,
+                            },
+                            html_tag_id: null,
+                            parent_id: null,
+                            proof_status: "complete",
+                            quality: "calculated",
+                            reason_codes: [],
+                            scale: 6,
+                            source_cell: null,
+                            source_kind: "calculation",
+                            split_factor: null,
+                            unit: "eur",
+                            unit_kind: "money",
+                            value: -60_000_000,
+                            value_as_reported: null,
+                        },
+                    },
+                },
+            },
+        },
+    ],
+    has_more: false,
+    meta: { basis: "standardized", coverage: { state: "complete", through: "2024-12-31" }, currency: "EUR", point_in_time: null },
+    next_cursor: null,
+};
+
+/**
+ * Expanded-scope Pre-IPO offering fixture (`getIpoFinancials`):
+ * - F-1/A availability with IFRS EUR HTML units and `source_cell`
+ * - Nested registration proof (`FormulaOperand.nested_proof`) for derived Q4 basic EPS
+ * - Explicit unknown source (`quality: null`, `source_kind: null`, `proof_status: "unavailable"`)
+ */
+export const V2_IPO_F1_FINANCIALS: V2IpoFinancials = {
+    coverage_gaps: [],
+    meta: {
+        coverage: { state: "complete" },
+        selector: {
+            as_of: null,
+            basis: "standardized",
+            filing: "0001999001-26-000002",
+            mode: "filing",
+            reported_only: false,
+            with_formula: true,
+        },
+    },
+    periods: [
+        {
+            basis: "standardized",
+            contributing_accessions: ["0001999001-26-000002"],
+            currency: "EUR",
+            derived_period_kind: "quarter",
+            duration_months: 3,
+            facts: [
+                {
+                    accounting_standard: "ifrs",
+                    audit_status: "unaudited",
+                    concept: "is_total_revenue",
+                    currency: "EUR",
+                    formula: null,
+                    label: "Revenue",
+                    metric_id: "is_total_revenue",
+                    native_end: null,
+                    native_start: null,
+                    parent_attribution: "consolidated",
+                    period_basis: "interim",
+                    proof_status: "complete",
+                    quality: "reported",
+                    reason_codes: [],
+                    scale: 6,
+                    source_cell: {
+                        column: "Three Months Ended Dec 31, 2025",
+                        printed_text: "€125.4",
+                        row: "Revenue",
+                        scale: 6,
+                        table: "f1_income_statement_0",
+                        version_ref: "0001999001-26-000002:primary_html",
+                    },
+                    source_kind: "html",
+                    unit: "EUR",
+                    unit_kind: "money",
+                    value: "125400000",
+                },
+                {
+                    accounting_standard: "ifrs",
+                    audit_status: "unaudited",
+                    concept: "is_basic_eps",
+                    currency: "EUR",
+                    formula: {
+                        currency: "EUR",
+                        expression: {
+                            args: [{ ref: "q4_net_income" }, { ref: "q4_weighted_shares" }],
+                            op: "divide",
+                        },
+                        method: "basic_eps",
+                        operands: [
+                            {
+                                accession: "0001999001-26-000002",
+                                coefficient: null,
+                                contribution: null,
+                                currency: "EUR",
+                                effective_date: null,
+                                form: "F-1/A",
+                                issuer_cik: "0001999001",
+                                normalized_value: "18000000",
+                                period: { days: 92, end_date: "2025-12-31", start_date: "2025-10-01" },
+                                precision: -6,
+                                quality: "reported",
+                                raw_value: "18000000",
+                                ref: "q4_net_income",
+                                scale: 6,
+                                sign_adjustment: "1",
+                                source_cell: {
+                                    column: "Three Months Ended Dec 31, 2025",
+                                    printed_text: "€18.0",
+                                    row: "Profit for the period",
+                                    scale: 6,
+                                    table: "f1_income_statement_0",
+                                    version_ref: "0001999001-26-000002:primary_html",
+                                },
+                                source_id: "reg:0001999001-26-000002:is_net_income:2025-10-01:2025-12-31",
+                                source_kind: "html",
+                                split_adjustment: "1",
+                                unit: "EUR",
+                                unit_kind: "money",
+                            },
+                            {
+                                accession: "0001999001-26-000002",
+                                coefficient: null,
+                                contribution: null,
+                                currency: null,
+                                effective_date: null,
+                                form: "F-1/A",
+                                issuer_cik: "0001999001",
+                                nested_proof: {
+                                    currency: null,
+                                    expression: {
+                                        args: [
+                                            {
+                                                args: [
+                                                    { args: [{ ref: "fy_shares" }, { constant: "365", unit: "days" }], op: "multiply" },
+                                                    { args: [{ ref: "ytd_9m_shares" }, { constant: "273", unit: "days" }], op: "multiply" },
+                                                ],
+                                                op: "subtract",
+                                            },
+                                            { constant: "92", unit: "days" },
+                                        ],
+                                        op: "divide",
+                                    },
+                                    method: "period_average_residual",
+                                    operands: [
+                                        {
+                                            accession: "0001999001-26-000002",
+                                            coefficient: "365/92",
+                                            contribution: "158695652.173913043478260870",
+                                            currency: null,
+                                            effective_date: null,
+                                            form: "F-1/A",
+                                            issuer_cik: "0001999001",
+                                            normalized_value: "40000000",
+                                            period: { days: 365, end_date: "2025-12-31", start_date: "2025-01-01" },
+                                            precision: -3,
+                                            quality: "reported",
+                                            raw_value: "40000000",
+                                            ref: "fy_shares",
+                                            scale: 3,
+                                            sign_adjustment: "1",
+                                            source_cell: {
+                                                column: "Year Ended Dec 31, 2025",
+                                                printed_text: "40,000",
+                                                row: "Weighted-average ordinary shares",
+                                                scale: 3,
+                                                table: "f1_income_statement_0",
+                                                version_ref: "0001999001-26-000002:primary_html",
+                                            },
+                                            source_id: "reg:0001999001-26-000002:shares:2025-01-01:2025-12-31",
+                                            source_kind: "html",
+                                            split_adjustment: "1",
+                                            unit: "shares",
+                                            unit_kind: "shares",
+                                        },
+                                        {
+                                            accession: "0001999001-26-000002",
+                                            coefficient: "-273/92",
+                                            contribution: "-118695652.173913043478260870",
+                                            currency: null,
+                                            effective_date: null,
+                                            form: "F-1/A",
+                                            issuer_cik: "0001999001",
+                                            normalized_value: "40000000",
+                                            period: { days: 273, end_date: "2025-09-30", start_date: "2025-01-01" },
+                                            precision: -3,
+                                            quality: "reported",
+                                            raw_value: "40000000",
+                                            ref: "ytd_9m_shares",
+                                            scale: 3,
+                                            sign_adjustment: "1",
+                                            source_cell: {
+                                                column: "Nine Months Ended Sep 30, 2025",
+                                                printed_text: "40,000",
+                                                row: "Weighted-average ordinary shares",
+                                                scale: 3,
+                                                table: "f1_income_statement_0",
+                                                version_ref: "0001999001-26-000002:primary_html",
+                                            },
+                                            source_id: "reg:0001999001-26-000002:shares:2025-01-01:2025-09-30",
+                                            source_kind: "html",
+                                            split_adjustment: "1",
+                                            unit: "shares",
+                                            unit_kind: "shares",
+                                        },
+                                    ],
+                                    proof_status: "complete",
+                                    quality: "estimated",
+                                    reason_codes: ["estimated_residual_average_shares"],
+                                    result: "40000000",
+                                    rounding: { mode: "ROUND_HALF_EVEN", scale: 0 },
+                                    scale: 3,
+                                    source_kind: "calculation",
+                                    target: { days: 92, end_date: "2025-12-31", start_date: "2025-10-01" },
+                                    uncertainty: { disclosed_precision: -3, half_ulp_bound: "3467.39", method: "period_average_residual" },
+                                    unit: "shares",
+                                    unit_kind: "shares",
+                                    version: 1,
+                                },
+                                normalized_value: "40000000",
+                                period: { days: 92, end_date: "2025-12-31", start_date: "2025-10-01" },
+                                precision: -3,
+                                quality: "estimated",
+                                raw_value: "40000000",
+                                ref: "q4_weighted_shares",
+                                scale: 3,
+                                sign_adjustment: "1",
+                                source_cell: null,
+                                source_id: "reg:0001999001-26-000002:shares:2025-10-01:2025-12-31",
+                                source_kind: "calculation",
+                                split_adjustment: "1",
+                                unit: "shares",
+                                unit_kind: "shares",
+                            },
+                        ],
+                        proof_status: "complete",
+                        quality: "estimated",
+                        reason_codes: ["inherited_estimate"],
+                        result: "0.45",
+                        rounding: { mode: "ROUND_HALF_EVEN", scale: 2 },
+                        scale: 0,
+                        source_kind: "calculation",
+                        target: { days: 92, end_date: "2025-12-31", start_date: "2025-10-01" },
+                        uncertainty: { disclosed_precision: 2, half_ulp_bound: "0.005", method: "basic_eps" },
+                        unit: "EUR/shares",
+                        unit_kind: "per_share",
+                        version: 1,
+                    },
+                    label: "Basic earnings per share",
+                    metric_id: "is_basic_eps",
+                    native_end: null,
+                    native_start: null,
+                    parent_attribution: "parent",
+                    period_basis: "interim",
+                    proof_status: "complete",
+                    quality: "estimated",
+                    reason_codes: ["inherited_estimate"],
+                    scale: 0,
+                    source_cell: null,
+                    source_kind: "calculation",
+                    unit: "EUR/shares",
+                    unit_kind: "per_share",
+                    value: "0.45",
+                },
+                {
+                    accounting_standard: "unknown",
+                    audit_status: "unknown",
+                    concept: "html:income_statement:unmapped_other_line",
+                    currency: null,
+                    formula: null,
+                    label: "Other supplemental measure",
+                    metric_id: null,
+                    native_end: null,
+                    native_start: null,
+                    parent_attribution: "unknown",
+                    period_basis: "unknown",
+                    proof_status: "unavailable",
+                    quality: null,
+                    reason_codes: ["source_unresolved"],
+                    scale: null,
+                    source_cell: null,
+                    source_kind: null,
+                    unit: "unknown",
+                    unit_kind: "unknown",
+                    value: "12.5",
+                },
+            ],
+            is_synthetic_period: true,
+            period_end: "2025-12-31",
+            period_kind: "duration",
+            period_start: "2025-10-01",
+            source: {
+                accession: "0001999001-26-000002",
+                filed_at: "2026-02-18T14:00:00Z",
+                form: "F-1/A",
+                kind: "html",
+            },
+            statement: "income",
+            undated_positions: [],
+        },
+    ],
+};
+
+/** `GET /v1/facts/{fact_id}` (live AAPL shape, trimmed, 20.0.0 contract). */
 export const V2_FACT: V2FactResponse = {
     company,
+    currency: "USD",
     fact_id: FACT_ID,
+    formula: null,
+    gaps: [],
     metric_id: "is_total_revenue",
     operands: [],
+    proof_status: "complete",
+    quality: "reported",
+    reason_codes: [],
     rule: {
         alias_role: "alternate",
         declared_alias: "RevenueFromContractWithCustomerExcludingAssessedTax",
@@ -381,6 +1117,11 @@ export const V2_FACT: V2FactResponse = {
         rule_id: "r_8b92b021e8bd4f2207e85b87",
         statement: "income_statement",
     },
+    selector: {
+        as_of: null,
+        filing: null,
+        mode: "current",
+    },
     source_facts: [
         {
             accession: "0000320193-26-000073",
@@ -391,6 +1132,7 @@ export const V2_FACT: V2FactResponse = {
             segment: null,
         },
     ],
+    source_kind: "xbrl",
     unit: "usd",
     value: 94_036_000_000,
 };
@@ -455,8 +1197,8 @@ export const V2_SEGMENTS_DETAILED: V2SegmentsDetailedResponse = {
 };
 
 /**
- * As-reported summary, quarterly (Data API 11.2 shape): the newest quarter preliminary (the earnings release before the
- * 10-Q), the older one from its 10-Q; each period with its start, for the "Filed values" request.
+ * As-reported summary, quarterly: the newest quarter preliminary (earnings release before 10-Q),
+ * the older one from its 10-Q; each period with its start, for the "Filed values" request.
  */
 export const V2_AS_REPORTED_SUMMARY: V2AsReportedResponse = {
     data: [
@@ -465,14 +1207,32 @@ export const V2_AS_REPORTED_SUMMARY: V2AsReportedResponse = {
             currency: "USD",
             period_start: "2026-06-28",
             source: { ...source("0000320193-26-000090", false, true), form: "8-K" },
-            statements: { income_statement: { facts: { "us-gaap:Revenues": { derived: false, value: 102_466_000_000 } }, member_facts: [] } },
+            statements: {
+                income_statement: {
+                    facts: {
+                        "us-gaap:Revenues": {
+                            ...usdReported(102_466_000_000),
+                            source_kind: "press_release",
+                        },
+                    },
+                    member_facts: [],
+                },
+            },
         },
         {
             ...coordinates(2026, 3, "2026-06-27"),
             currency: "USD",
             period_start: "2026-03-29",
             source: source("0000320193-26-000073"),
-            statements: { income_statement: { facts: { "us-gaap:NetIncomeLoss": { derived: true, value: 23_434_000_000 }, "us-gaap:Revenues": { derived: false, value: 94_036_000_000 } }, member_facts: [] } },
+            statements: {
+                income_statement: {
+                    facts: {
+                        "us-gaap:NetIncomeLoss": usdCalculated(23_434_000_000),
+                        "us-gaap:Revenues": usdReported(94_036_000_000),
+                    },
+                    member_facts: [],
+                },
+            },
         },
     ],
     has_more: false,
@@ -480,7 +1240,7 @@ export const V2_AS_REPORTED_SUMMARY: V2AsReportedResponse = {
     next_cursor: null,
 };
 
-/** `GET /v1/financials/vintages` (Data API 11.2 shape): the 10-Q's value, repeated by the 10-K, restated by a later 10-Q. */
+/** `GET /v1/financials/vintages`: the 10-Q's value, repeated by the 10-K, restated by a later 10-Q. */
 export const V2_FINANCIAL_VINTAGES: V2FinancialVintagesResponse = {
     data: [
         { accession: "0000320193-26-000073", filing_date: "2026-08-01", form: "10-Q", is_current: false, period_end: "2026-06-27", period_start: "2026-03-29", unit: "USD", value: 94_036_000_000 },
@@ -500,7 +1260,7 @@ export const V2_AS_REPORTED_BALANCE_SHEET: V2AsReportedResponse = {
             currency: "USD",
             period_start: "2026-03-29",
             source: source("0000320193-26-000073"),
-            statements: { balance_sheet: { facts: { "us-gaap:Assets": { derived: false, value: 331_495_000_000 } }, member_facts: [] } },
+            statements: { balance_sheet: { facts: { "us-gaap:Assets": usdReported(331_495_000_000) }, member_facts: [] } },
         },
     ],
     has_more: false,

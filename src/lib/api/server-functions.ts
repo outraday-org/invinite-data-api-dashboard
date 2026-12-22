@@ -1688,6 +1688,7 @@ const periodListQuery = (data: V2PeriodListInput) => ({
 const v2StandardizedSchema = v2PeriodListSchema.extend({
     fiscalQuarter: z.number().int().min(1).max(4).optional(),
     fiscalYear: fiscalYearSchema,
+    reportedOnly: z.boolean().optional(),
     /** Any of; omitted = all three. */
     statement: z.array(z.enum(V2_STATEMENTS)).optional(),
 });
@@ -1696,7 +1697,6 @@ type V2StandardizedInput = z.infer<typeof v2StandardizedSchema>;
 
 const v2AsReportedSchema = v2StandardizedSchema.extend({
     displaySign: z.enum(["as_filed", "cash_flow_direction"]).optional(),
-    reportedOnly: z.boolean().optional(),
 });
 
 type V2AsReportedInput = z.infer<typeof v2AsReportedSchema>;
@@ -1705,13 +1705,13 @@ const standardizedQuery = (data: V2StandardizedInput) => v2Query({
     ...periodListQuery(data),
     fiscal_quarter: data.fiscalQuarter,
     fiscal_year: data.fiscalYear,
+    reported_only: data.reportedOnly,
     statement: v2Expand(data.statement),
 });
 
 const asReportedQuery = (data: V2AsReportedInput) => v2Query({
     ...standardizedQuery(data),
     display_sign: data.displaySign,
-    reported_only: data.reportedOnly,
 });
 
 /** Inventory accepts no selected filing, As-of or value/table filters. */
@@ -1932,12 +1932,31 @@ export const getV2SegmentsDetailed = createServerFn({ method: "POST" })
         return res;
     });
 
-/** Why a standardized fact has its value (`fact_id` of a detailed standardized fact). */
+const v2FactInputSchema = z.object({
+    apiKey: apiKeySchema,
+    asOf: asOfDay.optional(),
+    factId: z.string().trim().min(1).max(200),
+    filing: filingAccession.optional(),
+    maxDepth: z.number().int().min(1).max(6).optional(),
+    maxMembers: z.number().int().min(1).max(200).optional(),
+}).strict().refine(exclusivePointInTime, pointInTimeValidation);
+
+/** Why a standardized fact has its value (`fact_id` of a detailed standardized fact), bound to the selected cutoff. */
 export const getV2Fact = createServerFn({ method: "POST" })
-    .inputValidator(z.object({ apiKey: apiKeySchema, factId: z.string().trim().min(1).max(200) }))
+    .inputValidator(v2FactInputSchema)
     .handler(async ({ data }): Promise<V2FactResponse> => {
+        const query = v2Query({
+            as_of: data.asOf,
+            filing: data.filing,
+            max_depth: data.maxDepth,
+            max_members: data.maxMembers,
+        });
+
         const { data: res, error, response } = await createApiClient(data.apiKey).GET("/v1/facts/{fact_id}", {
-            params: { path: { fact_id: data.factId } },
+            params: {
+                path: { fact_id: data.factId },
+                ...(Object.keys(query).length > 0 ? { query } : {}),
+            },
         });
 
         if (error) throwApiError(error, response);
@@ -2050,17 +2069,40 @@ export const getIpo = createServerFn({ method: "POST" })
         return res;
     });
 
-/** As-filed registration statements, looked up by offering rather than symbol. */
+const v2IpoFinancialsInputSchema = z.object({
+    apiKey: apiKeySchema,
+    asOf: asOfDay.optional(),
+    basis: z.enum(["as_reported", "standardized"]).optional(),
+    filing: filingAccession.optional(),
+    ipoId: z.string().regex(/^[rl]-[A-Za-z0-9.-]{1,80}$/u),
+    reportedOnly: z.boolean().optional(),
+    statement: z.enum(["income", "balance", "cash_flow"]).optional(),
+    withFormula: z.boolean().optional(),
+}).strict().refine(exclusivePointInTime, pointInTimeValidation);
+
+/** Offering-scoped registration statements (as-reported or standardized), looked up by offering ID rather than symbol. */
 export const getIpoFinancials = createServerFn({ method: "POST" })
-    .inputValidator(z.object({ apiKey: apiKeySchema, ipoId: z.string().regex(/^[rl]-[A-Za-z0-9.-]{1,80}$/u) }))
+    .inputValidator(v2IpoFinancialsInputSchema)
     .handler(async ({ data }): Promise<V2IpoFinancials> => {
+        const query = v2Query({
+            as_of: data.asOf,
+            basis: data.basis,
+            filing: data.filing,
+            reported_only: data.reportedOnly,
+            statement: data.statement,
+            with_formula: data.withFormula,
+        });
+
         const { data: res, error, response } = await createApiClient(data.apiKey).GET("/v1/ipos/{ipo_id}/financials", {
-            params: { path: { ipo_id: data.ipoId } },
+            params: {
+                path: { ipo_id: data.ipoId },
+                ...(Object.keys(query).length > 0 ? { query } : {}),
+            },
         });
 
         if (error) throwApiError(error, response);
 
-        return res;
+        return res as V2IpoFinancials;
     });
 
 // People (backend tasks/data-api-dashboard O7 group 1): `/v1/people` (search), `/v1/people/{person_id}`, and the calls
@@ -2124,24 +2166,41 @@ export const getV2PersonParticipations = createServerFn({ method: "POST" })
 
 const FACT_PLACE_STATUSES = ["placed", "hidden", "not_in_document", "derived", "unmatched"] as const satisfies ReadonlyArray<V2FactPlaceStatus>;
 
-/** Where facts sit in a document version (PRO): by `fact` (a standardized fact's source facts) or `documentVersion`. */
+const v2FactPlacesInputSchema = z.object({
+    apiKey: apiKeySchema,
+    asOf: asOfDay.optional(),
+    cursor: cursorSchema,
+    documentVersion: z.string().trim().min(1).max(200).optional(),
+    fact: z.string().trim().min(1).max(200).optional(),
+    filing: filingAccession.optional(),
+    limit: pageLimitSchema,
+    maxDepth: z.number().int().min(1).max(6).optional(),
+    maxMembers: z.number().int().min(1).max(200).optional(),
+    status: z.array(z.enum(FACT_PLACE_STATUSES)).optional(),
+})
+    .strict()
+    .refine(data => Boolean(data.fact) !== Boolean(data.documentVersion), "Exactly one of fact / documentVersion")
+    .refine(exclusivePointInTime, pointInTimeValidation)
+    .refine(data => !data.documentVersion || (!data.asOf && !data.filing && data.maxDepth === undefined && data.maxMembers === undefined), {
+        message: "Fact selectors apply only to fact place lookups.",
+        path: ["documentVersion"],
+    });
+
+/** Where facts sit in a document version (PRO): by `fact` (with optional historical selectors) or `documentVersion`. */
 export const getV2FactPlaces = createServerFn({ method: "POST" })
-    .inputValidator(z.object({
-        apiKey: apiKeySchema,
-        cursor: cursorSchema,
-        documentVersion: z.string().trim().min(1).max(200).optional(),
-        fact: z.string().trim().min(1).max(200).optional(),
-        limit: pageLimitSchema,
-        status: z.array(z.enum(FACT_PLACE_STATUSES)).optional(),
-    }).refine(data => Boolean(data.fact) !== Boolean(data.documentVersion), "Exactly one of fact / documentVersion"))
+    .inputValidator(v2FactPlacesInputSchema)
     .handler(async ({ data }): Promise<V2FactPlacesResponse> => {
         const { data: res, error, response } = await createApiClient(data.apiKey).GET("/v1/fact-places", {
             params: {
                 query: v2Query({
+                    as_of: data.asOf,
                     cursor: data.cursor,
                     document_version: data.documentVersion,
                     fact: data.fact,
+                    filing: data.filing,
                     limit: data.limit,
+                    max_depth: data.maxDepth,
+                    max_members: data.maxMembers,
                     status: v2Expand(data.status),
                 }),
             },

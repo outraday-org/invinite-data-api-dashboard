@@ -7,6 +7,7 @@ import type { ScreenBasis, ScreenDraft, ScreenField } from "@/lib/screen/screen-
 
 import { ScreenView } from "@/components/screen/screen-view";
 import { ApiRequestError } from "@/lib/api/errors";
+import { toCsv } from "@/lib/export";
 
 type Props = Parameters<typeof ScreenView>[0];
 type Fixture = Awaited<ReturnType<Props["adapter"]["request"]>>;
@@ -656,6 +657,110 @@ describe("Screen and Matrix synthetic fixture view", () => {
             const matrixRow = within((await screen.findAllByRole("link", { name: "VISA" })).at(-1)!.closest("tr")!);
 
             expect(matrixRow.getByTitle("Class A as reported; this filer states EPS only per share class")).toBeInTheDocument();
+        });
+
+        it("renders current and historical Screen and Matrix quality markers, combined flags, unknown values, keyboard labels, numeric export, unentitled 403 and post-listing links", async () => {
+            const { request } = setup({
+                fields,
+                initialCompanies: "VISA,NEWCO",
+                initialDraft: { ...draft, asOf: "2026-06-30", columns: [eps.key, pe.key], filters: [{ field: eps.key, operator: "gte", values: ["1"] }] },
+            });
+
+            const rows = [
+                {
+                    ...company("VISA", "1"),
+                    identity_as_of: "filing" as const,
+                    value_flags: {
+                        [eps.key]: ["class_a", "quality_estimated"],
+                        [pe.key]: ["provisional_close", "quality_calculated"],
+                    },
+                    values: { [eps.key]: 8.2, [pe.key]: 28.4 },
+                },
+                {
+                    ...company("NEWCO", "2"),
+                    identity_as_of: "current" as const,
+                    value_flags: {
+                        [eps.key]: ["quality_unknown", "future_marker"],
+                    },
+                    values: { [eps.key]: 1.5, [pe.key]: 14.0 },
+                },
+            ];
+
+            request.mockResolvedValue({
+                data: rows,
+                meta: {
+                    coverage: { state: "complete" },
+                    point_in_time: { as_of: "2026-06-30", filing: null },
+                    universe: { as_of: "2026-06-30", rows: 2 },
+                },
+                next_cursor: null,
+            });
+
+            await runScreen();
+
+            // Conditional QualityLegend shows Calculated, Estimated and Unknown quality markers.
+            const legend = await screen.findByTestId("quality-legend");
+
+            expect(legend).toHaveTextContent("Calculated");
+
+            expect(legend).toHaveTextContent("Estimated");
+
+            expect(legend).toHaveTextContent("Unknown quality");
+
+            // Combined flags on VISA: Class A + Estimated on EPS, Provisional + Calculated on P/E.
+            const visaRow = within(screen.getByRole("link", { name: "VISA" }).closest("tr")!);
+
+            expect(visaRow.getByLabelText(/Estimated: Estimated or inherits an estimated input/)).toHaveTextContent("≈Estimated");
+
+            expect(visaRow.getByLabelText(/Class A: Class A as reported/)).toHaveTextContent("Class A");
+
+            expect(visaRow.getByLabelText(/Provisional: latest close/)).toHaveTextContent("Provisional");
+
+            expect(visaRow.getByLabelText(/Calculated: Calculated from verified filing inputs/)).toHaveTextContent("◇Calculated");
+
+            // Mobile wrapping container keeps badges from clipping on narrow screens.
+            expect(visaRow.getByText("8.2").parentElement?.className).toContain("flex-wrap");
+
+            // Legitimately listed NEWCO renders its listed ticker link, unknown quality + unknown future flag on EPS,
+            // and NO quality badge (never inferred Reported) when value_flags is absent on P/E.
+            const newcoRow = within(screen.getByRole("link", { name: "NEWCO" }).closest("tr")!);
+
+            expect(newcoRow.getByLabelText(/Unknown quality: Provenance quality is unknown/)).toHaveTextContent("?Unknown quality");
+
+            expect(newcoRow.getByLabelText("future_marker: future_marker")).toHaveTextContent("future_marker");
+
+            expect(newcoRow.getByText("14").parentElement?.querySelectorAll("[data-flag]")).toHaveLength(0);
+
+            expect(newcoRow.queryByText("Reported")).toBeNull();
+
+            // Numeric CSV export keeps numeric values strictly numeric without marker glyphs.
+            const csv = toCsv(rows);
+
+            expect(csv).toContain("8.2");
+
+            expect(csv).toContain("28.4");
+
+            expect(csv).not.toContain("≈8.2");
+
+            expect(csv).not.toContain("◇28.4");
+
+            // Matrix tab renders the same combined quality flags under the historical selector.
+            fireEvent.click(screen.getByRole("tab", { name: "Matrix" }));
+
+            fireEvent.click(await screen.findByRole("button", { name: "Run matrix" }));
+
+            const matrixVisaRow = within((await screen.findAllByRole("link", { name: "VISA" })).at(-1)!.closest("tr")!);
+
+            expect(matrixVisaRow.getByLabelText(/Estimated: Estimated or inherits an estimated input/)).toBeInTheDocument();
+
+            expect(matrixVisaRow.getByLabelText(/Class A: Class A as reported/)).toBeInTheDocument();
+
+            // Unentitled 403 plan_required renders tier gate without leaking rows.
+            request.mockRejectedValueOnce(new ApiRequestError(403, { error: "plan_required", message: "Upgrade to PRO" }));
+
+            fireEvent.click(screen.getByRole("button", { name: "Run matrix" }));
+
+            expect(await screen.findByText("Screen and Matrix require PRO")).toBeInTheDocument();
         });
 
         it("applies the value preset, and keeps the momentum preset off while the catalog lacks its fields", async () => {

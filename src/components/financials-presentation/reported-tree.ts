@@ -28,7 +28,89 @@ type Alignment = {
     uniquePlaces: Map<string, Place>;
 };
 
+type SiblingStep
+    = | { id: string; kind: "insert"; place: Place }
+        | { kind: "anchor"; placeId: string };
+
 const isGroup = (node: Node) => keyOf(node) === `${node.concept}#group`;
+
+const nonBlank = (value?: null | string) => {
+    const trimmed = value?.trim();
+
+    return trimmed ? trimmed : null;
+};
+
+function findPlaceId(places: ReadonlyMap<string, Place>, target: Place, exactId?: string) {
+    if (exactId !== undefined) return exactId;
+
+    for (const [existingId, existingPlace] of places) {
+        if (existingPlace === target) return existingId;
+    }
+
+    return undefined;
+}
+
+function insertAnchored(places: Map<string, Place>, steps: ReadonlyArray<SiblingStep>) {
+    if (!steps.some(step => step.kind === "insert")) return;
+
+    const entries = [...places.entries()];
+
+    let lastAnchor: string | undefined;
+
+    let i = 0;
+
+    while (i < steps.length) {
+        const step = steps[i];
+
+        if (step.kind === "anchor") {
+            lastAnchor = step.placeId;
+
+            i += 1;
+
+            continue;
+        }
+
+        const run: Array<[string, Place]> = [];
+
+        while (i < steps.length) {
+            const current = steps[i];
+
+            if (current.kind !== "insert") break;
+
+            run.push([current.id, current.place]);
+
+            i += 1;
+        }
+
+        if (lastAnchor !== undefined) {
+            const index = entries.findIndex(([key]) => key === lastAnchor);
+
+            if (index >= 0) {
+                entries.splice(index + 1, 0, ...run);
+
+                continue;
+            }
+        }
+
+        const nextAnchor = steps.slice(i).find((later): later is { kind: "anchor"; placeId: string } => later.kind === "anchor");
+
+        if (nextAnchor) {
+            const index = entries.findIndex(([key]) => key === nextAnchor.placeId);
+
+            if (index >= 0) {
+                entries.splice(index, 0, ...run);
+
+                continue;
+            }
+        }
+
+        entries.push(...run);
+    }
+
+    places.clear();
+
+    for (const [key, place] of entries) places.set(key, place);
+}
 
 function partsOf(node: Node) {
     const group = isGroup(node);
@@ -61,6 +143,7 @@ function addPeriod(
     nodes: ReadonlyArray<Node>,
     column: number,
     retainPlain: boolean,
+    isBaseline: boolean,
     alignment: Alignment,
     exactPath = true,
     canAdd = true,
@@ -68,6 +151,8 @@ function addPeriod(
     const { memberLines, repeatedKeys, uniquePlaces } = alignment;
 
     const occurrences = new Map<string, number>();
+
+    const steps: Array<SiblingStep> = [];
 
     for (const node of nodes) {
         const { children, group, key, line, members } = partsOf(node);
@@ -86,7 +171,7 @@ function addPeriod(
 
         const place: Place = matched ?? { children: new Map<string, Place>(), members: new Map<string, Line>(), order: [] };
 
-        const canKeep = canAdd && !places.has(id);
+        const canKeep = canAdd && !places.has(id) && (isBaseline || unique || group);
 
         const needsHeader = group && !place.header && place.members.size === 0;
 
@@ -124,7 +209,7 @@ function addPeriod(
         // An ancestor found by key moved in this period. Its descendants still need their own unique key
         // to cross the different parent path, even when their immediate parent is the same concept.
         addPeriod(
-            place.children, children, column, retainPlain, alignment,
+            place.children, children, column, retainPlain, isBaseline, alignment,
             exactPath && (!matched || matched === exact), Boolean(matched) || canKeep,
         );
 
@@ -143,12 +228,26 @@ function addPeriod(
 
         if (place.header && place.line && !place.order.includes(null)) place.order.push(null);
 
-        if (matched || !canKeep || (!place.header && !place.line) || (!retainPlain && !place.header && !place.members.size && !place.children.size)) continue;
+        if (matched) {
+            const placeId = findPlaceId(places, matched, matched === exact ? id : undefined);
 
-        places.set(id, place);
+            if (placeId !== undefined) steps.push({ kind: "anchor", placeId });
+
+            continue;
+        }
+
+        const hasNumericLine = typeof line?.value === "number";
+
+        const keepPlain = retainPlain || (unique && hasNumericLine);
+
+        if (!canKeep || (!place.header && !place.line) || (!keepPlain && !place.header && !place.members.size && !place.children.size)) continue;
+
+        steps.push({ id, kind: "insert", place });
 
         if (unique) uniquePlaces.set(key, place);
     }
+
+    insertAnchored(places, steps);
 }
 
 export function reportedTreeRows(periods: ReadonlyArray<PresentationPeriod>): Array<TreeRow> {
@@ -174,7 +273,9 @@ export function reportedTreeRows(periods: ReadonlyArray<PresentationPeriod>): Ar
     const ordered = baseline ? [baseline, ...columns.filter(column => column !== baseline)] : columns;
 
     for (const { index, nodes, preliminary } of ordered) {
-        addPeriod(places, nodes, index, places.size === 0 || Boolean(preliminary), alignment);
+        const isBaseline = places.size === 0;
+
+        addPeriod(places, nodes, index, isBaseline || Boolean(preliminary), isBaseline, alignment);
     }
 
     const rows: Array<TreeRow> = [];
@@ -191,18 +292,43 @@ export function reportedTreeRows(periods: ReadonlyArray<PresentationPeriod>): Ar
 
         usedChartIds.add(key);
 
+        const companyLabel = nonBlank(node.company_label);
+
+        const taxonomyLabel = nonBlank(node.label);
+
+        const label = companyLabel ?? taxonomyLabel ?? node.concept;
+
+        const alternateLabel = companyLabel && taxonomyLabel && taxonomyLabel !== companyLabel ? taxonomyLabel : null;
+
+        // Keep label changes across periods separate from proven key identity: record distinct prior captions in `title`.
+        const priorCompanyLabels = new Set<string>();
+
+        for (const cellNode of cells.values()) {
+            const cellCaption = nonBlank(cellNode.company_label);
+
+            if (cellCaption && cellCaption !== label && cellCaption !== alternateLabel) {
+                priorCompanyLabels.add(cellCaption);
+            }
+        }
+
+        const priorLabelNote = priorCompanyLabels.size > 0 ? `Previously: ${[...priorCompanyLabels].join(", ")}` : null;
+
+        const dimensions = node.dimensions?.length ? dimensionsText(node.dimensions) : null;
+
+        const titleParts = [alternateLabel, priorLabelNote, dimensions].filter(Boolean);
+
         rows.push({
             chartId,
             depth,
             hasChildren,
             id,
             isTotal,
-            label: ((withMembers || node.dimensions?.length) ? node.company_label : null) ?? (node.label || node.concept),
+            label,
             metricId: key,
             nodes: cells,
             parentId,
             preserve: Boolean(node.dimensions?.length || isGroup(node) || withMembers),
-            title: node.dimensions?.length ? dimensionsText(node.dimensions) : undefined,
+            title: titleParts.length > 0 ? titleParts.join(" · ") : undefined,
             values: Object.fromEntries(periods.map((period, index) => [period.label, cells.get(index)?.value])),
         });
 

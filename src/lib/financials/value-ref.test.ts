@@ -1,10 +1,13 @@
 import { describe, expect, it } from "vitest";
 
+import type { V2FactResponse, V2FormulaProof } from "@/lib/api/types";
+
 import { asReportedExplanation } from "./as-reported-explanation";
-import { formulaTerms } from "./formula-terms";
+import { factExplanationModel, factIdText } from "./fact-explanation";
+import { buildProofModel, exactScalarNumber, exactScalarText, formulaTerms, MAX_EXPRESSION_DEPTH, parseExactScalar } from "./formula-terms";
 import { AAPL_MEMBER_DETAILED, SYNTHETIC_Q4_MEMBER_DETAILED, SYNTHETIC_TWO_AXIS_MEMBER_DETAILED } from "./member-fixtures";
-import { V2_AS_REPORTED_ANNUAL_LOOKUP, V2_AS_REPORTED_Q4 } from "./v2-fixtures";
-import { findValueSource, refMonths, refOfFactId, refOfMember, refPeriodText, valueLookupOf } from "./value-ref";
+import { V2_AS_REPORTED_ANNUAL_LOOKUP, V2_AS_REPORTED_Q4, V2_FACT, V2_STANDARDIZED_QUALITY_CASES } from "./v2-fixtures";
+import { findValueSource, refMonths, refOfFactId, refOfMember, refOfOperand, refPeriodText, valueLookupOf } from "./value-ref";
 
 const REVENUE = "RevenueFromContractWithCustomerExcludingAssessedTax";
 
@@ -13,7 +16,7 @@ const fy = { concept: REVENUE, dimensions: null, end: "2026-09-26", instant: nul
 const q3 = { concept: REVENUE, dimensions: null, end: "2026-06-27", instant: null, start: "2026-03-29" };
 
 describe("value references", () => {
-    it("reads a raw fact id and a formula member; an id without a start is an instant", () => {
+    it("reads a raw fact id, legacy member shape, and canonical FormulaOperand; an id without a start is an instant", () => {
         expect(refOfFactId(`320193|${REVENUE}|2025-09-28T00:00:00|2026-09-26T00:00:00|-|-`)).toMatchObject(fy);
 
         expect(refOfFactId("320193|Assets|-|2026-09-26T00:00:00|-|-")).toMatchObject({ concept: "Assets", dimensions: null, end: null, instant: "2026-09-26", start: null });
@@ -24,12 +27,16 @@ describe("value references", () => {
 
         expect(refOfMember({ concept: null })).toBeNull();
 
+        const q4Formula = V2_AS_REPORTED_Q4.data[0].statements.income_statement!.facts[`us-gaap:${REVENUE}`].formula!;
+
+        expect(refOfOperand(q4Formula.operands[3])).toMatchObject(q3);
+
         expect(refPeriodText(fy)).toBe("Sep 28, 2025 – Sep 26, 2026");
 
         expect([refMonths(fy), refMonths(q3)]).toEqual([12, 3]);
     });
 
-    it("finds a member's filing and element in the loaded rows (any taxonomy prefix), a computed one without element", () => {
+    it("finds a member's filing and element in the loaded rows using canonical quality === 'reported' (not derived)", () => {
         expect(findValueSource(V2_AS_REPORTED_Q4.data, q3)).toEqual({ accession: "0000320193-26-000020", elementId: "f-56" });
 
         expect(findValueSource(V2_AS_REPORTED_Q4.data, { ...q3, concept: `us-gaap:${REVENUE}` })).toEqual({ accession: "0000320193-26-000020", elementId: "f-56" });
@@ -52,23 +59,225 @@ describe("value references", () => {
     });
 });
 
-describe("formulaTerms", () => {
-    it("matches raw fact ids to their members by concept and period, operators in print", () => {
-        const formula = V2_AS_REPORTED_Q4.data[0].statements.income_statement!.facts[`us-gaap:${REVENUE}`].formula!;
+describe("canonical FormulaProof and formulaTerms", () => {
+    it("renders validated AST terms with operand indices, operators, rounding, uncertainty, and exact strings", () => {
+        const proof = V2_AS_REPORTED_Q4.data[0].statements.income_statement!.facts[`us-gaap:${REVENUE}`].formula!;
 
-        const members = formula.members.map(member => refOfMember(member)).reverse();
+        const model = buildProofModel(proof);
 
-        const terms = formulaTerms(formula.formula_str, members);
+        expect(model).not.toBeNull();
 
-        expect(terms.map(term => (term.kind === "operand" ? term.member : term.text))).toEqual([3, "−", 2, "−", 1, "−", 0]);
+        expect(model?.expressionValid).toBe(true);
+
+        expect(model?.result).toBe("114477000000");
+
+        expect(model?.rounding).toEqual({ mode: "ROUND_HALF_EVEN", scale: 0 });
+
+        expect(model?.uncertainty).toEqual({ disclosed_precision: -6, half_ulp_bound: "2000000", method: "residual_additive" });
+
+        expect(formulaTerms(proof).map(term => (term.kind === "operand" ? term.member : term.text))).toEqual([0, "−", 1, "−", 2, "−", 3]);
     });
 
-    it("operands that are no fact ids match by position when the counts agree; parentheses split off", () => {
-        expect(formulaTerms("FY - Q1", [fy, q3]).map(term => (term.kind === "operand" ? term.member : term.text))).toEqual([0, "−", 1]);
+    it("preserves exact rational coefficients without floating-point loss and rejects non-finite or zero-denominator values", () => {
+        expect(parseExactScalar({ denominator: "92", numerator: "365" })).toEqual({ denominator: "92", numerator: "365" });
 
-        expect(formulaTerms("(a + b) * c", []).map(term => (term.kind === "operand" ? term.text : term.text))).toEqual(["(", "a", "+", "b", ")", "×", "c"]);
+        expect(exactScalarText({ denominator: "92", numerator: "365" })).toBe("365 / 92");
 
-        expect(formulaTerms("FY - Q1 - Q2", [fy]).filter(term => term.kind === "operand").every(term => term.member === null)).toBe(true);
+        expect(exactScalarNumber({ denominator: "92", numerator: "365" })).toBeCloseTo(365 / 92, 10);
+
+        expect(parseExactScalar({ denominator: "0", numerator: "365" })).toBeNull();
+
+        expect(parseExactScalar("NaN")).toBeNull();
+
+        expect(parseExactScalar("Infinity")).toBeNull();
+    });
+
+    it("rejects unknown AST nodes, missing operand refs, non-finite constants, and depth overflow", () => {
+        const base = V2_AS_REPORTED_Q4.data[0].statements.income_statement!.facts[`us-gaap:${REVENUE}`].formula!;
+
+        const missingRef: NonNullable<V2FormulaProof> = { ...base, expression: { ref: "missing_operand" } };
+
+        expect(buildProofModel(missingRef)).toMatchObject({ expressionValid: false, terms: [] });
+
+        const badConst: NonNullable<V2FormulaProof> = { ...base, expression: { constant: "NaN", unit: "usd" } };
+
+        expect(buildProofModel(badConst)).toMatchObject({ expressionValid: false, terms: [] });
+
+        let deep: NonNullable<V2FormulaProof>["expression"] = { ref: "fy_2026" };
+
+        for (let i = 0; i <= MAX_EXPRESSION_DEPTH; i += 1) {
+            deep = { args: [deep, { constant: "1", unit: "usd" }], op: "add" };
+        }
+
+        expect(buildProofModel({ ...base, expression: deep })).toMatchObject({ expressionValid: false, terms: [] });
+    });
+
+    it("expands Standardized EPS through numerator adjustments, denominator, and nested filing inputs", () => {
+        const sharesProof = V2_STANDARDIZED_QUALITY_CASES.data[0].statements.income_statement!.facts.is_basic_weighted_average_shares_outstanding.formula!;
+
+        const epsFact: V2FactResponse = {
+            ...V2_FACT,
+            fact_id: "0000320193|is_diluted_eps|quarterly|2025|4",
+            formula: {
+                currency: "USD",
+                expression: { args: [{ ref: "numerator" }, { ref: "denominator" }], op: "divide" },
+                method: "eps_ratio",
+                operands: [
+                    {
+                        accession: "0000320193-26-000026",
+                        coefficient: null,
+                        contribution: null,
+                        currency: "USD",
+                        effective_date: null,
+                        form: "10-K",
+                        issuer_cik: "0000320193",
+                        nested_proof: {
+                            currency: "USD",
+                            expression: { args: [{ ref: "net_income" }, { ref: "pref_div" }], op: "subtract" },
+                            method: "eps_numerator_adjusted",
+                            operands: [
+                                {
+                                    accession: "0000320193-26-000026",
+                                    coefficient: "1",
+                                    contribution: "36000000000",
+                                    currency: "USD",
+                                    effective_date: null,
+                                    form: "10-K",
+                                    issuer_cik: "0000320193",
+                                    normalized_value: "36000000000",
+                                    period: { days: 92, end_date: "2025-12-31", start_date: "2025-10-01" },
+                                    precision: -6,
+                                    quality: "reported",
+                                    raw_value: "36000000000",
+                                    ref: "net_income",
+                                    scale: 6,
+                                    sign_adjustment: "1",
+                                    source_cell: { printed_text: "$36,000", scale: 6, table: "income_statement_0", version_ref: "0000320193-26-000026:primary" },
+                                    source_id: "0000320193|NetIncomeLoss|2025-10-01|2025-12-31|-|-",
+                                    source_kind: "xbrl",
+                                    split_adjustment: "1",
+                                    unit: "usd",
+                                    unit_kind: "money",
+                                },
+                                {
+                                    accession: "0000320193-26-000026",
+                                    coefficient: "-1",
+                                    contribution: "-500000000",
+                                    currency: "USD",
+                                    effective_date: null,
+                                    form: "10-K",
+                                    issuer_cik: "0000320193",
+                                    normalized_value: "500000000",
+                                    period: { days: 92, end_date: "2025-12-31", start_date: "2025-10-01" },
+                                    precision: -6,
+                                    quality: "reported",
+                                    raw_value: "500000000",
+                                    ref: "pref_div",
+                                    scale: 6,
+                                    sign_adjustment: "1",
+                                    source_cell: null,
+                                    source_id: "0000320193|PreferredStockDividendsIncomeStatementImpact|2025-10-01|2025-12-31|-|-",
+                                    source_kind: "xbrl",
+                                    split_adjustment: "1",
+                                    unit: "usd",
+                                    unit_kind: "money",
+                                },
+                            ],
+                            proof_status: "complete",
+                            quality: "calculated",
+                            reason_codes: [],
+                            result: "35500000000",
+                            rounding: { mode: "ROUND_HALF_EVEN", scale: 0 },
+                            scale: 6,
+                            source_kind: "calculation",
+                            target: { days: 92, end_date: "2025-12-31", start_date: "2025-10-01" },
+                            uncertainty: { disclosed_precision: -6, half_ulp_bound: "1000000", method: "residual_additive" },
+                            unit: "usd",
+                            unit_kind: "money",
+                            version: 1,
+                        },
+                        normalized_value: "35500000000",
+                        period: { days: 92, end_date: "2025-12-31", start_date: "2025-10-01" },
+                        precision: -6,
+                        quality: "calculated",
+                        raw_value: "35500000000",
+                        ref: "numerator",
+                        scale: 6,
+                        sign_adjustment: "1",
+                        source_cell: null,
+                        source_id: "0000320193|is_net_income_available_to_common|quarterly|2025|4",
+                        source_kind: "calculation",
+                        split_adjustment: "1",
+                        unit: "usd",
+                        unit_kind: "money",
+                    },
+                    {
+                        accession: null,
+                        coefficient: null,
+                        contribution: null,
+                        currency: null,
+                        effective_date: null,
+                        form: null,
+                        issuer_cik: "0000320193",
+                        nested_proof: sharesProof,
+                        normalized_value: "1771358696",
+                        period: { days: 92, end_date: "2025-12-31", start_date: "2025-10-01" },
+                        precision: -6,
+                        quality: "estimated",
+                        raw_value: "1771358696",
+                        ref: "denominator",
+                        scale: 6,
+                        sign_adjustment: "1",
+                        source_cell: null,
+                        source_id: "0000320193|is_basic_weighted_average_shares_outstanding|quarterly|2025|4",
+                        source_kind: "calculation",
+                        split_adjustment: "1",
+                        unit: "shares",
+                        unit_kind: "shares",
+                    },
+                ],
+                proof_status: "complete",
+                quality: "estimated",
+                reason_codes: ["inherited_estimate"],
+                result: "20.04",
+                rounding: { mode: "ROUND_HALF_EVEN", scale: 2 },
+                scale: 0,
+                source_kind: "calculation",
+                target: { days: 92, end_date: "2025-12-31", start_date: "2025-10-01" },
+                uncertainty: { disclosed_precision: -2, half_ulp_bound: "0.01", method: "ratio_propagation" },
+                unit: "usd/shares",
+                unit_kind: "per_share",
+                version: 1,
+            },
+            metric_id: "is_diluted_eps",
+            proof_status: "complete",
+            quality: "estimated",
+            reason_codes: ["inherited_estimate"],
+            selector: { as_of: "2026-02-01", filing: null, mode: "as_of" },
+            source_kind: "calculation",
+            unit: "usd/shares",
+            value: 20.04,
+        };
+
+        const model = factExplanationModel(epsFact);
+
+        expect(model.selector).toEqual({ as_of: "2026-02-01", filing: null, mode: "as_of" });
+
+        expect(model.quality).toBe("estimated");
+
+        expect(model.formulaTerms.map(term => (term.kind === "operand" ? term.refId : term.text))).toEqual(["numerator", "÷", "denominator"]);
+
+        const [num, den] = model.operands;
+
+        expect(num.nestedProof?.operands.map(o => o.ref)).toEqual(["net_income", "pref_div"]);
+
+        expect(num.nestedProof?.operands[0].sourceCell?.printed_text).toBe("$36,000");
+
+        expect(den.nestedProof?.method).toBe("period_average_residual");
+
+        expect(den.nestedProof?.operands.map(o => o.days)).toEqual([365, 273]);
+
+        expect(factIdText("not|a fact id")).toBeNull();
     });
 });
 
@@ -97,58 +306,34 @@ describe("qualified member lineage", () => {
         expect(findValueSource([row], { ...ref, end: "2026-01-01" })).toBeNull();
     });
 
-    it("validates and preserves a raw qualifier and links a proved older filing without looking up its alias", () => {
+    it("validates and preserves raw qualifiers, source_cell, and unresolved operands without alias lookup", () => {
         const fact = SYNTHETIC_Q4_MEMBER_DETAILED.data[0].statements.income_statement?.member_facts[0];
 
         if (!fact || fact.value === null) throw new Error("Missing computed member fixture");
 
         const model = asReportedExplanation(fact.concept, { ...fact, value: fact.value });
 
-        const [noNativeId, older, unresolved] = model.members.map(member => member.ref);
+        expect(model.quality).toBe("calculated");
 
-        if (!noNativeId || !older || !unresolved) throw new Error("Missing reported source fixtures");
+        expect(model.sourceKind).toBe("calculation");
 
-        expect(older.dimensions).toEqual([
+        expect(model.proof?.result).toBe("70");
+
+        const [fyProducts, q1Products, q2Unresolved] = model.operands;
+
+        expect(q1Products.valueRef?.dimensions).toEqual([
             { axis: "alias:ConsolidationItemsAxis", member: "alias:OperatingSegmentsMember" },
             { axis: "alias:Axis", member: "alias:Products" },
         ]);
 
-        expect(findValueSource([], older)).toEqual({ accession: "0000000001-26-000001", elementId: "quarter-cell" });
+        expect(q1Products.sourceCell?.printed_text).toBe("20");
 
-        expect(findValueSource([], noNativeId)).toEqual({ accession: "0000000001-26-000002", elementId: null });
+        expect(findValueSource([], q1Products.valueRef!)).toEqual({ accession: "0000000001-26-000001", elementId: null });
 
-        expect(findValueSource(AAPL_MEMBER_DETAILED.data, unresolved)).toBeNull();
+        expect(findValueSource([], fyProducts.valueRef!)).toEqual({ accession: "0000000001-26-000002", elementId: null });
 
-        expect(valueLookupOf(unresolved)).toBeNull();
-    });
+        expect(findValueSource(AAPL_MEMBER_DETAILED.data, q2Unresolved.valueRef!)).toBeNull();
 
-    it("matches equal-date formula terms by dimension and keeps split factors independent of filing provenance", () => {
-        const axis = [{ axis: "srt:Axis", member: "ext:SameMember" }];
-
-        const otherAxis = [{ axis: "ext:Axis", member: "ext:SameMember" }];
-
-        const left = refOfMember({ concept: "Revenue", dimensions: axis, end_date: "2026-03-31", start_date: "2026-01-01" });
-
-        const right = refOfMember({ concept: "Revenue", dimensions: otherAxis, end_date: "2026-03-31", start_date: "2026-01-01" });
-
-        const raw = (dims: typeof axis) => `1|Revenue|2026-01-01|2026-03-31|-|${JSON.stringify(dims)}|quarterly`;
-
-        const terms = formulaTerms(`${raw(axis)} - ${raw(otherAxis)}`, [right, left], true);
-
-        expect(terms.flatMap(term => term.kind === "operand" ? [term.member] : [])).toEqual([1, 0]);
-
-        const row = SYNTHETIC_Q4_MEMBER_DETAILED.data[0];
-
-        const fact = row.statements.income_statement?.member_facts[0];
-
-        if (!fact || fact.value === null || !fact.formula) throw new Error("Missing computed member fixture");
-
-        const formula = structuredClone(fact.formula);
-
-        formula.members.push({ split_execution_dates: ["2020-08-31"], type: "split_factor", value: 4 });
-
-        const model = asReportedExplanation(fact.concept, { ...fact, formula, value: fact.value });
-
-        expect(model.members.at(-1)).toMatchObject({ label: "Split factor · Aug 31, 2020", ref: null, splitFactor: true, value: 4 });
+        expect(valueLookupOf(q2Unresolved.valueRef!)).toBeNull();
     });
 });

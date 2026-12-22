@@ -1,8 +1,11 @@
 import type { ReactNode } from "react";
 
-import type { PointInTime } from "@/lib/api/financial-history";
-import type { DerivedFilingSource } from "@/lib/api/types";
+import * as React from "react";
 
+import type { PointInTime } from "@/lib/api/financial-history";
+import type { DerivedFilingSource, V2FactQuality } from "@/lib/api/types";
+
+import { QualityCellMarker, qualityDescription, QualityLegend, reasonCodeText } from "@/components/financials-presentation/formula-breakdown";
 import { ChartRowButton, MetricChartDialog } from "@/components/metric-chart/metric-chart-dialog";
 import { useChartSelection } from "@/components/metric-chart/use-chart-selection";
 import { MetricCatalogLink } from "@/components/reference/metric-catalog-link";
@@ -20,6 +23,10 @@ export type MetricsTableRow = {
     /** The catalog metric the row shows (its label links `/catalog`). */
     metricId?: string;
     formatValue?: (value: number) => string;
+    /** Per-period provenance quality keyed by period label; `null` = unknown quality (never inferred as reported). */
+    qualities?: Record<string, undefined | V2FactQuality>;
+    /** Per-period machine reason codes keyed by period label. */
+    reasonCodes?: Record<string, ReadonlyArray<string> | undefined>;
     sources?: Record<string, DerivedFilingSource | undefined>;
     values: Record<string, number | undefined>;
 };
@@ -27,6 +34,18 @@ export type MetricsTableRow = {
 /** What a row's chart is named: the first column's text too when the table has one (ratios: the metric, then its category). */
 export function chartName(row: MetricsTableRow) {
     return row.group ? `${row.group} · ${row.label}` : row.label;
+}
+
+function qualitySummaryText(quality: undefined | V2FactQuality, reasons: ReadonlyArray<string> | undefined): null | string {
+    const parts: Array<string> = [];
+
+    const description = qualityDescription(quality);
+
+    if (description) parts.push(description);
+
+    if (reasons && reasons.length > 0) parts.push(...reasons.map(reasonCodeText));
+
+    return parts.length > 0 ? parts.join(". ") : null;
 }
 
 export function FinancialMetricsTable<TRow extends MetricsTableRow>({
@@ -54,9 +73,33 @@ export function FinancialMetricsTable<TRow extends MetricsTableRow>({
 
     const [selectedRow, setSelectedRow] = useChartSelection(rows, row => row.key);
 
+    const tableId = React.useId();
+
+    const visibleQualityFlags = React.useMemo(() => {
+        const flags = { calculated: false, estimated: false, unknown: false };
+
+        for (const row of rows) {
+            if (!row.qualities) continue;
+
+            for (const label of periodLabels) {
+                if (row.values[label] === undefined || !Object.hasOwn(row.qualities, label)) continue;
+
+                const quality = row.qualities[label];
+
+                if (quality === "calculated") flags.calculated = true;
+                else if (quality === "estimated") flags.estimated = true;
+                else if (quality === null) flags.unknown = true;
+            }
+        }
+
+        return flags;
+    }, [periodLabels, rows]);
+
+    const hasLegend = visibleQualityFlags.calculated || visibleQualityFlags.estimated || visibleQualityFlags.unknown;
+
     return (
         <>
-            <PeriodTableFrame actions={actions}>
+            <PeriodTableFrame actions={actions} toolbar={hasLegend ? <QualityLegend flags={visibleQualityFlags} /> : undefined}>
                 <Table>
                     <TableHeader>
                         <TableRow>
@@ -78,7 +121,7 @@ export function FinancialMetricsTable<TRow extends MetricsTableRow>({
                         </TableRow>
                     </TableHeader>
                     <TableBody className="divide-y-0">
-                        {rows.map(row => (
+                        {rows.map((row, rowIndex) => (
                             <TableRow
                                 className="group clickable-financial-row"
                                 key={row.key}
@@ -105,20 +148,40 @@ export function FinancialMetricsTable<TRow extends MetricsTableRow>({
                                         <ChartRowButton label={chartName(row)} onOpen={() => setSelectedRow(row)} />
                                     </div>
                                 </TableCell>
-                                {periodLabels.map((label) => {
+                                {periodLabels.map((label, periodIndex) => {
                                     const val = row.values[label];
 
+                                    const hasQuality = val !== undefined && Boolean(row.qualities && Object.hasOwn(row.qualities, label));
+
+                                    const cellQuality = hasQuality ? row.qualities?.[label] : undefined;
+
+                                    const reasons = row.reasonCodes?.[label];
+
+                                    const qualityNote = hasQuality ? qualitySummaryText(cellQuality, reasons) : null;
+
+                                    const sourceText = derivedSourceText(row.sources?.[label]);
+
+                                    const titleText = [qualityNote, sourceText].filter(Boolean).join(" · ") || undefined;
+
+                                    const noteId = qualityNote ? `${tableId}-q-${rowIndex}-${periodIndex}` : undefined;
+
                                     return (
-                                        <TableCell className={PERIOD_CELL} key={`${row.key}:${label}`} title={derivedSourceText(row.sources?.[label])}>
+                                        <TableCell className={PERIOD_CELL} key={`${row.key}:${label}`} title={titleText}>
                                             {renderCell
                                                 ? renderCell(row, label, val)
                                                 : (
-                                                        <span className="tabular-nums">
-                                                            {val === undefined
-                                                                ? "—"
-                                                                : ((row.formatValue ?? formatValue)
-                                                                        ? (row.formatValue ?? formatValue)!(val)
-                                                                        : formatNumberEnCompact(val))}
+                                                        <span aria-describedby={noteId} className="inline-flex items-baseline tabular-nums">
+                                                            <span>
+                                                                {val === undefined
+                                                                    ? "—"
+                                                                    : ((row.formatValue ?? formatValue)
+                                                                            ? (row.formatValue ?? formatValue)!(val)
+                                                                            : formatNumberEnCompact(val))}
+                                                            </span>
+                                                            {hasQuality ? <QualityCellMarker quality={cellQuality} /> : null}
+                                                            {noteId && qualityNote
+                                                                ? <span className="sr-only" id={noteId}>{` (${qualityNote})`}</span>
+                                                                : null}
                                                         </span>
                                                     )}
                                         </TableCell>
