@@ -117,10 +117,21 @@ export function refOfMember(member: {
 }
 
 /** Build a validated `ValueRef` from a canonical v1 `FormulaOperand` without inferring arithmetic from UI labels. */
-export function refOfOperand(operand: V2FormulaOperand, requireProof = false): null | ValueRef {
-    const raw = operand.source_id ? refOfFactId(operand.source_id) : null;
+/** A standardized fact id (`cik|metric_id|period_type|fiscal_year|fiscal_quarter`): a computed row, no filing value. */
+const STANDARDIZED_FACT_ID = /^\d+\|[a-z][a-z0-9_:]*\|(?:annual|quarterly|ytd|ttm)\|\d{4}\|[1-4]$/u;
 
-    const concept = raw?.concept ?? (operand.source_id.trim() || null);
+export function refOfOperand(operand: V2FormulaOperand, requireProof = false): null | ValueRef {
+    const id = operand.source_id.trim();
+
+    // A standardized operand or any other composite id is no filing value: an "Open source value" link could never
+    // match it (backend FU3914).
+    if (STANDARDIZED_FACT_ID.test(id)) return null;
+
+    const raw = id ? refOfFactId(id) : null;
+
+    if (!raw && id.includes("|")) return null;
+
+    const concept = raw?.concept ?? (id || null);
 
     if (!concept) return null;
 

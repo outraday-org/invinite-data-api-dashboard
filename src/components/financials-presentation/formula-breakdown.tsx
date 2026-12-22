@@ -82,6 +82,11 @@ const ROUNDING_MODE_LABELS: Record<V2FormulaRounding["mode"], string> = {
     ROUND_UP: "Round away from zero (up)",
 };
 
+/** Disclosed precision as XBRL decimals: 2 is 10^-2 (cents), -6 is 10^6 (millions). */
+export function precisionPowerText(decimals: number): string {
+    return decimals === 0 ? "10^0" : decimals > 0 ? `10^-${decimals}` : `10^${Math.abs(decimals)}`;
+}
+
 /** Human-readable rounding disclosure at the declared scale. */
 export function roundingText(rounding: V2FormulaRounding): string {
     const mode = ROUNDING_MODE_LABELS[rounding.mode];
@@ -494,7 +499,7 @@ function OperandCard({
                     <span className="tabular-nums">{rawText}</span>
                     {operand.scale != null && <span className="text-muted-foreground ml-1.5 text-xs">{`(scale 10^${operand.scale})`}</span>}
                     {operand.precision != null
-                        ? <span className="text-muted-foreground ml-1.5 text-xs">{`(precision 10^${operand.precision})`}</span>
+                        ? <span className="text-muted-foreground ml-1.5 text-xs">{`(precision ${precisionPowerText(operand.precision)})`}</span>
                         : <span className="text-muted-foreground ml-1.5 text-xs">(precision not disclosed)</span>}
                 </ExplainField>
                 {(splitText || signText) && (
@@ -651,7 +656,7 @@ export function FormulaBreakdown({
                         <span className="tabular-nums">
                             {[
                                 proof.uncertainty.half_ulp_bound !== null ? `±${formatExactDecimal(proof.uncertainty.half_ulp_bound)}${unit} half-ULP bound` : null,
-                                proof.uncertainty.disclosed_precision !== null ? `source precision 10^${proof.uncertainty.disclosed_precision}` : null,
+                                proof.uncertainty.disclosed_precision !== null ? `source precision ${precisionPowerText(proof.uncertainty.disclosed_precision)}` : null,
                                 proof.uncertainty.method ? `method: ${proof.uncertainty.method}` : null,
                             ].filter(Boolean).join(" · ")}
                         </span>

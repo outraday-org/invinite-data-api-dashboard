@@ -31,6 +31,13 @@ describe("value references", () => {
 
         expect(refOfOperand(q4Formula.operands[3])).toMatchObject(q3);
 
+        // A standardized operand is a computed row, never a filing value: no "Open source value" link (FU3914).
+        const standardized = { ...q4Formula.operands[3], source_id: "320193|is_net_income|ttm|2024|4" };
+
+        expect(refOfOperand(standardized)).toBeNull();
+
+        expect(refOfOperand({ ...q4Formula.operands[3], source_id: "320193|not-a-fact" })).toBeNull();
+
         expect(refPeriodText(fy)).toBe("Sep 28, 2025 – Sep 26, 2026");
 
         expect([refMonths(fy), refMonths(q3)]).toEqual([12, 3]);

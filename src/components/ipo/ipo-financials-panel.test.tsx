@@ -486,6 +486,32 @@ describe("IPO Financials", () => {
         });
     });
 
+    it("asks nothing and shows no current rows while an as-of selection is unfinished (FU3914)", () => {
+        const offering: V2Ipo = { ...V2_IPOS.data[0], has_financials: true, ipo_id: "r-0002156369-333-299903" };
+
+        mocks.useIpoFinancials.mockReturnValue({
+            data: current([{ ...thisYear, facts: [makeFact({ value: "-500.00" })] }]),
+            error: null,
+            isPending: false,
+        });
+
+        render(<IpoFinancialsPanel ipo={offering} />);
+
+        expect(screen.getAllByText(/500/u).length).toBeGreaterThan(0);
+
+        fireEvent.change(screen.getByLabelText("Filing scope"), { target: { value: "as_of" } });
+
+        expect(mocks.useIpoFinancials).toHaveBeenLastCalledWith("", expect.objectContaining({ asOf: undefined }));
+
+        expect(screen.queryAllByText(/500/u)).toHaveLength(0);
+
+        expect(screen.getByText(/Select a valid as-of date/u)).toBeTruthy();
+
+        fireEvent.change(screen.getByLabelText("As-of date"), { target: { value: "2026-02-01" } });
+
+        expect(mocks.useIpoFinancials).toHaveBeenLastCalledWith(offering.ipo_id, expect.objectContaining({ asOf: "2026-02-01" }));
+    });
+
     it("surfaces denied detail (403 plan_required) and skips listing-only requests", () => {
         const offering = { ...V2_IPOS.data[0], has_financials: null };
 

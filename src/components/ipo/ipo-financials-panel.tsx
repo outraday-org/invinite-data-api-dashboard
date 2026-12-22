@@ -869,7 +869,10 @@ export function IpoFinancialsPanel({ ipo }: { ipo: V2Ipo }) {
         withFormula,
     }), [basis, reportedOnly, statement, trackKey, validAsOf, validFiling, withFormula]);
 
-    const { data, error, isPending } = useIpoFinancials(unavailable ? "" : ipo.ipo_id, options);
+    // An unfinished as-of / filing selection asks nothing: the current rows must not stand in for it (backend FU3914).
+    const waitingForCutoffInput = (cutoffMode === "filing" && !validFiling) || (cutoffMode === "as_of" && !validAsOf);
+
+    const { data, error, isPending } = useIpoFinancials(unavailable || waitingForCutoffInput ? "" : ipo.ipo_id, options);
 
     React.useEffect(() => {
         if (!data) return;
@@ -888,8 +891,6 @@ export function IpoFinancialsPanel({ ipo }: { ipo: V2Ipo }) {
     }, [data]);
 
     if (unavailable) return <Notice title="No structured registration statements for this offering." />;
-
-    const waitingForCutoffInput = (cutoffMode === "filing" && !validFiling) || (cutoffMode === "as_of" && !validAsOf);
 
     return (
         <div className="flex min-w-0 flex-col gap-4">
@@ -919,11 +920,13 @@ export function IpoFinancialsPanel({ ipo }: { ipo: V2Ipo }) {
                 </p>
             )}
 
-            {error
-                ? <SecReadinessNotice error={error} operationId="getIpoFinancials" title="Failed to load registration statements" />
-                : isPending || data === null
-                    ? <p role="status">Loading registration statements…</p>
-                    : <IpoFinancialsResult cik={issuerCik} data={data} statementFilter={statement} />}
+            {waitingForCutoffInput
+                ? null
+                : error
+                    ? <SecReadinessNotice error={error} operationId="getIpoFinancials" title="Failed to load registration statements" />
+                    : isPending || data === null
+                        ? <p role="status">Loading registration statements…</p>
+                        : <IpoFinancialsResult cik={issuerCik} data={data} statementFilter={statement} />}
         </div>
     );
 }
