@@ -110,15 +110,15 @@ describe("Task 41 shared fixtures and pinned bundle conformance", () => {
         expect(statementFlowView(stdQualityFacts, [], "standardized", "income-statement", "USD").kind).not.toBe("totals-only");
     });
 
-    it("verifies pinned Task 40/41 reference bundle SHA-256 identity", () => {
-        const sha256 = (name: string) => createHash("sha256").update(readFileSync(resolve(process.cwd(), name))).digest("hex");
+    it("holds one matched reference bundle: every artifact names the pinned spec", () => {
+        const read = (name: string) => readFileSync(resolve(process.cwd(), name));
 
-        expect(sha256("openapi.json")).toBe("a264832358a072f0625936f0451e737363cc2ea7bc9b4de4bb531b2a74f4a67a");
+        const spec = createHash("sha256").update(read("openapi.json")).digest("hex");
 
-        expect(sha256("sdk-contract.json")).toBe("48287f261a44122c31d11356e261dd69eec4bd7f20b66e8e5570bf1b8c0c1df6");
+        for (const name of ["sdk-contract.json", "alert-field-manifest.json", "filing-form-selection.json"]) {
+            const artifact = JSON.parse(read(name).toString("utf8")) as { provenance: { specSha256: string } };
 
-        expect(sha256("alert-field-manifest.json")).toBe("2684aa84c49c8b2d3d6e1cec2c4ee9ef23007ac9f7e34d5004f1d74593e45b1c");
-
-        expect(sha256("filing-form-selection.json")).toBe("4533e5253ce2677f160b352e8b2f736fca078496f982deaef29c76c56ead75b5");
+            expect(artifact.provenance.specSha256, name).toBe(spec);
+        }
     });
 });

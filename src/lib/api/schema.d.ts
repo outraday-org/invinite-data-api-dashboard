@@ -1517,9 +1517,9 @@ export interface paths {
          * Screen operating companies
          * @description List operating companies that match prepared annual, trailing-twelve-month or single-quarter financial filters.
          *
-         *     Send 1–20 filters or a where group; any period-bearing filter, column or sort may inherit the default basis or pin annual, quarterly or ttm. Pinned projections return as field@basis in values and value_flags, with default_basis and period_ends on each row. Submit the same body with the next cursor in the query. A data refresh expires the cursor.
+         *     Send 1–20 filters or a where group; any filter, column or sort may pin annual, quarterly or ttm. Values use the units from GET /v1/catalog/screen-fields: 10% growth is 10 here. Annual growth supports YoY only. Pinned values and value_flags return as field@basis beside default_basis and period_ends. Submit the same body with the next cursor in the query. A data refresh expires the cursor.
          *
-         *     Set as_of in the request body to screen archived snapshots; period age is measured per requested basis from that date. Market, profile, valuation and dividend fields are current TTM values without history. Debt maturity fields (TTM only) use the newest maturity table filed before that date.
+         *     Set as_of in the request body to screen archived snapshots under today’s calculation rules and split basis; period age is measured per requested basis from that date. Market, profile, valuation and dividend fields are current TTM values without history. Debt maturity fields (TTM only) use the newest maturity table filed before that date.
          *
          *     Typed company fields filter in their own type and return as row properties. Companies with at least one eligible requested period survive; unresolved archive gaps at the cutoff are omitted. Coverage describes the retained roster; identity_as_of names the archived identity.
          */

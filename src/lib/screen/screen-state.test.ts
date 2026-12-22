@@ -198,7 +198,7 @@ describe("screen field choices and request body", () => {
             sort: { direction: "desc", field: growth.key },
         };
 
-        const annual = screenDraftForBasis(original, "annual", catalog);
+        const annual = screenDraftForBasis(original, "annual");
 
         expect(annual).toEqual({ ...original, basis: "annual" });
 
@@ -648,7 +648,7 @@ describe("grouped boolean where expressions and mode transitions", () => {
             where: root,
         };
 
-        const annual = screenDraftForBasis(original, "annual", catalog);
+        const annual = screenDraftForBasis(original, "annual");
 
         expect(annual.columns).toEqual(original.columns);
 
@@ -871,7 +871,7 @@ describe("mixed-period drafts, conflicts, history eligibility and pager identity
         });
 
         // Transition 2: Switch default to annual -> inherited col-1 collides with pinned col-2; both survive and submission blocks.
-        const annualDraft = screenDraftForBasis(ttmDraft, "annual", mixedCatalog);
+        const annualDraft = screenDraftForBasis(ttmDraft, "annual");
 
         expect(annualDraft.columns).toEqual([col1, col2]);
 
@@ -907,7 +907,7 @@ describe("mixed-period drafts, conflicts, history eligibility and pager identity
             { basis: "annual", field: "is_total_revenue" },
         ]);
 
-        const backToTtm = screenDraftForBasis(resolvedDraft, "ttm", mixedCatalog);
+        const backToTtm = screenDraftForBasis(resolvedDraft, "ttm");
 
         expect(backToTtm.columns).toEqual([
             { basis: "quarterly", field: "is_total_revenue", id: "col-1" },

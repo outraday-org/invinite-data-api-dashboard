@@ -232,13 +232,18 @@ export function retryUnlessApiError(failureCount: number, error: unknown) {
     return !(error instanceof ApiRequestError) && failureCount < 2;
 }
 
+/** A part of the API that is switched off: 503 `unavailable` "… is not enabled". Asking again does not help. */
+export function isNotEnabled(error: unknown): error is ApiRequestError {
+    return error instanceof ApiRequestError && error.status === 503 && error.code === "unavailable" && /not enabled/i.test(error.message);
+}
+
 /**
  * A search statement that ran into the API's time limit: 503 `unavailable` "Search is temporarily unavailable" (with
  * `Retry-After: 5`). The first attempt warms the database, so a second one often answers. A search that is switched
- * off is a 503 `unavailable` too ("… is not enabled") and is no timeout.
+ * off is a 503 `unavailable` too (`isNotEnabled`) and is no timeout.
  */
 export function isSearchTimeout(error: unknown) {
-    return error instanceof ApiRequestError && error.status === 503 && error.code === "unavailable" && !/not enabled/i.test(error.message);
+    return error instanceof ApiRequestError && error.status === 503 && error.code === "unavailable" && !isNotEnabled(error);
 }
 
 /** The API's `Retry-After` of a timed-out search. */

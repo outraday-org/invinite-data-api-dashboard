@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { ApiRequestError, errorDescription, fromSerialized, isNotFound, isTierError, rethrowApiError, throwApiError } from "./errors";
+import { ApiRequestError, errorDescription, fromSerialized, isNotEnabled, isNotFound, isSearchTimeout, isTierError, rethrowApiError, throwApiError } from "./errors";
 
 describe("ApiRequestError", () => {
     it("survives a JSON round trip through fromSerialized", () => {
@@ -162,6 +162,18 @@ describe("problem+json (v2)", () => {
 
     it("errorDescription is the plain message without a request id", () => {
         expect(errorDescription(new Error("fetch failed"))).toBe("fetch failed");
+    });
+});
+
+describe("isNotEnabled", () => {
+    it("tells a switched-off 503 from a search timeout", () => {
+        const off = new ApiRequestError(503, { error: "unavailable", message: "Historical financial screen data is not enabled" });
+
+        const slow = new ApiRequestError(503, { error: "unavailable", message: "Search is temporarily unavailable" });
+
+        expect([isNotEnabled(off), isSearchTimeout(off)]).toEqual([true, false]);
+
+        expect([isNotEnabled(slow), isSearchTimeout(slow)]).toEqual([false, true]);
     });
 });
 

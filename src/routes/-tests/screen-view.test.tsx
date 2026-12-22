@@ -1159,6 +1159,10 @@ describe("Screen and Matrix synthetic fixture view", () => {
             await runScreen();
 
             expect(await screen.findByText("Screening coverage or service is temporarily unavailable.")).toBeInTheDocument();
+
+            expect(screen.getByText("Screen off")).toBeInTheDocument();
+
+            expect(screen.getByRole("button", { name: "Retry" })).toBeInTheDocument();
         });
     });
 });
@@ -1400,7 +1404,7 @@ describe("Task 8: per-use period controls, mixed-period fixture, applied date no
 
         request.mockResolvedValue({ data: [], next_cursor: null });
 
-        const clear = await screen.findAllByRole("button", { name: "Use Default · TTM" });
+        const clear = await screen.findAllByRole("button", { name: `Use Default · TTM for ${latestPe.label}` });
 
         expect(clear).toHaveLength(3);
 
@@ -1683,7 +1687,10 @@ describe("Task 8: per-use period controls, mixed-period fixture, applied date no
 
         expect(row2.getByText("No eligible period")).toBeInTheDocument();
 
-        expect(row2.getByLabelText("No eligible value for this period")).toHaveTextContent("—");
+        // The cell's words are text for a screen reader; one visible line under the table explains the dash.
+        expect(row2.getByText("No eligible value for this period")).toHaveClass("sr-only");
+
+        expect(screen.getByText("— means: No eligible value for this period.")).toBeInTheDocument();
 
         const row3 = within(screen.getByRole("link", { name: "SYN3" }).closest("tr")!);
 
@@ -1749,7 +1756,7 @@ describe("Task 8: per-use period controls, mixed-period fixture, applied date no
         // Repair incompatible QoQ column by pinning to Quarterly, and repair fixed-time PE via Use TTM
         await choose("Total Revenue Growth % (QoQ) period (Default · Annual)", "Quarterly");
 
-        fireEvent.click(screen.getByRole("button", { name: "Use TTM" }));
+        fireEvent.click(screen.getByRole("button", { name: `Use TTM for ${latestPe.label}` }));
 
         // Discover cross-default metric (qoqOnly) in Filter 1 while default is Annual: auto-picks a compatible period
         await choose("Filter 1 field", "Total Revenue Growth % (QoQ)");
@@ -1937,11 +1944,15 @@ describe("Task 8: per-use period controls, mixed-period fixture, applied date no
 
         expect(await screen.findByText(/API key is missing or unauthorized/)).toBeInTheDocument();
 
+        expect(screen.getByText("Bad key")).toBeInTheDocument();
+
         expect(screen.getByLabelText("Filter 1 value")).toHaveValue("999");
 
         fireEvent.click(screen.getByRole("button", { name: "Retry" }));
 
         expect(await screen.findByText(/timed out before completing/)).toBeInTheDocument();
+
+        expect(screen.getByText("Upstream timed out")).toBeInTheDocument();
 
         expect(screen.getByLabelText("Filter 1 value")).toHaveValue("999");
 
@@ -1950,5 +1961,181 @@ describe("Task 8: per-use period controls, mixed-period fixture, applied date no
         expect(await screen.findByRole("link", { name: "RETRYOK" })).toBeInTheDocument();
 
         expect(screen.getByLabelText("Filter 1 value")).toHaveValue("999");
+    });
+
+    it("states a switched-off 503 in the API's words without a Retry", async () => {
+        const { request } = setup({ fields: fixtureFields, initialDraft: { ...draft, columns: [], filters: [{ field: revenue.key, operator: "gt", values: ["1"] }] } });
+
+        request.mockRejectedValueOnce(new ApiRequestError(503, { error: "unavailable", message: "Historical financial screen data is not enabled" }));
+
+        await runScreen();
+
+        expect(await screen.findByText("Historical financial screen data is not enabled")).toBeInTheDocument();
+
+        expect(screen.queryByText(/temporarily/)).not.toBeInTheDocument();
+
+        expect(screen.queryByRole("button", { name: "Retry" })).not.toBeInTheDocument();
+    });
+
+    it("explains a missing company detail as not available, not as a missing period", async () => {
+        const { request } = setup({
+            fields: fixtureFields,
+            initialDraft: { ...draft, columns: [{ field: sector.key, id: "sector" }], filters: [{ field: revenue.key, operator: "gt", values: ["1"] }] },
+        });
+
+        request.mockResolvedValueOnce({ data: [{ ...company("NOSECTOR", "1"), sector: null }], next_cursor: null })
+            .mockResolvedValueOnce({ data: [{ ...company("HASSECTOR", "2"), sector: "Technology" }], next_cursor: null });
+
+        await runScreen();
+
+        const row = within((await screen.findByRole("link", { name: "NOSECTOR" })).closest("tr")!);
+
+        expect(row.getByText("Not available")).toHaveClass("sr-only");
+
+        expect(screen.queryByText(/No eligible value/)).not.toBeInTheDocument();
+
+        expect(screen.getByText("— means: Not available (company details).")).toBeInTheDocument();
+
+        await runScreen();
+
+        await screen.findByRole("link", { name: "HASSECTOR" });
+
+        expect(screen.queryByText(/— means:/)).not.toBeInTheDocument();
+    });
+
+    it("marks stale Matrix periods against 18 months while the period age draft is cleared", async () => {
+        const { request } = setup({ fields: fixtureFields, initialCompanies: "FRESH,OLD", initialDraft: { ...draft, asOf: "2026-08-31", columns: [{ field: revenue.key, id: "rev" }] } });
+
+        const meta = { point_in_time: { as_of: "2026-08-31", filing: null } } as Fixture["meta"];
+
+        request.mockResolvedValueOnce({
+            data: [{ ...company("FRESH", "1", 1), period_end: "2025-02-28" }, { ...company("OLD", "2", 1), period_end: "2025-01-31" }],
+            meta,
+            next_cursor: null,
+        });
+
+        fireEvent.change(await screen.findByLabelText("Max period age (months)"), { target: { value: "" } });
+
+        fireEvent.click(screen.getByRole("tab", { name: "Matrix" }));
+
+        fireEvent.click(await screen.findByRole("button", { name: "Run matrix" }));
+
+        const fresh = within((await screen.findByRole("link", { name: "FRESH" })).closest("tr")!);
+
+        expect(fresh.queryByText("Stale")).not.toBeInTheDocument();
+
+        expect(within(screen.getByRole("link", { name: "OLD" }).closest("tr")!).getByTitle(/older than 18 months/)).toHaveTextContent("Stale");
+    });
+
+    it("keeps focus on the column controls after a move and a removal", async () => {
+        setup({
+            fields: fixtureFields,
+            initialDraft: {
+                ...draft,
+                columns: [revenue, netMargin, yoyGrowth].map(field => ({ field: field.key, id: `col-${field.key}` })),
+                filters: [{ field: revenue.key, operator: "gt", values: ["1"] }],
+            },
+        });
+
+        await screen.findByRole("button", { name: "Run screen" });
+
+        const press = (name: string) => {
+            const button = screen.getByRole("button", { name });
+
+            button.focus();
+
+            fireEvent.click(button);
+        };
+
+        const margin = "Net Margin % (Default · TTM)";
+
+        const growthChip = `${yoyGrowth.label} (Default · TTM)`;
+
+        press(`Move ${margin} later`);
+
+        expect(screen.getByRole("button", { name: `Move ${margin} later` })).toBeDisabled();
+
+        expect(screen.getByRole("button", { name: `Move ${margin} earlier` })).toHaveFocus();
+
+        press(`Move ${margin} earlier`);
+
+        expect(screen.getByRole("button", { name: `Move ${margin} earlier` })).toHaveFocus();
+
+        press(`Move ${margin} earlier`);
+
+        expect(screen.getByRole("button", { name: `Move ${margin} later` })).toHaveFocus();
+
+        // Now Net Margin, Total Revenue, YoY: the next chip takes the focus, the last one hands it back, then Add.
+        press("Remove Total Revenue (Default · TTM)");
+
+        expect(screen.getByRole("button", { name: `Remove ${growthChip}` })).toHaveFocus();
+
+        press(`Remove ${growthChip}`);
+
+        expect(screen.getByRole("button", { name: `Remove ${margin}` })).toHaveFocus();
+
+        press(`Remove ${margin}`);
+
+        expect(screen.getByRole("button", { name: "Add column" })).toHaveFocus();
+    });
+
+    it("disables a fixed-time repair that would duplicate another column", async () => {
+        setup({
+            fields: fixtureFields,
+            initialDraft: {
+                ...draft,
+                basis: "annual",
+                columns: [{ field: latestPe.key, id: "inherited" }, { basis: "ttm", field: latestPe.key, id: "pinned" }],
+                filters: [{ field: revenue.key, operator: "gt", values: ["1"] }],
+            },
+        });
+
+        expect(await screen.findByRole("button", { name: `Use TTM (duplicate) for ${latestPe.label}` })).toBeDisabled();
+
+        fireEvent.click(screen.getAllByRole("button", { name: /^Remove Price To Earnings/ })[1]);
+
+        expect(screen.getByRole("button", { name: `Use TTM for ${latestPe.label}` })).toBeEnabled();
+    });
+
+    it("drops a period the previous field needed on a field change, in a filter and in the sort", async () => {
+        setup({
+            fields: fixtureFields,
+            initialDraft: { ...draft, basis: "annual", columns: [], filters: [{ field: revenue.key, operator: "gt", values: ["1"] }], sort: { direction: "desc", field: revenue.key } },
+        });
+
+        await screen.findByRole("button", { name: "Run screen" });
+
+        for (const [picker, period] of [["Filter 1 field", "Filter 1 period"], ["Sort by", "Sort period"]]) {
+            await choose(picker, qoqOnly.label);
+
+            expect(screen.getByRole("button", { name: period })).toHaveAccessibleDescription("Quarterly");
+
+            await choose(picker, revenue.label);
+
+            expect(screen.getByRole("button", { name: period })).toHaveAccessibleDescription("Default · Annual");
+        }
+    });
+
+    it("keeps a period the user pinned on a field change", async () => {
+        setup({
+            fields: fixtureFields,
+            initialDraft: { ...draft, basis: "annual", columns: [], filters: [{ field: revenue.key, operator: "gt", values: ["1"] }], sort: { direction: "desc", field: qoqOnly.key } },
+        });
+
+        await screen.findByRole("button", { name: "Run screen" });
+
+        // The previous field supports the default, so its Quarterly was a choice.
+        await choose("Filter 1 period", "Quarterly");
+
+        await choose("Filter 1 field", netMargin.label);
+
+        expect(screen.getByRole("button", { name: "Filter 1 period" })).toHaveAccessibleDescription("Quarterly");
+
+        // The previous field does not support the default, but TTM is not what it would have been given.
+        await choose("Sort period", "TTM");
+
+        await choose("Sort by", netMargin.label);
+
+        expect(screen.getByRole("button", { name: "Sort period" })).toHaveAccessibleDescription("TTM");
     });
 });

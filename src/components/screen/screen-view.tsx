@@ -31,10 +31,11 @@ import { SegmentedButtons } from "@/components/ui/segmented-buttons";
 import { SwitchControl } from "@/components/ui/switch-control";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { TokenInput } from "@/components/ui/token-input";
-import { ApiRequestError, fromSerialized, isTierError } from "@/lib/api/errors";
+import { ApiRequestError, errorDescription, fromSerialized, isNotEnabled, isTierError } from "@/lib/api/errors";
 import { matchesPointInTime, requireHistoricalEcho } from "@/lib/api/financial-history";
 import { DASH, formatDay, formatNumber } from "@/lib/format";
 import { firstPage, pageCursor, pageNumber, previousPage } from "@/lib/keyset-pager";
+import { isPeriodStale, periodReferenceDay, resolveMaxPeriodAge } from "@/lib/screen/period-age";
 import { screenFieldName } from "@/lib/screen/screen-field-names";
 import { addChildGroupToGroup, addLeafToGroup, advanceScreenPage, buildScreenBody, buildScreenMatrixQuery, cloneScreenColumns, countGroupLeaves, createScreenColumn, createScreenNodeId, editScreenFilter, effectiveBasis, ensureFilterIds, enterAdvancedMode, fieldAllowsBasisPin, findProjectionCollisions, groupScreenFields, incompatibleScreenColumns, incompatibleScreenLeaves, incompatibleScreenSort, loadScreenFields, missingPresetFields, removeNodeFromTree, resetToSimpleMode, resolveScreenValueFlags, returnToSimpleMode, SCREEN_BASES, SCREEN_LIMITS, SCREEN_PRESETS, screenDraftForBasis, screenDraftMode, screenFieldChoices, screenFieldGroup, screenFieldHasHistory, screenFilterInput, screenPage, screenPresetDraft, screenValueQuality, submittedMixedBases, submittedResultColumns, timeBasisName, updateGroupInTree, updateLeafInTree } from "@/lib/screen/screen-state";
 
@@ -138,13 +139,26 @@ function isFixedTimeMetric(field: ScreenField | undefined): boolean {
     );
 }
 
-function FixedTimeChoice({ basis, defaultBasis, field, onChange }: {
+function FixedTimeChoice({ basis, blockedBases, defaultBasis, field, name, onChange }: {
     basis?: ScreenBasis;
+    /** Periods another chip of the same metric already uses: a repair onto one would only move the conflict. */
+    blockedBases?: ReadonlySet<ScreenBasis>;
     defaultBasis: ScreenBasis;
     field: ScreenField;
+    name: string;
     onChange: (choice: ScreenBasis | undefined) => void;
 }) {
     const supported = field.supported_bases[0];
+
+    const repair = (text: string, target: ScreenBasis, choice: ScreenBasis | undefined) => {
+        const blocked = blockedBases?.has(target) ?? false;
+
+        const label = blocked ? `${text} (duplicate)` : text;
+
+        return (
+            <Button aria-label={`${label} for ${name}`} disabled={blocked} onClick={() => onChange(choice)} size="sm" type="button" variant="outline">{label}</Button>
+        );
+    };
 
     return (
         <>
@@ -152,10 +166,10 @@ function FixedTimeChoice({ basis, defaultBasis, field, onChange }: {
                 {timeBasisName(field.time_basis) ?? "Fixed period"} · {periodDisplayLabel(basis, defaultBasis)}
             </span>
             {supported && supported !== (basis ?? defaultBasis)
-                ? <Button onClick={() => onChange(supported)} size="sm" type="button" variant="outline">{`Use ${basisLabels[supported]}`}</Button>
+                ? repair(`Use ${basisLabels[supported]}`, supported, supported)
                 : null}
             {basis && supported === defaultBasis
-                ? <Button onClick={() => onChange(undefined)} size="sm" type="button" variant="outline">{`Use Default · ${basisLabels[defaultBasis]}`}</Button>
+                ? repair(`Use Default · ${basisLabels[defaultBasis]}`, defaultBasis, undefined)
                 : null}
         </>
     );
@@ -165,21 +179,30 @@ function periodDisplayLabel(basis: ScreenBasis | undefined, defaultBasis: Screen
     return basis ? basisLabels[basis] : `Default · ${basisLabels[defaultBasis]}`;
 }
 
-function compatibleBasisForField(
-    field: ScreenField,
-    currentBasis: ScreenBasis | undefined,
-    defaultBasis: ScreenBasis,
-): ScreenBasis | undefined {
-    if (!fieldAllowsBasisPin(field)) return undefined;
-
-    // An explicit choice belongs to this use. Keep incompatible pins visible for repair.
-    if (currentBasis) return currentBasis;
-
-    if (field.supported_bases.includes(defaultBasis)) return undefined;
+/** The period a field gets by itself: none while it supports the default, else its own default or first period. */
+function automaticBasis(field: ScreenField, defaultBasis: ScreenBasis): ScreenBasis | undefined {
+    if (!fieldAllowsBasisPin(field) || field.supported_bases.includes(defaultBasis)) return undefined;
 
     if (field.default_basis && field.supported_bases.includes(field.default_basis)) return field.default_basis;
 
     return field.supported_bases[0];
+}
+
+function compatibleBasisForField(
+    field: ScreenField,
+    currentBasis: ScreenBasis | undefined,
+    defaultBasis: ScreenBasis,
+    previousField?: ScreenField,
+): ScreenBasis | undefined {
+    if (!fieldAllowsBasisPin(field)) return undefined;
+
+    // A pin the previous field needed (it does not support the default) goes with that field.
+    const wasAutomatic = previousField !== undefined && currentBasis === automaticBasis(previousField, defaultBasis);
+
+    // An explicit choice belongs to this use. Keep incompatible pins visible for repair.
+    if (currentBasis && !wasAutomatic) return currentBasis;
+
+    return automaticBasis(field, defaultBasis);
 }
 
 /**
@@ -254,23 +277,6 @@ function incompatibilityText(reason: IncompatibilityReason | undefined, targetBa
     if (reason === "basis" && targetBasis) return `is unavailable for ${basisLabels[targetBasis]}. Choose a supported period, another field, or remove it.`;
 
     return "is unavailable for this selection. Choose another field or remove it.";
-}
-
-/** Evidence-only staleness check based strictly on the returned period end date and reference date. */
-function isPeriodStale(periodEnd: null | string | undefined, referenceDay: string | undefined, maxAgeMonths: number): boolean {
-    if (!periodEnd) return false;
-
-    const reference = referenceDay ? new Date(`${referenceDay}T00:00:00Z`) : new Date();
-
-    const end = new Date(`${periodEnd}T00:00:00Z`);
-
-    if (Number.isNaN(reference.getTime()) || Number.isNaN(end.getTime())) return false;
-
-    const months = (reference.getUTCFullYear() - end.getUTCFullYear()) * 12
-        + (reference.getUTCMonth() - end.getUTCMonth())
-        + (reference.getUTCDate() - end.getUTCDate()) / 31;
-
-    return months > maxAgeMonths;
 }
 
 /** The label with the key as secondary text, and the kind's group for the pickers. */
@@ -375,7 +381,7 @@ function Condition({
 
         // Only auto-pick a compatible period when switching fields; operator-only edits preserve incompatible pins for repair.
         if (nextField.key !== filter.field) {
-            const adjustedBasis = compatibleBasisForField(nextField, next.basis, defaultBasis);
+            const adjustedBasis = compatibleBasisForField(nextField, next.basis, defaultBasis, field);
             const { basis: _previousBasis, ...rest } = next;
 
             onChange(adjustedBasis ? { ...rest, basis: adjustedBasis } : rest);
@@ -434,6 +440,7 @@ function Condition({
                                         basis={filter.basis}
                                         defaultBasis={defaultBasis}
                                         field={field}
+                                        name={fieldLabel(field.key)}
                                         onChange={basis => onChange({ ...filter, basis })}
                                     />
                                 </div>
@@ -562,6 +569,8 @@ function Condition({
     );
 }
 
+const projectionControl = (columnId: string, action: "earlier" | "later" | "remove") => `[data-column-id="${columnId}"] [data-projection-action="${action}"]`;
+
 /** Ordered chip editor shared by Screen Columns and Matrix Metrics with per-chip period, reorder and remove controls. */
 function ProjectionListEditor({
     asOf, catalog, collisions, columns, defaultBasis, fieldLabel, incompatibleById, kind, onChange,
@@ -576,6 +585,20 @@ function ProjectionListEditor({
     kind: "column" | "metric";
     onChange: (next: Array<ScreenColumnDraft>) => void;
 }) {
+    const pendingFocusRef = useRef<null | string>(null);
+
+    const editorRef = useRef<HTMLDivElement>(null);
+
+    useEffect(() => {
+        const selector = pendingFocusRef.current;
+
+        if (!selector) return;
+
+        pendingFocusRef.current = null;
+
+        editorRef.current?.querySelector<HTMLElement>(selector)?.focus();
+    }, [columns]);
+
     const nounPlural = kind === "column" ? "columns" : "metrics";
 
     const addLabel = kind === "column" ? "Add column" : "Add metric";
@@ -643,13 +666,28 @@ function ProjectionListEditor({
 
         next.splice(target, 0, item);
 
+        // Moving the chip can drop the browser's focus: keep the pressed arrow, or its opposite once it is disabled at the end.
+        const [pressed, opposite] = delta === -1 ? ["earlier", "later"] as const : ["later", "earlier"] as const;
+
+        const atEnd = target === (delta === -1 ? 0 : columns.length - 1);
+
+        pendingFocusRef.current = projectionControl(item.id, atEnd ? opposite : pressed);
+
         onChange(next);
     };
 
+    const remove = (index: number) => {
+        const neighbor = columns.at(index + 1) ?? (index > 0 ? columns.at(index - 1) : undefined);
+
+        pendingFocusRef.current = neighbor ? projectionControl(neighbor.id, "remove") : "[data-projection-add] button:not([disabled])";
+
+        onChange(columns.filter((_, at) => at !== index));
+    };
+
     return (
-        <div className="flex min-w-0 flex-col gap-2">
+        <div className="flex min-w-0 flex-col gap-2" ref={editorRef}>
             <div className="flex min-w-0 flex-wrap items-end justify-between gap-2">
-                <div className="min-w-0 flex-1 sm:max-w-sm">
+                <div className="min-w-0 flex-1 sm:max-w-sm" data-projection-add="">
                     <DropdownSelect
                         aria-label={addLabel}
                         className="w-full"
@@ -710,7 +748,7 @@ function ProjectionListEditor({
 
                                 const isColliding = collidingIds.has(column.id);
 
-                                const blockedBases = showsPeriodSelect ? usedBasesForField(column.field, column.id) : undefined;
+                                const blockedBases = showsPeriodSelect || fixedTime ? usedBasesForField(column.field, column.id) : undefined;
 
                                 return (
                                     <li
@@ -738,8 +776,10 @@ function ProjectionListEditor({
                                                 ? (
                                                         <FixedTimeChoice
                                                             basis={column.basis}
+                                                            blockedBases={blockedBases}
                                                             defaultBasis={defaultBasis}
                                                             field={field}
+                                                            name={name}
                                                             onChange={basis => onChange(columns.map(item => item.id === column.id ? { ...item, basis } : item))}
                                                         />
                                                 )
@@ -752,6 +792,7 @@ function ProjectionListEditor({
                                         <div className="flex items-center gap-0.5">
                                             <Button
                                                 aria-label={`Move ${chipDescription} earlier`}
+                                                data-projection-action="earlier"
                                                 disabled={index === 0}
                                                 onClick={() => move(index, -1)}
                                                 size="sm"
@@ -762,6 +803,7 @@ function ProjectionListEditor({
                                             </Button>
                                             <Button
                                                 aria-label={`Move ${chipDescription} later`}
+                                                data-projection-action="later"
                                                 disabled={index === columns.length - 1}
                                                 onClick={() => move(index, 1)}
                                                 size="sm"
@@ -772,7 +814,8 @@ function ProjectionListEditor({
                                             </Button>
                                             <Button
                                                 aria-label={`Remove ${chipDescription}`}
-                                                onClick={() => onChange(columns.filter(item => item.id !== column.id))}
+                                                data-projection-action="remove"
+                                                onClick={() => remove(index)}
                                                 size="sm"
                                                 type="button"
                                                 variant="ghost"
@@ -789,33 +832,43 @@ function ProjectionListEditor({
     );
 }
 
+const MISSING_VALUE = "No eligible value for this period";
+
+const MISSING_IDENTITY = "Not available";
+
+function resultRaw(column: SubmittedResultColumn, field: ScreenField | undefined, row: ResultRow): unknown {
+    return field && field.value_type !== "number" ? row[column.field] : row.values[column.outputKey];
+}
+
+/** The text of one result value in its field's own type, `DASH` when the row has none. */
+function resultText(raw: unknown, field: ScreenField | undefined): string {
+    if (typeof raw === "number") return formatNumber(raw);
+
+    if (typeof raw === "boolean") return raw ? "Yes" : "No";
+
+    if (typeof raw === "string") return field?.value_type === "date" ? formatDay(raw) : raw;
+
+    return DASH;
+}
+
 /** One result value of its field's own type, with the API's per-value markers as accessible badges. */
 function ResultValue({ column, field, row }: { column: SubmittedResultColumn; field: ScreenField | undefined; row: ResultRow }) {
-    const raw = field && field.value_type !== "number" ? row[column.field] : row.values[column.outputKey];
+    const raw = resultRaw(column, field, row);
 
-    const missing = raw === null || raw === undefined;
-
-    const text = missing
-        ? DASH
-        : typeof raw === "number"
-            ? formatNumber(raw)
-            : typeof raw === "boolean"
-                ? raw ? "Yes" : "No"
-                : typeof raw === "string"
-                    ? field?.value_type === "date" ? formatDay(raw) : raw
-                    : DASH;
+    const text = resultText(raw, field);
 
     const flags = text === DASH ? [] : resolveScreenValueFlags(row.value_flags?.[column.outputKey]);
 
     return (
         <span className="inline-flex flex-wrap items-center gap-1.5">
-            <span
-                aria-label={text === DASH ? "No eligible value for this period" : undefined}
-                className={typeof raw === "number" ? "tabular-nums" : text === DASH ? "text-muted-foreground" : undefined}
-                title={text === DASH ? "No eligible value for this period." : undefined}
-            >
-                {text}
-            </span>
+            {text === DASH
+                ? (
+                        <>
+                            <span aria-hidden="true" className="text-muted-foreground">{DASH}</span>
+                            <span className="sr-only">{field?.kind === "identity" ? MISSING_IDENTITY : MISSING_VALUE}</span>
+                        </>
+                    )
+                : <span className={typeof raw === "number" ? "tabular-nums" : undefined}>{text}</span>}
             {flags.map((item) => {
                 const isEstimated = item.flag === "quality_estimated";
 
@@ -883,6 +936,8 @@ function resultColumns(
 ): Array<ColumnDef<ResultRow>> {
     const isMixed = options.mixedBases.length > 0;
 
+    const referenceDay = periodReferenceDay(options.asOf);
+
     return [
         { cell: ({ row }) => companyLink(row.original.company), header: "Company", id: "company" },
         ...(options.includeName
@@ -903,7 +958,7 @@ function resultColumns(
                                     ? row.original.period_ends[basis]
                                     : row.original.basis === basis ? row.original.period_end : null;
 
-                                const stale = options.isMatrix && isPeriodStale(end, options.asOf, options.maxAgeMonths);
+                                const stale = options.isMatrix && isPeriodStale(end, referenceDay, options.maxAgeMonths);
 
                                 return (
                                     <span className="flex items-center gap-1 whitespace-nowrap" key={basis}>
@@ -935,7 +990,7 @@ function resultColumns(
             : [
                     {
                         cell: ({ row }: { row: { original: ResultRow } }) => {
-                            const stale = options.isMatrix && isPeriodStale(row.original.period_end, options.asOf, options.maxAgeMonths);
+                            const stale = options.isMatrix && isPeriodStale(row.original.period_end, referenceDay, options.maxAgeMonths);
 
                             return (
                                 <span className="inline-flex flex-wrap items-center gap-1.5">
@@ -1033,7 +1088,7 @@ function buildScreenExportColumns(
         columns.push({
             header: column.outputKey,
             value: (row) => {
-                const raw = field && field.value_type !== "number" ? row[column.field] : row.values[column.outputKey];
+                const raw = resultRaw(column, field, row);
 
                 return raw === null || raw === undefined ? "" : raw;
             },
@@ -1310,7 +1365,7 @@ export function ScreenView({
     const changeBasis = (basis: ScreenBasis) => {
         if (tab === "matrix") resetResults();
 
-        editDraft(screenDraftForBasis(draft, basis, catalog));
+        editDraft(screenDraftForBasis(draft, basis));
     };
 
     const run = () => {
@@ -1406,16 +1461,20 @@ export function ScreenView({
 
         const isUnavailable = resolved instanceof ApiRequestError && (resolved.status === 503 || resolved.code === "unavailable");
 
-        const canRetry = Boolean(onRetry) && !isTierError(resolved);
+        const notEnabled = isNotEnabled(resolved);
+
+        const canRetry = Boolean(onRetry) && !isTierError(resolved) && !notEnabled;
+
+        const reason = resolved instanceof ApiRequestError ? errorDescription(resolved) : null;
 
         return (
             <div className="flex flex-col gap-2">
                 {isUnauthorized
-                    ? <Notice badge="Unauthorized" title="Your API key is missing or unauthorized. Check your account key and try again." tone="warn" />
+                    ? <Notice badge="Unauthorized" title="Your API key is missing or unauthorized. Check your account key and try again." tone="warn">{reason}</Notice>
                     : isTimeout
-                        ? <Notice badge="Timed out" title="The request timed out before completing. Your edits are preserved." tone="warn" />
+                        ? <Notice badge="Timed out" title="The request timed out before completing. Your edits are preserved." tone="warn">{reason}</Notice>
                         : isUnavailable
-                            ? <Notice badge="Unavailable" title="Screening coverage or service is temporarily unavailable." tone="warn" />
+                            ? <Notice badge="Unavailable" title={notEnabled ? "This screening data is not enabled." : "Screening coverage or service is temporarily unavailable."} tone="warn">{reason}</Notice>
                             : (
                                     <RequestErrorState
                                         error={resolved}
@@ -1461,9 +1520,23 @@ export function ScreenView({
 
     if (namedSelection !== namedKey) setNamedSelection(namedKey);
 
-    const appliedMaxAge = selection?.operation === "screenCompanies"
+    const appliedMaxAge = resolveMaxPeriodAge(selection?.operation === "screenCompanies"
         ? (selection.body.max_period_age_months ?? draft.maxPeriodAgeMonths)
-        : draft.maxPeriodAgeMonths;
+        : draft.maxPeriodAgeMonths);
+
+    const missingCells = (() => {
+        const shown = { identity: false, value: false };
+
+        if (result.isError) return shown;
+
+        for (const column of selected) {
+            const field = catalog.find(candidate => candidate.key === column.field);
+
+            if (rows.some(row => resultText(resultRaw(column, field, row), field) === DASH)) shown[field?.kind === "identity" ? "identity" : "value"] = true;
+        }
+
+        return shown;
+    })();
 
     const visibleQualityFlags = (() => {
         const flags = { calculated: false, estimated: false, unknown: false };
@@ -1869,7 +1942,7 @@ export function ScreenView({
 
                                                                         if (!chosen) return;
 
-                                                                        const adjustedBasis = compatibleBasisForField(chosen, draft.sort.basis, draft.basis);
+                                                                        const adjustedBasis = compatibleBasisForField(chosen, draft.sort.basis, draft.basis, sortFieldEntry);
 
                                                                         editDraft({
                                                                             ...draft,
@@ -1919,6 +1992,7 @@ export function ScreenView({
                                                                                     basis={draft.sort.basis}
                                                                                     defaultBasis={draft.basis}
                                                                                     field={sortFieldEntry}
+                                                                                    name={fieldLabel(sortFieldEntry.key)}
                                                                                     onChange={basis => editDraft({ ...draft, sort: { ...draft.sort, basis } })}
                                                                                 />
                                                                             </div>
@@ -2046,6 +2120,13 @@ export function ScreenView({
                                                         rows={rows}
                                                         toolbarMeta={<QualityLegend flags={visibleQualityFlags} />}
                                                     />
+                                                    {missingCells.value || missingCells.identity
+                                                        ? (
+                                                                <p className="text-muted-foreground text-xs">
+                                                                    {`${DASH} means: ${[missingCells.value ? MISSING_VALUE : null, missingCells.identity ? `${MISSING_IDENTITY} (company details)` : null].filter(Boolean).join("; ")}.`}
+                                                                </p>
+                                                            )
+                                                        : null}
                                                     <KeysetPagerNav
                                                         hasNext={nextCursor !== null && !page.pager.stack.includes(nextCursor)}
                                                         isFetching={result.isFetching}

@@ -737,7 +737,7 @@ describe("Screen and Matrix historical route", () => {
             return Promise.resolve();
         });
 
-        await waitFor(() => expect(screen.getByLabelText("As of")).toHaveValue(""));
+        await waitFor(() => expect(screen.getByLabelText("As-of date")).toHaveValue(""));
 
         expect(screen.queryByText("Back to current")).not.toBeInTheDocument();
 
@@ -747,17 +747,20 @@ describe("Screen and Matrix historical route", () => {
             return Promise.resolve();
         });
 
-        await waitFor(() => expect(screen.getByLabelText("As of")).toHaveValue(day));
+        await waitFor(() => expect(screen.getByLabelText("As-of date")).toHaveValue(day));
 
         override = undefined;
 
-        fireEvent.click(screen.getByRole("button", { name: "Back to current" }));
+        // The date change dropped the Matrix result and its notice, so the date input is what clears it.
+        fireEvent.change(screen.getByLabelText("As-of date"), { target: { value: "" } });
+
+        fireEvent.blur(screen.getByLabelText("As-of date"));
 
         fireEvent.click(screen.getByRole("button", { name: "Run matrix" }));
 
         await waitFor(() => expect(screenRequests().at(-1)?.url.searchParams.has("as_of")).toBe(false));
 
-        const asOf = screen.getByLabelText("As of");
+        const asOf = screen.getByLabelText("As-of date");
 
         const newDay = "2026-09-10";
 

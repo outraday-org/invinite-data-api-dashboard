@@ -459,15 +459,7 @@ export function resetToSimpleMode(
 
         if (!field || !field.operators.includes(filter.operator)) return false;
 
-        if (filter.basis !== undefined && !fieldAllowsBasisPin(field)) return false;
-
-        const targetBasis = effectiveBasis(filter, draft.basis);
-
-        if (field.kind !== "identity" && !field.supported_bases.includes(targetBasis)) return false;
-
-        if (draft.asOf && !screenFieldHasHistory(field)) return false;
-
-        return true;
+        return diagnoseFieldUse(field, filter, draft.basis, draft.asOf) === null;
     });
 
     const choices = screenFieldChoices(catalog, draft.basis);
@@ -608,6 +600,48 @@ export type ProjectionCollision = {
     indices: [number, number];
 };
 
+type FieldUseReason = Extract<IncompatibilityReason, "basis" | "history" | "identity_pin">;
+
+/**
+ * The one check of a field in any position (filter, column, metric, sort) for its own effective basis and the as-of
+ * date. Callers add what is theirs: the operator, or whether the field can be projected / sorted.
+ */
+function diagnoseFieldUse(
+    field: ScreenField,
+    use: { basis?: ScreenBasis },
+    defaultBasis: ScreenBasis,
+    asOf?: string,
+): FieldUseReason | null {
+    if (use.basis !== undefined && !fieldAllowsBasisPin(field)) return "identity_pin";
+
+    if (field.kind !== "identity" && !field.supported_bases.includes(effectiveBasis(use, defaultBasis))) return "basis";
+
+    if (asOf && !screenFieldHasHistory(field)) return "history";
+
+    return null;
+}
+
+/** A column's, metric's or sort's problem; an identity field has no effective basis. */
+function diagnoseSelectionUse(
+    use: { basis?: ScreenBasis },
+    field: ScreenField | undefined,
+    capability: "projectable" | "sortable",
+    defaultBasis: ScreenBasis,
+    asOf?: string,
+): null | { effectiveBasis: null | ScreenBasis; reason: IncompatibilityReason } {
+    if (!field) return { effectiveBasis: effectiveBasis(use, defaultBasis), reason: "unknown" };
+
+    const targetBasis = field.kind === "identity" ? null : effectiveBasis(use, defaultBasis);
+
+    const reason = diagnoseFieldUse(field, use, defaultBasis, asOf);
+
+    if (reason !== "identity_pin" && !field[capability]) {
+        return { effectiveBasis: targetBasis, reason: capability === "projectable" ? "not_projectable" : "not_sortable" };
+    }
+
+    return reason ? { effectiveBasis: targetBasis, reason } : null;
+}
+
 function diagnoseFilterUse(
     filter: ScreenFilterDraft,
     defaultBasis: ScreenBasis,
@@ -620,15 +654,14 @@ function diagnoseFilterUse(
 
     if (!field) return { effectiveBasis: targetBasis, reason: "unknown" };
 
-    if (filter.basis !== undefined && !fieldAllowsBasisPin(field)) return { effectiveBasis: targetBasis, reason: "identity_pin" };
+    const reason = diagnoseFieldUse(field, filter, defaultBasis, asOf);
 
-    if (field.kind !== "identity" && !field.supported_bases.includes(targetBasis)) return { effectiveBasis: targetBasis, reason: "basis" };
+    // An unsupported operator is named before missing history.
+    if ((reason === null || reason === "history") && !field.operators.includes(filter.operator)) {
+        return { effectiveBasis: targetBasis, reason: "operator" };
+    }
 
-    if (!field.operators.includes(filter.operator)) return { effectiveBasis: targetBasis, reason: "operator" };
-
-    if (asOf && !screenFieldHasHistory(field)) return { effectiveBasis: targetBasis, reason: "history" };
-
-    return null;
+    return reason ? { effectiveBasis: targetBasis, reason } : null;
 }
 
 /** Leaves whose field, pin, operator or historical support is unavailable for their own effective basis. */
@@ -698,45 +731,9 @@ export function incompatibleScreenColumns(
     const issues: Array<IncompatibleColumn> = [];
 
     for (const [index, column] of columns.entries()) {
-        const field = catalogByKey.get(column.field);
+        const problem = diagnoseSelectionUse(column, catalogByKey.get(column.field), "projectable", defaultBasis, asOf);
 
-        if (!field) {
-            issues.push({
-                effectiveBasis: effectiveBasis(column, defaultBasis),
-                field: column.field,
-                id: column.id,
-                index,
-                reason: "unknown",
-            });
-
-            continue;
-        }
-
-        const isIdentity = field.kind === "identity";
-
-        const targetBasis = isIdentity ? null : effectiveBasis(column, defaultBasis);
-
-        if (column.basis !== undefined && isIdentity) {
-            issues.push({ effectiveBasis: null, field: column.field, id: column.id, index, reason: "identity_pin" });
-
-            continue;
-        }
-
-        if (!field.projectable) {
-            issues.push({ effectiveBasis: targetBasis, field: column.field, id: column.id, index, reason: "not_projectable" });
-
-            continue;
-        }
-
-        if (!isIdentity && targetBasis !== null && !field.supported_bases.includes(targetBasis)) {
-            issues.push({ effectiveBasis: targetBasis, field: column.field, id: column.id, index, reason: "basis" });
-
-            continue;
-        }
-
-        if (asOf && !screenFieldHasHistory(field)) {
-            issues.push({ effectiveBasis: targetBasis, field: column.field, id: column.id, index, reason: "history" });
-        }
+        if (problem) issues.push({ ...problem, field: column.field, id: column.id, index });
     }
 
     return issues;
@@ -757,29 +754,9 @@ export function incompatibleScreenSort(
 
     const field = catalog.find(candidate => candidate.key === sort.field);
 
-    if (!field) return { effectiveBasis: effectiveBasis(sort, defaultBasis), field: sort.field, reason: "unknown" };
+    const problem = diagnoseSelectionUse(sort, field, "sortable", defaultBasis, asOf);
 
-    const isIdentity = field.kind === "identity";
-
-    const targetBasis = isIdentity ? null : effectiveBasis(sort, defaultBasis);
-
-    if (sort.basis !== undefined && isIdentity) {
-        return { effectiveBasis: null, field: sort.field, reason: "identity_pin" };
-    }
-
-    if (!field.sortable) {
-        return { effectiveBasis: targetBasis, field: sort.field, reason: "not_sortable" };
-    }
-
-    if (!isIdentity && targetBasis !== null && !field.supported_bases.includes(targetBasis)) {
-        return { effectiveBasis: targetBasis, field: sort.field, reason: "basis" };
-    }
-
-    if (asOf && !screenFieldHasHistory(field)) {
-        return { effectiveBasis: targetBasis, field: sort.field, reason: "history" };
-    }
-
-    return null;
+    return problem ? { ...problem, field: sort.field } : null;
 }
 
 /**
@@ -831,7 +808,6 @@ export function findProjectionCollisions(
 export function screenDraftForBasis(
     draft: ScreenDraft,
     basis: ScreenBasis,
-    _catalog?: ReadonlyArray<ScreenField>,
 ): ScreenDraft {
     return {
         ...draft,
@@ -951,18 +927,14 @@ function compileFilterLeaf(
 
     if (!field) return invalid(`${label} is unavailable for this basis.`);
 
-    if (draftFilter.basis !== undefined && !fieldAllowsBasisPin(field)) {
-        return invalid(`${label}: identity field ${field.key} does not accept a period override.`);
-    }
+    const problem = diagnoseFieldUse(field, draftFilter, defaultBasis, asOf);
 
-    const targetBasis = effectiveBasis(draftFilter, defaultBasis);
-
-    if (field.kind !== "identity" && !field.supported_bases.includes(targetBasis)) {
-        return invalid(`${label} is unavailable for basis ${targetBasis}.`);
-    }
-
-    if (asOf && !screenFieldHasHistory(field)) {
-        return invalid(`${label}: ${field.key} has no historical archive for as-of dates.`);
+    if (problem) {
+        return invalid({
+            basis: `${label} is unavailable for basis ${effectiveBasis(draftFilter, defaultBasis)}.`,
+            history: `${label}: ${field.key} has no historical archive for as-of dates.`,
+            identity_pin: `${label}: identity field ${field.key} does not accept a period override.`,
+        }[problem]);
     }
 
     const filter = wireFilter(field, draftFilter);
@@ -1024,6 +996,33 @@ function collisionMessage(collision: ProjectionCollision, noun: "Column" | "Metr
     return `${noun}s ${first + 1} and ${second + 1} both request ${collision.field}${qualifier}. Change or remove one.`;
 }
 
+/** The served field of one column or metric, or the message that names its position and problem. */
+function compileProjection(
+    item: ScreenColumnDraft,
+    label: string,
+    defaultBasis: ScreenBasis,
+    catalogByKey: ReadonlyMap<string, ScreenField>,
+    asOf?: string,
+): Selection<ScreenField> {
+    if (item.basis !== undefined && !isScreenBasis(item.basis)) return invalid(`${label} has an invalid period override.`);
+
+    const field = catalogByKey.get(item.field);
+
+    if (!field || !field.projectable) return invalid(`${label} (${item.field}) is unavailable.`);
+
+    const problem = diagnoseFieldUse(field, item, defaultBasis, asOf);
+
+    if (problem) {
+        return invalid({
+            basis: `${label} (${field.key}) is unavailable for basis ${effectiveBasis(item, defaultBasis)}.`,
+            history: `${label} (${field.key}) has no historical archive for as-of dates.`,
+            identity_pin: `${label}: identity field ${field.key} does not accept a period override.`,
+        }[problem]);
+    }
+
+    return { ok: true, value: field };
+}
+
 export function buildScreenBody(draft: ScreenDraft, catalog: ReadonlyArray<ScreenField>): Selection<ScreenBody> {
     if (draft.asOf && !asOfDay.safeParse(draft.asOf).success) return invalid("Enter a valid as-of date.");
 
@@ -1038,29 +1037,11 @@ export function buildScreenBody(draft: ScreenDraft, catalog: ReadonlyArray<Scree
     const columns: Array<ScreenColumnWire> = [];
 
     for (const [index, column] of draft.columns.entries()) {
-        if (column.basis !== undefined && !isScreenBasis(column.basis)) {
-            return invalid(`Column ${index + 1} has an invalid period override.`);
-        }
+        const compiled = compileProjection(column, `Column ${index + 1}`, draft.basis, catalogByKey, draft.asOf);
 
-        const field = catalogByKey.get(column.field);
+        if (!compiled.ok) return compiled;
 
-        if (!field || !field.projectable) return invalid(`Column ${index + 1} (${column.field}) is unavailable.`);
-
-        if (column.basis !== undefined && !fieldAllowsBasisPin(field)) {
-            return invalid(`Column ${index + 1}: identity field ${field.key} does not accept a period override.`);
-        }
-
-        const targetBasis = effectiveBasis(column, draft.basis);
-
-        if (field.kind !== "identity" && !field.supported_bases.includes(targetBasis)) {
-            return invalid(`Column ${index + 1} (${field.key}) is unavailable for basis ${targetBasis}.`);
-        }
-
-        if (draft.asOf && !screenFieldHasHistory(field)) {
-            return invalid(`Column ${index + 1} (${field.key}) has no historical archive for as-of dates.`);
-        }
-
-        columns.push(column.basis ? { basis: column.basis, field: field.key } : field.key);
+        columns.push(column.basis ? { basis: column.basis, field: compiled.value.key } : compiled.value.key);
     }
 
     const collisions = findProjectionCollisions(draft.columns, draft.basis, catalog);
@@ -1083,18 +1064,14 @@ export function buildScreenBody(draft: ScreenDraft, catalog: ReadonlyArray<Scree
 
         if (!sortField || !sortField.sortable) return invalid(`Sort field ${draft.sort.field} is unavailable.`);
 
-        if (draft.sort.basis !== undefined && !fieldAllowsBasisPin(sortField)) {
-            return invalid(`Identity field ${sortField.key} does not accept a period override on sort.`);
-        }
+        const problem = diagnoseFieldUse(sortField, draft.sort, draft.basis, draft.asOf);
 
-        const targetBasis = effectiveBasis(draft.sort, draft.basis);
-
-        if (sortField.kind !== "identity" && !sortField.supported_bases.includes(targetBasis)) {
-            return invalid(`Sort field ${sortField.key} is unavailable for basis ${targetBasis}.`);
-        }
-
-        if (draft.asOf && !screenFieldHasHistory(sortField)) {
-            return invalid(`Sort field ${sortField.key} has no historical archive for as-of dates.`);
+        if (problem) {
+            return invalid({
+                basis: `Sort field ${sortField.key} is unavailable for basis ${effectiveBasis(draft.sort, draft.basis)}.`,
+                history: `Sort field ${sortField.key} has no historical archive for as-of dates.`,
+                identity_pin: `Identity field ${sortField.key} does not accept a period override on sort.`,
+            }[problem]);
         }
 
         sort = draft.sort.basis
@@ -1273,29 +1250,11 @@ export function buildScreenMatrixQuery(
             return invalid(`Metric ${index + 1} has an invalid field identifier.`);
         }
 
-        if (metric.basis !== undefined && !isScreenBasis(metric.basis)) {
-            return invalid(`Metric ${index + 1} has an invalid period override.`);
-        }
+        const compiled = compileProjection(metric, `Metric ${index + 1}`, basis, catalogByKey, asOf);
 
-        const field = catalogByKey.get(metric.field);
+        if (!compiled.ok) return compiled;
 
-        if (!field || !field.projectable) return invalid(`Metric ${index + 1} (${metric.field}) is unavailable.`);
-
-        if (metric.basis !== undefined && !fieldAllowsBasisPin(field)) {
-            return invalid(`Metric ${index + 1}: identity field ${field.key} does not accept a period override.`);
-        }
-
-        const targetBasis = effectiveBasis(metric, basis);
-
-        if (field.kind !== "identity" && !field.supported_bases.includes(targetBasis)) {
-            return invalid(`Metric ${index + 1} (${field.key}) is unavailable for basis ${targetBasis}.`);
-        }
-
-        if (asOf && !screenFieldHasHistory(field)) {
-            return invalid(`Metric ${index + 1} (${field.key}) has no historical archive for as-of dates.`);
-        }
-
-        tokens.push(projectionOutputKey({ basis: metric.basis, field: field.key }));
+        tokens.push(projectionOutputKey({ basis: metric.basis, field: compiled.value.key }));
     }
 
     const collisions = findProjectionCollisions(metrics, basis, catalog);
@@ -1509,13 +1468,7 @@ export function missingPresetFields(
 
             if (!field || !field.operators.includes(filter.operator)) return true;
 
-            const targetBasis = filter.basis ?? "ttm";
-
-            if (field.kind !== "identity" && !field.supported_bases.includes(targetBasis)) return true;
-
-            if (asOf && !screenFieldHasHistory(field)) return true;
-
-            return false;
+            return diagnoseFieldUse(field, {}, filter.basis ?? "ttm", asOf) !== null;
         })
         .map(filter => filter.field);
 }
