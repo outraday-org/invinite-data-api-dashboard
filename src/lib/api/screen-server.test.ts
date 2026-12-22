@@ -266,3 +266,147 @@ describe("Screen server transport", () => {
         expect(fetch).not.toHaveBeenCalled();
     });
 });
+
+describe("Mixed-period Screen and Matrix server boundary", () => {
+    it("forwards the README mixed-period POST body including repeated fields and same-as-default pin", async () => {
+        const readmeBody = {
+            basis: "ttm" as const,
+            columns: [
+                { basis: "annual" as const, field: "is_total_revenue" },
+                { basis: "quarterly" as const, field: "is_total_revenue" },
+                "is_total_revenue",
+                { basis: "ttm" as const, field: "ratio_net_margin_pct" },
+            ],
+            sort: { basis: "annual" as const, direction: "desc" as const, field: "is_total_revenue" },
+            where: {
+                and: [
+                    { basis: "annual" as const, field: "is_total_revenue", op: "gt" as const, value: 10000000000 },
+                    { basis: "quarterly" as const, field: "growth_total_revenue:yoy", op: "gt" as const, value: 20 },
+                    { field: "ratio_net_margin_pct", op: "gt" as const, value: 15 },
+                ],
+            },
+        };
+
+        const requests: Array<Request> = [];
+
+        vi.stubGlobal("fetch", (request: Request) => {
+            requests.push(request.clone());
+
+            return Promise.resolve(Response.json(page));
+        });
+
+        const recorded: Array<RequestMeta> = [];
+
+        await recordApiRequests(recorded, async () => {
+            await getScreenPage({ data: { apiKey: "secret-mixed-key", body: readmeBody, query: { limit: 20 } } });
+        });
+
+        expect(requests).toHaveLength(1);
+
+        expect(await requests[0]?.json()).toEqual(readmeBody);
+
+        expect(requests[0]?.headers.get("Authorization")).toBe("Bearer secret-mixed-key");
+
+        expect(JSON.stringify(recorded)).not.toContain("secret-mixed-key");
+    });
+
+    it("forwards mixed-period Matrix GET query strings with encoded @basis tokens", async () => {
+        const urls: Array<URL> = [];
+
+        vi.stubGlobal("fetch", (request: Request) => {
+            urls.push(new URL(request.url));
+
+            return Promise.resolve(Response.json(page));
+        });
+
+        await getScreenMatrixPage({
+            data: {
+                apiKey: "secret-matrix-key",
+                query: {
+                    as_of: "2026-12-01",
+                    basis: "ttm",
+                    company: "AAPL,MSFT",
+                    limit: 20,
+                    metrics: "is_total_revenue@annual,is_total_revenue@quarterly,is_total_revenue",
+                },
+            },
+        });
+
+        expect(urls).toHaveLength(1);
+
+        expect(urls[0]?.pathname).toBe("/v1/metrics/matrix");
+
+        expect(urls[0]?.searchParams.get("basis")).toBe("ttm");
+
+        expect(urls[0]?.searchParams.get("as_of")).toBe("2026-12-01");
+
+        expect(urls[0]?.searchParams.get("metrics")).toBe("is_total_revenue@annual,is_total_revenue@quarterly,is_total_revenue");
+
+        expect(urls[0]?.toString()).not.toContain("secret-matrix-key");
+    });
+
+    it("rejects unknown properties, illegal cik pins, invalid basis values, and mixed effective collisions without fetching", async () => {
+        const fetch = vi.fn();
+
+        vi.stubGlobal("fetch", fetch);
+
+        const invalidBodies: ReadonlyArray<unknown> = [
+            { ...body, columns: ["is_total_revenue@annual"] },
+            { ...body, sort: "-is_total_revenue@annual" },
+            { ...body, filters: [{ field: "is_total_revenue@annual", op: "is_null" }] },
+            { ...body, columns: [{ basis: "annual", field: "is_total_revenue@ttm" }] },
+            { ...body, sort: { basis: "annual", direction: "asc", field: "cik@annual" } },
+            // Invalid "default" basis on filter
+            { basis: "ttm", filters: [{ basis: "default", field: "is_total_revenue", op: "gt", value: 0 }] },
+            // Unknown property on column pin (UI id must never cross HTTP)
+            { basis: "ttm", columns: [{ basis: "annual", field: "is_total_revenue", id: "col-1" }], filters: [{ field: "is_total_revenue", op: "gt", value: 0 }] },
+            // Unknown property on sort object
+            { basis: "ttm", filters: [{ field: "is_total_revenue", op: "gt", value: 0 }], sort: { basis: "annual", direction: "desc", extra: true, field: "is_total_revenue" } },
+            // Illegal cik pin on filter, column, or sort
+            { basis: "ttm", filters: [{ basis: "annual", field: "cik", op: "eq", value: "0000320193" }] },
+            { basis: "ttm", columns: [{ basis: "annual", field: "cik" }], filters: [{ field: "is_total_revenue", op: "gt", value: 0 }] },
+            { basis: "ttm", filters: [{ field: "is_total_revenue", op: "gt", value: 0 }], sort: { basis: "annual", direction: "asc", field: "cik" } },
+            // Duplicate effective (field, basis) in mixed-period columns (inherited ttm + pinned ttm)
+            {
+                basis: "ttm",
+                columns: ["is_total_revenue", { basis: "ttm", field: "is_total_revenue" }],
+                filters: [{ field: "is_total_revenue", op: "gt", value: 0 }],
+            },
+            // >30 column occurrences
+            {
+                basis: "ttm",
+                columns: Array.from({ length: 31 }, (_, i) => ({ basis: "annual", field: `m_${i}` })),
+                filters: [{ field: "is_total_revenue", op: "gt", value: 0 }],
+            },
+        ];
+
+        for (const invalidBody of invalidBodies) {
+            await expect(getScreenPage({ data: { apiKey: "test-key", body: invalidBody, query: {} } })).rejects.toThrow();
+        }
+
+        const invalidMatrixMetrics = [
+            "cik",
+            "cik@annual",
+            "is_total_revenue @ttm",
+            "is_total revenue",
+            "is_total_revenue@ quarterly",
+            "is_total_revenue,,ratio_net_margin_pct",
+            "is_total_revenue,",
+            "is_total_revenue@default",
+            "is_total_revenue@annual@ttm",
+            "is_total_revenue@ttm,is_total_revenue",
+            Array.from({ length: 31 }, (_, i) => `m_${i}`).join(","),
+        ];
+
+        for (const metrics of invalidMatrixMetrics) {
+            await expect(getScreenMatrixPage({
+                data: {
+                    apiKey: "test-key",
+                    query: { basis: "ttm", company: "AAPL", metrics },
+                },
+            })).rejects.toThrow();
+        }
+
+        expect(fetch).not.toHaveBeenCalled();
+    });
+});

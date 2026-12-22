@@ -307,6 +307,7 @@ export type V2SegmentsDetailedResponse = ApiResponse<"/v1/segments/detailed", "g
 export type V2FactResponse = SecJson<ApiResponse<"/v1/facts/{fact_id}", "get">>;
 
 export type ScreenCompaniesResponse = ApiResponse<"/v1/screen", "post">;
+export type ScreenFieldCatalogResponse = ApiResponse<"/v1/catalog/screen-fields", "get">;
 export type ScreenMatrixResponse = ApiResponse<"/v1/metrics/matrix", "get">;
 
 /** `standardized` | `as-reported` (the path segment of the statement operations). */

@@ -1736,10 +1736,46 @@
       "name": "City"
     },
     {
+      "key": "closing_earnings_yield",
+      "metricId": "closing_earnings_yield",
+      "baseName": "Earnings Yield (Latest Close)",
+      "name": "Earnings Yield (Latest Close)"
+    },
+    {
+      "key": "closing_enterprise_value",
+      "metricId": "closing_enterprise_value",
+      "baseName": "Enterprise Value (Latest Close)",
+      "name": "Enterprise Value (Latest Close)"
+    },
+    {
+      "key": "closing_enterprise_value_to_ebit_ratio",
+      "metricId": "closing_enterprise_value_to_ebit_ratio",
+      "baseName": "Enterprise Value To EBIT (Latest Close)",
+      "name": "Enterprise Value To EBIT (Latest Close)"
+    },
+    {
       "key": "closing_enterprise_value_to_ebitda_ratio",
       "metricId": "closing_enterprise_value_to_ebitda_ratio",
       "baseName": "Enterprise Value To EBITDA (Latest Close)",
       "name": "Enterprise Value To EBITDA (Latest Close)"
+    },
+    {
+      "key": "closing_enterprise_value_to_fcf_ratio",
+      "metricId": "closing_enterprise_value_to_fcf_ratio",
+      "baseName": "Enterprise Value To Free Cash Flow (Latest Close)",
+      "name": "Enterprise Value To Free Cash Flow (Latest Close)"
+    },
+    {
+      "key": "closing_enterprise_value_to_sales_ratio",
+      "metricId": "closing_enterprise_value_to_sales_ratio",
+      "baseName": "Enterprise Value To Sales (Latest Close)",
+      "name": "Enterprise Value To Sales (Latest Close)"
+    },
+    {
+      "key": "closing_free_cash_flow_yield",
+      "metricId": "closing_free_cash_flow_yield",
+      "baseName": "Free Cash Flow Yield (Latest Close)",
+      "name": "Free Cash Flow Yield (Latest Close)"
     },
     {
       "key": "closing_market_cap",
@@ -1764,6 +1800,12 @@
       "metricId": "closing_price_to_earnings_ratio",
       "baseName": "Price To Earnings (Latest Close)",
       "name": "Price To Earnings (Latest Close)"
+    },
+    {
+      "key": "closing_price_to_free_cash_flow_ratio",
+      "metricId": "closing_price_to_free_cash_flow_ratio",
+      "baseName": "Price To Free Cash Flow (Latest Close)",
+      "name": "Price To Free Cash Flow (Latest Close)"
     },
     {
       "key": "closing_price_to_sales_ratio",
@@ -2408,6 +2450,144 @@
       "name": "List Date"
     },
     {
+      "key": "market_change_1d_pct",
+      "metricId": "market_change_1d_pct",
+      "baseName": "Price Return (1 Day)",
+      "name": "Price Return (1 Day)"
+    },
+    {
+      "key": "market_close",
+      "metricId": "market_close",
+      "baseName": "Close Price",
+      "name": "Close Price"
+    },
+    {
+      "key": "market_dollar_volume_20d",
+      "metricId": "market_dollar_volume_20d",
+      "baseName": "Dollar Volume (20-Day Average)",
+      "name": "Dollar Volume (20-Day Average)"
+    },
+    {
+      "key": "market_high_52w",
+      "metricId": "market_high_52w",
+      "baseName": "52-Week High",
+      "name": "52-Week High"
+    },
+    {
+      "key": "market_low_52w",
+      "metricId": "market_low_52w",
+      "baseName": "52-Week Low",
+      "name": "52-Week Low"
+    },
+    {
+      "key": "market_pct_above_low_52w",
+      "metricId": "market_pct_above_low_52w",
+      "baseName": "Above 52-Week Low",
+      "name": "Above 52-Week Low"
+    },
+    {
+      "key": "market_pct_below_high_52w",
+      "metricId": "market_pct_below_high_52w",
+      "baseName": "Below 52-Week High",
+      "name": "Below 52-Week High"
+    },
+    {
+      "key": "market_return_1m_pct",
+      "metricId": "market_return_1m_pct",
+      "baseName": "Price Return (1 Month)",
+      "name": "Price Return (1 Month)"
+    },
+    {
+      "key": "market_return_1w_pct",
+      "metricId": "market_return_1w_pct",
+      "baseName": "Price Return (1 Week)",
+      "name": "Price Return (1 Week)"
+    },
+    {
+      "key": "market_return_1y_pct",
+      "metricId": "market_return_1y_pct",
+      "baseName": "Price Return (1 Year)",
+      "name": "Price Return (1 Year)"
+    },
+    {
+      "key": "market_return_3m_pct",
+      "metricId": "market_return_3m_pct",
+      "baseName": "Price Return (3 Months)",
+      "name": "Price Return (3 Months)"
+    },
+    {
+      "key": "market_return_3y_pct",
+      "metricId": "market_return_3y_pct",
+      "baseName": "Price Return (3 Years)",
+      "name": "Price Return (3 Years)"
+    },
+    {
+      "key": "market_return_5y_pct",
+      "metricId": "market_return_5y_pct",
+      "baseName": "Price Return (5 Years)",
+      "name": "Price Return (5 Years)"
+    },
+    {
+      "key": "market_return_6m_pct",
+      "metricId": "market_return_6m_pct",
+      "baseName": "Price Return (6 Months)",
+      "name": "Price Return (6 Months)"
+    },
+    {
+      "key": "market_return_ytd_pct",
+      "metricId": "market_return_ytd_pct",
+      "baseName": "Price Return (Year To Date)",
+      "name": "Price Return (Year To Date)"
+    },
+    {
+      "key": "profile_avg_daily_volume_20d",
+      "metricId": "profile_avg_daily_volume_20d",
+      "baseName": "Average Daily Volume (20 Sessions)",
+      "name": "Average Daily Volume (20 Sessions)"
+    },
+    {
+      "key": "profile_days_to_cover",
+      "metricId": "profile_days_to_cover",
+      "baseName": "Days To Cover",
+      "name": "Days To Cover"
+    },
+    {
+      "key": "profile_employees",
+      "metricId": "profile_employees",
+      "baseName": "Employees",
+      "name": "Employees"
+    },
+    {
+      "key": "profile_free_float_pct",
+      "metricId": "profile_free_float_pct",
+      "baseName": "Free Float (% Of Shares)",
+      "name": "Free Float (% Of Shares)"
+    },
+    {
+      "key": "profile_free_float_shares",
+      "metricId": "profile_free_float_shares",
+      "baseName": "Free Float",
+      "name": "Free Float"
+    },
+    {
+      "key": "profile_shares_outstanding",
+      "metricId": "profile_shares_outstanding",
+      "baseName": "Shares Outstanding",
+      "name": "Shares Outstanding"
+    },
+    {
+      "key": "profile_short_interest_pct",
+      "metricId": "profile_short_interest_pct",
+      "baseName": "Short Interest (% Of Shares Outstanding)",
+      "name": "Short Interest (% Of Shares Outstanding)"
+    },
+    {
+      "key": "profile_short_interest_shares",
+      "metricId": "profile_short_interest_shares",
+      "baseName": "Short Interest",
+      "name": "Short Interest"
+    },
+    {
       "key": "ratio_asset_turnover",
       "metricId": "ratio_asset_turnover",
       "baseName": "Asset Turnover",
@@ -2623,12 +2803,12 @@
     "sourceHashes": {
       "scripts/reference-artifacts.ts": "0ef8e67cb5454a3f50f43de77b0be1aebb7897164ddf3f5288b58dc7d0f47255",
       "scripts/screen-field-names.ts": "5658c75fd4da2a346e6e3116c61b76e6aa64d11dd7d4f92d7ccee4c6dfee868c",
-      "src/files/screen_metrics.csv": "6f3ade49ea1641a23a53c99c91548bb8811bf38796b3d32b48444a9417319b69",
+      "src/files/screen_metrics.csv": "326ac42aaa1d6cf95bcf1598bd4e72af7bd265775678b42577b98982d13f5a3f",
       "src/routes/v2/catalog/sectionCsv.ts": "336b71600a8af884ffeb2d80476fd0e7125e8543db68a7da77031a6a1da9bbe4",
       "src/routes/v2/screen/catalog.ts": "4be82ec5176247eca96b36e7f00e555e2b70d2bb2fd86a974bec974bbd9cbffb",
-      "src/routes/v2/screen/identity.ts": "0be4a446cb9312a5c643d35f7851f4737854ffde2524dfb0b56ac9b593545bcd",
-      "src/routes/v2/screen/request.ts": "a9b0b1fbeefca45ec53affcd7693054519c8c13bdaa724563c52cfdeb665fc70"
+      "src/routes/v2/screen/identity.ts": "5fc37acfa115b8611754dda87d746ff0758330f7e283b2bfe913ed8cd07b5e13",
+      "src/routes/v2/screen/request.ts": "e3e7aa74733e9f53222c35bbdd2a638c7af1f44a209def33caf383f3f183f5e7"
     },
-    "fingerprint": "db03264b4ded17dc29145b018476f17672db954a7a514255e4f843915dfe3c27"
+    "fingerprint": "cebddbb9d6d1aa6e5068bb5ad51e42053e1e3eca36eb37baf4a79f619cb627db"
   }
 }

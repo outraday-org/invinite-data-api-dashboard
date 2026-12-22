@@ -3,9 +3,8 @@ import { describe, expect, it } from "vitest";
 import reference from "./reference/screen-field-names.json";
 import { knownMetricName, knownScreenFieldName, screenFieldName } from "./screen-field-names";
 
-// Verified against src/files/screen_metrics.csv at Data API commit 3fde468b (Screener company fields: EPS, the seven closing
-// multiples, and the typed identity fields; the market / profile / ownership rows are in the registry, unpublished).
-const PINNED_REGISTRY_SHA = "6f3ade49ea1641a23a53c99c91548bb8811bf38796b3d32b48444a9417319b69";
+// Verified against src/files/screen_metrics.csv in the matched Task 5 candidate reference bundle (466 fields).
+const PINNED_REGISTRY_SHA = "326ac42aaa1d6cf95bcf1598bd4e72af7bd265775678b42577b98982d13f5a3f";
 
 describe("pinned screen field names", () => {
     it("matches the registry pin and the producer's payload fingerprint", async () => {

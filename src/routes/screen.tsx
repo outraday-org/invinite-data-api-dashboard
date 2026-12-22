@@ -12,11 +12,11 @@ import { IN_PLACE, optionalDay } from "@/lib/url-state";
 
 const initialDraft: ScreenDraft = {
     basis: "ttm",
-    columns: ["is_total_revenue"],
+    columns: [{ field: "is_total_revenue", id: "col-initial-revenue" }],
     filters: [{ field: "is_total_revenue", operator: "gt", values: ["0"] }],
     includeDelisted: false,
     maxPeriodAgeMonths: 18,
-    sort: "-is_total_revenue",
+    sort: { direction: "desc", field: "is_total_revenue" },
 };
 
 // Keep a valid query on redirect so Netlify cannot restore the invalid tab.

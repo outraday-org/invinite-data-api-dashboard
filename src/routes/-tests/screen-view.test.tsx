@@ -48,11 +48,14 @@ const sector: ScreenField = {
 
 const draft: ScreenDraft = {
     basis: "ttm",
-    columns: [gross.key, growth.key],
+    columns: [
+        { field: gross.key, id: "col-gross" },
+        { field: growth.key, id: "col-growth" },
+    ],
     filters: [{ field: gross.key, operator: "gte", values: ["0"] }],
     includeDelisted: false,
     maxPeriodAgeMonths: 18,
-    sort: "cik",
+    sort: { direction: "asc", field: "cik" },
 };
 
 function company(ticker: string, cik: string, value?: number, basis: ScreenBasis = "ttm"): Fixture["data"][number] {
@@ -217,14 +220,26 @@ describe("Screen and Matrix synthetic fixture view", () => {
 
         expect(request).toHaveBeenCalledTimes(2);
 
-        await choose("Basis", "Annual");
+        await choose("Default financial period", "Annual");
 
-        // Draft edit keeps last applied results & Page 2, marks unapplied changes, sends zero extra requests.
+        // Draft edit keeps last applied results & Page 2, retains incompatible columns instead of pruning, and sends zero extra requests.
         expect(screen.getByText("Page 2")).toBeInTheDocument();
 
         expect(screen.getByText("Unapplied changes")).toBeInTheDocument();
 
+        expect(screen.getByText("Incompatible selection for this basis or date")).toBeInTheDocument();
+
         expect(request).toHaveBeenCalledTimes(2);
+
+        // Running while the incompatible QoQ column is still kept blocks locally without sending a request.
+        await runScreen();
+
+        expect(screen.getByRole("alert")).toHaveTextContent(/unavailable for basis annual/i);
+
+        expect(request).toHaveBeenCalledTimes(2);
+
+        // Remove the incompatible column chip, then Run succeeds on Annual.
+        fireEvent.click(screen.getByRole("button", { name: "Remove Total Revenue Growth % (QoQ) (Default · Annual)" }));
 
         await runScreen();
 
@@ -278,7 +293,7 @@ describe("Screen and Matrix synthetic fixture view", () => {
         await screen.findByRole("columnheader", { name: "Name" });
 
         expect(screen.getAllByRole("columnheader").map(column => column.textContent)).toEqual([
-            "Field", "Name", "Kind", "Value type", "Unit", "Bases", "Operators", "Time basis", "Coverage",
+            "Field", "Name", "Kind", "Value type", "Unit", "Supported periods", "Operators", "Time measured", "Coverage",
         ]);
 
         const row = within(screen.getByRole("row", { name: /^ratio_gross_margin_pct / }));
@@ -293,33 +308,31 @@ describe("Screen and Matrix synthetic fixture view", () => {
     });
 
     it("shows selected field names in each picker and still searches by exact metric ID", async () => {
-        const { catalog, request } = setup({ initialDraft: { ...draft, columns: [gross.key] } });
+        const { catalog, request } = setup({ initialDraft: { ...draft, columns: [{ field: gross.key, id: "col-gross" }] } });
 
-        const columns = await screen.findByRole("button", { name: "Columns" });
+        const addColumn = await screen.findByRole("button", { name: "Add column" });
 
-        expect(columns).toHaveAccessibleDescription("Gross Margin %");
+        expect(screen.getByRole("list", { name: "Selected columns" })).toHaveTextContent("Gross Margin %");
 
         expect(screen.getByRole("button", { name: "Filter 1 field" })).toHaveAccessibleDescription("Gross Margin %");
 
-        fireEvent.click(columns);
+        fireEvent.click(addColumn);
 
-        fireEvent.change(await screen.findByRole("textbox", { name: "Search Columns" }), { target: { value: growth.key } });
+        fireEvent.change(await screen.findByRole("textbox", { name: "Search Add column" }), { target: { value: growth.key } });
 
-        fireEvent.click(screen.getByRole("menuitemcheckbox", { name: "Total Revenue Growth % (QoQ)" }));
+        fireEvent.click(screen.getByRole("menuitemradio", { name: "Total Revenue Growth % (QoQ)" }));
 
-        expect(columns).toHaveAccessibleDescription("2 selected");
-
-        fireEvent.click(columns);
+        expect(screen.getByRole("list", { name: "Selected columns" })).toHaveTextContent("Total Revenue Growth % (QoQ)");
 
         fireEvent.click(screen.getByRole("tab", { name: "Matrix" }));
 
-        const metrics = screen.getByRole("button", { name: "Metrics" });
+        expect(screen.getByRole("list", { name: "Selected metrics" })).toHaveTextContent("Gross Margin %");
 
-        expect(metrics).toHaveAccessibleDescription("Gross Margin %");
+        const addMetric = screen.getByRole("button", { name: "Add metric" });
 
-        fireEvent.click(metrics);
+        fireEvent.click(addMetric);
 
-        expect(await screen.findByRole("menuitemcheckbox", { name: "Gross Margin %" })).toBeInTheDocument();
+        expect(await screen.findByRole("menuitemradio", { name: "Gross Margin %" })).toBeInTheDocument();
 
         expect(catalog).toHaveBeenCalledTimes(2);
 
@@ -327,42 +340,38 @@ describe("Screen and Matrix synthetic fixture view", () => {
     });
 
     it.each([
-        ["screen", "Columns", "Choose columns"],
-        ["matrix", "Metrics", "Choose metrics"],
-    ] as const)("keeps an unavailable %s metric named and removable", async (initialTab, picker, placeholder) => {
-        const { request } = setup({ initialDraft: { ...draft, basis: "annual", columns: [growth.key] }, initialTab });
+        ["screen", "Selected columns", "No metric columns selected. Only company details will be shown."],
+        ["matrix", "Selected metrics", "Choose 1 to 30 metrics to compare."],
+    ] as const)("keeps an unavailable %s metric named and removable", async (initialTab, listName, emptyMessage) => {
+        const { request } = setup({ initialDraft: { ...draft, basis: "annual", columns: [{ field: growth.key, id: "col-growth" }] }, initialTab });
 
-        const button = await screen.findByRole("button", { name: picker });
+        const list = await screen.findByRole("list", { name: listName });
 
-        const unavailable = "Total Revenue Growth % (QoQ) (unavailable for this basis)";
+        expect(list).toHaveTextContent("Total Revenue Growth % (QoQ)");
 
-        expect(button).toHaveAccessibleDescription(unavailable);
+        expect(list).toHaveTextContent("Unavailable");
 
-        fireEvent.click(button);
+        fireEvent.click(screen.getByRole("button", { name: "Remove Total Revenue Growth % (QoQ) (Default · Annual)" }));
 
-        fireEvent.click(await screen.findByRole("menuitemcheckbox", { name: unavailable }));
-
-        expect(button).toHaveAccessibleDescription(placeholder);
-
-        expect(screen.queryByRole("menuitemcheckbox", { name: unavailable })).not.toBeInTheDocument();
+        expect(screen.getByText(emptyMessage)).toBeInTheDocument();
 
         expect(request).not.toHaveBeenCalled();
     });
 
     it("keeps a named filter visible but invalid until an incompatible basis selection is repaired", async () => {
         const { request } = setup({
-            initialDraft: { ...draft, filters: [{ field: growth.key, operator: "gte", values: ["0"] }] },
+            initialDraft: { ...draft, columns: [{ field: gross.key, id: "col-gross" }], filters: [{ field: growth.key, operator: "gte", values: ["0"] }] },
         });
 
         await screen.findByRole("button", { name: "Run screen" });
 
-        await choose("Basis", "Annual");
+        await choose("Default financial period", "Annual");
 
-        expect(screen.getByRole("button", { name: "Filter 1 field" })).toHaveAccessibleDescription("Total Revenue Growth % (QoQ) (unavailable for this basis)");
+        expect(screen.getByRole("button", { name: "Filter 1 period" })).toHaveAccessibleDescription("Default · Annual (unavailable)");
 
         await runScreen();
 
-        expect(screen.getByRole("alert")).toHaveTextContent("Filter 1 is unavailable for this basis.");
+        expect(screen.getByRole("alert")).toHaveTextContent("Filter 1 is unavailable for basis annual.");
 
         expect(request).not.toHaveBeenCalled();
 
@@ -410,7 +419,9 @@ describe("Screen and Matrix synthetic fixture view", () => {
     });
 
     it("keeps a late fixture response from advancing the current request", async () => {
-        const { request } = setup();
+        const { request } = setup({
+            initialDraft: { ...draft, columns: [{ field: gross.key, id: "col-gross" }] },
+        });
 
         let finishOld: (page: Fixture) => void = () => {
             throw new Error("Old fixture did not start");
@@ -428,7 +439,7 @@ describe("Screen and Matrix synthetic fixture view", () => {
 
         await waitFor(() => expect(request).toHaveBeenCalledOnce());
 
-        await choose("Basis", "Annual");
+        await choose("Default financial period", "Annual");
 
         await runScreen();
 
@@ -475,7 +486,7 @@ describe("Screen and Matrix synthetic fixture view", () => {
 
         fireEvent.click(screen.getByRole("button", { name: "Run matrix" }));
 
-        expect(await screen.findByText("Screen and Matrix require PRO")).toBeInTheDocument();
+        expect(await screen.findByText("Screen and Matrix require LITE")).toBeInTheDocument();
 
         const expected = {
             operation: "listMetricsMatrix",
@@ -498,7 +509,7 @@ describe("Screen and Matrix synthetic fixture view", () => {
 
         expect(await screen.findByRole("link", { name: "FIXA" })).toBeInTheDocument();
 
-        const date = screen.getByLabelText("As of");
+        const date = screen.getByLabelText("As-of date");
 
         fireEvent.change(date, { target: { value: "2026-06-30" } });
 
@@ -530,7 +541,11 @@ describe("Screen and Matrix synthetic fixture view", () => {
 
         const pb = { ...pe, key: "closing_price_to_book_ratio", label: "Price To Book (Latest Close)" };
 
-        const fields = [eps, country, spac, listed, sic, pe, pb];
+        const rev = typed("is_total_revenue", "flow", "number", ["gte", "lte"], {
+            default_basis: "ttm", label: "Total Revenue", sortable: true, time_basis: "financial_period", unit: "usd",
+        });
+
+        const fields = [eps, rev, country, spac, listed, sic, pe, pb];
 
         it("groups the field picker by kind and shows the key beside the label", async () => {
             setup({ fields, initialDraft: { ...draft, columns: [], filters: [{ field: eps.key, operator: "gte", values: ["1"] }] } });
@@ -618,7 +633,17 @@ describe("Screen and Matrix synthetic fixture view", () => {
             const { request } = setup({
                 fields,
                 initialCompanies: "VISA",
-                initialDraft: { ...draft, columns: [eps.key, pe.key, country.key, spac.key, listed.key], filters: [{ field: eps.key, operator: "gte", values: ["1"] }] },
+                initialDraft: {
+                    ...draft,
+                    columns: [
+                        { field: eps.key, id: "col-eps" },
+                        { field: pe.key, id: "col-pe" },
+                        { field: country.key, id: "col-country" },
+                        { field: spac.key, id: "col-spac" },
+                        { field: listed.key, id: "col-listed" },
+                    ],
+                    filters: [{ field: eps.key, operator: "gte", values: ["1"] }],
+                },
             });
 
             const row = {
@@ -663,7 +688,15 @@ describe("Screen and Matrix synthetic fixture view", () => {
             const { request } = setup({
                 fields,
                 initialCompanies: "VISA,NEWCO",
-                initialDraft: { ...draft, asOf: "2026-06-30", columns: [eps.key, pe.key], filters: [{ field: eps.key, operator: "gte", values: ["1"] }] },
+                initialDraft: {
+                    ...draft,
+                    asOf: "2026-06-30",
+                    columns: [
+                        { field: eps.key, id: "col-eps" },
+                        { field: rev.key, id: "col-rev" },
+                    ],
+                    filters: [{ field: eps.key, operator: "gte", values: ["1"] }],
+                },
             });
 
             const rows = [
@@ -672,9 +705,9 @@ describe("Screen and Matrix synthetic fixture view", () => {
                     identity_as_of: "filing" as const,
                     value_flags: {
                         [eps.key]: ["class_a", "quality_estimated"],
-                        [pe.key]: ["provisional_close", "quality_calculated"],
+                        [rev.key]: ["provisional_close", "quality_calculated"],
                     },
-                    values: { [eps.key]: 8.2, [pe.key]: 28.4 },
+                    values: { [eps.key]: 8.2, [rev.key]: 28.4 },
                 },
                 {
                     ...company("NEWCO", "2"),
@@ -682,7 +715,7 @@ describe("Screen and Matrix synthetic fixture view", () => {
                     value_flags: {
                         [eps.key]: ["quality_unknown", "future_marker"],
                     },
-                    values: { [eps.key]: 1.5, [pe.key]: 14.0 },
+                    values: { [eps.key]: 1.5, [rev.key]: 14.0 },
                 },
             ];
 
@@ -760,7 +793,7 @@ describe("Screen and Matrix synthetic fixture view", () => {
 
             fireEvent.click(screen.getByRole("button", { name: "Run matrix" }));
 
-            expect(await screen.findByText("Screen and Matrix require PRO")).toBeInTheDocument();
+            expect(await screen.findByText("Screen and Matrix require LITE")).toBeInTheDocument();
         });
 
         it("applies the value preset, and keeps the momentum preset off while the catalog lacks its fields", async () => {
@@ -945,7 +978,7 @@ describe("Screen and Matrix synthetic fixture view", () => {
 
         it("keeps applied results and cursor stack on locally invalid Run and marks incompatible grouped leaves by path", async () => {
             const { request } = setup({
-                initialDraft: { ...draft, filters: [{ field: growth.key, operator: "gte", values: ["10"] }] },
+                initialDraft: { ...draft, columns: [{ field: gross.key, id: "col-gross" }], filters: [{ field: growth.key, operator: "gte", values: ["10"] }] },
             });
 
             request.mockResolvedValueOnce({ data: [company("FIXA", "1", 10)], next_cursor: "next-a" })
@@ -962,7 +995,7 @@ describe("Screen and Matrix synthetic fixture view", () => {
             expect(request).toHaveBeenCalledTimes(1);
 
             // Switch basis to Annual: growth is unavailable in Group 1 -> Filter 1
-            await choose("Basis", "Annual");
+            await choose("Default financial period", "Annual");
 
             expect(screen.getByRole("note")).toHaveTextContent("Group 1 → Filter 1");
 
@@ -971,7 +1004,7 @@ describe("Screen and Matrix synthetic fixture view", () => {
             // Locally invalid Run keeps FIXA visible and sends zero extra requests
             await runScreen();
 
-            expect(screen.getByRole("alert")).toHaveTextContent("Group 1 → Filter 1 is unavailable for this basis.");
+            expect(screen.getByRole("alert")).toHaveTextContent("Group 1 → Filter 1 is unavailable for basis annual.");
 
             expect(screen.getByRole("link", { name: "FIXA" })).toBeInTheDocument();
 
@@ -1125,7 +1158,797 @@ describe("Screen and Matrix synthetic fixture view", () => {
             // Remote rejection state
             await runScreen();
 
-            expect(await screen.findByText("Screen request failed")).toBeInTheDocument();
+            expect(await screen.findByText("Screening coverage or service is temporarily unavailable.")).toBeInTheDocument();
         });
+    });
+});
+
+describe("mixed-period view retention, conflicts, empty catalog and stale response guards", () => {
+    it("distinguishes an empty loaded catalog from catalog loading", async () => {
+        setup({ fields: [] });
+
+        expect(await screen.findByText("No Screen fields are available for this account.")).toBeInTheDocument();
+
+        expect(screen.queryByText("Loading Screen fields…")).not.toBeInTheDocument();
+    });
+
+    it("surfaces inherited-vs-pinned column collisions on default basis change without dropping columns and blocks submission", async () => {
+        const { request } = setup({
+            initialDraft: {
+                ...draft,
+                basis: "ttm",
+                columns: [
+                    { field: gross.key, id: "col-inherited" },
+                    { basis: "annual", field: gross.key, id: "col-pinned-annual" },
+                ],
+                filters: [{ field: gross.key, operator: "gte", values: ["0"] }],
+            },
+        });
+
+        request.mockResolvedValueOnce({
+            data: [{
+                ...company("MIX1", "1"),
+                default_basis: "ttm",
+                period_ends: { annual: "2026-01-31", ttm: "2026-10-31" },
+                values: { [gross.key]: 45, [`${gross.key}@annual`]: 42 },
+            }],
+            next_cursor: null,
+        });
+
+        await screen.findByRole("button", { name: "Run screen" });
+
+        fireEvent.click(screen.getByRole("button", { name: "Run screen" }));
+
+        expect(await screen.findByRole("link", { name: "MIX1" })).toBeInTheDocument();
+
+        expect(screen.getByRole("columnheader", { name: "Gross Margin % · TTM (pct)" })).toBeInTheDocument();
+
+        expect(screen.getByRole("columnheader", { name: "Gross Margin % · Annual (pct)" })).toBeInTheDocument();
+
+        expect(screen.getByText("45")).toBeInTheDocument();
+
+        expect(screen.getByText("42")).toBeInTheDocument();
+
+        // Switching default to Annual causes col-inherited (now annual) to collide with col-pinned-annual.
+        await choose("Default financial period", "Annual");
+
+        expect(screen.getByText("Conflicting period columns")).toBeInTheDocument();
+
+        expect(screen.getByText(/Columns 1 and 2 both request Gross Margin % \(Annual\)/)).toBeInTheDocument();
+
+        fireEvent.click(screen.getByRole("button", { name: "Run screen" }));
+
+        expect(screen.getByRole("alert")).toHaveTextContent(/Columns 1 and 2 both request ratio_gross_margin_pct \(annual\)/);
+
+        expect(request).toHaveBeenCalledTimes(1);
+    });
+
+    it("prevents a late completion or late cursor_mismatch from overwriting a newer selection", async () => {
+        let rejectPage2!: (error: unknown) => void;
+
+        const page2Promise = new Promise<Fixture>((_resolve, reject) => {
+            rejectPage2 = reject;
+        });
+
+        const { request } = setup({
+            initialDraft: {
+                ...draft,
+                columns: [{ field: gross.key, id: "col-1" }],
+            },
+        });
+
+        // First selection page 1 -> resolves with cursor
+        request.mockResolvedValueOnce({
+            data: [company("OLD1", "1", 10)],
+            next_cursor: "old-cursor",
+        });
+
+        // First selection page 2 -> pending, will reject late with cursor_mismatch
+        request.mockReturnValueOnce(page2Promise);
+
+        // Second selection (basis switched to annual) page 1 -> resolves cleanly
+        request.mockResolvedValueOnce({
+            data: [company("NEW1", "2", 99, "annual")],
+            next_cursor: null,
+        });
+
+        await screen.findByRole("button", { name: "Run screen" });
+
+        fireEvent.click(screen.getByRole("button", { name: "Run screen" }));
+
+        expect(await screen.findByRole("link", { name: "OLD1" })).toBeInTheDocument();
+
+        // Start page 2 request (stays in flight)
+        fireEvent.click(screen.getByRole("button", { name: "Next" }));
+
+        await waitFor(() => expect(request).toHaveBeenCalledTimes(2));
+
+        // Change basis and run a new selection while old page 2 is still in flight
+        await choose("Default financial period", "Annual");
+
+        fireEvent.click(screen.getByRole("button", { name: "Run screen" }));
+
+        expect(await screen.findByRole("link", { name: "NEW1" })).toBeInTheDocument();
+
+        // Now reject the stale page 2 request with cursor_mismatch
+        await act(async () => {
+            rejectPage2(new ApiRequestError(409, { error: "cursor_mismatch", message: "Cursor expired" }));
+
+            await Promise.resolve();
+        });
+
+        // Current results remain intact and no stale restart notice appears.
+        expect(screen.getByRole("link", { name: "NEW1" })).toBeInTheDocument();
+
+        expect(screen.queryByRole("link", { name: "OLD1" })).not.toBeInTheDocument();
+
+        expect(screen.queryByText(/The data was refreshed while paging/)).not.toBeInTheDocument();
+    });
+});
+
+describe("Task 8: per-use period controls, mixed-period fixture, applied date notices and ordered exports", () => {
+    const revenue: ScreenField = {
+        default_basis: "ttm",
+        key: "is_total_revenue",
+        kind: "flow",
+        label: "Total Revenue",
+        operators: ["gt", "gte", "lt", "lte", "is_null"],
+        projectable: true,
+        sortable: true,
+        supported_bases: ["ttm", "annual", "quarterly"],
+        time_basis: "financial_period",
+        unit: "usd",
+        value_type: "number",
+    };
+
+    const yoyGrowth: ScreenField = {
+        default_basis: "ttm",
+        key: "growth_total_revenue:yoy",
+        kind: "growth",
+        label: "Total Revenue Growth % (YoY)",
+        operators: ["gt", "gte", "is_null"],
+        projectable: true,
+        sortable: true,
+        supported_bases: ["ttm", "annual", "quarterly"],
+        time_basis: "financial_period",
+        unit: "pct",
+        value_type: "number",
+    };
+
+    const netMargin: ScreenField = {
+        default_basis: "ttm",
+        key: "ratio_net_margin_pct",
+        kind: "ratio",
+        label: "Net Margin %",
+        operators: ["gt", "gte", "is_null"],
+        projectable: true,
+        sortable: true,
+        supported_bases: ["ttm", "annual", "quarterly"],
+        time_basis: "financial_period",
+        unit: "pct",
+        value_type: "number",
+    };
+
+    const qoqOnly: ScreenField = {
+        default_basis: "quarterly",
+        key: "growth_total_revenue:qoq",
+        kind: "growth",
+        label: "Total Revenue Growth % (QoQ)",
+        operators: ["gt", "gte"],
+        projectable: true,
+        sortable: true,
+        supported_bases: ["ttm", "quarterly"],
+        time_basis: "financial_period",
+        unit: "pct",
+        value_type: "number",
+    };
+
+    const latestPe: ScreenField = {
+        default_basis: "ttm",
+        key: "closing_price_to_earnings_ratio",
+        kind: "valuation",
+        label: "Price To Earnings (Latest Close)",
+        operators: ["lte", "gte"],
+        projectable: true,
+        sortable: true,
+        supported_bases: ["ttm"],
+        time_basis: "latest_close",
+        unit: "multiple",
+        value_type: "number",
+    };
+
+    const projectableSector: ScreenField = { ...sector, projectable: true };
+
+    const fixtureFields = [revenue, yoyGrowth, netMargin, qoqOnly, latestPe, projectableSector];
+
+    it("keeps incompatible explicit pins when changing filter and sort fields", async () => {
+        const { request } = setup({
+            fields: fixtureFields,
+            initialDraft: {
+                ...draft,
+                columns: [],
+                filters: [{ basis: "annual", field: revenue.key, operator: "gt", values: ["1"] }],
+                sort: { basis: "annual", direction: "desc", field: revenue.key },
+            },
+        });
+
+        await screen.findByRole("button", { name: "Run screen" });
+
+        await choose("Filter 1 field", qoqOnly.label);
+
+        await choose("Sort by", qoqOnly.label);
+
+        for (const name of ["Filter 1 period", "Sort period"]) {
+            expect(screen.getByRole("button", { name })).toHaveAccessibleDescription("Annual (unavailable)");
+        }
+
+        await runScreen();
+
+        expect(request).not.toHaveBeenCalled();
+    });
+
+    it("clears fixed-time pins without offering a period picker", async () => {
+        const { request } = setup({
+            fields: fixtureFields,
+            initialDraft: {
+                ...draft,
+                columns: [{ basis: "ttm", field: latestPe.key, id: "pe" }],
+                filters: [{ basis: "ttm", field: latestPe.key, operator: "lte", values: ["5"] }],
+                sort: { basis: "ttm", direction: "desc", field: latestPe.key },
+            },
+        });
+
+        request.mockResolvedValue({ data: [], next_cursor: null });
+
+        const clear = await screen.findAllByRole("button", { name: "Use Default · TTM" });
+
+        expect(clear).toHaveLength(3);
+
+        for (const button of clear) fireEvent.click(button);
+
+        await runScreen();
+
+        await waitFor(() => expect(request).toHaveBeenCalledTimes(1));
+
+        const applied = request.mock.calls[0]?.[0];
+
+        if (applied?.operation !== "screenCompanies") throw new Error("Expected Screen request");
+
+        expect(applied.body.columns).toEqual([latestPe.key]);
+
+        expect(applied.body.filters).toEqual([{ field: latestPe.key, op: "lte", value: 5 }]);
+
+        expect(applied.body.sort).toBe(`-${latestPe.key}`);
+    });
+
+    it.each(["filter", "sort"])("keeps submitted headings during paging with only a %s pin", async (source) => {
+        const { request } = setup({
+            fields: fixtureFields,
+            initialDraft: {
+                ...draft,
+                columns: [{ field: revenue.key, id: "revenue" }],
+                filters: [{ basis: source === "filter" ? "annual" : undefined, field: revenue.key, operator: "gt", values: ["1"] }],
+                sort: { basis: source === "sort" ? "annual" : undefined, direction: "desc", field: revenue.key },
+            },
+        });
+
+        let finish!: (page: Fixture) => void;
+
+        const pending = new Promise<Fixture>((resolve) => {
+            finish = resolve;
+        });
+
+        request.mockResolvedValueOnce({
+            data: [{ ...company("FIRST", "1"), name: "First Inc", period_ends: { annual: null, ttm: "2026-09-30" } }],
+            next_cursor: "next",
+        }).mockReturnValueOnce(pending);
+
+        await runScreen();
+
+        await screen.findByRole("link", { name: "FIRST" });
+
+        const headings = () => screen.getAllByRole("columnheader").map(header => header.textContent);
+
+        const first = headings();
+
+        expect(first).toEqual(expect.arrayContaining(["Name", "Period ends", "Total Revenue · TTM (usd)"]));
+
+        fireEvent.click(screen.getByRole("button", { name: "Next" }));
+
+        await waitFor(() => expect(request).toHaveBeenCalledTimes(2));
+
+        expect(headings()).toEqual(first);
+
+        await act(async () => {
+            finish({ data: [], next_cursor: null });
+
+            await pending;
+        });
+
+        await screen.findByText("No companies match this request.");
+
+        expect(headings()).toContain("Total Revenue · TTM (usd)");
+    });
+
+    it("does not rejoin a superseded cursor request when paging the same submission again", async () => {
+        const { request } = setup({ staleTime: Infinity });
+
+        let fail!: (error: unknown) => void;
+
+        const pending = new Promise<Fixture>((_resolve, reject) => {
+            fail = reject;
+        });
+
+        request.mockResolvedValueOnce({ data: [company("FIRST", "1")], next_cursor: "same" })
+            .mockReturnValueOnce(pending)
+            .mockResolvedValueOnce({ data: [company("SECOND", "2")], next_cursor: null });
+
+        await runScreen();
+
+        fireEvent.click(await screen.findByRole("button", { name: "Next" }));
+
+        await waitFor(() => expect(request).toHaveBeenCalledTimes(2));
+
+        await runScreen();
+
+        fireEvent.click(await screen.findByRole("button", { name: "Next" }));
+
+        await screen.findByRole("link", { name: "SECOND" });
+
+        await act(async () => {
+            fail(new ApiRequestError(409, { error: "cursor_mismatch", message: "Cursor expired" }));
+
+            await Promise.resolve();
+        });
+
+        expect(screen.getByRole("link", { name: "SECOND" })).toBeInTheDocument();
+
+        expect(screen.queryByText(/The data was refreshed while paging/)).not.toBeInTheDocument();
+    });
+
+    it("supersedes a pending Run even with the identical selection and cursor", async () => {
+        const { request } = setup();
+
+        let finish!: (page: Fixture) => void;
+
+        const pending = new Promise<Fixture>((resolve) => {
+            finish = resolve;
+        });
+
+        request.mockReturnValueOnce(pending).mockResolvedValueOnce({ data: [company("NEW", "2")], next_cursor: null });
+
+        await runScreen();
+
+        await waitFor(() => expect(request).toHaveBeenCalledTimes(1));
+
+        await runScreen();
+
+        await screen.findByRole("link", { name: "NEW" });
+
+        await act(async () => {
+            finish({ data: [company("OLD", "1")], next_cursor: "stale" });
+
+            await pending;
+        });
+
+        expect(screen.queryByRole("link", { name: "OLD" })).not.toBeInTheDocument();
+
+        expect(screen.getByRole("link", { name: "NEW" })).toBeInTheDocument();
+    });
+
+    it("builds and runs the full README mixed-period fixture on Screen and compares all three series on Matrix", async () => {
+        const { request } = setup({
+            fields: fixtureFields,
+            initialCompanies: "0000000001,0000000002,0000000003,0000000004",
+            initialDraft: {
+                basis: "ttm",
+                columns: [{ basis: "annual", field: revenue.key, id: "col-rev-a" }],
+                filters: [{ basis: "annual", field: revenue.key, operator: "gt", values: ["10000000000"] }],
+                includeDelisted: false,
+                maxPeriodAgeMonths: 18,
+                sort: { basis: "annual", direction: "desc", field: revenue.key },
+            },
+        });
+
+        request
+            .mockResolvedValueOnce({
+                data: [
+                    {
+                        basis: "ttm",
+                        company: { cik: "0000000001", ticker: "SYN1" },
+                        currency: "USD",
+                        default_basis: "ttm",
+                        name: "Synthetic Holdings One With A Very Long Legal Name Inc.",
+                        period_end: "2026-10-31",
+                        period_ends: { annual: "2026-01-31", quarterly: "2026-10-31", ttm: "2026-10-31" },
+                        value_flags: { "is_total_revenue@annual": ["quality_calculated"] },
+                        values: {
+                            "is_total_revenue": 12500000000,
+                            "is_total_revenue@annual": 12000000000,
+                            "is_total_revenue@quarterly": 3100000000,
+                        },
+                    },
+                    {
+                        basis: "ttm",
+                        company: { cik: "0000000002", ticker: null },
+                        currency: "USD",
+                        default_basis: "ttm",
+                        name: "Synthetic Holdings Two",
+                        period_end: "2026-10-31",
+                        period_ends: { annual: "2026-01-31", quarterly: null, ttm: "2026-10-31" },
+                        values: {
+                            "is_total_revenue": 11600000000,
+                            "is_total_revenue@annual": 11000000000,
+                        },
+                    },
+                    {
+                        basis: "ttm",
+                        company: { cik: "0000000003", ticker: "SYN3" },
+                        currency: "USD",
+                        default_basis: "ttm",
+                        name: "Synthetic Holdings Two",
+                        period_end: "2026-10-31",
+                        period_ends: { annual: "2026-01-31", quarterly: "2026-10-31", ttm: "2026-10-31" },
+                        values: {
+                            "is_total_revenue": 0,
+                            "is_total_revenue@annual": 9000000000,
+                            "is_total_revenue@quarterly": 4000000000,
+                        },
+                    },
+                ],
+                next_cursor: null,
+            })
+            .mockResolvedValueOnce({
+                data: [
+                    {
+                        basis: "quarterly",
+                        company: { cik: "0000000004", ticker: null },
+                        currency: "USD",
+                        default_basis: "ttm",
+                        period_end: "2024-01-31",
+                        period_ends: { annual: null, quarterly: "2024-01-31", ttm: null },
+                        values: { "is_total_revenue@quarterly": 950000000 },
+                    },
+                ],
+                next_cursor: null,
+            });
+
+        await screen.findByRole("button", { name: "Run screen" });
+
+        // Add Filter 2: Quarterly YoY > 20
+        fireEvent.click(screen.getByRole("button", { name: "Add filter" }));
+
+        await choose("Filter 2 field", "Total Revenue Growth % (YoY)");
+
+        await choose("Filter 2 period", "Quarterly");
+
+        expect(screen.getByText("Latest quarter compared with the same quarter a year earlier.")).toBeInTheDocument();
+
+        fireEvent.change(screen.getByLabelText("Filter 2 value"), { target: { value: "20" } });
+
+        // Add Filter 3: TTM (Default) Net Margin % > 15
+        fireEvent.click(screen.getByRole("button", { name: "Add filter" }));
+
+        await choose("Filter 3 field", "Net Margin %");
+
+        fireEvent.change(screen.getByLabelText("Filter 3 value"), { target: { value: "15" } });
+
+        // Add two more Total Revenue columns: Default (TTM) and Quarterly, then reorder to Annual, Quarterly, TTM.
+        await choose("Add column", "Total Revenue");
+
+        await choose("Add column", "Total Revenue");
+
+        fireEvent.click(screen.getByRole("button", { name: "Move Total Revenue (Quarterly) earlier" }));
+
+        await runScreen();
+
+        expect(await screen.findByRole("link", { name: "SYN1" })).toBeInTheDocument();
+
+        // Exact README POST contract verified
+        expect(request.mock.calls[0]?.[0]).toMatchObject({
+            body: {
+                basis: "ttm",
+                columns: [
+                    { basis: "annual", field: "is_total_revenue" },
+                    { basis: "quarterly", field: "is_total_revenue" },
+                    "is_total_revenue",
+                ],
+                filters: [
+                    { basis: "annual", field: "is_total_revenue", op: "gt", value: 10000000000 },
+                    { basis: "quarterly", field: "growth_total_revenue:yoy", op: "gt", value: 20 },
+                    { field: "ratio_net_margin_pct", op: "gt", value: 15 },
+                ],
+                sort: { basis: "annual", direction: "desc", field: "is_total_revenue" },
+            },
+            operation: "screenCompanies",
+        });
+
+        // Period-aware headers and Name column present on Screen
+        expect(screen.getByRole("columnheader", { name: "Name" })).toBeInTheDocument();
+
+        expect(screen.getByRole("columnheader", { name: "Period ends" })).toBeInTheDocument();
+
+        expect(screen.getByRole("columnheader", { name: "Total Revenue · Annual (usd)" })).toBeInTheDocument();
+
+        expect(screen.getByRole("columnheader", { name: "Total Revenue · Quarterly (usd)" })).toBeInTheDocument();
+
+        expect(screen.getByRole("columnheader", { name: "Total Revenue · TTM (usd)" })).toBeInTheDocument();
+
+        // CIK fallback for null ticker, missing quarterly distinct from zero, flags scoped only to Annual cell
+        const row1 = within(screen.getByRole("link", { name: "SYN1" }).closest("tr")!);
+
+        expect(row1.getAllByText(/Calculated/)).toHaveLength(1);
+
+        const row2 = within(screen.getByRole("link", { name: "0000000002" }).closest("tr")!);
+
+        expect(row2.getByText("No eligible period")).toBeInTheDocument();
+
+        expect(row2.getByLabelText("No eligible value for this period")).toHaveTextContent("—");
+
+        const row3 = within(screen.getByRole("link", { name: "SYN3" }).closest("tr")!);
+
+        expect(row3.getByText("0")).toBeInTheDocument();
+
+        // Switch to Matrix: add Quarterly and TTM revenue independently and compare all three series
+        fireEvent.click(screen.getByRole("tab", { name: "Matrix" }));
+
+        expect(screen.getByText(/Matrix limits: 1–50 companies/)).toBeInTheDocument();
+
+        await choose("Add metric", "Total Revenue");
+
+        await choose("Add metric", "Total Revenue");
+
+        fireEvent.click(screen.getByRole("button", { name: "Move Total Revenue (Quarterly) earlier" }));
+
+        fireEvent.click(screen.getByRole("button", { name: "Run matrix" }));
+
+        expect(await screen.findByRole("link", { name: "0000000004" })).toBeInTheDocument();
+
+        expect(request.mock.calls[1]?.[0]).toMatchObject({
+            operation: "listMetricsMatrix",
+            query: {
+                basis: "ttm",
+                metrics: "is_total_revenue@annual,is_total_revenue@quarterly,is_total_revenue",
+            },
+        });
+
+        // Matrix omits Name column and notes stale period from date evidence
+        expect(screen.queryByRole("columnheader", { name: "Name" })).not.toBeInTheDocument();
+
+        expect(screen.getByText("Stale")).toBeInTheDocument();
+    });
+
+    it("supports repairing incompatible choices, clearing pins back to Default, discovering cross-default metrics, and omitting period controls on identity/fixed-time/CIK", async () => {
+        const { request } = setup({
+            fields: fixtureFields,
+            initialDraft: {
+                basis: "annual",
+                columns: [
+                    { field: qoqOnly.key, id: "col-qoq" },
+                    { field: latestPe.key, id: "col-pe" },
+                    { field: sector.key, id: "col-sector" },
+                ],
+                filters: [{ field: revenue.key, operator: "gt", values: ["1"] }],
+                includeDelisted: false,
+                maxPeriodAgeMonths: 18,
+                sort: { direction: "desc", field: "cik" },
+            },
+        });
+
+        request.mockResolvedValue({ data: [], next_cursor: null });
+
+        await screen.findByRole("button", { name: "Run screen" });
+
+        // CIK sort has no Sort period control; fixed-time PE shows "latest close" rather than a period picker; Sector has no period picker
+        expect(screen.queryByRole("button", { name: "Sort period" })).not.toBeInTheDocument();
+
+        expect(screen.getByRole("list", { name: "Selected columns" })).toHaveTextContent("latest close");
+
+        expect(screen.queryByRole("button", { name: /^Sector period/ })).not.toBeInTheDocument();
+
+        // Repair incompatible QoQ column by pinning to Quarterly, and repair fixed-time PE via Use TTM
+        await choose("Total Revenue Growth % (QoQ) period (Default · Annual)", "Quarterly");
+
+        fireEvent.click(screen.getByRole("button", { name: "Use TTM" }));
+
+        // Discover cross-default metric (qoqOnly) in Filter 1 while default is Annual: auto-picks a compatible period
+        await choose("Filter 1 field", "Total Revenue Growth % (QoQ)");
+
+        expect(screen.getByRole("button", { name: "Filter 1 period" })).toHaveAccessibleDescription("Quarterly");
+
+        fireEvent.change(screen.getByLabelText("Filter 1 value"), { target: { value: "5" } });
+
+        // Switch default back to TTM and clear the explicit pin back to Default · TTM
+        await choose("Default financial period", "TTM");
+
+        await choose("Filter 1 period", "Default · TTM");
+
+        expect(screen.getByRole("button", { name: "Filter 1 period" })).toHaveAccessibleDescription("Default · TTM");
+
+        await runScreen();
+
+        await waitFor(() => expect(request).toHaveBeenCalledTimes(1));
+
+        // Clearing pin resumed inheritance (no basis on wire for filter 1)
+        expect(request.mock.calls[0]?.[0]).toMatchObject({
+            body: {
+                basis: "ttm",
+                filters: [{ field: qoqOnly.key, op: "gt", value: 5 }],
+            },
+        });
+
+        expect((request.mock.calls[0]?.[0] as { body: { filters: Array<Record<string, unknown>> } }).body.filters[0]).not.toHaveProperty("basis");
+    });
+
+    it("binds historical notices to applied page.asOf while editing or clearing draft date, and exports ordered historical CSV and exact-key JSON", async () => {
+        const savedBlobs: Array<{ blob: Blob; filename: string }> = [];
+
+        const originalCreateObjectURL = URL.createObjectURL;
+
+        const originalRevokeObjectURL = URL.revokeObjectURL;
+
+        URL.createObjectURL = vi.fn((blob: Blob | MediaSource) => {
+            if (blob instanceof Blob) savedBlobs.push({ blob, filename: "" });
+
+            return "blob:test-export";
+        });
+
+        URL.revokeObjectURL = vi.fn();
+
+        const clickSpy = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+
+        try {
+            const { request } = setup({
+                fields: fixtureFields,
+                initialDraft: {
+                    asOf: "2026-12-01",
+                    basis: "ttm",
+                    columns: [
+                        { basis: "annual", field: revenue.key, id: "col-a" },
+                        { basis: "quarterly", field: revenue.key, id: "col-q" },
+                        { field: revenue.key, id: "col-t" },
+                    ],
+                    filters: [{ basis: "annual", field: revenue.key, operator: "gt", values: ["1"] }],
+                    includeDelisted: false,
+                    maxPeriodAgeMonths: 18,
+                    sort: { basis: "annual", direction: "desc", field: revenue.key },
+                },
+            });
+
+            request.mockResolvedValueOnce({
+                data: [
+                    {
+                        basis: "ttm",
+                        company: { cik: "0000000001", ticker: "SYN1" },
+                        currency: "USD",
+                        default_basis: "ttm",
+                        identity_as_of: "filing",
+                        name: "Synthetic One",
+                        period_end: "2026-10-31",
+                        period_ends: { annual: "2026-01-31", quarterly: null, ttm: "2026-10-31" },
+                        value_flags: { "is_total_revenue@annual": ["quality_calculated"] },
+                        values: {
+                            "is_total_revenue": 0,
+                            "is_total_revenue@annual": 12000000000,
+                        },
+                    },
+                ],
+                meta: {
+                    coverage: { state: "complete" },
+                    universe: { as_of: "2026-12-01", rows: 1 },
+                },
+                next_cursor: null,
+            });
+
+            await runScreen();
+
+            expect(await screen.findByText("As filed on or before Dec 1, 2026 (New York)")).toBeInTheDocument();
+
+            // Edit draft date without running -> applied notice stays Dec 1, 2026
+            const dateInput = screen.getByLabelText("As-of date");
+
+            fireEvent.change(dateInput, { target: { value: "2026-06-30" } });
+
+            fireEvent.blur(dateInput);
+
+            expect(screen.getByText("As filed on or before Dec 1, 2026 (New York)")).toBeInTheDocument();
+
+            expect(screen.getByText("Unapplied changes")).toBeInTheDocument();
+
+            // Clear draft date without running -> applied notice STILL stays Dec 1, 2026
+            fireEvent.change(dateInput, { target: { value: "" } });
+
+            fireEvent.blur(dateInput);
+
+            expect(screen.getByText("As filed on or before Dec 1, 2026 (New York)")).toBeInTheDocument();
+
+            expect(request).toHaveBeenCalledTimes(1);
+
+            // Export CSV & JSON via existing ExportMenu while draft date is cleared
+            fireEvent.click(screen.getByRole("button", { name: "Export" }));
+
+            fireEvent.click(await screen.findByRole("menuitem", { name: "CSV (.csv)" }));
+
+            fireEvent.click(screen.getByRole("button", { name: "Export" }));
+
+            fireEvent.click(await screen.findByRole("menuitem", { name: "JSON (.json)" }));
+
+            expect(savedBlobs).toHaveLength(2);
+
+            const readBlob = (blob: Blob) => new Promise<string>((resolve, reject) => {
+                const reader = new FileReader();
+
+                reader.onload = () => resolve(String(reader.result ?? ""));
+
+                reader.onerror = () => reject(reader.error ?? new Error("Failed to read blob"));
+
+                reader.readAsText(blob);
+            });
+
+            const csvText = await readBlob(savedBlobs[0]!.blob);
+
+            expect(csvText).toContain("as_of,ticker,cik,name,basis,period_end,period_end_annual,period_end_quarterly,period_end_ttm,identity_as_of,currency,is_total_revenue@annual,is_total_revenue@annual_flags,is_total_revenue@quarterly,is_total_revenue@quarterly_flags,is_total_revenue,is_total_revenue_flags");
+
+            expect(csvText).toContain("2026-12-01,SYN1,0000000001,Synthetic One,ttm,2026-10-31,2026-01-31,,2026-10-31,filing,USD,12000000000,quality_calculated,,,0,");
+
+            const jsonText = await readBlob(savedBlobs[1]!.blob);
+
+            const parsed = JSON.parse(jsonText) as Array<Record<string, unknown>>;
+
+            expect(parsed[0]).toMatchObject({
+                period_ends: { annual: "2026-01-31", quarterly: null, ttm: "2026-10-31" },
+                selection: { as_of: "2026-12-01" },
+                value_flags: { "is_total_revenue@annual": ["quality_calculated"] },
+                values: { "is_total_revenue": 0, "is_total_revenue@annual": 12000000000 },
+            });
+        }
+        finally {
+            URL.createObjectURL = originalCreateObjectURL;
+
+            URL.revokeObjectURL = originalRevokeObjectURL;
+
+            clickSpy.mockRestore();
+        }
+    });
+
+    it("handles unauthorized, timeout and retry without losing draft edits", async () => {
+        const { request } = setup({
+            fields: fixtureFields,
+            initialDraft: {
+                basis: "ttm",
+                columns: [{ field: revenue.key, id: "col-rev" }],
+                filters: [{ field: revenue.key, operator: "gt", values: ["42"] }],
+                includeDelisted: false,
+                maxPeriodAgeMonths: 18,
+                sort: { direction: "desc", field: revenue.key },
+            },
+        });
+
+        request
+            .mockRejectedValueOnce(new ApiRequestError(401, { error: "unauthorized", message: "Bad key" }))
+            .mockRejectedValueOnce(new ApiRequestError(504, { error: "timeout", message: "Upstream timed out" }))
+            .mockResolvedValueOnce({ data: [company("RETRYOK", "9", 100)], next_cursor: null });
+
+        await screen.findByRole("button", { name: "Run screen" });
+
+        fireEvent.change(screen.getByLabelText("Filter 1 value"), { target: { value: "999" } });
+
+        await runScreen();
+
+        expect(await screen.findByText(/API key is missing or unauthorized/)).toBeInTheDocument();
+
+        expect(screen.getByLabelText("Filter 1 value")).toHaveValue("999");
+
+        fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+
+        expect(await screen.findByText(/timed out before completing/)).toBeInTheDocument();
+
+        expect(screen.getByLabelText("Filter 1 value")).toHaveValue("999");
+
+        fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+
+        expect(await screen.findByRole("link", { name: "RETRYOK" })).toBeInTheDocument();
+
+        expect(screen.getByLabelText("Filter 1 value")).toHaveValue("999");
     });
 });

@@ -9,14 +9,24 @@ export type ScreenFilter = components["schemas"]["ScreenFilter"];
 export type ScreenWhere = components["schemas"]["ScreenWhere"];
 export type ScreenWhereGroup = components["schemas"]["ScreenWhereGroup"];
 export type ScreenWhereLeafGroup = components["schemas"]["ScreenWhereLeafGroup"];
+export type ScreenColumnPin = components["schemas"]["ScreenColumnPin"];
+export type ScreenSortSpec = components["schemas"]["ScreenSortSpec"];
 
 export type ScreenBasis = ScreenField["supported_bases"][number];
 export type ScreenOperator = ScreenFilter["op"];
 export type ScreenCombinator = "and" | "or";
 export type ScreenMode = "advanced" | "simple";
+export type ScreenSortDirection = ScreenSortSpec["direction"];
+
+export type ScreenColumnWire = ScreenColumnPin | string;
+export type ScreenSortWire = ScreenSortSpec | string;
+
+export const SCREEN_BASES = ["annual", "quarterly", "ttm"] as const satisfies ReadonlyArray<ScreenBasis>;
 
 export const SCREEN_LIMITS = {
     maxChildren: 20,
+    maxColumns: 30,
+    maxCompanies: 50,
     maxDepth: 3,
     maxLeaves: 20,
 } as const;
@@ -35,11 +45,66 @@ export const SCREEN_OPERATORS = [
     "not_null",
 ] as const satisfies ReadonlyArray<ScreenOperator>;
 
+/**
+ * The six archived debt maturity horizon keys (`time_basis: "filed_disclosure"`).
+ * Matches `DEBT_MATURITY_HISTORY_KEYS` in the Data API request contract.
+ */
+export const DEBT_MATURITY_HISTORY_KEYS: ReadonlySet<string> = new Set([
+    "debt_maturing_within_1y",
+    "debt_maturing_within_1y_pct",
+    "debt_maturing_within_3y",
+    "debt_maturing_within_3y_pct",
+    "debt_maturing_within_5y",
+    "debt_maturing_within_5y_pct",
+]);
+
+export function isScreenBasis(value: string): value is ScreenBasis {
+    return value === "annual" || value === "quarterly" || value === "ttm";
+}
+
+/**
+ * Shared historical-eligibility predicate across Screen, Matrix and presets.
+ * Matches the Data API `hasHistory` rule: null/undefined or `financial_period` time_basis,
+ * or the six archived `filed_disclosure` debt maturity keys. Never inferred from supported_bases or prose.
+ */
+export function screenFieldHasHistory(field: Pick<ScreenField, "key" | "time_basis">): boolean {
+    const timeBasis = field.time_basis;
+
+    if (timeBasis === null || timeBasis === undefined || timeBasis === "financial_period") return true;
+
+    return timeBasis === "filed_disclosure" && DEBT_MATURITY_HISTORY_KEYS.has(field.key);
+}
+
+export function fieldAllowsBasisPin(field: Pick<ScreenField, "kind"> | undefined): boolean {
+    return Boolean(field && field.kind !== "identity");
+}
+
+export function effectiveBasis(item: { basis?: ScreenBasis }, defaultBasis: ScreenBasis): ScreenBasis {
+    return item.basis ?? defaultBasis;
+}
+
+export function projectionOutputKey(item: { basis?: ScreenBasis; field: string }): string {
+    return item.basis ? `${item.field}@${item.basis}` : item.field;
+}
+
 export type ScreenFilterDraft = {
+    basis?: ScreenBasis;
     field: string;
     id?: string;
     operator: ScreenOperator;
     values: ReadonlyArray<string>;
+};
+
+export type ScreenColumnDraft = {
+    basis?: ScreenBasis;
+    field: string;
+    id: string;
+};
+
+export type ScreenSortDraft = {
+    basis?: ScreenBasis;
+    direction: ScreenSortDirection;
+    field: string;
 };
 
 export type ScreenLeafNode = {
@@ -200,18 +265,18 @@ export function screenValueQuality(flags: ReadonlyArray<string> | undefined): "c
 export type ScreenDraft = {
     asOf?: string;
     basis: ScreenBasis;
-    columns: ReadonlyArray<string>;
+    columns: ReadonlyArray<ScreenColumnDraft>;
     filters: ReadonlyArray<ScreenFilterDraft>;
     includeDelisted: boolean;
     maxPeriodAgeMonths: number;
     mode?: ScreenMode;
-    sort: string;
+    sort: ScreenSortDraft;
     where?: ScreenGroupNode;
 };
 
 type ScreenOperationBody = operations["screenCompanies"]["requestBody"]["content"]["application/json"];
 
-export type ScreenBody = Required<Pick<ScreenOperationBody, "columns">> & ScreenOperationBody;
+export type ScreenBody = Required<Pick<ScreenOperationBody, "basis" | "columns">> & ScreenOperationBody;
 
 type Selection<T> = { message: string; ok: false } | { ok: true; value: T };
 
@@ -249,6 +314,10 @@ export function screenFilterInput(field: ScreenField, operator: ScreenOperator):
     return field.value_type === "text" ? "text" : "number";
 }
 
+/**
+ * Edit a filter while preserving its stable ID and explicit period pin (dropping a pin only on identity fields,
+ * which never accept period overrides; never auto-switching to a supported basis).
+ */
 export function editScreenFilter(
     previous: null | ScreenFilterDraft,
     field: ScreenField,
@@ -260,7 +329,10 @@ export function editScreenFilter(
 
     const keepValues = previous?.field === field.key && screenFilterInput(field, previous.operator) === input;
 
+    const basis = fieldAllowsBasisPin(field) ? previous?.basis : undefined;
+
     return {
+        ...(basis ? { basis } : {}),
         ...(previous?.id ? { id: previous.id } : {}),
         field: field.key,
         operator,
@@ -270,8 +342,28 @@ export function editScreenFilter(
 
 let nextNodeSequence = 1;
 
-export function createScreenNodeId(prefix: "filter" | "group" = "filter"): string {
+export function createScreenNodeId(prefix: "col" | "filter" | "group" | "metric" = "filter"): string {
     return `${prefix}-${nextNodeSequence++}`;
+}
+
+export function createScreenColumn(field: string, basis?: ScreenBasis, id?: string): ScreenColumnDraft {
+    return {
+        ...(basis ? { basis } : {}),
+        field,
+        id: id ?? createScreenNodeId("col"),
+    };
+}
+
+/** Clone ordered column drafts with independent UI IDs (e.g. seeding Matrix once from initial Screen columns). */
+export function cloneScreenColumns(
+    columns: ReadonlyArray<ScreenColumnDraft>,
+    prefix: "col" | "metric" = "metric",
+): Array<ScreenColumnDraft> {
+    return columns.map(column => ({
+        ...(column.basis ? { basis: column.basis } : {}),
+        field: column.field,
+        id: createScreenNodeId(prefix),
+    }));
 }
 
 export function ensureFilterIds(filters: ReadonlyArray<ScreenFilterDraft>): Array<ScreenFilterDraft> {
@@ -324,7 +416,7 @@ export function countGroupLeaves(group: ScreenGroupNode): number {
     return total;
 }
 
-/** Entering Advanced wraps the ordered flat leaves in a root `and` group. */
+/** Entering Advanced wraps the ordered flat leaves in a root `and` group, preserving pins and IDs. */
 export function enterAdvancedMode(draft: ScreenDraft): ScreenDraft {
     if (screenDraftMode(draft) === "advanced" && draft.where) return draft;
 
@@ -338,7 +430,7 @@ export function enterAdvancedMode(draft: ScreenDraft): ScreenDraft {
     };
 }
 
-/** Lossless return to Simple for all-AND expressions, preserving order; returns null when any OR group exists. */
+/** Lossless return to Simple for all-AND expressions, preserving order, pins and IDs; returns null when any OR group exists. */
 export function returnToSimpleMode(draft: ScreenDraft): null | ScreenDraft {
     if (screenDraftMode(draft) === "simple") return draft;
 
@@ -360,15 +452,27 @@ export function resetToSimpleMode(
     catalog: ReadonlyArray<ScreenField>,
     fallbackFilters?: ReadonlyArray<ScreenFilterDraft>,
 ): ScreenDraft {
-    const choices = screenFieldChoices(catalog, draft.basis);
+    const catalogByKey = new Map(catalog.map(field => [field.key, field]));
 
     const usableFallback = (fallbackFilters ?? []).filter((filter) => {
-        const field = choices.filters.find(candidate => candidate.key === filter.field);
+        const field = catalogByKey.get(filter.field);
 
-        return field ? field.operators.includes(filter.operator) : false;
+        if (!field || !field.operators.includes(filter.operator)) return false;
+
+        if (filter.basis !== undefined && !fieldAllowsBasisPin(field)) return false;
+
+        const targetBasis = effectiveBasis(filter, draft.basis);
+
+        if (field.kind !== "identity" && !field.supported_bases.includes(targetBasis)) return false;
+
+        if (draft.asOf && !screenFieldHasHistory(field)) return false;
+
+        return true;
     });
 
-    const first = choices.filters.at(0);
+    const choices = screenFieldChoices(catalog, draft.basis);
+
+    const first = choices.filters.find(field => !draft.asOf || screenFieldHasHistory(field)) ?? choices.filters.at(0);
 
     const firstOperator = first?.operators.at(0);
 
@@ -473,30 +577,82 @@ export function addChildGroupToGroup(
     };
 }
 
+export type IncompatibilityReason = "basis" | "history" | "identity_pin" | "not_projectable" | "not_sortable" | "operator" | "unknown";
+
 export type IncompatibleLeaf = {
+    effectiveBasis: ScreenBasis;
     field: string;
     id?: string;
     path: string;
+    reason: IncompatibilityReason;
 };
 
-/** Leaves whose field or operator is unavailable for the draft's current basis/catalog, keyed by group path. */
+export type IncompatibleColumn = {
+    effectiveBasis: null | ScreenBasis;
+    field: string;
+    id: string;
+    index: number;
+    reason: IncompatibilityReason;
+};
+
+export type IncompatibleSort = {
+    effectiveBasis: null | ScreenBasis;
+    field: string;
+    reason: IncompatibilityReason;
+};
+
+export type ProjectionCollision = {
+    effectiveBasis: null | ScreenBasis;
+    field: string;
+    ids: [string, string];
+    indices: [number, number];
+};
+
+function diagnoseFilterUse(
+    filter: ScreenFilterDraft,
+    defaultBasis: ScreenBasis,
+    catalogByKey: ReadonlyMap<string, ScreenField>,
+    asOf?: string,
+): null | { effectiveBasis: ScreenBasis; reason: IncompatibilityReason } {
+    const targetBasis = effectiveBasis(filter, defaultBasis);
+
+    const field = catalogByKey.get(filter.field);
+
+    if (!field) return { effectiveBasis: targetBasis, reason: "unknown" };
+
+    if (filter.basis !== undefined && !fieldAllowsBasisPin(field)) return { effectiveBasis: targetBasis, reason: "identity_pin" };
+
+    if (field.kind !== "identity" && !field.supported_bases.includes(targetBasis)) return { effectiveBasis: targetBasis, reason: "basis" };
+
+    if (!field.operators.includes(filter.operator)) return { effectiveBasis: targetBasis, reason: "operator" };
+
+    if (asOf && !screenFieldHasHistory(field)) return { effectiveBasis: targetBasis, reason: "history" };
+
+    return null;
+}
+
+/** Leaves whose field, pin, operator or historical support is unavailable for their own effective basis. */
 export function incompatibleScreenLeaves(
     draft: ScreenDraft,
     catalog: ReadonlyArray<ScreenField>,
 ): Array<IncompatibleLeaf> {
-    const choices = screenFieldChoices(catalog, draft.basis);
-
-    const isCompatible = (filter: ScreenFilterDraft) => {
-        const field = choices.filters.find(candidate => candidate.key === filter.field);
-
-        return Boolean(field?.operators.includes(filter.operator));
-    };
+    const catalogByKey = new Map(catalog.map(field => [field.key, field]));
 
     if (screenDraftMode(draft) === "simple") {
         const issues: Array<IncompatibleLeaf> = [];
 
         for (const [index, filter] of draft.filters.entries()) {
-            if (!isCompatible(filter)) issues.push({ field: filter.field, id: filter.id, path: `Filter ${index + 1}` });
+            const problem = diagnoseFilterUse(filter, draft.basis, catalogByKey, draft.asOf);
+
+            if (problem) {
+                issues.push({
+                    effectiveBasis: problem.effectiveBasis,
+                    field: filter.field,
+                    id: filter.id,
+                    path: `Filter ${index + 1}`,
+                    reason: problem.reason,
+                });
+            }
         }
 
         return issues;
@@ -507,8 +663,16 @@ export function incompatibleScreenLeaves(
     const visit = (group: ScreenGroupNode, groupPath: string) => {
         for (const [index, child] of group.children.entries()) {
             if (child.kind === "leaf") {
-                if (!isCompatible(child.filter)) {
-                    issues.push({ field: child.filter.field, id: child.id, path: `${groupPath} → Filter ${index + 1}` });
+                const problem = diagnoseFilterUse(child.filter, draft.basis, catalogByKey, draft.asOf);
+
+                if (problem) {
+                    issues.push({
+                        effectiveBasis: problem.effectiveBasis,
+                        field: child.filter.field,
+                        id: child.id,
+                        path: `${groupPath} → Filter ${index + 1}`,
+                        reason: problem.reason,
+                    });
                 }
             }
             else {
@@ -522,17 +686,156 @@ export function incompatibleScreenLeaves(
     return issues;
 }
 
-/** A basis change keeps incompatible predicates visible for correction before another screen can run. */
-export function screenDraftForBasis(draft: ScreenDraft, basis: ScreenBasis, catalog: ReadonlyArray<ScreenField>): ScreenDraft {
-    const choices = screenFieldChoices(catalog, basis);
+/** Ordered columns / Matrix metrics that are invalid for their own effective basis or as-of date. */
+export function incompatibleScreenColumns(
+    columns: ReadonlyArray<ScreenColumnDraft>,
+    defaultBasis: ScreenBasis,
+    catalog: ReadonlyArray<ScreenField>,
+    asOf?: string,
+): Array<IncompatibleColumn> {
+    const catalogByKey = new Map(catalog.map(field => [field.key, field]));
 
-    const field = draft.sort.startsWith("-") ? draft.sort.slice(1) : draft.sort;
+    const issues: Array<IncompatibleColumn> = [];
 
+    for (const [index, column] of columns.entries()) {
+        const field = catalogByKey.get(column.field);
+
+        if (!field) {
+            issues.push({
+                effectiveBasis: effectiveBasis(column, defaultBasis),
+                field: column.field,
+                id: column.id,
+                index,
+                reason: "unknown",
+            });
+
+            continue;
+        }
+
+        const isIdentity = field.kind === "identity";
+
+        const targetBasis = isIdentity ? null : effectiveBasis(column, defaultBasis);
+
+        if (column.basis !== undefined && isIdentity) {
+            issues.push({ effectiveBasis: null, field: column.field, id: column.id, index, reason: "identity_pin" });
+
+            continue;
+        }
+
+        if (!field.projectable) {
+            issues.push({ effectiveBasis: targetBasis, field: column.field, id: column.id, index, reason: "not_projectable" });
+
+            continue;
+        }
+
+        if (!isIdentity && targetBasis !== null && !field.supported_bases.includes(targetBasis)) {
+            issues.push({ effectiveBasis: targetBasis, field: column.field, id: column.id, index, reason: "basis" });
+
+            continue;
+        }
+
+        if (asOf && !screenFieldHasHistory(field)) {
+            issues.push({ effectiveBasis: targetBasis, field: column.field, id: column.id, index, reason: "history" });
+        }
+    }
+
+    return issues;
+}
+
+/** Sort selection incompatibility for its own effective basis or as-of date. */
+export function incompatibleScreenSort(
+    sort: ScreenSortDraft,
+    defaultBasis: ScreenBasis,
+    catalog: ReadonlyArray<ScreenField>,
+    asOf?: string,
+): null | IncompatibleSort {
+    if (sort.field === "cik") {
+        return sort.basis !== undefined
+            ? { effectiveBasis: null, field: "cik", reason: "identity_pin" }
+            : null;
+    }
+
+    const field = catalog.find(candidate => candidate.key === sort.field);
+
+    if (!field) return { effectiveBasis: effectiveBasis(sort, defaultBasis), field: sort.field, reason: "unknown" };
+
+    const isIdentity = field.kind === "identity";
+
+    const targetBasis = isIdentity ? null : effectiveBasis(sort, defaultBasis);
+
+    if (sort.basis !== undefined && isIdentity) {
+        return { effectiveBasis: null, field: sort.field, reason: "identity_pin" };
+    }
+
+    if (!field.sortable) {
+        return { effectiveBasis: targetBasis, field: sort.field, reason: "not_sortable" };
+    }
+
+    if (!isIdentity && targetBasis !== null && !field.supported_bases.includes(targetBasis)) {
+        return { effectiveBasis: targetBasis, field: sort.field, reason: "basis" };
+    }
+
+    if (asOf && !screenFieldHasHistory(field)) {
+        return { effectiveBasis: targetBasis, field: sort.field, reason: "history" };
+    }
+
+    return null;
+}
+
+/**
+ * Detect columns or Matrix metrics that resolve to the same effective `(field, basis)` pair
+ * (or the same identity field). Preserves exact conflicting IDs and positions without removing either.
+ */
+export function findProjectionCollisions(
+    columns: ReadonlyArray<ScreenColumnDraft>,
+    defaultBasis: ScreenBasis,
+    catalog: ReadonlyArray<ScreenField>,
+): Array<ProjectionCollision> {
+    const catalogByKey = new Map(catalog.map(field => [field.key, field]));
+
+    const firstSeen = new Map<string, { id: string; index: number }>();
+
+    const collisions: Array<ProjectionCollision> = [];
+
+    for (const [index, column] of columns.entries()) {
+        const field = catalogByKey.get(column.field);
+
+        const isIdentity = field?.kind === "identity";
+
+        const targetBasis = isIdentity ? null : effectiveBasis(column, defaultBasis);
+
+        const address = isIdentity ? `${column.field}::identity` : `${column.field}::${targetBasis}`;
+
+        const prior = firstSeen.get(address);
+
+        if (prior) {
+            collisions.push({
+                effectiveBasis: targetBasis,
+                field: column.field,
+                ids: [prior.id, column.id],
+                indices: [prior.index, index],
+            });
+        }
+        else {
+            firstSeen.set(address, { id: column.id, index });
+        }
+    }
+
+    return collisions;
+}
+
+/**
+ * Changing the default basis never clears predicates, columns or sort automatically.
+ * Inherited incompatibilities and pin collisions stay visible for explicit repair.
+ */
+export function screenDraftForBasis(
+    draft: ScreenDraft,
+    basis: ScreenBasis,
+    _catalog?: ReadonlyArray<ScreenField>,
+): ScreenDraft {
     return {
         ...draft,
         basis,
-        columns: draft.columns.filter(key => choices.columns.some(column => column.key === key)),
-        sort: field === "cik" || choices.sorts.some(sort => sort.key === field) ? draft.sort : "cik",
     };
 }
 
@@ -568,7 +871,9 @@ function wireFilter(field: ScreenField, draft: ScreenFilterDraft): null | Screen
 
     const key = field.key;
 
-    if (op === "is_null" || op === "not_null") return { field: key, op };
+    const pin = draft.basis ? { basis: draft.basis } : {};
+
+    if (op === "is_null" || op === "not_null") return { ...pin, field: key, op };
 
     const values = draft.values.map(value => value.trim());
 
@@ -579,7 +884,9 @@ function wireFilter(field: ScreenField, draft: ScreenFilterDraft): null | Screen
     if (field.value_type === "boolean") {
         const [value] = values;
 
-        return op === "eq" && values.length === 1 && (value === "true" || value === "false") ? { field: key, op, value: value === "true" } : null;
+        return op === "eq" && values.length === 1 && (value === "true" || value === "false")
+            ? { ...pin, field: key, op, value: value === "true" }
+            : null;
     }
 
     if (field.value_type === "date") {
@@ -589,52 +896,90 @@ function wireFilter(field: ScreenField, draft: ScreenFilterDraft): null | Screen
 
         const [first, last] = days;
 
-        if (op === "between") return days.length === 2 && first <= last ? { field: key, op, value: [first, last] } : null;
+        if (op === "between") return days.length === 2 && first <= last ? { ...pin, field: key, op, value: [first, last] } : null;
 
-        return (op === "gte" || op === "lte") && days.length === 1 ? { field: key, op, value: first } : null;
+        return (op === "gte" || op === "lte") && days.length === 1 ? { ...pin, field: key, op, value: first } : null;
     }
 
     if (field.value_type === "text") {
-        if (multiple) return { field: key, op, value: values };
+        if (multiple) return { ...pin, field: key, op, value: values };
 
         if (op === "between") {
             const bounds = values.map(sicBound);
 
             const [low, high] = bounds;
 
-            return bounds.length === 2 && low !== null && high !== null && low <= high ? { field: key, op, value: [low, high] } : null;
+            return bounds.length === 2 && low !== null && high !== null && low <= high ? { ...pin, field: key, op, value: [low, high] } : null;
         }
 
         const [value] = values;
 
-        return (op === "eq" || op === "ne") && values.length === 1 ? { field: key, op, value } : null;
+        return (op === "eq" || op === "ne") && values.length === 1 ? { ...pin, field: key, op, value } : null;
     }
 
     const numbers = values.map(decimal);
 
     if (!numbers.every((value): value is number => value !== null)) return null;
 
-    if (multiple) return { field: key, op, value: numbers };
+    if (multiple) return { ...pin, field: key, op, value: numbers };
 
     const [first, last] = numbers;
 
     if (op === "between") {
         return numbers.length === 2 && first <= last
-            ? { field: key, op, value: [first, last] }
+            ? { ...pin, field: key, op, value: [first, last] }
             : null;
     }
 
-    return numbers.length === 1 ? { field: key, op, value: first } : null;
+    return numbers.length === 1 ? { ...pin, field: key, op, value: first } : null;
 }
 
 type WireWhereNode = ScreenFilter | ScreenWhere | ScreenWhereGroup | ScreenWhereLeafGroup;
 
+function compileFilterLeaf(
+    draftFilter: ScreenFilterDraft,
+    defaultBasis: ScreenBasis,
+    catalogByKey: ReadonlyMap<string, ScreenField>,
+    label: string,
+    asOf?: string,
+): Selection<ScreenFilter> {
+    if (draftFilter.basis !== undefined && !isScreenBasis(draftFilter.basis)) {
+        return invalid(`${label} has an invalid period override.`);
+    }
+
+    const field = catalogByKey.get(draftFilter.field);
+
+    if (!field) return invalid(`${label} is unavailable for this basis.`);
+
+    if (draftFilter.basis !== undefined && !fieldAllowsBasisPin(field)) {
+        return invalid(`${label}: identity field ${field.key} does not accept a period override.`);
+    }
+
+    const targetBasis = effectiveBasis(draftFilter, defaultBasis);
+
+    if (field.kind !== "identity" && !field.supported_bases.includes(targetBasis)) {
+        return invalid(`${label} is unavailable for basis ${targetBasis}.`);
+    }
+
+    if (asOf && !screenFieldHasHistory(field)) {
+        return invalid(`${label}: ${field.key} has no historical archive for as-of dates.`);
+    }
+
+    const filter = wireFilter(field, draftFilter);
+
+    if (!filter) return invalid(`Check the operator and values for ${label}.`);
+
+    return { ok: true, value: filter };
+}
+
 function compileWhereGroup(
     group: ScreenGroupNode,
-    choices: ReadonlyArray<ScreenField>,
+    defaultBasis: ScreenBasis,
+    catalogByKey: ReadonlyMap<string, ScreenField>,
     depth: number,
     path: string,
     state: { leaves: number },
+    asOf?: string,
 ): Selection<ScreenWhere | ScreenWhereGroup | ScreenWhereLeafGroup> {
     if (depth > SCREEN_LIMITS.maxDepth) return invalid(`Groups can be nested at most ${SCREEN_LIMITS.maxDepth} levels deep.`);
 
@@ -646,7 +991,7 @@ function compileWhereGroup(
 
     for (const [index, child] of group.children.entries()) {
         if (child.kind === "group") {
-            const nested = compileWhereGroup(child, choices, depth + 1, `${path}.${index + 1}`, state);
+            const nested = compileWhereGroup(child, defaultBasis, catalogByKey, depth + 1, `${path}.${index + 1}`, state, asOf);
 
             if (!nested.ok) return nested;
 
@@ -657,15 +1002,11 @@ function compileWhereGroup(
 
             if (state.leaves > SCREEN_LIMITS.maxLeaves) return invalid(`Choose 1 to ${SCREEN_LIMITS.maxLeaves} filters in total.`);
 
-            const field = choices.find(candidate => candidate.key === child.filter.field);
+            const leaf = compileFilterLeaf(child.filter, defaultBasis, catalogByKey, `${path} → Filter ${index + 1}`, asOf);
 
-            if (!field) return invalid(`${path} → Filter ${index + 1} is unavailable for this basis.`);
+            if (!leaf.ok) return leaf;
 
-            const filter = wireFilter(field, child.filter);
-
-            if (!filter) return invalid(`Check the operator and values for ${path} → Filter ${index + 1}.`);
-
-            compiled.push(filter);
+            compiled.push(leaf.value);
         }
     }
 
@@ -675,18 +1016,91 @@ function compileWhereGroup(
     };
 }
 
+function collisionMessage(collision: ProjectionCollision, noun: "Column" | "Metric"): string {
+    const [first, second] = collision.indices;
+
+    const qualifier = collision.effectiveBasis ? ` (${collision.effectiveBasis})` : "";
+
+    return `${noun}s ${first + 1} and ${second + 1} both request ${collision.field}${qualifier}. Change or remove one.`;
+}
+
 export function buildScreenBody(draft: ScreenDraft, catalog: ReadonlyArray<ScreenField>): Selection<ScreenBody> {
     if (draft.asOf && !asOfDay.safeParse(draft.asOf).success) return invalid("Enter a valid as-of date.");
 
-    const choices = screenFieldChoices(catalog, draft.basis);
+    if (!isScreenBasis(draft.basis)) return invalid("Choose a valid default basis.");
 
-    if (draft.columns.length > 30 || draft.columns.some(key => !choices.columns.some(field => field.key === key)))
-        return invalid("Choose up to 30 columns available for this basis.");
+    const catalogByKey = new Map(catalog.map(field => [field.key, field]));
 
-    const sortKey = draft.sort.startsWith("-") ? draft.sort.slice(1) : draft.sort;
+    if (draft.columns.length > SCREEN_LIMITS.maxColumns) {
+        return invalid(`Choose up to ${SCREEN_LIMITS.maxColumns} columns.`);
+    }
 
-    if (sortKey !== "cik" && !choices.sorts.some(field => field.key === sortKey))
-        return invalid("Choose a sort available for this basis.");
+    const columns: Array<ScreenColumnWire> = [];
+
+    for (const [index, column] of draft.columns.entries()) {
+        if (column.basis !== undefined && !isScreenBasis(column.basis)) {
+            return invalid(`Column ${index + 1} has an invalid period override.`);
+        }
+
+        const field = catalogByKey.get(column.field);
+
+        if (!field || !field.projectable) return invalid(`Column ${index + 1} (${column.field}) is unavailable.`);
+
+        if (column.basis !== undefined && !fieldAllowsBasisPin(field)) {
+            return invalid(`Column ${index + 1}: identity field ${field.key} does not accept a period override.`);
+        }
+
+        const targetBasis = effectiveBasis(column, draft.basis);
+
+        if (field.kind !== "identity" && !field.supported_bases.includes(targetBasis)) {
+            return invalid(`Column ${index + 1} (${field.key}) is unavailable for basis ${targetBasis}.`);
+        }
+
+        if (draft.asOf && !screenFieldHasHistory(field)) {
+            return invalid(`Column ${index + 1} (${field.key}) has no historical archive for as-of dates.`);
+        }
+
+        columns.push(column.basis ? { basis: column.basis, field: field.key } : field.key);
+    }
+
+    const collisions = findProjectionCollisions(draft.columns, draft.basis, catalog);
+
+    if (collisions.length > 0) return invalid(collisionMessage(collisions[0], "Column"));
+
+    let sort: ScreenSortWire;
+
+    if (draft.sort.field === "cik") {
+        if (draft.sort.basis !== undefined) return invalid("Field cik does not accept a period override.");
+
+        sort = draft.sort.direction === "desc" ? "-cik" : "cik";
+    }
+    else {
+        if (draft.sort.basis !== undefined && !isScreenBasis(draft.sort.basis)) {
+            return invalid("Sort has an invalid period override.");
+        }
+
+        const sortField = catalogByKey.get(draft.sort.field);
+
+        if (!sortField || !sortField.sortable) return invalid(`Sort field ${draft.sort.field} is unavailable.`);
+
+        if (draft.sort.basis !== undefined && !fieldAllowsBasisPin(sortField)) {
+            return invalid(`Identity field ${sortField.key} does not accept a period override on sort.`);
+        }
+
+        const targetBasis = effectiveBasis(draft.sort, draft.basis);
+
+        if (sortField.kind !== "identity" && !sortField.supported_bases.includes(targetBasis)) {
+            return invalid(`Sort field ${sortField.key} is unavailable for basis ${targetBasis}.`);
+        }
+
+        if (draft.asOf && !screenFieldHasHistory(sortField)) {
+            return invalid(`Sort field ${sortField.key} has no historical archive for as-of dates.`);
+        }
+
+        sort = draft.sort.basis
+            ? { basis: draft.sort.basis, direction: draft.sort.direction, field: sortField.key }
+            : draft.sort.direction === "desc" ? `-${sortField.key}` : sortField.key;
+    }
 
     if (!Number.isSafeInteger(draft.maxPeriodAgeMonths) || draft.maxPeriodAgeMonths < 1)
         return invalid("Enter a positive whole number of months.");
@@ -694,10 +1108,10 @@ export function buildScreenBody(draft: ScreenDraft, catalog: ReadonlyArray<Scree
     const base = {
         ...(draft.asOf ? { as_of: draft.asOf } : {}),
         basis: draft.basis,
-        columns: [...draft.columns],
+        columns,
         include_delisted: draft.includeDelisted,
         max_period_age_months: draft.maxPeriodAgeMonths,
-        sort: draft.sort,
+        sort,
     };
 
     if (screenDraftMode(draft) === "advanced") {
@@ -705,7 +1119,7 @@ export function buildScreenBody(draft: ScreenDraft, catalog: ReadonlyArray<Scree
 
         const state = { leaves: 0 };
 
-        const compiled = compileWhereGroup(draft.where, choices.filters, 1, "Group 1", state);
+        const compiled = compileWhereGroup(draft.where, draft.basis, catalogByKey, 1, "Group 1", state, draft.asOf);
 
         if (!compiled.ok) return compiled;
 
@@ -720,20 +1134,18 @@ export function buildScreenBody(draft: ScreenDraft, catalog: ReadonlyArray<Scree
         };
     }
 
-    if (draft.filters.length < 1 || draft.filters.length > SCREEN_LIMITS.maxLeaves) return invalid(`Choose 1 to ${SCREEN_LIMITS.maxLeaves} filters.`);
+    if (draft.filters.length < 1 || draft.filters.length > SCREEN_LIMITS.maxLeaves) {
+        return invalid(`Choose 1 to ${SCREEN_LIMITS.maxLeaves} filters.`);
+    }
 
     const filters: Array<ScreenFilter> = [];
 
     for (const [index, draftFilter] of draft.filters.entries()) {
-        const field = choices.filters.find(candidate => candidate.key === draftFilter.field);
+        const leaf = compileFilterLeaf(draftFilter, draft.basis, catalogByKey, `Filter ${index + 1}`, draft.asOf);
 
-        if (!field) return invalid(`Filter ${index + 1} is unavailable for this basis.`);
+        if (!leaf.ok) return leaf;
 
-        const filter = wireFilter(field, draftFilter);
-
-        if (!filter) return invalid(`Check the operator and values for filter ${index + 1}.`);
-
-        filters.push(filter);
+        filters.push(leaf.value);
     }
 
     return {
@@ -745,28 +1157,158 @@ export function buildScreenBody(draft: ScreenDraft, catalog: ReadonlyArray<Scree
     };
 }
 
-type MatrixQuery = { as_of?: string; basis: ScreenBasis; company: string; metrics: string };
+export type SubmittedResultColumn = {
+    basis?: ScreenBasis;
+    field: string;
+    outputKey: string;
+};
+
+/**
+ * Strictly validate a Matrix `metrics` CSV string before dispatch or at the server boundary:
+ * 1–30 slots, non-empty trimmed tokens, at most one `@`, valid `ScreenBasis` suffix, and
+ * no duplicate effective `(field, basis)` pairs when any pin is present.
+ */
+export function validateMatrixMetricsCsv(
+    rawMetrics: string,
+    defaultBasis: ScreenBasis,
+): Selection<Array<SubmittedResultColumn>> {
+    if (!rawMetrics) return invalid("Choose 1 to 30 metrics.");
+
+    const rawTokens = rawMetrics.split(",");
+
+    if (rawTokens.length < 1 || rawTokens.length > SCREEN_LIMITS.maxColumns) {
+        return invalid(`Choose 1 to ${SCREEN_LIMITS.maxColumns} metrics.`);
+    }
+
+    const parsed: Array<SubmittedResultColumn> = [];
+
+    let hasPin = false;
+
+    for (const [index, rawToken] of rawTokens.entries()) {
+        if (!rawToken || /\s/.test(rawToken)) {
+            return invalid(`Metric ${index + 1} cannot be empty or contain whitespace.`);
+        }
+
+        const firstAt = rawToken.indexOf("@");
+
+        if (rawToken === "cik" || rawToken.startsWith("cik@")) return invalid(`Metric ${index + 1} (cik) is not a projectable field.`);
+
+        const lastAt = rawToken.lastIndexOf("@");
+
+        if (firstAt !== -1) {
+            if (firstAt !== lastAt) {
+                return invalid(`Metric ${index + 1} (${rawToken}) must contain at most one @ separator.`);
+            }
+
+            const field = rawToken.slice(0, firstAt);
+
+            const suffix = rawToken.slice(firstAt + 1);
+
+            if (!field || !suffix) {
+                return invalid(`Metric ${index + 1} (${rawToken}) must include both field and basis around @.`);
+            }
+
+            if (!isScreenBasis(suffix)) {
+                return invalid(`Metric ${index + 1} (${rawToken}) has invalid basis suffix "${suffix}".`);
+            }
+
+            hasPin = true;
+
+            parsed.push({ basis: suffix, field, outputKey: `${field}@${suffix}` });
+        }
+        else {
+            parsed.push({ field: rawToken, outputKey: rawToken });
+        }
+    }
+
+    if (hasPin) {
+        const seen = new Map<string, number>();
+
+        for (const [index, item] of parsed.entries()) {
+            const eff = item.basis ?? defaultBasis;
+
+            const address = `${item.field}::${eff}`;
+
+            const prior = seen.get(address);
+
+            if (prior !== undefined) {
+                return invalid(`Metrics ${prior + 1} and ${index + 1} both request ${item.field} (${eff}).`);
+            }
+
+            seen.set(address, index);
+        }
+    }
+
+    return { ok: true, value: parsed };
+}
+
+export type MatrixQuery = { as_of?: string; basis: ScreenBasis; company: string; metrics: string };
 
 export function buildScreenMatrixQuery(
     basis: ScreenBasis,
     companies: ReadonlyArray<string>,
-    metrics: ReadonlyArray<string>,
+    metrics: ReadonlyArray<ScreenColumnDraft>,
     catalog: ReadonlyArray<ScreenField>,
     asOf?: string,
 ): Selection<MatrixQuery> {
     if (asOf && !asOfDay.safeParse(asOf).success) return invalid("Enter a valid as-of date.");
 
+    if (!isScreenBasis(basis)) return invalid("Choose a valid default basis.");
+
     const subjects = companies.map(company => company.trim());
 
-    if (subjects.length < 1 || subjects.length > 50 || subjects.some(company => !company || company.includes(",")))
-        return invalid("Choose 1 to 50 companies.");
+    if (subjects.length < 1 || subjects.length > SCREEN_LIMITS.maxCompanies || subjects.some(company => !company || company.includes(",")))
+        return invalid(`Choose 1 to ${SCREEN_LIMITS.maxCompanies} companies.`);
 
-    const { columns } = screenFieldChoices(catalog, basis);
+    if (metrics.length < 1 || metrics.length > SCREEN_LIMITS.maxColumns) {
+        return invalid(`Choose 1 to ${SCREEN_LIMITS.maxColumns} metrics.`);
+    }
 
-    if (metrics.length < 1 || metrics.length > 30 || metrics.some(metric => !columns.some(field => field.key === metric)))
-        return invalid("Choose 1 to 30 metrics available for this basis.");
+    const catalogByKey = new Map(catalog.map(field => [field.key, field]));
 
-    return { ok: true, value: { ...(asOf ? { as_of: asOf } : {}), basis, company: subjects.join(","), metrics: metrics.join(",") } };
+    const tokens: Array<string> = [];
+
+    for (const [index, metric] of metrics.entries()) {
+        if (!metric.field || metric.field !== metric.field.trim() || metric.field.includes(",") || metric.field.includes("@")) {
+            return invalid(`Metric ${index + 1} has an invalid field identifier.`);
+        }
+
+        if (metric.basis !== undefined && !isScreenBasis(metric.basis)) {
+            return invalid(`Metric ${index + 1} has an invalid period override.`);
+        }
+
+        const field = catalogByKey.get(metric.field);
+
+        if (!field || !field.projectable) return invalid(`Metric ${index + 1} (${metric.field}) is unavailable.`);
+
+        if (metric.basis !== undefined && !fieldAllowsBasisPin(field)) {
+            return invalid(`Metric ${index + 1}: identity field ${field.key} does not accept a period override.`);
+        }
+
+        const targetBasis = effectiveBasis(metric, basis);
+
+        if (field.kind !== "identity" && !field.supported_bases.includes(targetBasis)) {
+            return invalid(`Metric ${index + 1} (${field.key}) is unavailable for basis ${targetBasis}.`);
+        }
+
+        if (asOf && !screenFieldHasHistory(field)) {
+            return invalid(`Metric ${index + 1} (${field.key}) has no historical archive for as-of dates.`);
+        }
+
+        tokens.push(projectionOutputKey({ basis: metric.basis, field: field.key }));
+    }
+
+    const collisions = findProjectionCollisions(metrics, basis, catalog);
+
+    if (collisions.length > 0) return invalid(collisionMessage(collisions[0], "Metric"));
+
+    const csv = tokens.join(",");
+
+    const validated = validateMatrixMetricsCsv(csv, basis);
+
+    if (!validated.ok) return validated;
+
+    return { ok: true, value: { ...(asOf ? { as_of: asOf } : {}), basis, company: subjects.join(","), metrics: csv } };
 }
 
 type CatalogPage = { data: ReadonlyArray<ScreenField>; has_more: boolean; next_cursor: null | string };
@@ -799,13 +1341,92 @@ export async function loadScreenFields(fetchPage: (query: PageParameters) => Pro
     return [...fields.values()];
 }
 
-type ScreenSelection
+export type ScreenSelection
     = | { body: ScreenBody; operation: "screenCompanies" }
         | { operation: "listMetricsMatrix"; query: MatrixQuery };
+
+/** Read the submitted result columns in order without raw CSV splitting in views. */
+export function submittedResultColumns(selection: ScreenSelection | undefined): Array<SubmittedResultColumn> {
+    if (!selection) return [];
+
+    if (selection.operation === "screenCompanies") {
+        return selection.body.columns.map(column => typeof column === "string"
+            ? { field: column, outputKey: column }
+            : { basis: column.basis, field: column.field, outputKey: projectionOutputKey(column) });
+    }
+
+    const parsed = validateMatrixMetricsCsv(selection.query.metrics, selection.query.basis);
+
+    return parsed.ok ? parsed.value : [];
+}
+
+/** Determine the period columns before the first row arrives, including unprojected metrics. */
+export function submittedMixedBases(
+    selection: ScreenSelection | undefined,
+    catalog: ReadonlyArray<ScreenField>,
+    columns = submittedResultColumns(selection),
+): Array<ScreenBasis> {
+    if (!selection) return [];
+
+    const defaultBasis = selection.operation === "screenCompanies" ? selection.body.basis : selection.query.basis;
+
+    const identities = new Set(catalog.filter(field => field.kind === "identity").map(field => field.key));
+
+    const used = new Set<ScreenBasis>();
+
+    let mixed = false;
+
+    function record(use: { basis?: ScreenBasis; field: string }) {
+        if (use.field === "cik" || identities.has(use.field)) return;
+
+        if (use.basis) mixed = true;
+
+        used.add(use.basis ?? defaultBasis);
+    }
+
+    function visit(node: ScreenFilter | ScreenWhere | ScreenWhereGroup | ScreenWhereLeafGroup) {
+        if ("field" in node) return record(node);
+
+        const children = "and" in node ? node.and : node.or;
+
+        children?.forEach(visit);
+    }
+
+    columns.forEach(record);
+
+    if (selection.operation === "screenCompanies") {
+        const { filters, sort, where } = selection.body;
+
+        if (where) visit(where);
+
+        filters?.forEach(record);
+
+        if (sort) record(typeof sort === "string" ? { field: sort.replace(/^[+-]/, "") } : sort);
+    }
+
+    return mixed ? SCREEN_BASES.filter(basis => used.has(basis)) : [];
+}
+
+/** Deterministic structural normalization for selection identity keys (sorts object keys, preserves array order). */
+function canonicalize(value: unknown): unknown {
+    if (Array.isArray(value)) return value.map(canonicalize);
+
+    if (value !== null && typeof value === "object") {
+        const entries = Object.entries(value)
+            .filter(([, entryValue]) => entryValue !== undefined)
+            .sort(([left], [right]) => left.localeCompare(right))
+            .map(([entryKey, entryValue]) => [entryKey, canonicalize(entryValue)] as const);
+
+        return Object.fromEntries(entries);
+    }
+
+    return value;
+}
 
 /**
  * Save the returned pager when committing a selection or account change so switching back starts at page one.
  * accountRevision is the dashboard's API-key update timestamp, never the credential.
+ * Excludes cursor and UI IDs from selection identity; keeps cursor only in `queryKey`.
  */
 export function screenPage(
     selection: ScreenSelection,
@@ -817,7 +1438,11 @@ export function screenPage(
 
     const criteria = selection.operation === "screenCompanies" ? selection.body : selection.query;
 
-    const key = JSON.stringify([selection.operation, criteria, limit, accountRevision]);
+    const mode = selection.operation === "screenCompanies"
+        ? ("where" in selection.body ? "advanced" : "simple")
+        : "matrix";
+
+    const key = JSON.stringify([selection.operation, mode, canonicalize(criteria), limit, accountRevision]);
 
     const asOf = criteria.as_of;
 
@@ -843,12 +1468,12 @@ export function advanceScreenPage(pager: KeysetPager, response: { cursor: null |
 
 export type ScreenPreset = {
     description: string;
-    filters: ReadonlyArray<{ field: string; operator: ScreenOperator; value: string }>;
+    filters: ReadonlyArray<{ basis?: ScreenBasis; field: string; operator: ScreenOperator; value: string }>;
     id: "momentum" | "value";
     label: string;
 };
 
-/** Plain drafts, not API features: every field must be served by the connected catalog or the preset stays off. */
+/** Plain drafts, not API features: every field must be served by the connected catalog (and eligible for `asOf`) or the preset stays off. */
 export const SCREEN_PRESETS: ReadonlyArray<ScreenPreset> = [
     {
         description: "P/E ≤ 15, P/B ≤ 2",
@@ -870,34 +1495,65 @@ export const SCREEN_PRESETS: ReadonlyArray<ScreenPreset> = [
     },
 ];
 
-/** The preset's fields that the catalog does not serve for the TTM basis (the closing and market families live there). */
-export function missingPresetFields(preset: ScreenPreset, catalog: ReadonlyArray<ScreenField>): Array<string> {
-    const choices = screenFieldChoices(catalog, "ttm");
+/** The preset's fields that the catalog does not serve for TTM or that lack historical archive when `asOf` is active. */
+export function missingPresetFields(
+    preset: ScreenPreset,
+    catalog: ReadonlyArray<ScreenField>,
+    asOf?: string,
+): Array<string> {
+    const catalogByKey = new Map(catalog.map(field => [field.key, field]));
 
     return preset.filters
-        .filter(filter => !choices.filters.some(field => field.key === filter.field && field.operators.includes(filter.operator)))
+        .filter((filter) => {
+            const field = catalogByKey.get(filter.field);
+
+            if (!field || !field.operators.includes(filter.operator)) return true;
+
+            const targetBasis = filter.basis ?? "ttm";
+
+            if (field.kind !== "identity" && !field.supported_bases.includes(targetBasis)) return true;
+
+            if (asOf && !screenFieldHasHistory(field)) return true;
+
+            return false;
+        })
         .map(filter => filter.field);
 }
 
-/** The draft a preset sets (TTM, its filters, its fields as columns), or null while the catalog lacks one of them. */
+/** The draft a preset sets (TTM, its filters, its fields as columns), or null while the catalog or `asOf` disqualifies any field. */
 export function screenPresetDraft(preset: ScreenPreset, draft: ScreenDraft, catalog: ReadonlyArray<ScreenField>): null | ScreenDraft {
-    if (missingPresetFields(preset, catalog).length > 0) return null;
+    if (missingPresetFields(preset, catalog, draft.asOf).length > 0) return null;
 
-    const choices = screenFieldChoices(catalog, "ttm");
+    const catalogByKey = new Map(catalog.map(field => [field.key, field]));
 
-    const keys = preset.filters.map(filter => filter.field);
+    const columns = preset.filters
+        .filter((filter) => {
+            const field = catalogByKey.get(filter.field);
 
-    const columns = keys.filter(key => choices.columns.some(field => field.key === key));
+            return Boolean(field?.projectable);
+        })
+        .map(filter => createScreenColumn(filter.field, filter.basis));
 
-    const [first] = keys;
+    const [first] = preset.filters;
+
+    const firstField = first ? catalogByKey.get(first.field) : undefined;
+
+    const sort: ScreenSortDraft = first && firstField?.sortable
+        ? { ...(first.basis ? { basis: first.basis } : {}), direction: "asc", field: first.field }
+        : { direction: "asc", field: "cik" };
 
     return {
         ...draft,
         basis: "ttm",
         columns,
-        filters: preset.filters.map(filter => ({ field: filter.field, operator: filter.operator, values: [filter.value] })),
+        filters: preset.filters.map(filter => ({
+            ...(filter.basis ? { basis: filter.basis } : {}),
+            field: filter.field,
+            operator: filter.operator,
+            values: [filter.value],
+        })),
         mode: "simple",
-        sort: choices.sorts.some(field => field.key === first) ? first : "cik",
+        sort,
         where: undefined,
     };
 }

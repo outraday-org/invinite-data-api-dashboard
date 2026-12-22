@@ -32,7 +32,7 @@
   "provenance": {
     "repository": "https://github.com/outraday-org/invinite-data-api",
     "version": "1.0.0",
-    "specSha256": "a264832358a072f0625936f0451e737363cc2ea7bc9b4de4bb531b2a74f4a67a",
+    "specSha256": "52cc38ecc215abd63eeb1afd6ea0f3f2099acf3ac2f705be70949f225e0f7736",
     "sourceHashes": {
       "package.json": "ea96a18c1c987bfee8e8daf3d0b1b3018e96f2c30d556d82c8af049e3934b315",
       "scripts/export-reference.ts": "a979572f332c516fbd64da9e1733f43b1060488a9e95ef94a2bd03a33d9125fa",
@@ -43,7 +43,7 @@
       "src/alerts/rules/filingFormSelection.fixtures.json": "8a6a666bf4869c2e81450f27932c4c58aa11aa91cc85dc29910be23921ac5a71",
       "src/alerts/rules/filingFormSelection.ts": "9f5181d391e4ccca6610b5991010844ee020b7e82dd1c819df91da38bdd9e074"
     },
-    "revision": "cc42993243b4ec052f62f0563e5888d599b08955",
-    "fingerprint": "f180dc22dcc98f92a0583dd99a954a1b82629723b7621ae1f1dc38805146b8e2"
+    "revision": "ddc9d68d5dcb0c834a91cf2e5fd0ba52dc5ccba9",
+    "fingerprint": "a82f05626dc0e15672c27a91a025476446b11f8e895df5aa6724b4a0c64fe8a0"
   }
 }
