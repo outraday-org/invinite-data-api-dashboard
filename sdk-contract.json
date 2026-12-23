@@ -5748,9 +5748,9 @@
   "provenance": {
     "repository": "https://github.com/outraday-org/invinite-data-api",
     "version": "1.0.0",
-    "specSha256": "408924d882c6307fe4317fff7547360e3aab5a499ed2253acd4c31ccad4ddbbf",
+    "specSha256": "f2241299cf7b0dda6fd54e9cc36306d3528f968bc19c3aa716938ef8f8bf5653",
     "sourceHashes": {
-      "openapi.json": "408924d882c6307fe4317fff7547360e3aab5a499ed2253acd4c31ccad4ddbbf",
+      "openapi.json": "f2241299cf7b0dda6fd54e9cc36306d3528f968bc19c3aa716938ef8f8bf5653",
       "openapitools.json": "0350a3db0a0a0adf49a7c7cdefe7eff466964480780e911b197763d202db1390",
       "package.json": "ea96a18c1c987bfee8e8daf3d0b1b3018e96f2c30d556d82c8af049e3934b315",
       "scripts/check-data-sdk-names.ts": "0c0b3da0a1f4350532162dac83069a5c1f6f7e7859e6bae7f9b0d7cc4dbe140d",
@@ -5778,7 +5778,7 @@
       "sdks/data/templates/typescript/pagination.mustache": "791dca34379f51b41544f3af56b50b404fa77e7ceaa1e38d8d3ebca9f1da7be2",
       "sdks/data/templates/typescript/webhooks.mustache": "ccac959040569b6b0077e4f0d2ea12faeba39059576588ddd6f0bffda21274da"
     },
-    "revision": "6de61ed43413f3f248e29ec05a4156b4decdfa13",
-    "fingerprint": "d2ea7c42993809c64020c91cc4652b49d8c50f76da9b4e2fe56c51e77d3dae44"
+    "revision": "ad1a1b7d6407b76c59ab4f825273e25f3fe4586e",
+    "fingerprint": "f31ebf38c42ebae5fec8d1c7b5040fe60298b54d064f1d54a25d6e8f0760a2e5"
   }
 }
