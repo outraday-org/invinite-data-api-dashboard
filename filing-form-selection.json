@@ -32,10 +32,10 @@
   "provenance": {
     "repository": "https://github.com/outraday-org/invinite-data-api",
     "version": "1.0.0",
-    "specSha256": "f2241299cf7b0dda6fd54e9cc36306d3528f968bc19c3aa716938ef8f8bf5653",
+    "specSha256": "a4bfd2bec12a5d7b626e75a425c669d65818aa4b49aea627e35210bac8dd341d",
     "sourceHashes": {
       "package.json": "ea96a18c1c987bfee8e8daf3d0b1b3018e96f2c30d556d82c8af049e3934b315",
-      "scripts/export-reference.ts": "a979572f332c516fbd64da9e1733f43b1060488a9e95ef94a2bd03a33d9125fa",
+      "scripts/export-reference.ts": "720f14b21f25930c3d25a4b307804b48d662d3052b0004b083119a00de0bbd57",
       "scripts/reference-artifacts.ts": "0ef8e67cb5454a3f50f43de77b0be1aebb7897164ddf3f5288b58dc7d0f47255",
       "src/alerts/catalogs/eightKItems.ts": "fe3093cd08561d44f4713d0a793fbf600effed9b8251f8c286b6e75762317410",
       "src/alerts/conditions/filing.ts": "3d481e9e62c6d84133a0504d80e56eccb4a22a133997daa210bf8edfa55cb301",
@@ -43,7 +43,7 @@
       "src/alerts/rules/filingFormSelection.fixtures.json": "8a6a666bf4869c2e81450f27932c4c58aa11aa91cc85dc29910be23921ac5a71",
       "src/alerts/rules/filingFormSelection.ts": "9f5181d391e4ccca6610b5991010844ee020b7e82dd1c819df91da38bdd9e074"
     },
-    "revision": "ad1a1b7d6407b76c59ab4f825273e25f3fe4586e",
-    "fingerprint": "34e1aa002d4ee5b1f750b4dc3fa98d6a3bf7d0a0c1d7c566e6fdb11bcecab172"
+    "revision": "14071bd09611088b1230a8dad848c8d3e68b61d7",
+    "fingerprint": "40533c16d9d1c4fbc8e95102e75db1c1e2299a256bd14f80e00f1640a739b2d0"
   }
 }

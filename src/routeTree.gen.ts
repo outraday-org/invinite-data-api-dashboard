@@ -47,6 +47,7 @@ import { Route as PeoplePersonIdRouteImport } from './routes/people/$personId'
 import { Route as OfferingsOfferingIdRouteImport } from './routes/offerings/$offeringId'
 import { Route as InsidersOwnerRouteImport } from './routes/insiders/$owner'
 import { Route as FilingsAccessionRouteImport } from './routes/filings/$accession'
+import { Route as ApprovePreviewIdRouteImport } from './routes/approve/$previewId'
 import { Route as AlertsNewRouteImport } from './routes/alerts/new'
 import { Route as AlertsEventsRouteImport } from './routes/alerts/events'
 import { Route as AlertsIdRouteImport } from './routes/alerts/$id'
@@ -269,6 +270,11 @@ const FilingsAccessionRoute = FilingsAccessionRouteImport.update({
   path: '/filings/$accession',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApprovePreviewIdRoute = ApprovePreviewIdRouteImport.update({
+  id: '/approve/$previewId',
+  path: '/approve/$previewId',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AlertsNewRoute = AlertsNewRouteImport.update({
   id: '/new',
   path: '/new',
@@ -462,6 +468,7 @@ export interface FileRoutesByFullPath {
   '/alerts/$id': typeof AlertsIdRoute
   '/alerts/events': typeof AlertsEventsRoute
   '/alerts/new': typeof AlertsNewRoute
+  '/approve/$previewId': typeof ApprovePreviewIdRoute
   '/filings/$accession': typeof FilingsAccessionRoute
   '/insiders/$owner': typeof InsidersOwnerRoute
   '/offerings/$offeringId': typeof OfferingsOfferingIdRoute
@@ -531,6 +538,7 @@ export interface FileRoutesByTo {
   '/alerts/$id': typeof AlertsIdRoute
   '/alerts/events': typeof AlertsEventsRoute
   '/alerts/new': typeof AlertsNewRoute
+  '/approve/$previewId': typeof ApprovePreviewIdRoute
   '/filings/$accession': typeof FilingsAccessionRoute
   '/insiders/$owner': typeof InsidersOwnerRoute
   '/offerings/$offeringId': typeof OfferingsOfferingIdRoute
@@ -603,6 +611,7 @@ export interface FileRoutesById {
   '/alerts/$id': typeof AlertsIdRoute
   '/alerts/events': typeof AlertsEventsRoute
   '/alerts/new': typeof AlertsNewRoute
+  '/approve/$previewId': typeof ApprovePreviewIdRoute
   '/filings/$accession': typeof FilingsAccessionRoute
   '/insiders/$owner': typeof InsidersOwnerRoute
   '/offerings/$offeringId': typeof OfferingsOfferingIdRoute
@@ -676,6 +685,7 @@ export interface FileRouteTypes {
     | '/alerts/$id'
     | '/alerts/events'
     | '/alerts/new'
+    | '/approve/$previewId'
     | '/filings/$accession'
     | '/insiders/$owner'
     | '/offerings/$offeringId'
@@ -745,6 +755,7 @@ export interface FileRouteTypes {
     | '/alerts/$id'
     | '/alerts/events'
     | '/alerts/new'
+    | '/approve/$previewId'
     | '/filings/$accession'
     | '/insiders/$owner'
     | '/offerings/$offeringId'
@@ -816,6 +827,7 @@ export interface FileRouteTypes {
     | '/alerts/$id'
     | '/alerts/events'
     | '/alerts/new'
+    | '/approve/$previewId'
     | '/filings/$accession'
     | '/insiders/$owner'
     | '/offerings/$offeringId'
@@ -885,6 +897,7 @@ export interface RootRouteChildren {
   ScreenRoute: typeof ScreenRoute
   StatusRoute: typeof StatusRoute
   TranscriptSearchRoute: typeof TranscriptSearchRoute
+  ApprovePreviewIdRoute: typeof ApprovePreviewIdRoute
   FilingsAccessionRoute: typeof FilingsAccessionRoute
   InsidersOwnerRoute: typeof InsidersOwnerRoute
   OfferingsOfferingIdRoute: typeof OfferingsOfferingIdRoute
@@ -1169,6 +1182,13 @@ declare module '@tanstack/react-router' {
       path: '/filings/$accession'
       fullPath: '/filings/$accession'
       preLoaderRoute: typeof FilingsAccessionRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/approve/$previewId': {
+      id: '/approve/$previewId'
+      path: '/approve/$previewId'
+      fullPath: '/approve/$previewId'
+      preLoaderRoute: typeof ApprovePreviewIdRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/alerts/new': {
@@ -1499,6 +1519,7 @@ const rootRouteChildren: RootRouteChildren = {
   ScreenRoute: ScreenRoute,
   StatusRoute: StatusRoute,
   TranscriptSearchRoute: TranscriptSearchRoute,
+  ApprovePreviewIdRoute: ApprovePreviewIdRoute,
   FilingsAccessionRoute: FilingsAccessionRoute,
   InsidersOwnerRoute: InsidersOwnerRoute,
   OfferingsOfferingIdRoute: OfferingsOfferingIdRoute,

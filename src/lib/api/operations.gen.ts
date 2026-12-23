@@ -14910,7 +14910,7 @@ export type OperationMethod = "DELETE" | "GET" | "PATCH" | "POST" | "PUT";
 /** The plan an operation needs: one of `/v1/me`'s plans that a route requires (the generator refuses any other `x-tier`). */
 export type OperationTier = (typeof PLAN_ORDER)[number];
 
-export type OperationCli = { action: null | string; group: string; positional: null | string };
+export type OperationCli = { action: null | string; group: string; positional: null | string; select?: Readonly<Record<string, string>> };
 
 export type OperationSdkParamKind = "boolean" | "date" | "datetime" | "number" | "string";
 
@@ -14939,6 +14939,33 @@ export type Operation = {
 };
 
 export const OPERATIONS = {
+    "approveChange": {
+        "cli": null,
+        "credits": 0,
+        "docsUrl": "https://data.invinite.com/docs/post--_v1_me_change-approvals_{preview_id}:approve",
+        "freeTrial": false,
+        "method": "POST",
+        "path": "/v1/me/change-approvals/{preview_id}:approve",
+        "sdk": {
+            "body": {
+                "model": "ApproveChangeRequest",
+                "py": "approve_change_request",
+                "ts": "approveChangeRequest"
+            },
+            "className": "AccountApi",
+            "params": {
+                "preview_id": {
+                    "kind": "string",
+                    "py": "preview_id",
+                    "ts": "previewId"
+                }
+            },
+            "py": "approve_change",
+            "ts": "approveChange"
+        },
+        "summary": "Approve a change",
+        "tier": "lite"
+    },
     "backtestScriptAlert": {
         "cli": {
             "action": "backtest-script",
@@ -15155,6 +15182,33 @@ export const OPERATIONS = {
             "ts": "createWebhook"
         },
         "summary": "Create a webhook",
+        "tier": "lite"
+    },
+    "declineChange": {
+        "cli": null,
+        "credits": 0,
+        "docsUrl": "https://data.invinite.com/docs/post--_v1_me_change-approvals_{preview_id}:decline",
+        "freeTrial": false,
+        "method": "POST",
+        "path": "/v1/me/change-approvals/{preview_id}:decline",
+        "sdk": {
+            "body": {
+                "model": "DeclineChangeRequest",
+                "py": "decline_change_request",
+                "ts": "declineChangeRequest"
+            },
+            "className": "AccountApi",
+            "params": {
+                "preview_id": {
+                    "kind": "string",
+                    "py": "preview_id",
+                    "ts": "previewId"
+                }
+            },
+            "py": "decline_change",
+            "ts": "declineChange"
+        },
+        "summary": "Decline a change",
         "tier": "lite"
     },
     "deleteAlert": {
@@ -15524,9 +15578,13 @@ export const OPERATIONS = {
     },
     "getAsReportedFinancials": {
         "cli": {
-            "action": "get",
+            "action": null,
             "group": "financials",
-            "positional": "company"
+            "positional": "company",
+            "select": {
+                "basis": "as-reported",
+                "view": "summary"
+            }
         },
         "credits": 1,
         "docsUrl": "https://data.invinite.com/docs/get--_v1_financials_as-reported",
@@ -15636,9 +15694,13 @@ export const OPERATIONS = {
     },
     "getAsReportedFinancialsDetailed": {
         "cli": {
-            "action": "get",
+            "action": null,
             "group": "financials",
-            "positional": "company"
+            "positional": "company",
+            "select": {
+                "basis": "as-reported",
+                "view": "detailed"
+            }
         },
         "credits": 1,
         "docsUrl": "https://data.invinite.com/docs/get--_v1_financials_as-reported_detailed",
@@ -15748,9 +15810,13 @@ export const OPERATIONS = {
     },
     "getAsReportedFinancialsPresentation": {
         "cli": {
-            "action": "get",
+            "action": null,
             "group": "financials",
-            "positional": "company"
+            "positional": "company",
+            "select": {
+                "basis": "as-reported",
+                "view": "presentation"
+            }
         },
         "credits": 1,
         "docsUrl": "https://data.invinite.com/docs/get--_v1_financials_as-reported_presentation",
@@ -15965,6 +16031,29 @@ export const OPERATIONS = {
         },
         "summary": "Get a bulk file download URL",
         "tier": "enterprise"
+    },
+    "getChangeApproval": {
+        "cli": null,
+        "credits": 0,
+        "docsUrl": "https://data.invinite.com/docs/get--_v1_me_change-approvals_{preview_id}",
+        "freeTrial": false,
+        "method": "GET",
+        "path": "/v1/me/change-approvals/{preview_id}",
+        "sdk": {
+            "body": null,
+            "className": "AccountApi",
+            "params": {
+                "preview_id": {
+                    "kind": "string",
+                    "py": "preview_id",
+                    "ts": "previewId"
+                }
+            },
+            "py": "get_change_approval",
+            "ts": "getChangeApproval"
+        },
+        "summary": "Get a change to approve",
+        "tier": "lite"
     },
     "getCompany": {
         "cli": {
@@ -17350,9 +17439,13 @@ export const OPERATIONS = {
     },
     "getStandardizedFinancials": {
         "cli": {
-            "action": "get",
+            "action": null,
             "group": "financials",
-            "positional": "company"
+            "positional": "company",
+            "select": {
+                "basis": "standardized",
+                "view": "summary"
+            }
         },
         "credits": 1,
         "docsUrl": "https://data.invinite.com/docs/get--_v1_financials_standardized",
@@ -17457,9 +17550,13 @@ export const OPERATIONS = {
     },
     "getStandardizedFinancialsDetailed": {
         "cli": {
-            "action": "get",
+            "action": null,
             "group": "financials",
-            "positional": "company"
+            "positional": "company",
+            "select": {
+                "basis": "standardized",
+                "view": "detailed"
+            }
         },
         "credits": 1,
         "docsUrl": "https://data.invinite.com/docs/get--_v1_financials_standardized_detailed",
@@ -17564,9 +17661,13 @@ export const OPERATIONS = {
     },
     "getStandardizedFinancialsPresentation": {
         "cli": {
-            "action": "get",
+            "action": null,
             "group": "financials",
-            "positional": "company"
+            "positional": "company",
+            "select": {
+                "basis": "standardized",
+                "view": "presentation"
+            }
         },
         "credits": 1,
         "docsUrl": "https://data.invinite.com/docs/get--_v1_financials_standardized_presentation",
@@ -17840,11 +17941,7 @@ export const OPERATIONS = {
         "tier": "lite"
     },
     "healthGet": {
-        "cli": {
-            "action": null,
-            "group": "health",
-            "positional": null
-        },
+        "cli": null,
         "credits": null,
         "docsUrl": "https://data.invinite.com/docs/get--_health",
         "freeTrial": false,
@@ -23483,11 +23580,7 @@ export const OPERATIONS = {
         "tier": "lite"
     },
     "statusGet": {
-        "cli": {
-            "action": "show",
-            "group": "status",
-            "positional": null
-        },
+        "cli": null,
         "credits": null,
         "docsUrl": "https://data.invinite.com/docs/get--_status",
         "freeTrial": false,
@@ -23498,11 +23591,7 @@ export const OPERATIONS = {
         "tier": null
     },
     "statusLicensing": {
-        "cli": {
-            "action": "licensing",
-            "group": "status",
-            "positional": null
-        },
+        "cli": null,
         "credits": null,
         "docsUrl": "https://data.invinite.com/docs/get--_status_licensing",
         "freeTrial": false,
@@ -24556,6 +24645,7 @@ export const OPERATION_IDS_BY_ROUTE: Readonly<Record<string, OperationId>> = {
     "GET /v1/market-holidays": "listMarketHolidays",
     "GET /v1/me": "getMe",
     "GET /v1/me/alert-user-defaults": "getAlertUserDefaults",
+    "GET /v1/me/change-approvals/{preview_id}": "getChangeApproval",
     "GET /v1/me/usage": "getMyUsage",
     "GET /v1/metrics/cagr": "listCagr",
     "GET /v1/metrics/growth": "listGrowth",
@@ -24608,6 +24698,8 @@ export const OPERATION_IDS_BY_ROUTE: Readonly<Record<string, OperationId>> = {
     "POST /v1/alerts/{id}:resume": "resumeAlert",
     "POST /v1/alerts/{id}:test": "testAlert",
     "POST /v1/bulk/exports": "createBulkExport",
+    "POST /v1/me/change-approvals/{preview_id}:approve": "approveChange",
+    "POST /v1/me/change-approvals/{preview_id}:decline": "declineChange",
     "POST /v1/screen": "screenCompanies",
     "POST /v1/scripts": "createScript",
     "POST /v1/scripts/{id}/versions": "createScriptVersion",

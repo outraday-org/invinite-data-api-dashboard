@@ -3,7 +3,6 @@ import { replaceEqualDeep } from "@tanstack/react-query";
 import type { Operation, OperationId, OperationTier } from "./operations.gen";
 import type { JsonValue, V2Plan } from "./types";
 
-import { ALERT_SUBJECT_RESOLVER } from "./alert-subjects-metadata.gen";
 import { OPERATION_IDS_BY_ROUTE, OPERATIONS, PLAN_ORDER } from "./operations.gen";
 
 /**
@@ -36,16 +35,15 @@ const toMethod = (method: string): RequestMeta["method"] => {
 
 /** The generated operation of an id; null for an unknown one. */
 export function operationOf(operationId: string): null | Operation {
-    if (operationId === ALERT_SUBJECT_RESOLVER.operationId) return ALERT_SUBJECT_RESOLVER;
-
     return Object.hasOwn(OPERATIONS, operationId) ? OPERATIONS[operationId as keyof typeof OPERATIONS] : null;
 }
 
 /** What a redacted value reads as. */
 export const REDACTED = "[redacted]";
 
-// Keys whose value is a secret wherever they appear (a webhook's signing secret, an auth header, a token).
-const SECRET_KEY = /secret|authorization|password|passphrase|token|api[_-]?key|signing[_-]?key|private[_-]?key/i;
+// Keys whose value is a secret wherever they appear (a webhook's signing secret, an auth header, a token, the one-time
+// code of an approval link).
+const SECRET_KEY = /challenge|secret|authorization|password|passphrase|token|api[_-]?key|signing[_-]?key|private[_-]?key/i;
 
 // A key naming WHEN something about a secret happens (`previous_secret_expires_at`): a timestamp, never the secret.
 const TIMESTAMP_KEY = /_at$/i;
@@ -129,8 +127,7 @@ export function requestMetaOf(input: {
         ...(input.body === undefined ? {} : { body: redactSecrets(input.body) }),
         credits: charged != null && charged !== "" && Number.isFinite(Number(charged)) ? Number(charged) : null,
         method,
-        operationId: OPERATION_IDS_BY_ROUTE[`${method} ${input.schemaPath}`]
-            ?? (method === ALERT_SUBJECT_RESOLVER.method && input.schemaPath === ALERT_SUBJECT_RESOLVER.path ? ALERT_SUBJECT_RESOLVER.operationId : "unknown"),
+        operationId: OPERATION_IDS_BY_ROUTE[`${method} ${input.schemaPath}`] ?? "unknown",
         path: url.pathname,
         query,
         requestId: input.headers?.get("x-request-id") ?? null,
@@ -275,15 +272,16 @@ export function pathParamsOf(template: string, path: string): Record<string, str
 export const cliFlag = (parameter: string) => `--${parameter.replace(/[_.]/g, "-").toLowerCase()}`;
 
 /**
- * The `invd` line of a request (`x-cli`: group, action, positional parameter; every other parameter as its long flag).
- * Null when the operation has no CLI entry or is not known.
+ * The `invd` line of a request (`x-cli`: group, action, positional parameter; every other parameter as its long flag; a
+ * command over several operations names this one with its selector flags, `invd financials AAPL --basis … --view …`).
+ * Null when the operation has no command or is not known. Never `--yes`: it is no consent (`cliNoteOf`).
  */
 export function cliOf(meta: RequestMeta): null | string {
     const operation = operationOf(meta.operationId);
 
     if (!operation?.cli) return null;
 
-    const { action, group, positional } = operation.cli;
+    const { action, group, positional, select } = operation.cli;
 
     const values: Record<string, Array<string> | string> = { ...pathParamsOf(operation.path, meta.path), ...meta.query };
 
@@ -294,6 +292,8 @@ export function cliOf(meta: RequestMeta): null | string {
     const asText = (value: Array<string> | string) => (Array.isArray(value) ? value.join(",") : value);
 
     if (positional && Object.hasOwn(values, positional)) words.push(shellWord(asText(values[positional])));
+
+    for (const [flag, value] of Object.entries(select ?? {})) words.push(`--${flag}`, shellWord(value));
 
     for (const [name, value] of Object.entries(values)) {
         if (name === positional) continue;
@@ -313,6 +313,25 @@ export function cliOf(meta: RequestMeta): null | string {
     if (meta.body !== undefined) words.push("--body", shellWord(JSON.stringify(meta.body)));
 
     return words.join(" ");
+}
+
+/** Writes `invd` runs only after a person at a terminal said yes: deletes, a secret rotation, test events. */
+const CLI_IN_PERSON: ReadonlySet<string> = new Set(["rotateWebhookSecret", "testAlert", "testWebhook"]);
+
+/** Whether a batch body deletes something (`items[].op`): the one delete that is no `DELETE`. */
+function deletesInBatch(body: JsonValue | undefined): boolean {
+    if (body === undefined || body === null || typeof body !== "object" || Array.isArray(body) || !Array.isArray(body.items)) return false;
+
+    return body.items.some(item => item !== null && typeof item === "object" && !Array.isArray(item) && item.op === "delete");
+}
+
+/** What to know before running a request's `invd` line; null for a command that just runs. */
+export function cliNoteOf(meta: RequestMeta): null | string {
+    if (cliOf(meta) === null) return null;
+
+    const inPerson = meta.method === "DELETE" || CLI_IN_PERSON.has(meta.operationId) || (meta.operationId === "batchAlerts" && deletesInBatch(meta.body));
+
+    return inPerson ? "This command asks you to confirm at a terminal. It does not run in a pipe, in CI or with --no-input, and no flag answers for you. Add --dry-run to preview it." : null;
 }
 
 /** An account's plan as `/v1/me` names it. PAYG uses the Lite tier. */

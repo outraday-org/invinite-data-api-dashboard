@@ -194,6 +194,7 @@ export const NAV_PAGES: ReadonlyArray<NavPage> = [...MARKET_NAV, ...BROWSE_NAV, 
  * to another host (reached through `HELP_NAV`), and `/sec/$cik` (a filer page, reached by search and links).
  */
 export const NAV_EXCEPTIONS: Readonly<Record<string, string>> = {
+    "/approve": "the approval page of one prepared change (/approve/$previewId), reached only by the link an assistant gives",
     "/calendar": "301 redirect to /earnings-calendar for saved links",
     "/licensing": "301 server route to the licensing matrix (HELP_NAV)",
     "/sec": "parameterised filer pages (/sec/$cik), reached by search and links",

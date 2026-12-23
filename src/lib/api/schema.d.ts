@@ -1132,6 +1132,78 @@ export interface paths {
         patch: operations["updateAlertUserDefaults"];
         trace?: never;
     };
+    "/v1/me/change-approvals/{preview_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get a change to approve
+         * @description Get one change an AI assistant prepared in your account and that waits for your approval.
+         *
+         *     The Data API Dashboard shows it on the approval page. It names the operation, its exact values, the object as it is now and what the change does. Webhook addresses and secrets are never included.
+         *
+         *     Needs an API key of the same account; an OAuth sign-in is refused. An unknown, expired or foreign preview answers `404`.
+         */
+        get: operations["getChangeApproval"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/change-approvals/{preview_id}:approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Approve a change
+         * @description Approve one prepared change so the assistant that prepared it can apply it once.
+         *
+         *     Send the challenge from the approval link. Approving does not run the change and does not extend its five minutes. It works once: a change that was already approved, declined or applied answers `409`.
+         *
+         *     Needs an API key of the same account; an OAuth sign-in is refused.
+         */
+        post: operations["approveChange"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/change-approvals/{preview_id}:decline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Decline a change
+         * @description Decline one prepared change so that it can never be applied by the assistant.
+         *
+         *     Send the challenge from the approval link. A decline is final and also withdraws an approval that was not applied yet. A change that was already applied answers `409`.
+         *
+         *     Needs an API key of the same account; an OAuth sign-in is refused.
+         */
+        post: operations["declineChange"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/financials/standardized": {
         parameters: {
             query?: never;
@@ -12294,23 +12366,155 @@ export interface components {
              * @example limit
              */
             param?: string | null;
-            /** @description Every parameter problem of a 400 (invalid_parameter / unknown_parameter) */
+            /** @description Every parameter problem of a 400 (always present on a 400; a single refusal is its one issue), ordered by `path` then `reason`; at most eight, `omitted_count` names the rest */
             errors?: {
-                /** @description Parameter */
+                /** @description Parameter (dotted for a body field: `condition.symbol`) */
                 param: string | null;
                 /**
                  * @description Code
                  * @enum {string}
                  */
-                code: "invalid_parameter" | "unknown_parameter" | "cursor_mismatch" | "not_covered" | "excluded" | "not_found" | "plan_required" | "insufficient_credits" | "rate_limited" | "idempotency_in_flight" | "internal" | "unauthorized" | "forbidden" | "unavailable" | "conflict";
+                code: "invalid_parameter" | "unknown_parameter" | "cursor_mismatch" | "not_covered" | "excluded" | "not_found" | "plan_required" | "insufficient_credits" | "rate_limited" | "idempotency_in_flight" | "internal" | "unauthorized" | "forbidden" | "unavailable" | "conflict" | "alert_user_limit_reached" | "alert_user_paused" | "restart_required" | "free_ip_rate_limited" | "free_ip_credits_exhausted" | "ambiguous_name";
                 /** @description Explanation */
                 detail: string;
+                /**
+                 * @description Why the parameter was refused: an undeclared name (`unknown_key`), a missing one (`required`), a wrong `type`, a value outside the allowed list (`enum`), a malformed value (`format`), a number or date out of bounds (`range`), parameters that cannot be combined (`conflict`) or too many / too long (`limit`)
+                 * @example enum
+                 * @enum {string}
+                 */
+                reason?: "unknown_key" | "required" | "type" | "enum" | "format" | "range" | "conflict" | "limit";
+                /**
+                 * @description JSON Pointer (RFC 6901) of the parameter inside the request part named by `in` (`/period`, `/condition/rules/0/value`); `""` is the whole part
+                 * @example /period
+                 */
+                path?: string;
+                /**
+                 * @description The request part `path` points into
+                 * @example query
+                 * @enum {string}
+                 */
+                in?: "path" | "query" | "body" | "header";
+                /** @description The constraint the value must meet, from the operation's schema (only the members that apply) */
+                expected?: {
+                    /**
+                     * @description Expected JSON type
+                     * @example integer
+                     */
+                    type?: string;
+                    /**
+                     * @description Allowed values (sent only when there are at most 50)
+                     * @example [
+                     *       "annual",
+                     *       "quarterly",
+                     *       "ytd",
+                     *       "ttm"
+                     *     ]
+                     */
+                    enum?: string[];
+                    /**
+                     * @description Expected format (`date`, `date-time`, …)
+                     * @example date
+                     */
+                    format?: string;
+                    /**
+                     * @description Regular expression the value must match
+                     * @example ^\d{10}-\d{2}-\d{6}$
+                     */
+                    pattern?: string;
+                    /**
+                     * @description Smallest allowed value
+                     * @example 1
+                     */
+                    minimum?: number;
+                    /**
+                     * @description Largest allowed value
+                     * @example 200
+                     */
+                    maximum?: number;
+                    /**
+                     * @description The value must be above this
+                     * @example 0
+                     */
+                    exclusive_minimum?: number;
+                    /**
+                     * @description The value must be below this
+                     * @example 100
+                     */
+                    exclusive_maximum?: number;
+                    /**
+                     * @description Fewest characters
+                     * @example 2
+                     */
+                    min_length?: number;
+                    /**
+                     * @description Most characters
+                     * @example 128
+                     */
+                    max_length?: number;
+                    /**
+                     * @description Fewest list items
+                     * @example 1
+                     */
+                    min_items?: number;
+                    /**
+                     * @description Most list items
+                     * @example 50
+                     */
+                    max_items?: number;
+                    /**
+                     * @description `unknown_key`: the accepted names (sent only when there are at most 50)
+                     * @example [
+                     *       "company",
+                     *       "limit",
+                     *       "period"
+                     *     ]
+                     */
+                    keys?: string[];
+                    /**
+                     * @description `conflict`: JSON Pointers of the parameters this one cannot be combined with
+                     * @example [
+                     *       "/as_of"
+                     *     ]
+                     */
+                    conflicts_with?: string[];
+                };
+                /**
+                 * @description What to do about this parameter: one imperative sentence ending with a period
+                 * @example Set period to quarterly.
+                 */
+                remedy?: string;
+                /**
+                 * @description The one accepted name or value the sent one is a single-edit typo of; offered, never applied
+                 * @example quarterly
+                 */
+                suggestion?: string;
             }[];
+            /**
+             * @description How many more issues exist beyond the eight in `errors` (absent when none)
+             * @example 3
+             */
+            omitted_count?: number;
             /**
              * @description What to do next: one imperative sentence ending with a period, surface neutral (no CLI command, no HTTP status number). A per-code default when the operation gives none
              * @example Pass a limit of at most 200, or walk the pages with next_cursor.
              */
             remedy: string;
+            /**
+             * @description The kind of next step: correct the request (`edit`), look the right id up (`discover`), wait `retry_after_ms` (`wait`), send a valid key (`authenticate`), let the person choose (`ask`) or stop (`stop`; plan, credits, licence, coverage). Unknown future values mean `stop`
+             * @example edit
+             * @enum {string}
+             */
+            action?: "edit" | "discover" | "wait" | "authenticate" | "ask" | "stop";
+            /**
+             * @description True only when the UNCHANGED request is a safe read refused by a transient condition (rate limit, outage) and may be sent again after `retry_after_ms`; always false for writes and for anything that needs a change
+             * @example false
+             */
+            retryable?: boolean;
+            /**
+             * @description The `Retry-After` delay in milliseconds, on a `wait` that carries a usable one
+             * @example 2000
+             */
+            retry_after_ms?: number;
             /**
              * @description The `X-Request-Id` of this response
              * @example req_01JCX3V7Q9W2N8M4K6T0B5R1YZ
@@ -23731,6 +23935,67 @@ export interface components {
             truncated: boolean;
         };
         /**
+         * ChangeApproval
+         * @description One change an AI assistant prepared; it runs only after a person approved it
+         */
+        ChangeApproval: {
+            /** @description Id of the prepared change */
+            preview_id: string;
+            /**
+             * @description `pending` waits for a decision; `approved` can be applied once; `declined` is final; `failed`: the API refused it and nothing changed; `outcome_unknown`: it was sent once and its result is not known
+             * @enum {string}
+             */
+            state: "pending" | "approved" | "declined" | "executing" | "applied" | "failed" | "outcome_unknown";
+            /** @description The operation it runs, for example `deleteAlert` */
+            operation_id: string;
+            /** @description The change in one line */
+            summary: string;
+            /** @description What it does, one sentence each */
+            effects: string[];
+            /** @description Whether it cannot be undone (a delete, a sent test) */
+            irreversible: boolean;
+            /** @description The object it targets */
+            path_params: {
+                [key: string]: string;
+            };
+            /** @description The exact values it sends; null when it sends none */
+            body: {
+                [key: string]: unknown;
+            } | null;
+            /** @description The object when the change was prepared; null when it does not exist yet. Webhook addresses and secrets are removed */
+            current: {
+                [key: string]: unknown;
+            } | null;
+            version_check: components["schemas"]["ChangeVersionCheck"];
+            /**
+             * @description `validate_only`: the API ran every check of the write without writing; `schema`: only its published schema was checked
+             * @enum {string}
+             */
+            checked: "schema" | "validate_only";
+            /** @description Base credits the change costs */
+            credits: number;
+            /** Format: date-time */
+            created_at: string;
+            /**
+             * Format: date-time
+             * @description A change that is not applied by then is void
+             */
+            expires_at: string;
+        };
+        /**
+         * ChangeVersionCheck
+         * @description Whether the change is refused when the object was edited in the meantime
+         */
+        ChangeVersionCheck: {
+            /**
+             * @description `version`: it applies only to `expected_version`; `no_version_check`: the operation has no such guard
+             * @enum {string}
+             */
+            mode: "version" | "no_version_check";
+            /** @description The version it applies to; null without a guard */
+            expected_version: number | null;
+        };
+        /**
          * AlertUserDefaults
          * @description The account's default end-user limits: they apply to every end user without its own value (null = no limit)
          */
@@ -31503,6 +31768,164 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             402: components["responses"]["PaymentRequired"];
             403: components["responses"]["Forbidden"];
+            429: components["responses"]["TooManyRequests"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    getChangeApproval: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description The preview id of the approval link
+                 * @example chg_4fT0qk9ZrX2mVb7LsW1cHnE8yJ5uAd3P
+                 */
+                preview_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The resource */
+            200: {
+                headers: {
+                    "X-Request-Id": components["headers"]["X-Request-Id"];
+                    "X-Credits-Charged": components["headers"]["X-Credits-Charged"];
+                    "X-Credits-Remaining": components["headers"]["X-Credits-Remaining"];
+                    "X-RateLimit-Limit-Second": components["headers"]["X-RateLimit-Limit-Second"];
+                    "X-RateLimit-Remaining-Second": components["headers"]["X-RateLimit-Remaining-Second"];
+                    "X-RateLimit-Limit-Minute": components["headers"]["X-RateLimit-Limit-Minute"];
+                    "X-RateLimit-Remaining-Minute": components["headers"]["X-RateLimit-Remaining-Minute"];
+                    "X-RateLimit-Reset": components["headers"]["X-RateLimit-Reset"];
+                    RateLimit: components["headers"]["RateLimit"];
+                    "RateLimit-Policy": components["headers"]["RateLimit-Policy"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChangeApproval"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            402: components["responses"]["PaymentRequired"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    approveChange: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description The preview id of the approval link
+                 * @example chg_4fT0qk9ZrX2mVb7LsW1cHnE8yJ5uAd3P
+                 */
+                preview_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "challenge": "one-time-code-from-the-approval-link"
+                 *     }
+                 */
+                "application/json": {
+                    /** @description The one-time code after `#` in the approval link; send it in the body only, never in a URL */
+                    challenge: string;
+                };
+            };
+        };
+        responses: {
+            /** @description The resource */
+            200: {
+                headers: {
+                    "X-Request-Id": components["headers"]["X-Request-Id"];
+                    "X-Credits-Charged": components["headers"]["X-Credits-Charged"];
+                    "X-Credits-Remaining": components["headers"]["X-Credits-Remaining"];
+                    "X-RateLimit-Limit-Second": components["headers"]["X-RateLimit-Limit-Second"];
+                    "X-RateLimit-Remaining-Second": components["headers"]["X-RateLimit-Remaining-Second"];
+                    "X-RateLimit-Limit-Minute": components["headers"]["X-RateLimit-Limit-Minute"];
+                    "X-RateLimit-Remaining-Minute": components["headers"]["X-RateLimit-Remaining-Minute"];
+                    "X-RateLimit-Reset": components["headers"]["X-RateLimit-Reset"];
+                    RateLimit: components["headers"]["RateLimit"];
+                    "RateLimit-Policy": components["headers"]["RateLimit-Policy"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChangeApproval"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            402: components["responses"]["PaymentRequired"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            429: components["responses"]["TooManyRequests"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    declineChange: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description The preview id of the approval link
+                 * @example chg_4fT0qk9ZrX2mVb7LsW1cHnE8yJ5uAd3P
+                 */
+                preview_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "challenge": "one-time-code-from-the-approval-link"
+                 *     }
+                 */
+                "application/json": {
+                    /** @description The one-time code after `#` in the approval link; send it in the body only, never in a URL */
+                    challenge: string;
+                };
+            };
+        };
+        responses: {
+            /** @description The resource */
+            200: {
+                headers: {
+                    "X-Request-Id": components["headers"]["X-Request-Id"];
+                    "X-Credits-Charged": components["headers"]["X-Credits-Charged"];
+                    "X-Credits-Remaining": components["headers"]["X-Credits-Remaining"];
+                    "X-RateLimit-Limit-Second": components["headers"]["X-RateLimit-Limit-Second"];
+                    "X-RateLimit-Remaining-Second": components["headers"]["X-RateLimit-Remaining-Second"];
+                    "X-RateLimit-Limit-Minute": components["headers"]["X-RateLimit-Limit-Minute"];
+                    "X-RateLimit-Remaining-Minute": components["headers"]["X-RateLimit-Remaining-Minute"];
+                    "X-RateLimit-Reset": components["headers"]["X-RateLimit-Reset"];
+                    RateLimit: components["headers"]["RateLimit"];
+                    "RateLimit-Policy": components["headers"]["RateLimit-Policy"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChangeApproval"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            402: components["responses"]["PaymentRequired"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
             429: components["responses"]["TooManyRequests"];
             500: components["responses"]["InternalError"];
             503: components["responses"]["ServiceUnavailable"];

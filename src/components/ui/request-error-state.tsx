@@ -2,6 +2,7 @@ import { ApiRequestError, isTierError } from "@/lib/api/errors";
 
 import { ErrorState } from "./error-state";
 import { Notice } from "./notice";
+import { ProblemDetails } from "./problem-details";
 
 /** A notice's words: an optional badge and the title. */
 export type NoticeText = { badge?: string; title: string };
@@ -37,7 +38,7 @@ export function RequestErrorState({
 
         if (error.status === 404 && notFound) return <Notice badge={notFound.badge} title={notFound.title ?? error.message} />;
 
-        if (error.status === 400 && badRequest) return <Notice badge={badRequest.badge} title={error.message} />;
+        if (error.status === 400 && badRequest) return <Notice badge={badRequest.badge} title={error.message}><ProblemDetails error={error} /></Notice>;
     }
 
     return <ErrorState error={error} title={title} />;

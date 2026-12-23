@@ -4,3 +4,13 @@
 [dev]
   command = "vite dev"
   port = 3000
+
+# The approval page. The rendered page carries the same headers from its route (src/lib/approvals/page-headers.ts):
+# these rules only cover what Netlify serves without the function.
+[[headers]]
+  for = "/approve/*"
+  [headers.values]
+    Content-Security-Policy = "frame-ancestors 'none'"
+    Referrer-Policy = "no-referrer"
+    X-Frame-Options = "DENY"
+    X-Robots-Tag = "noindex"

@@ -49,7 +49,7 @@ export function quotaText(quota: AlertQuotaUsage) {
 
 /**
  * Every state of an alerts request that is not data: the plan gate, a 404 (the page's own words), the platform switched
- * off (503 `unavailable`), a 400 in the API's words, else the error card.
+ * off (503 `unavailable`), else the error card.
  */
 export function AlertsState({ error, notFound = "Not found.", title }: { error: unknown; notFound?: string; title: string }) {
     if (isTierError(error)) {
@@ -64,8 +64,6 @@ export function AlertsState({ error, notFound = "Not found.", title }: { error: 
         if (error.status === 404) return <Notice title={notFound}>{error.message}</Notice>;
 
         if (error.status === 503) return <Notice title="Alerts are switched off on the API right now">{error.message}</Notice>;
-
-        if (error.status === 400) return <ErrorState message={error.message} title={title} />;
     }
 
     return <ErrorState error={error} title={title} />;

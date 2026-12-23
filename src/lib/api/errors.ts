@@ -1,3 +1,7 @@
+import type { JsonValue } from "./types";
+
+import { docsUrl } from "../app-url";
+
 /**
  * An API error that keeps the HTTP status. Every earnings server function throws it
  * (`throwApiError`), so the status-aware pages (audio, slides, documents, search, live
@@ -10,36 +14,66 @@
  * and the client side recovers the class with `fromSerialized`.
  *
  * Two body shapes: the legacy `{ error, message, code? }` (still read) and the RFC 9457 problem of `/v1/*` (and `/health`, `/status*`)
- * `{ type, title, status, detail, code, param?, errors?, request_id, docs_url }` — read as `error` = the problem
- * `code`, `message` = `detail`, `requestId` = `request_id` (shown in the error toasts).
+ * `{ type, title, status, detail, code, param?, errors?, remedy, action, retryable, retry_after_ms?, omitted_count?,
+ * request_id, docs_url }` — read as `error` = the problem `code`, `message` = `detail`, `requestId` = `request_id`; every
+ * other member that is not listed here stays in `extensions` as sent.
  */
-export type ApiErrorExtensionValue = boolean | null | number | string;
+export type ApiErrorExtensions = Record<string, JsonValue>;
 
-export type ApiErrorExtensions = Record<string, ApiErrorExtensionValue>;
+/** The next step a problem names. A value this build does not know reads as `stop`, as the contract asks. */
+export type ApiErrorAction = "ask" | "authenticate" | "discover" | "edit" | "stop" | "wait";
+
+const ACTIONS: ReadonlyArray<ApiErrorAction> = ["ask", "authenticate", "discover", "edit", "stop", "wait"];
 
 /** A person an `ambiguous_name` 409 (a name that fits several insiders / politicians) offers to pick from. */
 export type ApiErrorCandidate = { detail: null | string; id: string; name: string };
 
 export type ApiErrorBody = {
+    action?: ApiErrorAction;
     /** `ambiguous_name` 409: up to 10 people the name fits. */
     candidates?: Array<ApiErrorCandidate>;
     /** The SEC store's reason (`SecStoreError.code`, e.g. `search_provider_not_registered`); absent elsewhere. */
     code?: string;
+    /** The documentation of the code; only ever a page of the Invinite docs (`safeDocsUrl`). */
+    docsUrl?: string;
     error: string;
     /** A problem body's `errors[]`: every parameter problem of a 400 (`invalid_parameter` / `unknown_parameter`). */
     errors?: Array<ApiErrorParamProblem>;
     /** RFC 9457 extension members (e.g. `limit: "bulk_downloads_per_day"`, `reason: "export_expired"`). */
     extensions?: ApiErrorExtensions;
     message: string;
+    /** How many parameter problems exist beyond the listed `errors`. */
+    omittedCount?: number;
     /** A problem body's offending parameter (`invalid_parameter` / `unknown_parameter`). */
     param?: string;
+    /** What to do next, one sentence. */
+    remedy?: string;
     /** A problem body's `request_id` (= the response's `X-Request-Id`): quoted to support. */
     requestId?: string;
     /** The SEC store's typed readiness of a refused answer (403 excluded / 404 unknown / 424 failed / 503 not_ready). */
     readiness?: ApiErrorReadiness;
+    /** How long to wait, on an `action: "wait"` that names a time. */
+    retryAfterMs?: number;
+    /** True only when the same read may be sent again unchanged. */
+    retryable?: boolean;
 };
 
-export type ApiErrorParamProblem = { code: string; detail: string; param: null | string };
+/** One parameter problem; `reason` … `suggestion` exist since Data API 20.1. */
+export type ApiErrorParamProblem = {
+    code: string;
+    detail: string;
+    /** The constraint the value must meet (`{ enum: [...] }`, `{ maximum: 200 }`). */
+    expected?: ApiErrorExtensions;
+    /** The request part `path` points into. */
+    in?: string;
+    param: null | string;
+    /** JSON Pointer of the parameter. */
+    path?: string;
+    reason?: string;
+    remedy?: string;
+    /** The one accepted value the sent one is a typo of; offered, never applied. */
+    suggestion?: string;
+};
 
 export type ApiErrorReadiness = { reason: null | string; status: string };
 
@@ -83,13 +117,49 @@ export class ApiRequestError extends Error {
     }
 }
 
-const STANDARD_PROBLEM_KEYS = new Set(["code", "detail", "docs_url", "errors", "instance", "param", "remedy", "request_id", "status", "title", "type"]);
+const STANDARD_PROBLEM_KEYS = new Set(["action", "candidates", "code", "detail", "docs_url", "errors", "instance", "omitted_count", "param", "remedy", "request_id", "retry_after_ms", "retryable", "status", "title", "type"]);
 
-const isExtensionValue = (value: unknown): value is ApiErrorExtensionValue =>
-    value === null || typeof value === "boolean" || typeof value === "number" || typeof value === "string";
+const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null && !Array.isArray(value);
+
+const isExtensionValue = (value: unknown): value is JsonValue =>
+    value === null || typeof value === "boolean" || typeof value === "number" || typeof value === "string"
+    || (Array.isArray(value) ? value.every(isExtensionValue) : isRecord(value) && Object.values(value).every(isExtensionValue));
+
+/** A problem's documentation link when it is a page of the Invinite docs; a link is rendered, so no other address passes. */
+function safeDocsUrl(value: unknown): null | string {
+    if (typeof value !== "string" || !URL.canParse(value)) return null;
+
+    const url = new URL(value);
+
+    const docs = new URL(docsUrl());
+
+    return url.origin === docs.origin && url.pathname.startsWith(`${docs.pathname}/`) ? url.href : null;
+}
+
+/**
+ * The next-step members of a problem, copied onto `body`: from the wire (`docs_url`, `retry_after_ms`, `omitted_count`)
+ * or from a revived body (`docsUrl`, …). A member of another type is left out.
+ */
+function readNextStep(body: ApiErrorBody, record: Record<string, unknown>) {
+    const { action, omittedCount = record.omitted_count, remedy, retryable, retryAfterMs = record.retry_after_ms } = record;
+
+    if (typeof action === "string") body.action = ACTIONS.find(known => known === action) ?? "stop";
+
+    if (typeof omittedCount === "number" && omittedCount > 0) body.omittedCount = omittedCount;
+
+    if (typeof remedy === "string" && remedy !== "") body.remedy = remedy;
+
+    if (typeof retryable === "boolean") body.retryable = retryable;
+
+    if (typeof retryAfterMs === "number" && retryAfterMs >= 0) body.retryAfterMs = retryAfterMs;
+
+    const docs = safeDocsUrl(record.docsUrl ?? record.docs_url);
+
+    if (docs) body.docsUrl = docs;
+}
 
 function toExtensions(record: Record<string, unknown>, skipStandard: boolean): ApiErrorExtensions | undefined {
-    const entries = Object.entries(record).filter(([key, value]) => (!skipStandard || !STANDARD_PROBLEM_KEYS.has(key)) && isExtensionValue(value)) as Array<[string, ApiErrorExtensionValue]>;
+    const entries = Object.entries(record).filter(([key, value]) => (!skipStandard || !STANDARD_PROBLEM_KEYS.has(key)) && isExtensionValue(value)) as Array<[string, JsonValue]>;
 
     return entries.length > 0 ? Object.fromEntries(entries) : undefined;
 }
@@ -118,6 +188,8 @@ function toProblemBody(record: Record<string, unknown>): ApiErrorBody {
 
     if (candidates) body.candidates = candidates;
 
+    readNextStep(body, record);
+
     return body;
 }
 
@@ -143,11 +215,23 @@ function toParamProblems(value: unknown): Array<ApiErrorParamProblem> | null {
     const problems = value.flatMap((item: unknown): Array<ApiErrorParamProblem> => {
         if (typeof item !== "object" || item === null) return [];
 
-        const { code, detail, param } = item as Record<string, unknown>;
+        const { code, detail, expected, param, ...rest } = item as Record<string, unknown>;
 
         if (typeof code !== "string" || typeof detail !== "string") return [];
 
-        return [{ code, detail, param: typeof param === "string" ? param : null }];
+        const problem: ApiErrorParamProblem = { code, detail, param: typeof param === "string" ? param : null };
+
+        for (const member of ["in", "path", "reason", "remedy", "suggestion"] as const) {
+            const text = rest[member];
+
+            if (typeof text === "string") problem[member] = text;
+        }
+
+        const constraint = isRecord(expected) ? toExtensions(expected, false) : undefined;
+
+        if (constraint) problem.expected = constraint;
+
+        return [problem];
     });
 
     return problems.length > 0 ? problems : null;
@@ -171,8 +255,8 @@ function toErrorBody(value: unknown, status: number): ApiErrorBody {
 
     if (typeof record.requestId === "string") body.requestId = record.requestId;
 
-    if (typeof record.extensions === "object" && record.extensions !== null && !Array.isArray(record.extensions)) {
-        const extensions = toExtensions(record.extensions as Record<string, unknown>, false);
+    if (isRecord(record.extensions)) {
+        const extensions = toExtensions(record.extensions, false);
 
         if (extensions) body.extensions = extensions;
     }
@@ -188,6 +272,8 @@ function toErrorBody(value: unknown, status: number): ApiErrorBody {
     const readiness = toReadiness(record.readiness);
 
     if (readiness) body.readiness = readiness;
+
+    readNextStep(body, record);
 
     return body;
 }
@@ -205,7 +291,7 @@ export function throwApiError(error: unknown, response: Response): never {
     throw new ApiRequestError(response.status, toErrorBody(error, response.status));
 }
 
-/** The `ApiRequestError` behind a value that crossed the server-function boundary, else null. */
+/** The `ApiRequestError` behind a value that crossed the server-function boundary (`fromInputRefusal` included), else null. */
 export function fromSerialized(value: unknown): ApiRequestError | null {
     if (value instanceof ApiRequestError) return value;
 
@@ -213,13 +299,60 @@ export function fromSerialized(value: unknown): ApiRequestError | null {
 
     const record = value as Record<string, unknown>;
 
-    if (typeof record.status !== "number" || typeof record.code !== "string") return null;
+    if (typeof record.status !== "number" || typeof record.code !== "string") return fromInputRefusal(value);
 
     const body = toErrorBody(record.body, record.status);
 
     const message = typeof record.message === "string" && record.message.length > 0 ? record.message : body.message;
 
     return new ApiRequestError(record.status, { ...body, error: record.code, message });
+}
+
+/** The parameter an issue path names, as the API writes it (`["body", "condition", "symbols", 0]` → `condition.symbols[0]`). */
+function issueParam(path: ReadonlyArray<unknown>): null | string {
+    const parts = path[0] === "body" ? path.slice(1) : path;
+
+    const param = parts.reduce<string>((text, part) => (typeof part === "number" ? `${text}[${part}]` : text ? `${text}.${String(part)}` : String(part)), "");
+
+    return param || null;
+}
+
+/**
+ * The refusal of a server function's own input check: it crosses the boundary as a plain `Error` whose message is the
+ * JSON list of issues. Read as the 400 the API would answer, so a form marks its fields and nobody sees raw JSON. Null
+ * for every other error.
+ */
+function fromInputRefusal(error: object): ApiRequestError | null {
+    if (!(error instanceof Error) || !error.message.startsWith("[")) return null;
+
+    let issues: unknown;
+
+    try {
+        issues = JSON.parse(error.message);
+    }
+    catch {
+        return null;
+    }
+
+    if (!Array.isArray(issues) || issues.length === 0) return null;
+
+    const errors = issues.flatMap((issue: unknown): Array<ApiErrorParamProblem> => {
+        if (!isRecord(issue) || typeof issue.message !== "string" || !Array.isArray(issue.path)) return [];
+
+        const param = issueParam(issue.path);
+
+        return [{ code: "invalid_parameter", detail: param ? `${param}: ${issue.message}` : issue.message, param }];
+    });
+
+    if (errors.length !== issues.length) return null;
+
+    return new ApiRequestError(400, {
+        action: "edit",
+        error: "invalid_parameter",
+        errors,
+        message: errors.length === 1 ? errors[0].detail : `${errors.length} values are not valid; nothing was sent to the API`,
+        retryable: false,
+    });
 }
 
 /** `.catch` handler of the status-aware hooks: rethrows as `ApiRequestError` when possible. */
@@ -262,14 +395,47 @@ export function isTierError(error: unknown) {
     return error instanceof ApiRequestError && error.status === 403 && (error.code === "Forbidden" || error.code === "plan_required");
 }
 
+const withRemedy = (text: string, remedy: string | undefined) => (remedy && !text.includes(remedy) ? `${/[.!?]$/.test(text) ? text : `${text}.`} ${remedy}` : text);
+
+/** One parameter problem in words: what is wrong, then what to do. */
+export const paramProblemText = (problem: ApiErrorParamProblem) => withRemedy(problem.detail, problem.remedy);
+
 /**
- * An error's text for a toast: a v2 problem (it states a request id) appends its code and request id
- * (` (<code>, request <id>)`); every other error is its message.
+ * Every parameter problem of a refusal, for a form to place: `errors[]`, else the problem itself as one; a last entry
+ * without a `param` says how many more the API left out.
+ */
+export function paramProblemsOf(error: ApiRequestError): Array<ApiErrorParamProblem> {
+    const { errors, omittedCount, param, remedy } = error.body;
+
+    if (!errors?.length) return [{ code: error.code, detail: error.message, param: param ?? null, ...(remedy ? { remedy } : {}) }];
+
+    return omittedCount ? [...errors, { code: error.code, detail: omittedText(omittedCount), param: null }] : errors;
+}
+
+/** "2 more problems are not listed." */
+export const omittedText = (count: number) => `${count} more ${count === 1 ? "problem is" : "problems are"} not listed.`;
+
+/** Whether to wait or to stop, in words; null when the remedy already says what to do (or an older API names no step). */
+export function nextStepText({ body }: ApiRequestError): null | string {
+    if (body.action === "wait") {
+        if (body.retryAfterMs) return `Try again in ${Math.max(1, Math.ceil(body.retryAfterMs / 1000))} s.`;
+
+        return body.remedy ? null : "Try again in a moment.";
+    }
+
+    return body.action === "stop" ? "Sending the same request again does not help." : null;
+}
+
+/**
+ * An error's text for a toast: the message and what to do about it; a v2 problem (it states a request id) appends its
+ * code and request id (` (<code>, request <id>)`); every other error is its message.
  */
 export function errorDescription(error: Error) {
-    if (!(error instanceof ApiRequestError) || !error.requestId) return error.message;
+    if (!(error instanceof ApiRequestError)) return error.message;
 
-    return `${error.message} (${error.code}, request ${error.requestId})`;
+    const text = withRemedy(error.message, error.body.remedy);
+
+    return error.requestId ? `${text} (${error.code}, request ${error.requestId})` : text;
 }
 
 /**

@@ -79,15 +79,10 @@ describe("display-only alert defaults", () => {
 
         fireEvent.click(screen.getByRole("button", { name: "About Stage" }));
 
-        expect(await screen.findByText(/is used when a saved alert has no Stage/)).toHaveTextContent(
-            "Detected",
-        );
+        // The same help is the field's hidden description: look at the popup.
+        const popup = await screen.findByRole("dialog", { name: "About Stage" });
 
-        expect(screen.getByText(/SEC feed first detects the filing/)).toBeInTheDocument();
-
-        expect(
-            screen.getByText(/covered by that processing/),
-        ).toBeInTheDocument();
+        for (const text of ["A saved alert with no stage uses Detected.", "fires as soon as the filing appears in the SEC feed", "covered by that processing"]) expect(popup).toHaveTextContent(text);
 
         expect(change).not.toHaveBeenCalled();
     });

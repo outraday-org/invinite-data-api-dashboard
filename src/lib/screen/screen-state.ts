@@ -745,7 +745,7 @@ export function incompatibleScreenSort(
     defaultBasis: ScreenBasis,
     catalog: ReadonlyArray<ScreenField>,
     asOf?: string,
-): null | IncompatibleSort {
+): IncompatibleSort | null {
     if (sort.field === "cik") {
         return sort.basis !== undefined
             ? { effectiveBasis: null, field: "cik", reason: "identity_pin" }
@@ -1333,7 +1333,8 @@ export function submittedMixedBases(
 
     const used = new Set<ScreenBasis>();
 
-    let mixed = false;
+    // Set by `record` below, which the compiler does not follow.
+    let mixed = false as boolean;
 
     function record(use: { basis?: ScreenBasis; field: string }) {
         if (use.field === "cik" || identities.has(use.field)) return;
@@ -1487,7 +1488,7 @@ export function screenPresetDraft(preset: ScreenPreset, draft: ScreenDraft, cata
         })
         .map(filter => createScreenColumn(filter.field, filter.basis));
 
-    const [first] = preset.filters;
+    const first = preset.filters.at(0);
 
     const firstField = first ? catalogByKey.get(first.field) : undefined;
 

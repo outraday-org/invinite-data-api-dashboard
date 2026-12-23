@@ -8,6 +8,7 @@ import { useApiKeyStore } from "@/lib/stores/api-key-store";
 import { ApiRequestError, rethrowApiError } from "./errors";
 import { batchAlertUsers, deleteAlertUser, pauseAlertUser, resumeAlertUser, updateAlertUser, updateAlertUserDefaults } from "./server-functions-alert-users";
 import { batchAlerts, createAlert, deleteAlert, pauseAlert, resumeAlert, testAlert, updateAlert } from "./server-functions-alerts";
+import { approveChange, declineChange } from "./server-functions-approvals";
 import { createBulkExport, getBulkExportDownload, getBulkFileDownload } from "./server-functions-bulk";
 import { createScript, createScriptVersion, deleteScript } from "./server-functions-scripts";
 import { createWebhook, deleteWebhook, rotateWebhookSecret, testWebhook, updateWebhook } from "./server-functions-webhooks";
@@ -20,6 +21,7 @@ import { createWebhook, deleteWebhook, rotateWebhookSecret, testWebhook, updateW
  * never cached (`gcTime: 0`, reset once the click used the URL), their answer redacted in the request panel.
  */
 const WRITES = {
+    approveChange,
     batchAlerts,
     batchAlertUsers,
     createAlert,
@@ -27,6 +29,7 @@ const WRITES = {
     createScript,
     createScriptVersion,
     createWebhook,
+    declineChange,
     deleteAlert,
     deleteAlertUser,
     deleteScript,

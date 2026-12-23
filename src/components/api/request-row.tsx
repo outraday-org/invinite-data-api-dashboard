@@ -11,8 +11,9 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { CopyButton } from "@/components/ui/copy-button";
 import { TIER_BADGE_LABELS } from "@/components/ui/credit-hint";
+import { ProblemDetails } from "@/components/ui/problem-details";
 import { ApiRequestError } from "@/lib/api/errors";
-import { operationOf, queryString } from "@/lib/api/request-meta";
+import { cliNoteOf, operationOf, queryString, REDACTED } from "@/lib/api/request-meta";
 import { hasSnippet, SNIPPET_FORMATS, snippetFormatLabel, snippetOf } from "@/lib/api/request-snippets";
 import { dataApiDashboardUrl } from "@/lib/app-url";
 import { saveJsonFile } from "@/lib/download";
@@ -115,6 +116,23 @@ function AnswerBlock({ answer, fileStem }: { answer: unknown; fileStem: string }
     );
 }
 
+/** The request in one format, with what to know before running it (a question at a terminal, a value left out). */
+function RequestCode({ baseUrl, format, meta }: { baseUrl: string; format: SnippetFormat; meta: RequestMeta }) {
+    const text = snippetOf(format, baseUrl, [meta]);
+
+    const notes = [
+        format === "cli" ? cliNoteOf(meta) : null,
+        text.includes(REDACTED) ? `Secret values are never shown: put yours where it says ${REDACTED}.` : null,
+    ].filter(note => note !== null);
+
+    return (
+        <div className="flex flex-col gap-1">
+            <CodeBlock label={format === "cli" ? "Copy the CLI command" : `Copy ${snippetFormatLabel(format)}`} text={text} />
+            {notes.map(note => <p className="text-xs text-muted-foreground" key={note}>{note}</p>)}
+        </div>
+    );
+}
+
 /** Why a request has no code in a format. */
 function missingText(format: SnippetFormat) {
     return format === "cli" ? "This operation has no CLI command." : `This operation is not in the ${snippetFormatLabel(format)} SDK.`;
@@ -144,7 +162,12 @@ function RequestDetails({ baseUrl, request }: { baseUrl: string; request: ViewRe
 
     return (
         <div className="flex flex-col gap-2 pt-1 pb-3 pl-13 pr-3" data-testid="api-request-details">
-            {error !== null && error !== undefined && <p className="text-destructive">{errorText(error)}</p>}
+            {error !== null && error !== undefined && (
+                <div className="text-muted-foreground">
+                    <p className="text-destructive">{errorText(error)}</p>
+                    <ProblemDetails error={error} requestId={false} />
+                </div>
+            )}
             {meta.status === 402 && problemCode(error) === "insufficient_credits" && (
                 <a className="text-primary text-xs underline underline-offset-4" href={dataApiDashboardUrl("billing")} rel="noreferrer" target="_blank">
                     Manage billing
@@ -184,7 +207,7 @@ function RequestDetails({ baseUrl, request }: { baseUrl: string; request: ViewRe
             {showAnswer
                 ? <AnswerBlock answer={answer} fileStem={`${meta.operationId}-${day}`} />
                 : hasSnippet(meta, format)
-                    ? <CodeBlock label={format === "cli" ? "Copy the CLI command" : `Copy ${snippetFormatLabel(format)}`} text={snippetOf(format, baseUrl, [meta])} />
+                    ? <RequestCode baseUrl={baseUrl} format={format} meta={meta} />
                     : <p className="text-xs text-muted-foreground">{missingText(format)}</p>}
             {meta.requestId && (
                 <div className="flex min-w-0 items-center gap-1 text-xs text-muted-foreground">

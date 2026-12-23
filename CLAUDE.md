@@ -7,10 +7,11 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ```bash
 pnpm run dev          # Start dev server at http://127.0.0.1:43127 (strict port)
 pnpm run build        # Production build
+pnpm run test:ssr:approval # After build: the anti-framing / no-referrer / noindex headers of /approve/* from the production SSR entry
 pnpm run test:ssr:webhooks # After build: actual production SSR HTTP checks for webhook types and catalog groups
 pnpm run test         # Run tests (vitest; vitest.config.ts, node env, src/**/*.test.ts + *.test.tsx — a component test starts with `// @vitest-environment jsdom`; kept apart from the Netlify / Start plugins of vite.config.ts)
 pnpm run lint         # Run ESLint
-pnpm run check        # Run ESLint --fix && tsc --noEmit
+pnpm run check        # Run ESLint --fix && tsc --noEmit (rewrites files; generated API files are ignored by ESLint)
 pnpm run generate:api # Regenerate API types (schema.d.ts) and the operations table (operations.gen.ts) from openapi.json
 ```
 
@@ -21,7 +22,16 @@ This is a TanStack Start (React SSR) dashboard for the Invinite financial data A
 ### API Layer (`src/lib/api/`)
 
 - **openapi.json**: the pinned data API spec, adopted from the API's versioned `reference/openapi.json` (see "Data contract ownership"). **Previous pin: Data API 15.3.0** (`data-sdk-v15.3.0`, API `d14dff20de71f7dc9e05bb15b25131c95d13dc53`, spec SHA-256 `e93223dd0c0050afe312b164b554462657a999463289bb6fe3280befaf332ab7`, SDK manifest SHA-256 `b2b4e25cadc8d1c66f4b6f801e470c6038141441ddeb41339c584014d00ec9f6`): the three Insider Positions reads. Previous pin: **Data API 15.2.0** (`data-sdk-v15.2.0`, API `4520d90f196463da38ec7285d02018ab0623f39d`, Fly v229, spec SHA-256 `0d95fcbf465f5231c3d8c19a43c87283a0aa8fc234926876a4bbe21402113eb2`, SDK manifest SHA-256 `0dca0d28b6f827566fbad42f724bece7682246f425565e6d768f15b90e4fc1b4`): the Screener (`screenCompanies`, `listMetricsMatrix`, `listScreenFields`; the PRO `/screen` page with its Screen, Matrix and Catalog tabs). Previous pin: **Data API 15.1.0** (`data-sdk-v15.1.0`, API `5deb2bda3b66670758bf182754fd36e90f4f925b`, Fly v225, spec SHA-256 `f789d9845a4406c5b1c5a3bc5f8ff34beca461b4d78322e508f0165d8a1160f3`, SDK manifest SHA-256 `7024bcf34cea0f78f927da2db47a188e2514d4a9f1e162542d3045db9d2d3b23`): statement member rows (a member-only group such as FVAV FY2026 Q3 `EarningsPerShareBasic#group`, header and two share-class members with no total, in all three as-reported views; the captured as-reported examples are FVAV) and `resolveAlertSubjects`. Previous pin: **Data API 15.0.0** (`data-sdk-v15.0.0`, API export `680eb6f2ca7cba1f4f12405d448edbe18fa7ecab`, measured source `959093329ae4a013102d5ce535c16b6322b058a7`, spec SHA-256 `3725e84df7a801c7b60ee147ede48a525c9c62afd2b4bd249379b9406564e778`). Management uses `/alerts/webhooks` and the payload reference uses `/alerts/webhooks/reference`. Previous pin: **Data API 14.2.0** (`data-sdk-v14.2.0`, API `7e00170048e8259902b7af33b30f15ef2bc2c3d0`, spec SHA-256 `766d70fcd461a914a4d511972fa78005460d5c9a0cd8a9efd86cf520fa7c64a6`), with optional 13F coverage dates. Previous pin: **Data API 14.1.0** (`data-sdk-v14.1.0`, API `de71897beca655a42796c5b218917372a0e21aa5`, spec SHA-256 `11b644bdedbc2e631bded5fc886d151897f2fa976ab682d0d86cf1f45e3b7bd2`), with 23 typed alert variants. `openapi.json` and `sdk-contract.json` are copied from the same producer revision. Previous pin: **Data API 13.3.0** (`data-sdk-v13.3.0`, API `044c7d6e02eed88f3b3587b826dc382d58bc0180`), with measured delisted historical datasets. Previous pin: **Data API 13.2.0** (`data-sdk-v13.2.0`, API `ca7f0da`), with segment metrics, member links and section readiness described under Data contract ownership. Previous pin: **Data API 13.1.0** (`data-sdk-v13.1.0`, API `b90cba1`): `IpoListing.security_type` may be null, and registration families include `S-11`, `10-12`, `S-4` and `1-A`. Previous pin: **Data API 12.4.0** (`data-sdk-v12.4.0`, API `c960c8a`): market-wide news lists, enabled news search and bounded transcript searches with up to 50 companies. The published reference and SDK contract have 149 operation IDs. Before: **Data API 12.3** (invinite-data-api `tasks/market-wide-filings-list` task 7, 2026-11-27): `reference/openapi.json` + `reference/sdk-contract.json` of tag `data-sdk-v12.3.0` (invinite-data-api `ac46ec5`, SDK 12.3.0, Fly v199; 148 HTTP operations, unchanged). 12.3: `GET /v1/filings` without `symbol` = every filer's filings, newest first, in the last 7 New York days (≤ 7 days, `limit` ≤ 200, cursor; `meta.form_facet` omitted market-wide; `/filings`, see "Filings"), `symbol=` also takes any SEC filer CIK and an open registration's proposed ticker, `Filing.symbol` is nullable (a filer without an instrument) and every row names its filer (`Filing.filer {cik, name, role}`), and `/v1/ipos` has the stage `dormant` (an announcement over a year old without a registration; `V2_IPO_STAGES`). Before: **Data API 12.2** (backend `tasks/sec-bulk-downloads` task 8, 2026-11-26): `reference/openapi.json` + `reference/sdk-contract.json` of tag `data-sdk-v12.2.0` (invinite-data-api `7a9eca9`, SDK 12.2.0, Fly v198; 148 HTTP operations). 12.2 adds the tag "Bulk data" (Enterprise, 0 credits): `listBulkFiles`, `getBulkFileDownload`, `createBulkExport` (`Idempotency-Key`; 202 new, 200 replay), `listBulkExports`, `getBulkExport`, `getBulkExportDownload` (a download answers `{ url, expires_at, filename, bytes, sha256, content_type }`, `Cache-Control: no-store`), all on `/sec/datasets` (see "Filings"), and the `/status` family / group `bulk_data` (`FAMILY_LABELS` "Bulk data"). Before: **Data API 12.1** ("earnings extraction", backend financialdatasets-parity 3/6, 2026-11-26): `reference/openapi.json` + `reference/sdk-contract.json` of tag `data-sdk-v12.1.0` (invinite-data-api `f196ad7`, SDK 12.1.0, Fly v195; it also carries the additive `FundListItem.is_active`). 12.1 adds `GET /v1/non-gaap` (`listNonGaapMetrics`, PRO: adjusted figures of the results releases with GAAP start, adjustment lines, `reconciled`; call page Non-GAAP tab), `GET /v1/kpi-series` (`listKpiSeries`, PRO: catalog KPIs as series; call page KPI series tab), `GET /v1/catalog/kpis` (`listKpiCatalog`, FREE; `/catalog?tab=kpis`) and qualitative guidance (`GuidanceItem.statement_text` / `qualifier` / `source_url` / `source_accession`, `listGuidance` `qualitative`; the guidance table shows the statement and its qualifier in the Range column and a "Release" link in Sources). Before: **Data API 12.0** (invinite-data-api `tasks/directory-listed-default` task 7, 2026-11-26): `reference/openapi.json` + `reference/sdk-contract.json` of tag `data-sdk-v12.0.0` (invinite-data-api `d541344`, SDK 12.0.0, Fly v193). 12.0 (major): `is_active` of `/v1/instruments` and `/v1/funds` is `"true" | "false" | "all"` (absent = listed today; type `V2ActiveFilter`), `Company.is_delisted` is gone (a delisted stock has no company profile: `/v1/companies/{symbol}` answers 404 `not_covered`; the dashboard never asks it for a delisted symbol, see "Navigation from `datasets`"), `/v1/people` leaves call operators out unless `role=operator`. Before: **Data API 11.5** ("ownership forms", backend financialdatasets-parity 2/4, 2026-11-26): `reference/openapi.json` + `reference/sdk-contract.json` of tag `data-sdk-v11.5.0` (invinite-data-api `c39e99e`, SDK 11.5.0). 11.5 adds the tag Ownership: `GET /v1/beneficial-ownership` (Schedule 13D / 13G) and `GET /v1/insider-sale-notices` (Form 144), both on `/ownership-filings`. Before: **Data API 11.4** (backend `earnings/tasks/capture-mode-on-events` task 3, 2026-11-25): `reference/openapi.json` + `reference/sdk-contract.json` of tag `data-sdk-v11.4.0` (invinite-data-api `1a16da6`, SDK 11.4.0, Fly v187). 11.4 adds `Event.capture_mode` / `Event.awaiting_replay` (the call status badge); 11.3 added the insider `source` `edgar` ("Realtime SEC filing feed" in `insider-trades` `SOURCE_LABELS`). Before: 11.2 (`4d55509`). Earlier history: it was the US macro reference pinned in "US macro pages" (API commit `d19ac33`, byte-identical to the one of `eb6efa3d3923c38bf26ec67cd88da994ef5ec0ed`), based on the Data API 11.0.0 contract (tag `data-sdk-v11.0.0`, API commit `79fe20a`). Its status groups include Corporate actions, Calendar, Offerings and Macro. 10.3.0 spells a pay-as-you-go account `payg` in `/v1/me/usage` too, so `PLAN_LABELS` has no `prepaid`, and the earnings-call transcript / document alert events need PRO; 10.1 / 10.2 were additive. 10.0 (tag `data-sdk-v10.0.0`; invinite `tasks-julian/todo-0/data-api-pricing-v2` task 4): 10.0 moved 32 STANDARD operations to LITE (filings, filers, documents, guidance, holders, metrics, news items, people, IPOs, offerings) and 8 to PRO (transcript, Q&A, stats, investor documents and their two searches), added `payg` to `/v1/me.plan` (credits without a plan, reaches what PRO reaches except live data, the API's 403 says which) and made LITE internal use (no licensing right) with the note `internal_use`; 9.0 had introduced the five tiers and `by_contract`. Copy it over, then `pnpm generate:api` (its output is committed after `pnpm run check`'s `eslint --fix`, which re-sorts it). `pnpm-workspace.yaml` holds pnpm 11's `allowBuilds` (esbuild `true`; `@parcel/watcher`, `msw`, `sharp`, `unrs-resolver` `false` — prebuilt binaries / an unused msw worker): without a decision for every dependency build script pnpm 11 stops with `ERR_PNPM_IGNORED_BUILDS`. A new dependency with a build script needs its own entry
-- **Pin: Data API 20.0.2 (deployed, Fly v329; SDK packages not published — 20.1.0 supersedes them)**: `openapi.json`,
+- **Pin: Data API 20.1.0** (API `534ff698`, spec SHA-256 `a4bfd2bec12a5d7b626e75a425c669d65818aa4b49aea627e35210bac8dd341d`,
+  185 HTTP operations + `streamEvents`): `openapi.json`, `sdk-contract.json`, `alert-field-manifest.json`,
+  `filing-form-selection.json` byte-identical from the API's `reference/`, `alert-subjects.openapi.json` cut from the same
+  public `reference/openapi.json`, `src/lib/screen/reference/screen-field-names.json` unchanged;
+  `FINANCIAL_CONTRACT_PIN` `20.1.0:a4bfd2bec12a5d7b`. Additive over 20.0.2: the three approval operations
+  (`getChangeApproval`, `approveChange`, `declineChange`: "Approval page") and the typed problem members
+  (`action`, `retryable`, `retry_after_ms`, `omitted_count`, `errors[].{reason,path,in,expected,remedy,suggestion}`).
+  **Deploy order**: the page answers "No open change behind this link" while the API lacks the routes, everything else
+  works against 20.0.2, so this pin may go live with or before the API, never after it hands out approval links.
+- **Previous pin: Data API 20.0.2 (Fly v329; SDK packages never published)**: `openapi.json`,
   `sdk-contract.json`, `alert-field-manifest.json` and `filing-form-selection.json` copied byte-identical from
   invinite-data-api `3dcbd874` `reference/` (tag `data-sdk-v20.0.2`, spec SHA-256
   `f2241299cf7b0dda6fd54e9cc36306d3528f968bc19c3aa716938ef8f8bf5653`); `FINANCIAL_CONTRACT_PIN` `20.0.0:f2241299cf7b0dda`;
@@ -233,6 +243,14 @@ This is a TanStack Start (React SSR) dashboard for the Invinite financial data A
 - **server-functions.ts**: TanStack Start server functions (`createServerFn`) with Zod validation. These run on the server and handle API calls. Every RPC whose input includes a key uses POST to keep the key out of its URL. Upstream reads retain GET
 - **queries.ts**: React Query hooks (`useQuery`/`useInfiniteQuery`) that call server functions. Each hook manages API key from store and shows error toasts
 - **errors.ts**: `ApiRequestError` (`status`, `code` = the body's `error`, `body`). Every earnings server function throws it via `throwApiError(error, response)`; the shared earnings hook helpers (`useEarningsQuery` / `useEarningsInfinite` in `queries.ts`) revive it on the client (`rethrowApiError` → `fromSerialized`: a server function's thrown Error crosses to the client as a plain `Error` with its own properties) and never retry an API answer (`retryUnlessApiError`). A hook with `errorMessage: null` is status-aware — no toast, the page renders the state: event, transcript, press release, stats, comparison, prosody, price attribution (a 404 `not_found` is a page state there: not derived yet / first call, the reason in `detail`), audio, slides, investor documents / document search, transcript search, live audio (403 `forbidden` = audio refused, 503 `unavailable` = media outage / search off) and the live list (its 15-s refetch would otherwise toast on every failure; the "Live now" strip shows a one-line note). The other earnings hooks toast with their `errorMessage`. The REST plan gate is the `403` problem `plan_required` (the legacy `403 { error: "Forbidden" }` is still read) (`isTierError`; `forbidden_tier` is the WebSocket's code). A v2 problem+json body is read too (see "Data API v2"). Non-earnings hooks keep their own pattern (raw `throw error` + `useErrorToast`)
+  - **What to do about a refusal (Data API 20.1)**: `ApiErrorBody` keeps `action` (an unknown one reads as `stop`),
+    `remedy`, `retryable`, `retryAfterMs`, `omittedCount`, `docsUrl` (only a page under `https://data.invinite.com/docs/`,
+    else dropped) and every typed member of `errors[]`; other members stay in `extensions` as sent, objects included.
+    `ProblemDetails` (`src/components/ui/problem-details.tsx`) renders them: `ErrorState` shows it for any `error` it is
+    given (pass `error=`, not a text), `RequestErrorState`'s 400 and the request panel too. Forms place
+    `paramProblemsOf(error)` with `paramProblemText` (detail + fix) under their fields; toasts use `errorDescription`.
+  - A server function's own zod refusal arrives as an `Error` whose message is a JSON list of issues:
+    `fromSerialized` reads it as a 400 `invalid_parameter` with `errors[]`, so no page shows raw JSON.
 - **Earnings calls**: public Event types omit capture scheduler metadata while transports still accept current and candidate responses. `useV2LiveEvents(enabled, company?)` asks authoritative live membership (the API already excludes replay), shared globally or CIK-scoped for a visible detail. Only fresh successful complete scoped absence after observing a live event, or an authoritative socket/media completion signal, establishes its end. Failed, stale or truncated reads preserve uncertainty. The active detail uses one 30-second availability interval for at most ten minutes per explicit activation/manual refresh, visible/authorized/nonterminal only; `has_transcript` immediately stops it. Explicit key selection/removal changes the activation context; data updates and visibility never restart its deadline. A queued callback checks deadline/visibility again before network work. No per-row polling or capture-state inference. Existing one-paid-live-audio request plus explicit retry, socket authorization/sync and file handover remain.
 
 ### SEC document store (the SEC family of the Data API: filers, filings, document versions, holdings, filing search)
@@ -674,6 +692,35 @@ File-based routing with TanStack Router. The route tree is auto-generated in `ro
 - `/status` redirects to `https://status.data.invinite.com` (the page lives in `../invinite-data-api/status/`): `status.tsx` is a server route answering 301 (GET and HEAD, `movedPageHandlers` of `src/lib/public-hosts.ts`) with the query kept — never a `netlify.toml` rule, which Netlify evaluates AFTER the SSR function (`path: "/*"`) and so never fires; the sidebar's Help block links there directly
 - `/licensing` redirects to `https://data.invinite.com/docs/licensing` (the licensing matrix lives in the Invinite Data app's docs): `licensing.tsx` is a 301 server route like `status.tsx`; the sidebar's Help block links there directly
 
+### Approval page (`/approve/$previewId`, Data API 20.1)
+
+An AI assistant connected to the Data API's MCP server prepares a change to alerts, end users or webhooks and gives the
+person a link `/approve/<preview id>#<one-time code>`. The page shows the change and records yes or no. **Approving runs
+nothing**: it lets the assistant apply exactly this change once, inside the same five minutes (`expires_at` never moves).
+Declining is final and also withdraws an approval that was not applied yet. In no menu (`NAV_EXCEPTIONS`).
+
+- **The code** (`src/lib/approvals/challenge-store.ts`): `watchApprovalLink()` runs first in `getRouter`, before the router
+  is created: it moves the fragment into an unpersisted store and cleans the address bar, so neither router state nor
+  its scroll keys in `sessionStorage` ever hold it. The store is outside React, so the key gate cannot lose the code. A
+  link opened again in the same tab changes the fragment only (`popstate`, no reload) and is taken the same way; a
+  fragment naming an element ("Skip to content") is no code. A reload loses it on purpose: the page then shows the change
+  and asks for the link. It is sent in the two `POST` bodies only; the read never carries it; the request panel shows
+  `[redacted]` (`SECRET_KEY`).
+- **What a person reads** (`src/components/approvals/`): summary, effects, "cannot be undone", account of the key,
+  target, version check, cost, expiry, each changed field now / after, the whole object, then the buttons. Values are whole
+  (never cut) JSON; `visibleText` writes control, format, bidi and separator characters as `\uXXXX`, the rule the API
+  applies to its summary: the API returns `body`, `current` and `path_params` raw. Keep the two rules equal.
+- **Outcomes** (`src/lib/approvals/decision.ts`): only a 4xx the API wrote is "not recorded". A lost
+  connection, any 5xx (the API's own 503 too: its store may have recorded the decision before it gave up), an empty answer
+  or a server of another dashboard version is "not known": no buttons until a read that began after the click. The answer
+  of a decision replaces the cached read, so the 5 s watch of an approved change starts from it. 409 = decided elsewhere: the new state is shown. 404 = unknown, over or
+  another account's; the API does not say which, so the page names all three and the account it reads with.
+- No click = no decision; no button takes the focus; a second click in the same tick is dropped (a ref, not only `disabled`).
+- **Headers** (`page-headers.ts`): `frame-ancestors 'none'`, `X-Frame-Options: DENY`, `no-referrer`, `noindex` from the
+  route's `headers` (the rendered page) and, for what Netlify serves itself, from `netlify.toml`: its header rules do not
+  reach a function's response. `page-headers.test.ts` keeps both equal, `pnpm test:ssr:approval` checks the built server.
+- Tests: `approve-page.test.tsx`, `challenge-store.test.ts`, `visible-text.test.ts`, `approvals-requests.test.ts`.
+
 ### State Management
 
 - **API Key**: Zustand store in `src/lib/stores/api-key-store.ts` persists to localStorage (`invinite-data-api-key`). Handles SSR hydration with `hasHydrated` flag
@@ -946,10 +993,11 @@ File-based routing with TanStack Router. The route tree is auto-generated in `ro
 
 ### API inspector, export, URL state (backend `tasks/data-api-dashboard` O6)
 
-- **Operations table** `src/lib/api/operations.gen.ts` (generated, committed after `pnpm run check`): `pnpm generate:api`
+- **Operations table** `src/lib/api/operations.gen.ts` (generated, committed as written, ignored by ESLint; a second run changes nothing): `pnpm generate:api`
   = `openapi-typescript` + `node scripts/generate-operations.mjs`. One entry per HTTP operation of `openapi.json`
   (`operations.test.ts` counts them): method, path template, summary, `credits` (`x-credits`, null for `/health`,
-  `/status*`), `tier` (`x-tier`), `cli` (`x-cli` group / action / positional), `docsUrl`
+  `/status*`), `tier` (`x-tier`), `cli` (`x-cli` group / action / positional / `select`; null for `x-cli.exclude` and for
+  routes outside `/v1`, which `invd` does not have), `docsUrl`
   (`https://data.invinite.com/docs/<method>--<path, / → _>`); `OPERATION_IDS_BY_ROUTE` (`"GET /v1/funds/{fund}"` → id);
   `PLAN_ORDER` is `/v1/me`'s enum minus PAYG, even if a plan is not any operation's minimum tier. A trial-marked pin
   omits legacy PAYG floors, so endpoint previews and licensing route totals defer to the API instead of equating PAYG
@@ -997,6 +1045,11 @@ File-based routing with TanStack Router. The route tree is auto-generated in `ro
   operation's `sdk` in `operations.gen.ts` (`SDK_PACKAGES` = npm / PyPI names), request id + copy (when stated), docs link, the error of a failed one. `curlOf` ALWAYS writes
   `$INVINITE_API_KEY`. Rows of one method + path fold under the first (`foldRuns`: "N more pages" of one query, else
   "N more requests").
+- **CLI lines (`cliOf`, invd 21)**: `command` + `select` = one command over several operations (`invd financials AAPL
+  --basis as-reported --view detailed`). Deletes, a batch with a delete, `webhooks rotate-secret`, `webhooks test` and
+  `alerts test` run only after a person answered at a terminal: `cliNoteOf` says so under the line, and no line ever
+  carries `--yes`. A code block with a `[redacted]` value says where the reader's own value goes. To check a change, run
+  every generated line through the built CLI with `--dry-run --json` (sends nothing) and compare the planned request.
 - **Page vs app requests** (`src/components/api/request-groups.ts`, tested): `ViewRequest.queryKey` (a query's key;
   writes `["write"]`); `splitRequests(requests, pathname)` → `{ page, app, writes }` over `SHELL_QUERIES` = the shell's
   queries with the pages that show the same answer themselves: the live list `["v2","events","live"]` (sidebar; page
@@ -1555,6 +1608,12 @@ The app origin is NOT an env var: `src/lib/app-url.ts` (`INVINITE_APP_URL` = `ht
 
 ## Data contract ownership
 
+Adopting a bundle: copy the API's `reference/` files of ONE commit over the pins in the repo root, then run
+`node scripts/sync-alert-subject-api.mjs file://<bundle>/reference/openapi.json` (the published export, not the
+script's default), `node scripts/sync-filing-selector.mjs <bundle>/reference/filing-form-selection.json`,
+`pnpm generate:api`; update `FINANCIAL_CONTRACT_PIN`, the counts in `operations.test.ts` / `coverage.test.ts` and the
+coverage table. Run the generators twice: the second run changes nothing. Generated files are never formatted.
+
 ### Official CAGR explanations (Data API 14.1)
 
 CAGR response, calculation and expansion types derive from the official root `schema.d.ts`, generated from the
@@ -1705,6 +1764,9 @@ missing, duplicate or unknown id: a new operation of the spec needs its row (pag
 | `getLiveAudio` | `GET /v1/events/{event_id}/live-audio` | call page · player (live) |
 | `getMe` | `GET /v1/me` | key gate (every page); `/account`; plan badges; `/$ticker/financials` statement views |
 | `getMyUsage` | `GET /v1/me/usage` | `/account` |
+| `getChangeApproval` | `GET /v1/me/change-approvals/{preview_id}` | `/approve/$previewId` (the change an AI assistant prepared; Data API 20.1) |
+| `approveChange` | `POST /v1/me/change-approvals/{preview_id}:approve` | `/approve/$previewId` Approve (runs nothing: the assistant applies the change once) |
+| `declineChange` | `POST /v1/me/change-approvals/{preview_id}:decline` | `/approve/$previewId` Decline, and "Withdraw the approval" |
 | `getNewsItem` | `GET /v1/news/{id}` | `/$ticker/news` (item panel) |
 | `getNewsText` | `GET /v1/news/{id}/text` | `/$ticker/news` (item panel) |
 | `getOffering` | `GET /v1/offerings/{offering_id}` | `/offerings/$offeringId` (O7 group 6) |

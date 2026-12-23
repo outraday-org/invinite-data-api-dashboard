@@ -4,7 +4,7 @@
 // none), the plan tier (`x-tier`), the CLI command (`x-cli`) and the docs page. Plus the route index (method + path
 // template → operationId) the server's request recorder uses, and the plan order of `/v1/me` (its `plan` enum, the
 // Data API's access rank), and the webhook payloads of `x-webhooks` (`webhooks.mjs`: the reference page `/alerts/webhooks/reference`
-// follows the pinned spec). Never edit the output by hand; `pnpm run check` (eslint --fix) formats it before a commit.
+// follows the pinned spec). Never edit or format the output (ESLint ignores it): a second run must change nothing.
 
 import { createHash } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
@@ -120,6 +120,22 @@ const tierOf = (id, operation) => {
 const hasFreeTrialMarker = Object.values(spec.paths).some(item =>
     [...METHODS, "ws"].some(method => item[method]?.["x-free-trial"] === true));
 
+/**
+ * An operation's `invd` command; null when it has none: `x-cli.exclude` (the approval routes), and every route outside
+ * `/v1` (`/health`, `/status*`), which the CLI does not generate. `command` + `select` = one command over several
+ * operations, the operation picked by flags (`invd financials AAPL --basis as-reported --view detailed`).
+ */
+const cliCommandOf = (path, cli) => {
+    if (!cli || cli.exclude !== undefined || !path.startsWith("/v1/")) return null;
+
+    return {
+        action: cli.command ? null : cli.action || null,
+        group: cli.command ?? cli.group,
+        positional: typeof cli.positional === "string" ? cli.positional : (cli.positional?.name ?? null),
+        ...(cli.select ? { select: cli.select } : {}),
+    };
+};
+
 const operations = {};
 
 const routes = {};
@@ -136,20 +152,12 @@ for (const [path, item] of Object.entries(spec.paths)) {
 
         if (operations[id]) throw new Error(`operationId ${id} is used twice`);
 
-        const cli = operation["x-cli"];
-
         if (operation["x-free-trial"] !== undefined && typeof operation["x-free-trial"] !== "boolean") {
             throw new Error(`${id}: x-free-trial must be a boolean`);
         }
 
         operations[id] = {
-            cli: cli
-                ? {
-                        action: cli.action || null,
-                        group: cli.group,
-                        positional: typeof cli.positional === "string" ? cli.positional : (cli.positional?.name ?? null),
-                    }
-                : null,
+            cli: cliCommandOf(path, operation["x-cli"]),
             credits: typeof operation["x-credits"] === "number" ? operation["x-credits"] : null,
             docsUrl: docsUrl(method, path),
             ...(hasFreeTrialMarker ? { freeTrial: operation["x-free-trial"] === true } : {}),
@@ -254,7 +262,7 @@ export type OperationMethod = "DELETE" | "GET" | "PATCH" | "POST" | "PUT";
 /** The plan an operation needs: one of \`/v1/me\`'s plans that a route requires (the generator refuses any other \`x-tier\`). */
 export type OperationTier = (typeof PLAN_ORDER)[number];
 
-export type OperationCli = { action: null | string; group: string; positional: null | string };
+export type OperationCli = { action: null | string; group: string; positional: null | string; select?: Readonly<Record<string, string>> };
 
 export type OperationSdkParamKind = "boolean" | "date" | "datetime" | "number" | "string";
 

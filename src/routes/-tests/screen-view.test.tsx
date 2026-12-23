@@ -1194,7 +1194,7 @@ describe("mixed-period view retention, conflicts, empty catalog and stale respon
                 ...company("MIX1", "1"),
                 default_basis: "ttm",
                 period_ends: { annual: "2026-01-31", ttm: "2026-10-31" },
-                values: { [gross.key]: 45, [`${gross.key}@annual`]: 42 },
+                values: { [`${gross.key}@annual`]: 42, [gross.key]: 45 },
             }],
             next_cursor: null,
         });
@@ -1414,9 +1414,9 @@ describe("Task 8: per-use period controls, mixed-period fixture, applied date no
 
         await waitFor(() => expect(request).toHaveBeenCalledTimes(1));
 
-        const applied = request.mock.calls[0]?.[0];
+        const applied = request.mock.calls[0][0];
 
-        if (applied?.operation !== "screenCompanies") throw new Error("Expected Screen request");
+        if (applied.operation !== "screenCompanies") throw new Error("Expected Screen request");
 
         expect(applied.body.columns).toEqual([latestPe.key]);
 
@@ -1892,13 +1892,13 @@ describe("Task 8: per-use period controls, mixed-period fixture, applied date no
                 reader.readAsText(blob);
             });
 
-            const csvText = await readBlob(savedBlobs[0]!.blob);
+            const csvText = await readBlob(savedBlobs[0].blob);
 
             expect(csvText).toContain("as_of,ticker,cik,name,basis,period_end,period_end_annual,period_end_quarterly,period_end_ttm,identity_as_of,currency,is_total_revenue@annual,is_total_revenue@annual_flags,is_total_revenue@quarterly,is_total_revenue@quarterly_flags,is_total_revenue,is_total_revenue_flags");
 
             expect(csvText).toContain("2026-12-01,SYN1,0000000001,Synthetic One,ttm,2026-10-31,2026-01-31,,2026-10-31,filing,USD,12000000000,quality_calculated,,,0,");
 
-            const jsonText = await readBlob(savedBlobs[1]!.blob);
+            const jsonText = await readBlob(savedBlobs[1].blob);
 
             const parsed = JSON.parse(jsonText) as Array<Record<string, unknown>>;
 

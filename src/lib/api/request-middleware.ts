@@ -6,11 +6,11 @@ import { ApiRequestError } from "./errors";
 import { fileRequests } from "./request-meta";
 
 /**
- * Contract pin shared by the browser bundle, query cache keys, and server functions (`20.0.0` + first 16 hex chars of
+ * Contract pin shared by the browser bundle, query cache keys, and server functions (the Data SDK version + first 16 hex chars of
  * `openapi.json` SHA-256, verified by `statements.test.ts`). An already-running pre-cutover tab sends no pin or an
  * older pin and fails closed before any Data API request is forwarded.
  */
-export const FINANCIAL_CONTRACT_PIN = "20.0.0:f2241299cf7b0dda";
+export const FINANCIAL_CONTRACT_PIN = "20.1.0:a4bfd2bec12a5d7b";
 
 export const CONTRACT_PIN_MISMATCH_CODE = "contract_pin_mismatch";
 

@@ -3839,12 +3839,12 @@
   "provenance": {
     "repository": "https://github.com/outraday-org/invinite-data-api",
     "version": "1.0.0",
-    "specSha256": "f2241299cf7b0dda6fd54e9cc36306d3528f968bc19c3aa716938ef8f8bf5653",
+    "specSha256": "a4bfd2bec12a5d7b626e75a425c669d65818aa4b49aea627e35210bac8dd341d",
     "sourceHashes": {
-      "openapi.json": "f2241299cf7b0dda6fd54e9cc36306d3528f968bc19c3aa716938ef8f8bf5653",
+      "openapi.json": "a4bfd2bec12a5d7b626e75a425c669d65818aa4b49aea627e35210bac8dd341d",
       "package.json": "ea96a18c1c987bfee8e8daf3d0b1b3018e96f2c30d556d82c8af049e3934b315",
       "scripts/alert-field-manifest.ts": "23f995e46cd9fb1c39e8a4c1459721038e6e8e752f5e8b0ff9585be9f41bba25",
-      "scripts/export-reference.ts": "a979572f332c516fbd64da9e1733f43b1060488a9e95ef94a2bd03a33d9125fa",
+      "scripts/export-reference.ts": "720f14b21f25930c3d25a4b307804b48d662d3052b0004b083119a00de0bbd57",
       "scripts/generate-alert-contract.ts": "c40b85d3e34cddcaff89f60b33285d0553801330dfa59ccff07455304ffa8d37",
       "scripts/reference-artifacts.ts": "0ef8e67cb5454a3f50f43de77b0be1aebb7897164ddf3f5288b58dc7d0f47255",
       "src/alerts/catalogs/dividendTypes.ts": "1876a4d15c7d4111c567be333bee3f5c34ad0293326168a326c240c1b3d8a6cb",
@@ -3879,7 +3879,7 @@
       "src/lib/macro/catalog.ts": "2130d3a030bd3d5f1fc5bc6099a2fc35942f68033ad98058620d30177f7e9be8",
       "src/lib/news/constants.ts": "f071269c4d6e3a97f2247dd2694d26227dc4a571d3933938bc79af18022ef7f3"
     },
-    "revision": "ad1a1b7d6407b76c59ab4f825273e25f3fe4586e",
-    "fingerprint": "1566510fd9a1809f3bad61aa92d0c1e1c878d52294242e731061587b6979e4da"
+    "revision": "14071bd09611088b1230a8dad848c8d3e68b61d7",
+    "fingerprint": "768e914e7d8fa88a21edcabe5b4c818761fdf92a1e118ad92001d838f82d4e86"
   }
 }

@@ -120,6 +120,58 @@ describe("Request panel view", () => {
         expect(within(row).getByText("data:", { exact: false })).toBeInTheDocument();
     });
 
+    it("a delete says next to its CLI line that a person has to confirm; a value left out says where yours goes", () => {
+        const write = (patch: Partial<RequestMeta>) => viewRequest({ key: "write:1:0", meta: meta({ method: "POST", query: {}, ...patch }), queryKey: ["write"] });
+
+        const { unmount } = render(view([write({ method: "DELETE", operationId: "deleteAlert", path: "/v1/alerts/alt_1" })]));
+
+        fireEvent.click(screen.getByRole("button", { name: /^Writes/ }));
+
+        fireEvent.click(within(screen.getByTestId("api-request")).getByRole("button", { expanded: false }));
+
+        expect(screen.queryByText(/confirm at a terminal/)).toBeNull();
+
+        fireEvent.click(screen.getByRole("button", { name: "CLI" }));
+
+        expect(screen.getByText("invd alerts delete alt_1")).toBeInTheDocument();
+
+        expect(screen.getByText(/asks you to confirm at a terminal/)).toBeInTheDocument();
+
+        unmount();
+
+        render(view([write({ body: { headers: { "X-Token": "[redacted]" }, url: "https://hook.example" }, operationId: "createWebhook", path: "/v1/webhooks" })]));
+
+        fireEvent.click(screen.getByRole("button", { name: /^Writes/ }));
+
+        fireEvent.click(within(screen.getByTestId("api-request")).getByRole("button", { expanded: false }));
+
+        expect(screen.getByText(/put yours where it says \[redacted\]/)).toBeInTheDocument();
+    });
+
+    it("a failed request names the fix of each parameter; its id is shown once", () => {
+        render(view([viewRequest({
+            answer: undefined,
+            error: new ApiRequestError(400, {
+                action: "edit",
+                docsUrl: "https://data.invinite.com/docs/errors#invalid_parameter",
+                error: "invalid_parameter",
+                errors: [{ code: "invalid_parameter", detail: "period: must be one of annual, ttm", param: "period", remedy: "Set period to ttm." }],
+                message: "period: must be one of annual, ttm",
+                remedy: "Set period to ttm.",
+                requestId: "req_abc",
+            }),
+            meta: meta({ credits: 0, status: 400 }),
+        })]));
+
+        const details = screen.getByTestId("problem-details");
+
+        expect(within(details).getByRole("listitem")).toHaveTextContent("periodSet period to ttm.");
+
+        expect(within(details).getByRole("link", { name: /About this error/ })).toHaveAttribute("href", "https://data.invinite.com/docs/errors#invalid_parameter");
+
+        expect(screen.getAllByText("req_abc")).toHaveLength(1);
+    });
+
     it("a code tab is every row's and \"Copy all as …\" copies it; Response is the row's alone", async () => {
         const writeText = vi.fn(() => Promise.resolve());
 

@@ -112,7 +112,7 @@ function hasMixedEffectiveColumnCollision(body: ScreenOperationBody): boolean {
 
     const hasColumnPin = columns.some(column => typeof column !== "string");
 
-    const hasSortPin = typeof body.sort === "object" && body.sort !== null;
+    const hasSortPin = typeof body.sort === "object";
 
     const hasFilterPin = body.where
         ? whereHasPin(body.where)

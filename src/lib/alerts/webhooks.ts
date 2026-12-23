@@ -9,6 +9,8 @@ import type {
     WebhookPreset,
 } from "@/lib/api/types";
 
+import { paramProblemsOf, paramProblemText } from "@/lib/api/errors";
+
 /**
  * The webhook model of the alerts area (backend tasks/data-api-dashboard 2-alerts task 3), pure: the form state and
  * its create / update bodies with the contract's bounds, the words of kinds / presets / statuses / delivery statuses,
@@ -365,12 +367,12 @@ export function webhookFieldOf(param: null | string | undefined): WebhookField {
 export function webhookErrorsOf(error: ApiRequestError): WebhookErrors {
     const out: WebhookErrors = {};
 
-    const problems = error.body.errors?.length ? error.body.errors : [{ code: error.code, detail: error.message, param: error.body.param ?? null }];
-
-    for (const problem of problems) {
+    for (const problem of paramProblemsOf(error)) {
         const key = webhookFieldOf(problem.param);
 
-        out[key] = out[key] ? `${out[key]} ${problem.detail}` : problem.detail;
+        const text = paramProblemText(problem);
+
+        out[key] = out[key] ? `${out[key]} ${text}` : text;
     }
 
     return out;

@@ -148,7 +148,7 @@ function FixedTimeChoice({ basis, blockedBases, defaultBasis, field, name, onCha
     name: string;
     onChange: (choice: ScreenBasis | undefined) => void;
 }) {
-    const supported = field.supported_bases[0];
+    const supported = field.supported_bases.at(0);
 
     const repair = (text: string, target: ScreenBasis, choice: ScreenBasis | undefined) => {
         const blocked = blockedBases?.has(target) ?? false;
@@ -163,7 +163,7 @@ function FixedTimeChoice({ basis, blockedBases, defaultBasis, field, name, onCha
     return (
         <>
             <span className="bg-muted text-muted-foreground rounded border px-2 py-1">
-                {timeBasisName(field.time_basis) ?? "Fixed period"} · {periodDisplayLabel(basis, defaultBasis)}
+                {`${timeBasisName(field.time_basis) ?? "Fixed period"} · ${periodDisplayLabel(basis, defaultBasis)}`}
             </span>
             {supported && supported !== (basis ?? defaultBasis)
                 ? repair(`Use ${basisLabels[supported]}`, supported, supported)
@@ -265,7 +265,7 @@ function yoyExplanation(field: ScreenField | undefined, basis: ScreenBasis): nul
     return "Trailing twelve months compared with the prior twelve months.";
 }
 
-function incompatibilityText(reason: IncompatibilityReason | undefined, targetBasis: ScreenBasis | null): string {
+function incompatibilityText(reason: IncompatibilityReason | undefined, targetBasis: null | ScreenBasis): string {
     if (reason === "history") return "has no historical archive for as-of dates. Choose another field, clear the date, or remove it.";
 
     if (reason === "identity_pin") return "does not accept a period override.";
@@ -382,6 +382,7 @@ function Condition({
         // Only auto-pick a compatible period when switching fields; operator-only edits preserve incompatible pins for repair.
         if (nextField.key !== filter.field) {
             const adjustedBasis = compatibleBasisForField(nextField, next.basis, defaultBasis, field);
+
             const { basis: _previousBasis, ...rest } = next;
 
             onChange(adjustedBasis ? { ...rest, basis: adjustedBasis } : rest);
@@ -782,7 +783,7 @@ function ProjectionListEditor({
                                                             name={name}
                                                             onChange={basis => onChange(columns.map(item => item.id === column.id ? { ...item, basis } : item))}
                                                         />
-                                                )
+                                                    )
                                                 : null}
                                         {incompatReason
                                             ? <span className="text-destructive font-medium">Unavailable</span>
@@ -1014,7 +1015,7 @@ function resultColumns(
                         header: "Period end",
                         id: "period_end",
                     },
-                    { cell: ({ row }: { row: { original: ResultRow } }) => basisLabels[row.original.basis] ?? row.original.basis, header: "Period", id: "basis" },
+                    { cell: ({ row }: { row: { original: ResultRow } }) => (basisLabels as Partial<Record<string, string>>)[row.original.basis] ?? row.original.basis, header: "Period", id: "basis" },
                 ]),
         ...(options.asOf
             ? [{
@@ -2042,7 +2043,7 @@ export function ScreenView({
                                                         </FilterField>
                                                     </FilterBar>
                                                     <p className="text-muted-foreground text-xs">
-                                                        {"Missing sort values always sort last. Max period age: Older periods are unavailable. A matching period can still keep the company in the results."}
+                                                        Missing sort values always sort last. Max period age: Older periods are unavailable. A matching period can still keep the company in the results.
                                                     </p>
                                                     <ConfirmAction
                                                         confirmLabel="Reset to Simple"

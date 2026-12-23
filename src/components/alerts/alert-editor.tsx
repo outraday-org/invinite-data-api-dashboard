@@ -26,7 +26,7 @@ import {
 import { indicatorCatalogState } from "@/lib/alerts/indicator-capabilities";
 import { createAlertSubjectLookup } from "@/lib/alerts/subject-lookup";
 import { subjectEntriesOf, subjectEntriesWithApiProblems } from "@/lib/alerts/subject-selection-state";
-import { ApiRequestError, errorDescription } from "@/lib/api/errors";
+import { ApiRequestError, paramProblemsOf } from "@/lib/api/errors";
 import { useApiMutation, useIdempotencyKey } from "@/lib/api/mutations";
 import { ALERT_QUERY_KEYS, ALERT_USER_QUERY_KEYS, useAlertsQuota, useAlertTemplates, useIndicatorCatalogInfinite } from "@/lib/api/queries";
 import { useApiKeyStore } from "@/lib/stores/api-key-store";
@@ -41,9 +41,7 @@ function stateWithSubjectProblems(state: AlertFormState, error: unknown, conditi
 
     if (!selection.enabled) return state;
 
-    const problems = error.body.errors?.length ? error.body.errors : [{ code: error.code, detail: error.message, param: error.body.param ?? null }];
-
-    return { ...state, subjects: subjectEntriesWithApiProblems(selection.entries, Object.fromEntries(Object.entries(condition)), problems) };
+    return { ...state, subjects: subjectEntriesWithApiProblems(selection.entries, Object.fromEntries(Object.entries(condition)), paramProblemsOf(error)) };
 }
 
 const clearSubjectErrors = (errors: FieldErrors): FieldErrors => Object.fromEntries(
@@ -201,7 +199,7 @@ function WriteOutcomeNotice({
 
     return (
         <ErrorState
-            message={errorDescription(outcome.error as Error)}
+            error={outcome.error}
             title="The API refused the alert"
         />
     );

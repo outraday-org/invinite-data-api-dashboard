@@ -9,7 +9,7 @@ import { WebhookFormView } from "@/components/alerts/webhook-form-view";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { ErrorState } from "@/components/ui/error-state";
 import { emptyWebhookForm, forgetHeaderValues, takeSecret, toCreateWebhookBody, toUpdateWebhookBody, webhookErrorsOf, webhookFormOf } from "@/lib/alerts/webhooks";
-import { ApiRequestError, errorDescription } from "@/lib/api/errors";
+import { ApiRequestError } from "@/lib/api/errors";
 import { useApiMutation, useIdempotencyKey } from "@/lib/api/mutations";
 import { WEBHOOK_QUERY_KEYS } from "@/lib/api/queries";
 
@@ -156,7 +156,7 @@ export function WebhookEditorDialog({ onClose, onCreated, webhook }: { webhook: 
                 <WebhookFormView
                     errors={errors}
                     mode={mode}
-                    notice={other ? <ErrorState message={errorDescription(other as Error)} title={webhook ? "The API refused the change" : "The API refused the webhook"} /> : null}
+                    notice={other ? <ErrorState error={other} title={webhook ? "The API refused the change" : "The API refused the webhook"} /> : null}
                     onCancel={onClose}
                     onChange={(next) => {
                         setState(next);

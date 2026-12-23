@@ -38,14 +38,16 @@
       "module": "@invinite-org/data-api-client",
       "exports": [
         "InviniteApiError",
-        "toApiError"
+        "toApiError",
+        "parseRetryAfter"
       ]
     },
     "python": {
       "module": "invinite_data_api.errors",
       "exports": [
         "InviniteApiError",
-        "as_api_error"
+        "as_api_error",
+        "parse_retry_after"
       ]
     }
   },
@@ -749,6 +751,10 @@
     "politician": {
       "tsName": "politician",
       "pyName": "politician"
+    },
+    "preview_id": {
+      "tsName": "previewId",
+      "pyName": "preview_id"
     },
     "printed": {
       "tsName": "printed",
@@ -1685,6 +1691,52 @@
         "tsName": "updateAlertUserDefaultsRequest",
         "pyName": "update_alert_user_defaults_request",
         "model": "UpdateAlertUserDefaultsRequest"
+      }
+    },
+    "getChangeApproval": {
+      "label": "GET /v1/me/change-approvals/{preview_id}",
+      "operationId": "getChangeApproval",
+      "tag": "Account",
+      "params": [
+        "preview_id"
+      ],
+      "hasBody": false,
+      "className": "AccountApi",
+      "tsMethod": "getChangeApproval",
+      "pyMethod": "get_change_approval"
+    },
+    "approveChange": {
+      "label": "POST /v1/me/change-approvals/{preview_id}:approve",
+      "operationId": "approveChange",
+      "tag": "Account",
+      "params": [
+        "preview_id"
+      ],
+      "hasBody": true,
+      "className": "AccountApi",
+      "tsMethod": "approveChange",
+      "pyMethod": "approve_change",
+      "body": {
+        "tsName": "approveChangeRequest",
+        "pyName": "approve_change_request",
+        "model": "ApproveChangeRequest"
+      }
+    },
+    "declineChange": {
+      "label": "POST /v1/me/change-approvals/{preview_id}:decline",
+      "operationId": "declineChange",
+      "tag": "Account",
+      "params": [
+        "preview_id"
+      ],
+      "hasBody": true,
+      "className": "AccountApi",
+      "tsMethod": "declineChange",
+      "pyMethod": "decline_change",
+      "body": {
+        "tsName": "declineChangeRequest",
+        "pyName": "decline_change_request",
+        "model": "DeclineChangeRequest"
       }
     },
     "getStandardizedFinancials": {
@@ -4001,6 +4053,7 @@
       "AnnouncementCounterpartiesInner",
       "AnnouncementItem",
       "AnnouncementProductsInner",
+      "ApproveChangeRequest",
       "AsReportedCalculationTerm",
       "AsReportedDetailedLineItem",
       "AsReportedDetailedMemberFact",
@@ -4055,6 +4108,8 @@
       "CagrEndpointSide",
       "CagrPeriod",
       "CagrSignChangeDirection",
+      "ChangeApproval",
+      "ChangeVersionCheck",
       "Company",
       "CompanyCoverage",
       "CompanyCoverageFamiliesInner",
@@ -4094,6 +4149,7 @@
       "DebtScheduleFiling",
       "DebtScheduleRow",
       "DebtScheduleTable",
+      "DeclineChangeRequest",
       "DerivedFilingSource",
       "Dimension",
       "Dividend",
@@ -4691,6 +4747,7 @@
       "PriceReminderFireDetails",
       "Problem",
       "ProblemErrorsInner",
+      "ProblemErrorsInnerExpected",
       "ProposedTicker",
       "Prosody",
       "ProsodySpeakersInner",
@@ -4897,6 +4954,7 @@
       "AnnouncementCounterpartiesInner",
       "AnnouncementItem",
       "AnnouncementProductsInner",
+      "ApproveChangeRequest",
       "AsReportedCalculationTerm",
       "AsReportedDetailedLineItem",
       "AsReportedDetailedMemberFact",
@@ -4951,6 +5009,8 @@
       "CagrEndpointSide",
       "CagrPeriod",
       "CagrSignChangeDirection",
+      "ChangeApproval",
+      "ChangeVersionCheck",
       "Company",
       "CompanyCoverage",
       "CompanyCoverageFamiliesInner",
@@ -4990,6 +5050,7 @@
       "DebtScheduleFiling",
       "DebtScheduleRow",
       "DebtScheduleTable",
+      "DeclineChangeRequest",
       "DerivedFilingSource",
       "Dimension",
       "Dividend",
@@ -5587,6 +5648,7 @@
       "PriceReminderFireDetails",
       "Problem",
       "ProblemErrorsInner",
+      "ProblemErrorsInnerExpected",
       "ProposedTicker",
       "Prosody",
       "ProsodySpeakersInner",
@@ -5748,27 +5810,27 @@
   "provenance": {
     "repository": "https://github.com/outraday-org/invinite-data-api",
     "version": "1.0.0",
-    "specSha256": "f2241299cf7b0dda6fd54e9cc36306d3528f968bc19c3aa716938ef8f8bf5653",
+    "specSha256": "a4bfd2bec12a5d7b626e75a425c669d65818aa4b49aea627e35210bac8dd341d",
     "sourceHashes": {
-      "openapi.json": "f2241299cf7b0dda6fd54e9cc36306d3528f968bc19c3aa716938ef8f8bf5653",
+      "openapi.json": "a4bfd2bec12a5d7b626e75a425c669d65818aa4b49aea627e35210bac8dd341d",
       "openapitools.json": "0350a3db0a0a0adf49a7c7cdefe7eff466964480780e911b197763d202db1390",
       "package.json": "ea96a18c1c987bfee8e8daf3d0b1b3018e96f2c30d556d82c8af049e3934b315",
-      "scripts/check-data-sdk-names.ts": "0c0b3da0a1f4350532162dac83069a5c1f6f7e7859e6bae7f9b0d7cc4dbe140d",
+      "scripts/check-data-sdk-names.ts": "d07c9e20f47358330b403e0028a5dbdf74683f57891c8507e08a74f4c42e3809",
       "scripts/prepare-data-sdk-spec.mjs": "9c1c380f38b374d4fc6f2d4dd76cba04cd2f66d8e343106babff43adad650433",
       "scripts/reference-artifacts.ts": "0ef8e67cb5454a3f50f43de77b0be1aebb7897164ddf3f5288b58dc7d0f47255",
       "sdks/data/config/python.json": "f38535bb1ef4da9409ce5a36b935dc708adab8c059f98199094bc620bf845791",
       "sdks/data/config/typescript.json": "6d7f95d2e9e2aa4121e4a87ef894480d271d647d0a391063417ee550f8430abb",
-      "sdks/data/readme/python.md": "5712325b46f37f74e1caf8cbbc85637e811316ffb37f8ea3c89ce8ddfd779c80",
-      "sdks/data/readme/typescript.md": "263c7dc9e27add8834ef51dd943673b42ce7874a36003730422c4f99d6a1374a",
+      "sdks/data/readme/python.md": "5bc49dec3d1af93981ed27a8fb071639b394cd7e7f936b193c66910a5d842923",
+      "sdks/data/readme/typescript.md": "da166d248cbd4e85e6bec55c7dccdbdae1fd1f16401bfa3f9cc658fe50263d53",
       "sdks/data/sdk-naming.ts": "76bcc0b4c1e5a35d5bf6098f7ab0fa0aea4e56a2bcca5f2be68a911d8d90b6eb",
-      "sdks/data/templates/python/errors.mustache": "444377ee28509b6f18a536606b2491e9b866ae4f880bb6bd65e053e2268308f0",
+      "sdks/data/templates/python/errors.mustache": "1e2926158ad6ca42a8dadd649d0c861daa38676d43e832aa3799d1b8ab8a2405",
       "sdks/data/templates/python/model_enum.mustache": "47451800505362f2e36b2c12710dc0d8b6071a01fbbe7147b60da39b09fe4b59",
       "sdks/data/templates/python/model_generic.mustache": "fa4d5db5f825f4c8c603cb9eade25a127df6bda0b1d4884fd58a85512b6ce5ad",
       "sdks/data/templates/python/pagination.mustache": "fd345fb355aacae25b62fd4723b33663d39e19bf01ebfc09c28eebbe1b30bd93",
       "sdks/data/templates/python/partial_api.mustache": "ba3051a8d8784b8c91eaed8284924781d0e9cb635de12a8265b67161f584cbec",
       "sdks/data/templates/python/webhooks.mustache": "83b60ad17d10219112c30b010e316b56d5ffffcde812fdc28ef1606764acf2f4",
       "sdks/data/templates/typescript/apis.mustache": "d88f2e0353ce0e042013eb65568f16d33edc10a9a9b699de2ec190f472dd3a31",
-      "sdks/data/templates/typescript/errors.mustache": "d48706d61f0f502c81af16c47a6db15816b5bbaafcd09f0fb9fc5f4aaf6ec11b",
+      "sdks/data/templates/typescript/errors.mustache": "58552880c57646355b86c74813bc8e1ecfadee6f06617b777877164eec7e16f9",
       "sdks/data/templates/typescript/index.mustache": "c4055118478eac00c8631c4cfb50d32be5e8270b850f119b29371c4c2806e3e0",
       "sdks/data/templates/typescript/modelEnum.mustache": "b6d8257c82a11de671c9b2dd7e7f3ab7e59f44ba8946cbbc6c9b72f04897dc2c",
       "sdks/data/templates/typescript/modelEnumInterfaces.mustache": "c67ea7cb04fb62c71a0c2fbf2993db74b9362ce07838503377f3009e941e90d4",
@@ -5778,7 +5840,7 @@
       "sdks/data/templates/typescript/pagination.mustache": "791dca34379f51b41544f3af56b50b404fa77e7ceaa1e38d8d3ebca9f1da7be2",
       "sdks/data/templates/typescript/webhooks.mustache": "ccac959040569b6b0077e4f0d2ea12faeba39059576588ddd6f0bffda21274da"
     },
-    "revision": "ad1a1b7d6407b76c59ab4f825273e25f3fe4586e",
-    "fingerprint": "f31ebf38c42ebae5fec8d1c7b5040fe60298b54d064f1d54a25d6e8f0760a2e5"
+    "revision": "92c10fafac6ecaa5bbb72cf7f156139091901d3d",
+    "fingerprint": "c3b0b74470481f04e36623d0ed2173a0185c3e98975a553ffb32d4719289608e"
   }
 }

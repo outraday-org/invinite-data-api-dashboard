@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
+import { z } from "zod";
 
-import { ApiRequestError, errorDescription, fromSerialized, isNotEnabled, isNotFound, isSearchTimeout, isTierError, rethrowApiError, throwApiError } from "./errors";
+import { ApiRequestError, errorDescription, fromSerialized, isNotEnabled, isNotFound, isSearchTimeout, isTierError, nextStepText, paramProblemsOf, paramProblemText, rethrowApiError, throwApiError } from "./errors";
 
 describe("ApiRequestError", () => {
     it("survives a JSON round trip through fromSerialized", () => {
@@ -162,6 +163,117 @@ describe("problem+json (v2)", () => {
 
     it("errorDescription is the plain message without a request id", () => {
         expect(errorDescription(new Error("fetch failed"))).toBe("fetch failed");
+    });
+});
+
+/** A 400 as Data API 20.1 answers it. */
+const TYPED_PROBLEM = {
+    ...PROBLEM,
+    action: "edit",
+    code: "invalid_parameter",
+    detail: "period: must be one of annual, quarterly, ytd, ttm",
+    errors: [{
+        code: "invalid_parameter",
+        detail: "period: must be one of annual, quarterly, ytd, ttm",
+        expected: { enum: ["annual", "quarterly", "ytd", "ttm"] },
+        in: "query",
+        param: "period",
+        path: "/period",
+        reason: "enum",
+        remedy: "Set period to quarterly.",
+        suggestion: "quarterly",
+    }],
+    omitted_count: 2,
+    remedy: "Set period to quarterly.",
+    retryable: false,
+    status: 400,
+};
+
+describe("the next step of a problem (Data API 20.1)", () => {
+    it("keeps the typed fields, the remedy and the docs page across the server-function boundary", () => {
+        const original = thrownBy({ ...TYPED_PROBLEM, docs_url: "https://data.invinite.com/docs/errors#invalid_parameter" }, 400);
+
+        const revived = fromSerialized(JSON.parse(JSON.stringify(original)));
+
+        for (const error of [original, revived]) {
+            expect(error?.body).toMatchObject({
+                action: "edit",
+                docsUrl: "https://data.invinite.com/docs/errors#invalid_parameter",
+                errors: TYPED_PROBLEM.errors,
+                omittedCount: 2,
+                remedy: "Set period to quarterly.",
+                retryable: false,
+            });
+
+            // Known members never show up twice.
+            expect(error?.extensions).toEqual({});
+        }
+
+        expect(errorDescription(original)).toBe("period: must be one of annual, quarterly, ytd, ttm. Set period to quarterly. (invalid_parameter, request req_01HXYZ)");
+    });
+
+    it("keeps an object-valued extension as sent", () => {
+        const quota = { active_alerts: 25, active_alerts_limit: 25 };
+
+        expect(thrownBy({ ...PROBLEM, limit: "alerts", meta: { quota } }, 403).extensions).toEqual({ limit: "alerts", meta: { quota } });
+    });
+
+    it("links only to the Invinite docs", () => {
+        for (const url of ["https://evil.example/docs/errors#x", "javascript:alert(1)", "https://data.invinite.com.evil.example/docs/x", "https://data.invinite.com/billing", "not a url", 7]) {
+            expect(thrownBy({ ...PROBLEM, docs_url: url }, 404).body.docsUrl).toBeUndefined();
+        }
+    });
+
+    it("says wait or stop; an unknown action stops, an older answer names no step", () => {
+        const step = (patch: object) => nextStepText(thrownBy({ ...PROBLEM, ...patch }, 429));
+
+        expect(step({ action: "wait", retry_after_ms: 1500 })).toBe("Try again in 2 s.");
+
+        expect(step({ action: "wait" })).toBe("Try again in a moment.");
+
+        expect(step({ action: "stop" })).toBe("Sending the same request again does not help.");
+
+        expect(step({ action: "teleport", code: "a_code_of_the_future" })).toBe("Sending the same request again does not help.");
+
+        expect(step({ action: "edit" })).toBeNull();
+
+        expect(step({})).toBeNull();
+    });
+
+    it("a form gets every problem with its fix, and how many are missing", () => {
+        const problems = paramProblemsOf(thrownBy(TYPED_PROBLEM, 400));
+
+        expect(problems.map(problem => [problem.param, paramProblemText(problem)])).toEqual([
+            ["period", "period: must be one of annual, quarterly, ytd, ttm. Set period to quarterly."],
+            [null, "2 more problems are not listed."],
+        ]);
+
+        expect(paramProblemsOf(thrownBy({ ...PROBLEM, param: "url", remedy: "Use https." }, 400))).toEqual([{ code: "not_covered", detail: PROBLEM.detail, param: "url", remedy: "Use https." }]);
+    });
+});
+
+describe("a server function's own input check", () => {
+    const refusal = (schema: z.ZodType, input: unknown) => {
+        const { error } = schema.safeParse(input);
+
+        // What the server function throws, as the browser revives it.
+        return new Error(JSON.stringify(error?.issues, undefined, 2));
+    };
+
+    it("reads as a 400 on the fields of the form, never as raw JSON", () => {
+        const schema = z.object({ body: z.object({ condition: z.object({ symbols: z.array(z.string().max(3)) }), url: z.string().min(1) }) });
+
+        const error = fromSerialized(refusal(schema, { body: { condition: { symbols: ["AAPL"] }, url: "" } }));
+
+        expect(error).toMatchObject({ code: "invalid_parameter", message: "2 values are not valid; nothing was sent to the API", status: 400 });
+
+        expect(error?.body.errors?.map(problem => problem.param).sort()).toEqual(["condition.symbols[0]", "url"]);
+
+        expect(() => rethrowApiError(refusal(schema, { body: { condition: { symbols: [] }, url: "" } }))).toThrow(/^url: Too small/);
+    });
+
+    it("leaves every other error alone", () => {
+        for (const message of ["[object Object]", "[]", "[1,2]", "[{\"a\":1}]", "fetch failed"]) expect(fromSerialized(new Error(message))).toBeNull();
     });
 });
 

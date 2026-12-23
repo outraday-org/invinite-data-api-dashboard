@@ -11,6 +11,7 @@ import type {
     UpdateAlertRequest,
 } from "@/lib/api/types";
 
+import { paramProblemsOf, paramProblemText } from "@/lib/api/errors";
 import {
     ALERT_TYPE_FIELDS,
     MACRO_ALERT_SERIES,
@@ -1637,20 +1638,12 @@ export function problemFieldErrors(
 ): Record<string, string> {
     const out: Record<string, string> = {};
 
-    const problems = error.body.errors?.length
-        ? error.body.errors
-        : [
-                {
-                    code: error.code,
-                    detail: error.message,
-                    param: error.body.param ?? null,
-                },
-            ];
-
-    for (const problem of problems) {
+    for (const problem of paramProblemsOf(error)) {
         const key = keyOf(problem.param) ?? "form";
 
-        out[key] = out[key] ? `${out[key]} ${problem.detail}` : problem.detail;
+        const text = paramProblemText(problem);
+
+        out[key] = out[key] ? `${out[key]} ${text}` : text;
     }
 
     return out;

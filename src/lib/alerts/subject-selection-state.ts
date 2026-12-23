@@ -1,5 +1,7 @@
 import type { ApiErrorParamProblem } from "@/lib/api/errors";
 
+import { paramProblemText } from "@/lib/api/errors";
+
 import type {
     AlertSubject,
     AlertSubjectContext,
@@ -181,7 +183,7 @@ export function subjectEntriesWithApiProblems(
         for (const value of affected) {
             const key = alertSubjectIdentifierKey({ kind, value });
 
-            messages.set(key, [...(messages.get(key) ?? []), problem.detail]);
+            messages.set(key, [...(messages.get(key) ?? []), paramProblemText(problem)]);
         }
     }
 

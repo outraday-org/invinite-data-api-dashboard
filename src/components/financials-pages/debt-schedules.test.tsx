@@ -360,7 +360,9 @@ describe("Financials · Debt schedules tab", () => {
 
         expect(screen.getByText("The maturity table of this filing could not be read")).toBeInTheDocument();
 
-        expect(screen.getByText("Something broke (internal_error, request req_1)")).toBeInTheDocument();
+        expect(screen.getByText("Something broke")).toBeInTheDocument();
+
+        expect(screen.getByTestId("problem-details")).toHaveTextContent("internal_errorRequest idreq_1");
     });
 
     it("lists every loaded report with its status; a click selects it", () => {

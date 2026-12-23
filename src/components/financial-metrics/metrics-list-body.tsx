@@ -7,7 +7,7 @@ import { ErrorState } from "@/components/ui/error-state";
 import { LoadMoreButton } from "@/components/ui/load-more-button";
 import { Notice } from "@/components/ui/notice";
 import { Skeleton } from "@/components/ui/skeleton";
-import { ApiRequestError, errorDescription, isTierError } from "@/lib/api/errors";
+import { ApiRequestError, isTierError } from "@/lib/api/errors";
 import { isV2GenuineEmpty, secErrorState } from "@/lib/sec/readiness";
 
 export const METRICS_PENDING_TITLE = "Metrics are being prepared — asked again in 30 s";
@@ -37,9 +37,9 @@ export function FinancialsStateNotice({
         );
     }
 
-    // A problem that is no page state (500, 402, 429, …): its detail, code and request id (`errorDescription`).
+    // A problem that is no page state (500, 402, 429, …): its detail, remedy, code and request id.
     if (error instanceof ApiRequestError && secErrorState(error).kind === "error") {
-        return <ErrorState message={errorDescription(error)} title={title} />;
+        return <ErrorState error={error} title={title} />;
     }
 
     return (

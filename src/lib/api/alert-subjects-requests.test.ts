@@ -46,7 +46,10 @@ describe("authoritative alert subject API transport", () => {
 
         expect(operationOf("resolveAlertSubjects")?.credits).toBe(ALERT_SUBJECT_RESOLVER.credits);
 
-        expect(operationOf("resolveAlertSubjects")?.sdk).toBeNull();
+        expect(operationOf("resolveAlertSubjects")).toMatchObject({
+            cli: { action: "resolve-subjects", group: "alerts" },
+            sdk: { className: "AlertsApi", ts: "resolveAlertSubjects" },
+        });
     });
 
     it("preserves authoritative 503 problems with every indexed identity issue", async () => {

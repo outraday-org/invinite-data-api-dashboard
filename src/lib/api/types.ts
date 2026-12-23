@@ -381,6 +381,10 @@ export type { SegmentMetricId as SegmentedFinancialsSegmentId } from "@/lib/fina
 // credits and the docs groups the plan may call; usage per UTC day, per endpoint family and per caller.
 export type V2Me = ApiResponse<"/v1/me", "get">;
 export type V2Plan = V2Me["plan"];
+
+/** One change an AI assistant prepared (`/v1/me/change-approvals/{preview_id}`): `body` and `current` are free JSON. */
+export type ChangeApproval = SecJson<ApiResponse<"/v1/me/change-approvals/{preview_id}", "get">>;
+export type ChangeApprovalState = ChangeApproval["state"];
 export type V2Usage = ApiResponse<"/v1/me/usage", "get">;
 /** One offering (`GET /v1/ipos/{ipo_id}`): the list's row, asked again for the detail dialog. */
 export type V2IpoDetail = ApiResponse<"/v1/ipos/{ipo_id}", "get">;

@@ -5,7 +5,7 @@ import { TIER_BADGE_LABELS } from "@/components/ui/credit-hint";
 import type { RequestMeta } from "./request-meta";
 
 import { OPERATIONS, PLAN_ORDER, STREAM_TIER } from "./operations.gen";
-import { cliOf, curlOf, fileRequests, operationPlanReaches, planReaches, REDACTED, redactSecrets, requestMetaOf, requestsOf, shareWithRequests } from "./request-meta";
+import { cliNoteOf, cliOf, curlOf, fileRequests, operationPlanReaches, planReaches, REDACTED, redactSecrets, requestMetaOf, requestsOf, shareWithRequests } from "./request-meta";
 
 const meta = (patch: Partial<RequestMeta> = {}): RequestMeta => ({
     credits: 1,
@@ -100,7 +100,48 @@ describe("curlOf / cliOf", () => {
     it("a colon-verb operation keeps its positional id (`/v1/webhooks/{id}:rotate-secret`)", () => {
         expect(cliOf(meta({ method: "POST", operationId: "rotateWebhookSecret", path: "/v1/webhooks/whk_1:rotate-secret", query: {} }))).toBe("invd webhooks rotate-secret whk_1");
 
+        expect(cliOf(meta({ method: "POST", operationId: "resolveAlertSubjects", path: "/v1/alert-subjects:resolve", query: {} }))).toBe("invd alerts resolve-subjects");
+
         expect(cliOf(meta({ method: "POST", operationId: "pauseAlertUser", path: "/v1/alert-users/team%2Fa%3Ab%20c:pause", query: {} }))).toBe("invd alert-users pause 'team/a:b c'");
+    });
+});
+
+describe("the invd 21 command of an operation", () => {
+    it("one command over several operations names this one with its selector flags", () => {
+        const financials = (operationId: string, view: string) => cliOf(meta({ operationId, path: `/v1/financials/${view}`, query: { company: "AAPL", period: "annual" } }));
+
+        expect(financials("getStandardizedFinancials", "standardized")).toBe("invd financials AAPL --basis standardized --view summary --period annual");
+
+        expect(financials("getAsReportedFinancialsDetailed", "as-reported/detailed")).toBe("invd financials AAPL --basis as-reported --view detailed --period annual");
+    });
+
+    it("has none for the approval routes and the routes outside /v1", () => {
+        for (const operationId of ["approveChange", "declineChange", "getChangeApproval", "healthGet", "statusGet", "statusLicensing"]) expect(cliOf(meta({ operationId }))).toBeNull();
+
+        for (const { cli } of Object.values(OPERATIONS)) expect(cli === null || Boolean(cli.group)).toBe(true);
+    });
+
+    it("says which commands ask a person at a terminal, and never adds --yes", () => {
+        const write = (operationId: string, patch: Partial<RequestMeta> = {}) => meta({ method: "POST", operationId, path: "/v1/webhooks/whk_1", query: {}, ...patch });
+
+        const asks = [
+            write("deleteWebhook", { method: "DELETE" }),
+            write("deleteAlertUser", { method: "DELETE" }),
+            write("rotateWebhookSecret"),
+            write("testWebhook"),
+            write("testAlert"),
+            write("batchAlerts", { body: { items: [{ id: "alt_1", op: "delete" }] } }),
+        ];
+
+        for (const request of asks) {
+            expect(cliNoteOf(request), request.operationId).toMatch(/confirm at a terminal/);
+
+            expect(cliOf(request)).not.toMatch(/--yes|--no-input/);
+        }
+
+        for (const request of [meta(), write("createWebhook"), write("pauseAlert"), write("batchAlerts", { body: { items: [{ id: "alt_1", op: "pause" }] } }), write("approveChange")]) {
+            expect(cliNoteOf(request), request.operationId).toBeNull();
+        }
     });
 });
 
@@ -203,6 +244,19 @@ describe("redactSecrets (alerts task 2: write bodies and answers in the inspecto
         expect(write).toMatchObject({ body: { secret: REDACTED, type: "filing" }, method: "POST", operationId: "createAlert" });
 
         expect("body" in requestMetaOf({ method: "GET", schemaPath: "/v1/alerts", url: "https://api.test/v1/alerts" })).toBe(false);
+    });
+
+    it("the one-time code of an approval never reaches the panel or a copied command", () => {
+        const recorded = requestMetaOf({
+            body: { challenge: "one-time-code" },
+            method: "POST",
+            schemaPath: "/v1/me/change-approvals/{preview_id}:approve",
+            url: "https://api.test/v1/me/change-approvals/chg_1:approve",
+        });
+
+        expect(recorded).toMatchObject({ body: { challenge: REDACTED }, operationId: "approveChange" });
+
+        expect(JSON.stringify(recorded) + curlOf("https://api.test", recorded)).not.toContain("one-time-code");
     });
 
     it("the colon-verb routes resolve to their operations", () => {

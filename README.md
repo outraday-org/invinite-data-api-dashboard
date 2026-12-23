@@ -64,15 +64,17 @@ classifies past reactions, not future performance or trade instructions.
 
 ## API types
 
-`openapi.json` and `sdk-contract.json` come from the published Data API `data-sdk-v17.1.0` release bundle.
-Its OpenAPI SHA-256 is `6e585325e0dea33052aa09dc2285288511a5269af7ea98e8d25d069c2c7e04b6`, verified against
-API `140e40e5bff` (Fly v261). The dashboard generates locally from the pinned SDK contract; it does not install the SDK package.
-Filings, transcript, investor-document and news search each have a one-credit base cost per request. A filings
+`openapi.json`, `sdk-contract.json`, `alert-field-manifest.json` and `filing-form-selection.json` are the Data API's
+`reference/` files of API `534ff698` (Data SDK 20.1.0, OpenAPI SHA-256
+`a4bfd2bec12a5d7b626e75a425c669d65818aa4b49aea627e35210bac8dd341d`). The dashboard generates locally from the pinned
+SDK contract; it does not install the SDK package. How to adopt a new bundle: `CLAUDE.md`, "Data contract ownership".
+Filings, transcript, investor-document and news search each have a two-credit base cost per request. A filings
 search with no hits and no lexical index coverage is waived; charged credits are shown separately in the request
 inspector. All four searches share a default cap of 60 requests per rolling minute per account, separate from the
 SEC candidate cap.
 
-The previous pin was the Data API 17.0.0 reference bundle (`data-sdk-v17.0.0`, API
+An earlier pin was the Data API 17.1.0 bundle (`data-sdk-v17.1.0`, `6e585325e0dea33052aa09dc2285288511a5269af7ea98e8d25d069c2c7e04b6`,
+API `140e40e5bff`); before it the Data API 17.0.0 reference bundle (`data-sdk-v17.0.0`, API
 `771ccd5c0f33c7975228a66957a1ae52dfbca093`, Fly v256; OpenAPI SHA-256
 `daa8416310fa74310d366d9d98f3e26a8952ea4538f6dac4645e9013d88e4c41`). 17.0 changes reach, not shape: the Free trial
 reaches what PRO reaches except live audio, webhooks and the stream (`planReaches` in `src/lib/api/request-meta.ts`;

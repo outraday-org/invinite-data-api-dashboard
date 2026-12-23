@@ -539,7 +539,9 @@ describe("Statements (`/v1/financials/*`)", () => {
 
         render(<FinancialsStatementsView {...list} basis="standardized" error={error} pages={[]} statement="income-statement" view="summary" />);
 
-        expect(screen.getByText("Something broke (internal_error, request req_123)")).toBeInTheDocument();
+        expect(screen.getByText("Something broke")).toBeInTheDocument();
+
+        expect(screen.getByTestId("problem-details")).toHaveTextContent("internal_errorRequest idreq_123");
     });
 
     it("a complete page with more pages after it is no genuine empty yet", () => {

@@ -139,7 +139,7 @@ describe("flat as-reported statements", () => {
     });
 });
 
-describe("Task 41 pinned reference bundle and shared 20.0.0 fixtures", () => {
+describe("pinned reference bundle and shared proof fixtures", () => {
     it("aligns OpenAPI, SDK contract, alert manifest, and filing selector hashes with generated regular and offering operations", () => {
         const specBytes = readFileSync(resolve(__dirname, "../../../openapi.json"));
 
@@ -151,7 +151,7 @@ describe("Task 41 pinned reference bundle and shared 20.0.0 fixtures", () => {
 
         expect(filingFormSelection.provenance.specSha256).toBe(specSha256);
 
-        expect(FINANCIAL_CONTRACT_PIN).toBe(`20.0.0:${specSha256.slice(0, 16)}`);
+        expect(FINANCIAL_CONTRACT_PIN).toBe(`20.1.0:${specSha256.slice(0, 16)}`);
 
         expect(OPERATIONS.getStandardizedFinancials.sdk.params).toHaveProperty("reported_only");
 

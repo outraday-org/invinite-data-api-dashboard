@@ -1,35 +1,64 @@
 {
   "openapi": "3.0.0",
   "info": {
-    "title": "Invinite Data API",
-    "description": "FROZEN contract of the Data API (backend `tasks/data-api-v2/design.md` §5, Appendix A; designed as v2, served at `/v1` since the 2026-11-11 cut-over). Rules R1–R18 are enforced by `scripts/openapi-conventions.test.ts`; the generated `/v1` spec must match this file (`scripts/openapi-v2-parity.test.ts`). Changes need an owner OK.",
-    "version": "2026-11-30"
+    "title": "Invinite API",
+    "description": "Invinite financial data API. Each operation has a base credit cost: `x-credits` is the base cost; responses add 1 credit per started 1,000 rows beyond the first 1,000; `X-Credits-Charged` reports the final debit and `X-Credits-Remaining` what is left of the plan's included credits after it. A `304 Not Modified` costs nothing. `GET /v1/me/usage` returns your account's usage by day, product family and key (it costs no credits).\n\n**Coverage.** Financial data covers US SEC registrants and their US listings; a symbol that is not a US SEC registrant (or a crypto pair such as `X:BTCUSD`) is not a known company and answers 404. A known company with no data in a family (for example no statements yet) answers 404 with `code: not_covered`; an empty page of a covered company stays 200 with an empty list. `GET /v1/companies` lists every known company.\n\n## Webhooks\n\nAlerts (`POST /v1/alerts`) deliver their events to webhooks (`POST /v1/webhooks`) as [Standard Webhooks](https://github.com/standard-webhooks/standard-webhooks/blob/main/spec/standard-webhooks.md); a paid Data plan is required. `alert.fired`, `alert.fired.batch`, `alert.status_changed`, `webhook.disabled`, `webhook.test`, `account.fire_cap_reached`, `alert_user.fire_cap_reached`; see `x-webhooks` for each `data` object. Every event is also on the pull feed `GET /v1/alert-events`.\n\nEvery delivery is a `POST` with `Content-Type: application/json`, the body `{type, timestamp, data}` (or the webhook's `body_template`) and the headers `webhook-id` (the event id; a batch: its `bat_…` id), `webhook-timestamp` (unix seconds) and `webhook-signature`: space-separated `v1,<base64 HMAC-SHA256 of <webhook-id>.<webhook-timestamp>.<raw body>>`, keyed with the base64-DECODED bytes of the webhook's `whsec_…` secret — any Standard Webhooks library verifies it. After `POST /v1/webhooks/{id}:rotate-secret` the old secret keeps signing beside the new one for 24 h (two `v1` entries). Reject a timestamp older than 5 minutes. Any 2xx within 10 s acknowledges; redirects are not followed; a body above 256 KB is not sent. A failed attempt is retried after [0, 5 s, 5 min, 30 min, 2 h, 5 h, 10 h, 10 h, 10 h, 34 h] (attempt n waits the n-th step) plus up to 10 % jitter; the delivery is dead after attempt 10. A 410 disables the webhook at once; so do 72 h of nothing but failures with at least 10 failed attempts in a row (a `webhook.disabled` event on the feed and a mail; `PATCH` with `status: active` re-enables it). Delivery is at-least-once and unordered: dedupe on `webhook-id`, order by `timestamp`. A `batch_webhook` webhook receives `alert.fired.batch` with the pending events in `data.events[]` (dedupe on each `data.event_id`).\n\nFires and deliveries cost no credits. Each account logs up to 1000 (LITE), 10000 (STANDARD) or 50000 (PRO) matches per UTC day, or its Enterprise contract value; later matches are neither logged nor delivered (one `account.fire_cap_reached` per day). Delivery attempts per day are 3 times that. At most 60 fires per alert per rolling hour (beyond: counted in the next fire's `suppressed_since_last`). An end user's `max_fires_per_day` caps that user: beyond it `delivery_skipped: alert_user_fire_cap`.\n\n## Licensing\n\n| Tier | display | redistribute | rag | train | audio | redistribute_api | resell |\n| --- | --- | --- | --- | --- | --- | --- | --- |\n| FREE | – | – | – | – | – | – | – |\n| LITE | – | – | – | – | – | – | – |\n| STANDARD | ✓ | ✓ | ✓ | – | – | – | – |\n| PRO | ✓ | ✓ | ✓ | – | ✓ | – | – |\n| ENTERPRISE | ✓ | ✓ | ✓ | ✓* | ✓ | ✓* | – |\n\n\\* Depending on the contract.\n\nInvinite data may be used inside the licensee's own organisation from LITE and, from STANDARD, shown and redistributed inside the licensee's own product (on screen, in exports and in embedded widgets) with attribution (\"Source: Invinite\"). Passing the data on through the licensee's own API is an ENTERPRISE right, granted in the contract. It may never be resold, relicensed, white-labelled or offered as a data feed as the licensee's own data, at any tier, under any contract.\n\nInternal use: Subject to the applicable dataset terms, internal use includes analysis, internal tools, internal agent use and dashboards for the licensee’s own staff, including on Lite. An internal-use grant is not an indexing, training, display or redistribution grant.\n\nEndpoint access or a route license label alone does not grant retention, indexing, display, redistribution or training. Display, product redistribution and API redistribution are distinct permissions. A bring-your-own-key integration does not confer partner resale rights.\n\nPolicy version: 2026-12-draft-3.\n\nAudio files carry a forensic watermark that identifies the recording. Audio is subject to per-company takedown and may not be re-hosted.\n\nSEC data: Figures and filings originate from SEC EDGAR; the standardisation, mapping and derived metrics are Invinite's.\n\nMarket data: Prices, price-performance and valuation figures are Invinite's own computations from its stored daily closes; listing facts (shares outstanding, free float, short interest, average volume) and short-interest dates come from the market-data vendor, standardised by Invinite. The company screen serves them under the display right, with attribution.\n\nNews: News text is Invinite's own summary of the issuer's or the SEC's publication (the publisher's text and media are never served); the licensee shows the attribution (publisher, source URL and date) next to it; the resale rule applies.\n\nPDF documents: New branded transcript and news PDF references are issued within a daily per-account budget. A previously issued permanent URL may still work until the original object and its cached copies are removed. A previously authorized PDF may be shown, downloaded and forwarded unmodified under the applicable license with its notice page intact; the resale rule applies unchanged. News PDFs carry Invinite's summary under the attribution on the notice page.\n\nEvery `/v1/*` data operation carries `x-license`, a label for the applicable use category, not an independent rights grant; `GET /status/licensing` serves the same matrix per route, rendered at [data.invinite.com/docs/licensing](https://data.invinite.com/docs/licensing). `/v1/me` and `/v1/me/usage` serve no licensed data and carry none.\n\n## Status\n\n[`/status`](/status) reports product-family uptime in `services` and request health and latency by documentation group in `groups`. Windows with too few requests have no figures. [`/status/licensing`](/status/licensing) serves the licensing matrix per route. The status routes need no API key and are cached for 5 minutes. The public status page is [status.data.invinite.com](https://status.data.invinite.com): a snapshot of `/status` every 15 minutes plus an external reachability probe of the API.\n\nUptime is the share of requests answered without a server error, measured by the API per product family; a window with too little traffic to judge shows no figure. Status reflects the last 24 hours.\n\nProduct families: Company, Financials, Screen, SEC Filings, Insider Trades, Politician trades, Institutional Ownership, Ownership Filings, IPOs, Market, Metadata, Earnings Calls, News, WebSocket, Account, Alerts, Bulk data.\n\nMeasured documentation groups: Corporate actions, Calendar, Instruments, Companies, Funds, Catalog, Macro, News, Financials, Metrics, Screen, Offerings, Holders, Insider trades, Politicians, Ownership, Filings, Bulk data, Events, Call analytics, Transcripts, Guidance, Investor documents, Alerts, Alert users, Alert events, Webhooks, Scripts.",
+    "version": "2026-12-21"
   },
-  "security": [
-    {
-      "bearerAuth": []
-    }
-  ],
   "paths": {
     "/v1/alert-subjects:resolve": {
       "post": {
         "operationId": "resolveAlertSubjects",
         "summary": "Resolve alert subjects",
-        "description": "Get verified instrument and organization identities for an alert selection.\n\nSubmit up to 100 exact ticker or CIK inputs. Results follow input order and distinguish found, unknown, ambiguous and unverified identities. People are never returned. Supported identities include US stocks, exchange-traded funds and notes, organization filers, crypto coins and commodities.\n\nSet context.asset_class to disambiguate price instruments; commodities require the explicit commodity class. Otherwise a listed security takes precedence over a same-ticker coin. Listing, own-registrant and coverage metadata follows the same directory and compatibility policy as alert writes.\n\nA failed directory or coverage read returns 503 instead of an unknown or optimistic result. This read creates no alerts.",
         "tags": [
           "Alerts"
         ],
-        "parameters": [],
+        "description": "Get verified instrument and organization identities for an alert selection.\n\nSubmit up to 100 exact ticker or CIK inputs. Results follow input order and distinguish found, unknown, ambiguous and unverified identities. People are never returned. Supported identities include US stocks, exchange-traded funds and notes, organization filers, crypto coins and commodities.\n\nSet context.asset_class to disambiguate price instruments; commodities require the explicit commodity class. Otherwise a listed security takes precedence over a same-ticker coin. Listing, own-registrant and coverage metadata follows the same directory and compatibility policy as alert writes.\n\nA failed directory or coverage read returns `503` rather than an unknown or optimistic result. This read creates no alerts and does not enable evaluation or delivery.",
         "requestBody": {
-          "required": true,
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/ResolveAlertSubjectsRequest"
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "inputs",
+                  "context"
+                ],
+                "properties": {
+                  "inputs": {
+                    "type": "array",
+                    "minItems": 1,
+                    "maxItems": 100,
+                    "items": {
+                      "$ref": "#/components/schemas/AlertSubjectIdentifierInput"
+                    }
+                  },
+                  "context": {
+                    "$ref": "#/components/schemas/AlertSubjectContext"
+                  }
+                },
+                "title": "ResolveAlertSubjectsRequest"
+              },
+              "example": {
+                "inputs": [
+                  {
+                    "kind": "symbol",
+                    "value": "AAPL"
+                  }
+                ],
+                "context": {
+                  "type": "filing"
+                }
               }
             }
-          }
+          },
+          "required": true
         },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
         "responses": {
           "200": {
             "description": "One exact resolution per input",
@@ -68,6 +97,7 @@
             "content": {
               "application/json": {
                 "schema": {
+                  "description": "One exact resolution per input",
                   "type": "object",
                   "required": [
                     "data",
@@ -121,9 +151,10 @@
             "$ref": "#/components/responses/ServiceUnavailable"
           }
         },
-        "x-tier": "free",
+        "x-tier": "lite",
         "x-credits": 1,
         "x-license": "display",
+        "x-cache-control": "private, no-store",
         "x-cli": {
           "group": "alerts",
           "action": "resolve-subjects",
@@ -134,36 +165,13 @@
             "subjects"
           ]
         },
-        "x-example-params": [],
-        "x-cache-control": "private, no-store"
+        "x-example-params": []
       }
     }
   },
   "components": {
     "schemas": {
-      "ResolveAlertSubjectsRequest": {
-        "type": "object",
-        "additionalProperties": false,
-        "required": [
-          "inputs",
-          "context"
-        ],
-        "properties": {
-          "inputs": {
-            "type": "array",
-            "minItems": 1,
-            "maxItems": 100,
-            "items": {
-              "$ref": "#/components/schemas/AlertSubjectIdentifier"
-            }
-          },
-          "context": {
-            "$ref": "#/components/schemas/AlertSubjectContext"
-          }
-        },
-        "title": "ResolveAlertSubjectsRequest"
-      },
-      "AlertSubjectIdentifier": {
+      "AlertSubjectIdentifierInput": {
         "type": "object",
         "additionalProperties": false,
         "required": [
@@ -265,6 +273,28 @@
             "items": {
               "$ref": "#/components/schemas/AlertSubject"
             }
+          }
+        }
+      },
+      "AlertSubjectIdentifier": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "kind",
+          "value"
+        ],
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "symbol",
+              "cik"
+            ]
+          },
+          "value": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
           }
         }
       },
@@ -390,7 +420,11 @@
               "unavailable",
               "conflict",
               "alert_user_limit_reached",
-              "alert_user_paused"
+              "alert_user_paused",
+              "restart_required",
+              "free_ip_rate_limited",
+              "free_ip_credits_exhausted",
+              "ambiguous_name"
             ],
             "example": "invalid_parameter"
           },
@@ -402,7 +436,7 @@
           },
           "errors": {
             "type": "array",
-            "description": "Every parameter problem of a 400 (invalid_parameter / unknown_parameter)",
+            "description": "Every parameter problem of a 400 (always present on a 400; a single refusal is its one issue), ordered by `path` then `reason`; at most eight, `omitted_count` names the rest",
             "items": {
               "type": "object",
               "description": "One parameter problem",
@@ -414,7 +448,7 @@
               "properties": {
                 "param": {
                   "type": "string",
-                  "description": "Parameter",
+                  "description": "Parameter (dotted for a body field: `condition.symbol`)",
                   "nullable": true
                 },
                 "code": {
@@ -435,20 +469,191 @@
                     "unauthorized",
                     "forbidden",
                     "unavailable",
-                    "conflict"
+                    "conflict",
+                    "alert_user_limit_reached",
+                    "alert_user_paused",
+                    "restart_required",
+                    "free_ip_rate_limited",
+                    "free_ip_credits_exhausted",
+                    "ambiguous_name"
                   ]
                 },
                 "detail": {
                   "type": "string",
                   "description": "Explanation"
+                },
+                "reason": {
+                  "type": "string",
+                  "description": "Why the parameter was refused: an undeclared name (`unknown_key`), a missing one (`required`), a wrong `type`, a value outside the allowed list (`enum`), a malformed value (`format`), a number or date out of bounds (`range`), parameters that cannot be combined (`conflict`) or too many / too long (`limit`)",
+                  "enum": [
+                    "unknown_key",
+                    "required",
+                    "type",
+                    "enum",
+                    "format",
+                    "range",
+                    "conflict",
+                    "limit"
+                  ],
+                  "example": "enum"
+                },
+                "path": {
+                  "type": "string",
+                  "description": "JSON Pointer (RFC 6901) of the parameter inside the request part named by `in` (`/period`, `/condition/rules/0/value`); `\"\"` is the whole part",
+                  "example": "/period"
+                },
+                "in": {
+                  "type": "string",
+                  "description": "The request part `path` points into",
+                  "enum": [
+                    "path",
+                    "query",
+                    "body",
+                    "header"
+                  ],
+                  "example": "query"
+                },
+                "expected": {
+                  "type": "object",
+                  "description": "The constraint the value must meet, from the operation's schema (only the members that apply)",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "Expected JSON type",
+                      "example": "integer"
+                    },
+                    "enum": {
+                      "type": "array",
+                      "description": "Allowed values (sent only when there are at most 50)",
+                      "items": {
+                        "type": "string"
+                      },
+                      "example": [
+                        "annual",
+                        "quarterly",
+                        "ytd",
+                        "ttm"
+                      ]
+                    },
+                    "format": {
+                      "type": "string",
+                      "description": "Expected format (`date`, `date-time`, …)",
+                      "example": "date"
+                    },
+                    "pattern": {
+                      "type": "string",
+                      "description": "Regular expression the value must match",
+                      "example": "^\\d{10}-\\d{2}-\\d{6}$"
+                    },
+                    "minimum": {
+                      "type": "number",
+                      "description": "Smallest allowed value",
+                      "example": 1
+                    },
+                    "maximum": {
+                      "type": "number",
+                      "description": "Largest allowed value",
+                      "example": 200
+                    },
+                    "exclusive_minimum": {
+                      "type": "number",
+                      "description": "The value must be above this",
+                      "example": 0
+                    },
+                    "exclusive_maximum": {
+                      "type": "number",
+                      "description": "The value must be below this",
+                      "example": 100
+                    },
+                    "min_length": {
+                      "type": "integer",
+                      "description": "Fewest characters",
+                      "example": 2
+                    },
+                    "max_length": {
+                      "type": "integer",
+                      "description": "Most characters",
+                      "example": 128
+                    },
+                    "min_items": {
+                      "type": "integer",
+                      "description": "Fewest list items",
+                      "example": 1
+                    },
+                    "max_items": {
+                      "type": "integer",
+                      "description": "Most list items",
+                      "example": 50
+                    },
+                    "keys": {
+                      "type": "array",
+                      "description": "`unknown_key`: the accepted names (sent only when there are at most 50)",
+                      "items": {
+                        "type": "string"
+                      },
+                      "example": [
+                        "company",
+                        "limit",
+                        "period"
+                      ]
+                    },
+                    "conflicts_with": {
+                      "type": "array",
+                      "description": "`conflict`: JSON Pointers of the parameters this one cannot be combined with",
+                      "items": {
+                        "type": "string"
+                      },
+                      "example": [
+                        "/as_of"
+                      ]
+                    }
+                  }
+                },
+                "remedy": {
+                  "type": "string",
+                  "description": "What to do about this parameter: one imperative sentence ending with a period",
+                  "example": "Set period to quarterly."
+                },
+                "suggestion": {
+                  "type": "string",
+                  "description": "The one accepted name or value the sent one is a single-edit typo of; offered, never applied",
+                  "example": "quarterly"
                 }
               }
             }
+          },
+          "omitted_count": {
+            "type": "integer",
+            "description": "How many more issues exist beyond the eight in `errors` (absent when none)",
+            "example": 3
           },
           "remedy": {
             "type": "string",
             "description": "What to do next: one imperative sentence ending with a period, surface neutral (no CLI command, no HTTP status number). A per-code default when the operation gives none",
             "example": "Pass a limit of at most 200, or walk the pages with next_cursor."
+          },
+          "action": {
+            "type": "string",
+            "description": "The kind of next step: correct the request (`edit`), look the right id up (`discover`), wait `retry_after_ms` (`wait`), send a valid key (`authenticate`), let the person choose (`ask`) or stop (`stop`; plan, credits, licence, coverage). Unknown future values mean `stop`",
+            "enum": [
+              "edit",
+              "discover",
+              "wait",
+              "authenticate",
+              "ask",
+              "stop"
+            ],
+            "example": "edit"
+          },
+          "retryable": {
+            "type": "boolean",
+            "description": "True only when the UNCHANGED request is a safe read refused by a transient condition (rate limit, outage) and may be sent again after `retry_after_ms`; always false for writes and for anything that needs a change",
+            "example": false
+          },
+          "retry_after_ms": {
+            "type": "integer",
+            "description": "The `Retry-After` delay in milliseconds, on a `wait` that carries a usable one",
+            "example": 2000
           },
           "request_id": {
             "type": "string",
