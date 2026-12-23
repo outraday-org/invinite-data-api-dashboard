@@ -237,6 +237,11 @@ describe("the next step of a problem (Data API 20.1)", () => {
 
         expect(step({ action: "edit" })).toBeNull();
 
+        // The API's own 500: its remedy already says to try once more.
+        expect(step({ action: "stop", code: "internal", remedy: "Retry once, and report the request_id if it repeats." })).toBeNull();
+
+        expect(step({ action: "stop", code: "internal" })).toBe("Sending the same request again does not help.");
+
         expect(step({})).toBeNull();
     });
 

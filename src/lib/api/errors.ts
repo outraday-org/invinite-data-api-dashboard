@@ -415,13 +415,18 @@ export function paramProblemsOf(error: ApiRequestError): Array<ApiErrorParamProb
 /** "2 more problems are not listed." */
 export const omittedText = (count: number) => `${count} more ${count === 1 ? "problem is" : "problems are"} not listed.`;
 
-/** Whether to wait or to stop, in words; null when the remedy already says what to do (or an older API names no step). */
-export function nextStepText({ body }: ApiRequestError): null | string {
+/**
+ * Whether to wait or to stop, in words; null when the remedy already says what to do (or an older API names no step).
+ * An `internal` error is a `stop` for a program, but its remedy tells a person to try once more: nothing contradicts it.
+ */
+export function nextStepText({ body, code }: ApiRequestError): null | string {
     if (body.action === "wait") {
         if (body.retryAfterMs) return `Try again in ${Math.max(1, Math.ceil(body.retryAfterMs / 1000))} s.`;
 
         return body.remedy ? null : "Try again in a moment.";
     }
+
+    if (code === "internal" && body.remedy) return null;
 
     return body.action === "stop" ? "Sending the same request again does not help." : null;
 }
