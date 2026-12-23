@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
 import { ApiRequestError } from "@/lib/api/errors";
+import { CONTRACT_PIN_MISMATCH_CODE, RELOAD_REQUIRED_MESSAGE } from "@/lib/api/request-middleware";
 
 import { combinedCoverage, coverageReasonText, isSearchGenuineEmpty, isV2GenuineEmpty, latestProcessedFilingText, reasonText, researchCoverage, secErrorState, v2CoverageState } from "./readiness";
 
@@ -13,6 +14,12 @@ describe("secErrorState", () => {
             .toBe("restart_required");
 
         expect(secErrorState(new ApiRequestError(413, { error: "too_large", message: "big" })).kind).toBe("too_large");
+    });
+
+    it("the dashboard's contract-pin 409 asks for a reload, never to run the query again", () => {
+        const pinError = new ApiRequestError(409, { error: CONTRACT_PIN_MISMATCH_CODE, message: RELOAD_REQUIRED_MESSAGE });
+
+        expect(secErrorState(pinError)).toEqual({ kind: "reload_required", message: RELOAD_REQUIRED_MESSAGE });
     });
 
     it("a transport error stays an error", () => {

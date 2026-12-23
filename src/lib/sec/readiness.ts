@@ -8,6 +8,7 @@
 import type { SecReadinessStatus, SecSearchCoverage, V2MetaCoverage, V2MetaPeriod, V2MetaPeriodPair, V2PeriodAvailability } from "@/lib/api/types";
 
 import { ApiRequestError, isTierError } from "@/lib/api/errors";
+import { isContractPinMismatch } from "@/lib/api/request-middleware";
 import { formatDay } from "@/lib/format";
 
 export const SEC_READINESS_STATUSES = [
@@ -31,6 +32,7 @@ export type SecState
         | { kind: "error"; error: unknown }
         | { kind: "manager_not_covered"; message: string }
         | { kind: "readiness"; message: null | string; reason: null | string; status: SecReadinessStatus }
+        | { kind: "reload_required"; message: string }
         | { kind: "restart_required"; message: string }
         | { kind: "tier" }
         | { kind: "too_large"; message: string };
@@ -62,6 +64,9 @@ export function secErrorState(error: unknown, scope?: "manager-quarter"): SecSta
     if (isReadinessStatus(status)) {
         return { kind: "readiness", message: error.message, reason: error.reason ?? error.body.readiness?.reason ?? null, status };
     }
+
+    // The dashboard's own contract-pin guard (a tab opened before a release): reload, never "run it again".
+    if (isContractPinMismatch(error)) return { kind: "reload_required", message: error.message };
 
     if (error.code === "restart_required" || error.status === 409) return { kind: "restart_required", message: error.message };
 

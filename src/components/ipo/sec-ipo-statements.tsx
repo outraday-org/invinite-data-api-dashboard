@@ -1,15 +1,26 @@
+import { Link } from "@tanstack/react-router";
+
 import type { V2Ipo } from "@/lib/api/types";
 
 import { SecReadinessNotice } from "@/components/sec/sec-readiness-notice";
 import { Button } from "@/components/ui/button";
 import { Notice } from "@/components/ui/notice";
 import { Section } from "@/components/ui/section";
+import { ApiRequestError } from "@/lib/api/errors";
 import { useV2IposInfinite } from "@/lib/api/queries";
 import { isV2GenuineEmpty } from "@/lib/sec/readiness";
 
 import { IpoStatementsAction, IpoStatementsDialog } from "./ipo-statements";
 
 const OFFERINGS_PAGE = 50;
+
+/**
+ * `/v1/ipos?company=<cik>` answers 404 `not_covered` for a filer without any instrument (a pre-IPO issuer): the API
+ * resolves `company=` through `/v1/instruments` only. That is no "unknown to the SEC store" state.
+ */
+function isUnlistedFilerRefusal(error: unknown) {
+    return error instanceof ApiRequestError && error.status === 404 && error.code === "not_covered";
+}
 
 const normalizedCik = (value: null | string | undefined) =>
     value && /^\d{1,10}$/.test(value) && Number(value) > 0 ? String(Number(value)) : null;
@@ -45,7 +56,19 @@ export function SecIpoStatements({ cik, onSelect, selectedId }: { cik: string; o
         <Section description="As-filed registration statements, by IPO offering. Select an offering to load its financials." title="IPO statements">
             {query.isLoading && <p role="status">Loading IPO offerings…</p>}
             {pages.map((page, index) => <SecReadinessNotice coverage={page.meta.coverage} key={index} titles={{ pending: "IPO offering metadata is not ready yet." }} />)}
-            {query.error ? <SecReadinessNotice error={query.error} title="Failed to load IPO offerings" /> : null}
+            {query.error
+                ? isUnlistedFilerRefusal(query.error)
+                    ? (
+                            <Notice title="This filer's IPO offerings can't be looked up by CIK yet">
+                                {"The Data API's "}
+                                <code className="font-mono text-xs">company=</code>
+                                {" filter of /v1/ipos resolves only filers with a listed instrument, and this filer has none. Open the offering from the "}
+                                <Link className="underline underline-offset-4" to="/ipo-calendar">IPO calendar</Link>
+                                {" to see its registration statements."}
+                            </Notice>
+                        )
+                    : <SecReadinessNotice error={query.error} title="Failed to load IPO offerings" />
+                : null}
             {mismatched && <Notice title="Some offerings could not be matched to this SEC filer." />}
             <ul className="flex flex-col gap-3">
                 {offerings.map(ipo => (

@@ -2,6 +2,7 @@ import type { OperationId } from "@/lib/api/operations.gen";
 import type { SecReadinessStatus, V2MetaCoverage, V2MetaPeriod, V2MetaPeriodPair } from "@/lib/api/types";
 import type { ResearchCoverageView, SecState } from "@/lib/sec/readiness";
 
+import { Button } from "@/components/ui/button";
 import { tierLabel } from "@/components/ui/credit-hint";
 import { ErrorState } from "@/components/ui/error-state";
 import { Notice } from "@/components/ui/notice";
@@ -40,6 +41,16 @@ function SecStateNotice({ operationId, state, tierTitle, title, titles }: { oper
 
             return <Notice badge={text.badge} title={heading} tone={tone}>{detail && detail !== heading ? detail : undefined}</Notice>;
         }
+        case "reload_required":
+            return (
+                <Notice
+                    action={<Button onClick={() => window.location.reload()} size="sm" variant="outline">Reload page</Button>}
+                    badge="Reload"
+                    title="This tab is running an older dashboard version"
+                >
+                    {state.message}
+                </Notice>
+            );
         case "restart_required":
             return <Notice badge="Start over" title="The results changed since the first page — run it again" />;
         case "tier":

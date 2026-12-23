@@ -3,6 +3,8 @@ import * as React from "react";
 
 import type { VisibleQualityFlags } from "@/components/financials-presentation/formula-breakdown";
 import type { FilingDocumentTarget } from "@/components/sec/filing-document-dialog";
+import type { DropdownSelectGroup, DropdownSelectOption } from "@/components/ui/dropdown-select";
+import type { SegmentedOption } from "@/components/ui/segmented-buttons";
 import type { V2IpoFinancialsOptions } from "@/lib/api/queries";
 import type {
     V2FormulaSourceCell,
@@ -28,12 +30,19 @@ import {
 import { FilingDocumentDialog } from "@/components/sec/filing-document-dialog";
 import { SecReadinessNotice } from "@/components/sec/sec-readiness-notice";
 import { Badge } from "@/components/ui/badge";
+import { buttonVariants } from "@/components/ui/button";
+import { DateInput } from "@/components/ui/date-input";
+import { DropdownSelect } from "@/components/ui/dropdown-select";
+import { Input } from "@/components/ui/input";
 import { Notice } from "@/components/ui/notice";
 import { Section } from "@/components/ui/section";
+import { SegmentedButtons } from "@/components/ui/segmented-buttons";
+import { Skeleton } from "@/components/ui/skeleton";
+import { SwitchControl } from "@/components/ui/switch-control";
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useIpoFinancials } from "@/lib/api/queries";
 import { buildProofModel } from "@/lib/financials/formula-terms";
-import { formatInstant } from "@/lib/format";
+import { formatDay, formatInstant } from "@/lib/format";
 
 import type { FormattedIpoValue, IpoFilingOption } from "./ipo-statement-rows";
 
@@ -111,12 +120,23 @@ function FilingLink({ accession }: { accession: string }) {
 
 function windowText(window: NonNullable<Gap["window"]>) {
     if (window.period_kind === "instant")
-        return `As of ${window.period_end}${window.balance_basis ? ` (${BALANCE_BASIS_LABELS[window.balance_basis]})` : ""}`;
+        return `As of ${formatDay(window.period_end)}${window.balance_basis ? ` (${BALANCE_BASIS_LABELS[window.balance_basis]})` : ""}`;
 
     return [
-        window.period_start === null ? `Ending ${window.period_end} (start not stated)` : `${window.period_start} – ${window.period_end}`,
+        window.period_start === null ? `Ending ${formatDay(window.period_end)} (start not stated)` : `${formatDay(window.period_start)} – ${formatDay(window.period_end)}`,
         window.duration_months == null ? null : `${window.duration_months} months`,
     ].filter(Boolean).join(" · ");
+}
+
+/** The second line of a column head: the balance basis, else the duration and its start. */
+function periodSubline(period: V2IpoFinancialPeriod) {
+    if (period.period_kind === "instant") return period.balance_basis ? BALANCE_BASIS_LABELS[period.balance_basis] : "Balance";
+
+    const months = period.duration_months === null ? null : `${period.duration_months} ${period.duration_months === 1 ? "month" : "months"}`;
+
+    const start = period.period_start === null ? "Start not stated" : `from ${formatDay(period.period_start)}`;
+
+    return [months, start].filter(Boolean).join(" · ");
 }
 
 function CoverageGaps({ gaps }: { gaps: NonNullable<V2IpoFinancials["coverage_gaps"]> }) {
@@ -226,7 +246,7 @@ function CellProofDrawer({
     return (
         <section
             aria-label={`Explanation for ${label}`}
-            className="bg-muted/20 flex min-w-0 flex-col gap-3 rounded-lg border p-4"
+            className="flex min-w-0 flex-col gap-3 rounded-lg border p-4"
             data-testid="ipo-cell-proof"
         >
             <div className="flex flex-wrap items-start justify-between gap-2">
@@ -241,14 +261,7 @@ function CellProofDrawer({
                         {nativeWin ? ` · Cell window: ${nativeWin}` : ""}
                     </p>
                 </div>
-                <button
-                    className="border-input bg-background hover:bg-muted focus-visible:outline-ring rounded-md border px-2.5 py-1 text-xs font-medium transition-colors focus-visible:outline-2"
-                    onClick={onClose}
-                    ref={closeRef}
-                    type="button"
-                >
-                    Close proof
-                </button>
+                <button className={buttonVariants({ size: "sm", variant: "outline" })} onClick={onClose} ref={closeRef} type="button">Close proof</button>
             </div>
 
             <dl className="grid grid-cols-1 gap-x-4 gap-y-2 text-xs sm:grid-cols-2">
@@ -344,7 +357,7 @@ function CellProofDrawer({
             {!fact.formula && fact.quality !== "reported" && (
                 <p className="text-muted-foreground text-xs" data-testid="ipo-no-formula-note">
                     {!withFormulaRequested && (fact.quality === "calculated" || fact.quality === "estimated")
-                        ? "Enable \"Include formula proof\" above to inspect the full calculation operands for this derived value."
+                        ? "Turn on \"Formula proof\" above to inspect the full calculation operands for this derived value."
                         : fact.quality === null
                             ? "Quality is unknown because the filing did not provide sufficient verified evidence."
                             : "No formula proof was served for this cell."}
@@ -402,43 +415,27 @@ function StatementTable({
                     <QualityLegend flags={qualityFlags} />
                 </div>
             )}
-            <div className="overflow-x-auto">
-                <Table aria-label={label}>
+            <div>
+                <Table aria-label={label} containerClassName="rounded-lg border">
                     <TableHeader>
                         <TableRow>
-                            <TableHead className="min-w-44" scope="col">As filed</TableHead>
+                            <TableHead className="bg-background sticky left-0 z-10 min-w-48 align-bottom" scope="col">Line item</TableHead>
                             {periods.map((period) => {
                                 const { derivedBadge, isInception } = ipoPeriodMetaLabels(period);
 
                                 return (
-                                    <TableHead className="min-w-32 text-right align-top" key={ipoPeriodKey(period)} scope="col">
-                                        <div>{period.period_kind === "instant" ? `As of ${period.period_end}` : period.period_end}</div>
-                                        {period.balance_basis && (
-                                            <div className="font-normal text-muted-foreground">{BALANCE_BASIS_LABELS[period.balance_basis]}</div>
-                                        )}
-                                        {derivedBadge && (
-                                            <div className="mt-0.5 flex justify-end">
-                                                <Badge variant="secondary">{derivedBadge}</Badge>
+                                    <TableHead className="min-w-36 py-2 text-right align-bottom whitespace-normal" key={ipoPeriodKey(period)} scope="col">
+                                        {(derivedBadge || isInception) && (
+                                            <div className="mb-1 flex flex-wrap justify-end gap-1">
+                                                {derivedBadge && <Badge variant="secondary">{derivedBadge}</Badge>}
+                                                {isInception && <Badge variant="outline">Inception</Badge>}
                                             </div>
                                         )}
-                                        {isInception && (
-                                            <div className="mt-0.5 flex justify-end">
-                                                <Badge variant="outline">Inception</Badge>
-                                            </div>
-                                        )}
-                                        {period.period_kind === "duration" && (
-                                            <>
-                                                <div className="font-normal text-muted-foreground">
-                                                    {period.period_start === null ? "Start not stated" : `From ${period.period_start}`}
-                                                </div>
-                                                {period.duration_months !== null && (
-                                                    <div className="font-normal text-muted-foreground">
-                                                        {`${period.duration_months} ${period.duration_months === 1 ? "month" : "months"}`}
-                                                    </div>
-                                                )}
-                                            </>
-                                        )}
-                                        <div className="font-normal text-muted-foreground">{period.currency ?? "Reporting currency not stated"}</div>
+                                        <div className="text-foreground font-semibold">
+                                            {period.period_kind === "instant" ? `As of ${formatDay(period.period_end)}` : formatDay(period.period_end)}
+                                        </div>
+                                        <div className="font-normal">{periodSubline(period)}</div>
+                                        <div className="font-normal">{period.currency ?? "Currency not stated"}</div>
                                     </TableHead>
                                 );
                             })}
@@ -447,21 +444,17 @@ function StatementTable({
                     <TableBody>
                         {rows.map(row => (
                             <TableRow
-                                className={row.isTotal ? "border-t font-semibold" : undefined}
+                                className={row.isTotal ? "border-t border-foreground/20 font-semibold" : "border-0"}
                                 data-proved-total={row.isTotal ? "true" : undefined}
                                 key={row.key}
                             >
                                 <th
-                                    className="max-w-xs p-2 text-left align-top font-medium whitespace-normal break-words"
+                                    className="bg-background sticky left-0 z-10 max-w-xs px-3 py-2 text-left align-top font-normal whitespace-normal break-words"
                                     scope="row"
                                     title={row.previousLabels.length > 0 ? `${row.concept} · Previously: ${row.previousLabels.join(", ")}` : row.concept}
                                 >
                                     <span className={row.isTotal ? "font-semibold" : undefined}>{row.label}</span>
-                                    <span className="ml-1 font-normal text-muted-foreground">
-                                        (
-                                        {row.currency ?? row.unit}
-                                        )
-                                    </span>
+                                    <span className="ml-1.5 text-xs font-normal text-muted-foreground">{`(${row.currency ?? row.unit})`}</span>
                                     {row.previousLabels.length > 0 && (
                                         <div className="text-xs font-normal text-muted-foreground">
                                             {`Previously: ${row.previousLabels.join(", ")}`}
@@ -487,7 +480,7 @@ function StatementTable({
 
                                     const ariaLabel = [
                                         row.label,
-                                        period.period_end,
+                                        formatDay(period.period_end),
                                         formatted.text,
                                         fact.currency ?? fact.unit,
                                         qualDesc,
@@ -516,9 +509,9 @@ function StatementTable({
                             </TableRow>
                         ))}
                     </TableBody>
-                    <TableFooter>
+                    <TableFooter className="bg-transparent">
                         <TableRow>
-                            <TableHead scope="row">Filing source</TableHead>
+                            <TableHead className="bg-background sticky left-0 z-10 align-top" scope="row">Source filing</TableHead>
                             {periods.map(({ source, ...period }) => (
                                 <TableCell className="text-right align-top" key={ipoPeriodKey({ ...period, source })}>
                                     <div>
@@ -634,6 +627,42 @@ export function IpoFinancialsResult({
 
 type CutoffMode = "as_of" | "current" | "filing";
 
+type ScopeChoice = "as_of" | "current" | "custom_filing" | (string & {});
+
+const BASIS_OPTIONS = [
+    { label: "As reported", title: "The values as the registration statement prints them", value: "as_reported" },
+    { label: "Standardized", title: "The values mapped onto Invinite's standard line items", value: "standardized" },
+] as const satisfies ReadonlyArray<SegmentedOption<V2IpoFinancialBasis>>;
+
+const STATEMENT_OPTIONS: ReadonlyArray<DropdownSelectOption<"all" | V2IpoFinancialStatement>> = [
+    { label: "All statements", value: "all" },
+    ...STATEMENTS.map(([value, label]) => ({ label, value })),
+];
+
+const CONTROL_LABEL_CLASS = "text-muted-foreground text-xs font-medium";
+
+function ControlField({ children, label }: { children: (id: string) => React.ReactNode; label: string }) {
+    const id = React.useId();
+
+    return (
+        <div className="flex min-w-0 flex-col gap-1">
+            <label className={CONTROL_LABEL_CLASS} htmlFor={id}>{label}</label>
+            {children(id)}
+        </div>
+    );
+}
+
+function ToggleField({ checked, label, onChange, title }: { checked: boolean; label: string; onChange: (value: boolean) => void; title: string }) {
+    const id = React.useId();
+
+    return (
+        <div className="flex h-8 items-center gap-2 max-sm:h-9" title={title}>
+            <SwitchControl checked={checked} id={id} label={label} onChange={onChange} />
+            <label className="cursor-pointer text-data select-none" htmlFor={id}>{label}</label>
+        </div>
+    );
+}
+
 function IpoFinancialsControls({
     asOf,
     basis,
@@ -642,9 +671,9 @@ function IpoFinancialsControls({
     knownFilings,
     onAsOfChange,
     onBasisChange,
-    onCutoffModeChange,
     onFilingChange,
     onReportedOnlyChange,
+    onScopeChange,
     onStatementChange,
     onWithFormulaChange,
     reportedOnly,
@@ -658,157 +687,126 @@ function IpoFinancialsControls({
     knownFilings: ReadonlyArray<IpoFilingOption>;
     onAsOfChange: (value: string) => void;
     onBasisChange: (value: V2IpoFinancialBasis) => void;
-    onCutoffModeChange: (value: CutoffMode) => void;
     onFilingChange: (value: string) => void;
     onReportedOnlyChange: (value: boolean) => void;
+    onScopeChange: (value: ScopeChoice) => void;
     onStatementChange: (value: "" | V2IpoFinancialStatement) => void;
     onWithFormulaChange: (value: boolean) => void;
     reportedOnly: boolean;
     statement: "" | V2IpoFinancialStatement;
     withFormula: boolean;
 }) {
+    const scope: ScopeChoice = cutoffMode === "current"
+        ? "current"
+        : cutoffMode === "as_of"
+            ? "as_of"
+            : knownFilings.some(item => item.accession === filing) ? filing : "custom_filing";
+
+    const scopeGroups: ReadonlyArray<DropdownSelectGroup<ScopeChoice>> = [
+        ...(knownFilings.length > 0
+            ? [{
+                    label: "Filings of this offering",
+                    options: knownFilings.map(item => ({ detail: formatDay(item.filedAt), label: `${item.form} · ${item.accession}`, value: item.accession })),
+                }]
+            : []),
+        {
+            label: "Other cut-off",
+            options: [
+                { label: "Specific accession…", value: "custom_filing" },
+                { label: "As of a date…", value: "as_of" },
+            ],
+        },
+    ];
+
     return (
         <div
             aria-label="Offering statement controls"
-            className="bg-muted/20 flex flex-wrap items-end gap-3 rounded-lg border p-3 text-xs"
+            className="flex flex-wrap items-end gap-x-4 gap-y-3 border-b pb-4"
             data-testid="ipo-financials-controls"
             role="region"
         >
             <div className="flex flex-col gap-1">
-                <span className="text-muted-foreground font-medium">Basis</span>
-                <div className="inline-flex rounded-md border" role="group">
-                    <button
-                        aria-pressed={basis === "as_reported"}
-                        className={`px-2.5 py-1 text-xs font-medium transition-colors ${basis === "as_reported" ? "bg-primary text-primary-foreground" : "hover:bg-muted"}`}
-                        onClick={() => onBasisChange("as_reported")}
-                        type="button"
-                    >
-                        As-Reported
-                    </button>
-                    <button
-                        aria-pressed={basis === "standardized"}
-                        className={`border-l px-2.5 py-1 text-xs font-medium transition-colors ${basis === "standardized" ? "bg-primary text-primary-foreground" : "hover:bg-muted"}`}
-                        onClick={() => onBasisChange("standardized")}
-                        type="button"
-                    >
-                        Standardized
-                    </button>
-                </div>
+                <span className={CONTROL_LABEL_CLASS}>Basis</span>
+                <SegmentedButtons aria-label="Basis" onChange={onBasisChange} options={BASIS_OPTIONS} value={basis} />
             </div>
 
-            <label className="flex flex-col gap-1">
-                <span className="text-muted-foreground font-medium">Statement</span>
-                <select
-                    aria-label="Statement"
-                    className="bg-background h-7 rounded-md border px-2 text-xs"
-                    onChange={event => onStatementChange(event.target.value as "" | V2IpoFinancialStatement)}
-                    value={statement}
-                >
-                    <option value="">All statements</option>
-                    <option value="income">Income statement</option>
-                    <option value="balance">Balance sheet</option>
-                    <option value="cash_flow">Cash flow statement</option>
-                </select>
-            </label>
+            <ControlField label="Statement">
+                {id => (
+                    <DropdownSelect
+                        aria-label="Statement"
+                        className="w-44"
+                        id={id}
+                        onValueChange={value => onStatementChange(value === "all" ? "" : value)}
+                        options={STATEMENT_OPTIONS}
+                        value={statement || "all"}
+                    />
+                )}
+            </ControlField>
 
-            <label className="flex flex-col gap-1">
-                <span className="text-muted-foreground font-medium">Filing scope</span>
-                <select
-                    aria-label="Filing scope"
-                    className="bg-background h-7 rounded-md border px-2 text-xs"
-                    onChange={(event) => {
-                        const val = event.target.value;
-
-                        if (val === "current") {
-                            onCutoffModeChange("current");
-
-                            onFilingChange("");
-
-                            onAsOfChange("");
-                        }
-                        else if (val === "as_of") {
-                            onCutoffModeChange("as_of");
-
-                            onFilingChange("");
-                        }
-                        else if (val === "custom_filing") {
-                            onCutoffModeChange("filing");
-
-                            onAsOfChange("");
-                        }
-                        else {
-                            onCutoffModeChange("filing");
-
-                            onAsOfChange("");
-
-                            onFilingChange(val);
-                        }
-                    }}
-                    value={
-                        cutoffMode === "current"
-                            ? "current"
-                            : cutoffMode === "as_of"
-                                ? "as_of"
-                                : knownFilings.some(item => item.accession === filing)
-                                    ? filing
-                                    : "custom_filing"
-                    }
-                >
-                    <option value="current">Current offering</option>
-                    {knownFilings.map(item => (
-                        <option key={item.accession} value={item.accession}>
-                            {`${item.form} · ${item.accession}`}
-                        </option>
-                    ))}
-                    <option value="custom_filing">Specific filing accession…</option>
-                    <option value="as_of">As-of date…</option>
-                </select>
-            </label>
+            <ControlField label="Filing scope">
+                {id => (
+                    <DropdownSelect
+                        aria-label="Filing scope"
+                        className="w-56"
+                        groups={scopeGroups}
+                        id={id}
+                        onValueChange={onScopeChange}
+                        options={[{ label: "Latest (whole offering)", value: "current" }]}
+                        value={scope}
+                    />
+                )}
+            </ControlField>
 
             {cutoffMode === "filing" && (
-                <label className="flex flex-col gap-1">
-                    <span className="text-muted-foreground font-medium">Accession</span>
-                    <input
-                        aria-label="Filing accession"
-                        className="bg-background h-7 w-44 rounded-md border px-2 text-xs tabular-nums"
-                        onChange={event => onFilingChange(event.target.value.trim())}
-                        placeholder="0001234567-26-000001"
-                        type="text"
-                        value={filing}
-                    />
-                </label>
+                <ControlField label="Accession">
+                    {id => (
+                        <Input
+                            aria-label="Filing accession"
+                            className="w-48 font-mono tabular-nums"
+                            id={id}
+                            onChange={event => onFilingChange(event.target.value.trim())}
+                            placeholder="0001234567-26-000001"
+                            value={filing}
+                        />
+                    )}
+                </ControlField>
             )}
 
             {cutoffMode === "as_of" && (
-                <label className="flex flex-col gap-1">
-                    <span className="text-muted-foreground font-medium">As-of date</span>
-                    <input
-                        aria-label="As-of date"
-                        className="bg-background h-7 rounded-md border px-2 text-xs tabular-nums"
-                        onChange={event => onAsOfChange(event.target.value)}
-                        type="date"
-                        value={asOf}
-                    />
-                </label>
+                <ControlField label="As of">
+                    {id => <DateInput aria-label="As-of date" className="w-40" id={id} onValueCommit={onAsOfChange} value={asOf} />}
+                </ControlField>
             )}
 
-            <label className="inline-flex h-7 cursor-pointer items-center gap-1.5 select-none">
-                <input
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-2 sm:ml-auto">
+                <ToggleField
                     checked={reportedOnly}
-                    onChange={event => onReportedOnlyChange(event.target.checked)}
-                    type="checkbox"
+                    label="Reported only"
+                    onChange={onReportedOnlyChange}
+                    title="Only values the filing states directly; excludes calculated, estimated and unknown values"
                 />
-                <span>Reported only</span>
-            </label>
-
-            <label className="inline-flex h-7 cursor-pointer items-center gap-1.5 select-none">
-                <input
+                <ToggleField
                     checked={withFormula}
-                    onChange={event => onWithFormulaChange(event.target.checked)}
-                    type="checkbox"
+                    label="Formula proof"
+                    onChange={onWithFormulaChange}
+                    title="Ask the API for the calculation behind each derived value"
                 />
-                <span>Include formula proof</span>
-            </label>
+            </div>
+        </div>
+    );
+}
+
+function StatementSkeleton() {
+    return (
+        <div aria-label="Loading registration statements" className="flex flex-col gap-2" role="status">
+            <Skeleton className="h-5 w-40" />
+            {Array.from({ length: 6 }, (_, index) => (
+                <div className="flex gap-4" key={index}>
+                    <Skeleton className="h-6 w-56" />
+                    <Skeleton className="h-6 flex-1" />
+                    <Skeleton className="h-6 flex-1" />
+                </div>
+            ))}
         </div>
     );
 }
@@ -854,6 +852,28 @@ export function IpoFinancialsPanel({ ipo }: { ipo: V2Ipo }) {
 
         setKnownFilings([]);
     }, [ipo.ipo_id, trackKey]);
+
+    const chooseScope = (value: ScopeChoice) => {
+        if (value === "current") {
+            setCutoffMode("current");
+
+            setFiling("");
+
+            setAsOf("");
+        }
+        else if (value === "as_of") {
+            setCutoffMode("as_of");
+
+            setFiling("");
+        }
+        else {
+            setCutoffMode("filing");
+
+            setAsOf("");
+
+            if (value !== "custom_filing") setFiling(value);
+        }
+    };
 
     const validFiling = cutoffMode === "filing" && ACCESSION_PATTERN.test(filing) ? filing : undefined;
 
@@ -902,9 +922,9 @@ export function IpoFinancialsPanel({ ipo }: { ipo: V2Ipo }) {
                 knownFilings={knownFilings}
                 onAsOfChange={setAsOf}
                 onBasisChange={setBasis}
-                onCutoffModeChange={setCutoffMode}
                 onFilingChange={setFiling}
                 onReportedOnlyChange={setReportedOnly}
+                onScopeChange={chooseScope}
                 onStatementChange={setStatement}
                 onWithFormulaChange={setWithFormula}
                 reportedOnly={reportedOnly}
@@ -913,11 +933,11 @@ export function IpoFinancialsPanel({ ipo }: { ipo: V2Ipo }) {
             />
 
             {waitingForCutoffInput && (
-                <p className="text-muted-foreground text-xs" role="status">
+                <Notice title={cutoffMode === "filing" ? "Enter a filing accession" : "Pick an as-of date"}>
                     {cutoffMode === "filing"
                         ? "Enter a valid SEC accession (0000000000-00-000000) or choose an observed filing to compare."
                         : "Select a valid as-of date (YYYY-MM-DD) to view historical offering statements."}
-                </p>
+                </Notice>
             )}
 
             {waitingForCutoffInput
@@ -925,7 +945,7 @@ export function IpoFinancialsPanel({ ipo }: { ipo: V2Ipo }) {
                 : error
                     ? <SecReadinessNotice error={error} operationId="getIpoFinancials" title="Failed to load registration statements" />
                     : isPending || data === null
-                        ? <p role="status">Loading registration statements…</p>
+                        ? <StatementSkeleton />
                         : <IpoFinancialsResult cik={issuerCik} data={data} statementFilter={statement} />}
         </div>
     );

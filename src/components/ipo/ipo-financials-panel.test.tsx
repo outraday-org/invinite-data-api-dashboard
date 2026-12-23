@@ -20,6 +20,13 @@ import { V2_IPOS } from "@/lib/sec/v2-fixtures";
 
 import { IpoFinancialsPanel, IpoFinancialsResult } from "./ipo-financials-panel";
 
+/** Pick an option of one of the panel's `DropdownSelect` pickers (button → menuitemradio). */
+async function choose(picker: string, option: string) {
+    fireEvent.click(screen.getByRole("button", { name: picker }));
+
+    fireEvent.click(await screen.findByRole("menuitemradio", { name: option }));
+}
+
 const mocks = vi.hoisted(() => ({
     useIpoFinancials: vi.fn(),
     useV2Filing: vi.fn(),
@@ -119,11 +126,11 @@ describe("IPO Financials", () => {
 
         expect(columns).toHaveLength(3);
 
-        expect(columns[1]).toHaveTextContent("2025-12-31");
+        expect(columns[1]).toHaveTextContent("Dec 31, 2025");
 
-        expect(columns[1]).toHaveTextContent("From 2025-01-01");
+        expect(columns[1]).toHaveTextContent("from Jan 1, 2025");
 
-        expect(columns[2]).toHaveTextContent("2024-12-31");
+        expect(columns[2]).toHaveTextContent("Dec 31, 2024");
 
         expect(table.getByRole("rowheader", { name: /Net loss/ })).toBeInTheDocument();
 
@@ -132,16 +139,16 @@ describe("IPO Financials", () => {
 
         expect(table.getByText("-7.00 (unscaled)")).toBeInTheDocument();
 
-        expect(table.getByText("As of 2025-11-30")).toBeInTheDocument();
+        expect(table.getByText("As of Nov 30, 2025")).toBeInTheDocument();
 
-        expect(table.queryByText("As of 2025-12-31")).toBeNull();
+        expect(table.queryByText("As of Dec 31, 2025")).toBeNull();
 
         expect(table.getByRole("link", { name: thisYear.source.accession })).toHaveAttribute("href", `/filings/${thisYear.source.accession}`);
 
         expect(table.getAllByText(/Inline XBRL/)).toHaveLength(2);
 
         // Clicking the cell drills down in place and shows the exact unrounded decimal string.
-        const cellButton = table.getByRole("button", { name: /Net loss, 2025-12-31/ });
+        const cellButton = table.getByRole("button", { name: /Net loss, Dec 31, 2025/ });
 
         fireEvent.click(cellButton);
 
@@ -204,9 +211,9 @@ describe("IPO Financials", () => {
 
         expect(table.getByRole("link", { name: prospectus.source.accession })).toBeInTheDocument();
 
-        expect(table.getByText("As of 2025-11-30")).toBeInTheDocument();
+        expect(table.getByText("As of Nov 30, 2025")).toBeInTheDocument();
 
-        expect(table.getByRole("columnheader", { name: /2025-12-31/ })).not.toHaveTextContent("USD");
+        expect(table.getByRole("columnheader", { name: /Dec 31, 2025/ })).not.toHaveTextContent("USD");
     });
 
     it("renders separate same-end unknown-start durations and labels a genuine instant independently", () => {
@@ -227,11 +234,11 @@ describe("IPO Financials", () => {
 
         const durations = within(screen.getByRole("table", { name: "Income statement" }));
 
-        expect(durations.getByRole("columnheader", { name: /Start not stated 3 months/ })).toHaveTextContent("2025-12-31");
+        expect(durations.getByRole("columnheader", { name: /3 months · Start not stated/ })).toHaveTextContent("Dec 31, 2025");
 
-        expect(durations.getByRole("columnheader", { name: /Start not stated 6 months/ })).toHaveTextContent("2025-12-31");
+        expect(durations.getByRole("columnheader", { name: /6 months · Start not stated/ })).toHaveTextContent("Dec 31, 2025");
 
-        expect(durations.getAllByText("Reporting currency not stated")).toHaveLength(2);
+        expect(durations.getAllByText("Currency not stated")).toHaveLength(2);
 
         expect(durations.getByRole("rowheader", { name: /Net loss.*\$/ })).toBeInTheDocument();
 
@@ -241,7 +248,7 @@ describe("IPO Financials", () => {
 
         const balance = within(screen.getByRole("table", { name: "Balance sheet" }));
 
-        expect(balance.getByRole("columnheader", { name: /As of 2025-12-31/ })).toBeInTheDocument();
+        expect(balance.getByRole("columnheader", { name: /As of Dec 31, 2025/ })).toBeInTheDocument();
 
         expect(balance.queryByText("Start not stated")).toBeNull();
     });
@@ -255,9 +262,9 @@ describe("IPO Financials", () => {
 
         const table = within(screen.getByRole("table", { name: "Balance sheet" }));
 
-        expect(table.getByRole("columnheader", { name: /As of 2025-12-31 Annual balance/ })).toBeInTheDocument();
+        expect(table.getByRole("columnheader", { name: /As of Dec 31, 2025 Annual balance/ })).toBeInTheDocument();
 
-        expect(table.getByRole("columnheader", { name: /As of 2025-12-31 Interim balance/ })).toBeInTheDocument();
+        expect(table.getByRole("columnheader", { name: /As of Dec 31, 2025 Interim balance/ })).toBeInTheDocument();
     });
 
     it.each(["pending", "partial"] as const)("shows %s gaps and an exact undated amount without a dated entry", (state) => {
@@ -360,7 +367,7 @@ describe("IPO Financials", () => {
         expect(screen.getByText("Derived quarter")).toBeInTheDocument();
 
         // Inspect reported HTML cell: shows original printed text vs normalized value + opens exact exhibit.
-        fireEvent.click(screen.getByRole("button", { name: /Revenue, 2025-12-31/ }));
+        fireEvent.click(screen.getByRole("button", { name: /Revenue, Dec 31, 2025/ }));
 
         const revProof = screen.getByTestId("ipo-cell-proof");
 
@@ -378,7 +385,7 @@ describe("IPO Financials", () => {
         fireEvent.click(screen.getByRole("button", { name: "Close" }));
 
         // Inspect derived Q4 basic EPS: expands nested weighted-average shares proof in place with no company lookup button.
-        fireEvent.click(screen.getByRole("button", { name: /Basic earnings per share, 2025-12-31/ }));
+        fireEvent.click(screen.getByRole("button", { name: /Basic earnings per share, Dec 31, 2025/ }));
 
         const epsProof = screen.getByTestId("ipo-cell-proof");
 
@@ -395,7 +402,7 @@ describe("IPO Financials", () => {
         expect(within(epsProof).getByTestId("nested-proof-q4_weighted_shares")).toHaveTextContent("92");
 
         // Inspect unknown-source cell: shows unknown quality and explicit reason codes.
-        fireEvent.click(screen.getByRole("button", { name: /Other supplemental measure, 2025-12-31/ }));
+        fireEvent.click(screen.getByRole("button", { name: /Other supplemental measure, Dec 31, 2025/ }));
 
         const unknownProof = screen.getByTestId("ipo-cell-proof");
 
@@ -404,7 +411,7 @@ describe("IPO Financials", () => {
         expect(within(unknownProof).getByTestId("ipo-no-formula-note")).toHaveTextContent("Quality is unknown");
     });
 
-    it("supports switching basis, statement, original vs amendment filing, filters, and isolates two tracks without prior-track cache reuse", () => {
+    it("supports switching basis, statement, original vs amendment filing, filters, and isolates two tracks without prior-track cache reuse", async () => {
         const reg = V2_IPOS.data[0].sources.registration!;
 
         const trackOne: V2Ipo = {
@@ -452,11 +459,11 @@ describe("IPO Financials", () => {
         // Switch basis to Standardized, statement to income, and compare original S-1 accession.
         fireEvent.click(screen.getByRole("button", { name: "Standardized" }));
 
-        fireEvent.change(screen.getByLabelText("Statement"), { target: { value: "income" } });
+        await choose("Statement", "Income statement");
 
-        fireEvent.change(screen.getByLabelText("Filing scope"), { target: { value: "0002156369-26-000016" } });
+        await choose("Filing scope", "S-1 · 0002156369-26-000016");
 
-        fireEvent.click(screen.getByLabelText("Reported only"));
+        fireEvent.click(screen.getByRole("switch", { name: "Reported only" }));
 
         expect(mocks.useIpoFinancials).toHaveBeenLastCalledWith(trackOne.ipo_id, {
             asOf: undefined,
@@ -486,7 +493,7 @@ describe("IPO Financials", () => {
         });
     });
 
-    it("asks nothing and shows no current rows while an as-of selection is unfinished (FU3914)", () => {
+    it("asks nothing and shows no current rows while an as-of selection is unfinished (FU3914)", async () => {
         const offering: V2Ipo = { ...V2_IPOS.data[0], has_financials: true, ipo_id: "r-0002156369-333-299903" };
 
         mocks.useIpoFinancials.mockReturnValue({
@@ -499,7 +506,7 @@ describe("IPO Financials", () => {
 
         expect(screen.getAllByText(/500/u).length).toBeGreaterThan(0);
 
-        fireEvent.change(screen.getByLabelText("Filing scope"), { target: { value: "as_of" } });
+        await choose("Filing scope", "As of a date…");
 
         expect(mocks.useIpoFinancials).toHaveBeenLastCalledWith("", expect.objectContaining({ asOf: undefined }));
 
@@ -507,7 +514,11 @@ describe("IPO Financials", () => {
 
         expect(screen.getByText(/Select a valid as-of date/u)).toBeTruthy();
 
-        fireEvent.change(screen.getByLabelText("As-of date"), { target: { value: "2026-02-01" } });
+        const asOfInput = screen.getByLabelText("As-of date");
+
+        fireEvent.change(asOfInput, { target: { value: "2026-02-01" } });
+
+        fireEvent.blur(asOfInput);
 
         expect(mocks.useIpoFinancials).toHaveBeenLastCalledWith(offering.ipo_id, expect.objectContaining({ asOf: "2026-02-01" }));
     });

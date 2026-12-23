@@ -20,6 +20,7 @@ import type {
 } from "@/lib/api/types";
 
 import { resolveReportedUnitKind } from "@/components/financials-presentation/reported-format";
+import { formatDay } from "@/lib/format";
 
 export type ParsedDecimal = {
     fracDigits: string;
@@ -540,7 +541,7 @@ export function ipoPeriodMetaLabels(period: V2IpoFinancialPeriod): {
 export function ipoNativeWindow(fact: Pick<V2IpoFinancialFact, "native_end" | "native_start">): null | string {
     if (fact.native_end === null) return null;
 
-    return fact.native_start === null ? `As of ${fact.native_end}` : `${fact.native_start} – ${fact.native_end}`;
+    return fact.native_start === null ? `As of ${formatDay(fact.native_end)}` : `${formatDay(fact.native_start)} – ${formatDay(fact.native_end)}`;
 }
 
 /** Collect distinct filings observed across loaded periods, newest `filed_at` first, for original/amendment switching. */

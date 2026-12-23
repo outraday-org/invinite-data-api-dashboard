@@ -177,6 +177,15 @@ describe("SEC filer IPO statements", () => {
 
         expect(screen.getByText("IPO metadata unavailable")).toBeInTheDocument();
 
+        // A pre-IPO filer without an instrument: the API's company resolver refuses it, which is no "unknown" filer.
+        mocks.useV2IposInfinite.mockReturnValue({ data: null, error: new ApiRequestError(404, { error: "not_covered", message: "No instrument is known for 2005295 (GET /v1/instruments?q=)" }), hasNextPage: false, isLoading: false });
+
+        rerender(<FilerStatements cik="2005295" />);
+
+        expect(screen.getByText("This filer's IPO offerings can't be looked up by CIK yet")).toBeInTheDocument();
+
+        expect(screen.queryByText("Not known to the SEC store")).toBeNull();
+
         metadata([page([])]);
 
         rerender(<FilerStatements cik="2156369" />);

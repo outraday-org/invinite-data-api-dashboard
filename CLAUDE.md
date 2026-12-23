@@ -245,6 +245,12 @@ This is a TanStack Start (React SSR) dashboard for the Invinite financial data A
   and listing-only offerings have no action. `IpoFinancialsPanel` loads only after selection with offering-scoped
   controls (basis, statement, original vs amendment filing / as-of, reported-only, proof), exact BigInt decimal
   formatting, in-place canonical proof & exhibit links, zero company/screener queries, and no prefetch or polling.
+  Panel controls are our primitives only (`SegmentedButtons` basis, `DropdownSelect` statement / filing scope, `Input`
+  accession, `DateInput` as-of committed on blur, `SwitchControl` Reported only / Formula proof); column heads and cell
+  windows use `formatDay`; loading is a skeleton. A `/v1/ipos?company=<cik>` 404 `not_covered` (the API resolves
+  `company=` only through `/v1/instruments`, so a pre-IPO filer without a listing is refused) reads "can't be looked up
+  by CIK yet" with a link to `/ipo-calendar`, never "Not known to the SEC store". `secErrorState` maps the dashboard's
+  own 409 `contract_pin_mismatch` to `reload_required` (a "Reload page" notice), never to "results changed — run it again".
 - **Shared search pieces**: `src/components/search/search-highlight.tsx` (`SpanHighlightedText`, `HighlightedText`, `SearchCoverageNote`), re-exported by `ask-this-call.tsx`; `Notice` lives in `src/components/ui/notice.tsx` (re-exported by `media-state.tsx`)
 
 ### Filings (backend `tasks/data-api-dashboard` O7 group 3)
