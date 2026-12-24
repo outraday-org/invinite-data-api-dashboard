@@ -609,11 +609,14 @@ export function IpoFinancialsResult({
             {visibleStatements.map(([kind, label]) => {
                 const periods = data.periods.filter(period => period.statement === kind && period.facts.length > 0);
 
+                // The notice above already says why nothing is shown: no bare heading without a table or a line below it.
+                if (periods.length === 0 && coverage.state !== "complete") return null;
+
                 return (
                     <Section key={kind} title={label}>
                         {periods.length > 0
                             ? <StatementTable label={label} onSelectCell={setSelectedCell} periods={periods} />
-                            : coverage.state === "complete" && <p className="text-sm text-muted-foreground">No periods were reported for this statement.</p>}
+                            : <p className="text-sm text-muted-foreground">No periods were reported for this statement.</p>}
                     </Section>
                 );
             })}
@@ -629,7 +632,7 @@ export function IpoFinancialsResult({
 function pendingTitle(reason: V2IpoFinancials["meta"]["coverage"]["reason"]) {
     switch (reason) {
         case "awaiting_source":
-            return "The filing is not in the SEC store yet. Its statements follow once it is.";
+            return "The filing is still waiting to be processed. Its statements follow after that.";
         case "statements_not_verified":
             return "The filing was read, but its statements could not be verified, so no figures are shown. Read them in the filing itself.";
         default:

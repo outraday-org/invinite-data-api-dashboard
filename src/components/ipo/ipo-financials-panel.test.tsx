@@ -328,7 +328,7 @@ describe("IPO Financials", () => {
     });
 
     it.each([
-        ["awaiting_source", /not in the SEC store yet/],
+        ["awaiting_source", /still waiting to be processed/],
         ["statements_not_verified", /could not be verified/],
         [undefined, /not ready yet/],
     ] as const)("says why statements are pending (%s)", (reason, text) => {
@@ -337,6 +337,8 @@ describe("IPO Financials", () => {
         render(<IpoFinancialsResult data={data} />);
 
         expect(screen.getByText(text)).toBeTruthy();
+
+        expect(screen.queryByText("Balance sheet")).toBeNull();
     });
 
     it("shows pending and failed publication as non-empty states", () => {
