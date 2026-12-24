@@ -151,7 +151,7 @@ describe("pinned reference bundle and shared proof fixtures", () => {
 
         expect(filingFormSelection.provenance.specSha256).toBe(specSha256);
 
-        expect(FINANCIAL_CONTRACT_PIN).toBe(`20.1.0:${specSha256.slice(0, 16)}`);
+        expect(FINANCIAL_CONTRACT_PIN).toBe(`20.2.0:${specSha256.slice(0, 16)}`);
 
         expect(OPERATIONS.getStandardizedFinancials.sdk.params).toHaveProperty("reported_only");
 

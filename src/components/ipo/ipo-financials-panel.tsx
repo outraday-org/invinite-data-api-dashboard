@@ -590,7 +590,7 @@ export function IpoFinancialsResult({
                     partial: coverage.reason === "registration_publication_failed"
                         ? "The SEC store could not process the registration statements."
                         : "Registration statements may be incomplete.",
-                    pending: "Registration statements are not ready yet.",
+                    pending: pendingTitle(coverage.reason),
                 }}
             />
 
@@ -623,6 +623,18 @@ export function IpoFinancialsResult({
             {filingTarget && <FilingDocumentDialog onClose={() => setFilingTarget(null)} target={filingTarget} />}
         </div>
     );
+}
+
+/** Why an offering has no statements: a wait, or a filing that was read but whose figures failed the checks. */
+function pendingTitle(reason: V2IpoFinancials["meta"]["coverage"]["reason"]) {
+    switch (reason) {
+        case "awaiting_source":
+            return "The filing is not in the SEC store yet. Its statements follow once it is.";
+        case "statements_not_verified":
+            return "The filing was read, but its statements could not be verified, so no figures are shown. Read them in the filing itself.";
+        default:
+            return "Registration statements are not ready yet.";
+    }
 }
 
 type CutoffMode = "as_of" | "current" | "filing";

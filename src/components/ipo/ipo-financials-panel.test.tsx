@@ -327,6 +327,18 @@ describe("IPO Financials", () => {
         expect(table.getByText("-4.00")).toBeInTheDocument();
     });
 
+    it.each([
+        ["awaiting_source", /not in the SEC store yet/],
+        ["statements_not_verified", /could not be verified/],
+        [undefined, /not ready yet/],
+    ] as const)("says why statements are pending (%s)", (reason, text) => {
+        const data: V2IpoFinancials = { meta: { coverage: { ...(reason && { reason }), state: "pending" }, selector: defaultSelector() }, periods: [] };
+
+        render(<IpoFinancialsResult data={data} />);
+
+        expect(screen.getByText(text)).toBeTruthy();
+    });
+
     it("shows pending and failed publication as non-empty states", () => {
         const pending: V2IpoFinancials = { meta: { coverage: { state: "pending" }, selector: defaultSelector() }, periods: [] };
 

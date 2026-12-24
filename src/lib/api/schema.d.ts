@@ -2635,7 +2635,7 @@ export interface paths {
          *
          *     Each cell carries canonical proof and unit metadata (`quality`, `source_kind`, `proof_status`, `reason_codes`, `unit_kind`, `currency`, `scale`, `source_cell` and optional `formula` when `with_formula=true`) independently from period `source.kind`. Values stay exact signed decimal strings in the statement's reporting currency.
          *
-         *     Coverage is limited to admissible S-1, S-1/A, F-1 and F-1/A filings; unsupported forms or missing statements return `not_covered`. Unresolved publications return pending or partial coverage, and historical cutoffs never fall back to current.
+         *     Coverage is limited to admissible S-1, S-1/A, F-1 and F-1/A filings; unsupported forms or missing statements return `not_covered`. Unresolved publications return pending or partial coverage with `meta.coverage.reason` where it is known, and historical cutoffs never fall back to current.
          */
         get: operations["getIpoFinancials"];
         put?: never;
@@ -10828,8 +10828,11 @@ export interface components {
                 coverage: {
                     /** @enum {string} */
                     state: "complete" | "partial" | "pending";
-                    /** @enum {string} */
-                    reason?: "registration_publication_failed" | "registration_scope_unresolved";
+                    /**
+                     * @description Why the statements are missing, when it is known. While `pending`: `awaiting_source` = the filed original is not stored yet; `statements_not_verified` = the filing was read, but its statements did not pass the checks, so waiting alone does not publish them. While `partial`: `registration_publication_failed` = the filing could not be processed; `registration_scope_unresolved` = the offering could not be resolved. Absent when no reason is recorded.
+                     * @enum {string}
+                     */
+                    reason?: "registration_publication_failed" | "registration_scope_unresolved" | "awaiting_source" | "statements_not_verified";
                 };
             };
             /** @description Verified HTML gaps for the selected accession or the current offering; an omitted list does not imply complete coverage. */
@@ -37612,8 +37615,8 @@ export interface operations {
                  */
                 form?: string;
                 /**
-                 * @description Section ids, comma list
-                 * @example 1A
+                 * @description 8-K item numbers, comma list (`2.02`, `5.02`; see GET /v1/catalog/form-8k-items)
+                 * @example 2.02
                  */
                 item?: string;
                 /**
