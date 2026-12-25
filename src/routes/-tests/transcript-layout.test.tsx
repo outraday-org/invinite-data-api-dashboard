@@ -8,7 +8,7 @@ import type { V2QaPair } from "@/lib/api/types";
 
 import { ApiRequestError } from "@/lib/api/errors";
 import { followWordDelta, useFollowScroll } from "@/lib/player/use-follow-scroll";
-import { QaScoreBadges, qaSegments } from "@/routes/$ticker/earnings-calls/-components/tabs/qa-tab";
+import { qaBlocks, QaScoreBadges, qaSegments } from "@/routes/$ticker/earnings-calls/-components/tabs/qa-tab";
 import { TranscriptTab } from "@/routes/$ticker/earnings-calls/-components/tabs/transcript-tab";
 import { TranscriptTurns } from "@/routes/$ticker/earnings-calls/-components/tabs/transcript-turns";
 import { TurnBlock } from "@/routes/$ticker/earnings-calls/-components/transcript/turn-block";
@@ -493,7 +493,7 @@ describe("Q&A", () => {
     it("cuts each question and answer out of the words transcript by its ms range", () => {
         const all = words(0, Array.from({ length: 40 }, (_, index) => `w${index}`));
 
-        const [question, answer] = qaSegments([PAIR], all);
+        const [question, answer] = qaSegments(qaBlocks([PAIR], []), all);
 
         expect(question.words?.map(word => word.text)).toEqual(["w12", "w13", "w14", "w15", "w16", "w17", "w18"]);
 
@@ -504,7 +504,7 @@ describe("Q&A", () => {
         expect(answer.endMs).toBe(30_000);
 
         // Before the recording is in: no words, plain text.
-        expect(qaSegments([PAIR], [])[0].words).toBeNull();
+        expect(qaSegments(qaBlocks([PAIR], []), [])[0].words).toBeNull();
     });
 
     it("shows the scores as badges; absent scores render nothing; the raw person id is never printed", () => {
