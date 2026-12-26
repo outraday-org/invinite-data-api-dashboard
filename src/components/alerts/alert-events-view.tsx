@@ -132,6 +132,9 @@ function detailValue(value: unknown): React.ReactNode {
 
     if (typeof value === "boolean") return value ? "Yes" : "No";
 
+    if (typeof value === "string" && /^https?:\/\/\S+$/u.test(value))
+        return <a className="text-primary break-all underline-offset-4 hover:underline" href={value} rel="noopener noreferrer" target="_blank">{value}</a>;
+
     if (typeof value === "object") return <pre className="max-w-full overflow-x-auto text-xs">{JSON.stringify(value, null, 2)}</pre>;
 
     return String(value);

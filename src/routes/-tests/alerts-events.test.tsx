@@ -181,6 +181,18 @@ describe("/alerts/events (the feed)", () => {
         }
     });
 
+    it("links the filing a fire names, in a new tab", () => {
+        const payload = ALERT_TYPE_FIELDS.filing.firedExample;
+
+        render(<SingleEventView error={null} event={fixtureEvent("evt_filing", { payload })} isLoading={false} onClose={vi.fn()} onRetry={vi.fn()} />);
+
+        const link = within(screen.getByTestId("fired-details")).getByRole("link");
+
+        expect(link).toHaveAttribute("href", payload.reason.details.url);
+
+        expect(link).toHaveAttribute("target", "_blank");
+    });
+
     it("omits absent optional fire details on historical or test events", () => {
         const original = ALERT_TYPE_FIELDS.filing.firedExample;
 
