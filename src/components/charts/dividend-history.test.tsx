@@ -132,6 +132,18 @@ describe("DividendHistory", () => {
         expect(screen.getByText("2 loaded payments")).toBeInTheDocument();
     });
 
+    it("explains the missing annual total when two separate quarters have unstated currencies", () => {
+        const { container } = render(<DividendHistory rows={[payment("2025-01-01", 0.3, null), payment("2025-06-01", 0.5, null)]} />);
+
+        expect(container.querySelectorAll(".recharts-bar-rectangle")).toHaveLength(2);
+
+        fireEvent.click(screen.getByRole("button", { name: "Annual" }));
+
+        expect(screen.getByText(/cannot be added/)).toBeInTheDocument();
+
+        expect(container.querySelectorAll(".recharts-bar-rectangle")).toHaveLength(0);
+    });
+
     it("hides the chart when no payments are loaded", () => {
         render(<DividendHistory rows={[]} />);
 

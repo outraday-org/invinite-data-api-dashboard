@@ -69,6 +69,18 @@ describe("dividend history", () => {
         expect(dividendHistory([], "quarterly", { currency: "USD", today })).toEqual([]);
     });
 
+    it.each(["quarterly", "annual"] as const)("withholds %s sums when the currency of multiple payments is unknown", (period) => {
+        const rows = [payment("2025-01-10", 0.4, 4, "CD", null), payment("2025-02-10", 0.5, 4, "CD", null)];
+
+        expect(dividendHistory(rows, period, { currency: "", today })).toMatchObject([{ amount: null, count: 2 }]);
+
+        for (const currency of ["CAD", "USD"]) {
+            const stated = rows.map(row => ({ ...row, currency }));
+
+            expect(dividendHistory(stated, period, { currency, today })).toMatchObject([{ amount: 0.9, count: 2 }]);
+        }
+    });
+
     it("never adds two currencies, and keeps payments without a stated currency apart from USD", () => {
         const rows = [
             payment("2025-02-01", 0.5, 4, "CD", "USD"),

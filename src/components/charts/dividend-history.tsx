@@ -55,13 +55,13 @@ export function DividendHistory({ incomplete = false, rows }: { incomplete?: boo
             )}
             description={(
                 <>
-                    Sum per share of loaded payments by ex-date, including special dividends.
-                    {" "}
-                    {currency === "" ? "The currency of these payments is not stated. " : `Amounts in ${currency}. `}
+                    {currency === ""
+                        ? "The currency of these payments is not stated. Only single payments are shown because multiple payments cannot be added. "
+                        : `Sum per share of loaded payments by ex-date, including special dividends. Amounts in ${currency}. `}
                     {currencies.length > 1 ? "Payments in another currency are never added; choose the currency to see them. " : ""}
                     {incomplete ? "Totals may be incomplete while filters, unloaded pages or coverage limit the history. " : ""}
                     {chartType === "bar" ? "Lighter bars mark possibly incomplete periods. " : "Possibly incomplete periods are marked in the tooltip. "}
-                    Gaps mean no loaded payments.
+                    {currency === "" ? "Gaps mean no payments or more than one payment in the period." : "Gaps mean no loaded payments."}
                 </>
             )}
             height={260}

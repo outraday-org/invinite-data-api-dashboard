@@ -34,11 +34,11 @@ export function dividendCurrencies(rows: ReadonlyArray<V2Dividend>): Array<strin
 }
 
 /**
- * Sum actual payments of ONE currency (`""` = the ones that state none) by ex-date: two currencies are never added.
+ * Sum payments of one stated currency by ex-date. Without a unit, only a single payment can be shown.
  * Never annualize the payment-frequency field. Missing periods remain unknown.
  */
 export function dividendHistory(rows: ReadonlyArray<V2Dividend>, period: DividendPeriod, { currency, incomplete = false, today }: { currency: string; incomplete?: boolean; today: string }): Array<DividendHistoryPoint> {
-    const buckets = new Map<number, { amount: number; count: number }>();
+    const buckets = new Map<number, { amount: null | number; count: number }>();
 
     for (const row of rows) {
         if (dividendCurrency(row) !== currency) continue;
@@ -47,13 +47,16 @@ export function dividendHistory(rows: ReadonlyArray<V2Dividend>, period: Dividen
 
         if (index === null || !Number.isFinite(row.cash_amount)) continue;
 
-        const bucket = buckets.get(index) ?? { amount: 0, count: 0 };
+        const bucket = buckets.get(index);
 
-        bucket.amount += row.cash_amount;
+        if (bucket) {
+            bucket.count += 1;
 
-        bucket.count += 1;
-
-        buckets.set(index, bucket);
+            bucket.amount = currency && bucket.amount !== null ? bucket.amount + row.cash_amount : null;
+        }
+        else {
+            buckets.set(index, { amount: row.cash_amount, count: 1 });
+        }
     }
 
     const indices = [...buckets.keys()].sort((a, b) => a - b);
@@ -68,7 +71,7 @@ export function dividendHistory(rows: ReadonlyArray<V2Dividend>, period: Dividen
         const bucket = buckets.get(index);
 
         points.push({
-            amount: bucket ? Number(bucket.amount.toPrecision(12)) : null,
+            amount: bucket?.amount == null ? null : Number(bucket.amount.toPrecision(12)),
             count: bucket?.count ?? 0,
             label: period === "annual" ? String(index) : `${Math.floor(index / 4)} Q${index % 4 + 1}`,
             partial: incomplete || current === null || index >= current,

@@ -38,7 +38,7 @@ This is a TanStack Start (React SSR) dashboard for the Invinite financial data A
   `20.6.0:572a56e6b268ef12`. Additive: `getEventOutline` and `QaPair.question_title` ("Call outline", Call page); of 20.5.0 the `currency` a
   dividend was declared in. 186 HTTP operations + `streamEvents`.
 - **Previous pin: Data API 20.5.0** (published 2026-12-26, tag `data-sdk-v20.5.0` at `ce03fd8f`, spec SHA-256
-  `b7aba5d22ef7bbac60b03871ad813be947a4c49cdb5765b826202b2f0d0a08af`; backend `tasks/dividend-currency/` task 3): the four bundle files
+  `b7aba5d22ef7bbac60b03871ad813be947a4c49cdb5765b826202b2f0d0a08af`; backend `tasks/old/X-dividend-currency/` task 3): the four bundle files
   byte-identical from the API's `reference/` at that tag, `schema.d.ts` the raw `generate:api` output; `FINANCIAL_CONTRACT_PIN`
   `20.5.0:b7aba5d22ef7bbac`. Additive over 20.4.0: `Dividend.currency` (nullable; "Dividends" below). Deploy after the API.
 - **Previous pin: Data API 20.4.0** (published 2026-12-26, tag `data-sdk-v20.4.0` at `a4de2e6d`, Fly v346, spec SHA-256
@@ -1597,7 +1597,7 @@ Declining is final and also withdraws an approval that was not applied yet. In n
   ex-date / pay date either way, a Type column (`dividend_type` codes named through the cached dividend catalog, raw code while loading/on failure or for an unknown code). Each amount is
   in the currency the payment was declared in (`Dividend.currency`, ENB: CAD); null prints the bare number, never `$`
   (`dividendCurrency`). The history chart sums ONE currency at a time: `dividendHistory` requires the currency, and a
-  switch appears when the loaded payments have more than one (a stated currency first). Live only after Data API 20.5.0:
+  switch appears when the loaded payments have more than one (a stated currency first). In the unstated group, a period with multiple payments shows a gap, never a sum. Live only after Data API 20.5.0:
   an older API sends no `currency`, so every amount would lose its symbol. **Market holidays** (`?from=&to=`): a day range inside the Upcoming / Past
   tab (`holidaysRequest`: it narrows the tab, never leaves it).
 - Tests: `src/routes/-tests/reference-pages.test.tsx`, `src/lib/reference/catalog.test.ts`; fixtures
