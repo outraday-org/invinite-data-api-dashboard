@@ -86,6 +86,16 @@ export function toTranscriptView(format: TranscriptFormat, data: unknown): Trans
     return turns.length > 0 ? { kind: "turns", turns } : { kind: "empty" };
 }
 
+/**
+ * Where a served turn (`turn_index` of the call outline counts in the answer's `turns`) stands among the shown ones, which leave
+ * out what `toTranscriptView` cannot read; -1 = it is not shown.
+ */
+export function shownTurnIndex(served: ReadonlyArray<unknown>, turnIndex: number) {
+    if (toTurn(served[turnIndex]) === null) return -1;
+
+    return served.slice(0, turnIndex).filter(turn => toTurn(turn) !== null).length;
+}
+
 /** The speaker's name, else the raw label ("Speaker A"). */
 export function speakerName(turn: Pick<TranscriptTurn, "name" | "speaker_label">) {
     if (turn.name) return turn.name;

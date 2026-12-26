@@ -37,6 +37,9 @@ export const earningsNeedsSubjects = (condition: Condition) => eventList(conditi
 export function eventFieldVisible(type: AlertType, condition: Condition, field: AlertConditionField): boolean {
     if (type === "earnings_call" && field === "keywords") return earningsNeedsKeywords(condition);
 
+    // The moment of the 10-Q / 10-K: a results 8-K has only one, and the API refuses the field beside it alone.
+    if (type === "earnings_results" && field === "financials_stage") return eventList(condition.report_kinds).includes("final");
+
     if (type === "news_keyword" && (field === "match" || field === "scope")) return eventList(condition.keywords).length > 0;
 
     if (type === "beneficial_ownership" && field === "crossing") return text(condition.min_percent_of_class) !== "" || text(condition.crossing) !== "";
@@ -51,6 +54,17 @@ export function eventFieldVisible(type: AlertType, condition: Condition, field: 
 
     return true;
 }
+
+/**
+ * The editor offers the moment of a new 10-Q / 10-K (`financials_stage`) only once the backend announces key numbers
+ * (`LIVE_FAST_PERIODS_MODE=on`, backend tasks/live-filing-speed task 9): until then both choices fire at the same time. Set
+ * this to `true` with that switch.
+ */
+export const FINANCIALS_STAGE_OFFERED = false;
+
+/** Shown by the editor? A stored value is always shown and always sent back, whatever the switch says. */
+export const eventFieldOffered = (condition: Condition, field: AlertConditionField, offered = FINANCIALS_STAGE_OFFERED): boolean =>
+    field !== "financials_stage" || offered || text(condition.financials_stage) !== "";
 
 /** Clear dependent choices only on a user gesture, never on hydration. */
 export function changeEventField(state: AlertFormState, field: AlertConditionField, value: FieldText): Condition {

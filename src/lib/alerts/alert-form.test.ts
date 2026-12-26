@@ -38,7 +38,7 @@ import {
     TEMPLATES_FIXTURE,
 } from "./alerts-fixtures";
 import { CONDITION_FIELDS } from "./condition-fields";
-import { changeEventField, eventFieldVisible } from "./event-condition";
+import { changeEventField, eventFieldOffered, eventFieldVisible } from "./event-condition";
 import { filingCompatibilityOf, proposeFilingFilters } from "./filing-condition";
 import filingFixtures from "./filingFormSelection.fixtures.json";
 import { macroScopeOf, proposeMacroScope } from "./macro-condition";
@@ -927,6 +927,33 @@ describe("event condition proposals", () => {
         expect(toCreateBody(dividend).body?.condition).toEqual({ days_before: 2, event: "ex_dividend", symbol: "AAPL" });
 
         expect(toCreateBody({ ...state, condition: { ...state.condition, offsets_days: "1, 7" } }).errors["condition.offsets_days"]).toBeDefined();
+    });
+
+    it("offers the moment of a 10-Q / 10-K only with the switch, and never drops or invents a stored one", () => {
+        const plain = { report_kinds: ["preliminary", "final"], symbol: "AAPL" };
+
+        const stored = { ...plain, financials_stage: "complete" };
+
+        expect(eventFieldOffered(plain, "financials_stage", false)).toBe(false);
+
+        expect(eventFieldOffered(plain, "financials_stage", true)).toBe(true);
+
+        expect(eventFieldOffered(stored, "financials_stage", false)).toBe(true);
+
+        expect(eventFieldOffered(plain, "report_kinds", false)).toBe(true);
+
+        const state = emptyAlertForm("earnings_results");
+
+        expect(toCreateBody({ ...state, condition: plain }).body?.condition).toEqual(plain);
+
+        expect(toCreateBody({ ...state, condition: stored }).body?.condition).toEqual(stored);
+
+        // A results 8-K has one moment: the API refuses the field beside it alone, so it is not sent.
+        const release = { ...stored, report_kinds: ["preliminary"] };
+
+        expect(eventFieldVisible("earnings_results", release, "financials_stage")).toBe(false);
+
+        expect(toCreateBody({ ...state, condition: release }).body?.condition).toEqual({ report_kinds: ["preliminary"], symbol: "AAPL" });
     });
 
     it("rejects repeated YoY metrics and permits the same fundamental metric in different periods", () => {

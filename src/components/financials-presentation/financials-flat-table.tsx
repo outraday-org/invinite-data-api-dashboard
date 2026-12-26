@@ -148,7 +148,7 @@ export function FinancialsFlatTable({ cik = null, columns, filedValues = false, 
                             <TableHead className={cn(STICKY_FIRST_CELL, STATEMENT_LABEL_CELL)}>Metric</TableHead>
                             {columns.map(column => (
                                 <TableHead className={PERIOD_CELL} key={column.label} title={column.title}>
-                                    <PeriodHeadLabel label={column.label} preliminary={column.preliminary} />
+                                    <PeriodHeadLabel label={column.label} note={column.preliminaryNote} preliminary={column.preliminary} />
                                 </TableHead>
                             ))}
                         </TableRow>

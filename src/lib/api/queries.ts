@@ -87,6 +87,7 @@ import type {
     V2DocumentVersionResponse,
     V2Event,
     V2EventComparisonResponse,
+    V2EventOutlineResponse,
     V2EventsResponse,
     V2EventsSort,
     V2EventStatsResponse,
@@ -283,6 +284,7 @@ import {
     getV2DocumentVersion,
     getV2Event,
     getV2EventComparison,
+    getV2EventOutline,
     getV2Events,
     getV2EventStats,
     getV2Fact,
@@ -1181,6 +1183,25 @@ export function useV2EventComparison(eventId: string, prior?: string) {
         errorMessage: null,
         load: apiKey => getV2EventComparison({ data: { apiKey, eventId, prior } }),
         queryKey: ["v2", "comparison", eventId, prior ?? ""],
+        staleTime: EARNINGS_EVENT_STALE_MS,
+    });
+}
+
+/**
+ * The call's outline (LITE, 1 credit). Most calls have none (404), which is no error to show: asked once per visit, and an
+ * answer without an outline is kept over tab changes and window focus. `mayFollow` (a call of the last day): opening the tab again
+ * asks again.
+ */
+export function useV2EventOutline(eventId: string, { mayFollow = false }: { mayFollow?: boolean } = {}) {
+    return useEarningsQuery<V2EventOutlineResponse>({
+        enabled: eventId.length > 0,
+        errorMessage: null,
+        load: apiKey => getV2EventOutline({ data: { apiKey, eventId } }),
+        queryKey: ["v2", "outline", eventId],
+        refetchOnReconnect: false,
+        refetchOnWindowFocus: false,
+        retry: false,
+        retryOnMount: mayFollow,
         staleTime: EARNINGS_EVENT_STALE_MS,
     });
 }

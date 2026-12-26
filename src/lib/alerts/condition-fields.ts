@@ -111,6 +111,9 @@ export const FIELD_SPECS: Partial<Record<AlertConditionField, Presentation>> = {
         label: "Filters",
         placeholder: "{\"op\": \"and\", \"children\": []}",
     },
+    financials_stage: {
+        label: "When a 10-Q / 10-K fires",
+    },
     form_categories: { label: "Filing categories" },
     form_types: {
         label: "Form types",
@@ -360,11 +363,11 @@ const INLINE_CONDITION_ORDER: Partial<Record<AlertType, ReadonlyArray<AlertCondi
     dividend: ["kinds", "amount_change", "dividend_types", "yield_rule"],
     earnings_call: ["events", "keywords"],
     earnings_call_keyword: ["keywords", "match", "scope", "speaker_roles", "min_mentions", "mention_delta_rule"],
-    earnings_results: ["report_kinds", "yoy_rules"],
+    earnings_results: ["report_kinds", "financials_stage", "yoy_rules"],
     event_countdown: ["event", "days_before", "offsets_days", "minutes_before", "notify_on_date_change"],
     filing: ["form_categories", "form_types", "stage", "items", "include_amendments"],
     filing_keyword: ["keywords", "match", "scope", "form_types"],
-    fundamental_metric: ["rules"],
+    fundamental_metric: ["rules", "financials_stage"],
     halt: ["statuses", "reason_codes"],
     holder_change: ["kinds", "managers", "min_value_usd", "min_change_pct"],
     indicator: ["template", "condition", "interval", "filters", "evaluation", "frequency"],

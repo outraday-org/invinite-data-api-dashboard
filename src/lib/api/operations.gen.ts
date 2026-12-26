@@ -2299,7 +2299,7 @@ export const ALERT_TYPE_FIELDS = {
                 "required": false
             },
             {
-                "description": "Results reports to fire on.",
+                "description": "Results reports to fire on: `preliminary` = the results 8-K, `final` = the 10-Q / 10-K (its moment: `financials_stage`).",
                 "enum": [
                     "preliminary",
                     "final"
@@ -2307,6 +2307,16 @@ export const ALERT_TYPE_FIELDS = {
                 "kind": "enum-list",
                 "name": "report_kinds",
                 "required": true
+            },
+            {
+                "description": "When a new 10-Q / 10-K fires: `key_numbers` (default) = as soon as every value this alert reads is stored from the report, before its full calculation; `complete` = once everything is calculated, ratios and growth included. A report or value without this early step fires with the full calculation in both cases, never twice. Results 8-Ks are not affected.",
+                "enum": [
+                    "key_numbers",
+                    "complete"
+                ],
+                "kind": "enum",
+                "name": "financials_stage",
+                "required": false
             },
             {
                 "description": "Year-over-year growth gates (signed percent).",
@@ -2333,6 +2343,16 @@ export const ALERT_TYPE_FIELDS = {
                 },
                 "unit": null,
                 "vocabulary": "subject"
+            },
+            "financials_stage": {
+                "source": {
+                    "enum": [
+                        "key_numbers",
+                        "complete"
+                    ]
+                },
+                "unit": null,
+                "vocabulary": "closed"
             },
             "report_kinds": {
                 "source": {
@@ -2403,7 +2423,7 @@ export const ALERT_TYPE_FIELDS = {
                 "required": true
             },
             {
-                "description": "Preliminary or final report.",
+                "description": "`preliminary` = the results 8-K; `final` = the 10-Q / 10-K, also when it fired on its key numbers (`financials_stage`).",
                 "kind": "string",
                 "name": "report_kind",
                 "required": true
@@ -2491,15 +2511,23 @@ export const ALERT_TYPE_FIELDS = {
                 },
                 "condition": {
                     "additionalProperties": false,
-                    "description": "Name exactly one company with cik or symbol. Only one growth rule per metric.",
+                    "description": "Name exactly one company with cik or symbol. Only one growth rule per metric. financials_stage needs report_kinds with final.",
                     "properties": {
                         "cik": {
                             "description": "The company by CIK.",
                             "pattern": "^\\d{1,10}$",
                             "type": "string"
                         },
+                        "financials_stage": {
+                            "description": "When a new 10-Q / 10-K fires: `key_numbers` (default) = as soon as every value this alert reads is stored from the report, before its full calculation; `complete` = once everything is calculated, ratios and growth included. A report or value without this early step fires with the full calculation in both cases, never twice. Results 8-Ks are not affected.",
+                            "enum": [
+                                "key_numbers",
+                                "complete"
+                            ],
+                            "type": "string"
+                        },
                         "report_kinds": {
-                            "description": "Results reports to fire on.",
+                            "description": "Results reports to fire on: `preliminary` = the results 8-K, `final` = the 10-Q / 10-K (its moment: `financials_stage`).",
                             "items": {
                                 "enum": [
                                     "preliminary",
@@ -4682,6 +4710,16 @@ export const ALERT_TYPE_FIELDS = {
                 "maxItems": 5,
                 "name": "rules",
                 "required": true
+            },
+            {
+                "description": "When a new 10-Q / 10-K fires: `key_numbers` (default) = as soon as every value this alert reads is stored from the report, before its full calculation; `complete` = once everything is calculated, ratios and growth included. A report or value without this early step fires with the full calculation in both cases, never twice. Results 8-Ks are not affected.",
+                "enum": [
+                    "key_numbers",
+                    "complete"
+                ],
+                "kind": "enum",
+                "name": "financials_stage",
+                "required": false
             }
         ],
         "example": {
@@ -4706,6 +4744,16 @@ export const ALERT_TYPE_FIELDS = {
                 },
                 "unit": null,
                 "vocabulary": "subject"
+            },
+            "financials_stage": {
+                "source": {
+                    "enum": [
+                        "key_numbers",
+                        "complete"
+                    ]
+                },
+                "unit": null,
+                "vocabulary": "closed"
             },
             "rules": {
                 "source": null,
@@ -4822,6 +4870,14 @@ export const ALERT_TYPE_FIELDS = {
                         "cik": {
                             "description": "The company by CIK.",
                             "pattern": "^\\d{1,10}$",
+                            "type": "string"
+                        },
+                        "financials_stage": {
+                            "description": "When a new 10-Q / 10-K fires: `key_numbers` (default) = as soon as every value this alert reads is stored from the report, before its full calculation; `complete` = once everything is calculated, ratios and growth included. A report or value without this early step fires with the full calculation in both cases, never twice. Results 8-Ks are not affected.",
+                            "enum": [
+                                "key_numbers",
+                                "complete"
+                            ],
                             "type": "string"
                         },
                         "rules": {
@@ -28143,7 +28199,7 @@ const SHARED_WEBHOOK_128 = [
         "name": "report_kind",
         "required": true,
         "schema": {
-            "description": "Preliminary or final report.",
+            "description": "`preliminary` = the results 8-K; `final` = the 10-Q / 10-K, also when it fired on its key numbers (`financials_stage`).",
             "type": "string",
         },
     },

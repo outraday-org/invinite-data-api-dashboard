@@ -28,6 +28,18 @@ describe("alertFormSummary (the form in words)", () => {
         });
     });
 
+    it("says when a 10-Q / 10-K fires only where the alert states it", () => {
+        const base = { ...emptyAlertForm("earnings_results"), condition: { report_kinds: ["final"], symbol: "AAPL" } };
+
+        const words = (stage: string) => alertFormSummary({ ...base, condition: { ...base.condition, financials_stage: stage } }).details;
+
+        expect(words("complete")).toContain("10-Q / 10-K once everything is calculated");
+
+        expect(words("key_numbers")).toContain("10-Q / 10-K on its key numbers");
+
+        expect(alertFormSummary(base).details.join(" ")).not.toContain("10-Q");
+    });
+
     it("prioritizes the rolling window and does not describe the inactive baseline", () => {
         const state = {
             ...emptyAlertForm("price_move"),

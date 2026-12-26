@@ -1,13 +1,15 @@
 import * as React from "react";
 import { toast } from "sonner";
 
+import type { V2EventOutlineResponse, V2TranscriptResponse } from "@/lib/api/types";
 import type { TimedWord } from "@/lib/earnings/follow-along";
 import type { TranscriptView } from "@/lib/earnings/transcript";
 
 import { Skeleton } from "@/components/ui/skeleton";
 import { ApiRequestError } from "@/lib/api/errors";
-import { useV2Participants, useV2Transcript, useV2TranscriptVersions } from "@/lib/api/queries";
+import { useV2EventOutline, useV2Participants, useV2Transcript, useV2TranscriptVersions } from "@/lib/api/queries";
 import { callFileStem } from "@/lib/download";
+import { expectsOutline, outlineEntries, outlineMayFollow } from "@/lib/earnings/call-outline";
 import { timedWordsOfTurns, toWordTurns } from "@/lib/earnings/follow-along";
 import { scrollToTurn } from "@/lib/earnings/scroll-to-turn";
 import { toTranscriptView, transcriptPlainText } from "@/lib/earnings/transcript";
@@ -21,6 +23,7 @@ import { useCallAudio } from "../audio-context";
 import { MediaState, Notice } from "../media-state";
 import { recordingFilename } from "../player/recording-player";
 import { TranscriptToolbar } from "../transcript/transcript-toolbar";
+import { OutlineLayout } from "./call-outline";
 import { TranscriptTurns, useSpeakerImages } from "./transcript-turns";
 
 function TranscriptBody({
@@ -54,7 +57,35 @@ function TranscriptBody({
     return <TranscriptTurns qaStartMs={qaStartMs} speakerImages={speakerImages} view={view} words={words} />;
 }
 
-/** The current cleaned transcript, with its speakers and Q&A boundary; raw turns remain available while cleaning is pending. */
+/** How long a transcript that is in waits for the outline's answer (it decides the text's width) before it is shown. */
+const OUTLINE_WAIT_MS = 1500;
+
+/** Whether `waiting` has lasted `ms`. */
+function useWaitedOut(waiting: boolean, ms: number) {
+    const [over, setOver] = React.useState(false);
+
+    React.useEffect(() => {
+        if (!waiting) return undefined;
+
+        const timer = setTimeout(() => setOver(true), ms);
+
+        return () => clearTimeout(timer);
+    }, [ms, waiting]);
+
+    return over;
+}
+
+/** The outline's entries placed in the text on screen; `[]` = no outline of this version (or no turns to go to). */
+function useOutlineEntries(outline: null | V2EventOutlineResponse, transcript: null | V2TranscriptResponse, view: null | TranscriptView) {
+    return React.useMemo(
+        () => outline !== null && transcript !== null && outline.transcript_version === transcript.version && view?.kind === "turns"
+            ? outlineEntries({ outline, served: transcript.turns, turns: view.turns })
+            : [],
+        [outline, transcript, view],
+    );
+}
+
+/** The current cleaned transcript, with its speakers and Q&A boundary; raw turns remain available while cleaning is pending. Beside it the call's outline, when it has one. */
 export function TranscriptTab({ event, eventId, onTranscriptJumpHandled, transcriptJump }: CallTabProps) {
     const versions = useV2TranscriptVersions(eventId);
 
@@ -81,6 +112,21 @@ export function TranscriptTab({ event, eventId, onTranscriptJumpHandled, transcr
 
     const shown = transcript.data ?? undefined;
 
+    // Once per opening of the tab: a clock read in render would not be pure.
+    const [mayFollow] = React.useState(() => outlineMayFollow(event, Date.now()));
+
+    const outline = useV2EventOutline(eventId, { mayFollow });
+
+    const entries = useOutlineEntries(outline.data, transcript.data, view);
+
+    // The text of a call that should have an outline waits for the answer instead of moving when it comes. An older call's text
+    // is shown at once: hardly any has one, and then the column joins it.
+    const outlinePending = outline.isLoading && view?.kind === "turns" && expectsOutline(event);
+
+    const waitedOut = useWaitedOut(outlinePending, OUTLINE_WAIT_MS);
+
+    const holdText = outlinePending && !waitedOut;
+
     React.useEffect(() => {
         if (!transcriptJump) return;
 
@@ -99,7 +145,7 @@ export function TranscriptTab({ event, eventId, onTranscriptJumpHandled, transcr
             return;
         }
 
-        if (!shown || !view) return;
+        if (!shown || !view || holdText) return;
 
         if (view.kind !== "turns") {
             notify("This transcript has no turns to locate the passage in");
@@ -121,7 +167,7 @@ export function TranscriptTab({ event, eventId, onTranscriptJumpHandled, transcr
         void scrollToTurn(transcriptJump.ms, 2000).then((found) => {
             if (!found) notify("The passage could not be found in the transcript");
         });
-    }, [onTranscriptJumpHandled, shown, transcript.error, transcriptJump, view]);
+    }, [holdText, onTranscriptJumpHandled, shown, transcript.error, transcriptJump, view]);
 
     const shownVersion = transcript.data?.version ?? null;
 
@@ -171,10 +217,9 @@ export function TranscriptTab({ event, eventId, onTranscriptJumpHandled, transcr
                 <div className="text-muted-foreground">Company-published transcript (no audio timings)</div>
             )}
 
-            {/* The reading column: ≈ 72 characters a line in the transcript (ui-redesign task 10). */}
-            <div className={READING_COLUMN_CLASS}>
-                <TranscriptBody error={transcript.error} qaStartMs={qaStartMs} speakerImages={speakerImages} view={view} words={words} />
-            </div>
+            <OutlineLayout className={READING_COLUMN_CLASS} entries={entries} pending={outlinePending}>
+                <TranscriptBody error={transcript.error} qaStartMs={qaStartMs} speakerImages={speakerImages} view={holdText ? null : view} words={words} />
+            </OutlineLayout>
         </div>
     );
 }

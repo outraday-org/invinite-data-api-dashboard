@@ -45,6 +45,13 @@ export function followWordDelta({ bottom, insetTop, top, viewportHeight }: { bot
 
 const targetsWithin = (event: Event, selector: string) => event.target instanceof Element && event.target.closest(selector) !== null;
 
+/** Inside an area marked `data-own-scroll` (the call outline) that is long enough to scroll: the page stays. */
+function scrollsItself(event: Event) {
+    const area = event.target instanceof Element ? event.target.closest("[data-own-scroll]") : null;
+
+    return area !== null && area.scrollHeight > area.clientHeight;
+}
+
 /**
  * A press on the window's own scrollbar (O4): it targets the root element, right of (or below) the client area. A drag
  * of the scrollbar fires no wheel / touch / key event, so it is told apart here.
@@ -108,41 +115,51 @@ export function useFollowScroll({
         if (delta !== 0) window.scrollBy({ behavior: "smooth", top: delta });
     }, [activeIndex, activeWord, block, containerRef, following]);
 
-    React.useEffect(() => {
-        if (!following) return;
+    useReaderScroll(following, () => setFollow(false));
+}
 
-        const stop = (event: Event) => {
-            if (!targetsWithin(event, NON_PAGE_SCROLL_SELECTOR)) setFollow(false);
+/**
+ * Calls `onScroll` when the READER scrolls the page: a wheel, a touch move, a scroll key or a press on the page's scrollbar
+ * (never a programmatic scroll, never a move inside a control or an area that scrolls itself).
+ */
+export function useReaderScroll(enabled: boolean, onScroll: () => void) {
+    const report = React.useEffectEvent(onScroll);
+
+    React.useEffect(() => {
+        if (!enabled) return;
+
+        const onMove = (event: Event) => {
+            if (!targetsWithin(event, NON_PAGE_SCROLL_SELECTOR) && !scrollsItself(event)) report();
         };
 
         const onKeyDown = (event: KeyboardEvent) => {
             if (!SCROLL_KEYS.has(event.key) || event.altKey || event.ctrlKey || event.metaKey) return;
 
-            if (targetsWithin(event, CONTROL_SELECTOR)) return;
+            if (targetsWithin(event, CONTROL_SELECTOR) || scrollsItself(event)) return;
 
-            setFollow(false);
+            report();
         };
 
         const onPointerDown = (event: PointerEvent) => {
-            if (onPageScrollbar(event)) setFollow(false);
+            if (onPageScrollbar(event)) report();
         };
 
-        window.addEventListener("wheel", stop, { passive: true });
+        window.addEventListener("wheel", onMove, { passive: true });
 
         window.addEventListener("pointerdown", onPointerDown);
 
-        window.addEventListener("touchmove", stop, { passive: true });
+        window.addEventListener("touchmove", onMove, { passive: true });
 
         window.addEventListener("keydown", onKeyDown);
 
         return () => {
-            window.removeEventListener("wheel", stop);
+            window.removeEventListener("wheel", onMove);
 
-            window.removeEventListener("touchmove", stop);
+            window.removeEventListener("touchmove", onMove);
 
             window.removeEventListener("pointerdown", onPointerDown);
 
             window.removeEventListener("keydown", onKeyDown);
         };
-    }, [following, setFollow]);
+    }, [enabled]);
 }

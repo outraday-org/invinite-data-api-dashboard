@@ -11,10 +11,12 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from "@/compon
 import { LoadMoreButton } from "@/components/ui/load-more-button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useV2Participants, useV2QaInfinite, useV2Transcript } from "@/lib/api/queries";
+import { qaOutlineEntries } from "@/lib/earnings/call-outline";
 import { buildCaptionWords, wordsBetween } from "@/lib/earnings/follow-along";
 import { answerParts } from "@/lib/earnings/qa-answers";
 import { speakerName, toTranscriptView } from "@/lib/earnings/transcript";
 import { READING_COLUMN_CLASS } from "@/lib/layout";
+import { FOLLOW_SCROLL_MARGIN_CLASS } from "@/lib/player/use-follow-scroll";
 import { cn } from "@/lib/utils";
 
 import type { CallTabProps } from "../call-tabs";
@@ -24,6 +26,7 @@ import type { SpeakerImages } from "./transcript-turns";
 import { useCallAudio } from "../audio-context";
 import { MediaState, NO_TRANSCRIPT_TITLE, Notice } from "../media-state";
 import { PlaybackTurnBlock, PlaybackTurns } from "../transcript/playback-turns";
+import { OutlineLayout } from "./call-outline";
 import { useSpeakerImages } from "./transcript-turns";
 
 const QA_PAGE_LIMIT = 50;
@@ -138,7 +141,9 @@ const QaCard = React.memo(function QaCard({
     return (
         // One pair per block, hairlines between them (no card per pair, ui-redesign task 10); a follow-up is indented
         // under the question before it.
-        <article className={cn("flex flex-col gap-3 border-t pt-4 first:border-t-0 first:pt-0", pair.is_follow_up && "ml-6 border-l-2 pl-3")}>
+        <article className={cn(FOLLOW_SCROLL_MARGIN_CLASS, "flex flex-col gap-3 border-t pt-4 first:border-t-0 first:pt-0", pair.is_follow_up && "ml-6 border-l-2 pl-3")} data-outline-anchor>
+            {/* Our own short wording of the question (AI-generated); the question itself stands below it. */}
+            {pair.question_title && <h3 className="font-medium">{pair.question_title}</h3>}
             <QaScoreBadges scores={pair.scores} />
             <PlaybackTurnBlock
                 badge={<Badge variant="outline">{pair.is_follow_up ? "Follow-up" : "Question"}</Badge>}
@@ -196,6 +201,7 @@ export function qaSegments(blocks: ReadonlyArray<QaBlock>, words: ReadonlyArray<
  * `question_start_ms` … `question_end_ms` / `answer_start_ms` … `answer_end_ms`; plain text before), and the pair's
  * scores (`include=scores`) as badges with their evidence. An answer given by several executives is one block per speaker:
  * the transcript's turns say where it changes (asked for only when a pair on the page has more than one answerer).
+ * With question titles the questions stand beside the pairs as contents (`OutlineLayout`, the Transcript tab's).
  */
 export function QaTab({ eventId }: CallTabProps) {
     const {
@@ -215,7 +221,7 @@ export function QaTab({ eventId }: CallTabProps) {
 
     const words = React.useMemo(() => buildCaptionWords(wordTurns, speakerName), [wordTurns]);
 
-    const pairs = React.useMemo(() => data?.pages.flatMap(page => page.data) ?? [], [data]);
+    const pairs = React.useMemo<Array<V2QaPair>>(() => data?.pages.flatMap(page => page.data) ?? [], [data]);
 
     const cutsAnswers = wordTurns.length === 0 && pairs.some(pair => pair.answers.length > 1);
 
@@ -233,6 +239,8 @@ export function QaTab({ eventId }: CallTabProps) {
 
     const segments = React.useMemo(() => qaSegments(blocks, words), [blocks, words]);
 
+    const entries = React.useMemo(() => qaOutlineEntries(blocks), [blocks]);
+
     if (error) return <MediaState error={error} notFound={NO_TRANSCRIPT_TITLE} operationId="listQa" title="Failed to load Q&A" />;
 
     if (isLoading) return <Skeleton className="h-40 w-full" />;
@@ -241,9 +249,12 @@ export function QaTab({ eventId }: CallTabProps) {
 
     return (
         <div className="flex flex-col gap-2">
-            <PlaybackTurns className={cn("flex flex-col gap-4", READING_COLUMN_CLASS)} segments={segments}>
-                {blocks.map(block => <QaCard block={block} images={images} key={block.pair.seq} segments={segments} />)}
-            </PlaybackTurns>
+            {/* The questions as contents: from the loaded pairs, so the list grows with "Load more". */}
+            <OutlineLayout className={READING_COLUMN_CLASS} entries={entries} note={hasNextPage ? "More questions are not loaded yet." : undefined}>
+                <PlaybackTurns className="flex flex-col gap-4" segments={segments}>
+                    {blocks.map(block => <QaCard block={block} images={images} key={block.pair.seq} segments={segments} />)}
+                </PlaybackTurns>
+            </OutlineLayout>
 
             <LoadMoreButton
                 hasNextPage={Boolean(hasNextPage)}

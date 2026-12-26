@@ -164,7 +164,9 @@ const REASON_CODE_TEXT: Record<string, string> = {
     missing_operand: "A required operand was missing at the selected cutoff.",
     non_gaap_refused: "A non-GAAP or unverified release figure was refused in favor of GAAP/IFRS rules.",
     not_evaluated: "This value has no current evaluated quality proof yet.",
+    preliminary_calculation_pending: "The filed 10-Q / 10-K states this value or it follows from it; the report's full calculation is still running and confirms it.",
     preliminary_superseded: "Preliminary release evidence was superseded or ineligible at this cutoff.",
+    preliminary_unverified_release: "The value comes from the earnings release (8-K); the 10-Q / 10-K replaces it.",
     proof_truncated: "Nested proof expansion reached the depth or operand limit; proof is partial.",
     unverified_press_release: "An unverified press release figure was refused because independent verification failed.",
 };

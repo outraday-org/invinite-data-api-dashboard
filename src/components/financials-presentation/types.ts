@@ -19,8 +19,10 @@ export type PresentationFact
 export type PresentationPeriod = {
     facts: Array<AsReportedPresentationFactRaw> | Array<StandardizedPresentationFactRaw>;
     label: string;
-    /** `source.is_preliminary`: the period's values come from the earnings release before the 10-Q / 10-K. */
+    /** `source.is_preliminary`: values of a results 8-K, or of a new 10-Q / 10-K before its full calculation. */
     preliminary?: boolean;
+    /** Which of the two, in words (the badge's tooltip). */
+    preliminaryNote?: string;
     reportedPeriod?: V2StatementPeriod;
     /** The column header's tooltip (the filing the period was rendered from). */
     title?: string;

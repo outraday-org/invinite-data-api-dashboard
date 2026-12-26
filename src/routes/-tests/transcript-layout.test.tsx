@@ -44,6 +44,8 @@ vi.mock("@/lib/player/player-context", () => ({
 const requests = vi.hoisted(() => ({ cleanedError: null as Error | null, transcript: [] as Array<unknown>, versions: [] as Array<unknown> | null, versionsError: null as Error | null }));
 
 vi.mock("@/lib/api/queries", () => ({
+    // No outline: the tab as every call without one shows it (`call-outline.test.tsx` tests the panel).
+    useV2EventOutline: () => ({ data: null, isLoading: false }),
     useV2Participants: () => ({ data: null }),
     useV2QaInfinite: vi.fn(),
     useV2Transcript: (input: { eventId: string; layer?: string }) => {

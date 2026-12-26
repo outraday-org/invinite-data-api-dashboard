@@ -38,6 +38,8 @@ export const effectiveAlertDefault = (
 
     if (type === "filing" && path === "condition.stage") return "detected";
 
+    if (["earnings_results", "fundamental_metric"].includes(type) && path === "condition.financials_stage") return "key_numbers";
+
     if (["beneficial_ownership", "filing"].includes(type) && path === "condition.include_amendments") return true;
 
     if (type === "volume_spike" && context.volumeMode !== "session" && path === "condition.baseline_mode")

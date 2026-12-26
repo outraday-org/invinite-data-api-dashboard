@@ -36,6 +36,7 @@ import type {
     V2DocumentSectionsResponse,
     V2DocumentVersionResponse,
     V2EventComparisonResponse,
+    V2EventOutlineResponse,
     V2EventResponse,
     V2EventsResponse,
     V2EventsSort,
@@ -806,6 +807,19 @@ export const getV2EventComparison = createServerFn({ method: "POST" })
     .handler(async ({ data }): Promise<V2EventComparisonResponse> => {
         const { data: res, error, response } = await createApiClient(data.apiKey).GET("/v1/events/{event_id}/comparison", {
             params: { path: { event_id: data.eventId }, query: v2Query({ prior: data.prior }) },
+        });
+
+        if (error) throwApiError(error, response);
+
+        return res;
+    });
+
+/** The outline of the current transcript version; 404 `not_found` while a call has none (the `detail` says why). */
+export const getV2EventOutline = createServerFn({ method: "POST" })
+    .inputValidator(eventInputSchema)
+    .handler(async ({ data }): Promise<V2EventOutlineResponse> => {
+        const { data: res, error, response } = await createApiClient(data.apiKey).GET("/v1/events/{event_id}/outline", {
+            params: { path: { event_id: data.eventId } },
         });
 
         if (error) throwApiError(error, response);

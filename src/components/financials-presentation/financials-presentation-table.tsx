@@ -363,7 +363,7 @@ export function FinancialsPresentationTable({
                             </TableHead>
                             {periods.map(period => (
                                 <TableHead className={PERIOD_CELL} key={period.label} title={period.title}>
-                                    <PeriodHeadLabel label={period.label} preliminary={period.preliminary} />
+                                    <PeriodHeadLabel label={period.label} note={period.preliminaryNote} preliminary={period.preliminary} />
                                 </TableHead>
                             ))}
                         </TableRow>

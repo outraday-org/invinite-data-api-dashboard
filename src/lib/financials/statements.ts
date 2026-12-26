@@ -151,6 +151,18 @@ export function completePeriodsOnly<TRow extends PeriodCoordinates>(rows: Readon
     return rows.filter(row => periodLabel(row) !== last);
 }
 
+/** Does a new 10-Q / 10-K itself carry the preliminary values (its full calculation still runs), or a results 8-K? */
+const fromReport = (source: { form?: null | string }) => /^10-[KQ]/u.test(source.form ?? "");
+
+/** What a preliminary period rests on, in words; null on a final one (`source.is_preliminary`, one flag for both cases). */
+export function preliminaryNote(source: { form?: null | string; is_preliminary?: boolean }) {
+    if (!source.is_preliminary) return null;
+
+    return fromReport(source)
+        ? "preliminary: figures from the filed 10-Q / 10-K, its full calculation is still running"
+        : "preliminary: earnings release figures before the 10-Q / 10-K";
+}
+
 /** The filing a period was rendered from, in words (the column header's tooltip). */
 export function filingSourceText(source: V2FilingSource) {
     // The day as the "From filing" picker names it (`formatDay`: the viewer's day of the instant), never its UTC slice.
@@ -159,7 +171,7 @@ export function filingSourceText(source: V2FilingSource) {
     return [
         `${source.form} filed ${filed} · ${source.accession}`,
         source.restated ? "restated by a later filing" : null,
-        source.is_preliminary ? "preliminary: earnings release figures before the 10-Q / 10-K" : null,
+        preliminaryNote(source),
     ].filter(Boolean).join(" · ");
 }
 
@@ -202,8 +214,10 @@ export type StatementColumn = {
     periodStart?: null | string;
     /** Last day of the period: the "Filed values" request's `period_end`. */
     periodEnd?: string;
-    /** `source.is_preliminary`: the period's values come from the earnings release before the 10-Q / 10-K. */
+    /** `source.is_preliminary`: values of a results 8-K, or of a new 10-Q / 10-K before its full calculation. */
     preliminary?: boolean;
+    /** Which of the two, in words (the badge's tooltip). */
+    preliminaryNote?: string;
     title: string;
 };
 
@@ -308,6 +322,7 @@ export function statementColumns(rows: ReadonlyArray<V2StatementPeriod>, stateme
         periodEnd: row.period_end,
         periodStart: instant ? null : row.period_start ?? null,
         preliminary: row.source.is_preliminary,
+        preliminaryNote: preliminaryNote(row.source) ?? undefined,
         title: columnTitleText(row, instant),
     }));
 }
@@ -453,6 +468,7 @@ export function presentationPeriods(rows: ReadonlyArray<V2StatementPeriod>, stat
             facts: Array.isArray(facts) ? facts : [],
             label: periodLabel(instant ? { ...row, period_start: null } : row),
             preliminary: row.source.is_preliminary,
+            preliminaryNote: preliminaryNote(row.source) ?? undefined,
             reportedPeriod: asReported ? row : undefined,
             title: columnTitleText(row, instant),
         };

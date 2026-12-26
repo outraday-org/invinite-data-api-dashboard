@@ -108,6 +108,7 @@ export const V2_FILING_10K: V2FilingDetailResponse = {
     company: AAPL,
     documents: [
         {
+            bytes: 1_520_113,
             current_version_id: "8be0b759-1a9d-5f89-8308-bd86185f5e1f",
             description: "10-K",
             filename: "aapl-20260926.htm",
@@ -115,6 +116,7 @@ export const V2_FILING_10K: V2FilingDetailResponse = {
             type: "10-K",
         },
         {
+            bytes: 48_201,
             current_version_id: "5306c415-7af9-5e5b-a83a-857f27126d6e",
             description: "EX-4.1",
             filename: "a10-kexhibit4109262026.htm",
@@ -122,6 +124,7 @@ export const V2_FILING_10K: V2FilingDetailResponse = {
             type: "EX-4.1",
         },
         {
+            bytes: null,
             current_version_id: null,
             description: "XBRL TAXONOMY EXTENSION SCHEMA DOCUMENT",
             filename: "aapl-20260926.xsd",

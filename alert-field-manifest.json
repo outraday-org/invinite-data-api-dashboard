@@ -1214,6 +1214,22 @@
       "note": "a decimal string, compared in the metric's own unit"
     },
     {
+      "type": "fundamental_metric",
+      "path": "financials_stage",
+      "cardinality": "one",
+      "max": null,
+      "required": false,
+      "kind": "closed",
+      "source": {
+        "enum": [
+          "key_numbers",
+          "complete"
+        ]
+      },
+      "unit": null,
+      "bounds": null
+    },
+    {
       "type": "earnings_results",
       "path": "cik",
       "kind": "subject",
@@ -1252,6 +1268,22 @@
         "enum": [
           "preliminary",
           "final"
+        ]
+      },
+      "unit": null,
+      "bounds": null
+    },
+    {
+      "type": "earnings_results",
+      "path": "financials_stage",
+      "cardinality": "one",
+      "max": null,
+      "required": false,
+      "kind": "closed",
+      "source": {
+        "enum": [
+          "key_numbers",
+          "complete"
         ]
       },
       "unit": null,
@@ -3839,10 +3871,10 @@
   "provenance": {
     "repository": "https://github.com/outraday-org/invinite-data-api",
     "version": "1.0.0",
-    "specSha256": "24837dd4d4d3c6afe6c8ff42748728564873a69c45bce880b42c3fe2d86651fb",
+    "specSha256": "ab44c3bdc44bd3ca8b0f4601c4a562db2381d6644fe29f64955aaccd4376a103",
     "sourceHashes": {
-      "openapi.json": "24837dd4d4d3c6afe6c8ff42748728564873a69c45bce880b42c3fe2d86651fb",
-      "package.json": "ea96a18c1c987bfee8e8daf3d0b1b3018e96f2c30d556d82c8af049e3934b315",
+      "openapi.json": "ab44c3bdc44bd3ca8b0f4601c4a562db2381d6644fe29f64955aaccd4376a103",
+      "package.json": "6aac26ee0e11b03eb9e37e7cf51582ecd2bad087478d6568f1fac1911333f9dc",
       "scripts/alert-field-manifest.ts": "23f995e46cd9fb1c39e8a4c1459721038e6e8e752f5e8b0ff9585be9f41bba25",
       "scripts/export-reference.ts": "720f14b21f25930c3d25a4b307804b48d662d3052b0004b083119a00de0bbd57",
       "scripts/generate-alert-contract.ts": "c40b85d3e34cddcaff89f60b33285d0553801330dfa59ccff07455304ffa8d37",
@@ -3853,17 +3885,17 @@
       "src/alerts/catalogs/form4TransactionCodes.ts": "1b1fbe56cc67b8b287ced57194c5100e10195f612d0806c16bb5fee43e7c438e",
       "src/alerts/catalogs/haltReasons.ts": "165f57408052ec35efe084c58231ed4c3d10e8e44ac2dc5987e546c6d0d27c6f",
       "src/alerts/catalogs/unknownCodes.ts": "481eed5503a185f55935068203ae40780845f212c77e75391cc0f47b6dfd138e",
-      "src/alerts/conditions/common.ts": "bd19165ac01156c7a3d83a444137d1646ea7165f35f0acc414d976b755a5d852",
+      "src/alerts/conditions/common.ts": "cc60f4883a6043422e8181e3c61fed3a824e1085ea7870423ea91e9e32546561",
       "src/alerts/conditions/dividend.ts": "5f396c8d50f15bda82326560de2866afec2798b106c117e7567f082a8f2faa31",
       "src/alerts/conditions/earningsCall.ts": "3e3fea2de355b1e94b278acee40941b9c9e03a65f58fc98016891a8a43ed23f1",
       "src/alerts/conditions/earningsCallKeyword.ts": "358bcfbf2a5b27160a437eec5d6c8edb8b1aa32e9b3359de36bb7522e6585f90",
-      "src/alerts/conditions/earningsResults.ts": "2a71ef279f638b09e1c8a03a6abf9f7705856b818e99d63973ed548fc7b0b36e",
+      "src/alerts/conditions/earningsResults.ts": "e485c88bafdab67b580cc04dd167bb338397068cac72d4f47dc0db3ebf587c4b",
       "src/alerts/conditions/evaluation.ts": "ec9b5ec219865492781ab2e9a8fa0b6b099f4913f9a9afb94167c584d81dfb2f",
       "src/alerts/conditions/eventCountdown.ts": "7d48a7aaa7ca09635e916833d45c8aa4a438988632658ceaa6ebcc6ead3d825c",
       "src/alerts/conditions/filing.ts": "3d481e9e62c6d84133a0504d80e56eccb4a22a133997daa210bf8edfa55cb301",
       "src/alerts/conditions/filingEvents.ts": "9ffbe4a010891abe33323de479a5dce6d70fd9eab362a0ec4543c264e61a19b7",
       "src/alerts/conditions/filingKeyword.ts": "56ca6a2f8168517c396601f2fd98ebeb28d4881c5612b0f423ce225dd6bf8b12",
-      "src/alerts/conditions/fundamentalMetric.ts": "6c67ef3fd571736c9b604149b2ec42bc4db4a15b28b8271ef96e0fbca7e2d60f",
+      "src/alerts/conditions/fundamentalMetric.ts": "eab35d9851b37195bcc8311c70340b11242ef0f12d5ce2b4560d6e4f1e170413",
       "src/alerts/conditions/halt.ts": "544339e6577b9be103433282a5a983ea03ab8523b62081429ce8e2c1b54b79b4",
       "src/alerts/conditions/index.ts": "43506188f97ab2558f58acd1048a8690582e16fb66a215be33d77a231c918315",
       "src/alerts/conditions/indicator.ts": "b3c534fd6ead986dcb2fd3c6d68996ee6aa18ace3d9b0194e92c3cd8d3322b31",
@@ -3879,7 +3911,7 @@
       "src/lib/macro/catalog.ts": "2130d3a030bd3d5f1fc5bc6099a2fc35942f68033ad98058620d30177f7e9be8",
       "src/lib/news/constants.ts": "f071269c4d6e3a97f2247dd2694d26227dc4a571d3933938bc79af18022ef7f3"
     },
-    "revision": "b008a6bbc43bc0fcf58ec92add2219fab4e469f3",
-    "fingerprint": "b6b32c5d6fed487323ba8e7030d6c5ca16113f1a55f0f2aabfab9de69065e333"
+    "revision": "38359edc6f499e16393ccd43775f341fbabd33d4",
+    "fingerprint": "da86ea3c6376ccfe319f2021eec7cd2a1c1c79cd7fd71db0f87ef84969a1c5c8"
   }
 }

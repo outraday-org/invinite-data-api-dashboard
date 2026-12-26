@@ -208,6 +208,8 @@ export type V2AudioResponse = ApiResponse<"/v1/events/{event_id}/audio", "get">;
 export type V2LiveAudioResponse = ApiResponse<"/v1/events/{event_id}/live-audio", "get">;
 export type V2EventStatsResponse = ApiResponse<"/v1/events/{event_id}/stats", "get">;
 export type V2EventComparisonResponse = ApiResponse<"/v1/events/{event_id}/comparison", "get">;
+/** A call's topics and question titles, AI-generated in our own wording (never a quote). */
+export type V2EventOutlineResponse = ApiResponse<"/v1/events/{event_id}/outline", "get">;
 export type V2ProsodyResponse = ApiResponse<"/v1/events/{event_id}/prosody", "get">;
 /** Derived returns only (basis points): the response carries no price or volume. */
 export type V2PriceAttributionResponse = ApiResponse<"/v1/events/{event_id}/price-attribution", "get">;
@@ -246,7 +248,8 @@ export type V2DateKind = NonNullable<ApiQuery<"/v1/events">["date_kind"]>;
 export type V2EventsSort = NonNullable<ApiQuery<"/v1/events">["sort"]>;
 /** `GET /v1/events/{event_id}?expand=` values. */
 export type V2EventExpand = "calendar" | "observations";
-export type V2QaPair = V2QaResponse["data"][number];
+/** `question_title` (our own short wording of the question) is not in the pinned spec yet: the pin of the call outline types it. */
+export type V2QaPair = V2QaResponse["data"][number] & { question_title?: null | string };
 export type V2Participation = V2ParticipantsResponse["data"][number];
 export type V2TranscriptTurn = V2TranscriptResponse["turns"][number];
 export type V2TranscriptLayer = V2TranscriptResponse["layer"];

@@ -566,6 +566,26 @@ describe("Preliminary periods and filed values (Data API 11.2)", () => {
         expect(within(screen.getByText("Q3 2026").closest("th")!).queryByTestId("preliminary-badge")).toBeNull();
     });
 
+    it("a new 10-Q before its full calculation is preliminary too, but never an earnings release", () => {
+        const page = structuredClone(V2_AS_REPORTED_SUMMARY);
+
+        const [newest] = page.data;
+
+        newest.source = { ...newest.source, form: "10-Q", is_preliminary: true };
+
+        render(<FinancialsStatementsView {...list} basis="as-reported" pages={[page]} statement="income-statement" view="summary" />);
+
+        const q4 = screen.getByText("Q4 2026").closest("th")!;
+
+        const badge = within(q4).getByTestId("preliminary-badge");
+
+        for (const text of [badge.getAttribute("title"), q4.getAttribute("title")]) {
+            expect(text).toMatch(/figures from the filed 10-Q \/ 10-K/u);
+
+            expect(text).not.toContain("earnings release");
+        }
+    });
+
     it("as-reported summary: a filed value opens its filed values for the column's period; a computed one does not", () => {
         vi.mocked(useFinancialVintages).mockClear();
 

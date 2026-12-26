@@ -98,6 +98,9 @@ function detailText(spec: ConditionFieldSpec, entries: ReadonlyArray<string>) {
 
     if (spec.kind === "json" || spec.kind === "template") return `${label} set`;
 
+    if (spec.name === "financials_stage")
+        return entries[0] === "complete" ? "10-Q / 10-K once everything is calculated" : "10-Q / 10-K on its key numbers";
+
     if (spec.kind === "boolean")
         return entries[0] === "true" ? label : `not ${label}`;
 

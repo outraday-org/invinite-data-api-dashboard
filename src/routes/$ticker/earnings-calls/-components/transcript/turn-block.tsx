@@ -164,7 +164,7 @@ export const TurnBlock = React.memo(function TurnBlock({
         <div
             aria-current={state === "active" ? "true" : undefined}
             className={cn(
-                "-mx-2 flex flex-col gap-1 rounded-md px-2 py-1 transition-colors",
+                "relative -mx-2 flex flex-col gap-1 rounded-md px-2 py-1 transition-colors",
                 FOLLOW_SCROLL_MARGIN_CLASS,
                 state === "active" && "bg-accent/60",
             )}

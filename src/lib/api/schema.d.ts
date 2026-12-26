@@ -5763,7 +5763,7 @@ export interface components {
             filed_at: string;
             /** @description true when a later filing restated this period (point-in-time reads only) */
             restated: boolean;
-            /** @description true when the period's values come from a preliminary release rendering: the figures of an earnings release (8-K) published before the quarterly or annual report states them; the report's rendering replaces it (false) */
+            /** @description true while the period's values are preliminary, for one of two reasons: they are the figures of an earnings release (8-K) published before the quarterly or annual report states them (`source_kind` `press_release`), or the key numbers of a new 10-Q / 10-K whose full calculation still runs (`source_kind` `xbrl`, reason code `preliminary_calculation_pending`, for a few minutes). The finished report's rendering replaces both (false) */
             is_preliminary: boolean;
         };
         /**
@@ -7707,6 +7707,8 @@ export interface components {
             current_version_id: string | null;
             /** @description Mirror reference; counts against the daily SEC mirror budget and is null past it. */
             source_url: string | null;
+            /** @description Size of the original file in bytes; null = unknown */
+            bytes: number | null;
         };
         /**
          * FiledHolding
@@ -7964,7 +7966,7 @@ export interface components {
              * @enum {string}
              */
             completeness: "complete" | "partial" | "unknown";
-            /** @description The text index over the scope; null when nothing was searched and nothing could be counted (excluded, a `form` filter naming only forms outside `forms_indexed`, indexing off) */
+            /** @description The text index over the scope; null when nothing was searched and nothing could be counted (excluded, a `form` filter naming only forms outside `forms_indexed`, indexing off) or when the coverage could not be counted in time (the hits are still served) */
             lexical: ({
                 /** @description ready / partial / not_ready */
                 state?: string;
@@ -11790,6 +11792,8 @@ export interface components {
                 origin: string;
                 /** @description The company's original URL */
                 source_url: string | null;
+                /** @description File size in bytes; null = unknown */
+                bytes: number | null;
             } | null;
             /** @description Pages in order; [] until the pages are rendered */
             slides: {
@@ -14700,6 +14704,11 @@ export interface components {
                 /** @description Decimal string (a decimal string) */
                 value: string;
             }[];
+            /**
+             * @description When a new 10-Q / 10-K fires: `key_numbers` (default) = as soon as every value this alert reads is stored from the report, before its full calculation; `complete` = once everything is calculated, ratios and growth included. A report or value without this early step fires with the full calculation in both cases, never twice. Results 8-Ks are not affected.
+             * @enum {string}
+             */
+            financials_stage?: "key_numbers" | "complete";
         };
         /**
          * FundamentalMetricAlertTrigger
@@ -14806,15 +14815,20 @@ export interface components {
         };
         /**
          * EarningsResultsAlertCondition
-         * @description Name exactly one company with cik or symbol. Only one growth rule per metric.
+         * @description Name exactly one company with cik or symbol. Only one growth rule per metric. financials_stage needs report_kinds with final.
          */
         EarningsResultsAlertCondition: {
             /** @description The company by CIK. */
             cik?: string;
             /** @description The company by ticker. */
             symbol?: string;
-            /** @description Results reports to fire on. */
+            /** @description Results reports to fire on: `preliminary` = the results 8-K, `final` = the 10-Q / 10-K (its moment: `financials_stage`). */
             report_kinds: ("preliminary" | "final")[];
+            /**
+             * @description When a new 10-Q / 10-K fires: `key_numbers` (default) = as soon as every value this alert reads is stored from the report, before its full calculation; `complete` = once everything is calculated, ratios and growth included. A report or value without this early step fires with the full calculation in both cases, never twice. Results 8-Ks are not affected.
+             * @enum {string}
+             */
+            financials_stage?: "key_numbers" | "complete";
             /** @description Year-over-year growth gates (signed percent). */
             yoy_rules?: {
                 /**
@@ -17928,6 +17942,11 @@ export interface components {
                 /** @description Decimal string (a decimal string) */
                 value: string;
             }[];
+            /**
+             * @description When a new 10-Q / 10-K fires: `key_numbers` (default) = as soon as every value this alert reads is stored from the report, before its full calculation; `complete` = once everything is calculated, ratios and growth included. A report or value without this early step fires with the full calculation in both cases, never twice. Results 8-Ks are not affected.
+             * @enum {string}
+             */
+            financials_stage?: "key_numbers" | "complete";
         };
         /**
          * FundamentalMetricAlertTriggerInput
@@ -18019,15 +18038,20 @@ export interface components {
         };
         /**
          * EarningsResultsAlertConditionInput
-         * @description Name exactly one company with cik or symbol. Only one growth rule per metric.
+         * @description Name exactly one company with cik or symbol. Only one growth rule per metric. financials_stage needs report_kinds with final.
          */
         EarningsResultsAlertConditionInput: {
             /** @description The company by CIK. */
             cik?: string;
             /** @description The company by ticker. */
             symbol?: string;
-            /** @description Results reports to fire on. */
+            /** @description Results reports to fire on: `preliminary` = the results 8-K, `final` = the 10-Q / 10-K (its moment: `financials_stage`). */
             report_kinds: ("preliminary" | "final")[];
+            /**
+             * @description When a new 10-Q / 10-K fires: `key_numbers` (default) = as soon as every value this alert reads is stored from the report, before its full calculation; `complete` = once everything is calculated, ratios and growth included. A report or value without this early step fires with the full calculation in both cases, never twice. Results 8-Ks are not affected.
+             * @enum {string}
+             */
+            financials_stage?: "key_numbers" | "complete";
             /** @description Year-over-year growth gates (signed percent). */
             yoy_rules?: {
                 /**
@@ -21798,7 +21822,7 @@ export interface components {
             fiscal_quarter: number | null;
             /** @description Reported calendar quarter. */
             calendar_period: string;
-            /** @description Preliminary or final report. */
+            /** @description `preliminary` = the results 8-K; `final` = the 10-Q / 10-K, also when it fired on its key numbers (`financials_stage`). */
             report_kind: string;
             /** @description Reported revenue. */
             revenue: number | null;
@@ -37297,7 +37321,8 @@ export interface operations {
                      *           "type": "10-K",
                      *           "description": "10-K",
                      *           "current_version_id": "8be0b759-1a9d-5f89-8308-bd86185f5e1f",
-                     *           "source_url": "https://storage.example.com/REDACTED"
+                     *           "source_url": "https://storage.example.com/REDACTED",
+                     *           "bytes": 1532047
                      *         }
                      *       ],
                      *       "parties": [
@@ -44444,7 +44469,8 @@ export interface operations {
                      *         "url": "https://media.example.invalid/deck.pdf",
                      *         "pages": 23,
                      *         "origin": "ir_page",
-                     *         "source_url": "https://cdn-dynmedia-1.microsoft.com/is/content/microsoftcorp/SlidesFY26Q4.pptx"
+                     *         "source_url": "https://cdn-dynmedia-1.microsoft.com/is/content/microsoftcorp/SlidesFY26Q4.pptx",
+                     *         "bytes": 2481152
                      *       },
                      *       "slides": [
                      *         {
@@ -46265,7 +46291,7 @@ export interface operations {
                  */
                 q: string;
                 /**
-                 * @description Ticker (`AAPL`) or CIK of a company (all digits, any padding); a comma list of 1–50 reads several companies in one request (R2). A fund is not a company (GET /v1/funds): an ETF, closed-end fund or ETN answers one 404 `not_covered` naming what is served for it (`datasets` of GET /v1/instruments/{symbol}); a closed-end fund is served where its type has the family (earnings events, IPOs, Form D offerings, beneficial ownership filings). In a mixed list the served subjects answer. One of the scope filters of this list is required.
+                 * @description Ticker (`AAPL`) or CIK of ONE company (all digits, any padding); a comma list answers 400. Omit it to search every company. A fund is not a company: an ETF, closed-end fund or ETN answers 404 `not_covered`.
                  * @example AAPL
                  */
                 company?: string;

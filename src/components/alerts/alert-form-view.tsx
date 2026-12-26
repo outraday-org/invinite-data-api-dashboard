@@ -121,7 +121,7 @@ import {
     effectiveAlertDefault,
     effectiveAlertValue,
 } from "@/lib/alerts/effective-defaults";
-import { ALERT_NEWS_SOURCES, changeEventField, earningsNeedsKeywords, earningsNeedsSubjects, eventDraftErrors, eventFieldVisible, eventList, unavailableNewsSources } from "@/lib/alerts/event-condition";
+import { ALERT_NEWS_SOURCES, changeEventField, earningsNeedsKeywords, earningsNeedsSubjects, eventDraftErrors, eventFieldOffered, eventFieldVisible, eventList, unavailableNewsSources } from "@/lib/alerts/event-condition";
 import { filingCompatibilityOf, filingFilterLabel, isFilingFilterAxis, proposeFilingFilters } from "@/lib/alerts/filing-condition";
 import { conditionEvaluationPolicies, conditionHasLifecycle, indicatorCatalogState } from "@/lib/alerts/indicator-capabilities";
 import {
@@ -383,6 +383,7 @@ const ALERT_OPTION_LABELS: Readonly<Partial<Record<string, Readonly<Partial<Reco
     "condition.direction": { both: "Either way" },
     "condition.event": { dividend_payment: "Dividend payment", earnings_call: "Earnings call", ex_dividend: "Ex-dividend" },
     "condition.events": { guidance_flash: "Guidance flash", keyword_hit: "Keyword hit" },
+    "condition.financials_stage": { complete: "Everything is calculated", key_numbers: "Key numbers are there" },
     "condition.form_categories": { annual_report: "Annual reports (10-K)", current_report: "Material events (8-K)", insider_trade: "Insider trades (Forms 3/4/5)", other: "Other filings", quarterly_report: "Quarterly reports (10-Q)", registration: "Registration (S-1)" },
     "condition.kinds": { declared: "Declared", ex_date: "Ex-date", payment: "Payment", results_date: "Results date", sold_out: "Sold out" },
     "condition.mode": { absolute: "Absolute volume", relative: "Multiple of average", session: PUBLIC_SESSION_VOLUME_LABEL },
@@ -1812,7 +1813,7 @@ export function AlertFormView({
         if (filing && spec.name === "items" && filing.filters.items.length === 0
             && !spec.options?.some(code => filing.allows("items", code)) && !errors["condition.items"]) return false;
 
-        if (!eventFieldVisible(state.type, state.condition, spec.name) || !marketConditionFieldActive(state, spec.name)) return false;
+        if (!eventFieldVisible(state.type, state.condition, spec.name) || !eventFieldOffered(state.condition, spec.name) || !marketConditionFieldActive(state, spec.name)) return false;
 
         if (state.type !== "indicator") return true;
 
