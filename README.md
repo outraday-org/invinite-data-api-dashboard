@@ -65,8 +65,8 @@ classifies past reactions, not future performance or trade instructions.
 ## API types
 
 `openapi.json`, `sdk-contract.json`, `alert-field-manifest.json` and `filing-form-selection.json` are the Data API's
-`reference/` files of API `12c08e5e` (Data SDK 20.6.0, OpenAPI SHA-256
-`572a56e6b268ef12f2194e1668da0fd002b41a701be4fb4120a34b87edc627a8`). The dashboard generates locally from the pinned
+`reference/` files of API `7e5023a6` (Data SDK 20.7.0, OpenAPI SHA-256
+`64754b94fa5255db77d8791b9cd5c00cf3c80acec5362fda9cfa6ae4f7eede9b`). The dashboard generates locally from the pinned
 SDK contract; it does not install the SDK package. How to adopt a new bundle: `CLAUDE.md`, "Data contract ownership".
 Filings, transcript, investor-document and news search each have a two-credit base cost per request. A filings
 search with no hits and no lexical index coverage is waived; charged credits are shown separately in the request

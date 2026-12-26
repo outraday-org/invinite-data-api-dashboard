@@ -2991,7 +2991,7 @@ export interface paths {
          * Get an event's transcript
          * @description Get a call transcript as a sequence of speaker turns.
          *
-         *     Read the current version or choose `version`. The raw layer supports `include=words`; the cleaned layer omits word timings, turn end times and speaker confidence. A missing transcript, version or cleaned layer returns `404 not_found`.
+         *     Read the current version or choose `version`. The raw layer supports `include=words`; the cleaned layer omits word timings, turn end times and speaker confidence. In both, `paragraph_offsets` splits a long turn into paragraphs; it is generated structure, and `text` stays unchanged. A missing transcript, version or cleaned layer returns `404 not_found`.
          *
          *     The call-relative `qa_start_ms` can begin when a host opens submitted questions, not when the host invites them. It is null on a live version, an untimed opening turn or a call with no detected Q&A. `pdf` counts against the daily document budget and is null past it or when no PDF exists.
          *
@@ -12247,6 +12247,14 @@ export interface components {
             speaker_confidence: number | null;
             /** @description Text of the turn */
             text: string;
+            /**
+             * @description Zero-based Unicode code-point offsets into `text` where a new paragraph starts, ascending, without 0. Generated structure; absent = one paragraph.
+             * @example [
+             *       812,
+             *       1964
+             *     ]
+             */
+            paragraph_offsets?: number[];
             /** @description With `include=words` */
             words?: components["schemas"]["TranscriptWord"][] | null;
         };
