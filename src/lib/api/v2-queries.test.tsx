@@ -22,6 +22,7 @@ function row(exDate: string) {
     return {
         cash_amount: 0.25,
         company: { cik: "0000320193", ticker: "AAPL" },
+        currency: "USD",
         declaration_date: exDate,
         dividend_type: "CD",
         ex_dividend_date: exDate,

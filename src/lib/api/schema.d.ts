@@ -419,6 +419,8 @@ export interface paths {
          *
          *     Use `symbol` for stocks, ETFs, closed-end funds or ETNs. Dividends appear newest ex-dividend date first, with record and payment dates when available.
          *
+         *     `currency` is the one each payment was declared in. It can differ from the currency the shares trade in, and null means it is not known, so convert before you add payments or compute a yield.
+         *
          *     Dividend history covers selected funds. If none of the requested symbols has dividend history, the call can return `404 not_covered`. Check `datasets` on `GET /v1/instruments/{symbol}` for coverage.
          */
         get: operations["listDividends"];
@@ -5275,6 +5277,11 @@ export interface components {
             declaration_date: string;
             /** @description Cash amount per share */
             cash_amount: number;
+            /**
+             * @description ISO 4217 currency the payment was declared in, which can differ from the listing's trading currency; null when it is not known, never assumed to be USD
+             * @example USD
+             */
+            currency: string | null;
             /** @description Dividend type code */
             dividend_type: string;
             /** @description Payment frequency per year */
@@ -5319,7 +5326,7 @@ export interface components {
             company: components["schemas"]["CompanyRef"] | null;
             fund: components["schemas"]["FundRef"] | null;
             /**
-             * @description Currency of the per-share amounts
+             * @description Currency of the listing, in which every per-share amount is stated. An amount is null when a payment declared in another currency could not be converted into it
              * @example USD
              */
             currency: string;
@@ -28434,6 +28441,7 @@ export interface operations {
                      *           "ex_dividend_date": "2026-09-23",
                      *           "declaration_date": "2026-01-16",
                      *           "cash_amount": 0.156012,
+                     *           "currency": "USD",
                      *           "dividend_type": "CD",
                      *           "frequency": 4,
                      *           "pay_date": "2026-09-29",

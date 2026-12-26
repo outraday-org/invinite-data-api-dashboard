@@ -231,9 +231,9 @@ export const AAPL_FISCAL_PERIODS: Array<CompanyFiscalPeriod> = [
 
 export const V2_DIVIDENDS: V2DividendsResponse = {
     data: [
-        { cash_amount: 0.26, company: { cik: "0000320193", ticker: "AAPL" }, declaration_date: "2026-10-30", dividend_type: "CD", ex_dividend_date: "2026-11-10", frequency: 4, fund: null, pay_date: "2026-11-13", record_date: "2026-11-10", symbol: "AAPL" },
-        { cash_amount: 1.5, company: { cik: "0000320193", ticker: "AAPL" }, declaration_date: "2026-01-30", dividend_type: "SC", ex_dividend_date: "2026-02-09", frequency: 0, fund: null, pay_date: "2026-02-12", record_date: "2026-02-10", symbol: "AAPL" },
-        { cash_amount: 0.1, company: { cik: "0000320193", ticker: "AAPL" }, declaration_date: "2025-10-30", dividend_type: "XX", ex_dividend_date: "2025-11-10", frequency: 4, fund: null, pay_date: "2025-11-13", record_date: "2025-11-10", symbol: "AAPL" },
+        { cash_amount: 0.26, company: { cik: "0000320193", ticker: "AAPL" }, currency: "USD", declaration_date: "2026-10-30", dividend_type: "CD", ex_dividend_date: "2026-11-10", frequency: 4, fund: null, pay_date: "2026-11-13", record_date: "2026-11-10", symbol: "AAPL" },
+        { cash_amount: 1.5, company: { cik: "0000320193", ticker: "AAPL" }, currency: "USD", declaration_date: "2026-01-30", dividend_type: "SC", ex_dividend_date: "2026-02-09", frequency: 0, fund: null, pay_date: "2026-02-12", record_date: "2026-02-10", symbol: "AAPL" },
+        { cash_amount: 0.1, company: { cik: "0000320193", ticker: "AAPL" }, currency: "USD", declaration_date: "2025-10-30", dividend_type: "XX", ex_dividend_date: "2025-11-10", frequency: 4, fund: null, pay_date: "2025-11-13", record_date: "2025-11-10", symbol: "AAPL" },
     ],
     has_more: false,
     meta: {},

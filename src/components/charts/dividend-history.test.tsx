@@ -21,9 +21,10 @@ vi.mock("recharts", async (importOriginal) => {
 
 afterEach(cleanup);
 
-const payment = (day: string, amount: number): V2Dividend => ({
+const payment = (day: string, amount: number, currency: null | string = "USD"): V2Dividend => ({
     cash_amount: amount,
     company: null,
+    currency,
     declaration_date: day,
     dividend_type: "CD",
     ex_dividend_date: day,
@@ -91,6 +92,44 @@ describe("DividendHistory", () => {
         expect(container.querySelectorAll(".recharts-bar-rectangle")).toHaveLength(2);
 
         expect(screen.getByText(/Totals may be incomplete/)).toBeInTheDocument();
+    });
+
+    it("draws one currency at a time, the newest payment's first, and prints an unknown one without a symbol", () => {
+        const rows = [payment("2025-02-01", 0.2), payment("2026-02-01", 0.97, "CAD"), payment("2026-02-15", 0.9, "CAD"), payment("2024-02-01", 0.3, null)];
+
+        const { container } = render(<DividendHistory rows={rows} />);
+
+        const currencies = screen.getByRole("group", { name: "Dividend currency" });
+
+        expect([...currencies.querySelectorAll("button")].map(button => button.textContent)).toEqual(["CAD", "USD", "Not stated"]);
+
+        expect(screen.getByRole("button", { name: "CAD" })).toHaveAttribute("aria-pressed", "true");
+
+        expect(screen.getByText("2 of 4 loaded payments")).toBeInTheDocument();
+
+        expect(screen.getByText(/Amounts in CAD\./)).toBeInTheDocument();
+
+        expect(container.querySelectorAll(".recharts-bar-rectangle")).toHaveLength(1);
+
+        const axisText = () => [...container.querySelectorAll("text")].map(node => node.textContent).join(" ");
+
+        expect(axisText()).toContain("CA$");
+
+        fireEvent.click(screen.getByRole("button", { name: "Not stated" }));
+
+        expect(screen.getByText(/currency of these payments is not stated/)).toBeInTheDocument();
+
+        expect(axisText()).toMatch(/\d/);
+
+        expect(axisText()).not.toContain("$");
+    });
+
+    it("shows no currency switch when every payment is in one currency", () => {
+        render(<DividendHistory rows={[payment("2026-02-01", 0.97, "CAD"), payment("2026-05-01", 0.97, "CAD")]} />);
+
+        expect(screen.queryByRole("group", { name: "Dividend currency" })).not.toBeInTheDocument();
+
+        expect(screen.getByText("2 loaded payments")).toBeInTheDocument();
     });
 
     it("hides the chart when no payments are loaded", () => {

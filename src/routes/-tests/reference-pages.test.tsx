@@ -476,6 +476,24 @@ describe("dividends and holidays filters", () => {
         expect(dividendsRequest("AAPL", {})).toMatchObject({ exDateGte: undefined, sort: "-ex_date" });
     });
 
+    it("dividends: each amount in the currency it was declared in, a bare number when none is stated", () => {
+        const [first] = V2_DIVIDENDS.data;
+
+        const rows = [
+            { ...first, cash_amount: 0.97, currency: "CAD" },
+            { ...first, cash_amount: 0.53, currency: "USD" },
+            { ...first, cash_amount: 0.4321, currency: null },
+        ];
+
+        render(<DividendsView {...list} filtered={false} pages={[{ ...V2_DIVIDENDS, data: rows }]} ticker="ENB" />);
+
+        expect(screen.getByTitle("CAD")).toHaveTextContent(/^CA\$0\.97$/);
+
+        expect(screen.getByTitle("USD")).toHaveTextContent(/^\$0\.53$/);
+
+        expect(screen.getByTitle("Currency not stated")).toHaveTextContent(/^0\.4321$/);
+    });
+
     it("dividends: an empty range says so", () => {
         render(<DividendsView {...list} filtered pages={[{ ...V2_DIVIDENDS, data: [] }]} ticker="AAPL" />);
 

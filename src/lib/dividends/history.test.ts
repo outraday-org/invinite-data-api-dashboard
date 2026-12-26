@@ -2,11 +2,12 @@ import { describe, expect, it } from "vitest";
 
 import type { V2Dividend } from "@/lib/api/types";
 
-import { dividendHistory } from "@/lib/dividends/history";
+import { dividendCurrencies, dividendHistory } from "@/lib/dividends/history";
 
-const payment = (day: string, amount: number, frequency = 4, dividendType = "CD"): V2Dividend => ({
+const payment = (day: string, amount: number, frequency = 4, dividendType = "CD", currency: null | string = "USD"): V2Dividend => ({
     cash_amount: amount,
     company: null,
+    currency,
     declaration_date: day,
     dividend_type: dividendType,
     ex_dividend_date: day,
@@ -23,7 +24,7 @@ describe("dividend history", () => {
     it("sums loaded regular and special payments by ex-date, independent of table order", () => {
         const rows = [payment("2025-12-01", 0.3), payment("2025-01-15", 0.1), payment("2025-02-15", 0.2, 0, "SC")];
 
-        const points = dividendHistory(rows, "quarterly", { today });
+        const points = dividendHistory(rows, "quarterly", { currency: "USD", today });
 
         expect(points.map(point => [point.label, point.amount, point.count])).toEqual([
             ["2025 Q1", 0.3, 2],
@@ -32,7 +33,7 @@ describe("dividend history", () => {
             ["2025 Q4", 0.3, 1],
         ]);
 
-        expect(dividendHistory([...rows].reverse(), "quarterly", { today })).toEqual(points);
+        expect(dividendHistory([...rows].reverse(), "quarterly", { currency: "USD", today })).toEqual(points);
     });
 
     it("counts annual cadence once and sums quarterly, monthly and annual payments without extrapolating", () => {
@@ -43,7 +44,7 @@ describe("dividend history", () => {
             payment("2025-08-01", 0.25),
             payment("2025-11-01", 0.25),
             payment("2026-01-01", 0.1, 12),
-        ], "annual", { today }).map(point => [point.label, point.amount, point.partial])).toEqual([
+        ], "annual", { currency: "USD", today }).map(point => [point.label, point.amount, point.partial])).toEqual([
             ["2024", 2, false],
             ["2025", 1, false],
             ["2026", 0.1, true],
@@ -51,7 +52,7 @@ describe("dividend history", () => {
     });
 
     it("leaves missing years unknown, preserves reported zero and does not infer completeness from frequency", () => {
-        expect(dividendHistory([payment("2023-01-01", 0), payment("2025-01-01", 1, 1)], "annual", { incomplete: true, today })).toEqual([
+        expect(dividendHistory([payment("2023-01-01", 0), payment("2025-01-01", 1, 1)], "annual", { currency: "USD", incomplete: true, today })).toEqual([
             { amount: 0, count: 1, label: "2023", partial: true },
             { amount: null, count: 0, label: "2024", partial: true },
             { amount: 1, count: 1, label: "2025", partial: true },
@@ -59,12 +60,35 @@ describe("dividend history", () => {
     });
 
     it("marks the current quarter and future periods as possibly incomplete", () => {
-        expect(dividendHistory([payment("2026-10-01", 0.25), payment("2027-01-01", 0.25)], "quarterly", { today }).every(point => point.partial)).toBe(true);
+        expect(dividendHistory([payment("2026-10-01", 0.25), payment("2027-01-01", 0.25)], "quarterly", { currency: "USD", today }).every(point => point.partial)).toBe(true);
     });
 
     it("excludes invalid dates and nonfinite amounts without inventing a history", () => {
-        expect(dividendHistory([payment("invalid", 1), payment("2025-02-30", 1), payment("2025-02-01", Number.NaN)], "annual", { today })).toEqual([]);
+        expect(dividendHistory([payment("invalid", 1), payment("2025-02-30", 1), payment("2025-02-01", Number.NaN)], "annual", { currency: "USD", today })).toEqual([]);
 
-        expect(dividendHistory([], "quarterly", { today })).toEqual([]);
+        expect(dividendHistory([], "quarterly", { currency: "USD", today })).toEqual([]);
+    });
+
+    it("never adds two currencies, and keeps payments without a stated currency apart from USD", () => {
+        const rows = [
+            payment("2025-02-01", 0.5, 4, "CD", "USD"),
+            payment("2025-02-15", 0.97, 4, "CD", "CAD"),
+            payment("2025-03-01", 0.97, 4, "CD", "CAD"),
+            payment("2025-03-15", 0.1, 4, "CD", null),
+        ];
+
+        const amounts = (currency: string) => dividendHistory(rows, "quarterly", { currency, today }).map(point => [point.amount, point.count]);
+
+        expect(amounts("USD")).toEqual([[0.5, 1]]);
+
+        expect(amounts("CAD")).toEqual([[1.94, 2]]);
+
+        expect(amounts("")).toEqual([[0.1, 1]]);
+
+        expect(amounts("EUR")).toEqual([]);
+
+        expect(dividendCurrencies(rows)).toEqual(["CAD", "USD", ""]);
+
+        expect(dividendCurrencies([])).toEqual([]);
     });
 });

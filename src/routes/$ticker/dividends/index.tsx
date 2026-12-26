@@ -16,6 +16,7 @@ import { FilterSelect } from "@/components/ui/filter-select";
 import { PageHeader } from "@/components/ui/page-header";
 import { RequestErrorState } from "@/components/ui/request-error-state";
 import { useV2DividendsInfinite, useV2DividendSummary } from "@/lib/api/queries";
+import { dividendCurrency } from "@/lib/dividends/history";
 import { DASH, formatDay, formatMoney } from "@/lib/format";
 import { tickerHead } from "@/lib/layout";
 import { rawCatalogLabel, useDividendTypeNames } from "@/lib/reference/catalog-labels";
@@ -74,8 +75,12 @@ const columns = (typeName: (value: string) => string): Array<ColumnDef<V2Dividen
     { cell: ({ row }) => <span title={row.original.dividend_type || undefined}>{dividendTypeLabel(row.original.dividend_type, typeName)}</span>, header: "Type", id: "dividend_type" },
     { cell: ({ row }) => dividendFrequencyLabel(row.original.frequency), header: "Frequency", id: "frequency" },
     {
-        // Per-share amounts keep up to 4 decimals ($0.2625).
-        cell: ({ row }) => <div className="text-right tabular-nums">{formatMoney(row.original.cash_amount, { maximumFractionDigits: 4 })}</div>,
+        // Per-share amounts keep up to 4 decimals ($0.2625), in the payment's own currency; unknown = the bare number.
+        cell: ({ row }) => (
+            <div className="text-right tabular-nums" title={row.original.currency ?? "Currency not stated"}>
+                {formatMoney(row.original.cash_amount, { currency: dividendCurrency(row.original), maximumFractionDigits: 4 })}
+            </div>
+        ),
         header: () => <div className="text-right">Amount</div>,
         id: "cash_amount",
     },

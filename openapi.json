@@ -2580,6 +2580,7 @@
           "ex_dividend_date",
           "declaration_date",
           "cash_amount",
+          "currency",
           "dividend_type",
           "frequency",
           "pay_date",
@@ -2634,6 +2635,12 @@
           "cash_amount": {
             "type": "number",
             "description": "Cash amount per share"
+          },
+          "currency": {
+            "type": "string",
+            "nullable": true,
+            "description": "ISO 4217 currency the payment was declared in, which can differ from the listing's trading currency; null when it is not known, never assumed to be USD",
+            "example": "USD"
           },
           "dividend_type": {
             "type": "string",
@@ -2737,7 +2744,7 @@
           },
           "currency": {
             "type": "string",
-            "description": "Currency of the per-share amounts",
+            "description": "Currency of the listing, in which every per-share amount is stated. An amount is null when a payment declared in another currency could not be converted into it",
             "example": "USD"
           },
           "as_of": {
@@ -56118,7 +56125,7 @@
         "tags": [
           "Corporate actions"
         ],
-        "description": "List cash dividends for one or more instruments.\n\nUse `symbol` for stocks, ETFs, closed-end funds or ETNs. Dividends appear newest ex-dividend date first, with record and payment dates when available.\n\nDividend history covers selected funds. If none of the requested symbols has dividend history, the call can return `404 not_covered`. Check `datasets` on `GET /v1/instruments/{symbol}` for coverage.",
+        "description": "List cash dividends for one or more instruments.\n\nUse `symbol` for stocks, ETFs, closed-end funds or ETNs. Dividends appear newest ex-dividend date first, with record and payment dates when available.\n\n`currency` is the one each payment was declared in. It can differ from the currency the shares trade in, and null means it is not known, so convert before you add payments or compute a yield.\n\nDividend history covers selected funds. If none of the requested symbols has dividend history, the call can return `404 not_covered`. Check `datasets` on `GET /v1/instruments/{symbol}` for coverage.",
         "parameters": [
           {
             "schema": {
@@ -56329,6 +56336,7 @@
                       "ex_dividend_date": "2026-09-23",
                       "declaration_date": "2026-01-16",
                       "cash_amount": 0.156012,
+                      "currency": "USD",
                       "dividend_type": "CD",
                       "frequency": 4,
                       "pay_date": "2026-09-29",
@@ -56397,7 +56405,8 @@
           "columns": [
             "ex_dividend_date",
             "cash_amount",
-            "pay_date"
+            "pay_date",
+            "currency"
           ]
         },
         "x-example-params": []

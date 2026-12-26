@@ -6,7 +6,7 @@ import type { DividendPeriod } from "@/lib/dividends/history";
 
 import { AXIS_TICK, CHART_MARGIN, ChartFrame, GRID_STROKE, TOOLTIP_CONTENT_STYLE } from "@/components/charts/chart-parts";
 import { SegmentedButtons } from "@/components/ui/segmented-buttons";
-import { dividendHistory } from "@/lib/dividends/history";
+import { dividendCurrencies, dividendCurrency, dividendHistory } from "@/lib/dividends/history";
 import { formatMoney } from "@/lib/format";
 
 const PERIOD_OPTIONS = [
@@ -19,18 +19,26 @@ const CHART_OPTIONS = [
     { label: "Line", value: "line" },
 ] as const;
 
-const money = (value: number) => formatMoney(value, { maximumFractionDigits: 4 });
-
 export function DividendHistory({ incomplete = false, rows }: { incomplete?: boolean; rows: ReadonlyArray<V2Dividend> }) {
     const [period, setPeriod] = React.useState<DividendPeriod>("quarterly");
 
     const [chartType, setChartType] = React.useState<"bar" | "line">("bar");
 
+    const [chosenCurrency, setCurrency] = React.useState<null | string>(null);
+
+    const currencies = React.useMemo(() => dividendCurrencies(rows), [rows]);
+
+    const currency = chosenCurrency !== null && currencies.includes(chosenCurrency) ? chosenCurrency : currencies[0] ?? "";
+
     const today = new Date().toISOString().slice(0, 10);
 
-    const points = React.useMemo(() => dividendHistory(rows, period, { incomplete, today }), [rows, period, incomplete, today]);
+    const points = React.useMemo(() => dividendHistory(rows, period, { currency, incomplete, today }), [rows, period, currency, incomplete, today]);
 
-    if (!points.length) return null;
+    if (!points.length && currencies.length < 2) return null;
+
+    const money = (value: number) => formatMoney(value, { currency, maximumFractionDigits: 4 });
+
+    const shown = rows.filter(row => dividendCurrency(row) === currency).length;
 
     const Chart = chartType === "bar" ? BarChart : LineChart;
 
@@ -40,12 +48,17 @@ export function DividendHistory({ incomplete = false, rows }: { incomplete?: boo
                 <>
                     <SegmentedButtons aria-label="Dividend history period" onChange={setPeriod} options={PERIOD_OPTIONS} value={period} />
                     <SegmentedButtons aria-label="Dividend chart type" onChange={setChartType} options={CHART_OPTIONS} value={chartType} />
+                    {currencies.length > 1 && (
+                        <SegmentedButtons aria-label="Dividend currency" onChange={setCurrency} options={currencies.map(value => ({ label: value || "Not stated", value }))} value={currency} />
+                    )}
                 </>
             )}
             description={(
                 <>
                     Sum per share of loaded payments by ex-date, including special dividends.
                     {" "}
+                    {currency === "" ? "The currency of these payments is not stated. " : `Amounts in ${currency}. `}
+                    {currencies.length > 1 ? "Payments in another currency are never added; choose the currency to see them. " : ""}
                     {incomplete ? "Totals may be incomplete while filters, unloaded pages or coverage limit the history. " : ""}
                     {chartType === "bar" ? "Lighter bars mark possibly incomplete periods. " : "Possibly incomplete periods are marked in the tooltip. "}
                     Gaps mean no loaded payments.
@@ -56,7 +69,7 @@ export function DividendHistory({ incomplete = false, rows }: { incomplete?: boo
                 <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
                     <span>Dividend history</span>
                     <span className="text-muted-foreground text-xs font-normal">
-                        {rows.length}
+                        {shown === rows.length ? rows.length : `${shown} of ${rows.length}`}
                         {" "}
                         loaded payments
                     </span>
