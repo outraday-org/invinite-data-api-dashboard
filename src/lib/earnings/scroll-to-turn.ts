@@ -50,8 +50,31 @@ export function scrollToTurn(ms: number, timeoutMs = 10_000): Promise<boolean> {
 export type SpotAnchor = { element: HTMLElement; share: number; turn: HTMLElement };
 
 /**
+ * How far (characters) the share of a turn's words may be from the start of the paragraph that is meant: the cleaned text drops
+ * fillers and writes numbers as digits. Paragraphs are several times as long.
+ */
+const NEAR_PARAGRAPH_CHARS = 200;
+
+/** The share of a turn's text as a place in its paragraphs: the start of one when it is near, else that far into the one it falls in. */
+function paragraphAt(paragraphs: ReadonlyArray<HTMLElement>, position: number): { element: HTMLElement; share: number } {
+    const lengths = paragraphs.map(element => element.textContent.length);
+
+    const starts = lengths.map((_, index) => lengths.slice(0, index).reduce((sum, length) => sum + length, 0));
+
+    const target = position * lengths.reduce((sum, length) => sum + length, 0);
+
+    const nearest = starts.reduce((best, start, index) => (Math.abs(start - target) < Math.abs(starts[best] - target) ? index : best), 0);
+
+    if (Math.abs(starts[nearest] - target) <= NEAR_PARAGRAPH_CHARS) return { element: paragraphs[nearest], share: 0 };
+
+    const inside = starts.reduce((last, start, index) => (start <= target ? index : last), 0);
+
+    return { element: paragraphs[inside], share: (target - starts[inside]) / Math.max(lengths[inside], 1) };
+}
+
+/**
  * Finds a spot in the rendered turns: the start of its turn; inside a turn with timed words the first word said from then on;
- * else (the cleaned text has no word times) the same share of the turn's text.
+ * else (the cleaned text has no word times) the start of the paragraph that is meant, or the same share of the turn's text.
  */
 export function anchorOf(container: HTMLElement, { ms, position, turnIndex }: TranscriptSpot): null | SpotAnchor {
     const turn = container.querySelector<HTMLElement>(`[data-follow-index="${turnIndex}"]`);
@@ -69,7 +92,11 @@ export function anchorOf(container: HTMLElement, { ms, position, turnIndex }: Tr
 
     if (word) return { element: word, share: 0, turn };
 
-    return { element: turn.querySelector<HTMLElement>(":scope > p") ?? turn, share: position, turn };
+    const paragraphs = [...turn.querySelectorAll<HTMLElement>("[data-paragraph-index]")];
+
+    if (paragraphs.length > 0) return { ...paragraphAt(paragraphs, position), turn };
+
+    return { element: turn.querySelector<HTMLElement>("p") ?? turn, share: position, turn };
 }
 
 /** Where the anchor is in the window, px from its top. */
@@ -109,7 +136,8 @@ export function scrollToAnchor(anchor: SpotAnchor): void {
 
     const top = anchorTop(anchor);
 
-    const atStart = anchor.element === turn;
+    // A turn's or a paragraph's own start is exact: nothing before it is needed.
+    const atStart = share === 0 && (anchor.element === turn || anchor.element.dataset.paragraphIndex !== undefined);
 
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -118,7 +146,7 @@ export function scrollToAnchor(anchor: SpotAnchor): void {
         top: Math.round(top - inset - (atStart ? 0 : (window.innerHeight - inset) * INSIDE_TURN_AT)),
     });
 
-    focusPlace(turn);
+    focusPlace(anchor.element.dataset.paragraphIndex === undefined ? turn : anchor.element);
 
     if (share === 0) {
         flash(anchor.element);

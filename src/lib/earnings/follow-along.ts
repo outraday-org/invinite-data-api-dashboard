@@ -1,5 +1,6 @@
 import type { TranscriptTurn } from "@/lib/earnings/transcript";
 
+import { paragraphStartsOf } from "@/lib/earnings/paragraphs";
 import { isRecord } from "@/lib/guards";
 
 /**
@@ -17,6 +18,8 @@ export type WordTurn = TranscriptTurn & { words: Array<TranscriptWord> };
 
 /** A word on the call clock, as the caption line and the follow view render it. */
 export type TimedWord = {
+    /** The word starts a paragraph of its turn (never the first one). */
+    paragraphStart?: true;
     /** Call ms; an untimed word is spread over its turn (an approximation, never shown as more). */
     startMs: number;
     text: string;
@@ -37,8 +40,11 @@ function toWordTurn(value: unknown): null | WordTurn {
 
     const words = Array.isArray(value.words) ? value.words.map(toWord).filter((word): word is TranscriptWord => word !== null) : [];
 
+    const paragraphStarts = paragraphStartsOf(value.text, value.paragraph_offsets);
+
     return {
         name: stringOrNull(value.name),
+        ...(paragraphStarts ? { paragraph_starts: paragraphStarts } : {}),
         person_id: stringOrNull(value.person_id),
         role: stringOrNull(value.role),
         speaker_confidence: numberOrNull(value.speaker_confidence),
@@ -58,6 +64,33 @@ export function toWordTurns(data: unknown): Array<WordTurn> {
 }
 
 /**
+ * The words of a turn as served, blank ones included, each marked when a paragraph starts at it: the first word with text at or after
+ * a start. A turn's text is its words joined by one space, so a word's place in it is the length of what came before.
+ */
+function marked(turn: WordTurn): Array<TranscriptWord & { paragraphStart: boolean }> {
+    const words = turn.words.length > 0 ? turn.words : turn.text.split(/\s+/).map(w => ({ c: null, e: null, s: null, w }));
+
+    const starts = turn.paragraph_starts ?? [];
+
+    let at = 0;
+
+    let next = 0;
+
+    return words.map((word) => {
+        const end = at + word.w.length;
+
+        const first = next;
+
+        // A start inside the word (a blank before it counts to it) is this word's.
+        if (word.w.trim() !== "") while (next < starts.length && starts[next] < end) next += 1;
+
+        at = end + 1;
+
+        return { ...word, paragraphStart: next > first };
+    });
+}
+
+/**
  * The words of one turn on the call clock. Timed words keep their own start; a turn whose
  * words are not all timed is spread evenly from its start to `endMs` (the next turn's start),
  * so the line keeps moving through it instead of stalling. A turn without a start is untimed:
@@ -66,19 +99,19 @@ export function toWordTurns(data: unknown): Array<WordTurn> {
 export function timedWordsOf(turn: WordTurn, endMs: null | number): Array<TimedWord> | null {
     if (turn.start_ms === null) return null;
 
-    const words = turn.words.length > 0 ? turn.words : turn.text.split(/\s+/).map(w => ({ c: null, e: null, s: null, w }));
-
-    const kept = words.filter(word => word.w.trim() !== "");
-
-    if (kept.every(word => word.s !== null)) {
-        return kept.map(word => ({ startMs: word.s as number, text: word.w.trim() }));
-    }
+    const kept = marked(turn).filter(word => word.w.trim() !== "");
 
     const spanMs = Math.max(0, (endMs ?? turn.start_ms) - turn.start_ms);
 
     const stepMs = kept.length > 0 ? spanMs / kept.length : 0;
 
-    return kept.map((word, index) => ({ startMs: Math.round((turn.start_ms as number) + index * stepMs), text: word.w.trim() }));
+    const timed = kept.every(word => word.s !== null);
+
+    return kept.map((word, index) => ({
+        ...(word.paragraphStart ? { paragraphStart: true as const } : {}),
+        startMs: timed ? word.s as number : Math.round((turn.start_ms as number) + index * stepMs),
+        text: word.w.trim(),
+    }));
 }
 
 /** `timedWordsOf` of every turn, each spread to the next timed turn's start. */
@@ -91,7 +124,7 @@ export function timedWordsOfTurns(turns: ReadonlyArray<WordTurn>): Array<Array<T
 }
 
 /** A caption word: the turn's speaker on its first word, so the line can say who speaks. */
-export type CaptionWord = TimedWord & { speakerName: null | string };
+export type CaptionWord = Omit<TimedWord, "paragraphStart"> & { speakerName: null | string };
 
 /** Every timed word of the call in one ascending list; untimed turns are left out. */
 export function buildCaptionWords(
@@ -102,7 +135,8 @@ export function buildCaptionWords(
 
     timedWordsOfTurns(turns).forEach((timed, index) => {
         timed?.forEach((word, wordIndex) => {
-            words.push({ ...word, speakerName: wordIndex === 0 ? speakerNameOf(turns[index]) : null });
+            // Without the turn's paragraphs: the caption line has none, and a Q&A answer (cut from this list) has its own text.
+            words.push({ speakerName: wordIndex === 0 ? speakerNameOf(turns[index]) : null, startMs: word.startMs, text: word.text });
         });
     });
 

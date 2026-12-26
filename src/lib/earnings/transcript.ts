@@ -1,5 +1,6 @@
 import type { V2TranscriptTextResponse } from "@/lib/api/types";
 
+import { paragraphStartsOf } from "@/lib/earnings/paragraphs";
 import { isRecord } from "@/lib/guards";
 
 /**
@@ -11,6 +12,8 @@ export type TranscriptFormat = "cleaned" | "sections" | "speakers" | "text";
 /** One turn of `/transcript` (raw or cleaned layer); `start_ms` null = an untimed company-published transcript. */
 export type TranscriptTurn = {
     name: null | string;
+    /** Where the paragraphs of `text` after the first start (string indexes); absent = one paragraph. */
+    paragraph_starts?: ReadonlyArray<number>;
     /** The person the API resolved the speaker to (the person page's id); null = unresolved. */
     person_id: null | string;
     role: null | string;
@@ -43,8 +46,11 @@ const numberOrNull = (value: unknown) => (typeof value === "number" && Number.is
 function toTurn(value: unknown): null | TranscriptTurn {
     if (!isRecord(value) || typeof value.text !== "string") return null;
 
+    const paragraphStarts = paragraphStartsOf(value.text, value.paragraph_offsets);
+
     return {
         name: stringOrNull(value.name),
+        ...(paragraphStarts ? { paragraph_starts: paragraphStarts } : {}),
         person_id: stringOrNull(value.person_id),
         role: stringOrNull(value.role),
         speaker_confidence: numberOrNull(value.speaker_confidence),
@@ -103,7 +109,10 @@ export function speakerName(turn: Pick<TranscriptTurn, "name" | "speaker_label">
     return turn.speaker_label ? `Speaker ${turn.speaker_label}` : "Unknown speaker";
 }
 
-/** Plain text of what is on screen (the copy button): turns as `Name: text`, blank-line separated. */
+/**
+ * Plain text of what is on screen (the copy button): turns as `Name: text`, blank-line separated. A turn's paragraphs are not
+ * broken here: a blank line inside a turn would read as the next one.
+ */
 export function transcriptPlainText(view: TranscriptView): string {
     switch (view.kind) {
         case "empty":

@@ -302,6 +302,25 @@ describe("anchorOf", () => {
 
         expect(anchorOf(container, { ms: null, position: 0.4, turnIndex: 9 })).toBeNull();
     });
+
+    it("in a turn with paragraphs is the start of the near one, else that far into the one it falls in", () => {
+        const turn = document.createElement("div");
+
+        turn.innerHTML = `<div data-follow-index="0">${[1000, 1000, 2000].map((length, index) => `<p data-paragraph-index="${index}">${"x".repeat(length)}</p>`).join("")}</div>`;
+
+        const at = (position: number) => {
+            const anchor = anchorOf(turn, { ms: null, position, turnIndex: 0 });
+
+            return [anchor?.element.dataset.paragraphIndex, anchor?.share];
+        };
+
+        // 2080 of 4000 characters: 80 past the third paragraph's start.
+        expect(at(0.52)).toEqual(["2", 0]);
+
+        expect(at(0.24)).toEqual(["1", 0]);
+
+        expect(at(0.75)).toEqual(["2", 0.5]);
+    });
 });
 
 describe("useReaderScroll", () => {

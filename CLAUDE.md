@@ -666,6 +666,14 @@ repurchase; a null kind shows Unclassified, never assumed. The Type column appea
 - Non-earnings events (investor day, conference, AGM): the calls list asks `/events` with `event_type=all` and labels rows with `eventLabel` (title) + `EventTypeBadge` (calendar too); the header names the title and, with audio or a transcript, "Recorded from the company's public webcast."; `call-tabs.tsx` HIDES the flagged tabs (`has_*: false`) of such an event (an earnings call keeps them muted), the transcript-derived ones included — except the Transcript tab itself, which stays muted so an event not transcribed yet opens on "No transcript yet", not on Price moves
 
 - Branded PDFs (backend earnings tasks/old/X-inhouse-pdf-documents task 5): `src/components/pdf/pdf-inline-viewer.tsx`. `PdfInlineViewer` is the ONE browser-native inline view (the slides keep `pdf-viewer.tsx`); `PdfDocumentSection` = size + pages, View, a new tab, Download (`savePublicFile`: fetch to a blob, a new tab when the storage domain sends no CORS header for this origin), hidden when `pdf` is null. Transcript tab: the picked version's `pdf` from `/transcript/versions`, opened from its Download menu ("View PDF" = `PdfInlineViewer` in a dialog, "PDF" = `savePublicFile`; no permanent row since O3); news panel: `data.pdf` (`PdfDocumentSection`). The URL is permanent and public, no refresh
+- **Paragraphs in a long turn** (backend `tasks/1-call-outline/` task 7, Data API 20.7.0): `paragraph_offsets` of a transcript turn (Unicode
+  code points into `text`; generated structure, the words are the speaker's; absent = one paragraph, as from an older API).
+  `src/lib/earnings/paragraphs.ts` converts them to string indexes; offsets that do not fit the text are all ignored. `toTurn` /
+  `toWordTurn` carry them as `paragraph_starts`, `timedWordsOf` marks the first word of each (`paragraphStart`). `TurnBlock` shows one `<p
+  data-paragraph-index>` per paragraph in both layers; `data-word-index` still counts through the turn. An outline press lands on the start
+  of the paragraph meant (`paragraphAt`; NVDA Q3 FY2027: 7 of 7 topics exact). No paragraphs, by decision: the copied / downloaded text and the
+  Q&A tab (its answers are `QaPair.answer`; `buildCaptionWords` drops the marks). Tests `src/lib/earnings/paragraphs.test.ts`,
+  `src/routes/-tests/transcript-layout.test.tsx`
 - **Call outline** (backend `tasks/1-call-outline/` task 4): `tabs/call-outline.tsx` `CallOutline` beside the transcript = the topics
   of the prepared remarks and the questions of `GET /v1/events/{event_id}/outline` (`useV2EventOutline`, LITE, 1 credit), labelled "AI-generated
   outline" once; titles are our own wording, never shown as quotes. A sticky column where the TAB is at least 56 rem wide (`@4xl`, a container

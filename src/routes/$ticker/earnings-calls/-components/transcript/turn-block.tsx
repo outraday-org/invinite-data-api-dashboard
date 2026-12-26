@@ -4,6 +4,7 @@ import type { TimedWord, TurnPlaybackState } from "@/lib/earnings/follow-along";
 
 import { SpeakerAvatar } from "@/components/earnings/speaker-avatar";
 import { PersonLink } from "@/components/people/person-link";
+import { paragraphTexts, paragraphWords } from "@/lib/earnings/paragraphs";
 import { speakerName } from "@/lib/earnings/transcript";
 import { splitByKeywords } from "@/lib/live/live-highlights";
 import { usePlayer } from "@/lib/player/player-context";
@@ -31,6 +32,8 @@ export type TurnBlockProps = {
     startMs: null | number;
     /** Plain text; used when `words` is null (untimed, the cleaned layer, a Q&A block without words yet). */
     text: string;
+    /** Where `text` starts a new paragraph (string indexes); absent = one paragraph. Timed `words` carry their own marks. */
+    paragraphStarts?: ReadonlyArray<number>;
     /** Timed words (`timedWordsOf` / `wordsBetween`), or null = turn-level state only. */
     words: Array<TimedWord> | null;
     /** From the playback subscriber (`PlaybackTurns`): this turn's state and its active word (-1 = none). */
@@ -94,9 +97,14 @@ const WORD_CLASSES: Record<TurnPlaybackState, string> = {
     upcoming: "text-muted-foreground/40",
 };
 
-/** The words of a turn as spans; the active one marked, the ones after it faded while the audio plays. */
-function TurnWords({ activeWord, canSeek, state, words }: { activeWord: number; canSeek: boolean; state: TurnPlaybackState; words: Array<TimedWord> }) {
-    return words.map((word, wordIndex) => {
+/**
+ * The words of a turn (or of one of its paragraphs, whose first word is `from`) as spans; the active one marked, the ones after it
+ * faded while the audio plays. Words are counted through the whole turn.
+ */
+function TurnWords({ activeWord, canSeek, from, state, words }: { activeWord: number; canSeek: boolean; from: number; state: TurnPlaybackState; words: ReadonlyArray<TimedWord> }) {
+    return words.map((word, at) => {
+        const wordIndex = from + at;
+
         const wordState: TurnPlaybackState = state === "active"
             ? wordIndex === activeWord ? "active" : wordIndex < activeWord ? "spoken" : "upcoming"
             : state;
@@ -121,12 +129,6 @@ function TurnWords({ activeWord, canSeek, state, words }: { activeWord: number; 
     });
 }
 
-/**
- * THE turn layout of the call page (task O3): the Transcript tab, the Q&A tab and (its header) the search hits.
- * While the audio plays the heard turn has a soft background, its spoken word is marked, what was said is full colour
- * and everything after the playhead is faded; paused (`idle`) nothing is faded. A word click plays from that word.
- * Memoised: only the turns whose state or active word changes re-render (the active one at word rate).
- */
 /** Plain text with its keyword marks (`<mark>`). */
 function MarkedText({ marks, text }: { marks: ReadonlyArray<string>; text: string }) {
     return splitByKeywords(text, marks).map((piece, at) => (piece.marked
@@ -136,12 +138,31 @@ function MarkedText({ marks, text }: { marks: ReadonlyArray<string>; text: strin
         : piece.text));
 }
 
+/** Room between a turn's paragraphs: less than between two turns. */
+const PARAGRAPHS_CLASS = "flex flex-col gap-3";
+
+/**
+ * One paragraph of a turn that has several. `data-paragraph-index` is what the outline jumps to; never `data-start-ms` / `data-ms`,
+ * which mark a turn and a word.
+ */
+function Paragraph({ children, className, index }: { children: React.ReactNode; className?: string; index: number }) {
+    return <p className={cn("rounded-sm", FOLLOW_SCROLL_MARGIN_CLASS, className)} data-paragraph-index={index}>{children}</p>;
+}
+
+/**
+ * THE turn layout of the call page (task O3): the Transcript tab, the Q&A tab and (its header) the search hits.
+ * While the audio plays the heard turn has a soft background, its spoken word is marked, what was said is full colour
+ * and everything after the playhead is faded; paused (`idle`) nothing is faded. A word click plays from that word.
+ * A long turn is shown in its paragraphs (`paragraphStarts`, or the marks of its words); every other one is one block.
+ * Memoised: only the turns whose state or active word changes re-render (the active one at word rate).
+ */
 export const TurnBlock = React.memo(function TurnBlock({
     activeWord,
     badge,
     coSpeakers,
     index,
     marks,
+    paragraphStarts,
     partialText,
     speaker,
     startMs,
@@ -150,6 +171,10 @@ export const TurnBlock = React.memo(function TurnBlock({
     words,
 }: TurnBlockProps) {
     const { canSeek, engine } = usePlayer();
+
+    const texts = paragraphStarts ? paragraphTexts(text, paragraphStarts) : [text];
+
+    const spoken = React.useMemo(() => (words === null ? [] : paragraphWords(words)), [words]);
 
     const seekWord = canSeek && words !== null
         ? (event: React.MouseEvent<HTMLElement>) => {
@@ -174,23 +199,34 @@ export const TurnBlock = React.memo(function TurnBlock({
         >
             <TurnHeader badge={badge} coSpeakers={coSpeakers} speaker={speaker} startMs={startMs} />
             {words === null
-                ? (
-                        <p className={cn("whitespace-pre-wrap", WORD_CLASSES[state])}>
-                            {marks && marks.length > 0 ? <MarkedText marks={marks} text={text} /> : text}
-                            {partialText && (
-                                <span className="text-muted-foreground italic">
-                                    {text.length > 0 ? " " : ""}
-                                    {partialText}
-                                </span>
-                            )}
-                        </p>
-                    )
+                ? texts.length > 1
+                    ? (
+                            <div className={PARAGRAPHS_CLASS}>
+                                {/* Paragraphs have no id; their order within one turn is stable. */}
+                                {texts.map((paragraph, at) => <Paragraph className={cn("whitespace-pre-wrap", WORD_CLASSES[state])} index={at} key={at}>{paragraph}</Paragraph>)}
+                            </div>
+                        )
+                    : (
+                            <p className={cn("whitespace-pre-wrap", WORD_CLASSES[state])}>
+                                {marks && marks.length > 0 ? <MarkedText marks={marks} text={text} /> : text}
+                                {partialText && (
+                                    <span className="text-muted-foreground italic">
+                                        {text.length > 0 ? " " : ""}
+                                        {partialText}
+                                    </span>
+                                )}
+                            </p>
+                        )
                 : (
                         // A word click seeks there; the ▷ timestamp is the keyboard path to the same turn.
-                        // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions
-                        <p onClick={seekWord}>
-                            <TurnWords activeWord={activeWord} canSeek={seekWord !== undefined} state={state} words={words} />
-                        </p>
+                        // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions
+                        <div className={PARAGRAPHS_CLASS} onClick={seekWord}>
+                            {spoken.map((paragraph, at) => {
+                                const content = <TurnWords activeWord={activeWord} canSeek={seekWord !== undefined} from={paragraph.from} state={state} words={paragraph.words} />;
+
+                                return spoken.length > 1 ? <Paragraph index={at} key={at}>{content}</Paragraph> : <p key={at}>{content}</p>;
+                            })}
+                        </div>
                     )}
         </div>
     );

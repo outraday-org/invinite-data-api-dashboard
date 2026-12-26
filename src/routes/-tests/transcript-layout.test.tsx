@@ -127,6 +127,48 @@ describe("TurnBlock", () => {
     });
 });
 
+describe("the paragraphs of a long turn", () => {
+    const TURN = { ...TURNS[0], paragraph_starts: [5], text: "Good morning everyone" };
+
+    const paragraphs = (container: HTMLElement) => [...container.querySelectorAll("[data-paragraph-index]")].map(element => element.textContent.trim());
+
+    it("the cleaned text: one paragraph element each, never marked as a turn or a word", () => {
+        const { container } = render(<TranscriptTurns qaStartMs={null} view={{ kind: "turns", turns: [TURN, TURNS[1]] }} />);
+
+        expect(paragraphs(container)).toEqual(["Good", "morning everyone"]);
+
+        expect(container.querySelectorAll("[data-start-ms]")).toHaveLength(2);
+
+        expect(container.querySelector("[data-paragraph-index][data-start-ms], [data-paragraph-index][data-ms]")).toBeNull();
+    });
+
+    it("the timed words: the spoken word and a click stay right in the second paragraph", () => {
+        player.playing = true;
+
+        player.positionMs = 2_500;
+
+        const timed = words(0, ["Good", "morning", "everyone"]).map((word, index) => (index === 1 ? { ...word, paragraphStart: true as const } : word));
+
+        const { container } = render(<TranscriptTurns qaStartMs={null} view={{ kind: "turns", turns: [TURN] }} words={[timed]} />);
+
+        expect(paragraphs(container)).toEqual(["Good", "morning everyone"]);
+
+        expect(screen.getByText("everyone").className).toContain("bg-primary/15");
+
+        expect(screen.getByText("everyone").dataset.wordIndex).toBe("2");
+
+        fireEvent.click(screen.getByText("everyone"));
+
+        expect(player.seekMs).toHaveBeenCalledWith(2_000);
+    });
+
+    it("a turn without any is one block", () => {
+        const { container } = render(<TranscriptTurns qaStartMs={null} view={{ kind: "turns", turns: TURNS }} words={TURN_WORDS} />);
+
+        expect(paragraphs(container)).toEqual([]);
+    });
+});
+
 describe("TranscriptTurns (playback)", () => {
     const view = { kind: "turns" as const, turns: TURNS };
 

@@ -127,6 +127,7 @@ function Turns({
                     <PlaybackTurnBlock
                         badge={isLowSpeakerConfidence(turn.name, turn.speaker_confidence) ? <SpeakerConfidenceBadge turn={turn} /> : undefined}
                         index={index}
+                        paragraphStarts={turn.paragraph_starts}
                         speaker={speakers[index]}
                         startMs={turn.start_ms}
                         text={turn.text}
