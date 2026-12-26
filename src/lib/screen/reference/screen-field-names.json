@@ -2450,6 +2450,30 @@
       "name": "List Date"
     },
     {
+      "key": "market_all_time_high",
+      "metricId": "market_all_time_high",
+      "baseName": "All-Time High (Since September 2003)",
+      "name": "All-Time High (Since September 2003)"
+    },
+    {
+      "key": "market_atr_14d_pct",
+      "metricId": "market_atr_14d_pct",
+      "baseName": "Average True Range (14 Days, % Of Price)",
+      "name": "Average True Range (14 Days, % Of Price)"
+    },
+    {
+      "key": "market_beta_252d",
+      "metricId": "market_beta_252d",
+      "baseName": "Beta (252 Days, vs SPY)",
+      "name": "Beta (252 Days, vs SPY)"
+    },
+    {
+      "key": "market_beta_60d",
+      "metricId": "market_beta_60d",
+      "baseName": "Beta (60 Days, vs SPY)",
+      "name": "Beta (60 Days, vs SPY)"
+    },
+    {
       "key": "market_change_1d_pct",
       "metricId": "market_change_1d_pct",
       "baseName": "Price Return (1 Day)",
@@ -2466,6 +2490,12 @@
       "metricId": "market_dollar_volume_20d",
       "baseName": "Dollar Volume (20-Day Average)",
       "name": "Dollar Volume (20-Day Average)"
+    },
+    {
+      "key": "market_ema_50d_distance_pct",
+      "metricId": "market_ema_50d_distance_pct",
+      "baseName": "Distance To 50-Day Exponential Average",
+      "name": "Distance To 50-Day Exponential Average"
     },
     {
       "key": "market_high_52w",
@@ -2486,10 +2516,22 @@
       "name": "Above 52-Week Low"
     },
     {
+      "key": "market_pct_below_all_time_high",
+      "metricId": "market_pct_below_all_time_high",
+      "baseName": "Below All-Time High (Since September 2003)",
+      "name": "Below All-Time High (Since September 2003)"
+    },
+    {
       "key": "market_pct_below_high_52w",
       "metricId": "market_pct_below_high_52w",
       "baseName": "Below 52-Week High",
       "name": "Below 52-Week High"
+    },
+    {
+      "key": "market_relative_volume_20d",
+      "metricId": "market_relative_volume_20d",
+      "baseName": "Relative Volume (20 Days)",
+      "name": "Relative Volume (20 Days)"
     },
     {
       "key": "market_return_1m_pct",
@@ -2538,6 +2580,30 @@
       "metricId": "market_return_ytd_pct",
       "baseName": "Price Return (Year To Date)",
       "name": "Price Return (Year To Date)"
+    },
+    {
+      "key": "market_rsi_14d",
+      "metricId": "market_rsi_14d",
+      "baseName": "RSI (14 Days)",
+      "name": "RSI (14 Days)"
+    },
+    {
+      "key": "market_sma_200d_distance_pct",
+      "metricId": "market_sma_200d_distance_pct",
+      "baseName": "Distance To 200-Day Average",
+      "name": "Distance To 200-Day Average"
+    },
+    {
+      "key": "market_sma_50d_distance_pct",
+      "metricId": "market_sma_50d_distance_pct",
+      "baseName": "Distance To 50-Day Average",
+      "name": "Distance To 50-Day Average"
+    },
+    {
+      "key": "market_sma_50d_vs_200d_pct",
+      "metricId": "market_sma_50d_vs_200d_pct",
+      "baseName": "50-Day vs 200-Day Average",
+      "name": "50-Day vs 200-Day Average"
     },
     {
       "key": "profile_avg_daily_volume_20d",
@@ -2803,12 +2869,12 @@
     "sourceHashes": {
       "scripts/reference-artifacts.ts": "0ef8e67cb5454a3f50f43de77b0be1aebb7897164ddf3f5288b58dc7d0f47255",
       "scripts/screen-field-names.ts": "5658c75fd4da2a346e6e3116c61b76e6aa64d11dd7d4f92d7ccee4c6dfee868c",
-      "src/files/screen_metrics.csv": "326ac42aaa1d6cf95bcf1598bd4e72af7bd265775678b42577b98982d13f5a3f",
+      "src/files/screen_metrics.csv": "f676ada319eef7fa2a7b89040fb7cd3916fc8d19a71ccecc13de7c366b199b80",
       "src/routes/v2/catalog/sectionCsv.ts": "336b71600a8af884ffeb2d80476fd0e7125e8543db68a7da77031a6a1da9bbe4",
       "src/routes/v2/screen/catalog.ts": "4be82ec5176247eca96b36e7f00e555e2b70d2bb2fd86a974bec974bbd9cbffb",
       "src/routes/v2/screen/identity.ts": "2929f2024e08cec8581851dfd94c614d09586dc8c53764a9f172ef370cc7c564",
       "src/routes/v2/screen/request.ts": "42b4ba48a49b954da3dc5b6c5a8ec3e4becbacba28478b2b80faf3d28e8d77ba"
     },
-    "fingerprint": "43d3901bffdb329af80976b7e1e8fa050fc03249eb617c7959ec4a162e6c137a"
+    "fingerprint": "51cdf9a5a6248304b2f5307d9d8722c6cd5efa9df7f8826c7a0220ade465303d"
   }
 }

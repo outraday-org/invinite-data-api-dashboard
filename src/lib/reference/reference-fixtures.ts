@@ -183,7 +183,7 @@ export const V2_LICENSING: V2Licensing = {
         audio: "Audio files carry a forensic watermark that identifies the recording.",
         display: "Show the data to the licensee's own users, with attribution; from STANDARD. LITE and pay-as-you-go credits are internal use.",
         internal_use: "Every paid plan and pay-as-you-go credits may use the data inside the licensee's own organisation. Nothing is shown or passed to third parties below STANDARD.",
-        market_data: "Prices, price-performance and valuation figures are Invinite's own computations from its stored daily closes; listing facts (shares outstanding, free float, short interest, average volume) and short-interest dates come from the market-data vendor, standardised by Invinite. The company screen serves them under the display right, with attribution.",
+        market_data: "Prices, price-performance, technical (moving averages, RSI, average true range, beta, relative volume, all-time high) and valuation figures are Invinite's own computations from its stored daily prices and volumes; listing facts (shares outstanding, free float, short interest, average volume) and short-interest dates come from the market-data vendor, standardised by Invinite. The company screen serves them under the display right, with attribution.",
         news: "News text is Invinite's own summary.",
         offer_scope: "Endpoint access or a route license label alone does not grant retention, indexing, display, redistribution or training. Display, product redistribution and API redistribution are distinct permissions. A bring-your-own-key integration does not confer partner resale rights.",
         pdf_documents: "Branded PDFs are permanent URLs.",

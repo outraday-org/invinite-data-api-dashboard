@@ -684,6 +684,40 @@ describe("Screen and Matrix synthetic fixture view", () => {
             expect(matrixRow.getByTitle("Class A as reported; this filer states EPS only per share class")).toBeInTheDocument();
         });
 
+        it("shows a bare number (RSI, beta) with two decimals and no unit in the header", async () => {
+            const rsi = { ...pe, key: "market_rsi_14d", kind: "market" as const, label: "RSI (14 Days)", unit: "number" };
+
+            const { request } = setup({
+                fields: [...fields, rsi],
+                initialDraft: {
+                    ...draft,
+                    columns: [{ field: rsi.key, id: "col-rsi" }, { field: pe.key, id: "col-pe" }],
+                    filters: [{ field: rsi.key, operator: "lte", values: ["30"] }],
+                },
+            });
+
+            request.mockResolvedValue({
+                data: [{ ...company("VISA", "1"), values: { [pe.key]: 28.4, [rsi.key]: 27.4567 } }],
+                next_cursor: null,
+            });
+
+            await runScreen();
+
+            const cells = within((await screen.findByRole("link", { name: "VISA" })).closest("tr")!);
+
+            expect(cells.getByText("27.46")).toBeInTheDocument();
+
+            expect(cells.getByText("28.4")).toBeInTheDocument();
+
+            const headers = screen.getAllByRole("columnheader").map(node => node.textContent);
+
+            expect(headers.some(text => text.startsWith("RSI (14 Days) ("))).toBe(true);
+
+            expect(headers.join("|")).not.toMatch(/\(number|· number/);
+
+            expect(headers.some(text => text.includes("(multiple · "))).toBe(true);
+        });
+
         it("renders current and historical Screen and Matrix quality markers, combined flags, unknown values, keyboard labels, numeric export, unentitled 403 and post-listing links", async () => {
             const { request } = setup({
                 fields,

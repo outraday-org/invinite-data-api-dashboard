@@ -1641,7 +1641,7 @@ export interface paths {
          * List supported screen fields
          * @description List the fields the screen and matrix can select: label, group, value type, operators, bases and units.
          *
-         *     Percent fields use percentage points. A field marked as projection-only or filter-only cannot be used for other operations unless its entry permits them.
+         *     Percent fields use percentage points; the unit `number` is a plain figure such as an RSI or a beta. `coverage_note` says how a field is measured and when it is null. A field marked as projection-only or filter-only cannot be used for other operations unless its entry permits them.
          */
         get: operations["listScreenFields"];
         put?: never;
@@ -25095,7 +25095,7 @@ export interface components {
             projectable: boolean;
             sortable: boolean;
             /**
-             * @description When the value is measured. financial_period follows the requested basis; latest_close is the newest eligible daily close with trailing-twelve-month operands; completed_calendar_years counts whole calendar years of dividend events; listing_fact is a listing or profile fact as of the newest stored value; filed_disclosure is the report date of the newest qualifying table filed in a 10-K or 10-Q. null for an identity field (short_interest_as_of is listing_fact)
+             * @description When the value is measured. financial_period follows the requested basis; latest_close is the newest eligible daily close (valuation fields put it against trailing-twelve-month figures); completed_calendar_years counts whole calendar years of dividend events; listing_fact is a listing or profile fact as of the newest stored value; filed_disclosure is the report date of the newest qualifying table filed in a 10-K or 10-Q. null for an identity field (short_interest_as_of is listing_fact)
              * @example latest_close
              * @enum {string|null}
              */
@@ -26563,7 +26563,7 @@ export interface operations {
                      *         "offer_scope": "Endpoint access or a route license label alone does not grant retention, indexing, display, redistribution or training. Display, product redistribution and API redistribution are distinct permissions. A bring-your-own-key integration does not confer partner resale rights.",
                      *         "audio": "Audio files carry a forensic watermark that identifies the recording. Audio is subject to per-company takedown and may not be re-hosted.",
                      *         "sec_data": "Figures and filings originate from SEC EDGAR; the standardisation, mapping and derived metrics are Invinite's.",
-                     *         "market_data": "Prices, price-performance and valuation figures are Invinite's own computations from its stored daily closes; listing facts (shares outstanding, free float, short interest, average volume) and short-interest dates come from the market-data vendor, standardised by Invinite. The company screen serves them under the display right, with attribution.",
+                     *         "market_data": "Prices, price-performance, technical (moving averages, RSI, average true range, beta, relative volume, all-time high) and valuation figures are Invinite's own computations from its stored daily prices and volumes; listing facts (shares outstanding, free float, short interest, average volume) and short-interest dates come from the market-data vendor, standardised by Invinite. The company screen serves them under the display right, with attribution.",
                      *         "news": "News text is Invinite's own summary of the issuer's or the SEC's publication (the publisher's text and media are never served); the licensee shows the attribution (publisher, source URL and date) next to it; the resale rule applies.",
                      *         "pdf_documents": "New branded transcript and news PDF references are issued within a daily per-account budget. A previously issued permanent URL may still work until the original object and its cached copies are removed. A previously authorized PDF may be shown, downloaded and forwarded unmodified under the applicable license with its notice page intact; the resale rule applies unchanged. News PDFs carry Invinite's summary under the attribution on the notice page."
                      *       },

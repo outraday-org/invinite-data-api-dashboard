@@ -841,9 +841,18 @@ function resultRaw(column: SubmittedResultColumn, field: ScreenField | undefined
     return field && field.value_type !== "number" ? row[column.field] : row.values[column.outputKey];
 }
 
+/** The unit of a bare figure (RSI, beta, relative volume): the name says what it is, so a header carries no unit. */
+const BARE_NUMBER_UNIT = "number";
+
+const fieldUnit = (field: ScreenField | undefined) => field?.unit === BARE_NUMBER_UNIT ? null : field?.unit;
+
 /** The text of one result value in its field's own type, `DASH` when the row has none. */
 function resultText(raw: unknown, field: ScreenField | undefined): string {
-    if (typeof raw === "number") return formatNumber(raw);
+    if (typeof raw === "number") {
+        return field?.unit === BARE_NUMBER_UNIT
+            ? formatNumber(raw, { maximumFractionDigits: 2, minimumFractionDigits: 2 })
+            : formatNumber(raw);
+    }
 
     if (typeof raw === "boolean") return raw ? "Yes" : "No";
 
@@ -904,8 +913,10 @@ function resultColumnHeader(
 
     if (field?.kind === "identity") return label;
 
+    const unit = fieldUnit(field);
+
     if (isFixedTimeMetric(field)) {
-        const parts = [field?.unit, timeBasisName(field?.time_basis)].filter(Boolean);
+        const parts = [unit, timeBasisName(field?.time_basis)].filter(Boolean);
 
         return parts.length > 0 ? `${label} (${parts.join(" · ")})` : label;
     }
@@ -913,12 +924,12 @@ function resultColumnHeader(
     const effBasis = column.basis ?? submittedBasis;
 
     if (isMixed || column.basis) {
-        return field?.unit
-            ? `${label} · ${basisLabels[effBasis]} (${field.unit})`
+        return unit
+            ? `${label} · ${basisLabels[effBasis]} (${unit})`
             : `${label} · ${basisLabels[effBasis]}`;
     }
 
-    return field?.unit ? `${label} (${field.unit})` : label;
+    return unit ? `${label} (${unit})` : label;
 }
 
 function resultColumns(
