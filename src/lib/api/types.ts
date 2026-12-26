@@ -248,8 +248,7 @@ export type V2DateKind = NonNullable<ApiQuery<"/v1/events">["date_kind"]>;
 export type V2EventsSort = NonNullable<ApiQuery<"/v1/events">["sort"]>;
 /** `GET /v1/events/{event_id}?expand=` values. */
 export type V2EventExpand = "calendar" | "observations";
-/** `question_title` (our own short wording of the question) is not in the pinned spec yet: the pin of the call outline types it. */
-export type V2QaPair = V2QaResponse["data"][number] & { question_title?: null | string };
+export type V2QaPair = V2QaResponse["data"][number];
 export type V2Participation = V2ParticipantsResponse["data"][number];
 export type V2TranscriptTurn = V2TranscriptResponse["turns"][number];
 export type V2TranscriptLayer = V2TranscriptResponse["layer"];

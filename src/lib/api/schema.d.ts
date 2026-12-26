@@ -2904,6 +2904,32 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/events/{event_id}/outline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get a call's outline
+         * @description Get the call outline: the topics of the prepared remarks and a short title for each question.
+         *
+         *     The titles are AI-generated in our own wording. They are not quotes, so read the passage itself before attributing words to a speaker. Each entry says who speaks and where it starts; `turn_index` is the zero-based position in the `turns` of `getTranscript` for the same `version`.
+         *
+         *     A turn that only thanks the speakers is left out of `questions`, so `seq` can have gaps. `start_ms` is null on a call without times. An empty list means that none is available.
+         *
+         *     Calls held from 2026-12-26 on get an outline; few earlier ones have one. An outline covers the current transcript version of an earnings call or investor day. The answer is `404 not_found` without a transcript, while the outline is not ready, or when the call has nothing to outline; the error detail says which.
+         */
+        get: operations["getEventOutline"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/events/{event_id}/prosody": {
         parameters: {
             query?: never;
@@ -11664,6 +11690,98 @@ export interface components {
             summary: string | null;
         };
         /**
+         * EventOutline
+         * @description The outline of a call: topics of the prepared remarks and the questions
+         */
+        EventOutline: {
+            event: components["schemas"]["EventRef"];
+            /** @description Transcript version the outline belongs to (`version` of getTranscript) */
+            transcript_version: number;
+            /** @description Start (ms) of the first Q&A turn; null = no Q&A found or an untimed transcript */
+            qa_start_ms: number | null;
+            /** @description Topics of the prepared remarks in call order */
+            topics: components["schemas"]["OutlineTopic"][];
+            /** @description Questions in call order */
+            questions: components["schemas"]["OutlineQuestion"][];
+        };
+        /** EventRef */
+        EventRef: {
+            /**
+             * Format: uuid
+             * @description Event identifier
+             */
+            event_id: string;
+            /** @description 10-digit CIK */
+            cik: string;
+            /** @description Ticker symbol */
+            symbol: string;
+            /**
+             * Format: date-time
+             * @description Scheduled start (ISO 8601 UTC)
+             */
+            conference_date: string;
+        };
+        /**
+         * OutlineTopic
+         * @description A topic of the prepared remarks
+         */
+        OutlineTopic: {
+            /** @description Position among the topics (1-based, in call order) */
+            seq: number;
+            /** @description Short AI-generated title in our own wording, not a quote */
+            title: string;
+            /** @description Where the topic starts (ms into the call); null = untimed */
+            start_ms: number | null;
+            /** @description Zero-based position of its speaker turn in the `turns` of getTranscript for the same version */
+            turn_index: number;
+            /** @description Share of the turn's words that come before the topic (0 = at the start of the turn); null = the exact place is unknown */
+            turn_position: number | null;
+            /** @description Who speaks when the topic starts */
+            speaker: {
+                /** @description Speaker label */
+                speaker_label: string;
+                /**
+                 * Format: uuid
+                 * @description Cross-call person identifier; null = unresolved
+                 */
+                person_id: string | null;
+                /** @description Speaker name */
+                name: string | null;
+                /** @description Executive title */
+                title: string | null;
+            };
+        };
+        /**
+         * OutlineQuestion
+         * @description A question of the Q&A session
+         */
+        OutlineQuestion: {
+            /** @description `seq` of the same pair in listQa; can have gaps */
+            seq: number;
+            /** @description Short AI-generated wording of the question, not a quote; null = no title yet */
+            title: string | null;
+            /** @description Question start (ms into the call); null = untimed */
+            start_ms: number | null;
+            /** @description Zero-based position of the turn the question starts in, in the `turns` of getTranscript for the same version (also on a call without times); null = the turn is not certain */
+            turn_index: number | null;
+            /** @description A follow-up of the previous question */
+            is_follow_up: boolean;
+            /** @description Who asks */
+            analyst: {
+                /** @description Speaker label */
+                speaker_label: string;
+                /**
+                 * Format: uuid
+                 * @description Cross-call person identifier; null = unresolved
+                 */
+                person_id: string | null;
+                /** @description Speaker name */
+                name: string | null;
+                /** @description Analyst firm */
+                firm: string | null;
+            };
+        };
+        /**
          * PressRelease
          * @description The results press release of an event (decision 4)
          */
@@ -11720,6 +11838,8 @@ export interface components {
                 /** @description Analyst firm */
                 firm: string | null;
             };
+            /** @description Short AI-generated wording of the question, not a quote; null when the turn asks nothing or has no title yet */
+            question_title?: string | null;
             /** @description Question text */
             question: string;
             /** @description Question start (ms into the call); null = untimed */
@@ -12103,23 +12223,6 @@ export interface components {
             } | null;
             /** @description Speaker turns in call order */
             turns: components["schemas"]["TranscriptTurn"][];
-        };
-        /** EventRef */
-        EventRef: {
-            /**
-             * Format: uuid
-             * @description Event identifier
-             */
-            event_id: string;
-            /** @description 10-digit CIK */
-            cik: string;
-            /** @description Ticker symbol */
-            symbol: string;
-            /**
-             * Format: date-time
-             * @description Scheduled start (ISO 8601 UTC)
-             */
-            conference_date: string;
         };
         /**
          * TranscriptTurn
@@ -44355,41 +44458,54 @@ export interface operations {
                      *         {
                      *           "seq": 1,
                      *           "analyst": {
-                     *             "speaker_label": "spk05",
-                     *             "person_id": "90b1ae97-2207-48d3-8fb4-e70f165bb4b3",
-                     *             "name": "Carl Kierstad",
-                     *             "firm": "UBS"
+                     *             "speaker_label": "spk04",
+                     *             "person_id": "97d8017c-09de-4cb8-89bb-11afa918da65",
+                     *             "name": "Michael Ng",
+                     *             "firm": "Goldman Sachs"
                      *           },
-                     *           "question": "Okay, great. Thank you, Satya. Maybe I'll start away from the numbers and ask if you could spend a minute and elaborate on your opening comments about model choice and the protection of corporate IP. Maybe I could ask this in two parts. Fir…",
-                     *           "question_start_ms": 2330338,
-                     *           "question_end_ms": 2367612,
+                     *           "question_title": "Why was the standard iPhone 18 left out of September lineup?",
+                     *           "question": "Hey, good afternoon. Thank you for the questions. I have two. On the iPhone 18, the standard model was left out of the September lineup. I was just wondering if you could share some of the reasons why, whether there were some supply constra…",
+                     *           "question_start_ms": 1364302,
+                     *           "question_end_ms": 1388167,
                      *           "answers": [
                      *             {
-                     *               "speaker_label": "spk06",
-                     *               "person_id": "9b135e05-d7c2-4d23-9c89-728501ad8e58",
-                     *               "name": "Satya Nadella",
-                     *               "title": null
+                     *               "speaker_label": "spk00",
+                     *               "person_id": "f4176e76-8327-4297-9a74-9d5b43638686",
+                     *               "name": "John Ternus",
+                     *               "title": "CEO, Apple"
                      *             }
                      *           ],
-                     *           "answer": "Thank you, Carl. So the way we are coming at this is, at the end of the day, the goal is to have the firm be in control of their own destiny in terms of what I describe as building their human capital and their token capital, right? So at t…",
-                     *           "answer_start_ms": 2369608,
-                     *           "answer_end_ms": 2578699,
+                     *           "answer": "Yeah, thanks, Michael. Look, we were thrilled to introduce the iPhone 2 and 18 Pro earlier this year in September. And you know, we have iPhone 17, iPhone Air and 17E continuing to kind of round out this incredibly strong lineup for the hol…",
+                     *           "answer_start_ms": 1389418,
+                     *           "answer_end_ms": 1411308,
                      *           "is_follow_up": false,
-                     *           "scores": null
+                     *           "scores": {
+                     *             "analyst_casting_order": 1,
+                     *             "question_tone": null,
+                     *             "difficulty": 0.35,
+                     *             "evasiveness": 0.8,
+                     *             "non_answer": true,
+                     *             "evidence": {
+                     *               "difficulty": [],
+                     *               "evasiveness": [
+                     *                 "we don't make any comments about future roadmap"
+                     *               ],
+                     *               "non_answer": "no_guidance_policy"
+                     *             },
+                     *             "scored_by": "gpt-6-luna@rubric-v1"
+                     *           }
                      *         }
                      *       ],
                      *       "has_more": false,
                      *       "next_cursor": null,
                      *       "meta": {
                      *         "coverage": {
-                     *           "state": "complete",
-                     *           "through": null,
-                     *           "retry_after_s": null
+                     *           "state": "complete"
                      *         },
                      *         "source": {
-                     *           "dataset_release": "2026q3",
+                     *           "dataset_release": null,
                      *           "version_id": null,
-                     *           "accession": "0000320193-26-000026",
+                     *           "accession": null,
                      *           "fetched_at": null
                      *         }
                      *       }
@@ -44790,6 +44906,95 @@ export interface operations {
                      *     }
                      */
                     "application/json": components["schemas"]["EventComparison"];
+                };
+            };
+            304: components["responses"]["NotModified"];
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            402: components["responses"]["PaymentRequired"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    getEventOutline: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description Event id
+                 * @example evt_01JC8M2X
+                 */
+                event_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The resource */
+            200: {
+                headers: {
+                    "X-Request-Id": components["headers"]["X-Request-Id"];
+                    ETag: components["headers"]["ETag"];
+                    "Cache-Control": components["headers"]["Cache-Control"];
+                    "X-Credits-Charged": components["headers"]["X-Credits-Charged"];
+                    "X-Credits-Remaining": components["headers"]["X-Credits-Remaining"];
+                    "X-RateLimit-Limit-Second": components["headers"]["X-RateLimit-Limit-Second"];
+                    "X-RateLimit-Remaining-Second": components["headers"]["X-RateLimit-Remaining-Second"];
+                    "X-RateLimit-Limit-Minute": components["headers"]["X-RateLimit-Limit-Minute"];
+                    "X-RateLimit-Remaining-Minute": components["headers"]["X-RateLimit-Remaining-Minute"];
+                    "X-RateLimit-Reset": components["headers"]["X-RateLimit-Reset"];
+                    RateLimit: components["headers"]["RateLimit"];
+                    "RateLimit-Policy": components["headers"]["RateLimit-Policy"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "event": {
+                     *         "event_id": "2463cda2-9968-411d-886c-e638d71f34b3",
+                     *         "cik": "0000320193",
+                     *         "symbol": "AAPL",
+                     *         "conference_date": "2026-11-02T22:00:00.000Z"
+                     *       },
+                     *       "transcript_version": 5,
+                     *       "qa_start_ms": 1358397,
+                     *       "topics": [
+                     *         {
+                     *           "seq": 1,
+                     *           "title": "Apple services and AI across devices",
+                     *           "start_ms": 591,
+                     *           "turn_index": 0,
+                     *           "turn_position": 0,
+                     *           "speaker": {
+                     *             "speaker_label": "spk00",
+                     *             "person_id": "f4176e76-8327-4297-9a74-9d5b43638686",
+                     *             "name": "John Ternus",
+                     *             "title": "CEO, Apple"
+                     *           }
+                     *         }
+                     *       ],
+                     *       "questions": [
+                     *         {
+                     *           "seq": 1,
+                     *           "title": "Why was the standard iPhone 18 left out of September lineup?",
+                     *           "start_ms": 1364302,
+                     *           "turn_index": 5,
+                     *           "is_follow_up": false,
+                     *           "analyst": {
+                     *             "speaker_label": "spk04",
+                     *             "person_id": "97d8017c-09de-4cb8-89bb-11afa918da65",
+                     *             "name": "Michael Ng",
+                     *             "firm": "Goldman Sachs"
+                     *           }
+                     *         }
+                     *       ]
+                     *     }
+                     */
+                    "application/json": components["schemas"]["EventOutline"];
                 };
             };
             304: components["responses"]["NotModified"];

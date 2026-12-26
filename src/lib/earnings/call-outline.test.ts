@@ -18,7 +18,7 @@ const TURNS = [
 const analyst = { firm: "Acme", name: "Bo Chan", person_id: null, speaker_label: "B" };
 
 const OUTLINE: V2EventOutlineResponse = {
-    event: { cik: "0000000001", conference_date: null, event_id: "e1", symbol: "AAA" },
+    event: { cik: "0000000001", conference_date: "2026-11-02T22:00:00.000Z", event_id: "e1", symbol: "AAA" },
     qa_start_ms: 100_000,
     questions: [
         { analyst, is_follow_up: false, seq: 2, start_ms: 110_000, title: "What drives the gross margin change?", turn_index: 2 },

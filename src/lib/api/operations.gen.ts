@@ -16333,6 +16333,33 @@ export const OPERATIONS = {
         "summary": "Compare an event with a prior one",
         "tier": "lite"
     },
+    "getEventOutline": {
+        "cli": {
+            "action": "outline",
+            "group": "events",
+            "positional": "event_id"
+        },
+        "credits": 1,
+        "docsUrl": "https://data.invinite.com/docs/get--_v1_events_{event_id}_outline",
+        "freeTrial": true,
+        "method": "GET",
+        "path": "/v1/events/{event_id}/outline",
+        "sdk": {
+            "body": null,
+            "className": "CallAnalyticsApi",
+            "params": {
+                "event_id": {
+                    "kind": "string",
+                    "py": "event_id",
+                    "ts": "eventId"
+                }
+            },
+            "py": "get_event_outline",
+            "ts": "getEventOutline"
+        },
+        "summary": "Get a call's outline",
+        "tier": "lite"
+    },
     "getEventStats": {
         "cli": {
             "action": "stats",
@@ -24629,6 +24656,7 @@ export const OPERATION_IDS_BY_ROUTE: Readonly<Record<string, OperationId>> = {
     "GET /v1/events/{event_id}/audio": "getAudio",
     "GET /v1/events/{event_id}/comparison": "getEventComparison",
     "GET /v1/events/{event_id}/live-audio": "getLiveAudio",
+    "GET /v1/events/{event_id}/outline": "getEventOutline",
     "GET /v1/events/{event_id}/press-release": "getPressRelease",
     "GET /v1/events/{event_id}/price-attribution": "getPriceAttribution",
     "GET /v1/events/{event_id}/prosody": "getProsody",
