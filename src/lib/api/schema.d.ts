@@ -4484,7 +4484,7 @@ export interface components {
                 registrant_cik: string | null;
             } | null;
             /** @description The data families served for this instrument: its type’s table for listed subjects, or its measured eligible historical families for a delisted subject. Dividends are omitted when no dividend row is stored or when a delisted symbol was reused. A current instrument record includes its own profile; a delisted row without a verified historical identity lists only that profile. Actual depth: `expand=coverage` on the company or fund */
-            datasets: ("profile" | "filings" | "dividends" | "splits" | "holders" | "financials" | "metrics" | "segments" | "fiscal_periods" | "events" | "transcripts" | "guidance" | "insider_trades" | "insider_holdings" | "beneficial_ownership" | "insider_sale_notices" | "politician_trades" | "people" | "investor_documents" | "news" | "ipos" | "offerings" | "alerts" | "fund_holdings" | "fund_weights")[];
+            datasets: ("profile" | "filings" | "xbrl_facts" | "dividends" | "splits" | "holders" | "financials" | "metrics" | "segments" | "fiscal_periods" | "events" | "transcripts" | "guidance" | "insider_trades" | "insider_holdings" | "beneficial_ownership" | "insider_sale_notices" | "politician_trades" | "people" | "investor_documents" | "news" | "ipos" | "offerings" | "alerts" | "fund_holdings" | "fund_weights")[];
         };
         /**
          * MetaCoverage
