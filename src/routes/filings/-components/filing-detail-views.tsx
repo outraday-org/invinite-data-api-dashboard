@@ -38,7 +38,7 @@ import { boolOf, listOf, numberOf, recordOf, scalarEntries, textOf } from "@/lib
  * The tabs of the filing page `/filings/$accession` (backend tasks/data-api-dashboard O7 group 3), pure: state in,
  * markup out. Facts / notes (`/facts`, `/notes`), the review chain (`/review-chain`), the reported holdings of a 13F-HR
  * / NPORT-P (`/holdings`), parties & relations (`expand=parties,relations`), a document version's sections
- * (`/sections`) and fact places (`/v1/fact-places`, PRO). Every list states its coverage; a pending / partial answer
+ * (`/sections`) and fact places (`/v1/fact-places`). Every list states its coverage; a pending / partial answer
  * is never "nothing".
  */
 
@@ -269,7 +269,7 @@ const PLACE_STATUS_LABELS: Record<V2FactPlace["status"], string> = {
     unmatched: "Unmatched",
 };
 
-/** Where facts sit in one document version (PRO): concept, status, the block (opens the reader), table cell, page, the annotated rendition. */
+/** Where facts sit in one document version: concept, status, the block (opens the reader), table cell, page, the annotated rendition. */
 export function FactPlacesView({ onOpenBlock, state, versionId }: { onOpenBlock: (blockId: string) => void; state: ListState<V2FactPlacesResponse>; versionId: string }) {
     const columns: Array<ColumnDef<V2FactPlace>> = [
         { cell: ({ row }) => <span className="font-medium break-all">{row.original.concept}</span>, header: "Concept", id: "concept" },

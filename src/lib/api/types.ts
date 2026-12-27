@@ -220,9 +220,9 @@ export type V2TranscriptDiffResponse = ApiResponse<"/v1/events/{event_id}/transc
 export type V2TranscriptSearchResponse = ApiResponse<"/v1/search/transcripts", "get">;
 export type V2GuidanceResponse = ApiResponse<"/v1/guidance", "get">;
 export type V2KpisResponse = ApiResponse<"/v1/kpis", "get">;
-/** Data API 12.1: the adjusted figures of the results releases with their reconciliation (`GET /v1/non-gaap`, PRO). */
+/** Data API 12.1: the adjusted figures of the results releases with their reconciliation (`GET /v1/non-gaap`). */
 export type V2NonGaapResponse = ApiResponse<"/v1/non-gaap", "get">;
-/** Data API 12.1: a company's catalog KPIs as comparable series (`GET /v1/kpi-series`, PRO). */
+/** Data API 12.1: a company's catalog KPIs as comparable series (`GET /v1/kpi-series`). */
 export type V2KpiSeriesResponse = ApiResponse<"/v1/kpi-series", "get">;
 export type V2ParticipantsResponse = ApiResponse<"/v1/participants", "get">;
 /** `pages[]` (member route, `expand=pages`) is free JSON per page in the spec: narrowed to `JsonValue`. */
@@ -314,7 +314,7 @@ export type ScreenMatrixResponse = ApiResponse<"/v1/metrics/matrix", "get">;
 
 /** `standardized` | `as-reported` (the path segment of the statement operations). */
 export type V2FinancialsBasis = "as-reported" | "standardized";
-/** `summary` = `{id: value}`, `detailed` = values with lineage (PRO), `presentation` = the tree (PRO). */
+/** `summary` = `{id: value}`, `detailed` = values with lineage, `presentation` = the tree. */
 export type V2FinancialsView = "detailed" | "presentation" | "summary";
 export type V2StatementsResponse
     = | V2AsReportedDetailedResponse
@@ -420,7 +420,7 @@ export type V2AnnouncementTopic = NewsDevelopment["topic"];
 export type V2AnnouncementsSort = NonNullable<ApiQuery<"/v1/announcements">["sort"]>;
 export type V2NewsSort = NonNullable<ApiQuery<"/v1/news">["sort"]>;
 
-// Fact places (`GET /v1/fact-places`, PRO; backend tasks/data-api-dashboard O7): where a standardized fact's source
+// Fact places (`GET /v1/fact-places`; backend tasks/data-api-dashboard O7): where a standardized fact's source
 // facts sit in a document version (block, table cell, inline-XBRL id), with a typed `status`.
 export type V2FactPlacesResponse = ApiResponse<"/v1/fact-places", "get">;
 export type V2FactPlace = V2FactPlacesResponse["data"][number];

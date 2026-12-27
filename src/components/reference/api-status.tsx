@@ -10,7 +10,7 @@ import { Section } from "@/components/ui/section";
 import { Skeleton } from "@/components/ui/skeleton";
 import { PLAN_LABELS } from "@/lib/account";
 import { useApiLicensing, useApiStatus } from "@/lib/api/queries";
-import { canInferRouteEligibility, planReaches } from "@/lib/api/request-meta";
+import { planReaches } from "@/lib/api/request-meta";
 import { DASH, formatInstant, formatNumber } from "@/lib/format";
 import { LICENSING_PAGE_URL, STATUS_PAGE_URL } from "@/lib/public-hosts";
 import { useOverallStatus } from "@/lib/reference/public-status";
@@ -192,11 +192,16 @@ const RIGHT_LABELS: Record<V2LicensingRight, string> = {
 
 /** Per family: its routes and how many of them a plan reaches (`planReaches` per route: tier and FREE's exclusions; pure). */
 export function familyReach(families: ReadonlyArray<Family>, plan: V2Plan) {
-    return families.map(family => ({
-        family: family.family,
-        reachable: family.routes.filter(route => planReaches(plan, route.tier, route.route)).length,
-        total: family.routes.length,
-    }));
+    return families.map((family) => {
+        const decisions = family.routes.map(route => planReaches(plan, route.tier, route.route));
+
+        return {
+            family: family.family,
+            reachable: decisions.filter(Boolean).length,
+            total: decisions.length,
+            unknown: decisions.filter(decision => decision === null).length,
+        };
+    });
 }
 
 type ReachRow = ReturnType<typeof familyReach>[number];
@@ -204,7 +209,7 @@ type ReachRow = ReturnType<typeof familyReach>[number];
 const REACH_COLUMNS: Array<ColumnDef<ReachRow>> = [
     { cell: ({ row }) => FAMILY_LABELS[row.original.family], header: "Product", id: "family" },
     {
-        cell: ({ row }) => <div className="text-right tabular-nums">{`${formatNumber(row.original.reachable)} of ${formatNumber(row.original.total)}`}</div>,
+        cell: ({ row }) => <div className="text-right tabular-nums">{`${formatNumber(row.original.reachable)} of ${formatNumber(row.original.total)}${row.original.unknown ? ` (${formatNumber(row.original.unknown)} unknown)` : ""}`}</div>,
         header: () => <div className="text-right">Tier-eligible routes</div>,
         id: "reachable",
     },
@@ -249,9 +254,7 @@ export function LicensingView({ licensing, plan }: { licensing: V2Licensing; pla
             </ul>
             <p className="text-muted-foreground text-xs">{licensing.resale}</p>
             <p className="text-muted-foreground text-xs" data-testid="licensing-internal-use">{licensing.notes.internal_use}</p>
-            {canInferRouteEligibility(plan)
-                ? <DataTable columns={REACH_COLUMNS} emptyText="The policy lists no routes." exportConfig={{ dataset: "licensing-routes", scope: plan }} isLoading={false} rows={familyReach(licensing.families, plan)} />
-                : <p className="text-muted-foreground text-sm">The API does not publish route eligibility for this account plan.</p>}
+            <DataTable columns={REACH_COLUMNS} emptyText="The policy lists no routes." exportConfig={{ dataset: "licensing-routes", scope: plan }} isLoading={false} rows={familyReach(licensing.families, plan)} />
         </Section>
     );
 }

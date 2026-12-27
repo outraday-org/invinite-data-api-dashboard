@@ -568,7 +568,7 @@ export function useNewsPage(input: NewsListInput & { cursor: null | string; enab
     });
 }
 
-/** One news item, the list row (LITE); a null id keeps it idle. Status-aware: 404 / plan are panel states. */
+/** One news item, the list row; a null id keeps it idle. Status-aware: 404 / plan are panel states. */
 export function useNewsItem(id: null | string) {
     return useEarningsQuery<V2NewsItem>({
         enabled: Boolean(id),
@@ -579,7 +579,7 @@ export function useNewsItem(id: null | string) {
     });
 }
 
-/** Invinite's summary of an item in blocks, every page joined (LITE); a null id keeps it idle. */
+/** Invinite's summary of an item in blocks, every page joined; a null id keeps it idle. */
 export function useNewsText(id: null | string) {
     return useEarningsQuery<V2NewsText>({
         enabled: Boolean(id),
@@ -590,7 +590,7 @@ export function useNewsText(id: null | string) {
     });
 }
 
-/** The announcements (v1 "developments") read from one item (LITE); a null id keeps it idle. */
+/** The announcements (v1 "developments") read from one item; a null id keeps it idle. */
 export function useNewsAnnouncements(id: null | string) {
     return useEarningsQuery<V2AnnouncementsResponse>({
         enabled: Boolean(id),
@@ -1135,7 +1135,7 @@ export function useV2KpisInfinite(input: { eventId: string; limit: number }) {
 }
 
 /**
- * The adjusted (non-GAAP) figures of one call's results release (`/v1/non-gaap?event=`, Data API 12.1, PRO), 200 a
+ * The adjusted (non-GAAP) figures of one call's results release (`/v1/non-gaap?event=`, Data API 12.1), 200 a
  * page. Status-aware: the tab renders the plan gate / error (no toast).
  */
 export function useV2NonGaapInfinite(input: { eventId: string }) {
@@ -1149,7 +1149,7 @@ export function useV2NonGaapInfinite(input: { eventId: string }) {
 }
 
 /**
- * A company's KPI series (`/v1/kpi-series?company=`, Data API 12.1, PRO), oldest period first, 200 a page; "" keeps it
+ * A company's KPI series (`/v1/kpi-series?company=`, Data API 12.1), oldest period first, 200 a page; "" keeps it
  * idle. Status-aware: the tab renders the plan gate / error (no toast).
  */
 export function useV2KpiSeriesInfinite(input: { company: string }) {
@@ -1188,7 +1188,7 @@ export function useV2EventComparison(eventId: string, prior?: string) {
 }
 
 /**
- * The call's outline (LITE, 1 credit). Most calls have none (404), which is no error to show: asked once per visit, and an
+ * The call's outline (1 credit). Most calls have none (404), which is no error to show: asked once per visit, and an
  * answer without an outline is kept over tab changes and window focus. `mayFollow` (a call of the last day): opening the tab again
  * asks again.
  */
@@ -1272,7 +1272,7 @@ export function useV2LiveAudio(eventId: string) {
         gcTime: 0,
         load: apiKey => getV2LiveAudio({ data: { apiKey, eventId } }),
         queryKey: ["v2", "live-audio", eventId],
-        // At most ONE call per live event view (PRO, 5 credits each; lead decision 10, backend tasks/data-api-v2 task
+        // At most ONE call per live event view (5 credits each; lead decision 10, backend tasks/data-api-v2 task
         // 7): no polling while `not_started`, never stale (no refetch on window focus / remount). The only other call
         // is `refreshStream`'s one fresh URL after a 403 (an expired token).
         retry: false,
@@ -2196,7 +2196,7 @@ export function useV2OfferingsInfinite(input: OfferingsInput) {
 }
 
 // Financials + Metrics groups on v2 (`/v1/financials/*`, `/v1/metrics/*`, `/v1/segments*`, `/v1/facts/*`, backend
-// tasks/data-api-v2 task 5). Status-aware (`errorMessage: null`): the plan gate of a PRO view (403 `plan_required`) and
+// tasks/data-api-v2 task 5). Status-aware (`errorMessage: null`): the plan gate of a view (403 `plan_required`) and
 // 404 `not_covered` are page states. A first page with `meta.coverage.state: pending` (`data: []`: the statement table
 // is filled after a release) is asked again every 30 s.
 
@@ -2379,7 +2379,7 @@ export function useV2SegmentsInfinite(input: V2SegmentsInput) {
     });
 }
 
-/** Segment facts with lineage (PRO) by cursor. */
+/** Segment facts with lineage by cursor. */
 export function useV2SegmentsDetailedInfinite(input: V2SegmentsInput) {
     return useEarningsInfinite<V2SegmentsDetailedResponse>({
         enabled: input.company.trim().length > 0 && exclusivePointInTime(input),
@@ -2623,7 +2623,7 @@ export const ME_QUERY_KEY = ["v2", "me"] as const;
 
 /**
  * Who the caller is (plan, limits, credits, allowed families): the key validator of the key gate and the plan source of
- * PRO badges. Status-aware (a 401 = no or an invalid key, the gate's onboarding card; no toast) and never retried on an
+ * product badges. Status-aware (a 401 = no or an invalid key, the gate's onboarding card; no toast) and never retried on an
  * API answer.
  */
 export function useMe() {
@@ -2876,7 +2876,7 @@ export function useV2EventsById(eventIds: ReadonlyArray<string>) {
 
 export type V2FactPlacesOptions = V2FactScope & { limit?: number; status?: Array<V2FactPlaceStatus> };
 
-/** The places of one standardized fact's source facts (`/v1/fact-places?fact=`, PRO; one page); idle for a null id or conflicting selectors. */
+/** The places of one standardized fact's source facts (`/v1/fact-places?fact=`; one page); idle for a null id or conflicting selectors. */
 export function useV2FactPlaces(factId: null | string, options: V2FactPlacesOptions = {}) {
     return useEarningsQuery<V2FactPlacesResponse>({
         enabled: Boolean(factId) && exclusivePointInTime(options),
@@ -2955,7 +2955,7 @@ export type AnnouncementsInput = {
     topic?: Array<string>;
 };
 
-/** A company's announcements (`GET /v1/announcements?company=`, STANDARD) by cursor; status-aware (the tab renders errors). */
+/** A company's announcements (`GET /v1/announcements?company=`) by cursor; status-aware (the tab renders errors). */
 export function useV2AnnouncementsInfinite(input: AnnouncementsInput) {
     return useEarningsInfinite<V2AnnouncementsResponse>({
         enabled: input.company.trim().length > 0,
@@ -3057,7 +3057,7 @@ export function useV2DocumentSectionsInfinite(versionId: string, outline?: V2Sec
     });
 }
 
-/** Where facts sit in one document version by cursor (PRO). */
+/** Where facts sit in one document version by cursor. */
 export function useV2FactPlacesInfinite(versionId: string) {
     return useEarningsInfinite<V2FactPlacesResponse>({
         enabled: versionId.length > 0,

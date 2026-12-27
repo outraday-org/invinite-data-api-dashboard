@@ -113,7 +113,7 @@ const EXPORT_COLUMNS: ReadonlyArray<ExportColumn<NewsDevelopment>> = [
     { header: "item_url", value: row => row.item.url },
 ];
 
-/** The list's request state: `/v1/announcements` needs a plan (LITE in 10.0), so a plan gate is a notice. */
+/** The list's request state: `/v1/announcements` renders an API refusal as a notice. */
 function AnnouncementsError({ error }: { error: unknown }) {
     if (isTierError(error)) return <Notice badge={tierLabel("listAnnouncements") ?? "Plan"} title="Your plan does not include announcements" />;
 
@@ -222,7 +222,7 @@ export function AnnouncementFilters({ onChange, search, topicLabel = rawCatalogL
 }
 
 /**
- * The Announcements tab of the News page: what the company's news announced (`/v1/announcements?company=`, LITE,
+ * The Announcements tab of the News page: what the company's news announced (`/v1/announcements?company=`,
  * 2 credits a page) — product launches, partnerships, contracts … with what the publication says happened and when it
  * takes effect. Title and summary are model-derived (`derived: true`), never the publisher's words.
  */

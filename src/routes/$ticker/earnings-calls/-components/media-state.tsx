@@ -28,9 +28,9 @@ export const MEDIA_CODES: Partial<Record<string, NoticeText>> = {
 
 /** The plan-gate notice of an operation: the plan its `x-tier` names (the generated operations table), never a typed one. */
 export function mediaTierText(operationId: OperationId): NoticeText {
-    const label = tierLabel(operationId) ?? "Plan";
+    const label = tierLabel(operationId);
 
-    return { badge: label, title: `${label} plan required` };
+    return label ? { badge: label, title: `${label} plan required` } : { badge: "Plan", title: "This account cannot access the requested data" };
 }
 
 /**

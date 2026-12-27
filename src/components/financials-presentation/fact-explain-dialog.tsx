@@ -73,7 +73,7 @@ type Loadable<T> = { data: null | T | undefined; error: unknown; isLoading: bool
 function PlacesBlock({ onOpenPlace, places }: { onOpenPlace: (target: FactPlaceTarget) => void; places: Loadable<V2FactPlacesResponse> | null }) {
     const targets = React.useMemo(() => factPlaceTargets(places?.data?.data ?? []), [places?.data]);
 
-    if (places === null) return <Notice badge="PRO" title="Your plan does not include the places in the filing" />;
+    if (places === null) return <Notice badge="Plan" title="Your plan does not include the places in the filing" />;
 
     if (places.error) return <FinancialsStateNotice error={places.error} pendingTitle="The places are being resolved" title="Failed to load the places" />;
 
@@ -284,7 +284,7 @@ export function FactExplainDialog({ onClose, rows = [], scope, target }: {
 
     const fact = useV2Fact(factId, factScope);
 
-    // A plan known to lack the PRO places operation sends no request (`null` = unknown plan: asked, a 403 is its notice).
+    // A plan known to lack the places operation sends no request (`null` = unknown plan: asked, a 403 is its notice).
     const placesAllowed = usePlanAllows("listFactPlaces");
 
     const places = useV2FactPlaces(placesAllowed === false ? null : factId, factScope);

@@ -15,8 +15,6 @@ const specOperations = Object.entries(spec.paths).flatMap(([path, item]) =>
         .filter(([method]) => ["delete", "get", "patch", "post", "put"].includes(method))
         .map(([method, operation]) => ({ method: method.toUpperCase(), operation, path })));
 
-const explicitFreeTrial = specOperations.some(({ operation }) => operation["x-free-trial"] === true);
-
 describe("operations.gen.ts (pnpm generate:api)", () => {
     it("has one entry per operation of openapi.json (186)", () => {
         expect(specOperations).toHaveLength(186);
@@ -34,7 +32,7 @@ describe("operations.gen.ts (pnpm generate:api)", () => {
 
             expect(entry.credits).toBe(operation["x-credits"] ?? null);
 
-            expect("freeTrial" in entry ? entry.freeTrial : undefined).toBe(explicitFreeTrial ? operation["x-free-trial"] === true : undefined);
+            expect(entry.freeTrial).toBe(operation["x-free-trial"] === true);
 
             expect(entry.tier).toBe(operation["x-tier"] ?? null);
 
@@ -44,7 +42,7 @@ describe("operations.gen.ts (pnpm generate:api)", () => {
 
     it.each(["searchFilings", "searchInvestorDocuments", "searchNews", "searchTranscripts"] as const)(
         "projects the contract search base price for %s",
-        operationId => expect(OPERATIONS[operationId].credits).toBe(explicitFreeTrial ? 2 : 1),
+        operationId => expect(OPERATIONS[operationId].credits).toBe(2),
     );
 
     it("derives inventory inspector, cost and SDK metadata from the adopted operation", () => {

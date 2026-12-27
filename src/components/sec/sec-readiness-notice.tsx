@@ -54,8 +54,7 @@ function SecStateNotice({ operationId, state, tierTitle, title, titles }: { oper
         case "restart_required":
             return <Notice badge="Start over" title="The results changed since the first page — run it again" />;
         case "tier":
-            // The request's own `x-tier` when the caller names its operation (holder changes are PRO), else the store's STANDARD.
-            return <Notice badge={(operationId && tierLabel(operationId)) || "STANDARD"} title={tierTitle ?? "Your plan does not include the SEC document store"} />;
+            return <Notice badge={(operationId && tierLabel(operationId)) || "Plan"} title={tierTitle ?? "Your plan does not include the SEC document store"} />;
         case "too_large":
             return <Notice badge="Too large" title={state.message} />;
     }

@@ -16,7 +16,7 @@ import { dimensionsText, periodLabel, segmentFactKey, xbrlNameText } from "@/lib
 import { isV2GenuineEmpty } from "@/lib/sec/readiness";
 import { formatNumberEn, formatSegmentId } from "@/lib/utils";
 
-/** One row of `/v1/segments/detailed` (PRO): a segment fact with its concept, filing, inline-XBRL id and caption. */
+/** One row of `/v1/segments/detailed`: a segment fact with its concept, filing, inline-XBRL id and caption. */
 export type SegmentDetailedRow = V2SegmentsDetailedResponse["data"][number];
 
 const ALL = "all";
@@ -211,7 +211,7 @@ function SegmentLinkEvidence({ onOpenFiling, row }: { onOpenFiling: (accession: 
 }
 
 /**
- * The detailed segments list (pure, PRO `/v1/segments/detailed`): one row per segment fact with its reported concept,
+ * The detailed segments list (pure `/v1/segments/detailed`): one row per segment fact with its reported concept,
  * the filing's caption, unit and filing. All selections are sent to the API. Role groups use only authoritative
  * metadata; exports retain all loaded source components and their proof. No aggregate total is invented.
  */

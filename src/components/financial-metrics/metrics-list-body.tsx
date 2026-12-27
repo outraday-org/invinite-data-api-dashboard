@@ -13,7 +13,7 @@ import { isV2GenuineEmpty, secErrorState } from "@/lib/sec/readiness";
 export const METRICS_PENDING_TITLE = "Metrics are being prepared — asked again in 30 s";
 
 /**
- * The honest state of a financials / metrics request: the plan gate of a PRO view (403 `plan_required`), the
+ * The honest state of a financials / metrics request: the plan gate of a view (403 `plan_required`), the
  * problems (404 `not_covered`, 503 `unavailable`, …; any other problem with its code and request id) and a 200's
  * `meta.coverage` (pending = being prepared, asked again every 30 s; partial). Renders nothing for a complete answer.
  */
@@ -30,7 +30,7 @@ export function FinancialsStateNotice({
 }) {
     if (error && isTierError(error)) {
         return (
-            // Shared by STANDARD and PRO operations: the API's own message below names the plan, the badge does not.
+            // Shared by multiple operations: the API's own message below names the plan, the badge does not.
             <Notice badge="Plan" title="Your plan does not include this view">
                 {error instanceof Error && error.message ? error.message : undefined}
             </Notice>

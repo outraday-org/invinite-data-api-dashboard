@@ -1011,7 +1011,7 @@ export const getV2Kpis = createServerFn({ method: "POST" })
     });
 
 /**
- * `GET /v1/non-gaap` (Data API 12.1, PRO): the adjusted figures of the results releases of one call (`event`) or of
+ * `GET /v1/non-gaap` (Data API 12.1): the adjusted figures of the results releases of one call (`event`) or of
  * companies (`company`), each with its GAAP start, adjustment lines and whether they add up (`reconciled`).
  */
 export const getV2NonGaap = createServerFn({ method: "POST" })
@@ -1037,7 +1037,7 @@ export const getV2NonGaap = createServerFn({ method: "POST" })
     });
 
 /**
- * `GET /v1/kpi-series` (Data API 12.1, PRO): a company's catalog KPIs as series (`kpi` = catalog keys; `segment`
+ * `GET /v1/kpi-series` (Data API 12.1): a company's catalog KPIs as series (`kpi` = catalog keys; `segment`
  * `consolidated` = company-wide only).
  */
 export const getV2KpiSeries = createServerFn({ method: "POST" })
@@ -1772,7 +1772,7 @@ export const getV2Standardized = createServerFn({ method: "POST" })
         return res;
     });
 
-/** Standardized statements with lineage (PRO): `facts` = `{metric_id: {value, unit, fact_id, formula, …}}`. */
+/** Standardized statements with lineage: `facts` = `{metric_id: {value, unit, fact_id, formula, …}}`. */
 export const getV2StandardizedDetailed = createServerFn({ method: "POST" })
     .inputValidator(v2StandardizedSchema.refine(exclusivePointInTime, pointInTimeValidation))
     .handler(async ({ data }): Promise<V2StandardizedDetailedResponse> => {
@@ -1785,7 +1785,7 @@ export const getV2StandardizedDetailed = createServerFn({ method: "POST" })
         return res as V2StandardizedDetailedResponse;
     });
 
-/** Standardized statements as a presentation tree (PRO): `facts` = `[{metric_id, value, children?}]`. */
+/** Standardized statements as a presentation tree: `facts` = `[{metric_id, value, children?}]`. */
 export const getV2StandardizedPresentation = createServerFn({ method: "POST" })
     .inputValidator(v2StandardizedSchema.refine(exclusivePointInTime, pointInTimeValidation))
     .handler(async ({ data }): Promise<V2StandardizedPresentationResponse> => {
@@ -1811,7 +1811,7 @@ export const getV2AsReported = createServerFn({ method: "POST" })
         return res;
     });
 
-/** As-reported statements with labels and lineage (PRO). */
+/** As-reported statements with labels and lineage. */
 export const getV2AsReportedDetailed = createServerFn({ method: "POST" })
     .inputValidator(v2AsReportedSchema.refine(exclusivePointInTime, pointInTimeValidation))
     .handler(async ({ data }): Promise<V2AsReportedDetailedResponse> => {
@@ -1824,7 +1824,7 @@ export const getV2AsReportedDetailed = createServerFn({ method: "POST" })
         return res as V2AsReportedDetailedResponse;
     });
 
-/** As-reported statements as the filer's presentation tree (PRO): `[{concept, label, value?, depth, is_total?, children?}]`. */
+/** As-reported statements as the filer's presentation tree: `[{concept, label, value?, depth, is_total?, children?}]`. */
 export const getV2AsReportedPresentation = createServerFn({ method: "POST" })
     .inputValidator(v2AsReportedSchema.refine(exclusivePointInTime, pointInTimeValidation))
     .handler(async ({ data }): Promise<V2AsReportedPresentationResponse> => {
@@ -1933,7 +1933,7 @@ export const getV2Segments = createServerFn({ method: "POST" })
         return res;
     });
 
-/** Segment facts with lineage (PRO): adds `metric` (the XBRL concept), `accession`, `html_tag_id`, `html_label`, `unit`. */
+/** Segment facts with lineage: adds `metric` (the XBRL concept), `accession`, `html_tag_id`, `html_label`, `unit`. */
 export const getV2SegmentsDetailed = createServerFn({ method: "POST" })
     .inputValidator(v2SegmentsInputSchema)
     .handler(async ({ data }): Promise<V2SegmentsDetailedResponse> => {
@@ -2200,7 +2200,7 @@ const v2FactPlacesInputSchema = z.object({
         path: ["documentVersion"],
     });
 
-/** Where facts sit in a document version (PRO): by `fact` (with optional historical selectors) or `documentVersion`. */
+/** Where facts sit in a document version: by `fact` (with optional historical selectors) or `documentVersion`. */
 export const getV2FactPlaces = createServerFn({ method: "POST" })
     .inputValidator(v2FactPlacesInputSchema)
     .handler(async ({ data }): Promise<V2FactPlacesResponse> => {
@@ -2227,7 +2227,7 @@ export const getV2FactPlaces = createServerFn({ method: "POST" })
 // News search and announcements by company (backend tasks/data-api-dashboard O7 group 2).
 
 /**
- * `GET /v1/search/news` (STANDARD): headlines, ledes and summary passages; `company` (a ticker or a
+ * `GET /v1/search/news`: headlines, ledes and summary passages; `company` (a ticker or a
  * comma list) is optional — without it the whole market is searched. The window = `published_at.gte` / `.lt`.
  */
 export const getV2NewsSearch = createServerFn({ method: "POST" })
@@ -2264,7 +2264,7 @@ export const getV2NewsSearch = createServerFn({ method: "POST" })
     });
 
 /**
- * `GET /v1/announcements?company=` (STANDARD, 2 credits a page): a company's announcements with the topic, the
+ * `GET /v1/announcements?company=` (2 credits a page): a company's announcements with the topic, the
  * announced window (`announced_at.gte` / `.lt`) and the effective range (`effective_from.gte`, `effective_to.lte`).
  */
 export const getV2AnnouncementsList = createServerFn({ method: "POST" })

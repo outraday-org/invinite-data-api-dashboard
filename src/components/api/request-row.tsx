@@ -256,7 +256,7 @@ export function RequestRow({ baseUrl, expansion, label, request }: { baseUrl: st
                     {query && <code className="font-mono text-xs break-all text-muted-foreground">{query}</code>}
                     <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
                         {operation && <span className="min-w-0 truncate">{operation.summary}</span>}
-                        {operation?.tier && <Badge className="px-1.5" variant="outline">{TIER_BADGE_LABELS[operation.tier]}</Badge>}
+                        {operation?.tier && !operation.freeTrial && <Badge className="px-1.5" variant="outline">{TIER_BADGE_LABELS[operation.tier]}</Badge>}
                         <ChevronDown className={cn("ml-auto size-3.5 shrink-0 transition-transform", expanded && "rotate-180")} />
                     </span>
                 </span>

@@ -10,7 +10,7 @@ import { V2DocumentReader, V2FilingDocumentsView } from "@/components/sec/sec-so
 import { filerCikParam } from "@/components/sec/security-link";
 import { Button } from "@/components/ui/button";
 import { Copyable } from "@/components/ui/copy-button";
-import { PlanBadge, tierLabel } from "@/components/ui/credit-hint";
+import { PlanBadge } from "@/components/ui/credit-hint";
 import { FilterBar, FilterField } from "@/components/ui/filter-bar";
 import { FilterSelect } from "@/components/ui/filter-select";
 import { Notice } from "@/components/ui/notice";
@@ -244,7 +244,7 @@ function DocumentsTab({ accession, onChange, search }: { accession: string; onCh
                 extraActions={doc => (
                     <>
                         <Button onClick={() => openVersion(doc.currentVersionId, "sections")} size="sm" type="button" variant="ghost">Sections</Button>
-                        <Button onClick={() => openVersion(doc.currentVersionId, "places")} size="sm" title={`Where the XBRL facts sit in this document (${tierLabel("listFactPlaces")})`} type="button" variant="ghost">
+                        <Button onClick={() => openVersion(doc.currentVersionId, "places")} size="sm" title="Where the XBRL facts sit in this document" type="button" variant="ghost">
                             Fact places
                         </Button>
                     </>

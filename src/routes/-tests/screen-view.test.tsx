@@ -486,7 +486,7 @@ describe("Screen and Matrix synthetic fixture view", () => {
 
         fireEvent.click(screen.getByRole("button", { name: "Run matrix" }));
 
-        expect(await screen.findByText("Screen and Matrix require LITE")).toBeInTheDocument();
+        expect(await screen.findByText("This account cannot access Screen and Matrix")).toBeInTheDocument();
 
         const expected = {
             operation: "listMetricsMatrix",
@@ -827,7 +827,7 @@ describe("Screen and Matrix synthetic fixture view", () => {
 
             fireEvent.click(screen.getByRole("button", { name: "Run matrix" }));
 
-            expect(await screen.findByText("Screen and Matrix require LITE")).toBeInTheDocument();
+            expect(await screen.findByText("This account cannot access Screen and Matrix")).toBeInTheDocument();
         });
 
         it("applies the value preset, and keeps the momentum preset off while the catalog lacks its fields", async () => {

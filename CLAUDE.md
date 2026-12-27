@@ -87,7 +87,7 @@ This is a TanStack Start (React SSR) dashboard for the Invinite financial data A
   `screenFieldHasHistory` (null/`financial_period` or the six `DEBT_MATURITY_HISTORY_KEYS`) across Screen, Matrix and
   presets, and validates Matrix CSV tokens strictly (`validateMatrixMetricsCsv`). `server-functions-screen.ts` strictly
   validates mixed POST objects, rejects illegal `cik` pins, mixed effective collisions, and malformed Matrix CSV before
-  upstream fetch. `ScreenView` seeds `matrixMetrics` independently, derives tier copy via `tierLabel`, reads submitted
+  upstream fetch. `ScreenView` seeds `matrixMetrics` independently, omits upgrade prompts for shared operations, reads submitted
   columns via `submittedResultColumns`, distinguishes empty vs loading catalog, and guards late `cursor_mismatch`
   eviction against the active `{ accountRevision, cursor, key, submissionId, tab }`.
 - **Mixed-period Screen, Matrix & Catalog UI (mixed-period-screening Task 8 — released 2026-12-22, Netlify production at `163d7d1`)**:
@@ -403,7 +403,7 @@ This is a TanStack Start (React SSR) dashboard for the Invinite financial data A
   Layout (ui-redesign task 9): title = form · ticker (else CIK) · filed day, `meta` = the instrument / filer / EDGAR
   links, a `StatGrid` (accession with copy, period, items, accepted); line tabs; the documents table (`Table` primitives,
   `V2FilingDocumentsView summary={false}`: the header states form / filed / period) with ghost Read / Sections / Fact
-  places (title via `tierLabel("listFactPlaces")`); the open version is a `Section` (file name, `SegmentedButtons`
+  places (no upgrade label on ordinary reads); the open version is a `Section` (file name, `SegmentedButtons`
   Text / Sections / Fact places + plan badge, Close); concept, hops / direction and outline filters are `FilterBar`s.
   `SecListFrame` puts `V2MetaLine` in the `DataTable` toolbar beside the count.
 - **`/sec/datasets` "SEC bulk data"** (`src/routes/sec/datasets.tsx`, Data API 12.2, backend `tasks/sec-bulk-downloads`
@@ -1056,10 +1056,11 @@ Declining is final and also withdraws an approval that was not applied yet. In n
   `/status*`), `tier` (`x-tier`), `cli` (`x-cli` group / action / positional / `select`; null for `x-cli.exclude` and for
   routes outside `/v1`, which `invd` does not have), `docsUrl`
   (`https://data.invinite.com/docs/<method>--<path, / → _>`); `OPERATION_IDS_BY_ROUTE` (`"GET /v1/funds/{fund}"` → id);
-  `PLAN_ORDER` is `/v1/me`'s enum minus PAYG, even if a plan is not any operation's minimum tier. A trial-marked pin
-  omits legacy PAYG floors, so endpoint previews and licensing route totals defer to the API instead of equating PAYG
-  with Lite as in 17.1. `operationPlanReaches` uses the generated method-specific `freeTrial` marker; only the old
-  unmarked pin uses the historical Free rules. Licensing carries paths without methods, so `planReaches` never
+  `PLAN_ORDER` is `/v1/me`'s enum minus PAYG, even if a plan is not any operation's minimum tier.
+  `operationPlanReaches` uses the generated method-specific `freeTrial` flag (`x-free-trial: true` only). Ordinary
+  reads and searches are shared across subscriptions, the Free trial and existing prepaid accounts; omit upgrade
+  badges for these. Keep delivery limits and usage rights separate. Unknown prepaid access to special products
+  remains undecided until the API responds. Licensing carries paths without methods, so `planReaches` never
   counts mixed or unknown candidate paths as trial eligible. Eligibility does not certify delivery: HTTP media 503 is
   final and the stream's hold-specific `1013` stops reconnecting (other 1013 reasons can retry). `STREAM_TIER` names
   the socket's plan floor, not its delivery status.

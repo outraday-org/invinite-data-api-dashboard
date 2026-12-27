@@ -115,11 +115,6 @@ const tierOf = (id, operation) => {
     return tier;
 };
 
-// This extension is intentionally sparse. Its absence on an individual operation means excluded once the
-// producer has adopted it; the unmarked published contract keeps the legacy eligibility rules until cutover.
-const hasFreeTrialMarker = Object.values(spec.paths).some(item =>
-    [...METHODS, "ws"].some(method => item[method]?.["x-free-trial"] === true));
-
 /**
  * An operation's `invd` command; null when it has none: `x-cli.exclude` (the approval routes), and every route outside
  * `/v1` (`/health`, `/status*`), which the CLI does not generate. `command` + `select` = one command over several
@@ -160,7 +155,7 @@ for (const [path, item] of Object.entries(spec.paths)) {
             cli: cliCommandOf(path, operation["x-cli"]),
             credits: typeof operation["x-credits"] === "number" ? operation["x-credits"] : null,
             docsUrl: docsUrl(method, path),
-            ...(hasFreeTrialMarker ? { freeTrial: operation["x-free-trial"] === true } : {}),
+            freeTrial: operation["x-free-trial"] === true,
             method: method.toUpperCase(),
             path,
             sdk: sdkOf(id, operation, item),
@@ -282,7 +277,7 @@ export type Operation = {
     cli: null | OperationCli;
     credits: null | number;
     docsUrl: string;
-    freeTrial?: boolean;
+    freeTrial: boolean;
     method: OperationMethod;
     path: string;
     sdk: null | OperationSdk;

@@ -35,41 +35,15 @@ describe("CreditHint", () => {
 });
 
 describe("PlanBadge", () => {
-    it("pay as you go ranks LITE: no badge on a LITE operation, PRO and STANDARD badge", () => {
-        badgeFor(ME_PAYG, "listFilings");
+    it.each([ME_PAYG, ME_FREE, ME_PRO])("does not suggest an upgrade for ordinary reads or search on $plan", (me) => {
+        for (const id of ["listFilings", "listSegmentsDetailed", "getTranscript", "searchInvestorDocuments", "screenCompanies"] as const) {
+            expect(tierLabel(id)).toBeNull();
 
-        expect(screen.queryByText("LITE")).toBeNull();
-
-        cleanup();
-
-        badgeFor(ME_PAYG, "getTranscript");
-
-        expect(screen.queryByText("PRO") !== null).toBe(tierLabel("getTranscript") === "PRO");
-
-        cleanup();
-
-        badgeFor(ME_PAYG, "listSegments");
-
-        expect(screen.queryByText("STANDARD") !== null).toBe(tierLabel("listSegments") === "STANDARD");
+            expect(badgeFor(me, id).container).toBeEmptyDOMElement();
+        }
     });
 
-    it("a FREE key sees \"Free trial\" on an operation the trial reaches, never the paid plan", () => {
-        expect(tierLabel("listFilings")).toBe("LITE");
-
-        badgeFor(ME_FREE, "listFilings");
-
-        expect(screen.getByText("Free trial")).toHaveAttribute("title", "Part of the Free trial; needs the LITE plan beyond it");
-
-        expect(screen.queryByText("LITE")).toBeNull();
-
-        cleanup();
-
-        badgeFor(ME_FREE, "getTranscript");
-
-        expect(screen.getByText("Free trial")).toBeInTheDocument();
-    });
-
-    it("a FREE key sees the paid plan on what the trial excludes: live audio, webhooks, ENTERPRISE", () => {
+    it("a FREE key sees paid product badges for webhooks and bulk", () => {
         badgeFor(ME_FREE, "listDatasets");
 
         expect(screen.getByText("ENTERPRISE")).toBeInTheDocument();
@@ -84,9 +58,7 @@ describe("PlanBadge", () => {
 
         badgeFor(ME_FREE, "getLiveAudio");
 
-        const liveTier = tierLabel("getLiveAudio");
-
-        expect(screen.getByText(liveTier === "PRO" ? "PRO" : "Free trial")).toBeInTheDocument();
+        expect(screen.queryByText("LITE")).toBeNull();
     });
 
     it("a paid plan that reaches an operation shows no badge", () => {

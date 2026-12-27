@@ -14986,7 +14986,7 @@ export type Operation = {
     cli: null | OperationCli;
     credits: null | number;
     docsUrl: string;
-    freeTrial?: boolean;
+    freeTrial: boolean;
     method: OperationMethod;
     path: string;
     sdk: null | OperationSdk;

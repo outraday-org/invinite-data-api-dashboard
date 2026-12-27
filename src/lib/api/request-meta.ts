@@ -334,10 +334,8 @@ export function cliNoteOf(meta: RequestMeta): null | string {
     return inPerson ? "This command asks you to confirm at a terminal. It does not run in a pipe, in CI or with --no-input, and no flag answers for you. Add --dry-run to preview it." : null;
 }
 
-/** An account's plan as `/v1/me` names it. PAYG uses the Lite tier. */
+/** An account's plan as `/v1/me` names it. */
 export type Plan = V2Plan;
-
-type AccessOperation = Pick<Operation, "tier"> & { freeTrial?: boolean };
 
 /** A licensing route (Fastify patterns and stream channels) as its OpenAPI path. */
 function openApiPathOf(route: string): string {
@@ -349,57 +347,36 @@ function openApiPathOf(route: string): string {
 
 const freeTrialByPath = new Map<string, Set<boolean>>();
 
-const hasExplicitFreeTrial = Object.values(OPERATIONS).some(operation => "freeTrial" in operation);
-
-for (const operation of Object.values<AccessOperation & Pick<Operation, "path" | "sdk">>(OPERATIONS)) {
-    const { freeTrial } = operation;
-
+for (const operation of Object.values<Operation>(OPERATIONS)) {
     const decisions = freeTrialByPath.get(operation.path) ?? new Set<boolean>();
 
-    decisions.add(freeTrial ?? (operation.tier !== "enterprise" && operation.path !== "/v1/events/{event_id}/live-audio" && operation.sdk?.className !== "WebhooksApi"));
+    decisions.add(operation.freeTrial === true);
 
     freeTrialByPath.set(operation.path, decisions);
 }
 
-/** The trial-marked contract does not publish the operation-specific legacy PAYG floors. */
-export const canInferRouteEligibility = (plan: Plan): boolean => plan !== "payg" || !hasExplicitFreeTrial;
+/** Ordinary operations are shared by every account. A paid floor applies only to separate products. */
+function reachesTier(plan: Plan, tier: OperationTier): boolean | null {
+    // Prepaid read/cleanup rights on paid products cannot be inferred from their subscription floor.
+    if (plan === "payg") return tier === "enterprise" ? false : null;
 
-/** Nominal eligibility only; the API still decides availability, licensing and billing on every request. */
-function reachesTier(plan: Plan, tier: null | OperationTier): boolean {
-    if (!tier) return true;
-
-    const rank = plan === "free" ? "pro" : plan === "payg" ? "lite" : plan;
-
-    return PLAN_ORDER.indexOf(rank) >= PLAN_ORDER.indexOf(tier);
+    return plan !== "free" && PLAN_ORDER.indexOf(plan) >= PLAN_ORDER.indexOf(tier);
 }
 
-/** Method-aware endpoint decision from the operation's own marker. */
+/** Nominal access only: the API enforces credits, licensing and delivery availability. */
 export function operationPlanReaches(plan: Plan, operationId: OperationId): boolean | null {
-    const operation: AccessOperation & Pick<Operation, "path"> = OPERATIONS[operationId];
+    const operation: Operation = OPERATIONS[operationId];
 
-    const { freeTrial } = operation;
-
-    if (plan === "free" && freeTrial !== undefined) return operation.tier === null || freeTrial;
-
-    return planReaches(plan, operation.tier, operation.path);
+    return operation.tier === null || operation.freeTrial === true || reachesTier(plan, operation.tier);
 }
 
-/**
- * Licensing rows have only a path (not a method): never infer Free access for unknown or mixed paths from
- * the candidate's catalog. Prefer `operationPlanReaches` wherever the operation is known.
- */
+/** Licensing rows have only a path. Do not infer trial access from unknown or mixed methods. */
 export function planReaches(plan: Plan, tier: null | OperationTier, path: string): boolean | null {
     if (tier === null) return true;
 
-    if (/^\/v1\/stream(?:#|$)/u.test(path)) return plan !== "free" && reachesTier(plan, tier);
+    if (/^\/v1\/stream(?:#|$)/u.test(path)) return plan !== "payg" && reachesTier(plan, tier);
 
-    if (!canInferRouteEligibility(plan)) return null;
+    const decisions = freeTrialByPath.get(openApiPathOf(path));
 
-    if (plan !== "free") return reachesTier(plan, tier);
-
-    const freeTrial = freeTrialByPath.get(openApiPathOf(path));
-
-    if (!freeTrial) return !hasExplicitFreeTrial && reachesTier(plan, tier);
-
-    return freeTrial.size === 1 && freeTrial.has(true) && reachesTier(plan, tier);
+    return (decisions?.size === 1 && decisions.has(true)) || reachesTier(plan, tier);
 }

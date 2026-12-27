@@ -9,7 +9,7 @@ import { MetricsListBody, PeriodTableFrame } from "@/components/financial-metric
 import { PeriodTypeButtons } from "@/components/financials-presentation/period-type-buttons";
 import { SecSourceDialog } from "@/components/sec/sec-source-panel";
 import { Button } from "@/components/ui/button";
-import { PlanBadge, tierLabel } from "@/components/ui/credit-hint";
+import { PlanBadge } from "@/components/ui/credit-hint";
 import { FilterField } from "@/components/ui/filter-bar";
 import { FilterSelect } from "@/components/ui/filter-select";
 import { Notice } from "@/components/ui/notice";
@@ -94,7 +94,7 @@ export function SegmentsView({
     );
 }
 
-/** The two segment views: the summary table (`/v1/segments`) and the PRO lineage list (`/v1/segments/detailed`). */
+/** The two segment views: the summary table (`/v1/segments`) and the lineage list (`/v1/segments/detailed`). */
 const SEGMENT_VIEWS: Array<{ label: string; value: SegmentsLayout }> = [
     { label: "Standard", value: "summary" },
     { label: "Detailed", value: "detailed" },
@@ -117,7 +117,7 @@ export function SegmentsFinancials({ tabs, ticker }: FinancialsTabProps) {
 
     const periodType = instant && (requestedPeriod === "ttm" || requestedPeriod === "ytd") ? "quarterly" : requestedPeriod;
 
-    // `?layout=detailed` = the PRO lineage list; anything else (summary, a statement tab's presentation) the summary.
+    // `?layout=detailed` = the lineage list; anything else (summary, a statement tab's presentation) the summary.
     const layout: SegmentsLayout = search.layout === "detailed" ? "detailed" : "summary";
 
     const sourceScope = JSON.stringify([ticker, layout, periodType, search.asOf, search.filing]);
@@ -126,7 +126,7 @@ export function SegmentsFinancials({ tabs, ticker }: FinancialsTabProps) {
 
     const openFiling = React.useCallback((accession: string) => setSource({ scope: sourceScope, target: { accession, kind: "filing" } }), [sourceScope]);
 
-    // Every selection participates in both the request and cache key; Standard never calls the PRO endpoint.
+    // Every selection participates in both the request and cache key; Standard never calls the detailed endpoint.
     const filters = {
         asOf: search.asOf,
         axis: search.axis ? [search.axis] : undefined,
@@ -159,7 +159,7 @@ export function SegmentsFinancials({ tabs, ticker }: FinancialsTabProps) {
         <FinancialsFrame
             activeCount={financialsFilterCount(search, [["segment"], ["metric"], ["axis"], ["followLinks"], ...FINANCIAL_HISTORY_FILTERS])}
             description={layout === "detailed"
-                ? `Each segment fact with its reported concept, the filing's caption and the filing (${tierLabel("listSegmentsDetailed")}).`
+                ? `Each segment fact with its reported concept, the filing's caption and the filing.`
                 : "Segment values as reported, with each member kept separate. Reconciliation details are available in Detailed."}
             filters={(
                 <>
