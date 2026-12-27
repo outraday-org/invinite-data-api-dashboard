@@ -189,10 +189,12 @@ function FilingPage() {
                                     <FactsTab
                                         accession={accession}
                                         axis={search.axis}
+                                        company={ticker ?? cik ?? undefined}
                                         isCustom={search.isCustom}
                                         member={search.member}
                                         onChange={onChange}
                                         tag={search.tag}
+                                        ticker={ticker}
                                     />
                                 )}
                             </TabsContent>
@@ -413,17 +415,21 @@ function FilingXbrlFilterBar({
 function FactsTab({
     accession,
     axis,
+    company,
     isCustom,
     member,
     onChange,
     tag,
+    ticker,
 }: {
     accession: string;
     axis: string | undefined;
+    company: string | undefined;
     isCustom: CustomFilterValue | undefined;
     member: string | undefined;
     onChange: (patch: FilingSearch) => void;
     tag: string | undefined;
+    ticker: null | string;
 }) {
     const facts = useV2FilingFactsInfinite(accession, {
         axis,
@@ -446,7 +452,7 @@ function FactsTab({
                 onTag={value => onChange({ tag: value.trim() || undefined })}
                 tag={tag}
             />
-            <FilingFactsView accession={accession} state={listState(facts)} />
+            <FilingFactsView accession={accession} company={company} state={listState(facts)} ticker={ticker} />
         </div>
     );
 }

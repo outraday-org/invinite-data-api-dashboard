@@ -112,6 +112,8 @@ describe("filing page tabs", () => {
 
         expect(screen.getByText("Mar 29, 2026 – Jun 27, 2026")).toBeInTheDocument();
 
+        expect(screen.getByText("Q")).toBeInTheDocument();
+
         expect(screen.getByText("srt:ProductOrServiceAxis = us-gaap:ProductMember")).toBeInTheDocument();
 
         expect(screen.getByRole("button", { name: /Load more/ })).toBeInTheDocument();

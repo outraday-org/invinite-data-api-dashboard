@@ -1,7 +1,8 @@
 import type { ColumnDef } from "@tanstack/react-table";
 
 import { Link } from "@tanstack/react-router";
-import { ExternalLink } from "lucide-react";
+import { ChartLine, ExternalLink } from "lucide-react";
+import * as React from "react";
 
 import type { ListState } from "@/lib/api/list-state";
 import type {
@@ -31,7 +32,13 @@ import { right } from "@/components/ui/data-table";
 import { Notice } from "@/components/ui/notice";
 import { Skeleton } from "@/components/ui/skeleton";
 import { DASH, formatDay, formatNumber } from "@/lib/format";
+import { ROW_ACTION_REVEAL_CLASS } from "@/lib/layout";
 import { boolOf, listOf, numberOf, recordOf, scalarEntries, textOf } from "@/lib/sec/source";
+import { cn } from "@/lib/utils";
+
+import { factDurationBadge, XbrlFactHistoryDialog } from "./xbrl-fact-history-dialog";
+
+export { factDurationBadge };
 
 /**
  * The tabs of the filing page `/filings/$accession` (backend tasks/data-api-dashboard O7 group 3), pure: state in,
@@ -62,11 +69,13 @@ export function dimensionsText(dimensions: ReadonlyArray<{ axis: string; member:
     return (dimensions ?? []).map(dimension => `${dimension.axis} = ${dimension.member}`).join("; ");
 }
 
-/** A fact's period: the duration `start – end`, the instant, or the end alone. */
+/** A fact's period: the formatted instant date, the duration `start – end`, or the end alone. */
 export function factPeriodText(fact: Pick<V2FilingFact, "instant" | "period_end" | "period_start">) {
+    if (fact.instant) return formatDay(fact.instant);
+
     if (fact.period_start && fact.period_end) return `${formatDay(fact.period_start)} – ${formatDay(fact.period_end)}`;
 
-    return formatDay(fact.instant ?? fact.period_end);
+    return formatDay(fact.period_end);
 }
 
 /** A fact's value as filed (unscaled), `nil` for a stated nil. */
@@ -78,38 +87,106 @@ export function factValueText(fact: Pick<V2FilingFact, "unit" | "value">) {
 
 // ── Facts ─────────────────────────────────────────────────────────────────────────────────────────────────────────
 
-const FACT_COLUMNS: Array<ColumnDef<V2FilingFact>> = [
-    {
-        cell: ({ row }) => (
-            <div className="flex flex-col gap-0.5">
-                <div className="flex flex-wrap items-center gap-1.5">
-                    <span className="font-medium break-all">{row.original.concept ?? row.original.tag}</span>
-                    {row.original.is_custom && <Badge variant="outline">Custom</Badge>}
-                </div>
-                {row.original.label && <span className="text-muted-foreground text-xs">{row.original.label}</span>}
-            </div>
-        ),
-        header: "Concept",
-        id: "tag",
-    },
-    { cell: ({ row }) => right(factValueText(row.original)), header: () => <div className="text-right">Value</div>, id: "value" },
-    { cell: ({ row }) => row.original.unit ?? DASH, header: "Unit", id: "unit" },
-    { cell: ({ row }) => right(row.original.decimals === null ? DASH : String(row.original.decimals)), header: () => <div className="text-right">Decimals</div>, id: "decimals" },
-    { cell: ({ row }) => <span className="tabular-nums whitespace-nowrap">{factPeriodText(row.original)}</span>, header: "Period", id: "period" },
-    { cell: ({ row }) => <span className="text-muted-foreground text-xs">{dimensionsText(row.original.dimensions) || "Consolidated"}</span>, header: "Dimensions", id: "dimensions" },
-];
+function buildFactColumns(onOpenHistory?: (fact: V2FilingFact) => void): Array<ColumnDef<V2FilingFact>> {
+    return [
+        {
+            cell: ({ row }) => {
+                const conceptName = row.original.concept ?? row.original.tag;
+
+                return (
+                    <div className="flex flex-col gap-0.5">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                            {onOpenHistory
+                                ? (
+                                        <button
+                                            aria-label={`View history for ${conceptName}`}
+                                            className="hover:text-primary inline-flex cursor-pointer items-center gap-1.5 text-left font-medium break-all underline-offset-4 hover:underline"
+                                            onClick={() => onOpenHistory(row.original)}
+                                            type="button"
+                                        >
+                                            <span>{conceptName}</span>
+                                            <ChartLine aria-hidden="true" className={cn("text-muted-foreground size-3.5 shrink-0 transition-opacity", ROW_ACTION_REVEAL_CLASS)} />
+                                        </button>
+                                    )
+                                : <span className="font-medium break-all">{conceptName}</span>}
+                            {row.original.is_custom && <Badge variant="outline">Custom</Badge>}
+                        </div>
+                        {row.original.label && <span className="text-muted-foreground text-xs">{row.original.label}</span>}
+                    </div>
+                );
+            },
+            header: "Concept",
+            id: "tag",
+        },
+        { cell: ({ row }) => right(factValueText(row.original)), header: () => <div className="text-right">Value</div>, id: "value" },
+        { cell: ({ row }) => row.original.unit ?? DASH, header: "Unit", id: "unit" },
+        { cell: ({ row }) => right(row.original.decimals === null ? DASH : String(row.original.decimals)), header: () => <div className="text-right">Decimals</div>, id: "decimals" },
+        {
+            cell: ({ row }) => {
+                const badge = factDurationBadge(row.original);
+
+                return (
+                    <div className="inline-flex items-center gap-1.5 whitespace-nowrap">
+                        <span className="tabular-nums">{factPeriodText(row.original)}</span>
+                        {badge && <Badge className="px-1.5 py-0 text-[10px]" variant="secondary">{badge}</Badge>}
+                    </div>
+                );
+            },
+            header: "Period",
+            id: "period",
+        },
+        { cell: ({ row }) => <span className="text-muted-foreground text-xs">{dimensionsText(row.original.dimensions) || "Consolidated"}</span>, header: "Dimensions", id: "dimensions" },
+    ];
+}
 
 /** A filing's numeric XBRL facts as filed (SEC financial statement data sets). */
-export function FilingFactsView({ accession, state }: { accession: string; state: ListState<V2FilingFactsResponse> }) {
+export function FilingFactsView({
+    accession,
+    company,
+    state,
+    ticker,
+}: {
+    accession: string;
+    company?: string;
+    state: ListState<V2FilingFactsResponse>;
+    ticker?: null | string;
+}) {
+    const [selectedFact, setSelectedFact] = React.useState<null | V2FilingFact>(null);
+
+    const canOpenHistory = Boolean(company);
+
+    const openHistory = React.useCallback((fact: V2FilingFact) => {
+        setSelectedFact(fact);
+    }, []);
+
+    const columns = React.useMemo(
+        () => buildFactColumns(canOpenHistory ? openHistory : undefined),
+        [canOpenHistory, openHistory],
+    );
+
     return (
-        <SecListFrame<V2FilingFact>
-            columns={FACT_COLUMNS}
-            emptyText="This filing states no numeric facts."
-            errorTitle="Failed to load the filing's facts"
-            exportConfig={{ dataset: "filing-facts", scope: accession }}
-            operationId="listFilingFacts"
-            state={state}
-        />
+        <>
+            <SecListFrame<V2FilingFact>
+                columns={columns}
+                emptyText="This filing states no numeric facts."
+                errorTitle="Failed to load the filing's facts"
+                exportConfig={{ dataset: "filing-facts", scope: accession }}
+                onRowClick={canOpenHistory ? openHistory : undefined}
+                operationId="listFilingFacts"
+                state={state}
+            />
+            {company && selectedFact && (
+                <XbrlFactHistoryDialog
+                    company={company}
+                    fact={selectedFact}
+                    onOpenChange={(nextOpen) => {
+                        if (!nextOpen) setSelectedFact(null);
+                    }}
+                    open={true}
+                    ticker={ticker}
+                />
+            )}
+        </>
     );
 }
 

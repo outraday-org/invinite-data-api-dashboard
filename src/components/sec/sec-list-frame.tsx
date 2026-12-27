@@ -30,8 +30,10 @@ export function SecListFrame<TRow>({
     errorTitle,
     exportConfig,
     note,
+    onRowClick,
     operationId,
     researchView,
+    rowClassName,
     state,
 }: {
     columns: Array<ColumnDef<TRow>>;
@@ -39,8 +41,10 @@ export function SecListFrame<TRow>({
     errorTitle: string;
     exportConfig?: ExportConfig<TRow>;
     note?: React.ReactNode;
+    onRowClick?: (row: TRow, event: React.MouseEvent<HTMLTableRowElement>) => void;
     operationId: OperationId;
     researchView?: ResearchCoverageView;
+    rowClassName?: (row: TRow) => string | undefined;
     state: ListState<SecListPage<TRow>>;
 }) {
     const { error, hasNextPage, isFetchingNextPage, isLoading, onLoadMore, pages } = state;
@@ -70,7 +74,9 @@ export function SecListFrame<TRow>({
                 isFetchingNextPage={isFetchingNextPage}
                 isLoading={isLoading}
                 onLoadMore={onLoadMore}
+                onRowClick={onRowClick}
                 operationId={operationId}
+                rowClassName={rowClassName}
                 rows={pages.flatMap(page => page.data)}
                 toolbarMeta={<V2MetaLine hideCoverageState={!!researchView && coverage?.state !== "complete"} meta={meta && { counting: textOf(meta.counting), coverage, pinned_at: textOf(meta.pinned_at) }} />}
             />
