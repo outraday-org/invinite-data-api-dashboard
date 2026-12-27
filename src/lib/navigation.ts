@@ -15,6 +15,7 @@ import {
     ContactIcon,
     DatabaseIcon,
     FactoryIcon,
+    FileCode2Icon,
     FileTextIcon,
     FilterIcon,
     FolderOpenIcon,
@@ -239,7 +240,13 @@ export const INSTRUMENT_SECTION_GROUPS: ReadonlyArray<InstrumentSectionGroup> = 
         ],
         label: "Earnings",
     },
-    { items: [{ icon: FileTextIcon, label: "Filings", section: "filings", to: "/$ticker/filings" }], label: "Filings" },
+    {
+        items: [
+            { icon: FileTextIcon, label: "Filings", section: "filings", to: "/$ticker/filings" },
+            { icon: FileCode2Icon, label: "XBRL", section: "xbrl", to: "/$ticker/xbrl" },
+        ],
+        label: "Filings",
+    },
     { items: [{ icon: BarChart3Icon, label: "Financials", section: "financials", to: "/$ticker/financials" }], label: "Financials" },
     {
         items: [
@@ -370,11 +377,11 @@ export const API_FAMILIES: ReadonlyArray<ApiFamily> = [
         prefixes: ["/v1/events", "/v1/guidance", "/v1/kpis", "/v1/kpi-series", "/v1/non-gaap", "/v1/participants", "/v1/people", "/v1/search/transcripts", "/v1/investor-documents", "/v1/search/investor-documents"],
     },
     {
-        description: "Every SEC filing and filer, document text, full-text search, Form D offerings, SEC bulk files, + live stream.",
+        description: "Every SEC filing and filer, document text, full-text search, raw XBRL facts and notes, Form D offerings, SEC bulk files, + live stream.",
         id: "filings",
         label: "Filings",
         link: { to: "/filings" },
-        prefixes: ["/v1/filings", "/v1/filers", "/v1/document-versions", "/v1/search/filings", "/v1/datasets", "/v1/bulk", "/v1/offerings"],
+        prefixes: ["/v1/filings", "/v1/filers", "/v1/document-versions", "/v1/search/filings", "/v1/datasets", "/v1/bulk", "/v1/offerings", "/v1/xbrl", "/v1/notes"],
     },
     {
         description: "Standardized and as-reported statements, ratios, growth, segments, facts with their source (e.g. AAPL).",

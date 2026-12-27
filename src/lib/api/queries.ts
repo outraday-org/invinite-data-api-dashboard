@@ -180,6 +180,11 @@ import type {
     V2NewsSort,
     V2NewsText,
     V2NonGaapResponse,
+    V2NoteDetailResponse,
+    V2NoteDiffResponse,
+    V2NoteLevel,
+    V2NotesResponse,
+    V2NoteTopicCatalogResponse,
     V2OfferingDetail,
     V2OfferingsResponse,
     V2ParticipantsResponse,
@@ -215,6 +220,12 @@ import type {
     V2TranscriptTextResponse,
     V2TranscriptVersionsResponse,
     V2Usage,
+    V2XbrlConceptKind,
+    V2XbrlConceptsResponse,
+    V2XbrlDimensionsFilter,
+    V2XbrlDuration,
+    V2XbrlFactsResponse,
+    V2XbrlSelect,
     Webhook,
     WebhookDeliveriesResponse,
     WebhooksListResponse,
@@ -315,6 +326,10 @@ import {
     getV2NewsSearch,
     getV2NewsText,
     getV2NonGaap,
+    getV2Note,
+    getV2NoteDiff,
+    getV2Notes,
+    getV2NoteTopicCatalog,
     getV2Offerings,
     getV2Participants,
     getV2People,
@@ -338,6 +353,8 @@ import {
     getV2TranscriptSearch,
     getV2TranscriptText,
     getV2TranscriptVersions,
+    getV2XbrlConcepts,
+    getV2XbrlFacts,
     listInsiderPositionObservations,
     listInsiderPositions,
 } from "./server-functions";
@@ -2998,26 +3015,352 @@ export function useV2AnnouncementsInfinite(input: AnnouncementsInput) {
 /** Rows per page of the filing detail's lists. */
 const FILING_TAB_PAGE = 50;
 
-/** A filing's numeric XBRL facts by cursor; `tag` = concepts (comma list). */
-export function useV2FilingFactsInfinite(accession: string, tag?: string) {
+export type FilingXbrlFilter = {
+    axis?: string;
+    isCustom?: boolean;
+    member?: string;
+    tag?: string;
+};
+
+function normalizeFilingXbrlFilter(filter: FilingXbrlFilter | string | undefined): FilingXbrlFilter {
+    if (typeof filter === "string") return { tag: filter.trim() || undefined };
+
+    if (!filter) return {};
+
+    return {
+        axis: filter.axis?.trim() || undefined,
+        isCustom: filter.isCustom,
+        member: filter.member?.trim() || undefined,
+        tag: filter.tag?.trim() || undefined,
+    };
+}
+
+/** A filing's numeric XBRL facts by cursor; all filters participate in the key so paging resets on change. */
+export function useV2FilingFactsInfinite(accession: string, filter?: FilingXbrlFilter | string) {
+    const normalized = normalizeFilingXbrlFilter(filter);
+
     return useEarningsInfinite<V2FilingFactsResponse>({
         enabled: accession.length > 0,
         errorMessage: null,
-        fetchPage: (cursor, apiKey) => getV2FilingFacts({ data: { accession, apiKey, cursor: cursor ?? undefined, limit: FILING_TAB_PAGE, tag } }),
-        queryKey: ["v2", "filing-facts", accession, tag ?? ""],
+        fetchPage: (cursor, apiKey) => getV2FilingFacts({
+            data: {
+                accession,
+                apiKey,
+                axis: normalized.axis,
+                cursor: cursor ?? undefined,
+                isCustom: normalized.isCustom,
+                limit: FILING_TAB_PAGE,
+                member: normalized.member,
+                tag: normalized.tag,
+            },
+        }),
+        queryKey: [
+            "v2",
+            "filing-facts",
+            FINANCIAL_CONTRACT_PIN,
+            accession,
+            normalized.tag ?? "",
+            normalized.axis ?? "",
+            normalized.member ?? "",
+            normalized.isCustom === undefined ? "" : String(normalized.isCustom),
+        ],
         refetchInterval: refetchWhileCoveragePending,
         staleTime: SEC_STALE_MS,
     });
 }
 
-/** A filing's text facts (XBRL text blocks) by cursor; `tag` = concepts (comma list). */
-export function useV2FilingNotesInfinite(accession: string, tag?: string) {
+/** A filing's text facts (XBRL text blocks) by cursor; all filters participate in the key so paging resets on change. */
+export function useV2FilingNotesInfinite(accession: string, filter?: FilingXbrlFilter | string) {
+    const normalized = normalizeFilingXbrlFilter(filter);
+
     return useEarningsInfinite<V2FilingNotesResponse>({
         enabled: accession.length > 0,
         errorMessage: null,
-        fetchPage: (cursor, apiKey) => getV2FilingNotes({ data: { accession, apiKey, cursor: cursor ?? undefined, limit: FILING_TAB_PAGE, tag } }),
-        queryKey: ["v2", "filing-notes", accession, tag ?? ""],
+        fetchPage: (cursor, apiKey) => getV2FilingNotes({
+            data: {
+                accession,
+                apiKey,
+                axis: normalized.axis,
+                cursor: cursor ?? undefined,
+                isCustom: normalized.isCustom,
+                limit: FILING_TAB_PAGE,
+                member: normalized.member,
+                tag: normalized.tag,
+            },
+        }),
+        queryKey: [
+            "v2",
+            "filing-notes",
+            FINANCIAL_CONTRACT_PIN,
+            accession,
+            normalized.tag ?? "",
+            normalized.axis ?? "",
+            normalized.member ?? "",
+            normalized.isCustom === undefined ? "" : String(normalized.isCustom),
+        ],
         refetchInterval: refetchWhileCoveragePending,
+        staleTime: SEC_STALE_MS,
+    });
+}
+
+// Company raw XBRL concepts, fact history, notes by topic and note diffs (backend tasks/2-raw-xbrl-facts-and-notes task 11).
+
+export type XbrlConceptsFilter = {
+    axis?: string;
+    isCustom?: boolean;
+    kind?: V2XbrlConceptKind;
+    q?: string;
+};
+
+/** Company raw XBRL concept search by cursor, strictly isolated by company and filter values. */
+export function useV2XbrlConceptsInfinite(
+    company: string,
+    filter: XbrlConceptsFilter = {},
+    options: { enabled?: boolean } = {},
+) {
+    const subject = company.trim().toUpperCase();
+
+    const q = filter.q?.trim() || undefined;
+
+    const axis = filter.axis?.trim() || undefined;
+
+    const kind = filter.kind;
+
+    const isCustom = filter.isCustom;
+
+    return useEarningsInfinite<V2XbrlConceptsResponse>({
+        enabled: (options.enabled ?? true) && subject.length > 0,
+        errorMessage: null,
+        fetchPage: (cursor, apiKey) => getV2XbrlConcepts({
+            data: {
+                apiKey,
+                axis,
+                company: subject,
+                cursor: cursor ?? undefined,
+                isCustom,
+                kind,
+                limit: FILING_TAB_PAGE,
+                q,
+            },
+        }),
+        queryKey: [
+            "v2",
+            "xbrl-concepts",
+            FINANCIAL_CONTRACT_PIN,
+            subject,
+            q ?? "",
+            kind ?? "",
+            isCustom === undefined ? "" : String(isCustom),
+            axis ?? "",
+        ],
+        refetchInterval: refetchWhileCoveragePending,
+        staleTime: SEC_STALE_MS,
+    });
+}
+
+export type XbrlFactsFilter = {
+    asOf?: string;
+    axis?: string;
+    concept?: string;
+    dimensions?: V2XbrlDimensionsFilter;
+    duration?: V2XbrlDuration;
+    filing?: string;
+    filingDateGte?: string;
+    member?: string;
+    periodEndGte?: string;
+    periodEndLte?: string;
+    select?: V2XbrlSelect;
+    unit?: string;
+};
+
+/** Company raw XBRL fact history over time by cursor, isolated by company and all active filters. */
+export function useV2XbrlFactsInfinite(
+    company: string,
+    filter: XbrlFactsFilter = {},
+    options: { enabled?: boolean } = {},
+) {
+    const subject = company.trim().toUpperCase();
+
+    const concept = filter.concept?.trim() || undefined;
+
+    const axis = filter.axis?.trim() || undefined;
+
+    const member = filter.member?.trim() || undefined;
+
+    const unit = filter.unit?.trim() || undefined;
+
+    const filing = filter.filing?.trim() || undefined;
+
+    const asOf = filter.asOf?.trim() || undefined;
+
+    const periodEndGte = filter.periodEndGte?.trim() || undefined;
+
+    const periodEndLte = filter.periodEndLte?.trim() || undefined;
+
+    const filingDateGte = filter.filingDateGte?.trim() || undefined;
+
+    return useEarningsInfinite<V2XbrlFactsResponse>({
+        enabled: (options.enabled ?? true) && subject.length > 0,
+        errorMessage: null,
+        fetchPage: (cursor, apiKey) => getV2XbrlFacts({
+            data: {
+                apiKey,
+                asOf,
+                axis,
+                company: subject,
+                concept,
+                cursor: cursor ?? undefined,
+                dimensions: filter.dimensions,
+                duration: filter.duration,
+                filing,
+                filingDateGte,
+                limit: FILING_TAB_PAGE,
+                member,
+                periodEndGte,
+                periodEndLte,
+                select: filter.select,
+                unit,
+            },
+        }),
+        queryKey: [
+            "v2",
+            "xbrl-facts",
+            FINANCIAL_CONTRACT_PIN,
+            subject,
+            concept ?? "",
+            axis ?? "",
+            member ?? "",
+            filter.dimensions ?? "",
+            filter.duration ?? "",
+            filter.select ?? "",
+            asOf ?? "",
+            filing ?? "",
+            periodEndGte ?? "",
+            periodEndLte ?? "",
+            filingDateGte ?? "",
+            unit ?? "",
+        ],
+        refetchInterval: refetchWhileCoveragePending,
+        staleTime: SEC_STALE_MS,
+    });
+}
+
+export type XbrlNotesFilter = {
+    asOf?: string;
+    concept?: string;
+    filing?: string;
+    filingDateGte?: string;
+    form?: string;
+    level?: V2NoteLevel;
+    periodEndGte?: string;
+    periodEndLte?: string;
+    q?: string;
+    topic?: string;
+};
+
+/** Company XBRL notes by topic/level/concept by cursor, isolated by company and all active filters. */
+export function useV2NotesInfinite(
+    company: string,
+    filter: XbrlNotesFilter = {},
+    options: { enabled?: boolean } = {},
+) {
+    const subject = company.trim().toUpperCase();
+
+    const topic = filter.topic?.trim() || undefined;
+
+    const concept = filter.concept?.trim() || undefined;
+
+    const form = filter.form?.trim() || undefined;
+
+    const q = filter.q?.trim() || undefined;
+
+    const asOf = filter.asOf?.trim() || undefined;
+
+    const filing = filter.filing?.trim() || undefined;
+
+    const periodEndGte = filter.periodEndGte?.trim() || undefined;
+
+    const periodEndLte = filter.periodEndLte?.trim() || undefined;
+
+    const filingDateGte = filter.filingDateGte?.trim() || undefined;
+
+    return useEarningsInfinite<V2NotesResponse>({
+        enabled: (options.enabled ?? true) && subject.length > 0,
+        errorMessage: null,
+        fetchPage: (cursor, apiKey) => getV2Notes({
+            data: {
+                apiKey,
+                asOf,
+                company: subject,
+                concept,
+                cursor: cursor ?? undefined,
+                filing,
+                filingDateGte,
+                form,
+                level: filter.level,
+                limit: FILING_TAB_PAGE,
+                periodEndGte,
+                periodEndLte,
+                q,
+                topic,
+            },
+        }),
+        queryKey: [
+            "v2",
+            "xbrl-notes",
+            FINANCIAL_CONTRACT_PIN,
+            subject,
+            topic ?? "",
+            filter.level ?? "",
+            concept ?? "",
+            form ?? "",
+            q ?? "",
+            asOf ?? "",
+            filing ?? "",
+            periodEndGte ?? "",
+            periodEndLte ?? "",
+            filingDateGte ?? "",
+        ],
+        refetchInterval: refetchWhileCoveragePending,
+        staleTime: SEC_STALE_MS,
+    });
+}
+
+/** One XBRL note with its full Markdown body. */
+export function useV2Note(noteId: null | string, options: { enabled?: boolean } = {}) {
+    const id = noteId?.trim() ?? "";
+
+    return useEarningsQuery<V2NoteDetailResponse>({
+        enabled: (options.enabled ?? true) && id.length > 0,
+        errorMessage: null,
+        load: apiKey => getV2Note({ data: { apiKey, noteId: id } }),
+        queryKey: ["v2", "xbrl-note", FINANCIAL_CONTRACT_PIN, id],
+        staleTime: SEC_STALE_MS,
+    });
+}
+
+/** Paragraph and table-row comparison of one XBRL note against its prior-period counterpart (or an explicit `against`). */
+export function useV2NoteDiff(noteId: null | string, against?: null | string, options: { enabled?: boolean } = {}) {
+    const id = noteId?.trim() ?? "";
+
+    const counterpart = against?.trim() || undefined;
+
+    return useEarningsQuery<V2NoteDiffResponse>({
+        enabled: (options.enabled ?? true) && id.length > 0,
+        errorMessage: null,
+        load: apiKey => getV2NoteDiff({ data: { against: counterpart, apiKey, noteId: id } }),
+        queryKey: ["v2", "xbrl-note-diff", FINANCIAL_CONTRACT_PIN, id, counterpart ?? ""],
+        staleTime: SEC_STALE_MS,
+    });
+}
+
+/** Canonical catalog of XBRL note topics and their caveats (`GET /v1/catalog/note-topics`). */
+export function useV2NoteTopicCatalogInfinite(options: { enabled?: boolean } = {}) {
+    return useEarningsInfinite<V2NoteTopicCatalogResponse>({
+        enabled: options.enabled ?? true,
+        errorMessage: null,
+        fetchPage: (cursor, apiKey) => getV2NoteTopicCatalog({ data: { apiKey, cursor: cursor ?? undefined, limit: 200 } }),
+        queryKey: ["v2", "catalog-note-topics", FINANCIAL_CONTRACT_PIN],
         staleTime: SEC_STALE_MS,
     });
 }

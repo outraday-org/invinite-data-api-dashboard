@@ -119,6 +119,11 @@ import type {
     V2NewsSearchResponse,
     V2NewsText,
     V2NonGaapResponse,
+    V2NoteDetailResponse,
+    V2NoteDiffResponse,
+    V2NoteLevel,
+    V2NotesResponse,
+    V2NoteTopicCatalogResponse,
     V2OfferingDetail,
     V2OfferingsResponse,
     V2ParticipantsResponse,
@@ -154,6 +159,12 @@ import type {
     V2TranscriptTextResponse,
     V2TranscriptVersionsResponse,
     V2Usage,
+    V2XbrlConceptKind,
+    V2XbrlConceptsResponse,
+    V2XbrlDimensionsFilter,
+    V2XbrlDuration,
+    V2XbrlFactsResponse,
+    V2XbrlSelect,
 } from "./types";
 
 import { ASSET_GROUP_CATEGORIES } from "../earnings/documents";
@@ -2305,14 +2316,25 @@ export const getV2AnnouncementsList = createServerFn({ method: "POST" })
 // Filings depth (backend tasks/data-api-dashboard O7 group 3): the filing detail page's tabs, a document version's
 // sections and fact places, the SEC data sets. Each list pages by `cursor` with the same filters.
 
-/** A filing's numeric XBRL facts (SEC financial statement data sets), `tag` = concepts (comma list). */
+const filingFilterFields = {
+    accession: accessionSchema,
+    apiKey: apiKeySchema,
+    axis: z.string().trim().min(1).max(300).optional(),
+    cursor: cursorSchema,
+    isCustom: z.boolean().optional(),
+    limit: pageLimitSchema,
+    member: z.string().trim().min(1).max(300).optional(),
+    tag: z.string().trim().min(1).max(500).optional(),
+};
+
+/** A filing's numeric XBRL facts, with concept (`tag`), dimension (`axis`, `member`) and `is_custom` filters. */
 export const getV2FilingFacts = createServerFn({ method: "POST" })
-    .inputValidator(z.object({ accession: accessionSchema, apiKey: apiKeySchema, cursor: cursorSchema, limit: pageLimitSchema, tag: z.string().trim().min(1).max(500).optional() }))
+    .inputValidator(z.object(filingFilterFields))
     .handler(async ({ data }): Promise<V2FilingFactsResponse> => {
-        const { accession, apiKey, cursor, limit, tag } = data;
+        const { accession, apiKey, axis, cursor, isCustom, limit, member, tag } = data;
 
         const { data: res, error, response } = await createApiClient(apiKey).GET("/v1/filings/{accession}/facts", {
-            params: { path: { accession }, query: v2Query({ cursor, limit, tag }) },
+            params: { path: { accession }, query: v2Query({ axis, cursor, is_custom: isCustom, limit, member, tag }) },
         });
 
         if (error) throwApiError(error, response);
@@ -2320,14 +2342,236 @@ export const getV2FilingFacts = createServerFn({ method: "POST" })
         return res;
     });
 
-/** A filing's text facts (XBRL text blocks), `tag` = concepts (comma list). */
+/** A filing's text facts (XBRL text blocks), with concept (`tag`), dimension (`axis`, `member`) and `is_custom` filters. */
 export const getV2FilingNotes = createServerFn({ method: "POST" })
-    .inputValidator(z.object({ accession: accessionSchema, apiKey: apiKeySchema, cursor: cursorSchema, limit: pageLimitSchema, tag: z.string().trim().min(1).max(500).optional() }))
+    .inputValidator(z.object(filingFilterFields))
     .handler(async ({ data }): Promise<V2FilingNotesResponse> => {
-        const { accession, apiKey, cursor, limit, tag } = data;
+        const { accession, apiKey, axis, cursor, isCustom, limit, member, tag } = data;
 
         const { data: res, error, response } = await createApiClient(apiKey).GET("/v1/filings/{accession}/notes", {
-            params: { path: { accession }, query: v2Query({ cursor, limit, tag }) },
+            params: { path: { accession }, query: v2Query({ axis, cursor, is_custom: isCustom, limit, member, tag }) },
+        });
+
+        if (error) throwApiError(error, response);
+
+        return res;
+    });
+
+const xbrlDaySchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/u).optional();
+
+const xbrlConceptKindSchema = z.enum(["numeric", "text"] as const satisfies ReadonlyArray<V2XbrlConceptKind>);
+
+const xbrlDimensionsFilterSchema = z.enum(["any", "none"] as const satisfies ReadonlyArray<V2XbrlDimensionsFilter>);
+
+const xbrlDurationSchema = z.enum(["instant", "quarter", "half_year", "nine_months", "year", "other"] as const satisfies ReadonlyArray<V2XbrlDuration>);
+
+const xbrlSelectSchema = z.enum(["latest", "first", "all"] as const satisfies ReadonlyArray<V2XbrlSelect>);
+
+const xbrlNoteLevelSchema = z.enum(["note", "policy", "table", "detail", "cover", "statement"] as const satisfies ReadonlyArray<V2NoteLevel>);
+
+const xbrlNoteIdSchema = z.string().trim().min(1).max(200);
+
+/** Search raw XBRL concepts reported by one company (`GET /v1/xbrl/concepts`). */
+export const getV2XbrlConcepts = createServerFn({ method: "POST" })
+    .inputValidator(z.object({
+        apiKey: apiKeySchema,
+        axis: z.string().trim().min(1).max(300).optional(),
+        company: symbolSchema,
+        cursor: cursorSchema,
+        isCustom: z.boolean().optional(),
+        kind: xbrlConceptKindSchema.optional(),
+        limit: pageLimitSchema,
+        q: z.string().trim().min(1).max(200).optional(),
+    }))
+    .handler(async ({ data }): Promise<V2XbrlConceptsResponse> => {
+        const { apiKey, axis, company, cursor, isCustom, kind, limit, q } = data;
+
+        const { data: res, error, response } = await createApiClient(apiKey).GET("/v1/xbrl/concepts", {
+            params: { query: v2Query({ axis, company, cursor, is_custom: isCustom, kind, limit, q }) },
+        });
+
+        if (error) throwApiError(error, response);
+
+        return res;
+    });
+
+/** Raw XBRL fact history over time for one company (`GET /v1/xbrl/facts`). */
+export const getV2XbrlFacts = createServerFn({ method: "POST" })
+    .inputValidator(z.object({
+        apiKey: apiKeySchema,
+        asOf: xbrlDaySchema,
+        axis: z.string().trim().min(1).max(300).optional(),
+        company: symbolSchema,
+        concept: z.string().trim().min(1).max(500).optional(),
+        cursor: cursorSchema,
+        dimensions: xbrlDimensionsFilterSchema.optional(),
+        duration: xbrlDurationSchema.optional(),
+        filing: accessionSchema.optional(),
+        filingDateGte: xbrlDaySchema,
+        limit: pageLimitSchema,
+        member: z.string().trim().min(1).max(300).optional(),
+        periodEndGte: xbrlDaySchema,
+        periodEndLte: xbrlDaySchema,
+        select: xbrlSelectSchema.optional(),
+        unit: z.string().trim().min(1).max(64).optional(),
+    }))
+    .handler(async ({ data }): Promise<V2XbrlFactsResponse> => {
+        const {
+            apiKey,
+            asOf,
+            axis,
+            company,
+            concept,
+            cursor,
+            dimensions,
+            duration,
+            filing,
+            filingDateGte,
+            limit,
+            member,
+            periodEndGte,
+            periodEndLte,
+            select,
+            unit,
+        } = data;
+
+        const { data: res, error, response } = await createApiClient(apiKey).GET("/v1/xbrl/facts", {
+            params: {
+                query: v2Query({
+                    "as_of": asOf,
+                    axis,
+                    company,
+                    concept,
+                    cursor,
+                    dimensions,
+                    duration,
+                    filing,
+                    "filing_date.gte": filingDateGte,
+                    limit,
+                    member,
+                    "period_end.gte": periodEndGte,
+                    "period_end.lte": periodEndLte,
+                    select,
+                    unit,
+                }),
+            },
+        });
+
+        if (error) throwApiError(error, response);
+
+        return res;
+    });
+
+/** XBRL filing notes for one company, filterable by topic, level, concept, form and text (`GET /v1/notes`). */
+export const getV2Notes = createServerFn({ method: "POST" })
+    .inputValidator(z.object({
+        apiKey: apiKeySchema,
+        asOf: xbrlDaySchema,
+        company: symbolSchema,
+        concept: z.string().trim().min(1).max(300).optional(),
+        cursor: cursorSchema,
+        filing: accessionSchema.optional(),
+        filingDateGte: xbrlDaySchema,
+        form: z.string().trim().min(1).max(32).optional(),
+        level: xbrlNoteLevelSchema.optional(),
+        limit: pageLimitSchema,
+        periodEndGte: xbrlDaySchema,
+        periodEndLte: xbrlDaySchema,
+        q: z.string().trim().min(1).max(200).optional(),
+        topic: z.string().trim().min(1).max(100).optional(),
+    }))
+    .handler(async ({ data }): Promise<V2NotesResponse> => {
+        const {
+            apiKey,
+            asOf,
+            company,
+            concept,
+            cursor,
+            filing,
+            filingDateGte,
+            form,
+            level,
+            limit,
+            periodEndGte,
+            periodEndLte,
+            q,
+            topic,
+        } = data;
+
+        const { data: res, error, response } = await createApiClient(apiKey).GET("/v1/notes", {
+            params: {
+                query: v2Query({
+                    "as_of": asOf,
+                    company,
+                    concept,
+                    cursor,
+                    filing,
+                    "filing_date.gte": filingDateGte,
+                    form,
+                    level,
+                    limit,
+                    "period_end.gte": periodEndGte,
+                    "period_end.lte": periodEndLte,
+                    q,
+                    topic,
+                }),
+            },
+        });
+
+        if (error) throwApiError(error, response);
+
+        return res;
+    });
+
+/** One XBRL note with its Markdown text (`GET /v1/notes/{note_id}`). */
+export const getV2Note = createServerFn({ method: "POST" })
+    .inputValidator(z.object({
+        apiKey: apiKeySchema,
+        noteId: xbrlNoteIdSchema,
+    }))
+    .handler(async ({ data }): Promise<V2NoteDetailResponse> => {
+        const { apiKey, noteId } = data;
+
+        const { data: res, error, response } = await createApiClient(apiKey).GET("/v1/notes/{note_id}", {
+            params: { path: { note_id: noteId } },
+        });
+
+        if (error) throwApiError(error, response);
+
+        return res;
+    });
+
+/** Paragraph and table-row comparison of one XBRL note against its prior counterpart (`GET /v1/notes/{note_id}/diff`). */
+export const getV2NoteDiff = createServerFn({ method: "POST" })
+    .inputValidator(z.object({
+        against: xbrlNoteIdSchema.optional(),
+        apiKey: apiKeySchema,
+        noteId: xbrlNoteIdSchema,
+    }))
+    .handler(async ({ data }): Promise<V2NoteDiffResponse> => {
+        const { against, apiKey, noteId } = data;
+
+        const { data: res, error, response } = await createApiClient(apiKey).GET("/v1/notes/{note_id}/diff", {
+            params: { path: { note_id: noteId }, query: v2Query({ against }) },
+        });
+
+        if (error) throwApiError(error, response);
+
+        return res;
+    });
+
+/** Catalog of canonical XBRL note topics and their caveats (`GET /v1/catalog/note-topics`). */
+export const getV2NoteTopicCatalog = createServerFn({ method: "POST" })
+    .inputValidator(z.object({
+        apiKey: apiKeySchema,
+        cursor: cursorSchema,
+        limit: pageLimitSchema,
+    }))
+    .handler(async ({ data }): Promise<V2NoteTopicCatalogResponse> => {
+        const { apiKey, cursor, limit } = data;
+
+        const { data: res, error, response } = await createApiClient(apiKey).GET("/v1/catalog/note-topics", {
+            params: { query: v2Query({ cursor, limit }) },
         });
 
         if (error) throwApiError(error, response);

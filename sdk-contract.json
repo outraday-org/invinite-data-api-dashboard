@@ -126,6 +126,10 @@
       "name": "FilingsApi",
       "pythonModule": "filings_api"
     },
+    "XBRL": {
+      "name": "XBRLApi",
+      "pythonModule": "xbrl_api"
+    },
     "Bulk data": {
       "name": "BulkDataApi",
       "pythonModule": "bulk_data_api"
@@ -199,6 +203,10 @@
     "after": {
       "tsName": "after",
       "pyName": "after"
+    },
+    "against": {
+      "tsName": "against",
+      "pyName": "against"
     },
     "alert_id": {
       "tsName": "alertId",
@@ -360,6 +368,10 @@
       "tsName": "dimension",
       "pyName": "dimension"
     },
+    "dimensions": {
+      "tsName": "dimensions",
+      "pyName": "dimensions"
+    },
     "direction": {
       "tsName": "direction",
       "pyName": "direction"
@@ -375,6 +387,10 @@
     "document_version": {
       "tsName": "documentVersion",
       "pyName": "document_version"
+    },
+    "duration": {
+      "tsName": "duration",
+      "pyName": "duration"
     },
     "effective_from.gte": {
       "tsName": "effectiveFromGte",
@@ -484,6 +500,10 @@
       "tsName": "filing",
       "pyName": "filing"
     },
+    "filing_date.gte": {
+      "tsName": "filingDateGte",
+      "pyName": "filing_date_gte"
+    },
     "fiscal_quarter": {
       "tsName": "fiscalQuarter",
       "pyName": "fiscal_quarter"
@@ -584,6 +604,10 @@
       "tsName": "isAmendment",
       "pyName": "is_amendment"
     },
+    "is_custom": {
+      "tsName": "isCustom",
+      "pyName": "is_custom"
+    },
     "is_derivative": {
       "tsName": "isDerivative",
       "pyName": "is_derivative"
@@ -615,6 +639,10 @@
     "layer": {
       "tsName": "layer",
       "pyName": "layer"
+    },
+    "level": {
+      "tsName": "level",
+      "pyName": "level"
     },
     "limit": {
       "tsName": "limit",
@@ -683,6 +711,10 @@
     "neighbors": {
       "tsName": "neighbors",
       "pyName": "neighbors"
+    },
+    "note_id": {
+      "tsName": "noteId",
+      "pyName": "note_id"
     },
     "offering_id": {
       "tsName": "offeringId",
@@ -860,6 +892,10 @@
       "tsName": "segmentId",
       "pyName": "segment_id"
     },
+    "select": {
+      "tsName": "select",
+      "pyName": "select"
+    },
     "series": {
       "tsName": "series",
       "pyName": "series"
@@ -939,6 +975,10 @@
     "type": {
       "tsName": "type",
       "pyName": "type"
+    },
+    "unit": {
+      "tsName": "unit",
+      "pyName": "unit"
     },
     "validate_only": {
       "tsName": "validateOnly",
@@ -2205,6 +2245,12 @@
       "tag": "Filings",
       "params": [
         "tag",
+        "axis",
+        "member",
+        "period_end.gte",
+        "period_end.lte",
+        "dimensions",
+        "is_custom",
         "fields",
         "limit",
         "cursor",
@@ -2221,6 +2267,12 @@
       "tag": "Filings",
       "params": [
         "tag",
+        "axis",
+        "member",
+        "period_end.gte",
+        "period_end.lte",
+        "dimensions",
+        "is_custom",
         "fields",
         "limit",
         "cursor",
@@ -2299,6 +2351,118 @@
       "className": "FilingsApi",
       "tsMethod": "listFilingHoldings",
       "pyMethod": "list_filing_holdings"
+    },
+    "listXbrlConcepts": {
+      "label": "GET /v1/xbrl/concepts",
+      "operationId": "listXbrlConcepts",
+      "tag": "XBRL",
+      "params": [
+        "company",
+        "q",
+        "is_custom",
+        "kind",
+        "axis",
+        "fields",
+        "limit",
+        "cursor"
+      ],
+      "hasBody": false,
+      "className": "XBRLApi",
+      "tsMethod": "listXbrlConcepts",
+      "pyMethod": "list_xbrl_concepts"
+    },
+    "listXbrlFacts": {
+      "label": "GET /v1/xbrl/facts",
+      "operationId": "listXbrlFacts",
+      "tag": "XBRL",
+      "params": [
+        "company",
+        "concept",
+        "axis",
+        "member",
+        "dimensions",
+        "duration",
+        "period_end.gte",
+        "period_end.lte",
+        "unit",
+        "select",
+        "as_of",
+        "filing",
+        "filing_date.gte",
+        "fields",
+        "limit",
+        "cursor"
+      ],
+      "hasBody": false,
+      "className": "XBRLApi",
+      "tsMethod": "listXbrlFacts",
+      "pyMethod": "list_xbrl_facts"
+    },
+    "listNotes": {
+      "label": "GET /v1/notes",
+      "operationId": "listNotes",
+      "tag": "XBRL",
+      "params": [
+        "company",
+        "topic",
+        "level",
+        "concept",
+        "filing",
+        "filing_date.gte",
+        "form",
+        "period_end.gte",
+        "period_end.lte",
+        "q",
+        "as_of",
+        "fields",
+        "limit",
+        "cursor"
+      ],
+      "hasBody": false,
+      "className": "XBRLApi",
+      "tsMethod": "listNotes",
+      "pyMethod": "list_notes"
+    },
+    "getNote": {
+      "label": "GET /v1/notes/{note_id}",
+      "operationId": "getNote",
+      "tag": "XBRL",
+      "params": [
+        "fields",
+        "note_id"
+      ],
+      "hasBody": false,
+      "className": "XBRLApi",
+      "tsMethod": "getNote",
+      "pyMethod": "get_note"
+    },
+    "getNoteDiff": {
+      "label": "GET /v1/notes/{note_id}/diff",
+      "operationId": "getNoteDiff",
+      "tag": "XBRL",
+      "params": [
+        "against",
+        "fields",
+        "note_id"
+      ],
+      "hasBody": false,
+      "className": "XBRLApi",
+      "tsMethod": "getNoteDiff",
+      "pyMethod": "get_note_diff"
+    },
+    "listNoteTopicCatalog": {
+      "label": "GET /v1/catalog/note-topics",
+      "operationId": "listNoteTopicCatalog",
+      "tag": "XBRL",
+      "params": [
+        "fields",
+        "limit",
+        "cursor"
+      ],
+      "hasBody": false,
+      "className": "XBRLApi",
+      "tsMethod": "listNoteTopicCatalog",
+      "pyMethod": "list_note_topic_catalog"
     },
     "getDocumentVersion": {
       "label": "GET /v1/document-versions/{version_id}",
@@ -4526,7 +4690,6 @@
       "ListBeneficialOwnershipFilings200ResponseMeta",
       "ListBulkExports200Response",
       "ListBulkFiles200Response",
-      "ListBulkFiles200ResponseMeta",
       "ListCagr200Response",
       "ListCompanies200Response",
       "ListDatasets200Response",
@@ -4596,6 +4759,9 @@
       "ListNews200Response",
       "ListNewsKindCatalog200Response",
       "ListNonGaapMetrics200Response",
+      "ListNoteTopicCatalog200Response",
+      "ListNoteTopicCatalog200ResponseMeta",
+      "ListNotes200Response",
       "ListOfferings200Response",
       "ListOfferings200ResponseMeta",
       "ListParticipants200Response",
@@ -4617,6 +4783,10 @@
       "ListTreasuryYieldCurves200Response",
       "ListWebhookDeliveries200Response",
       "ListWebhooks200Response",
+      "ListXbrlConcepts200Response",
+      "ListXbrlConcepts200ResponseMeta",
+      "ListXbrlFacts200Response",
+      "ListXbrlFacts200ResponseMeta",
       "LiveAudio",
       "MacroAlert",
       "MacroAlertBatchWriteItem",
@@ -4688,6 +4858,7 @@
       "NonGaapMetricAdjustmentsInner",
       "NonGaapMetricGaap",
       "NonGaapMetricSource",
+      "NoteTopicEntry",
       "Offering",
       "OfferingRelatedPerson",
       "OutlineQuestion",
@@ -4918,7 +5089,14 @@
       "WebhookSecret",
       "WebhookTestAccepted",
       "WebhookTestData",
-      "WebhookTestEvent"
+      "WebhookTestEvent",
+      "XbrlConcept",
+      "XbrlFact",
+      "XbrlNote",
+      "XbrlNoteDetail",
+      "XbrlNoteDiff",
+      "XbrlNoteDiffChange",
+      "XbrlNoteDiffSummary"
     ],
     "python": [
       "AccountFireCapReachedData",
@@ -5430,7 +5608,6 @@
       "ListBeneficialOwnershipFilings200ResponseMeta",
       "ListBulkExports200Response",
       "ListBulkFiles200Response",
-      "ListBulkFiles200ResponseMeta",
       "ListCagr200Response",
       "ListCompanies200Response",
       "ListDatasets200Response",
@@ -5500,6 +5677,9 @@
       "ListNews200Response",
       "ListNewsKindCatalog200Response",
       "ListNonGaapMetrics200Response",
+      "ListNoteTopicCatalog200Response",
+      "ListNoteTopicCatalog200ResponseMeta",
+      "ListNotes200Response",
       "ListOfferings200Response",
       "ListOfferings200ResponseMeta",
       "ListParticipants200Response",
@@ -5521,6 +5701,10 @@
       "ListTreasuryYieldCurves200Response",
       "ListWebhookDeliveries200Response",
       "ListWebhooks200Response",
+      "ListXbrlConcepts200Response",
+      "ListXbrlConcepts200ResponseMeta",
+      "ListXbrlFacts200Response",
+      "ListXbrlFacts200ResponseMeta",
       "LiveAudio",
       "MacroAlert",
       "MacroAlertBatchWriteItem",
@@ -5592,6 +5776,7 @@
       "NonGaapMetricAdjustmentsInner",
       "NonGaapMetricGaap",
       "NonGaapMetricSource",
+      "NoteTopicEntry",
       "Offering",
       "OfferingRelatedPerson",
       "OutlineQuestion",
@@ -5822,15 +6007,22 @@
       "WebhookSecret",
       "WebhookTestAccepted",
       "WebhookTestData",
-      "WebhookTestEvent"
+      "WebhookTestEvent",
+      "XbrlConcept",
+      "XbrlFact",
+      "XbrlNote",
+      "XbrlNoteDetail",
+      "XbrlNoteDiff",
+      "XbrlNoteDiffChange",
+      "XbrlNoteDiffSummary"
     ]
   },
   "provenance": {
     "repository": "https://github.com/outraday-org/invinite-data-api",
     "version": "1.0.0",
-    "specSha256": "ab3cc06f820c9dbf487a97205a2f209ecf1a67ff8f003acac34fbb0c83fbeeee",
+    "specSha256": "6f4c95d965af0b1bfc163be7d98373064454229baa8ce027eb26911a7093f6e8",
     "sourceHashes": {
-      "openapi.json": "ab3cc06f820c9dbf487a97205a2f209ecf1a67ff8f003acac34fbb0c83fbeeee",
+      "openapi.json": "6f4c95d965af0b1bfc163be7d98373064454229baa8ce027eb26911a7093f6e8",
       "openapitools.json": "0350a3db0a0a0adf49a7c7cdefe7eff466964480780e911b197763d202db1390",
       "package.json": "6aac26ee0e11b03eb9e37e7cf51582ecd2bad087478d6568f1fac1911333f9dc",
       "scripts/check-data-sdk-names.ts": "d07c9e20f47358330b403e0028a5dbdf74683f57891c8507e08a74f4c42e3809",
@@ -5838,8 +6030,8 @@
       "scripts/reference-artifacts.ts": "0ef8e67cb5454a3f50f43de77b0be1aebb7897164ddf3f5288b58dc7d0f47255",
       "sdks/data/config/python.json": "f38535bb1ef4da9409ce5a36b935dc708adab8c059f98199094bc620bf845791",
       "sdks/data/config/typescript.json": "6d7f95d2e9e2aa4121e4a87ef894480d271d647d0a391063417ee550f8430abb",
-      "sdks/data/readme/python.md": "47112b6946e2855a2f5fe2f93bd817220a03779b823fed86062f17b8f94454a6",
-      "sdks/data/readme/typescript.md": "2bd2a655efe7dc1ec76da91c7e99cf846598aca4f02eec42f4d56e02bdb5895b",
+      "sdks/data/readme/python.md": "b3c4c13ced6f09e62d17e9838a08ccfd3396915be7f290f883233f56d37ff5bd",
+      "sdks/data/readme/typescript.md": "ce7dd91db2601a9531b23da46929835f427bd1d8f82e578151ef8fc75a79ec85",
       "sdks/data/sdk-naming.ts": "76bcc0b4c1e5a35d5bf6098f7ab0fa0aea4e56a2bcca5f2be68a911d8d90b6eb",
       "sdks/data/templates/python/errors.mustache": "1e2926158ad6ca42a8dadd649d0c861daa38676d43e832aa3799d1b8ab8a2405",
       "sdks/data/templates/python/model_enum.mustache": "47451800505362f2e36b2c12710dc0d8b6071a01fbbe7147b60da39b09fe4b59",
@@ -5858,7 +6050,7 @@
       "sdks/data/templates/typescript/pagination.mustache": "791dca34379f51b41544f3af56b50b404fa77e7ceaa1e38d8d3ebca9f1da7be2",
       "sdks/data/templates/typescript/webhooks.mustache": "ccac959040569b6b0077e4f0d2ea12faeba39059576588ddd6f0bffda21274da"
     },
-    "revision": "30580d3cc2a45739b5f7fcd6f9922bbdd56e992f",
-    "fingerprint": "252167df9dc8a7481430ee0c66473c763901ef9b3032c2ec0d35e3d394cf0dc1"
+    "revision": "4c8a3aada7073ee97845dd70ff2725a88e2160f3",
+    "fingerprint": "ea59af50a73ec9fc946e350442c7495eedeb07787fdb78d8cdb8b29f0e527923"
   }
 }

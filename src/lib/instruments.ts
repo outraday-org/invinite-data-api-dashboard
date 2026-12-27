@@ -126,6 +126,7 @@ export const SECTION_DATASETS: Record<string, ReadonlyArray<V2Dataset> | V2Datas
     "news": "news",
     "politician-trades": "politician_trades",
     "stock-splits": "splits",
+    "xbrl": "financials",
 };
 
 /** The datasets behind a section (empty = an unknown section). */

@@ -433,6 +433,26 @@ export type V2FilingFactsResponse = ApiResponse<"/v1/filings/{accession}/facts",
 export type V2FilingFact = V2FilingFactsResponse["data"][number];
 export type V2FilingNotesResponse = ApiResponse<"/v1/filings/{accession}/notes", "get">;
 export type V2FilingNote = V2FilingNotesResponse["data"][number];
+
+// Company raw XBRL concepts, fact history, notes by topic, note diffs and topic catalog (backend
+// tasks/2-raw-xbrl-facts-and-notes task 11).
+export type V2XbrlConceptsResponse = ApiResponse<"/v1/xbrl/concepts", "get">;
+export type V2XbrlConcept = V2XbrlConceptsResponse["data"][number];
+export type V2XbrlConceptKind = V2XbrlConcept["kind"];
+export type V2XbrlFactsResponse = ApiResponse<"/v1/xbrl/facts", "get">;
+export type V2XbrlFact = V2XbrlFactsResponse["data"][number];
+export type V2XbrlDuration = V2XbrlFact["duration"];
+export type V2XbrlSelect = NonNullable<ApiQuery<"/v1/xbrl/facts">["select"]>;
+export type V2XbrlDimensionsFilter = NonNullable<ApiQuery<"/v1/xbrl/facts">["dimensions"]>;
+export type V2NotesResponse = ApiResponse<"/v1/notes", "get">;
+export type V2XbrlNote = V2NotesResponse["data"][number];
+export type V2NoteLevel = NonNullable<V2XbrlNote["level"]>;
+export type V2NoteDetailResponse = ApiResponse<"/v1/notes/{note_id}", "get">;
+export type V2NoteDiffResponse = ApiResponse<"/v1/notes/{note_id}/diff", "get">;
+export type V2NoteDiffChange = V2NoteDiffResponse["changes"][number];
+export type V2NoteDiffSummary = V2NoteDiffResponse["summary"];
+export type V2NoteTopicCatalogResponse = ApiResponse<"/v1/catalog/note-topics", "get">;
+export type V2NoteTopicEntry = V2NoteTopicCatalogResponse["data"][number];
 export type V2ReviewChainResponse = SecJson<ApiResponse<"/v1/filings/{accession}/review-chain", "get">>;
 export type V2ReviewDirection = NonNullable<ApiQuery<"/v1/filings/{accession}/review-chain">["direction"]>;
 export type V2FilingHoldingsResponse = ApiResponse<"/v1/filings/{accession}/holdings", "get">;

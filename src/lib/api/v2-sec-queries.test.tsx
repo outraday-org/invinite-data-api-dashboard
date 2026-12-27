@@ -477,7 +477,7 @@ describe("filings depth hooks (O7 group 3)", () => {
         await waitFor(() => expect(result.current.data?.pages).toHaveLength(1));
 
         expect(getV2FilingFacts).toHaveBeenLastCalledWith({
-            data: { accession: "0000320193-26-000020", apiKey: "test-key", cursor: undefined, limit: 50, tag: "Revenues" },
+            data: { accession: "0000320193-26-000020", apiKey: "test-key", axis: undefined, cursor: undefined, isCustom: undefined, limit: 50, member: undefined, tag: "Revenues" },
         });
     });
 

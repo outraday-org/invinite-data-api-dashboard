@@ -80,8 +80,8 @@ describe("navigation table", () => {
         expect(navGroupOfPath("/sec/320193")).toBeNull();
     });
 
-    it("a stock: calls, documents, filings, ONE Financials entry, holders, insider trades, no fund holdings", () => {
-        expect(labels(AAPL_INSTRUMENT.datasets)).toEqual(["Overview", "Calls", "Investor documents", "Filings", "Financials", "Holders", "Insider trades", "Dividends", "Splits", "News"]);
+    it("a stock: calls, documents, filings, XBRL, ONE Financials entry, holders, insider trades, no fund holdings", () => {
+        expect(labels(AAPL_INSTRUMENT.datasets)).toEqual(["Overview", "Calls", "Investor documents", "Filings", "XBRL", "Financials", "Holders", "Insider trades", "Dividends", "Splits", "News"]);
     });
 
     it("a registered fund: Holdings and Holders, no Financials; a trust no Holdings; an ETN neither Financials nor Holdings", () => {
@@ -97,7 +97,7 @@ describe("navigation table", () => {
     it("short tab labels only where the sidebar's label is long", () => {
         const tabs = visibleInstrumentItems(AAPL_INSTRUMENT.datasets).map(item => item.shortLabel ?? item.label);
 
-        expect(tabs).toEqual(["Overview", "Calls", "Documents", "Filings", "Financials", "Holders", "Insider trades", "Dividends", "Splits", "News"]);
+        expect(tabs).toEqual(["Overview", "Calls", "Documents", "Filings", "XBRL", "Financials", "Holders", "Insider trades", "Dividends", "Splits", "News"]);
 
         expect(INSTRUMENT_SECTION_GROUPS.flatMap(group => group.items).filter(item => item.shortLabel).map(item => item.label)).toEqual(["Investor documents"]);
     });

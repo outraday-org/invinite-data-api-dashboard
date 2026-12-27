@@ -2463,6 +2463,12 @@ export const ALERT_TYPE_FIELDS = {
                 "kind": "number",
                 "name": "eps_yoy_pct",
                 "required": true
+            },
+            {
+                "description": "Link to the filing the numbers come from (the results 8-K, or the 10-Q / 10-K): our stored copy, else the page on SEC. Absent when the source names no filing.",
+                "kind": "string",
+                "name": "url",
+                "required": false
             }
         ],
         "firedExample": {
@@ -2487,7 +2493,8 @@ export const ALERT_TYPE_FIELDS = {
                     "net_income_yoy_pct": 5,
                     "report_kind": "final",
                     "revenue": 1100000,
-                    "revenue_yoy_pct": 10
+                    "revenue_yoy_pct": 10,
+                    "url": "https://storage.invinite.com/filing_htmls/320193_0000320193-26-000123_10-K.html"
                 },
                 "summary": "Example earnings_results fire."
             },
@@ -3622,7 +3629,7 @@ export const ALERT_TYPE_FIELDS = {
                 "required": true
             },
             {
-                "description": "Filing URL.",
+                "description": "Link to the filing. Stage `detected`: its index page on SEC, because no copy is stored yet. Stage `processed`: our stored copy, else its page on SEC.",
                 "kind": "string",
                 "name": "url",
                 "required": true
@@ -4309,7 +4316,7 @@ export const ALERT_TYPE_FIELDS = {
                 "required": true
             },
             {
-                "description": "Filing URL.",
+                "description": "Link to the filing: our stored copy, else its page on SEC.",
                 "kind": "string",
                 "name": "url",
                 "required": true
@@ -4816,6 +4823,12 @@ export const ALERT_TYPE_FIELDS = {
                 "kind": "json",
                 "name": "metrics",
                 "required": true
+            },
+            {
+                "description": "Link to the filing the numbers come from (the results 8-K, or the 10-Q / 10-K): our stored copy, else the page on SEC. Absent when the source names no filing.",
+                "kind": "string",
+                "name": "url",
+                "required": false
             }
         ],
         "firedExample": {
@@ -4841,7 +4854,8 @@ export const ALERT_TYPE_FIELDS = {
                             "value": "1000000"
                         }
                     ],
-                    "period_key": "2026Q4"
+                    "period_key": "2026Q4",
+                    "url": "https://storage.invinite.com/filing_htmls/320193_0000320193-26-000123_10-K.html"
                 },
                 "summary": "Example fundamental_metric fire."
             },
@@ -17148,6 +17162,75 @@ export const OPERATIONS = {
         "summary": "Get a news item's text",
         "tier": "lite"
     },
+    "getNote": {
+        "cli": {
+            "action": "note",
+            "group": "xbrl",
+            "positional": "note_id"
+        },
+        "credits": 1,
+        "docsUrl": "https://data.invinite.com/docs/get--_v1_notes_{note_id}",
+        "freeTrial": true,
+        "method": "GET",
+        "path": "/v1/notes/{note_id}",
+        "sdk": {
+            "body": null,
+            "className": "XBRLApi",
+            "params": {
+                "fields": {
+                    "kind": "string",
+                    "py": "fields",
+                    "ts": "fields"
+                },
+                "note_id": {
+                    "kind": "string",
+                    "py": "note_id",
+                    "ts": "noteId"
+                }
+            },
+            "py": "get_note",
+            "ts": "getNote"
+        },
+        "summary": "Get one XBRL note in Markdown",
+        "tier": "lite"
+    },
+    "getNoteDiff": {
+        "cli": {
+            "action": "note-diff",
+            "group": "xbrl",
+            "positional": "note_id"
+        },
+        "credits": 1,
+        "docsUrl": "https://data.invinite.com/docs/get--_v1_notes_{note_id}_diff",
+        "freeTrial": true,
+        "method": "GET",
+        "path": "/v1/notes/{note_id}/diff",
+        "sdk": {
+            "body": null,
+            "className": "XBRLApi",
+            "params": {
+                "against": {
+                    "kind": "string",
+                    "py": "against",
+                    "ts": "against"
+                },
+                "fields": {
+                    "kind": "string",
+                    "py": "fields",
+                    "ts": "fields"
+                },
+                "note_id": {
+                    "kind": "string",
+                    "py": "note_id",
+                    "ts": "noteId"
+                }
+            },
+            "py": "get_note_diff",
+            "ts": "getNoteDiff"
+        },
+        "summary": "Compare an XBRL note against a prior period",
+        "tier": "lite"
+    },
     "getOffering": {
         "cli": {
             "action": "get",
@@ -19464,6 +19547,36 @@ export const OPERATIONS = {
                     "py": "tag",
                     "ts": "tag"
                 },
+                "axis": {
+                    "kind": "string",
+                    "py": "axis",
+                    "ts": "axis"
+                },
+                "member": {
+                    "kind": "string",
+                    "py": "member",
+                    "ts": "member"
+                },
+                "period_end.gte": {
+                    "kind": "date",
+                    "py": "period_end_gte",
+                    "ts": "periodEndGte"
+                },
+                "period_end.lte": {
+                    "kind": "date",
+                    "py": "period_end_lte",
+                    "ts": "periodEndLte"
+                },
+                "dimensions": {
+                    "kind": "string",
+                    "py": "dimensions",
+                    "ts": "dimensions"
+                },
+                "is_custom": {
+                    "kind": "boolean",
+                    "py": "is_custom",
+                    "ts": "isCustom"
+                },
                 "fields": {
                     "kind": "string",
                     "py": "fields",
@@ -19589,6 +19702,36 @@ export const OPERATIONS = {
                     "kind": "string",
                     "py": "tag",
                     "ts": "tag"
+                },
+                "axis": {
+                    "kind": "string",
+                    "py": "axis",
+                    "ts": "axis"
+                },
+                "member": {
+                    "kind": "string",
+                    "py": "member",
+                    "ts": "member"
+                },
+                "period_end.gte": {
+                    "kind": "date",
+                    "py": "period_end_gte",
+                    "ts": "periodEndGte"
+                },
+                "period_end.lte": {
+                    "kind": "date",
+                    "py": "period_end_lte",
+                    "ts": "periodEndLte"
+                },
+                "dimensions": {
+                    "kind": "string",
+                    "py": "dimensions",
+                    "ts": "dimensions"
+                },
+                "is_custom": {
+                    "kind": "boolean",
+                    "py": "is_custom",
+                    "ts": "isCustom"
                 },
                 "fields": {
                     "kind": "string",
@@ -22050,6 +22193,135 @@ export const OPERATIONS = {
         "summary": "List reported non-GAAP figures",
         "tier": "lite"
     },
+    "listNotes": {
+        "cli": {
+            "action": "notes",
+            "group": "xbrl",
+            "positional": "company"
+        },
+        "credits": 1,
+        "docsUrl": "https://data.invinite.com/docs/get--_v1_notes",
+        "freeTrial": true,
+        "method": "GET",
+        "path": "/v1/notes",
+        "sdk": {
+            "body": null,
+            "className": "XBRLApi",
+            "params": {
+                "company": {
+                    "kind": "string",
+                    "py": "company",
+                    "ts": "company"
+                },
+                "topic": {
+                    "kind": "string",
+                    "py": "topic",
+                    "ts": "topic"
+                },
+                "level": {
+                    "kind": "string",
+                    "py": "level",
+                    "ts": "level"
+                },
+                "concept": {
+                    "kind": "string",
+                    "py": "concept",
+                    "ts": "concept"
+                },
+                "filing": {
+                    "kind": "string",
+                    "py": "filing",
+                    "ts": "filing"
+                },
+                "filing_date.gte": {
+                    "kind": "date",
+                    "py": "filing_date_gte",
+                    "ts": "filingDateGte"
+                },
+                "form": {
+                    "kind": "string",
+                    "py": "form",
+                    "ts": "form"
+                },
+                "period_end.gte": {
+                    "kind": "date",
+                    "py": "period_end_gte",
+                    "ts": "periodEndGte"
+                },
+                "period_end.lte": {
+                    "kind": "date",
+                    "py": "period_end_lte",
+                    "ts": "periodEndLte"
+                },
+                "q": {
+                    "kind": "string",
+                    "py": "q",
+                    "ts": "q"
+                },
+                "as_of": {
+                    "kind": "date",
+                    "py": "as_of",
+                    "ts": "asOf"
+                },
+                "fields": {
+                    "kind": "string",
+                    "py": "fields",
+                    "ts": "fields"
+                },
+                "limit": {
+                    "kind": "number",
+                    "py": "limit",
+                    "ts": "limit"
+                },
+                "cursor": {
+                    "kind": "string",
+                    "py": "cursor",
+                    "ts": "cursor"
+                }
+            },
+            "py": "list_notes",
+            "ts": "listNotes"
+        },
+        "summary": "List XBRL footnote disclosures of a company",
+        "tier": "lite"
+    },
+    "listNoteTopicCatalog": {
+        "cli": {
+            "action": "note-topics",
+            "group": "catalog",
+            "positional": null
+        },
+        "credits": 1,
+        "docsUrl": "https://data.invinite.com/docs/get--_v1_catalog_note-topics",
+        "freeTrial": true,
+        "method": "GET",
+        "path": "/v1/catalog/note-topics",
+        "sdk": {
+            "body": null,
+            "className": "XBRLApi",
+            "params": {
+                "fields": {
+                    "kind": "string",
+                    "py": "fields",
+                    "ts": "fields"
+                },
+                "limit": {
+                    "kind": "number",
+                    "py": "limit",
+                    "ts": "limit"
+                },
+                "cursor": {
+                    "kind": "string",
+                    "py": "cursor",
+                    "ts": "cursor"
+                }
+            },
+            "py": "list_note_topic_catalog",
+            "ts": "listNoteTopicCatalog"
+        },
+        "summary": "List XBRL note topics",
+        "tier": "lite"
+    },
     "listOfferings": {
         "cli": {
             "action": "list",
@@ -23171,6 +23443,170 @@ export const OPERATIONS = {
             "ts": "listWebhooks"
         },
         "summary": "List webhooks",
+        "tier": "lite"
+    },
+    "listXbrlConcepts": {
+        "cli": {
+            "action": "concepts",
+            "group": "xbrl",
+            "positional": "company"
+        },
+        "credits": 1,
+        "docsUrl": "https://data.invinite.com/docs/get--_v1_xbrl_concepts",
+        "freeTrial": true,
+        "method": "GET",
+        "path": "/v1/xbrl/concepts",
+        "sdk": {
+            "body": null,
+            "className": "XBRLApi",
+            "params": {
+                "company": {
+                    "kind": "string",
+                    "py": "company",
+                    "ts": "company"
+                },
+                "q": {
+                    "kind": "string",
+                    "py": "q",
+                    "ts": "q"
+                },
+                "is_custom": {
+                    "kind": "boolean",
+                    "py": "is_custom",
+                    "ts": "isCustom"
+                },
+                "kind": {
+                    "kind": "string",
+                    "py": "kind",
+                    "ts": "kind"
+                },
+                "axis": {
+                    "kind": "string",
+                    "py": "axis",
+                    "ts": "axis"
+                },
+                "fields": {
+                    "kind": "string",
+                    "py": "fields",
+                    "ts": "fields"
+                },
+                "limit": {
+                    "kind": "number",
+                    "py": "limit",
+                    "ts": "limit"
+                },
+                "cursor": {
+                    "kind": "string",
+                    "py": "cursor",
+                    "ts": "cursor"
+                }
+            },
+            "py": "list_xbrl_concepts",
+            "ts": "listXbrlConcepts"
+        },
+        "summary": "List XBRL concepts of a company",
+        "tier": "lite"
+    },
+    "listXbrlFacts": {
+        "cli": {
+            "action": "facts",
+            "group": "xbrl",
+            "positional": "company"
+        },
+        "credits": 1,
+        "docsUrl": "https://data.invinite.com/docs/get--_v1_xbrl_facts",
+        "freeTrial": true,
+        "method": "GET",
+        "path": "/v1/xbrl/facts",
+        "sdk": {
+            "body": null,
+            "className": "XBRLApi",
+            "params": {
+                "company": {
+                    "kind": "string",
+                    "py": "company",
+                    "ts": "company"
+                },
+                "concept": {
+                    "kind": "string",
+                    "py": "concept",
+                    "ts": "concept"
+                },
+                "axis": {
+                    "kind": "string",
+                    "py": "axis",
+                    "ts": "axis"
+                },
+                "member": {
+                    "kind": "string",
+                    "py": "member",
+                    "ts": "member"
+                },
+                "dimensions": {
+                    "kind": "string",
+                    "py": "dimensions",
+                    "ts": "dimensions"
+                },
+                "duration": {
+                    "kind": "string",
+                    "py": "duration",
+                    "ts": "duration"
+                },
+                "period_end.gte": {
+                    "kind": "date",
+                    "py": "period_end_gte",
+                    "ts": "periodEndGte"
+                },
+                "period_end.lte": {
+                    "kind": "date",
+                    "py": "period_end_lte",
+                    "ts": "periodEndLte"
+                },
+                "unit": {
+                    "kind": "string",
+                    "py": "unit",
+                    "ts": "unit"
+                },
+                "select": {
+                    "kind": "string",
+                    "py": "select",
+                    "ts": "select"
+                },
+                "as_of": {
+                    "kind": "date",
+                    "py": "as_of",
+                    "ts": "asOf"
+                },
+                "filing": {
+                    "kind": "string",
+                    "py": "filing",
+                    "ts": "filing"
+                },
+                "filing_date.gte": {
+                    "kind": "date",
+                    "py": "filing_date_gte",
+                    "ts": "filingDateGte"
+                },
+                "fields": {
+                    "kind": "string",
+                    "py": "fields",
+                    "ts": "fields"
+                },
+                "limit": {
+                    "kind": "number",
+                    "py": "limit",
+                    "ts": "limit"
+                },
+                "cursor": {
+                    "kind": "string",
+                    "py": "cursor",
+                    "ts": "cursor"
+                }
+            },
+            "py": "list_xbrl_facts",
+            "ts": "listXbrlFacts"
+        },
+        "summary": "List as-filed XBRL facts over time",
         "tier": "lite"
     },
     "pauseAlert": {
@@ -24640,6 +25076,7 @@ export const OPERATION_IDS_BY_ROUTE: Readonly<Record<string, OperationId>> = {
     "GET /v1/catalog/mapping-rules": "listMappingRules",
     "GET /v1/catalog/metrics": "listMetricCatalog",
     "GET /v1/catalog/news-kinds": "listNewsKindCatalog",
+    "GET /v1/catalog/note-topics": "listNoteTopicCatalog",
     "GET /v1/catalog/screen-fields": "listScreenFields",
     "GET /v1/catalog/sections": "listSectionCatalog",
     "GET /v1/catalog/sectors": "listSectorCatalog",
@@ -24739,6 +25176,9 @@ export const OPERATION_IDS_BY_ROUTE: Readonly<Record<string, OperationId>> = {
     "GET /v1/news/{id}": "getNewsItem",
     "GET /v1/news/{id}/text": "getNewsText",
     "GET /v1/non-gaap": "listNonGaapMetrics",
+    "GET /v1/notes": "listNotes",
+    "GET /v1/notes/{note_id}": "getNote",
+    "GET /v1/notes/{note_id}/diff": "getNoteDiff",
     "GET /v1/offerings": "listOfferings",
     "GET /v1/offerings/{offering_id}": "getOffering",
     "GET /v1/participants": "listParticipants",
@@ -24762,6 +25202,8 @@ export const OPERATION_IDS_BY_ROUTE: Readonly<Record<string, OperationId>> = {
     "GET /v1/webhooks": "listWebhooks",
     "GET /v1/webhooks/{id}": "getWebhook",
     "GET /v1/webhooks/{id}/deliveries": "listWebhookDeliveries",
+    "GET /v1/xbrl/concepts": "listXbrlConcepts",
+    "GET /v1/xbrl/facts": "listXbrlFacts",
     "PATCH /v1/alert-users/{external_user_id}": "updateAlertUser",
     "PATCH /v1/alerts/{id}": "updateAlert",
     "PATCH /v1/me/alert-user-defaults": "updateAlertUserDefaults",
@@ -25206,7 +25648,7 @@ const SHARED_WEBHOOK_20 = [
         "name": "url",
         "required": true,
         "schema": {
-            "description": "Filing URL.",
+            "description": "Link to the filing. Stage `detected`: its index page on SEC, because no copy is stored yet. Stage `processed`: our stored copy, else its page on SEC.",
             "nullable": true,
             "type": "string",
         },
@@ -25553,7 +25995,7 @@ const SHARED_WEBHOOK_33 = [
         "name": "url",
         "required": true,
         "schema": {
-            "description": "Filing URL.",
+            "description": "Link to the filing: our stored copy, else its page on SEC.",
             "nullable": true,
             "type": "string",
         },
@@ -27926,6 +28368,7 @@ const SHARED_WEBHOOK_107 = {
                 },
             ],
             "period_key": "2026Q4",
+            "url": "https://storage.invinite.com/filing_htmls/320193_0000320193-26-000123_10-K.html",
         },
         "summary": "Example fundamental_metric fire.",
     },
@@ -28020,6 +28463,15 @@ const SHARED_WEBHOOK_114 = [
         },
     },
     SHARED_WEBHOOK_115,
+    {
+        "name": "url",
+        "required": false,
+        "schema": {
+            "description": "Link to the filing the numbers come from (the results 8-K, or the 10-Q / 10-K): our stored copy, else the page on SEC. Absent when the source names no filing.",
+            "nullable": true,
+            "type": "string",
+        },
+    },
 ];
 
 const SHARED_WEBHOOK_113 = {
@@ -28183,6 +28635,7 @@ const SHARED_WEBHOOK_121 = {
             "report_kind": "final",
             "revenue": 1100000,
             "revenue_yoy_pct": 10,
+            "url": "https://storage.invinite.com/filing_htmls/320193_0000320193-26-000123_10-K.html",
         },
         "summary": "Example earnings_results fire.",
     },
@@ -28283,6 +28736,15 @@ const SHARED_WEBHOOK_128 = [
             "description": "EPS year-over-year percent change.",
             "nullable": true,
             "type": "number",
+        },
+    },
+    {
+        "name": "url",
+        "required": false,
+        "schema": {
+            "description": "Link to the filing the numbers come from (the results 8-K, or the 10-Q / 10-K): our stored copy, else the page on SEC. Absent when the source names no filing.",
+            "nullable": true,
+            "type": "string",
         },
     },
 ];

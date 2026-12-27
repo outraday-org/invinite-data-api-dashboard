@@ -50,15 +50,31 @@ const TABS = ["facts", "notes", "review", "holdings", "parties"] as const;
 
 type Tab = "documents" | (typeof TABS)[number];
 
+type CustomFilterValue = "custom" | "standard";
+
+const CUSTOM_OPTIONS: Array<{ label: string; value: "all" | CustomFilterValue }> = [
+    { label: "All concepts", value: "all" },
+    { label: "Custom only", value: "custom" },
+    { label: "Standard only", value: "standard" },
+];
+
 /**
  * `?tab=` (Documents by default), `?version=<uuid>` (a document version opened below the documents) with `?panel=`
- * (`sections` | `places`; the reader by default), `?block=` (the reader's focus) and `?outline=legacy`; `?tag=` (facts'
- * concepts), `?noteTag=` (notes' concepts), `?depth=` (review-chain hops, 1 by default) and `?direction=`.
+ * (`sections` | `places`; the reader by default), `?block=` (the reader's focus) and `?outline=legacy`;
+ * facts filters `?tag=`, `?axis=`, `?member=`, `?isCustom=`;
+ * notes filters `?noteTag=`, `?noteAxis=`, `?noteMember=`, `?noteIsCustom=`;
+ * `?depth=` (review-chain hops, 1 by default) and `?direction=`.
  */
 const filingSearchSchema = z.object({
+    axis: optionalText(300),
     block: z.string().regex(/^b\d+$/).optional().catch(undefined),
     depth: optionalInt(2, 6),
     direction: optionalEnum(["up", "down"]),
+    isCustom: optionalEnum(["custom", "standard"]),
+    member: optionalText(300),
+    noteAxis: optionalText(300),
+    noteIsCustom: optionalEnum(["custom", "standard"]),
+    noteMember: optionalText(300),
     noteTag: optionalText(500),
     outline: optionalEnum(["legacy"]),
     panel: optionalEnum(["sections", "places"]),
@@ -115,6 +131,7 @@ function FilingPage() {
     const links = data && (
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
             {ticker && <Link className={linkClass} params={{ ticker }} to="/$ticker/filings">{`${ticker} filings`}</Link>}
+            {ticker && <Link className={linkClass} params={{ ticker }} to="/$ticker/xbrl">{`${ticker} XBRL`}</Link>}
             {cik && <Link className={linkClass} params={{ cik }} to="/sec/$cik">{`Filer ${cik}`}</Link>}
             {data.edgar_index_url.startsWith("https://www.sec.gov/") && (
                 // An outbound link to EDGAR; this app never fetches sec.gov.
@@ -168,10 +185,28 @@ function FilingPage() {
                                 <DocumentsTab accession={accession} onChange={onChange} search={search} />
                             </TabsContent>
                             <TabsContent value="facts">
-                                {tab === "facts" && <FactsTab accession={accession} onTag={tag => onChange({ tag: tag.trim() || undefined })} tag={search.tag} />}
+                                {tab === "facts" && (
+                                    <FactsTab
+                                        accession={accession}
+                                        axis={search.axis}
+                                        isCustom={search.isCustom}
+                                        member={search.member}
+                                        onChange={onChange}
+                                        tag={search.tag}
+                                    />
+                                )}
                             </TabsContent>
                             <TabsContent value="notes">
-                                {tab === "notes" && <NotesTab accession={accession} onTag={tag => onChange({ noteTag: tag.trim() || undefined })} tag={search.noteTag} />}
+                                {tab === "notes" && (
+                                    <NotesTab
+                                        accession={accession}
+                                        axis={search.noteAxis}
+                                        isCustom={search.noteIsCustom}
+                                        member={search.noteMember}
+                                        onChange={onChange}
+                                        tag={search.noteTag}
+                                    />
+                                )}
                             </TabsContent>
                             <TabsContent value="review">
                                 {tab === "review" && <ReviewTab accession={accession} depth={search.depth ?? 1} direction={search.direction ?? "both"} onChange={onChange} />}
@@ -289,19 +324,85 @@ function FactPlacesPanel({ onOpenBlock, versionId }: { onOpenBlock: (block: stri
     return <FactPlacesView onOpenBlock={onOpenBlock} state={listState(places)} versionId={versionId} />;
 }
 
-/** The concept filter of the Facts / Notes tab: one labelled field (`?tag=` / `?noteTag=`, a comma list). */
-function ConceptFilter({ label, onTag, tag }: { label: string; onTag: (tag: string) => void; tag: string | undefined }) {
+function toIsCustomBoolean(value: CustomFilterValue | undefined): boolean | undefined {
+    if (value === "custom") return true;
+
+    return value === "standard" ? false : undefined;
+}
+
+/** Shared filter bar for the filing Facts / Notes tabs: concepts, axis, member, and custom/standard. */
+function FilingXbrlFilterBar({
+    axis,
+    isCustom,
+    kindLabel,
+    member,
+    onAxis,
+    onIsCustom,
+    onMember,
+    onReset,
+    onTag,
+    tag,
+}: {
+    axis: string | undefined;
+    isCustom: CustomFilterValue | undefined;
+    kindLabel: string;
+    member: string | undefined;
+    onAxis: (axis: string) => void;
+    onIsCustom: (value: CustomFilterValue | undefined) => void;
+    onMember: (member: string) => void;
+    onReset: () => void;
+    onTag: (tag: string) => void;
+    tag: string | undefined;
+}) {
+    const activeCount = [tag, axis, member, isCustom].filter(Boolean).length;
+
     return (
-        <FilterBar activeCount={tag ? 1 : 0} onReset={() => onTag("")}>
+        <FilterBar activeCount={activeCount} onReset={onReset}>
             <FilterField className="sm:col-span-2" label="Concepts">
                 {id => (
                     <DebouncedInput
-                        aria-label={label}
+                        aria-label={`Filter ${kindLabel} by concept`}
                         className="w-full"
                         id={id}
                         onCommit={onTag}
-                        placeholder="Comma list, e.g. Revenues,NetIncomeLoss"
+                        placeholder="Comma list, e.g. us-gaap:Revenues,NetIncomeLoss"
                         value={tag ?? ""}
+                    />
+                )}
+            </FilterField>
+            <FilterField label="Axis">
+                {id => (
+                    <DebouncedInput
+                        aria-label={`Filter ${kindLabel} by axis`}
+                        className="w-full"
+                        id={id}
+                        onCommit={onAxis}
+                        placeholder="e.g. srt:ProductOrServiceAxis"
+                        value={axis ?? ""}
+                    />
+                )}
+            </FilterField>
+            <FilterField label="Member">
+                {id => (
+                    <DebouncedInput
+                        aria-label={`Filter ${kindLabel} by member`}
+                        className="w-full"
+                        id={id}
+                        onCommit={onMember}
+                        placeholder="e.g. us-gaap:ProductMember"
+                        value={member ?? ""}
+                    />
+                )}
+            </FilterField>
+            <FilterField label="Taxonomy">
+                {id => (
+                    <FilterSelect
+                        aria-label={`Filter ${kindLabel} by taxonomy`}
+                        className="w-full"
+                        id={id}
+                        onValueChange={value => onIsCustom(value === "all" ? undefined : value)}
+                        options={CUSTOM_OPTIONS}
+                        value={isCustom ?? "all"}
                     />
                 )}
             </FilterField>
@@ -309,23 +410,83 @@ function ConceptFilter({ label, onTag, tag }: { label: string; onTag: (tag: stri
     );
 }
 
-function FactsTab({ accession, onTag, tag }: { accession: string; onTag: (tag: string) => void; tag: string | undefined }) {
-    const facts = useV2FilingFactsInfinite(accession, tag);
+function FactsTab({
+    accession,
+    axis,
+    isCustom,
+    member,
+    onChange,
+    tag,
+}: {
+    accession: string;
+    axis: string | undefined;
+    isCustom: CustomFilterValue | undefined;
+    member: string | undefined;
+    onChange: (patch: FilingSearch) => void;
+    tag: string | undefined;
+}) {
+    const facts = useV2FilingFactsInfinite(accession, {
+        axis,
+        isCustom: toIsCustomBoolean(isCustom),
+        member,
+        tag,
+    });
 
     return (
         <div className="flex flex-col gap-2">
-            <ConceptFilter label="Filter facts by concept" onTag={onTag} tag={tag} />
+            <FilingXbrlFilterBar
+                axis={axis}
+                isCustom={isCustom}
+                kindLabel="facts"
+                member={member}
+                onAxis={value => onChange({ axis: value.trim() || undefined })}
+                onIsCustom={value => onChange({ isCustom: value })}
+                onMember={value => onChange({ member: value.trim() || undefined })}
+                onReset={() => onChange({ axis: undefined, isCustom: undefined, member: undefined, tag: undefined })}
+                onTag={value => onChange({ tag: value.trim() || undefined })}
+                tag={tag}
+            />
             <FilingFactsView accession={accession} state={listState(facts)} />
         </div>
     );
 }
 
-function NotesTab({ accession, onTag, tag }: { accession: string; onTag: (tag: string) => void; tag: string | undefined }) {
-    const notes = useV2FilingNotesInfinite(accession, tag);
+function NotesTab({
+    accession,
+    axis,
+    isCustom,
+    member,
+    onChange,
+    tag,
+}: {
+    accession: string;
+    axis: string | undefined;
+    isCustom: CustomFilterValue | undefined;
+    member: string | undefined;
+    onChange: (patch: FilingSearch) => void;
+    tag: string | undefined;
+}) {
+    const notes = useV2FilingNotesInfinite(accession, {
+        axis,
+        isCustom: toIsCustomBoolean(isCustom),
+        member,
+        tag,
+    });
 
     return (
         <div className="flex flex-col gap-2">
-            <ConceptFilter label="Filter notes by concept" onTag={onTag} tag={tag} />
+            <FilingXbrlFilterBar
+                axis={axis}
+                isCustom={isCustom}
+                kindLabel="notes"
+                member={member}
+                onAxis={value => onChange({ noteAxis: value.trim() || undefined })}
+                onIsCustom={value => onChange({ noteIsCustom: value })}
+                onMember={value => onChange({ noteMember: value.trim() || undefined })}
+                onReset={() => onChange({ noteAxis: undefined, noteIsCustom: undefined, noteMember: undefined, noteTag: undefined })}
+                onTag={value => onChange({ noteTag: value.trim() || undefined })}
+                tag={tag}
+            />
             <FilingNotesView accession={accession} state={listState(notes)} />
         </div>
     );

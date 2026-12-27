@@ -2,7 +2,6 @@ import type { ColumnDef } from "@tanstack/react-table";
 
 import { Link } from "@tanstack/react-router";
 import { ExternalLink } from "lucide-react";
-import * as React from "react";
 
 import type { ListState } from "@/lib/api/list-state";
 import type {
@@ -22,11 +21,11 @@ import type {
 } from "@/lib/api/types";
 
 import { count, money, weightText } from "@/components/sec/fund-views";
+import { SafeMarkdown } from "@/components/sec/safe-markdown";
 import { SecListFrame } from "@/components/sec/sec-list-frame";
 import { SecReadinessNotice } from "@/components/sec/sec-readiness-notice";
 import { filerCikParam, SecurityLink } from "@/components/sec/security-link";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { Copyable } from "@/components/ui/copy-button";
 import { right } from "@/components/ui/data-table";
 import { Notice } from "@/components/ui/notice";
@@ -80,7 +79,19 @@ export function factValueText(fact: Pick<V2FilingFact, "unit" | "value">) {
 // ── Facts ─────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 const FACT_COLUMNS: Array<ColumnDef<V2FilingFact>> = [
-    { cell: ({ row }) => <span className="font-medium break-all">{row.original.tag}</span>, header: "Concept", id: "tag" },
+    {
+        cell: ({ row }) => (
+            <div className="flex flex-col gap-0.5">
+                <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="font-medium break-all">{row.original.concept ?? row.original.tag}</span>
+                    {row.original.is_custom && <Badge variant="outline">Custom</Badge>}
+                </div>
+                {row.original.label && <span className="text-muted-foreground text-xs">{row.original.label}</span>}
+            </div>
+        ),
+        header: "Concept",
+        id: "tag",
+    },
     { cell: ({ row }) => right(factValueText(row.original)), header: () => <div className="text-right">Value</div>, id: "value" },
     { cell: ({ row }) => row.original.unit ?? DASH, header: "Unit", id: "unit" },
     { cell: ({ row }) => right(row.original.decimals === null ? DASH : String(row.original.decimals)), header: () => <div className="text-right">Decimals</div>, id: "decimals" },
@@ -107,28 +118,18 @@ export function FilingFactsView({ accession, state }: { accession: string; state
 /** Characters of a note shown before "Show all". */
 const NOTE_PREVIEW = 400;
 
-function NoteText({ text }: { text: string }) {
-    const [open, setOpen] = React.useState(false);
-
-    const long = text.length > NOTE_PREVIEW;
-
-    return (
-        <div className="flex max-w-3xl flex-col items-start gap-1">
-            <p className="leading-relaxed whitespace-pre-wrap">{open || !long ? text : `${text.slice(0, NOTE_PREVIEW)}…`}</p>
-            {long && (
-                <Button onClick={() => setOpen(value => !value)} size="xs" type="button" variant="ghost">
-                    {open ? "Show less" : "Show all"}
-                </Button>
-            )}
-        </div>
-    );
-}
-
 const NOTE_COLUMNS: Array<ColumnDef<V2FilingNote>> = [
     {
         cell: ({ row }) => (
             <div className="flex flex-col gap-0.5">
-                <span className="font-medium break-all">{row.original.tag}</span>
+                <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="font-medium break-all">{row.original.concept ?? row.original.tag}</span>
+                    {row.original.level !== undefined && row.original.level !== null && (
+                        <Badge variant="secondary">{`Level ${row.original.level}`}</Badge>
+                    )}
+                    {row.original.is_custom && <Badge variant="outline">Custom</Badge>}
+                </div>
+                {row.original.label && <span className="text-muted-foreground text-xs">{row.original.label}</span>}
                 {row.original.period_end && <span className="text-muted-foreground text-xs">{`Period end ${formatDay(row.original.period_end)}`}</span>}
                 {row.original.dimensions.length > 0 && <span className="text-muted-foreground text-xs">{dimensionsText(row.original.dimensions)}</span>}
             </div>
@@ -136,7 +137,7 @@ const NOTE_COLUMNS: Array<ColumnDef<V2FilingNote>> = [
         header: "Concept",
         id: "tag",
     },
-    { cell: ({ row }) => <NoteText text={row.original.text} />, header: "Text", id: "text" },
+    { cell: ({ row }) => <SafeMarkdown className="max-w-3xl" previewChars={NOTE_PREVIEW} text={row.original.text} />, header: "Text", id: "text" },
 ];
 
 /** A filing's text facts (XBRL text blocks) as filed. */

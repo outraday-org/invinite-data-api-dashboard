@@ -181,7 +181,7 @@ describe("$ticker layout (the sidebar's sections: app-sidebar.test.tsx)", () => 
 
             expect(screen.getByRole("navigation", { name: "Sections of AAPL" })).toBeInTheDocument();
 
-            expect(tabLabels()).toEqual(["Overview", "Calls", "Documents", "Filings", "Financials", "Holders", "Insider trades", "Dividends", "Splits", "News"]);
+            expect(tabLabels()).toEqual(["Overview", "Calls", "Documents", "Filings", "XBRL", "Financials", "Holders", "Insider trades", "Dividends", "Splits", "News"]);
 
             cleanup();
 

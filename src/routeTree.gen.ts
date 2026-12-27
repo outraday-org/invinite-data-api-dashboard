@@ -54,6 +54,7 @@ import { Route as AlertsIdRouteImport } from './routes/alerts/$id'
 import { Route as AlertsWebhooksIndexRouteImport } from './routes/alerts/webhooks/index'
 import { Route as AlertsUsersIndexRouteImport } from './routes/alerts/users/index'
 import { Route as AlertsScriptsIndexRouteImport } from './routes/alerts/scripts/index'
+import { Route as TickerXbrlIndexRouteImport } from './routes/$ticker/xbrl/index'
 import { Route as TickerStockSplitsIndexRouteImport } from './routes/$ticker/stock-splits/index'
 import { Route as TickerSegmentedFinancialsIndexRouteImport } from './routes/$ticker/segmented-financials/index'
 import { Route as TickerPoliticianTradesIndexRouteImport } from './routes/$ticker/politician-trades/index'
@@ -305,6 +306,11 @@ const AlertsScriptsIndexRoute = AlertsScriptsIndexRouteImport.update({
   path: '/scripts/',
   getParentRoute: () => AlertsRouteRoute,
 } as any)
+const TickerXbrlIndexRoute = TickerXbrlIndexRouteImport.update({
+  id: '/xbrl/',
+  path: '/xbrl/',
+  getParentRoute: () => TickerRouteRoute,
+} as any)
 const TickerStockSplitsIndexRoute = TickerStockSplitsIndexRouteImport.update({
   id: '/stock-splits/',
   path: '/stock-splits/',
@@ -511,6 +517,7 @@ export interface FileRoutesByFullPath {
   '/$ticker/politician-trades': typeof TickerPoliticianTradesIndexRoute
   '/$ticker/segmented-financials': typeof TickerSegmentedFinancialsIndexRoute
   '/$ticker/stock-splits': typeof TickerStockSplitsIndexRoute
+  '/$ticker/xbrl': typeof TickerXbrlIndexRoute
   '/alerts/scripts': typeof AlertsScriptsIndexRoute
   '/alerts/users': typeof AlertsUsersIndexRoute
   '/alerts/webhooks': typeof AlertsWebhooksIndexRoute
@@ -581,6 +588,7 @@ export interface FileRoutesByTo {
   '/$ticker/politician-trades': typeof TickerPoliticianTradesIndexRoute
   '/$ticker/segmented-financials': typeof TickerSegmentedFinancialsIndexRoute
   '/$ticker/stock-splits': typeof TickerStockSplitsIndexRoute
+  '/$ticker/xbrl': typeof TickerXbrlIndexRoute
   '/alerts/scripts': typeof AlertsScriptsIndexRoute
   '/alerts/users': typeof AlertsUsersIndexRoute
   '/alerts/webhooks': typeof AlertsWebhooksIndexRoute
@@ -654,6 +662,7 @@ export interface FileRoutesById {
   '/$ticker/politician-trades/': typeof TickerPoliticianTradesIndexRoute
   '/$ticker/segmented-financials/': typeof TickerSegmentedFinancialsIndexRoute
   '/$ticker/stock-splits/': typeof TickerStockSplitsIndexRoute
+  '/$ticker/xbrl/': typeof TickerXbrlIndexRoute
   '/alerts/scripts/': typeof AlertsScriptsIndexRoute
   '/alerts/users/': typeof AlertsUsersIndexRoute
   '/alerts/webhooks/': typeof AlertsWebhooksIndexRoute
@@ -728,6 +737,7 @@ export interface FileRouteTypes {
     | '/$ticker/politician-trades'
     | '/$ticker/segmented-financials'
     | '/$ticker/stock-splits'
+    | '/$ticker/xbrl'
     | '/alerts/scripts'
     | '/alerts/users'
     | '/alerts/webhooks'
@@ -798,6 +808,7 @@ export interface FileRouteTypes {
     | '/$ticker/politician-trades'
     | '/$ticker/segmented-financials'
     | '/$ticker/stock-splits'
+    | '/$ticker/xbrl'
     | '/alerts/scripts'
     | '/alerts/users'
     | '/alerts/webhooks'
@@ -870,6 +881,7 @@ export interface FileRouteTypes {
     | '/$ticker/politician-trades/'
     | '/$ticker/segmented-financials/'
     | '/$ticker/stock-splits/'
+    | '/$ticker/xbrl/'
     | '/alerts/scripts/'
     | '/alerts/users/'
     | '/alerts/webhooks/'
@@ -1233,6 +1245,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AlertsScriptsIndexRouteImport
       parentRoute: typeof AlertsRouteRoute
     }
+    '/$ticker/xbrl/': {
+      id: '/$ticker/xbrl/'
+      path: '/xbrl'
+      fullPath: '/$ticker/xbrl'
+      preLoaderRoute: typeof TickerXbrlIndexRouteImport
+      parentRoute: typeof TickerRouteRoute
+    }
     '/$ticker/stock-splits/': {
       id: '/$ticker/stock-splits/'
       path: '/stock-splits'
@@ -1433,6 +1452,7 @@ interface TickerRouteRouteChildren {
   TickerPoliticianTradesIndexRoute: typeof TickerPoliticianTradesIndexRoute
   TickerSegmentedFinancialsIndexRoute: typeof TickerSegmentedFinancialsIndexRoute
   TickerStockSplitsIndexRoute: typeof TickerStockSplitsIndexRoute
+  TickerXbrlIndexRoute: typeof TickerXbrlIndexRoute
   TickerEarningsCallsEventIdIndexRoute: typeof TickerEarningsCallsEventIdIndexRoute
 }
 
@@ -1459,6 +1479,7 @@ const TickerRouteRouteChildren: TickerRouteRouteChildren = {
   TickerPoliticianTradesIndexRoute: TickerPoliticianTradesIndexRoute,
   TickerSegmentedFinancialsIndexRoute: TickerSegmentedFinancialsIndexRoute,
   TickerStockSplitsIndexRoute: TickerStockSplitsIndexRoute,
+  TickerXbrlIndexRoute: TickerXbrlIndexRoute,
   TickerEarningsCallsEventIdIndexRoute: TickerEarningsCallsEventIdIndexRoute,
 }
 

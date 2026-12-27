@@ -143,6 +143,54 @@ describe("filing page tabs", () => {
         expect(screen.getByRole("button", { name: "Show less" })).toBeInTheDocument();
     });
 
+    it("Facts and Notes display label, level, custom badge, and render Markdown tables safely without raw HTML", () => {
+        const factPage = {
+            ...FILING_FACTS,
+            data: [{
+                ...FILING_FACTS.data[0],
+                concept: "mstr:BitcoinHoldingsCarryingValue",
+                is_custom: true,
+                label: "Bitcoin holdings carrying value",
+            }],
+        };
+
+        const { rerender } = render(<FilingFactsView accession={ACCESSION} state={state([factPage])} />);
+
+        expect(screen.getByText("mstr:BitcoinHoldingsCarryingValue")).toBeInTheDocument();
+
+        expect(screen.getByText("Bitcoin holdings carrying value")).toBeInTheDocument();
+
+        expect(screen.getByText("Custom")).toBeInTheDocument();
+
+        const notePage = {
+            ...FILING_NOTES,
+            data: [{
+                ...FILING_NOTES.data[0],
+                concept: "us-gaap:DebtDisclosureTextBlock",
+                is_custom: false,
+                label: "Debt Disclosure",
+                level: 1,
+                text: "<script>alert(1)</script>![Img](https://evil.example/a.png)[Bad](javascript:alert(1))\n\n| Item | Amount |\n| --- | ---: |\n| Term Loan | 500 |",
+            }],
+        };
+
+        rerender(<FilingNotesView accession={ACCESSION} state={state([notePage])} />);
+
+        expect(screen.getByText("Debt Disclosure")).toBeInTheDocument();
+
+        expect(screen.getByText("Level 1")).toBeInTheDocument();
+
+        expect(screen.getAllByRole("table").length).toBeGreaterThanOrEqual(2);
+
+        expect(screen.getByRole("cell", { name: "500" })).toBeInTheDocument();
+
+        expect(document.querySelector("script")).toBeNull();
+
+        expect(document.querySelector("img")).toBeNull();
+
+        expect(screen.queryByRole("link", { name: "Bad" })).toBeNull();
+    });
+
     it("Holdings of a 13F-HR: the line as filed with discretion and voting authority", () => {
         render(<FilingHoldingsView accession="0001193125-26-352200" state={state([FILING_HOLDINGS_13F])} />);
 
