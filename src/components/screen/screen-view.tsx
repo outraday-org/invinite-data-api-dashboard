@@ -1491,7 +1491,7 @@ export function ScreenView({
                                     <RequestErrorState
                                         error={resolved}
                                         notFound={{ title: "No coverage for these companies" }}
-                                        tier={{ badge: screenTier, title: `Screen and Matrix require ${screenTier}` }}
+                                        tier={{ badge: screenTier, title: "This account cannot access Screen and Matrix" }}
                                         title="Screen request failed"
                                     />
                                 )}

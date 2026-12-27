@@ -39,7 +39,7 @@ export function DividendSummaryView({ error, isLoading, summary }: {
             <RequestErrorState
                 error={error}
                 notFound={{ badge: "Not covered", title: "No dividend summary for this ticker" }}
-                tier={{ badge: "LITE", title: "Your plan does not include the dividend summary" }}
+                tier={{ badge: "Plan", title: "Your plan does not include the dividend summary" }}
                 title="Failed to load the dividend summary"
             />
         );

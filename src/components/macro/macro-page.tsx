@@ -47,7 +47,7 @@ type Props = { family: MacroFamily; search: MacroSearch; onChange: (patch: Parti
 const gate = (allowed: boolean | null) =>
     allowed === false
         ? (
-                <Notice title="History and snapshots require Lite.">
+                <Notice title="History and snapshots are unavailable for this account.">
                     <Link className="underline" search={{ tab: "macro" }} to="/catalog">
                         Browse the Free macro catalog
                     </Link>

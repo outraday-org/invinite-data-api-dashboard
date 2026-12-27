@@ -85,7 +85,7 @@ export function MacroPageActions({ family, selectedDate, seriesId}: { family: Ma
                     {measurement && <span className="block">{measurement}</span>}
                 </p>
             )}
-            <LiveStopNotice planNote="Historical reads and snapshots remain available on Lite." stop={stop} />
+            <LiveStopNotice planNote="Historical reads and snapshots remain available on every plan." stop={stop} />
         </div>
     );
 }

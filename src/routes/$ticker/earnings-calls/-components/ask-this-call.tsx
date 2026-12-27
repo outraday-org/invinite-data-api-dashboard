@@ -299,7 +299,7 @@ function HitCard({ onPlayed, scope, ...props }: HitCardProps) {
  */
 export function SearchError({ badRequest, error, tier }: { badRequest?: string; error: unknown; tier?: { badge: string; title: string } }) {
     if (isTierError(error)) {
-        return <Notice badge={tier?.badge ?? "PRO"} title={tier?.title ?? "Your plan does not include earnings-call search"} />;
+        return <Notice badge={tier?.badge ?? "Plan"} title={tier?.title ?? "Your plan does not include earnings-call search"} />;
     }
 
     if (error instanceof ApiRequestError) {

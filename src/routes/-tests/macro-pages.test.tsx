@@ -10,7 +10,6 @@ import { macroSearch } from "@/lib/api/macro";
 import { useApiKeyStore } from "@/lib/stores/api-key-store";
 
 const f = vi.hoisted(() => ({
-    allows: true,
     catalog: vi.fn(),
     curve: vi.fn(),
     curves: vi.fn(),
@@ -27,11 +26,6 @@ vi.mock("@/lib/api/server-functions-macro", () => ({
     getMacroCurveSnapshot: f.curve,
     getMacroHistory: f.history,
     getMacroSnapshot: f.snapshot,
-}));
-
-vi.mock("@/components/ui/credit-hint", async original => ({
-    ...(await original<object>()),
-    usePlanAllows: () => f.allows,
 }));
 
 vi.mock("@/components/macro/macro-page-actions", () => ({ MacroPageActions: () => null }));
@@ -78,8 +72,6 @@ afterEach(cleanup);
 
 beforeEach(() => {
     vi.clearAllMocks();
-
-    f.allows = true;
 
     f.me.mockResolvedValue({ allowed_families: ["Macro"], plan: "lite" });
 
@@ -160,7 +152,7 @@ describe("keyed macro page requests", () => {
     });
 
     it("follows Free catalog cursors and links a tenor from the final page without reading observations", async () => {
-        f.allows = false;
+        f.me.mockResolvedValue({ allowed_families: ["Macro"], plan: "free" });
 
         f.catalog
             .mockResolvedValueOnce(envelope([meta("cpi_all_sa", "CPI", "inflation")], "next"))
@@ -186,8 +178,8 @@ describe("keyed macro page requests", () => {
         expect(f.curves).not.toHaveBeenCalled();
     });
 
-    it("keeps all paid queries disabled for a Free family deep link", async () => {
-        f.allows = false;
+    it.each(["free", "payg", "lite", "standard", "pro"])("opens macro history on %s", async (plan) => {
+        f.me.mockResolvedValue({ allowed_families: ["Macro"], plan });
 
         mount(
             <ScalarMacroPage
@@ -197,11 +189,7 @@ describe("keyed macro page requests", () => {
             />,
         );
 
-        expect(await screen.findByText(/History and snapshots require Lite/)).toBeInTheDocument();
-
-        await waitFor(() => expect(f.catalog).toHaveBeenCalledTimes(1));
-
-        expect(f.history).not.toHaveBeenCalled();
+        await waitFor(() => expect(f.history).toHaveBeenCalledTimes(1));
 
         expect(f.snapshot).not.toHaveBeenCalled();
     });

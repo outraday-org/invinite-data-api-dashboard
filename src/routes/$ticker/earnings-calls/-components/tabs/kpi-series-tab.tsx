@@ -150,7 +150,7 @@ export function KpiSeriesView({
     );
 }
 
-/** KPI series tab (Data API 12.1): `/v1/kpi-series?company=<the event's company>`, every page (PRO). */
+/** KPI series tab (Data API 12.1): `/v1/kpi-series?company=<the event's company>`, every page. */
 export function KpiSeriesTab({ event }: CallTabProps) {
     const [segment, setSegment] = React.useState<null | string>(null);
 

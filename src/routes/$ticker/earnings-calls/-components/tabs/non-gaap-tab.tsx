@@ -115,7 +115,7 @@ export function NonGaapView({ error, figures, isLoading }: { error: unknown; fig
     );
 }
 
-/** Non-GAAP tab (Data API 12.1): `/v1/non-gaap?event=`, every page (PRO; the plan gate is the tab's notice). */
+/** Non-GAAP tab (Data API 12.1): `/v1/non-gaap?event=`, every page. */
 export function NonGaapTab({ eventId }: CallTabProps) {
     const query = useV2NonGaapInfinite({ eventId });
 

@@ -100,7 +100,7 @@ describe("Request panel view", () => {
 
         expect(within(row).getByText("List dividends")).toBeInTheDocument();
 
-        expect(within(row).getByText("LITE")).toBeInTheDocument();
+        expect(within(row).queryByText("LITE")).toBeNull();
 
         // Expanded by default: curl with the shell variable, never a stored key; the request id; the docs.
         expect(within(row).getByRole("button", { expanded: true })).toBeInTheDocument();

@@ -1,5 +1,7 @@
 ## Run
 
+The Free trial (100 credits once), existing prepaid accounts and all subscriptions share the same ordinary reads and searches. Credit and rate limits, usage rights and delivery availability still apply. Alerts and webhooks require a paid plan, the stream requires Pro or Enterprise, and Bulk is Enterprise-only.
+
 `pnpm run dev` starts the Vite dev server at `http://127.0.0.1:43127`.
 
 Live: https://data-api-dashboard.netlify.app/ (Netlify builds `main` on push). Keys, usage and billing
@@ -76,10 +78,7 @@ SEC candidate cap.
 An earlier pin was the Data API 17.1.0 bundle (`data-sdk-v17.1.0`, `6e585325e0dea33052aa09dc2285288511a5269af7ea98e8d25d069c2c7e04b6`,
 API `140e40e5bff`); before it the Data API 17.0.0 reference bundle (`data-sdk-v17.0.0`, API
 `771ccd5c0f33c7975228a66957a1ae52dfbca093`, Fly v256; OpenAPI SHA-256
-`daa8416310fa74310d366d9d98f3e26a8952ea4538f6dac4645e9013d88e4c41`). 17.0 changes reach, not shape: the Free trial
-reaches what PRO reaches except live audio, webhooks and the stream (`planReaches` in `src/lib/api/request-meta.ts`;
-a FREE key sees a "Free trial" badge), pay as you go ranks LITE and reads the LITE licence column, and two Free per-IP
-problem codes (`free_ip_rate_limited`, `free_ip_credits_exhausted`) are new. Before it: 16.0.0 (`data-sdk-v16.0.0`,
+`daa8416310fa74310d366d9d98f3e26a8952ea4538f6dac4645e9013d88e4c41`). Before it: 16.0.0 (`data-sdk-v16.0.0`,
 Guidance semantics) and 15.5.0, which added the
 `filing` alert's `items` filter (SEC 8-K items), the catalogued Form 4 transaction `codes` of `insider_trade`, and the
 two catalogs behind them (`GET /v1/catalog/form-8k-items`, `GET /v1/catalog/form4-transaction-codes`): the alert form

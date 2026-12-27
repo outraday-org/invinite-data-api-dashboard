@@ -19,11 +19,11 @@ export const TIER_BADGE_LABELS: Record<OperationTier, string> = {
     standard: "STANDARD",
 };
 
-/** The badge label of the plan an operation needs (its `x-tier`): "PRO", "LITE", …; null for an operation without one. */
+/** Only separate products carry a minimum-plan badge. */
 export function tierLabel(operationId: OperationId): null | string {
-    const tier = OPERATIONS[operationId].tier;
+    const { freeTrial, tier } = OPERATIONS[operationId];
 
-    return tier ? TIER_BADGE_LABELS[tier] : null;
+    return tier && !freeTrial ? TIER_BADGE_LABELS[tier] : null;
 }
 
 /**
@@ -79,14 +79,7 @@ function PlanBadgeForPlan({ operationId, tier }: { operationId: OperationId; tie
 
     const reaches = operationPlanReaches(me.plan, operationId);
 
-    if (reaches === null) return null;
-
-    if (reaches) {
-        // A FREE key reaches it as the trial; beyond the trial it needs the paid plan the operation names.
-        return me.plan === "free"
-            ? <Badge className="ml-1" title={`Part of the Free trial; needs the ${label} plan beyond it`} variant="outline">Free trial</Badge>
-            : null;
-    }
+    if (reaches !== false) return null;
 
     return (
         <Badge className="ml-1" title={`Needs the ${label} plan`} variant="outline">
@@ -95,17 +88,13 @@ function PlanBadgeForPlan({ operationId, tier }: { operationId: OperationId; tie
     );
 }
 
-/**
- * The nominal plan badge of a billed control, shown before any request: the paid plan (LITE / STANDARD / PRO / ENTERPRISE) when the key's plan does not reach it,
- * "Free trial" for a FREE key on an operation the trial reaches. Nothing for a FREE-tier operation, when the plan
- * includes it, while the plan is unknown, or outside a query client (pure view tests).
- */
+/** Only separate products with a known access restriction need a badge. */
 export function PlanBadge({ operationId }: { operationId: OperationId }) {
     const client = React.useContext(QueryClientContext);
 
-    const tier = OPERATIONS[operationId].tier;
+    const { freeTrial, tier } = OPERATIONS[operationId];
 
-    if (!client || !tier || tier === "free") return null;
+    if (!client || freeTrial || !tier) return null;
 
     return <PlanBadgeForPlan operationId={operationId} tier={tier} />;
 }

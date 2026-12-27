@@ -11,7 +11,6 @@ import { CompaniesList, companiesSort } from "@/components/reference/companies-l
 import { FiscalPeriodsView, latestFiscalYearEnd } from "@/components/reference/fiscal-periods-card";
 import { MetricCatalogLink } from "@/components/reference/metric-catalog-link";
 import { ApiRequestError } from "@/lib/api/errors";
-import { OPERATIONS } from "@/lib/api/operations.gen";
 import { KPI_CATALOG_ROWS } from "@/lib/earnings/extraction-fixtures";
 import {
     AAPL_FISCAL_PERIODS,
@@ -334,11 +333,11 @@ describe("status widget (`/status`, `/status/licensing`)", () => {
         expect(screen.getByTestId("licensing-internal-use")).toHaveTextContent(V2_LICENSING.notes.internal_use);
 
         expect(familyReach(V2_LICENSING.families, "standard")).toEqual([
-            { family: "company", reachable: 2, total: 2 },
-            { family: "financials", reachable: 1, total: 2 },
-            { family: "earnings_calls", reachable: 0, total: 2 },
-            { family: "alerts", reachable: 2, total: 2 },
-            { family: "websocket", reachable: 0, total: 1 },
+            { family: "company", reachable: 2, total: 2, unknown: 0 },
+            { family: "financials", reachable: 2, total: 2, unknown: 0 },
+            { family: "earnings_calls", reachable: 2, total: 2, unknown: 0 },
+            { family: "alerts", reachable: 2, total: 2, unknown: 0 },
+            { family: "websocket", reachable: 0, total: 1, unknown: 0 },
         ]);
     });
 
@@ -394,7 +393,7 @@ describe("licensing below STANDARD (Data API 17.0)", () => {
         expect(rights.getByText("Display").closest("li")).toHaveTextContent("Not on your plan");
     });
 
-    it("pay as you go reads the LITE column (internal use) and reaches the routes LITE reaches", () => {
+    it("pay as you go reads the LITE column (internal use) without assuming subscription rights", () => {
         // A LITE column that differs from FREE's proves which one is read (the policy's two rows are equal today).
         const liteDisplays = { ...V2_LICENSING, tiers: { ...V2_LICENSING.tiers, lite: { ...V2_LICENSING.tiers.lite, display: true } } };
 
@@ -406,25 +405,20 @@ describe("licensing below STANDARD (Data API 17.0)", () => {
 
         expect(screen.getByText("Pay as you go plan")).toBeInTheDocument();
 
-        if ("freeTrial" in OPERATIONS.getMe) {
-            expect(screen.getByText("The API does not publish route eligibility for this account plan.")).toBeInTheDocument();
+        expect(screen.getByText("Tier-eligible routes")).toBeInTheDocument();
 
-            expect(screen.queryByText("Tier-eligible routes")).toBeNull();
-        }
-        else {
-            expect(familyReach(V2_LICENSING.families, "payg")).toEqual(familyReach(V2_LICENSING.families, "lite"));
+        expect(familyReach(V2_LICENSING.families, "payg")[1]).toMatchObject({ reachable: 2, total: 2 });
 
-            expect(familyReach(V2_LICENSING.families, "payg")[1]).toMatchObject({ reachable: 0, total: 2 });
-        }
+        expect(familyReach(V2_LICENSING.families, "payg")[3]).toMatchObject({ unknown: 2 });
     });
 
     it("counts nominal Free trial eligibility without claiming media is available", () => {
         expect(familyReach(V2_LICENSING.families, "free")).toEqual([
-            { family: "company", reachable: 2, total: 2 },
-            { family: "financials", reachable: 2, total: 2 },
-            { family: "earnings_calls", reachable: "freeTrial" in OPERATIONS.getMe ? 2 : 1, total: 2 },
-            { family: "alerts", reachable: 0, total: 2 },
-            { family: "websocket", reachable: 0, total: 1 },
+            { family: "company", reachable: 2, total: 2, unknown: 0 },
+            { family: "financials", reachable: 2, total: 2, unknown: 0 },
+            { family: "earnings_calls", reachable: 2, total: 2, unknown: 0 },
+            { family: "alerts", reachable: 0, total: 2, unknown: 0 },
+            { family: "websocket", reachable: 0, total: 1, unknown: 0 },
         ]);
 
         expect(familyReach(V2_LICENSING.families, "pro")[2]).toMatchObject({ reachable: 2, total: 2 });

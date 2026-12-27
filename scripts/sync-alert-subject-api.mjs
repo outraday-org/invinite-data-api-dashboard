@@ -49,6 +49,7 @@ const metadata = {
     contractSha256: createHash("sha256").update(serialized).digest("hex"),
     credits: operation["x-credits"],
     docsUrl: `https://data.invinite.com/docs/post--${path.replaceAll("/", "_")}`,
+    freeTrial: operation["x-free-trial"] === true,
     method: "POST",
     operationId: operation.operationId,
     path,

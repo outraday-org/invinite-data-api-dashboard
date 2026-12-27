@@ -233,19 +233,19 @@ describe("MediaState (v2 problems)", () => {
 
         rerender(<MediaState error={new ApiRequestError(403, { error: "plan_required", message: "PRO" })} operationId="getTranscript" title="Failed" />);
 
-        expect(screen.getByText(`${tierLabel("getTranscript")} plan required`)).toBeInTheDocument();
+        expect(screen.getByText("This account cannot access the requested data")).toBeInTheDocument();
     });
 
-    it.each(["listGuidance", "getTranscript"] as const)("badges %s's plan refusal with its pinned tier", (operationId) => {
+    it.each(["listGuidance", "getTranscript"] as const)("does not invent a paid floor for a %s refusal", (operationId) => {
         const label = tierLabel(operationId);
 
-        expect(label).not.toBeNull();
+        expect(label).toBeNull();
 
         render(<MediaState error={new ApiRequestError(403, { error: "plan_required", message: "Upgrade" })} operationId={operationId} title="Failed" />);
 
-        expect(screen.getByText(`${label} plan required`)).toBeInTheDocument();
+        expect(screen.getByText("This account cannot access the requested data")).toBeInTheDocument();
 
-        expect(screen.getByText(label ?? "")).toBeInTheDocument();
+        expect(screen.getByText("Plan")).toBeInTheDocument();
     });
 });
 

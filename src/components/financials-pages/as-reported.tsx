@@ -6,7 +6,7 @@ import { FinancialsStatementsView, ViewButtons } from "@/components/financials-p
 import { PeriodTypeButtons } from "@/components/financials-presentation/period-type-buttons";
 import { StatementSelect } from "@/components/financials-presentation/statement-select";
 import { Button } from "@/components/ui/button";
-import { tierLabel, usePlanAllows } from "@/components/ui/credit-hint";
+import { usePlanAllows } from "@/components/ui/credit-hint";
 import { FilterField } from "@/components/ui/filter-bar";
 import { FilterSelect } from "@/components/ui/filter-select";
 import { isTierError } from "@/lib/api/errors";
@@ -28,16 +28,16 @@ const DISPLAY_SIGN_OPTIONS: Array<{ label: string; value: V2DisplaySign }> = [
     { label: "Cash-flow direction", value: "cash_flow_direction" },
 ];
 
-/** The higher-tier operations behind the views (their badges show before a request when the plan lacks them). */
+/** The operations behind the views. */
 const AS_REPORTED_VIEW_OPERATIONS = {
     detailed: "getAsReportedFinancialsDetailed",
     presentation: "getAsReportedFinancialsPresentation",
 } as const;
 
-/** Each view's subtitle; a view's plan is its operation's `x-tier`, never typed here. */
+/** Each view's subtitle. */
 const VIEW_SUBTITLES: Record<V2FinancialsView, string> = {
-    detailed: `Line items with the company's captions, formula and source filing per value (${tierLabel(AS_REPORTED_VIEW_OPERATIONS.detailed)})`,
-    presentation: `Financial data reported by the company (tree / presentation format, ${tierLabel(AS_REPORTED_VIEW_OPERATIONS.presentation)})`,
+    detailed: `Line items with the company's captions, formula and source filing per value`,
+    presentation: `Financial data reported by the company (tree / presentation format)`,
     summary: "Financial data reported by the company across eligible XBRL and HTML filing sources",
 };
 
@@ -55,7 +55,7 @@ function AsReportedTables({ tabs, ticker }: FinancialsTabProps) {
 
     const periodType = search.period ?? "quarterly";
 
-    // The default view is the presentation tree (a higher tier); a plan without it (`useMe()`'s plan vs the operation's `x-tier`)
+    // The default view is the presentation tree; a plan without it (`useMe()`'s plan vs the operation's `x-tier`)
     // starts at the summary before any request, and a refusal still falls back. A view the reader picks (`?layout=`)
     // is kept (its refusal is the view's notice).
     const pickedView = search.layout === "flow" ? null : (search.layout ?? null);

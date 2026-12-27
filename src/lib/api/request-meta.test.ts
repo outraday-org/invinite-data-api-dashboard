@@ -168,10 +168,18 @@ describe("the browser registry", () => {
 });
 
 describe("planReaches", () => {
-    const candidate = "freeTrial" in OPERATIONS.getMe;
+    it.each([...PLAN_ORDER, "payg"] as const)("%s reaches every ordinary operation, including all searches", (plan) => {
+        for (const id of Object.keys(OPERATIONS) as Array<keyof typeof OPERATIONS>) {
+            if (OPERATIONS[id].freeTrial) expect(operationPlanReaches(plan, id), id).toBe(true);
+        }
 
-    it("resolves operation-level access and preserves the plan ladder for Standard", () => {
-        expect(planReaches("standard", "standard", "/v1/segments")).toBe(true);
+        expect(planReaches(plan, "pro", "/v1/events/:event_id/transcript")).toBe(true);
+    });
+
+    it("keeps special products separate", () => {
+        expect(operationPlanReaches("payg", "createAlert")).toBeNull();
+
+        expect(planReaches("payg", STREAM_TIER, "/v1/stream#news")).toBe(false);
 
         expect(operationPlanReaches("pro", "listDatasets")).toBe(false);
 
@@ -179,17 +187,17 @@ describe("planReaches", () => {
 
         expect(operationPlanReaches("free", "listDatasets")).toBe(false);
 
-        expect(operationPlanReaches("payg", "listFilings")).toBe(candidate ? null : true);
+        expect(operationPlanReaches("payg", "listFilings")).toBe(true);
 
-        expect(operationPlanReaches("payg", "getTranscript")).toBe(candidate ? null : false);
+        expect(operationPlanReaches("payg", "getTranscript")).toBe(true);
 
         expect(operationPlanReaches("free", "getTranscript")).toBe(true);
 
         expect(operationPlanReaches("free", "listWebhooks")).toBe(false);
 
-        expect(operationPlanReaches("free", "createAlert")).toBe(!candidate);
+        expect(operationPlanReaches("free", "createAlert")).toBe(false);
 
-        expect(operationPlanReaches("free", "getLiveAudio")).toBe(candidate); // nominal, not availability
+        expect(operationPlanReaches("free", "getLiveAudio")).toBe(true); // nominal, not availability
     });
 
     it("keeps path-only coverage separate from method-aware decisions", () => {
@@ -197,9 +205,9 @@ describe("planReaches", () => {
 
         expect(planReaches("free", "lite", "/v1/webhooks/:id(^[A-Za-z0-9_-]+)::test")).toBe(false);
 
-        expect(planReaches("free", "lite", "/v1/alerts::batch")).toBe(!candidate);
+        expect(planReaches("free", "lite", "/v1/alerts::batch")).toBe(false);
 
-        expect(planReaches("free", "lite", "/v1/unmatched-test-route")).toBe(!candidate);
+        expect(planReaches("free", "lite", "/v1/unmatched-test-route")).toBe(false);
     });
 
     it("every account tier has a badge label; PRO remains the stream's tier floor", () => {
