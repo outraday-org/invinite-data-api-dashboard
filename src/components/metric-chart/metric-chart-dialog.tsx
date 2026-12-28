@@ -43,6 +43,15 @@ const CHART_TYPE_OPTIONS: Array<{ label: string; value: ChartType }> = [
 
 const formatDefaultValue = (value: number) => formatNumberEnCompact(value);
 
+/** Whether a series has at least one finite numeric value to plot. */
+export function hasChartValues(values: Iterable<null | number | undefined>): boolean {
+    for (const value of values) {
+        if (typeof value === "number" && Number.isFinite(value)) return true;
+    }
+
+    return false;
+}
+
 /**
  * The chart button of a metric row (the row stays clickable too): a real button, so the keyboard reaches it; from `lg`
  * it waits for row hover / focus (`ROW_ACTION_REVEAL_CLASS`), always shown on touch. It stops the click from also
@@ -106,7 +115,7 @@ export function MetricChartDialog({
     );
 
     const hasValues = React.useMemo(
-        () => chartData.some(point => typeof point.value === "number"),
+        () => hasChartValues(chartData.map(point => point.value)),
         [chartData],
     );
 

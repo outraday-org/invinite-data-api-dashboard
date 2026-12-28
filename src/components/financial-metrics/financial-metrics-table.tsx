@@ -6,7 +6,7 @@ import type { PointInTime } from "@/lib/api/financial-history";
 import type { DerivedFilingSource, V2FactQuality } from "@/lib/api/types";
 
 import { QualityCellMarker, qualityDescription, QualityLegend, reasonCodeText } from "@/components/financials-presentation/formula-breakdown";
-import { ChartRowButton, MetricChartDialog } from "@/components/metric-chart/metric-chart-dialog";
+import { ChartRowButton, hasChartValues, MetricChartDialog } from "@/components/metric-chart/metric-chart-dialog";
 import { useChartSelection } from "@/components/metric-chart/use-chart-selection";
 import { MetricCatalogLink } from "@/components/reference/metric-catalog-link";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -71,7 +71,9 @@ export function FinancialMetricsTable<TRow extends MetricsTableRow>({
 }) {
     const hasGroupColumn = rows.some(row => row.group);
 
-    const [selectedRow, setSelectedRow] = useChartSelection(rows, row => row.key);
+    const chartable = (row: TRow) => hasChartValues(periodLabels.map(label => row.values[label]));
+
+    const [selectedRow, setSelectedRow] = useChartSelection(rows.filter(chartable), row => row.key);
 
     const tableId = React.useId();
 
@@ -121,74 +123,78 @@ export function FinancialMetricsTable<TRow extends MetricsTableRow>({
                         </TableRow>
                     </TableHeader>
                     <TableBody className="divide-y-0">
-                        {rows.map((row, rowIndex) => (
-                            <TableRow
-                                className="group clickable-financial-row"
-                                key={row.key}
-                                onClick={() => setSelectedRow(row)}
-                            >
-                                {hasGroupColumn
-                                    ? (
-                                            <TableCell className={cn(STICKY_FIRST_CELL, STATEMENT_LABEL_CELL)}>
-                                                <div className="flex min-w-0 items-center gap-1">
-                                                    <div className="min-w-0 flex-1 truncate" title={row.group ?? ""}>
-                                                        {row.group ?? "—"}
+                        {rows.map((row, rowIndex) => {
+                            const canChart = chartable(row);
+
+                            return (
+                                <TableRow
+                                    className={cn("group", canChart ? "clickable-financial-row" : "hover:bg-transparent")}
+                                    key={row.key}
+                                    onClick={canChart ? () => setSelectedRow(row) : undefined}
+                                >
+                                    {hasGroupColumn
+                                        ? (
+                                                <TableCell className={cn(STICKY_FIRST_CELL, !canChart && "group-hover:bg-background", STATEMENT_LABEL_CELL)}>
+                                                    <div className="flex min-w-0 items-center gap-1">
+                                                        <div className="min-w-0 flex-1 truncate" title={row.group ?? ""}>
+                                                            {row.group ?? "—"}
+                                                        </div>
+                                                        <MetricCatalogLink label={row.group ?? row.label} metricId={row.metricId} />
                                                     </div>
-                                                    <MetricCatalogLink label={row.group ?? row.label} metricId={row.metricId} />
-                                                </div>
-                                            </TableCell>
-                                        )
-                                    : null}
-                                <TableCell className={cn(hasGroupColumn ? "w-[120px] min-w-[120px] max-w-[120px]" : cn(STICKY_FIRST_CELL, STATEMENT_LABEL_CELL))}>
-                                    <div className="flex min-w-0 items-center gap-1">
-                                        <div className="min-w-0 flex-1 truncate" title={row.label}>
-                                            {row.label}
+                                                </TableCell>
+                                            )
+                                        : null}
+                                    <TableCell className={cn(hasGroupColumn ? "w-[120px] min-w-[120px] max-w-[120px]" : cn(STICKY_FIRST_CELL, !canChart && "group-hover:bg-background", STATEMENT_LABEL_CELL))}>
+                                        <div className="flex min-w-0 items-center gap-1">
+                                            <div className="min-w-0 flex-1 truncate" title={row.label}>
+                                                {row.label}
+                                            </div>
+                                            {!hasGroupColumn && <MetricCatalogLink label={row.label} metricId={row.metricId} />}
+                                            {canChart && <ChartRowButton label={chartName(row)} onOpen={() => setSelectedRow(row)} />}
                                         </div>
-                                        {!hasGroupColumn && <MetricCatalogLink label={row.label} metricId={row.metricId} />}
-                                        <ChartRowButton label={chartName(row)} onOpen={() => setSelectedRow(row)} />
-                                    </div>
-                                </TableCell>
-                                {periodLabels.map((label, periodIndex) => {
-                                    const val = row.values[label];
+                                    </TableCell>
+                                    {periodLabels.map((label, periodIndex) => {
+                                        const val = row.values[label];
 
-                                    const hasQuality = val !== undefined && Boolean(row.qualities && Object.hasOwn(row.qualities, label));
+                                        const hasQuality = val !== undefined && Boolean(row.qualities && Object.hasOwn(row.qualities, label));
 
-                                    const cellQuality = hasQuality ? row.qualities?.[label] : undefined;
+                                        const cellQuality = hasQuality ? row.qualities?.[label] : undefined;
 
-                                    const reasons = row.reasonCodes?.[label];
+                                        const reasons = row.reasonCodes?.[label];
 
-                                    const qualityNote = hasQuality ? qualitySummaryText(cellQuality, reasons) : null;
+                                        const qualityNote = hasQuality ? qualitySummaryText(cellQuality, reasons) : null;
 
-                                    const sourceText = derivedSourceText(row.sources?.[label]);
+                                        const sourceText = derivedSourceText(row.sources?.[label]);
 
-                                    const titleText = [qualityNote, sourceText].filter(Boolean).join(" · ") || undefined;
+                                        const titleText = [qualityNote, sourceText].filter(Boolean).join(" · ") || undefined;
 
-                                    const noteId = qualityNote ? `${tableId}-q-${rowIndex}-${periodIndex}` : undefined;
+                                        const noteId = qualityNote ? `${tableId}-q-${rowIndex}-${periodIndex}` : undefined;
 
-                                    return (
-                                        <TableCell className={PERIOD_CELL} key={`${row.key}:${label}`} title={titleText}>
-                                            {renderCell
-                                                ? renderCell(row, label, val)
-                                                : (
-                                                        <span aria-describedby={noteId} className="inline-flex items-baseline tabular-nums">
-                                                            <span>
-                                                                {val === undefined
-                                                                    ? "—"
-                                                                    : ((row.formatValue ?? formatValue)
-                                                                            ? (row.formatValue ?? formatValue)!(val)
-                                                                            : formatNumberEnCompact(val))}
+                                        return (
+                                            <TableCell className={PERIOD_CELL} key={`${row.key}:${label}`} title={titleText}>
+                                                {renderCell
+                                                    ? renderCell(row, label, val)
+                                                    : (
+                                                            <span aria-describedby={noteId} className="inline-flex items-baseline tabular-nums">
+                                                                <span>
+                                                                    {val === undefined
+                                                                        ? "—"
+                                                                        : ((row.formatValue ?? formatValue)
+                                                                                ? (row.formatValue ?? formatValue)!(val)
+                                                                                : formatNumberEnCompact(val))}
+                                                                </span>
+                                                                {hasQuality ? <QualityCellMarker quality={cellQuality} /> : null}
+                                                                {noteId && qualityNote
+                                                                    ? <span className="sr-only" id={noteId}>{` (${qualityNote})`}</span>
+                                                                    : null}
                                                             </span>
-                                                            {hasQuality ? <QualityCellMarker quality={cellQuality} /> : null}
-                                                            {noteId && qualityNote
-                                                                ? <span className="sr-only" id={noteId}>{` (${qualityNote})`}</span>
-                                                                : null}
-                                                        </span>
-                                                    )}
-                                        </TableCell>
-                                    );
-                                })}
-                            </TableRow>
-                        ))}
+                                                        )}
+                                            </TableCell>
+                                        );
+                                    })}
+                                </TableRow>
+                            );
+                        })}
                     </TableBody>
                 </Table>
             </PeriodTableFrame>

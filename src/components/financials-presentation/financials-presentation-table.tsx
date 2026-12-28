@@ -6,7 +6,7 @@ import type { AsReportedDetailedPeriodTarget, AsReportedPageScope } from "@/lib/
 import type { StatementType, V2FactQuality, V2StandardizedPresentationNode } from "@/lib/api/types";
 
 import { PeriodTableFrame } from "@/components/financial-metrics/metrics-list-body";
-import { ChartRowButton, MetricChartDialog } from "@/components/metric-chart/metric-chart-dialog";
+import { ChartRowButton, hasChartValues, MetricChartDialog } from "@/components/metric-chart/metric-chart-dialog";
 import { useChartSelection } from "@/components/metric-chart/use-chart-selection";
 import { MetricCatalogLink } from "@/components/reference/metric-catalog-link";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -212,7 +212,7 @@ export function FinancialsPresentationTable({
     }, [asReported, canonicalTree, isVisible, periodLabels, reportedRows, valueMaps]);
 
     // A chart's key is the metric id (`?chart=` on the Financials route).
-    const chartable = (row: TreeRow) => !asReported || !row.preserve || Object.values(row.values).some(value => value != null);
+    const chartable = (row: TreeRow) => hasChartValues(periodLabels.map(label => row.values[label]));
 
     const [selectedRow, setSelectedRow] = useChartSelection(rows.filter(chartable), row => row.chartId ?? row.metricId);
 
@@ -385,11 +385,15 @@ export function FinancialsPresentationTable({
 
                             return (
                                 <TableRow
-                                    className={cn("group border-b-0", canChart && "clickable-financial-row", row.isTotal && "border-border border-t")}
+                                    className={cn(
+                                        "group border-b-0",
+                                        canChart ? "clickable-financial-row" : "hover:bg-transparent",
+                                        row.isTotal && "border-border border-t",
+                                    )}
                                     key={id}
                                     onClick={canChart ? () => setSelectedRow(row) : undefined}
                                 >
-                                    <TableCell className={cn(STICKY_FIRST_CELL, asReported ? AS_REPORTED_LABEL_CELL : STATEMENT_LABEL_CELL)}>
+                                    <TableCell className={cn(STICKY_FIRST_CELL, !canChart && "group-hover:bg-background", asReported ? AS_REPORTED_LABEL_CELL : STATEMENT_LABEL_CELL)}>
                                         <div className={cn("flex min-w-0 gap-1", asReported ? "items-start" : "items-center")} style={{ paddingLeft: row.depth * 12 }}>
                                             {isCollapsible
                                                 ? (

@@ -7,7 +7,7 @@ import type { StatementColumn, StatementLine } from "@/lib/financials/statements
 
 import { ExportMenu } from "@/components/api/export-menu";
 import { PeriodTableFrame } from "@/components/financial-metrics/metrics-list-body";
-import { ChartRowButton, MetricChartDialog } from "@/components/metric-chart/metric-chart-dialog";
+import { ChartRowButton, hasChartValues, MetricChartDialog } from "@/components/metric-chart/metric-chart-dialog";
 import { useChartSelection } from "@/components/metric-chart/use-chart-selection";
 import { MetricCatalogLink } from "@/components/reference/metric-catalog-link";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -80,7 +80,9 @@ export function FinancialsFlatTable({ cik = null, columns, filedValues = false, 
 
     const unknownDescriptionId = `${tableId}-unknown`;
 
-    const [selected, setSelected] = useChartSelection(lines, line => line.id);
+    const chartable = (line: StatementLine) => hasChartValues(columns.map((_, index) => line.values[index]?.value));
+
+    const [selected, setSelected] = useChartSelection(lines.filter(chartable), line => line.id);
 
     const [explaining, setExplaining] = React.useState<ExplainTarget | null>(null);
 
@@ -154,115 +156,123 @@ export function FinancialsFlatTable({ cik = null, columns, filedValues = false, 
                         </TableRow>
                     </TableHeader>
                     <TableBody className="divide-y-0">
-                        {lines.map((line, rowIndex) => (
-                            <TableRow className="group clickable-financial-row" key={line.id} onClick={() => setSelected(line)}>
-                                <TableCell className={cn(STICKY_FIRST_CELL, STATEMENT_LABEL_CELL)}>
-                                    <div className="flex min-w-0 items-center gap-1">
-                                        <div className="min-w-0 flex-1 truncate" title={line.title ?? line.label}>{line.label}</div>
-                                        {!filedValues && <MetricCatalogLink label={line.label} metricId={line.id} />}
-                                        <ChartRowButton label={line.label} onOpen={() => setSelected(line)} />
-                                    </div>
-                                </TableCell>
-                                {columns.map((column, index) => {
-                                    const cell = line.values[index];
+                        {lines.map((line, rowIndex) => {
+                            const canChart = chartable(line);
 
-                                    const concept = line.concept ?? line.id;
+                            return (
+                                <TableRow
+                                    className={cn("group", canChart ? "clickable-financial-row" : "hover:bg-transparent")}
+                                    key={line.id}
+                                    onClick={canChart ? () => setSelected(line) : undefined}
+                                >
+                                    <TableCell className={cn(STICKY_FIRST_CELL, !canChart && "group-hover:bg-background", STATEMENT_LABEL_CELL)}>
+                                        <div className="flex min-w-0 items-center gap-1">
+                                            <div className="min-w-0 flex-1 truncate" title={line.title ?? line.label}>{line.label}</div>
+                                            {!filedValues && <MetricCatalogLink label={line.label} metricId={line.id} />}
+                                            {canChart && <ChartRowButton label={line.label} onOpen={() => setSelected(line)} />}
+                                        </div>
+                                    </TableCell>
+                                    {columns.map((column, index) => {
+                                        const cell = line.values[index];
 
-                                    // Only a directly reported as-reported summary value opens its filed values.
-                                    const vintages = filedValues && cell && cell.quality === "reported" && !cell.factId && !cell.reported
-                                        ? filedValuesTarget(cik, concept, column.periodEnd, column.periodStart ?? null, line.dimensions)
-                                        : null;
+                                        const concept = line.concept ?? line.id;
 
-                                    const valueId = `${tableId}-v-${rowIndex}-${index}`;
+                                        // Only a directly reported as-reported summary value opens its filed values.
+                                        const vintages = filedValues && cell && cell.quality === "reported" && !cell.factId && !cell.reported
+                                            ? filedValuesTarget(cik, concept, column.periodEnd, column.periodStart ?? null, line.dimensions)
+                                            : null;
 
-                                    const qualityDescId = cell ? qualityDescIdOf(cell.quality) : null;
+                                        const valueId = `${tableId}-v-${rowIndex}-${index}`;
 
-                                    const showMarker = Boolean(cell && cell.quality !== "reported");
+                                        const qualityDescId = cell ? qualityDescIdOf(cell.quality) : null;
 
-                                    const text = cell ? formatFlatCellValue(line.id, cell) : null;
+                                        const showMarker = Boolean(cell && cell.quality !== "reported");
 
-                                    return (
-                                        <TableCell className={PERIOD_CELL} key={`${line.id}:${column.label}`}>
-                                            {cell?.factId || cell?.reported
-                                                ? (
-                                                        <button
-                                                            aria-describedby={qualityDescId ? `${valueId} ${qualityDescId}` : undefined}
-                                                            aria-label={`Explain ${line.label}, ${column.label}`}
-                                                            className="tabular-nums rounded-sm focus-visible:outline-2 focus-visible:outline-ring"
-                                                            onClick={(event) => {
-                                                                event.stopPropagation();
+                                        const text = cell ? formatFlatCellValue(line.id, cell) : null;
 
-                                                                const period = `${line.label} · ${column.label}`;
-
-                                                                if (cell.factId) {
-                                                                    setExplaining({
-                                                                        accession: cell.accession ?? null,
-                                                                        displayedText: text,
-                                                                        factId: cell.factId,
-                                                                        formula: cell.formula ?? null,
-                                                                        htmlTagId: cell.htmlTagId ?? null,
-                                                                        period,
-                                                                        quality: cell.quality,
-                                                                        scope: reportedScope,
-                                                                    });
-                                                                }
-                                                                else if (cell.reported) {
-                                                                    setExplainingReported({
-                                                                        cik,
-                                                                        concept,
-                                                                        dimensions: line.dimensions,
-                                                                        displayedText: text,
-                                                                        fact: cell.reported,
-                                                                        memberKey: line.dimensions ? line.id : undefined,
-                                                                        period,
-                                                                        rows,
-                                                                        scope: reportedScope,
-                                                                        vintages: filedValuesTarget(cik, concept, column.periodEnd, column.periodStart ?? null, line.dimensions),
-                                                                    });
-                                                                }
-                                                            }}
-                                                            title={[cellTitle(cell, false), "Click: explain this number"].filter(Boolean).join("\n")}
-                                                            type="button"
-                                                        >
-                                                            <span id={qualityDescId ? valueId : undefined}>{text}</span>
-                                                            {showMarker && <QualityCellMarker quality={cell.quality} />}
-                                                        </button>
-                                                    )
-                                                : cell && vintages
+                                        return (
+                                            <TableCell className={PERIOD_CELL} key={`${line.id}:${column.label}`}>
+                                                {cell?.factId || cell?.reported
                                                     ? (
                                                             <button
                                                                 aria-describedby={qualityDescId ? `${valueId} ${qualityDescId}` : undefined}
-                                                                aria-label={`Filed values of ${line.label}, ${column.label}`}
+                                                                aria-label={`Explain ${line.label}, ${column.label}`}
                                                                 className="tabular-nums rounded-sm focus-visible:outline-2 focus-visible:outline-ring"
                                                                 onClick={(event) => {
                                                                     event.stopPropagation();
 
-                                                                    setFiled({ open: true, target: { ...vintages, title: `${line.label} · ${column.label}` } });
+                                                                    const period = `${line.label} · ${column.label}`;
+
+                                                                    if (cell.factId) {
+                                                                        setExplaining({
+                                                                            accession: cell.accession ?? null,
+                                                                            displayedText: text,
+                                                                            factId: cell.factId,
+                                                                            formula: cell.formula ?? null,
+                                                                            htmlTagId: cell.htmlTagId ?? null,
+                                                                            period,
+                                                                            quality: cell.quality,
+                                                                            scope: reportedScope,
+                                                                        });
+                                                                    }
+                                                                    else if (cell.reported) {
+                                                                        setExplainingReported({
+                                                                            cik,
+                                                                            concept,
+                                                                            dimensions: line.dimensions,
+                                                                            displayedText: text,
+                                                                            fact: cell.reported,
+                                                                            memberKey: line.dimensions ? line.id : undefined,
+                                                                            period,
+                                                                            rows,
+                                                                            scope: reportedScope,
+                                                                            vintages: filedValuesTarget(cik, concept, column.periodEnd, column.periodStart ?? null, line.dimensions),
+                                                                        });
+                                                                    }
                                                                 }}
-                                                                title={[cellTitle(cell, false), "Click: every filing that stated this value"].filter(Boolean).join("\n")}
+                                                                title={[cellTitle(cell, false), "Click: explain this number"].filter(Boolean).join("\n")}
                                                                 type="button"
                                                             >
                                                                 <span id={qualityDescId ? valueId : undefined}>{text}</span>
                                                                 {showMarker && <QualityCellMarker quality={cell.quality} />}
                                                             </button>
                                                         )
-                                                    : cell
+                                                    : cell && vintages
                                                         ? (
-                                                                <span
+                                                                <button
                                                                     aria-describedby={qualityDescId ? `${valueId} ${qualityDescId}` : undefined}
-                                                                    className="tabular-nums"
-                                                                    title={cellTitle(cell, true)}
+                                                                    aria-label={`Filed values of ${line.label}, ${column.label}`}
+                                                                    className="tabular-nums rounded-sm focus-visible:outline-2 focus-visible:outline-ring"
+                                                                    onClick={(event) => {
+                                                                        event.stopPropagation();
+
+                                                                        setFiled({ open: true, target: { ...vintages, title: `${line.label} · ${column.label}` } });
+                                                                    }}
+                                                                    title={[cellTitle(cell, false), "Click: every filing that stated this value"].filter(Boolean).join("\n")}
+                                                                    type="button"
                                                                 >
                                                                     <span id={qualityDescId ? valueId : undefined}>{text}</span>
                                                                     {showMarker && <QualityCellMarker quality={cell.quality} />}
-                                                                </span>
+                                                                </button>
                                                             )
-                                                        : <span className="tabular-nums">—</span>}
-                                        </TableCell>
-                                    );
-                                })}
-                            </TableRow>
-                        ))}
+                                                        : cell
+                                                            ? (
+                                                                    <span
+                                                                        aria-describedby={qualityDescId ? `${valueId} ${qualityDescId}` : undefined}
+                                                                        className="tabular-nums"
+                                                                        title={cellTitle(cell, true)}
+                                                                    >
+                                                                        <span id={qualityDescId ? valueId : undefined}>{text}</span>
+                                                                        {showMarker && <QualityCellMarker quality={cell.quality} />}
+                                                                    </span>
+                                                                )
+                                                            : <span className="tabular-nums">—</span>}
+                                            </TableCell>
+                                        );
+                                    })}
+                                </TableRow>
+                            );
+                        })}
                     </TableBody>
                 </Table>
             </PeriodTableFrame>

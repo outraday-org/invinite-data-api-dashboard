@@ -12,18 +12,23 @@ import { addFactTypes, mergedTreeRows } from "./utils";
 
 const chartDialogSpy = vi.fn();
 
-vi.mock("@/components/metric-chart/metric-chart-dialog", () => ({
-    ChartRowButton: ({ label, onOpen }: { label: string; onOpen: () => void }) => (
-        <button aria-label={`Chart ${label}`} onClick={onOpen} type="button">
-            Chart
-        </button>
-    ),
-    MetricChartDialog: (props: Record<string, unknown>) => {
-        chartDialogSpy(props);
+vi.mock("@/components/metric-chart/metric-chart-dialog", async (importOriginal) => {
+    const actual = await importOriginal<Record<string, unknown>>();
 
-        return null;
-    },
-}));
+    return {
+        ...actual,
+        ChartRowButton: ({ label, onOpen }: { label: string; onOpen: () => void }) => (
+            <button aria-label={`Chart ${label}`} onClick={onOpen} type="button">
+                Chart
+            </button>
+        ),
+        MetricChartDialog: (props: Record<string, unknown>) => {
+            chartDialogSpy(props);
+
+            return null;
+        },
+    };
+});
 
 const setSelectedRowSpy = vi.fn();
 
@@ -615,8 +620,35 @@ describe("Presentation across statement periods", () => {
 
         expect(screen.getAllByText("Diluted")).toHaveLength(2);
 
+        // Depth-0 header rows with null values are not clickable and have no chart button, while data rows remain chartable.
+        const epsHeaderRow = screen.getByText("Earnings per share").closest("tr")!;
+
+        expect(epsHeaderRow).not.toHaveClass("clickable-financial-row");
+
+        expect(within(epsHeaderRow).queryByRole("button", { name: /^Chart / })).toBeNull();
+
+        setSelectedRowSpy.mockClear();
+
+        fireEvent.click(epsHeaderRow);
+
+        expect(setSelectedRowSpy).not.toHaveBeenCalled();
+
+        const sharesHeaderRow = screen.getByText("Weighted-average ordinary shares").closest("tr")!;
+
+        expect(sharesHeaderRow).not.toHaveClass("clickable-financial-row");
+
+        expect(within(sharesHeaderRow).queryByRole("button", { name: /^Chart / })).toBeNull();
+
         // Multi-period alignment: EPS Basic row has 3.28 (Q3 2025) and 1.48 (Q2 2025); Shares Basic (scaled in millions) has 205.1 and 204.2.
         const basicRows = screen.getAllByText("Basic").map(node => node.closest("tr")!);
+
+        expect(basicRows[0]).toHaveClass("clickable-financial-row");
+
+        expect(within(basicRows[0]).getByRole("button", { name: /^Chart / })).toBeInTheDocument();
+
+        fireEvent.click(basicRows[0]);
+
+        expect(setSelectedRowSpy).toHaveBeenCalledTimes(1);
 
         expect(within(basicRows[0]).getAllByRole("cell")[1]).toHaveTextContent("3.28");
 
@@ -649,5 +681,52 @@ describe("Presentation across statement periods", () => {
         expect(screen.getByText("3.28")).toBeInTheDocument();
 
         expect(screen.queryByText("205.1")).toBeNull();
+    });
+
+    it("leaves Standardized rows with no numeric values unclickable while keeping rows with zero chartable", () => {
+        const standardizedPeriods: Array<PresentationPeriod> = [
+            {
+                facts: [
+                    fact("is_section_header", null, [
+                        fact("is_other_income", 0),
+                    ]),
+                ],
+                label: "Q4 2026",
+            },
+            {
+                facts: [
+                    fact("is_section_header", null, [
+                        fact("is_other_income", null),
+                    ]),
+                ],
+                label: "Q3 2026",
+            },
+        ];
+
+        render(<FinancialsPresentationTable periods={standardizedPeriods} statement="income-statement" />);
+
+        const headerRow = screen.getByText("Section Header").closest("tr")!;
+
+        expect(headerRow).not.toHaveClass("clickable-financial-row");
+
+        expect(headerRow).toHaveClass("hover:bg-transparent");
+
+        expect(within(headerRow).queryByRole("button", { name: /^Chart / })).toBeNull();
+
+        setSelectedRowSpy.mockClear();
+
+        fireEvent.click(headerRow);
+
+        expect(setSelectedRowSpy).not.toHaveBeenCalled();
+
+        const zeroRow = screen.getByText("Other Income").closest("tr")!;
+
+        expect(zeroRow).toHaveClass("clickable-financial-row");
+
+        expect(within(zeroRow).getByRole("button", { name: /^Chart / })).toBeInTheDocument();
+
+        fireEvent.click(zeroRow);
+
+        expect(setSelectedRowSpy).toHaveBeenCalledTimes(1);
     });
 });
