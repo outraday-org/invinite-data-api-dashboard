@@ -16,7 +16,7 @@ import { deniedAvailability } from "@/lib/earnings/event-availability";
 import { LIVE_MEMBERSHIP_MAX_AGE_MS } from "@/lib/earnings/live-membership";
 import { debtSchedulePendingRefetch } from "@/lib/financials/debt-schedules";
 import { sourceInScope } from "@/lib/financials/value-ref";
-import { isSymbolParam } from "@/lib/instruments";
+import { isInstrumentId, isSymbolParam, parseInstrumentIdList } from "@/lib/instruments";
 import { marketWindowAnchor, marketWindowBounds, marketWindowProblem, newsSearchWindowProblem } from "@/lib/news/market-window";
 import { isOpenExport } from "@/lib/sec/bulk";
 import { secErrorState, v2CoverageState } from "@/lib/sec/readiness";
@@ -765,6 +765,117 @@ export function useInstrumentSearch(query: string, type?: ReadonlyArray<V2Instru
     });
 }
 
+/** Exclusive selector for single-security operations (`getInstrument`, `getV2DividendSummary`, `getHolders`, `getHolderChanges`). */
+export type InstrumentSelector = { instrumentId: string; symbol?: never } | { instrumentId?: never; symbol: string };
+
+/** Exclusive selector for multi-security operations (`getV2Dividends`, `getV2Splits`: single ID or 1–50 raw IDs). */
+export type MultiInstrumentSelector = { instrumentId: ReadonlyArray<string> | string; symbol?: never } | { instrumentId?: never; symbol: string };
+
+/** Exclusive selector for fund path operations (`getFund`, `getFundPositions`, `getFundWeights`). */
+export type FundSelector = { fund: string; instrumentId?: never } | { fund?: never; instrumentId: string };
+
+type NormalizedSingleSelector = { enabled: boolean; kind: "instrument_id" | "symbol"; value: string };
+
+function normalizeInstrumentSelector(subject: InstrumentSelector | string, checkSymbol: (symbol: string) => boolean): NormalizedSingleSelector {
+    if (typeof subject === "string") {
+        return { enabled: checkSymbol(subject), kind: "symbol", value: subject };
+    }
+
+    const hasId = subject.instrumentId !== undefined;
+
+    const hasSymbol = subject.symbol !== undefined;
+
+    if (hasId && hasSymbol) return { enabled: false, kind: "instrument_id", value: "" };
+
+    if (hasId) {
+        return { enabled: isInstrumentId(subject.instrumentId), kind: "instrument_id", value: subject.instrumentId };
+    }
+
+    return { enabled: checkSymbol(subject.symbol), kind: "symbol", value: subject.symbol };
+}
+
+function normalizeMultiInstrumentSelector(input: MultiInstrumentSelector): { enabled: boolean; kind: "instrument_id" | "symbol"; wire: string } {
+    const hasId = input.instrumentId !== undefined;
+
+    const hasSymbol = input.symbol !== undefined;
+
+    if (hasId && hasSymbol) return { enabled: false, kind: "instrument_id", wire: "" };
+
+    if (hasId) {
+        const serialized = parseInstrumentIdList(input.instrumentId);
+
+        return { enabled: serialized !== null, kind: "instrument_id", wire: serialized ?? "" };
+    }
+
+    return { enabled: input.symbol.trim().length > 0, kind: "symbol", wire: input.symbol };
+}
+
+function normalizeFundSelector(subject: FundSelector | string): { enabled: boolean; kind: "fund" | "instrument_id"; value: string } {
+    if (typeof subject === "string") {
+        return { enabled: subject.trim().length > 0, kind: "fund", value: subject };
+    }
+
+    const hasId = subject.instrumentId !== undefined;
+
+    const hasFund = subject.fund !== undefined;
+
+    if (hasId && hasFund) return { enabled: false, kind: "instrument_id", value: "" };
+
+    if (hasId) {
+        return { enabled: isInstrumentId(subject.instrumentId), kind: "instrument_id", value: subject.instrumentId };
+    }
+
+    return { enabled: subject.fund.trim().length > 0, kind: "fund", value: subject.fund };
+}
+
+const IDENTITY_DEPENDENT_ROOTS = new Set([
+    "dividend-summary",
+    "dividends",
+    "fund",
+    "fund-positions",
+    "fund-weights",
+    "holder-changes",
+    "holders",
+    "instrument",
+    "instruments",
+    "splits",
+]);
+
+/**
+ * Invalidate stale identity-dependent cache entries on symbol→instrument mapping changes (rename or ticker reuse).
+ * Scopes to matching symbol / instrument_id keys when provided, or invalidates all Task 7 identity-dependent families.
+ */
+export function invalidateInstrumentIdentityQueries(
+    queryClient: QueryClient,
+    options?: { instrumentId?: string; symbol?: string },
+) {
+    const symbolUpper = options?.symbol?.trim().toUpperCase();
+
+    const instrumentId = options?.instrumentId;
+
+    return queryClient.invalidateQueries({
+        predicate: (query) => {
+            const [version, family, kind, value] = query.queryKey;
+
+            if (version !== "v2" || typeof family !== "string" || !IDENTITY_DEPENDENT_ROOTS.has(family)) return false;
+
+            if (!symbolUpper && !instrumentId) return true;
+
+            if (family === "instruments") return true;
+
+            if (symbolUpper && (kind === "symbol" || kind === "fund") && typeof value === "string" && value.toUpperCase() === symbolUpper) {
+                return true;
+            }
+
+            if (instrumentId && kind === "instrument_id" && typeof value === "string" && value.split(",").includes(instrumentId)) {
+                return true;
+            }
+
+            return false;
+        },
+    });
+}
+
 /**
  * One instrument (type, structure, company / fund link, `datasets`): the layout reads it once per symbol and every
  * page under it shares the answer. Status-aware: 404 `not_covered` = the symbol is not known (a page state).
@@ -772,12 +883,18 @@ export function useInstrumentSearch(query: string, type?: ReadonlyArray<V2Instru
  * under a failed (non-404) read, the page's own `useInstrument` would refetch, the refetch resets the query to
  * pending, the layout shows its skeleton, unmounting the page, and so on — a request a second (UI walk F007).
  */
-export function useInstrument(symbol: string) {
+export function useInstrument(subject: InstrumentSelector | string) {
+    const selector = normalizeInstrumentSelector(subject, isSymbolParam);
+
+    const cacheValue = selector.kind === "symbol" ? selector.value.toUpperCase() : selector.value;
+
     return useEarningsQuery<V2Instrument>({
-        enabled: isSymbolParam(symbol),
+        enabled: selector.enabled,
         errorMessage: null,
-        load: apiKey => getInstrument({ data: { apiKey, symbol } }),
-        queryKey: ["v2", "instrument", symbol.toUpperCase()],
+        load: apiKey => getInstrument({
+            data: selector.kind === "instrument_id" ? { apiKey, instrumentId: selector.value } : { apiKey, symbol: selector.value },
+        }),
+        queryKey: ["v2", "instrument", selector.kind, cacheValue],
         retryOnMount: false,
         staleTime: V2_STALE_MS,
     });
@@ -800,13 +917,21 @@ export function useFunds(input: FundsInput) {
     });
 }
 
-/** One fund's profile (ticker or fund key), `expand=coverage` when asked; idle for "" (a stock or an ETN never asks). */
-export function useFund(fund: string, expand: ReadonlyArray<V2FundExpand> = []) {
+/** One fund's profile (ticker, fund key, or permanent instrument ID), `expand=coverage` when asked; idle for "" (a stock or an ETN never asks). */
+export function useFund(subject: FundSelector | string, expand: ReadonlyArray<V2FundExpand> = []) {
+    const selector = normalizeFundSelector(subject);
+
+    const cacheValue = selector.kind === "fund" ? selector.value.toUpperCase() : selector.value;
+
     return useEarningsQuery<V2Fund>({
-        enabled: fund.trim().length > 0,
+        enabled: selector.enabled,
         errorMessage: null,
-        load: apiKey => getFund({ data: { apiKey, expand: [...expand], fund } }),
-        queryKey: ["v2", "fund", fund.toUpperCase(), key(expand)],
+        load: apiKey => getFund({
+            data: selector.kind === "instrument_id"
+                ? { apiKey, expand: [...expand], instrumentId: selector.value }
+                : { apiKey, expand: [...expand], fund: selector.value },
+        }),
+        queryKey: ["v2", "fund", selector.kind, cacheValue, key(expand)],
         staleTime: V2_STALE_MS,
     });
 }
@@ -822,39 +947,55 @@ export function useV2Filer(cik: string, expand: ReadonlyArray<V2FilerExpand> = [
     });
 }
 
-type V2DividendsInput = { exDateGte?: string; exDateLte?: string; limit?: number; sort?: V2DividendsSort; symbol: string };
+type V2DividendsInput = MultiInstrumentSelector & { exDateGte?: string; exDateLte?: string; limit?: number; sort?: V2DividendsSort };
 
 export function useV2DividendsInfinite(input: V2DividendsInput) {
+    const selector = normalizeMultiInstrumentSelector(input);
+
     return useEarningsInfinite<V2DividendsResponse>({
-        enabled: input.symbol.trim().length > 0,
+        enabled: selector.enabled,
         // The page renders the error (`ErrorState` in its table): no toast on top.
         errorMessage: null,
-        fetchPage: (cursor, apiKey) => getV2Dividends({ data: { ...input, apiKey, cursor: cursor ?? undefined } }),
-        queryKey: ["v2", "dividends", input.symbol, input.exDateGte ?? "", input.exDateLte ?? "", input.sort ?? "", input.limit ?? ""],
+        fetchPage: (cursor, apiKey) => getV2Dividends({
+            data: selector.kind === "instrument_id"
+                ? { apiKey, cursor: cursor ?? undefined, exDateGte: input.exDateGte, exDateLte: input.exDateLte, instrumentId: selector.wire, limit: input.limit, sort: input.sort }
+                : { apiKey, cursor: cursor ?? undefined, exDateGte: input.exDateGte, exDateLte: input.exDateLte, limit: input.limit, sort: input.sort, symbol: selector.wire },
+        }),
+        queryKey: ["v2", "dividends", selector.kind, selector.wire, input.exDateGte ?? "", input.exDateLte ?? "", input.sort ?? "", input.limit ?? ""],
         staleTime: V2_STALE_MS,
     });
 }
 
 /** The prepared summary of one listing; a 404 `not_covered` or a plan refusal is a state of the card. */
-export function useV2DividendSummary(symbol: string) {
+export function useV2DividendSummary(subject: InstrumentSelector | string) {
+    const selector = normalizeInstrumentSelector(subject, value => value.trim().length > 0);
+
     return useEarningsQuery<V2DividendSummary>({
-        enabled: symbol.trim().length > 0,
+        enabled: selector.enabled,
         errorMessage: null,
-        load: apiKey => getV2DividendSummary({ data: { apiKey, symbol } }),
-        queryKey: ["v2", "dividend-summary", symbol],
+        load: apiKey => getV2DividendSummary({
+            data: selector.kind === "instrument_id" ? { apiKey, instrumentId: selector.value } : { apiKey, symbol: selector.value },
+        }),
+        queryKey: ["v2", "dividend-summary", selector.kind, selector.value],
         staleTime: V2_STALE_MS,
     });
 }
 
-type V2SplitsInput = { limit?: number; sort?: V2SplitsSort; symbol: string };
+type V2SplitsInput = MultiInstrumentSelector & { limit?: number; sort?: V2SplitsSort };
 
 export function useV2SplitsInfinite(input: V2SplitsInput) {
+    const selector = normalizeMultiInstrumentSelector(input);
+
     return useEarningsInfinite<V2SplitsResponse>({
-        enabled: input.symbol.trim().length > 0,
+        enabled: selector.enabled,
         // The page renders the error (`ErrorState` in its table): no toast on top.
         errorMessage: null,
-        fetchPage: (cursor, apiKey) => getV2Splits({ data: { ...input, apiKey, cursor: cursor ?? undefined } }),
-        queryKey: ["v2", "splits", input.symbol, input.sort ?? "", input.limit ?? ""],
+        fetchPage: (cursor, apiKey) => getV2Splits({
+            data: selector.kind === "instrument_id"
+                ? { apiKey, cursor: cursor ?? undefined, instrumentId: selector.wire, limit: input.limit, sort: input.sort }
+                : { apiKey, cursor: cursor ?? undefined, limit: input.limit, sort: input.sort, symbol: selector.wire },
+        }),
+        queryKey: ["v2", "splits", selector.kind, selector.wire, input.sort ?? "", input.limit ?? ""],
         staleTime: V2_STALE_MS,
     });
 }
@@ -1615,7 +1756,7 @@ function sentDay(input: { periodEnd?: string; priorPeriodEnd?: string; range?: Q
 /** The range's query-key part ("" without one). */
 const rangeKey = (range: QuarterRange | undefined) => (range && (range.from || range.to) ? `${range.from ?? ""}..${range.to ?? ""}` : "");
 
-export type HoldersInput = {
+export type HoldersInput = InstrumentSelector & {
     instruments?: V2HoldersInstruments;
     limit?: number;
     /** 13F quarter end / N-PORT "latest report on or before" (`YYYY-MM-DD`); omitted = the server's default; never sent with `issuer_file` or `13dg`. */
@@ -1624,38 +1765,51 @@ export type HoldersInput = {
     range?: QuarterRange;
     /** One source's full list by cursor; omitted = the overview of every source (`meta.sections`, no cursor). */
     source?: V2HolderSource;
-    /** ONE instrument: a stock's ticker or CIK, a fund's ticker or fund key; "" = idle. */
-    symbol: string;
 };
 
 /** Who holds one instrument (`GET /v1/holders`): one source by cursor, or the overview (one page, `has_more` false). */
 export function useHoldersInfinite(input: HoldersInput) {
+    const selector = normalizeInstrumentSelector(input, value => value.trim().length > 0);
+
     const range = input.source === "13f" ? input.range : undefined;
 
     const periodEnd = input.source === "issuer_file" || input.source === "13dg" || rangeKey(range) ? undefined : input.periodEnd;
 
+    const enabled = selector.enabled && !(selector.kind === "instrument_id" && input.source === "13dg");
+
     return useEarningsInfinite<V2HoldersResponse>({
-        enabled: input.symbol.trim().length > 0,
+        enabled,
         errorMessage: null,
         fetchPage: (cursor, apiKey) => getHolders({
-            data: {
-                apiKey,
-                cursor: input.source ? (cursor ?? undefined) : undefined,
-                instruments: input.instruments,
-                limit: input.limit,
-                periodEnd,
-                ...rangeInput(range),
-                source: input.source,
-                symbol: input.symbol,
-            },
+            data: selector.kind === "instrument_id"
+                ? {
+                        apiKey,
+                        cursor: input.source ? (cursor ?? undefined) : undefined,
+                        instrumentId: selector.value,
+                        instruments: input.instruments,
+                        limit: input.limit,
+                        periodEnd,
+                        ...rangeInput(range),
+                        source: input.source,
+                    }
+                : {
+                        apiKey,
+                        cursor: input.source ? (cursor ?? undefined) : undefined,
+                        instruments: input.instruments,
+                        limit: input.limit,
+                        periodEnd,
+                        ...rangeInput(range),
+                        source: input.source,
+                        symbol: selector.value,
+                    },
         }),
-        queryKey: ["v2", "holders", input.symbol, input.source ?? "overview", periodEnd ?? "", input.instruments ?? "", input.limit ?? "", rangeKey(range)],
+        queryKey: ["v2", "holders", selector.kind, selector.value, input.source ?? "overview", periodEnd ?? "", input.instruments ?? "", input.limit ?? "", rangeKey(range)],
         refetchInterval: refetchWhileCoveragePending,
         staleTime: SEC_STALE_MS,
     });
 }
 
-export type HolderChangesInput = {
+export type HolderChangesInput = InstrumentSelector & {
     comparison?: V2HolderComparison;
     /** Only these managers' changes (CIKs, 1–50). */
     filer?: Array<string>;
@@ -1665,19 +1819,28 @@ export type HolderChangesInput = {
     priorPeriodEnd?: string;
     /** A change history: every quarter of the range against the quarter before it (no `periodEnd` / `priorPeriodEnd`, ≤ 1 filer). */
     range?: QuarterRange;
-    symbol: string;
     /** Omitted = every change but `unchanged`. */
     type?: Array<V2HolderChangeType>;
 };
 
 /** The proven 13F position changes of one security's holders vs the prior quarter, by cursor. */
 export function useHolderChangesInfinite(input: HolderChangesInput) {
+    const selector = normalizeInstrumentSelector(input, value => value.trim().length > 0);
+
     return useEarningsInfinite<V2HolderChangesResponse>({
-        enabled: input.symbol.trim().length > 0,
+        enabled: selector.enabled,
         errorMessage: null,
-        fetchPage: (cursor, apiKey) => getHolderChanges({ data: { ...withoutRange(input), apiKey, cursor: cursor ?? undefined } }),
+        fetchPage: (cursor, apiKey) => {
+            const { instrumentId: _id, symbol: _symbol, ...rest } = withoutRange(input);
+
+            return getHolderChanges({
+                data: selector.kind === "instrument_id"
+                    ? { ...rest, apiKey, cursor: cursor ?? undefined, instrumentId: selector.value }
+                    : { ...rest, apiKey, cursor: cursor ?? undefined, symbol: selector.value },
+            });
+        },
         // The key names what is sent: a range drops `periodEnd` / `priorPeriodEnd`.
-        queryKey: ["v2", "holder-changes", input.symbol, input.comparison ?? "", sentDay(input, "periodEnd"), input.limit ?? "", key(input.type), key(input.filer), sentDay(input, "priorPeriodEnd"), rangeKey(input.range)],
+        queryKey: ["v2", "holder-changes", selector.kind, selector.value, input.comparison ?? "", sentDay(input, "periodEnd"), input.limit ?? "", key(input.type), key(input.filer), sentDay(input, "priorPeriodEnd"), rangeKey(input.range)],
         refetchInterval: refetchWhileCoveragePending,
         staleTime: SEC_STALE_MS,
     });
@@ -1695,24 +1858,40 @@ export function useFilerHoldingsInfinite(input: { cik: string; instruments?: V2H
 }
 
 /** A listed fund's composition by cursor (the freshest one, or the one stored on or before `asOf`); idle for "". */
-export function useFundPositionsInfinite(input: { asOf?: string; fund: string; limit?: number }) {
+export function useFundPositionsInfinite(input: FundSelector & { asOf?: string; limit?: number }) {
+    const selector = normalizeFundSelector(input);
+
+    const cacheValue = selector.kind === "fund" ? selector.value.toUpperCase() : selector.value;
+
     return useEarningsInfinite<V2FundPositionsResponse>({
-        enabled: input.fund.trim().length > 0,
+        enabled: selector.enabled,
         errorMessage: null,
-        fetchPage: (cursor, apiKey) => getFundPositions({ data: { ...input, apiKey, cursor: cursor ?? undefined } }),
-        queryKey: ["v2", "fund-positions", input.fund.toUpperCase(), input.asOf ?? "", input.limit ?? ""],
+        fetchPage: (cursor, apiKey) => getFundPositions({
+            data: selector.kind === "instrument_id"
+                ? { apiKey, asOf: input.asOf, cursor: cursor ?? undefined, instrumentId: selector.value, limit: input.limit }
+                : { apiKey, asOf: input.asOf, cursor: cursor ?? undefined, fund: selector.value, limit: input.limit },
+        }),
+        queryKey: ["v2", "fund-positions", selector.kind, cacheValue, input.asOf ?? "", input.limit ?? ""],
         refetchInterval: refetchWhileCoveragePending,
         staleTime: SEC_STALE_MS,
     });
 }
 
 /** A listed fund's sector / country / asset-class weights by cursor (the composition `useFundPositionsInfinite` shows). */
-export function useFundWeightsInfinite(input: { asOf?: string; dimension?: string; fund: string; limit?: number }) {
+export function useFundWeightsInfinite(input: FundSelector & { asOf?: string; dimension?: string; limit?: number }) {
+    const selector = normalizeFundSelector(input);
+
+    const cacheValue = selector.kind === "fund" ? selector.value.toUpperCase() : selector.value;
+
     return useEarningsInfinite<V2FundWeightsResponse>({
-        enabled: input.fund.trim().length > 0,
+        enabled: selector.enabled,
         errorMessage: null,
-        fetchPage: (cursor, apiKey) => getFundWeights({ data: { ...input, apiKey, cursor: cursor ?? undefined } }),
-        queryKey: ["v2", "fund-weights", input.fund.toUpperCase(), input.dimension ?? "", input.asOf ?? "", input.limit ?? ""],
+        fetchPage: (cursor, apiKey) => getFundWeights({
+            data: selector.kind === "instrument_id"
+                ? { apiKey, asOf: input.asOf, cursor: cursor ?? undefined, dimension: input.dimension, instrumentId: selector.value, limit: input.limit }
+                : { apiKey, asOf: input.asOf, cursor: cursor ?? undefined, dimension: input.dimension, fund: selector.value, limit: input.limit },
+        }),
+        queryKey: ["v2", "fund-weights", selector.kind, cacheValue, input.dimension ?? "", input.asOf ?? "", input.limit ?? ""],
         refetchInterval: refetchWhileCoveragePending,
         staleTime: SEC_STALE_MS,
     });
@@ -2825,13 +3004,15 @@ export const useV2IpoFinancials = useIpoFinancials;
 // Browse lists (backend tasks/data-api-dashboard O5): `/instruments` and `/institutions` by cursor.
 
 export type InstrumentsListInput = {
-    /** A 9-character CUSIP (`cusip=`, Data API 19.0); not with `isin`. */
+    /** A 9-character CUSIP (`cusip=`, Data API 19.0); not with `isin` or `instrumentId`. */
     cusip?: string;
     exchange?: string;
-    /** A 12-character US ISIN (`isin=`); not with `cusip`. */
-    isin?: string;
+    /** Exact permanent 32-char lowercase hex UUIDv7 ID (`instrument_id=`); mutually exclusive with `q`, `cusip`, `isin`. */
+    instrumentId?: string;
     /** Unset = the API default (listed today). */
     isActive?: V2ActiveFilter;
+    /** A 12-character US ISIN (`isin=`); not with `cusip` or `instrumentId`. */
+    isin?: string;
     limit?: number;
     q?: string;
     sort?: V2InstrumentsSort;
@@ -2843,13 +3024,21 @@ export type InstrumentsListInput = {
 export function useInstrumentsInfinite(input: InstrumentsListInput) {
     const q = input.q?.trim() || undefined;
 
+    const instrumentId = input.instrumentId;
+
+    const enabled = instrumentId === undefined || (isInstrumentId(instrumentId) && !q && !input.cusip && !input.isin);
+
+    const selectorKind = instrumentId !== undefined ? "instrument_id" : (input.isin ? "isin" : (input.cusip ? "cusip" : "browse"));
+
+    const selectorValue = instrumentId ?? input.isin ?? input.cusip ?? q ?? "";
+
     return useEarningsInfinite<V2InstrumentsResponse>({
-        enabled: true,
+        enabled,
         errorMessage: null,
         fetchPage: (cursor, apiKey) => getInstruments({
             data: { ...input, apiKey, cursor: cursor ?? undefined, limit: input.limit ?? 50, query: q },
         }),
-        queryKey: ["v2", "instruments", "list", q ?? "", input.cusip ?? "", input.isin ?? "", key(input.type), key(input.structure), input.exchange ?? "", input.isActive ?? "", input.sort ?? "", input.limit ?? ""],
+        queryKey: ["v2", "instruments", "list", selectorKind, selectorValue, key(input.type), key(input.structure), input.exchange ?? "", input.isActive ?? "", input.sort ?? "", input.limit ?? ""],
         staleTime: V2_STALE_MS,
     });
 }

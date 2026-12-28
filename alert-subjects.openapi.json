@@ -424,7 +424,8 @@
               "restart_required",
               "free_ip_rate_limited",
               "free_ip_credits_exhausted",
-              "ambiguous_name"
+              "ambiguous_name",
+              "update_base_unusable"
             ],
             "example": "invalid_parameter"
           },
@@ -475,7 +476,8 @@
                     "restart_required",
                     "free_ip_rate_limited",
                     "free_ip_credits_exhausted",
-                    "ambiguous_name"
+                    "ambiguous_name",
+                    "update_base_unusable"
                   ]
                 },
                 "detail": {
@@ -654,6 +656,21 @@
             "type": "integer",
             "description": "The `Retry-After` delay in milliseconds, on a `wait` that carries a usable one",
             "example": 2000
+          },
+          "reason": {
+            "type": "string",
+            "description": "Machine-readable reason for a refusal such as `update_base_unusable` or `export_expired`",
+            "example": "too_old"
+          },
+          "credits_required": {
+            "type": "integer",
+            "description": "Credits required for a measured bulk export or download on 402 `insufficient_credits` or 409 `conflict` (`max_credits` exceeded)",
+            "example": 165
+          },
+          "export_id": {
+            "type": "string",
+            "description": "The created export's id when a 402 or 409 refusal happens after export creation",
+            "example": "bx_01JDXR2A4B6C8D0E2F4G6H8J0K"
           },
           "request_id": {
             "type": "string",

@@ -66,9 +66,12 @@ classifies past reactions, not future performance or trade instructions.
 
 ## API types
 
-`openapi.json`, `sdk-contract.json`, `alert-field-manifest.json` and `filing-form-selection.json` are the Data API's
-`reference/` files of the tag `data-sdk-v20.8.0` (OpenAPI SHA-256
-`ab3cc06f820c9dbf487a97205a2f209ecf1a67ff8f003acac34fbb0c83fbeeee`). The dashboard generates locally from the pinned
+`openapi.json`, `sdk-contract.json`, `alert-field-manifest.json` and `filing-form-selection.json` currently adopt the
+unreleased `2-permanent-instrument-ids` candidate bundle from `../invinite-data-api/reference/` (OpenAPI SHA-256
+`615e955bf0f87ffc7c083a128c57bbc7eb7fb34280bcacc1bedaeee0fca3dedf`, `FINANCIAL_CONTRACT_PIN`
+`21.0.0:615e955bf0f87ffc`, working tree atop API HEAD `40b00249c74479222f5f513e37c4325bae7ceb4c`; not deployed).
+Previously they pinned the `data-sdk-v21.0.0` quota-free bundle (`b0d5d5f5022c7e69...`) and `data-sdk-v20.8.0`
+(`ab3cc06f820c9dbf487a97205a2f209ecf1a67ff8f003acac34fbb0c83fbeeee`). The dashboard generates locally from the pinned
 SDK contract; it does not install the SDK package. How to adopt a new bundle: `CLAUDE.md`, "Data contract ownership".
 Filings, transcript, investor-document and news search each have a two-credit base cost per request. A filings
 search with no hits and no lexical index coverage is waived; charged credits are shown separately in the request

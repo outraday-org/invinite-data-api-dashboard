@@ -29,7 +29,11 @@ export const SHELL_QUERIES: ReadonlyArray<ShellQuery> = [
     },
     {
         // `useInstrument` of `$ticker/route.tsx` and the sidebar's instrument context; the overview shows it.
-        pageOn: (pathname, queryKey) => typeof queryKey[2] === "string" && pathname.replace(/\/+$/, "").toUpperCase() === `/${queryKey[2].toUpperCase()}`,
+        pageOn: (pathname, queryKey) => {
+            const symbol = queryKey[2] === "symbol" ? queryKey[3] : (queryKey[2] === "instrument_id" ? undefined : queryKey[2]);
+
+            return typeof symbol === "string" && pathname.replace(/\/+$/, "").toUpperCase() === `/${symbol.toUpperCase()}`;
+        },
         prefix: ["v2", "instrument"],
         source: "instrument header",
     },

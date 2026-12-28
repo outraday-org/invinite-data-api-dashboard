@@ -8,6 +8,36 @@ import type { V2ActiveFilter, V2Dataset, V2FundStructure, V2Instrument, V2Instru
 /** The longest symbol the dashboard sends (`symbolSchema` of the server functions). */
 export const SYMBOL_MAX_LENGTH = 15;
 
+/** Strict permanent instrument ID grammar: 32 lowercase hex chars, UUIDv7 version nibble 7, RFC 4122 variant 8/9/a/b. */
+export const INSTRUMENT_ID_PATTERN = /^[0-9a-f]{12}7[0-9a-f]{3}[89ab][0-9a-f]{15}$/;
+
+/** Maximum raw IDs accepted by multi-instrument query operations (`listDividends`, `listSplits`). */
+export const MAX_INSTRUMENT_IDS = 50;
+
+/**
+ * Strict raw permanent instrument ID check: exact length 32, lowercase hex UUIDv7 only.
+ * Never trims, lowercases, or accepts hyphens or trailing newlines.
+ */
+export function isInstrumentId(value: string): boolean {
+    return value.length === 32 && INSTRUMENT_ID_PATTERN.test(value);
+}
+
+/**
+ * Parses and validates 1–50 raw permanent instrument IDs (either a raw CSV string or an array of raw strings).
+ * Returns the exact comma-separated wire string (no trimming, no case-folding, no empty items) or `null` when invalid.
+ */
+export function parseInstrumentIdList(input: ReadonlyArray<string> | string): null | string {
+    const items = typeof input === "string" ? input.split(",") : input;
+
+    if (items.length === 0 || items.length > MAX_INSTRUMENT_IDS) return null;
+
+    for (const item of items) {
+        if (!isInstrumentId(item)) return null;
+    }
+
+    return items.join(",");
+}
+
 /**
  * Whether a `$ticker` URL segment can be a symbol at all: a longer one (`/this-route-does-not-exist`) is answered
  * "not known" without a request, never a validation error (UI walk F008).

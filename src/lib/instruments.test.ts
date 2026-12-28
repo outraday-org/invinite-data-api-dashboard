@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { AAPL_INSTRUMENT, ACA_INSTRUMENT, GLD_INSTRUMENT, MBSX_INSTRUMENT, PDI_INSTRUMENT, REUSED_DELISTED_INSTRUMENT, SPY_INSTRUMENT, TQQQ_INSTRUMENT, VXX_INSTRUMENT } from "@/lib/instruments-fixtures";
 
-import { datasetGateText, delistedText, instrumentBadges, instrumentSubject, isSymbolParam, sectionOf, servedDatasets, servesSection } from "./instruments";
+import { datasetGateText, delistedText, instrumentBadges, instrumentSubject, isInstrumentId, isSymbolParam, MAX_INSTRUMENT_IDS, parseInstrumentIdList, sectionOf, servedDatasets, servesSection, SYMBOL_MAX_LENGTH } from "./instruments";
 
 describe("instrument badges", () => {
     it("one type badge; an exchange-traded trust adds Trust; a delisted symbol says so", () => {
@@ -67,13 +67,70 @@ describe("sections from datasets", () => {
 
 describe("isSymbolParam", () => {
     it("a symbol-sized segment can be asked; an empty or longer one never is (UI walk F008)", () => {
+        expect(SYMBOL_MAX_LENGTH).toBe(15);
+
         expect(isSymbolParam("BRK.B")).toBe(true);
 
         expect(isSymbolParam("ABCDEFGHIJKLMNO")).toBe(true);
 
         expect(isSymbolParam("ABCDEFGHIJKLMNOP")).toBe(false);
 
+        expect(isSymbolParam("019a1234567870008000123456789abc")).toBe(false);
+
         expect(isSymbolParam("  ")).toBe(false);
+    });
+});
+
+describe("isInstrumentId and parseInstrumentIdList", () => {
+    const LEADING_ZERO = "01900000000070008000000000000001";
+
+    const VALID = "019a1234567870008000123456789abc";
+
+    it("accepts only raw 32-char lowercase hex UUIDv7 strings without trimming or case-folding", () => {
+        expect(isInstrumentId(LEADING_ZERO)).toBe(true);
+
+        expect(isInstrumentId(VALID)).toBe(true);
+
+        expect(isInstrumentId(VALID.toUpperCase())).toBe(false);
+
+        expect(isInstrumentId(` ${VALID}`)).toBe(false);
+
+        expect(isInstrumentId(`${VALID} `)).toBe(false);
+
+        expect(isInstrumentId(`${VALID}\n`)).toBe(false);
+
+        expect(isInstrumentId("019a1234-5678-7000-8000-123456789abc")).toBe(false);
+
+        // Wrong version nibble (4 instead of 7) and wrong variant nibble (7 instead of 8/9/a/b).
+        expect(isInstrumentId("019a1234567840008000123456789abc")).toBe(false);
+
+        expect(isInstrumentId("019a1234567870007000123456789abc")).toBe(false);
+
+        expect(isInstrumentId("AAPL")).toBe(false);
+    });
+
+    it("enforces 1..50 raw IDs without trimming or empty items", () => {
+        expect(MAX_INSTRUMENT_IDS).toBe(50);
+
+        expect(parseInstrumentIdList(LEADING_ZERO)).toBe(LEADING_ZERO);
+
+        expect(parseInstrumentIdList([LEADING_ZERO, VALID])).toBe(`${LEADING_ZERO},${VALID}`);
+
+        expect(parseInstrumentIdList(`${LEADING_ZERO},${VALID}`)).toBe(`${LEADING_ZERO},${VALID}`);
+
+        expect(parseInstrumentIdList([])).toBeNull();
+
+        expect(parseInstrumentIdList("")).toBeNull();
+
+        expect(parseInstrumentIdList(`${LEADING_ZERO}, ${VALID}`)).toBeNull();
+
+        expect(parseInstrumentIdList(`${LEADING_ZERO},`)).toBeNull();
+
+        const fifty = Array.from({ length: 50 }, (_, index) => `0190000000007000800000000000${String(index).padStart(4, "0")}`);
+
+        expect(parseInstrumentIdList(fifty)).toBe(fifty.join(","));
+
+        expect(parseInstrumentIdList([...fifty, VALID])).toBeNull();
     });
 });
 

@@ -4487,7 +4487,13 @@ export interface components {
             } | null;
             /** @description The data families served for this instrument: its type’s table for listed subjects, or its measured eligible historical families for a delisted subject. Dividends are omitted when no dividend row is stored or when a delisted symbol was reused. A current instrument record includes its own profile; a delisted row without a verified historical identity lists only that profile. Actual depth: `expand=coverage` on the company or fund */
             datasets: ("profile" | "filings" | "xbrl_facts" | "dividends" | "splits" | "holders" | "financials" | "metrics" | "segments" | "fiscal_periods" | "events" | "transcripts" | "guidance" | "insider_trades" | "insider_holdings" | "beneficial_ownership" | "insider_sale_notices" | "politician_trades" | "people" | "investor_documents" | "news" | "ipos" | "offerings" | "alerts" | "fund_holdings" | "fund_weights")[];
+            instrument_id?: components["schemas"]["InstrumentId"] | null;
         };
+        /**
+         * @description Permanent 32-character lowercase hexadecimal UUIDv7 identifier for one exchange-traded US security (no hyphens or prefix). Stable across ticker renames; distinct per share class and ETF security; proved duplicate IDs resolve to the canonical survivor.
+         * @example 019a1234567870008000123456789abc
+         */
+        InstrumentId: string;
         /**
          * MetaCoverage
          * @description Readiness of the requested scope on a 200 (R11, decision 11); never a 202 / 503 for a data state
@@ -4738,6 +4744,7 @@ export interface components {
             net_assets_usd: number | null;
             /** @description Permanent logo URL */
             logo_url: string | null;
+            instrument_id?: components["schemas"]["InstrumentId"] | null;
         };
         /**
          * Fund
@@ -4855,6 +4862,7 @@ export interface components {
                 class_name: string | null;
                 /** @description Exchange-traded (an instrument) */
                 is_listed: boolean;
+                instrument_id?: components["schemas"]["InstrumentId"] | null;
             }[];
             /** @description Fund website */
             homepage_url: string | null;
@@ -4878,6 +4886,7 @@ export interface components {
                     through: string | null;
                 }[];
             } | null;
+            instrument_id?: components["schemas"]["InstrumentId"] | null;
         };
         /**
          * FilerFundAdviser
@@ -4914,6 +4923,7 @@ export interface components {
                 fund_key: string | null;
                 /** @description The fund's name */
                 name?: string | null;
+                instrument_id?: components["schemas"]["InstrumentId"] | null;
             };
             /**
              * @description issuer_daily / issuer_monthly = the issuer's holdings file, nport = the fund's latest public N-PORT report
@@ -4943,6 +4953,7 @@ export interface components {
                 sedol?: string | null;
                 /** @description How `cik` was found: cusip_cache, isin, ticker, not_equity or unresolved */
                 resolution?: string | null;
+                holding_instrument_id?: components["schemas"]["InstrumentId"] | null;
             };
             /** @description equity, fixed_income, cash, derivative, fund, commodity, crypto or other */
             asset_class?: string | null;
@@ -4982,6 +4993,7 @@ export interface components {
                 fund_key: string | null;
                 /** @description The fund's name */
                 name?: string | null;
+                instrument_id?: components["schemas"]["InstrumentId"] | null;
             };
             /**
              * @description The composition the weights come from
@@ -5471,6 +5483,7 @@ export interface components {
              * @description Shareholder record date
              */
             record_date: string;
+            instrument_id?: components["schemas"]["InstrumentId"] | null;
         };
         /**
          * FundRef
@@ -5487,6 +5500,7 @@ export interface components {
              * @example TQQQ
              */
             symbol: string;
+            instrument_id?: components["schemas"]["InstrumentId"] | null;
         };
         /**
          * DividendSummary
@@ -5623,6 +5637,7 @@ export interface components {
                     provisional: boolean;
                 };
             };
+            instrument_id?: components["schemas"]["InstrumentId"] | null;
         };
         /** Split */
         Split: {
@@ -5642,6 +5657,7 @@ export interface components {
             split_from: number;
             /** @description Post-split share count */
             split_to: number;
+            instrument_id?: components["schemas"]["InstrumentId"] | null;
         };
         /** MarketHoliday */
         MarketHoliday: {
@@ -9035,6 +9051,8 @@ export interface components {
                  * @description Fund (nport rows): the date of the fund's newest issuer holdings file when it has one: a fresher source than this N-PORT row (GET /v1/holders?source=issuer_file, GET /v1/funds/{fund}/holdings); null when it has none
                  */
                 issuer_file_as_of?: string | null;
+                /** @description Permanent canonical instrument ID of the holding fund (nport / issuer_file rows); null for 13F institutions, unlisted funds, or unresolved rows. */
+                instrument_id?: components["schemas"]["InstrumentId"] | null;
             };
             /** @description The security held */
             security: {
@@ -9052,6 +9070,8 @@ export interface components {
                 fund_key?: string | null;
                 /** @description N-PORT: how the issuer was found (cusip_cache, isin, ticker, not_equity, unresolved); null otherwise */
                 resolution?: string | null;
+                /** @description Permanent canonical instrument ID of the held security class; null when unresolved or issuer-only. */
+                holding_instrument_id?: components["schemas"]["InstrumentId"] | null;
             };
             /**
              * @description 13f = a manager's quarterly 13F report, nport = a fund's public N-PORT report, issuer_file = an ETF's own daily / monthly holdings file (enum property replaced by openapi-typescript)
@@ -9245,6 +9265,7 @@ export interface components {
                 fund_key?: string | null;
                 /** @description N-PORT: how the issuer was found (cusip_cache, isin, ticker, not_equity, unresolved); null otherwise */
                 resolution?: string | null;
+                holding_instrument_id?: components["schemas"]["InstrumentId"] | null;
             };
             /**
              * @description Change type: new (a position the prior complete snapshot did not hold), added, reduced, sold_out, unchanged (served only when `type` asks for it)
@@ -27584,6 +27605,11 @@ export interface operations {
                  */
                 isin?: string;
                 /**
+                 * @description Permanent 32-character lowercase hexadecimal UUIDv7 identifier for one exchange-traded security (no hyphens). Mutually exclusive with `symbol` (or `q`, `cusip`, `isin` on `/v1/instruments`). Proved duplicate alias IDs resolve to the canonical survivor.
+                 * @example 019a1234567870008000123456789abc
+                 */
+                instrument_id?: string;
+                /**
                  * @description Instrument type, comma list (`stock`, `etf`, `closed_end_fund`, `etn`)
                  * @example etf
                  */
@@ -27734,7 +27760,7 @@ export interface operations {
             header?: never;
             path: {
                 /**
-                 * @description Ticker (case-insensitive); a bare ticker is a US listing (`TICKER.<MIC>` answers 400)
+                 * @description Ticker (case-insensitive); a bare ticker is a US listing (`TICKER.<MIC>` answers 400) Also accepts a 32-character lowercase hexadecimal UUIDv7 permanent `instrument_id` (canonical or proved alias).
                  * @example TQQQ
                  */
                 symbol: string;
@@ -27952,7 +27978,7 @@ export interface operations {
             header?: never;
             path: {
                 /**
-                 * @description Ticker of any current class, or the fund key (`S000024908`; `cik:884394` for a fund without a series). A current delisted fund with a verified identity is served by fund key or by an unambiguous ticker no listed instrument holds today. A retired fund has no current profile
+                 * @description Ticker of any current class, or the fund key (`S000024908`; `cik:884394` for a fund without a series). A current delisted fund with a verified identity is served by fund key or by an unambiguous ticker no listed instrument holds today. A retired fund has no current profile Also accepts a 32-character lowercase hexadecimal UUIDv7 permanent `instrument_id` (canonical or proved alias).
                  * @example TQQQ
                  */
                 fund: string;
@@ -28090,7 +28116,7 @@ export interface operations {
             header?: never;
             path: {
                 /**
-                 * @description Ticker of any listed class, or the fund key (`S000024908`; `cik:884394` for a fund without a series). Listed funds only: an unlisted fund is a holder row, never a portfolio
+                 * @description Ticker of any listed class, or the fund key (`S000024908`; `cik:884394` for a fund without a series). Listed funds only: an unlisted fund is a holder row, never a portfolio Also accepts a 32-character lowercase hexadecimal UUIDv7 permanent `instrument_id` (canonical or proved alias).
                  * @example SPY
                  */
                 fund: string;
@@ -28291,7 +28317,7 @@ export interface operations {
             header?: never;
             path: {
                 /**
-                 * @description Ticker of any listed class, or the fund key (`S000024908`; `cik:884394` for a fund without a series). Listed funds only: an unlisted fund is a holder row, never a portfolio
+                 * @description Ticker of any listed class, or the fund key (`S000024908`; `cik:884394` for a fund without a series). Listed funds only: an unlisted fund is a holder row, never a portfolio Also accepts a 32-character lowercase hexadecimal UUIDv7 permanent `instrument_id` (canonical or proved alias).
                  * @example SPY
                  */
                 fund: string;
@@ -29285,12 +29311,17 @@ export interface operations {
     };
     listDividends: {
         parameters: {
-            query: {
+            query?: {
                 /**
-                 * @description Ticker of any instrument (a stock, a fund, an ETN), a fund key (`S000024908`, `cik:884394`) or a company CIK (its primary listing); a comma list of 1–50. A bare ticker is a US listing (`TICKER.<MIC>` is refused with a 400). Required. A delisted instrument’s eligible history is named in its instrument’s `datasets`; use its CIK, or its unambiguous ticker when no listed instrument holds it today. A ticker held by several historical registrants answers 404 `not_covered` naming the identities to use; a former ticker of a listed registrant names its current ticker.
+                 * @description Ticker of any instrument (a stock, a fund, an ETN), a fund key (`S000024908`, `cik:884394`) or a company CIK (its primary listing); a comma list of 1–50. A bare ticker is a US listing (`TICKER.<MIC>` is refused with a 400). Required unless `instrument_id` is passed; mutually exclusive with `instrument_id`. A delisted instrument’s eligible history is named in its instrument’s `datasets`; use its CIK, or its unambiguous ticker when no listed instrument holds it today. A ticker held by several historical registrants answers 404 `not_covered` naming the identities to use; a former ticker of a listed registrant names its current ticker.
                  * @example AAPL
                  */
-                symbol: string;
+                symbol?: string;
+                /**
+                 * @description Permanent 32-character lowercase hexadecimal UUIDv7 identifier(s) for exchange-traded securities (comma-separated list of 1–50, no hyphens or whitespace). Mutually exclusive with `symbol`; one of `symbol` or `instrument_id` is required. Proved duplicate alias IDs resolve to the canonical survivor before deduplication.
+                 * @example 019a1234567870008000123456789abc
+                 */
+                instrument_id?: string;
                 /**
                  * @description `ex_date` on or after this value
                  * @example 2025-01-01
@@ -29422,12 +29453,17 @@ export interface operations {
     };
     getDividendSummary: {
         parameters: {
-            query: {
+            query?: {
                 /**
-                 * @description One ticker or company CIK (its primary listing)
+                 * @description One ticker or company CIK (its primary listing) Required unless `instrument_id` is passed; mutually exclusive with `instrument_id`.
                  * @example AAPL
                  */
-                symbol: string;
+                symbol?: string;
+                /**
+                 * @description Permanent 32-character lowercase hexadecimal UUIDv7 identifier for one exchange-traded security (no hyphens). Mutually exclusive with `symbol` (or `q`, `cusip`, `isin` on `/v1/instruments`). Proved duplicate alias IDs resolve to the canonical survivor.
+                 * @example 019a1234567870008000123456789abc
+                 */
+                instrument_id?: string;
                 /**
                  * @description Comma list of root-level fields to keep (R7)
                  * @example fiscal_year,period_end
@@ -29474,12 +29510,17 @@ export interface operations {
     };
     listSplits: {
         parameters: {
-            query: {
+            query?: {
                 /**
-                 * @description Ticker of any instrument (a stock, a fund, an ETN), a fund key (`S000024908`, `cik:884394`) or a company CIK (its primary listing); a comma list of 1–50. A bare ticker is a US listing (`TICKER.<MIC>` is refused with a 400). Required. A delisted instrument’s eligible history is named in its instrument’s `datasets`; use its CIK, or its unambiguous ticker when no listed instrument holds it today. A ticker held by several historical registrants answers 404 `not_covered` naming the identities to use; a former ticker of a listed registrant names its current ticker.
+                 * @description Ticker of any instrument (a stock, a fund, an ETN), a fund key (`S000024908`, `cik:884394`) or a company CIK (its primary listing); a comma list of 1–50. A bare ticker is a US listing (`TICKER.<MIC>` is refused with a 400). Required unless `instrument_id` is passed; mutually exclusive with `instrument_id`. A delisted instrument’s eligible history is named in its instrument’s `datasets`; use its CIK, or its unambiguous ticker when no listed instrument holds it today. A ticker held by several historical registrants answers 404 `not_covered` naming the identities to use; a former ticker of a listed registrant names its current ticker.
                  * @example AAPL
                  */
-                symbol: string;
+                symbol?: string;
+                /**
+                 * @description Permanent 32-character lowercase hexadecimal UUIDv7 identifier(s) for exchange-traded securities (comma-separated list of 1–50, no hyphens or whitespace). Mutually exclusive with `symbol`; one of `symbol` or `instrument_id` is required. Proved duplicate alias IDs resolve to the canonical survivor before deduplication.
+                 * @example 019a1234567870008000123456789abc
+                 */
+                instrument_id?: string;
                 /**
                  * @description Sort field (`-` = descending); the id tiebreaker is always appended. Default `-execution_date`
                  * @example -execution_date
@@ -40965,12 +41006,17 @@ export interface operations {
     };
     listHolders: {
         parameters: {
-            query: {
+            query?: {
                 /**
-                 * @description ONE instrument held: a stock's ticker or CIK, a fund's ticker or fund key (`S000024908`, `cik:884394`), or an ETN's ticker. A fund or an ETN is found by its own CUSIP, never by its trust or its issuing bank (a series of a multi-series trust such as TQQQ answers its own holders; VXX answers the holders of the note, not of Barclays). Required.
+                 * @description ONE instrument held: a stock's ticker or CIK, a fund's ticker or fund key (`S000024908`, `cik:884394`), or an ETN's ticker. A fund or an ETN is found by its own CUSIP, never by its trust or its issuing bank (a series of a multi-series trust such as TQQQ answers its own holders; VXX answers the holders of the note, not of Barclays). Required. Required unless `instrument_id` is passed; mutually exclusive with `instrument_id`.
                  * @example NVDA
                  */
-                symbol: string;
+                symbol?: string;
+                /**
+                 * @description Permanent 32-character lowercase hexadecimal UUIDv7 identifier for one exchange-traded security (no hyphens). Mutually exclusive with `symbol`; one of `symbol` or `instrument_id` is required. Not supported with `source=13dg` (Schedule 13D/13G filings are issuer-level; returns 400).
+                 * @example 019a1234567870008000123456789abc
+                 */
+                instrument_id?: string;
                 /**
                  * @description One source: `13f`, `nport`, `issuer_file` or `13dg` (its full list, paged); without it the overview of every source
                  * @example 13f
@@ -41174,12 +41220,17 @@ export interface operations {
     };
     listHolderChanges: {
         parameters: {
-            query: {
+            query?: {
                 /**
-                 * @description ONE instrument held: a stock's ticker or CIK, a fund's ticker or fund key (`S000024908`, `cik:884394`), or an ETN's ticker. A fund or an ETN is found by its own CUSIP, never by its trust or its issuing bank (a series of a multi-series trust such as TQQQ answers its own holders; VXX answers the holders of the note, not of Barclays). Required.
+                 * @description ONE instrument held: a stock's ticker or CIK, a fund's ticker or fund key (`S000024908`, `cik:884394`), or an ETN's ticker. A fund or an ETN is found by its own CUSIP, never by its trust or its issuing bank (a series of a multi-series trust such as TQQQ answers its own holders; VXX answers the holders of the note, not of Barclays). Required. Required unless `instrument_id` is passed; mutually exclusive with `instrument_id`.
                  * @example NVDA
                  */
-                symbol: string;
+                symbol?: string;
+                /**
+                 * @description Permanent 32-character lowercase hexadecimal UUIDv7 identifier for one exchange-traded security (no hyphens). Mutually exclusive with `symbol` (or `q`, `cusip`, `isin` on `/v1/instruments`). Proved duplicate alias IDs resolve to the canonical survivor.
+                 * @example 019a1234567870008000123456789abc
+                 */
+                instrument_id?: string;
                 /**
                  * @description Manager CIK, comma list (1–50): only those managers' changes. With comparison=previous_available or a range, pass a single CIK or omit filer.
                  * @example 0000102909

@@ -16187,6 +16187,11 @@ export const OPERATIONS = {
                     "py": "symbol",
                     "ts": "symbol"
                 },
+                "instrument_id": {
+                    "kind": "string",
+                    "py": "instrument_id",
+                    "ts": "instrumentId"
+                },
                 "fields": {
                     "kind": "string",
                     "py": "fields",
@@ -18930,6 +18935,11 @@ export const OPERATIONS = {
                     "py": "symbol",
                     "ts": "symbol"
                 },
+                "instrument_id": {
+                    "kind": "string",
+                    "py": "instrument_id",
+                    "ts": "instrumentId"
+                },
                 "ex_date.gte": {
                     "kind": "date",
                     "py": "ex_date_gte",
@@ -20442,6 +20452,11 @@ export const OPERATIONS = {
                     "py": "symbol",
                     "ts": "symbol"
                 },
+                "instrument_id": {
+                    "kind": "string",
+                    "py": "instrument_id",
+                    "ts": "instrumentId"
+                },
                 "filer": {
                     "kind": "string",
                     "py": "filer",
@@ -20518,6 +20533,11 @@ export const OPERATIONS = {
                     "kind": "string",
                     "py": "symbol",
                     "ts": "symbol"
+                },
+                "instrument_id": {
+                    "kind": "string",
+                    "py": "instrument_id",
+                    "ts": "instrumentId"
                 },
                 "source": {
                     "kind": "string",
@@ -21163,6 +21183,11 @@ export const OPERATIONS = {
                     "kind": "string",
                     "py": "isin",
                     "ts": "isin"
+                },
+                "instrument_id": {
+                    "kind": "string",
+                    "py": "instrument_id",
+                    "ts": "instrumentId"
                 },
                 "type": {
                     "kind": "string",
@@ -23254,6 +23279,11 @@ export const OPERATIONS = {
                     "kind": "string",
                     "py": "symbol",
                     "ts": "symbol"
+                },
+                "instrument_id": {
+                    "kind": "string",
+                    "py": "instrument_id",
+                    "ts": "instrumentId"
                 },
                 "sort": {
                     "kind": "string",

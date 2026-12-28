@@ -19,6 +19,8 @@ import {
     refetchWhileCoveragePending,
     useFilerHoldingChangesInfinite,
     useFilerHoldingsInfinite,
+    useFundPositionsInfinite,
+    useFundWeightsInfinite,
     useHolderChangesInfinite,
     useHoldersInfinite,
     useInstrument,
@@ -34,6 +36,8 @@ import {
 import {
     getFilerHoldingChanges,
     getFilerHoldings,
+    getFundPositions,
+    getFundWeights,
     getHolderChanges,
     getHolders,
     getInstrument,
@@ -49,6 +53,8 @@ import {
 vi.mock("./server-functions", () => ({
     getFilerHoldingChanges: vi.fn(),
     getFilerHoldings: vi.fn(),
+    getFundPositions: vi.fn(),
+    getFundWeights: vi.fn(),
     getHolderChanges: vi.fn(),
     getHolders: vi.fn(),
     getInstrument: vi.fn(),
@@ -543,5 +549,111 @@ describe("useInstrument", () => {
         expect(layout.result.current.isLoading).toBe(false);
 
         expect(getInstrument).toHaveBeenCalledTimes(1);
+    });
+
+    it("separates cache entries for symbol vs permanent instrument_id and rejects malformed IDs", async () => {
+        const OLD_FB_ID = "01900000000070008000000000000001";
+
+        vi.mocked(getInstrument)
+            .mockResolvedValueOnce({ datasets: ["profile"], is_active: true, name: "New FB Corp", symbol: "FB", type: "stock" } as never)
+            .mockResolvedValueOnce({ datasets: ["dividends"], is_active: false, name: "Meta Platforms (legacy FB)", symbol: "META", type: "stock" } as never);
+
+        const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+
+        const shared = ({ children }: { children: React.ReactNode }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>;
+
+        const bySymbol = renderHook(() => useInstrument("FB"), { wrapper: shared });
+
+        await waitFor(() => expect(bySymbol.result.current.data?.name).toBe("New FB Corp"));
+
+        // Passing an ID as a bare string fails `isSymbolParam` (SYMBOL_MAX_LENGTH stays 15).
+        renderHook(() => useInstrument(OLD_FB_ID), { wrapper: shared });
+
+        expect(getInstrument).toHaveBeenCalledTimes(1);
+
+        // Passing the explicit `{ instrumentId }` selector fetches under a separate cache key.
+        const byId = renderHook(() => useInstrument({ instrumentId: OLD_FB_ID }), { wrapper: shared });
+
+        await waitFor(() => expect(byId.result.current.data?.name).toBe("Meta Platforms (legacy FB)"));
+
+        expect(getInstrument).toHaveBeenLastCalledWith({ data: { apiKey: "test-key", instrumentId: OLD_FB_ID } });
+    });
+});
+
+describe("permanent instrument_id on holders, holder-changes, and fund composition hooks", () => {
+    const VALID_ID = "01900000000070008000000000000001";
+
+    it("pages holders and holder-changes by instrumentId, refuses source=13dg with instrumentId, and partitions cache from symbol", async () => {
+        vi.mocked(getHolders)
+            .mockResolvedValueOnce(V2_HOLDERS_13F)
+            .mockResolvedValueOnce({ ...V2_HOLDERS_13F, has_more: true, next_cursor: "h_id_2" })
+            .mockResolvedValueOnce({ ...V2_HOLDERS_13F, has_more: false, next_cursor: null });
+
+        vi.mocked(getHolderChanges).mockResolvedValue({ data: [], has_more: false, meta: {}, next_cursor: null });
+
+        const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+
+        const shared = ({ children }: { children: React.ReactNode }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>;
+
+        const symHolders = renderHook(() => useHoldersInfinite({ source: "13f", symbol: "FB" }), { wrapper: shared });
+
+        await waitFor(() => expect(symHolders.result.current.data?.pages).toHaveLength(1));
+
+        // source=13dg with instrumentId stays idle (unsupported on API).
+        renderHook(() => useHoldersInfinite({ instrumentId: VALID_ID, source: "13dg" }), { wrapper: shared });
+
+        expect(getHolders).toHaveBeenCalledTimes(1);
+
+        const idHolders = renderHook(() => useHoldersInfinite({ instrumentId: VALID_ID, source: "13f" }), { wrapper: shared });
+
+        await waitFor(() => expect(idHolders.result.current.data?.pages).toHaveLength(1));
+
+        expect(getHolders).toHaveBeenLastCalledWith({
+            data: { apiKey: "test-key", cursor: undefined, instrumentId: VALID_ID, instruments: undefined, limit: undefined, periodEnd: undefined, source: "13f" },
+        });
+
+        await act(() => idHolders.result.current.fetchNextPage());
+
+        await waitFor(() => expect(idHolders.result.current.data?.pages).toHaveLength(2));
+
+        expect(getHolders).toHaveBeenLastCalledWith({
+            data: { apiKey: "test-key", cursor: "h_id_2", instrumentId: VALID_ID, instruments: undefined, limit: undefined, periodEnd: undefined, source: "13f" },
+        });
+
+        const idChanges = renderHook(() => useHolderChangesInfinite({ instrumentId: VALID_ID, limit: 10 }), { wrapper: shared });
+
+        await waitFor(() => expect(idChanges.result.current.data?.pages).toHaveLength(1));
+
+        expect(getHolderChanges).toHaveBeenLastCalledWith({
+            data: { apiKey: "test-key", cursor: undefined, instrumentId: VALID_ID, limit: 10 },
+        });
+    });
+
+    it("routes fund positions and weights by instrumentId separately from fund ticker", async () => {
+        vi.mocked(getFundPositions).mockResolvedValue({ data: [], has_more: false, meta: {}, next_cursor: null } as never);
+
+        vi.mocked(getFundWeights).mockResolvedValue({ data: [], has_more: false, meta: {}, next_cursor: null } as never);
+
+        const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+
+        const shared = ({ children }: { children: React.ReactNode }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>;
+
+        const posSym = renderHook(() => useFundPositionsInfinite({ fund: "SPY" }), { wrapper: shared });
+
+        const posId = renderHook(() => useFundPositionsInfinite({ instrumentId: VALID_ID, limit: 25 }), { wrapper: shared });
+
+        const wId = renderHook(() => useFundWeightsInfinite({ dimension: "sector", instrumentId: VALID_ID }), { wrapper: shared });
+
+        await waitFor(() => expect(posSym.result.current.data?.pages).toHaveLength(1));
+
+        await waitFor(() => expect(posId.result.current.data?.pages).toHaveLength(1));
+
+        await waitFor(() => expect(wId.result.current.data?.pages).toHaveLength(1));
+
+        expect(getFundPositions).toHaveBeenCalledWith({ data: { apiKey: "test-key", asOf: undefined, cursor: undefined, fund: "SPY", limit: undefined } });
+
+        expect(getFundPositions).toHaveBeenCalledWith({ data: { apiKey: "test-key", asOf: undefined, cursor: undefined, instrumentId: VALID_ID, limit: 25 } });
+
+        expect(getFundWeights).toHaveBeenCalledWith({ data: { apiKey: "test-key", asOf: undefined, cursor: undefined, dimension: "sector", instrumentId: VALID_ID, limit: undefined } });
     });
 });

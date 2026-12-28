@@ -98,7 +98,7 @@ export interface components {
              * @example invalid_parameter
              * @enum {string}
              */
-            code: "invalid_parameter" | "unknown_parameter" | "cursor_mismatch" | "not_covered" | "excluded" | "not_found" | "plan_required" | "insufficient_credits" | "rate_limited" | "idempotency_in_flight" | "internal" | "unauthorized" | "forbidden" | "unavailable" | "conflict" | "alert_user_limit_reached" | "alert_user_paused" | "restart_required" | "free_ip_rate_limited" | "free_ip_credits_exhausted" | "ambiguous_name";
+            code: "invalid_parameter" | "unknown_parameter" | "cursor_mismatch" | "not_covered" | "excluded" | "not_found" | "plan_required" | "insufficient_credits" | "rate_limited" | "idempotency_in_flight" | "internal" | "unauthorized" | "forbidden" | "unavailable" | "conflict" | "alert_user_limit_reached" | "alert_user_paused" | "restart_required" | "free_ip_rate_limited" | "free_ip_credits_exhausted" | "ambiguous_name" | "update_base_unusable";
             /**
              * @description The query parameter the problem is about
              * @example limit
@@ -112,7 +112,7 @@ export interface components {
                  * @description Code
                  * @enum {string}
                  */
-                code: "invalid_parameter" | "unknown_parameter" | "cursor_mismatch" | "not_covered" | "excluded" | "not_found" | "plan_required" | "insufficient_credits" | "rate_limited" | "idempotency_in_flight" | "internal" | "unauthorized" | "forbidden" | "unavailable" | "conflict" | "alert_user_limit_reached" | "alert_user_paused" | "restart_required" | "free_ip_rate_limited" | "free_ip_credits_exhausted" | "ambiguous_name";
+                code: "invalid_parameter" | "unknown_parameter" | "cursor_mismatch" | "not_covered" | "excluded" | "not_found" | "plan_required" | "insufficient_credits" | "rate_limited" | "idempotency_in_flight" | "internal" | "unauthorized" | "forbidden" | "unavailable" | "conflict" | "alert_user_limit_reached" | "alert_user_paused" | "restart_required" | "free_ip_rate_limited" | "free_ip_credits_exhausted" | "ambiguous_name" | "update_base_unusable";
                 /** @description Explanation */
                 detail: string;
                 /**
@@ -253,6 +253,21 @@ export interface components {
              * @example 2000
              */
             retry_after_ms?: number;
+            /**
+             * @description Machine-readable reason for a refusal such as `update_base_unusable` or `export_expired`
+             * @example too_old
+             */
+            reason?: string;
+            /**
+             * @description Credits required for a measured bulk export or download on 402 `insufficient_credits` or 409 `conflict` (`max_credits` exceeded)
+             * @example 165
+             */
+            credits_required?: number;
+            /**
+             * @description The created export's id when a 402 or 409 refusal happens after export creation
+             * @example bx_01JDXR2A4B6C8D0E2F4G6H8J0K
+             */
+            export_id?: string;
             /**
              * @description The `X-Request-Id` of this response
              * @example req_01JCX3V7Q9W2N8M4K6T0B5R1YZ

@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { RequestMeta } from "./request-meta";
 
@@ -177,5 +177,151 @@ describe("snippetOf", () => {
         expect(pythonOf(BASE, [status])).toContain("# GET /status: not in the SDK");
 
         expect(typescriptOf(BASE, [status])).toContain("// GET /status: not in the SDK");
+    });
+});
+
+describe("permanent instrument_id server functions and captured-traffic snippets", () => {
+    const LEADING_ZERO_ID = "01900000000070008000000000000001";
+
+    const SECOND_ID = "019a1234567870008000123456789abc";
+
+    afterEach(() => {
+        vi.unstubAllGlobals();
+
+        vi.restoreAllMocks();
+    });
+
+    it("captures real server-function traffic for old symbol vs new instrument_id and renders snippets without dummy symbols", async () => {
+        vi.resetModules();
+
+        vi.doMock("@tanstack/react-start/server", () => ({ getRequest: () => new Request("https://dashboard.test/rpc") }));
+
+        vi.doMock("../env", () => ({ env: { INVINITE_DATA_API_URL: BASE } }));
+
+        vi.doMock("@tanstack/react-start", () => {
+            const builder = (validator?: { parse: (data: unknown) => unknown }) => ({
+                handler: (handler: (request: { data: unknown }) => unknown) => (request: { data: unknown }) => handler({ data: validator ? validator.parse(request.data) : request.data }),
+                inputValidator: (next: { parse: (data: unknown) => unknown }) => builder(next),
+            });
+
+            return { createServerFn: () => builder() };
+        });
+
+        const { recordApiRequests } = await import("./client.server");
+
+        const serverFns = await import("./server-functions");
+
+        const fetchMock = vi.fn().mockImplementation(() => Promise.resolve(new Response(JSON.stringify({
+            currency: null,
+            data: [{ instrument_id: LEADING_ZERO_ID, symbol: null }],
+            has_more: false,
+            instrument_id: LEADING_ZERO_ID,
+            meta: {},
+            next_cursor: null,
+            symbol: null,
+        }), {
+            headers: { "Content-Type": "application/json", "X-Credits-Charged": "1", "X-Request-Id": "req_cap" },
+            status: 200,
+        })));
+
+        vi.stubGlobal("fetch", fetchMock);
+
+        const captured: Array<RequestMeta> = [];
+
+        await recordApiRequests(captured, async () => {
+            await serverFns.getInstruments({ data: { apiKey: "k", instrumentId: LEADING_ZERO_ID, limit: 10 } });
+
+            await serverFns.getInstrument({ data: { apiKey: "k", symbol: "AAPL" } });
+
+            await serverFns.getInstrument({ data: { apiKey: "k", instrumentId: LEADING_ZERO_ID } });
+
+            await serverFns.getFund({ data: { apiKey: "k", expand: ["coverage"], instrumentId: LEADING_ZERO_ID } });
+
+            await serverFns.getFundPositions({ data: { apiKey: "k", instrumentId: LEADING_ZERO_ID, limit: 25 } });
+
+            await serverFns.getFundWeights({ data: { apiKey: "k", dimension: "sector", instrumentId: LEADING_ZERO_ID } });
+
+            await serverFns.getV2Dividends({ data: { apiKey: "k", instrumentId: [LEADING_ZERO_ID, SECOND_ID], limit: 20 } });
+
+            await serverFns.getV2DividendSummary({ data: { apiKey: "k", instrumentId: LEADING_ZERO_ID } });
+
+            await serverFns.getV2Splits({ data: { apiKey: "k", instrumentId: LEADING_ZERO_ID } });
+
+            await serverFns.getHolders({ data: { apiKey: "k", instrumentId: LEADING_ZERO_ID, source: "13f" } });
+
+            await serverFns.getHolderChanges({ data: { apiKey: "k", instrumentId: LEADING_ZERO_ID } });
+        });
+
+        expect(captured.map(item => `${item.operationId}:${item.path}`)).toEqual([
+            "listInstruments:/v1/instruments",
+            "getInstrument:/v1/instruments/AAPL",
+            `getInstrument:/v1/instruments/${LEADING_ZERO_ID}`,
+            `getFund:/v1/funds/${LEADING_ZERO_ID}`,
+            `listFundPositions:/v1/funds/${LEADING_ZERO_ID}/holdings`,
+            `listFundWeights:/v1/funds/${LEADING_ZERO_ID}/weights`,
+            "listDividends:/v1/dividends",
+            "getDividendSummary:/v1/dividends/summary",
+            "listSplits:/v1/splits",
+            "listHolders:/v1/holders",
+            "listHolderChanges:/v1/holder-changes",
+        ]);
+
+        // Every query-based ID request omits `symbol` (no dummy symbol) and preserves the exact leading-zero string.
+        for (const item of captured.slice(6)) {
+            expect(item.query).not.toHaveProperty("symbol");
+
+            expect(item.query.instrument_id).toContain(LEADING_ZERO_ID);
+        }
+
+        // Captured dividends request carries one CSV `instrument_id` value.
+        expect(captured[6].query.instrument_id).toBe(`${LEADING_ZERO_ID},${SECOND_ID}`);
+
+        // Verify curl, CLI, Python, and TypeScript snippets preserve leading-zero strings and omit dummy symbols.
+        const dividendsMeta = captured[6];
+
+        const summaryMeta = captured[7];
+
+        const holdersMeta = captured[9];
+
+        expect(snippetOf("curl", BASE, [dividendsMeta])).toContain(`instrument_id=${encodeURIComponent(`${LEADING_ZERO_ID},${SECOND_ID}`)}`);
+
+        expect(snippetOf("curl", BASE, [dividendsMeta])).not.toContain("symbol=");
+
+        expect(snippetOf("cli", BASE, [summaryMeta])).toBe(`invd dividends summary --instrument-id ${LEADING_ZERO_ID}`);
+
+        expect(snippetOf("cli", BASE, [holdersMeta])).toBe(`invd holders list --instrument-id ${LEADING_ZERO_ID} --source 13f`);
+
+        expect(pythonOf(BASE, [summaryMeta])).toContain(`instrument_id="${LEADING_ZERO_ID}"`);
+
+        expect(pythonOf(BASE, [summaryMeta])).not.toContain("symbol=");
+
+        expect(typescriptOf(BASE, [summaryMeta])).toContain(`instrumentId: "${LEADING_ZERO_ID}"`);
+
+        expect(typescriptOf(BASE, [summaryMeta])).not.toContain("symbol:");
+
+        // Reject mixed selectors, malformed IDs, >50 IDs, 13dg + ID, and unwidened symbolSchema / fundSchema.
+        const fiftyOne = Array.from({ length: 51 }, (_, index) => `0190000000007000800000000000${String(index).padStart(4, "0")}`);
+
+        await expect(async () => serverFns.getInstruments({ data: { apiKey: "k", instrumentId: LEADING_ZERO_ID, query: "AAPL" } })).rejects.toThrow();
+
+        await expect(async () => serverFns.getInstrument({ data: { apiKey: "k", instrumentId: LEADING_ZERO_ID, symbol: "AAPL" } as never })).rejects.toThrow();
+
+        await expect(async () => serverFns.getInstrument({ data: { apiKey: "k", symbol: LEADING_ZERO_ID } })).rejects.toThrow();
+
+        await expect(async () => serverFns.getFund({ data: { apiKey: "k", fund: LEADING_ZERO_ID } })).rejects.toThrow();
+
+        await expect(async () => serverFns.getFund({ data: { apiKey: "k", fund: "SPY", instrumentId: LEADING_ZERO_ID } as never })).rejects.toThrow();
+
+        await expect(async () => serverFns.getV2Dividends({ data: { apiKey: "k", instrumentId: SECOND_ID.toUpperCase() } })).rejects.toThrow();
+
+        await expect(async () => serverFns.getV2Dividends({ data: { apiKey: "k", instrumentId: `${LEADING_ZERO_ID}\n` } })).rejects.toThrow();
+
+        await expect(async () => serverFns.getV2Dividends({ data: { apiKey: "k", instrumentId: fiftyOne } })).rejects.toThrow();
+
+        await expect(async () => serverFns.getV2DividendSummary({ data: { apiKey: "k", instrumentId: `${LEADING_ZERO_ID},${SECOND_ID}` } })).rejects.toThrow();
+
+        await expect(async () => serverFns.getHolders({ data: { apiKey: "k", instrumentId: LEADING_ZERO_ID, source: "13dg" } })).rejects.toThrow(/13dg/);
+
+        await expect(async () => serverFns.getHolderChanges({ data: { apiKey: "k", instrumentId: LEADING_ZERO_ID, symbol: "AAPL" } as never })).rejects.toThrow();
     });
 });

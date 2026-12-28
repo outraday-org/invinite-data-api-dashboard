@@ -170,7 +170,7 @@ import type {
 import { ASSET_GROUP_CATEGORIES } from "../earnings/documents";
 import { SEARCH_MODES } from "../earnings/labels";
 import { env } from "../env";
-import { SYMBOL_MAX_LENGTH } from "../instruments";
+import { isInstrumentId, parseInstrumentIdList, SYMBOL_MAX_LENGTH } from "../instruments";
 import { OFFERING_ID_PATTERN } from "../sec/ownership";
 import { cagrCalculationsSupported } from "./cagr-capability";
 import { createApiClient } from "./client.server";
@@ -209,9 +209,25 @@ const activeFilterSchema = z.enum(["true", "false", "all"] as const satisfies Re
 /** A fund's ticker or fund key (`S000024908`, `cik:884394`). */
 const fundSchema = z.string().trim().min(1).max(20);
 
+/** Strict raw 32-char lowercase hex UUIDv7 permanent instrument ID (never trimmed or uppercased). */
+const instrumentIdSchema = z.string().refine(isInstrumentId, "Invalid instrument_id: expected 32 lowercase hex UUIDv7 characters");
+
+/** 1–50 strict raw permanent instrument IDs (single string, raw CSV string, or array), serialized as one CSV string. */
+const instrumentIdListSchema = z.union([z.string(), z.array(z.string())]).transform((value, ctx) => {
+    const serialized = parseInstrumentIdList(value);
+
+    if (serialized === null) {
+        ctx.addIssue({ code: "custom", message: "Invalid instrument_id list: expected 1–50 raw 32-char lowercase hex UUIDv7 values" });
+
+        return z.NEVER;
+    }
+
+    return serialized;
+});
+
 /**
  * Search everything exchange-traded by ticker prefix or name (`GET /v1/instruments?q=`, one page), or look a security
- * up by its `cusip` / `isin` (Data API 19.0, one of the two; the API checks the check digit).
+ * up by its `cusip` / `isin` (Data API 19.0, one of the two; the API checks the check digit) or exact `instrument_id`.
  */
 export const getInstruments = createServerFn({ method: "POST" })
     .inputValidator(z.object({
@@ -219,6 +235,7 @@ export const getInstruments = createServerFn({ method: "POST" })
         cursor: cursorSchema,
         cusip: z.string().trim().min(1).max(20).optional(),
         exchange: z.string().trim().min(1).max(10).optional(),
+        instrumentId: instrumentIdSchema.optional(),
         isActive: activeFilterSchema.optional(),
         isin: z.string().trim().min(1).max(20).optional(),
         limit: pageLimitSchema,
@@ -226,9 +243,9 @@ export const getInstruments = createServerFn({ method: "POST" })
         sort: z.enum(["symbol", "-symbol", "name", "-name"] as const satisfies ReadonlyArray<V2InstrumentsSort>).optional(),
         structure: z.array(fundStructureSchema).optional(),
         type: z.array(instrumentTypeSchema).optional(),
-    }))
+    }).refine(data => !data.instrumentId || (!data.query?.trim() && !data.cusip && !data.isin), "instrumentId is mutually exclusive with query, cusip and isin"))
     .handler(async ({ data }): Promise<V2InstrumentsResponse> => {
-        const { apiKey, cursor, cusip, exchange, isActive, isin, limit = 10, query, sort, structure, type } = data;
+        const { apiKey, cursor, cusip, exchange, instrumentId, isActive, isin, limit = 10, query, sort, structure, type } = data;
 
         const { data: res, error, response } = await createApiClient(apiKey).GET("/v1/instruments", {
             params: {
@@ -236,6 +253,7 @@ export const getInstruments = createServerFn({ method: "POST" })
                     cursor,
                     cusip,
                     exchange,
+                    instrument_id: instrumentId,
                     is_active: isActive,
                     isin,
                     limit,
@@ -254,10 +272,13 @@ export const getInstruments = createServerFn({ method: "POST" })
 
 /** One instrument: its type, structure, company or fund link and `datasets` (404 `not_covered` = not known). */
 export const getInstrument = createServerFn({ method: "POST" })
-    .inputValidator(z.object({ apiKey: apiKeySchema, symbol: symbolSchema }))
+    .inputValidator(z.union([
+        z.object({ apiKey: apiKeySchema, instrumentId: z.undefined().optional(), symbol: symbolSchema }).strict(),
+        z.object({ apiKey: apiKeySchema, instrumentId: instrumentIdSchema, symbol: z.undefined().optional() }).strict(),
+    ]))
     .handler(async ({ data }): Promise<V2Instrument> => {
         const { data: res, error, response } = await createApiClient(data.apiKey).GET("/v1/instruments/{symbol}", {
-            params: { path: { symbol: data.symbol } },
+            params: { path: { symbol: data.instrumentId ?? data.symbol } },
         });
 
         if (error) throwApiError(error, response);
@@ -290,12 +311,15 @@ export const getFunds = createServerFn({ method: "POST" })
         return res;
     });
 
-/** One fund's profile (ticker or fund key): net assets with date and scope, expense ratio, registrant, classes. */
+/** One fund's profile (ticker, fund key, or permanent instrument ID): net assets with date and scope, expense ratio, registrant, classes. */
 export const getFund = createServerFn({ method: "POST" })
-    .inputValidator(z.object({ apiKey: apiKeySchema, expand: z.array(z.enum(V2_FUND_EXPANDS)).optional(), fund: fundSchema }))
+    .inputValidator(z.union([
+        z.object({ apiKey: apiKeySchema, expand: z.array(z.enum(V2_FUND_EXPANDS)).optional(), fund: fundSchema, instrumentId: z.undefined().optional() }).strict(),
+        z.object({ apiKey: apiKeySchema, expand: z.array(z.enum(V2_FUND_EXPANDS)).optional(), fund: z.undefined().optional(), instrumentId: instrumentIdSchema }).strict(),
+    ]))
     .handler(async ({ data }): Promise<V2Fund> => {
         const { data: res, error, response } = await createApiClient(data.apiKey).GET("/v1/funds/{fund}", {
-            params: { path: { fund: data.fund }, query: v2Query({ expand: v2Expand(data.expand) }) },
+            params: { path: { fund: data.instrumentId ?? data.fund }, query: v2Query({ expand: v2Expand(data.expand) }) },
         });
 
         if (error) throwApiError(error, response);
@@ -566,23 +590,27 @@ export const getV2Company = createServerFn({ method: "POST" })
         return res;
     });
 
-const v2DividendsSchema = z.object({
+const v2DividendsBase = {
     apiKey: apiKeySchema,
     cursor: cursorSchema,
     exDateGte: z.iso.date().optional(),
     exDateLte: z.iso.date().optional(),
     limit: pageLimitSchema,
     sort: z.enum(["ex_date", "-ex_date", "pay_date", "-pay_date"] as const satisfies ReadonlyArray<V2DividendsSort>).optional(),
-    symbol: symbolSchema,
-});
+};
+
+const v2DividendsSchema = z.union([
+    z.object({ ...v2DividendsBase, instrumentId: z.undefined().optional(), symbol: symbolSchema }).strict(),
+    z.object({ ...v2DividendsBase, instrumentId: instrumentIdListSchema, symbol: z.undefined().optional() }).strict(),
+]);
 
 export const getV2Dividends = createServerFn({ method: "POST" })
     .inputValidator(v2DividendsSchema)
     .handler(async ({ data }): Promise<V2DividendsResponse> => {
-        const { apiKey, cursor, exDateGte, exDateLte, limit, sort, symbol } = data;
+        const { apiKey, cursor, exDateGte, exDateLte, instrumentId, limit, sort, symbol } = data;
 
         const { data: res, error, response } = await createApiClient(apiKey).GET("/v1/dividends", {
-            params: { query: v2Query({ cursor, "ex_date.gte": exDateGte, "ex_date.lte": exDateLte, limit, sort, symbol }) },
+            params: { query: v2Query({ cursor, "ex_date.gte": exDateGte, "ex_date.lte": exDateLte, "instrument_id": instrumentId, limit, sort, symbol }) },
         });
 
         if (error) throwApiError(error, response);
@@ -591,10 +619,13 @@ export const getV2Dividends = createServerFn({ method: "POST" })
     });
 
 export const getV2DividendSummary = createServerFn({ method: "POST" })
-    .inputValidator(z.object({ apiKey: apiKeySchema, symbol: symbolSchema }))
+    .inputValidator(z.union([
+        z.object({ apiKey: apiKeySchema, instrumentId: z.undefined().optional(), symbol: symbolSchema }).strict(),
+        z.object({ apiKey: apiKeySchema, instrumentId: instrumentIdSchema, symbol: z.undefined().optional() }).strict(),
+    ]))
     .handler(async ({ data }): Promise<V2DividendSummary> => {
         const { data: res, error, response } = await createApiClient(data.apiKey).GET("/v1/dividends/summary", {
-            params: { query: { symbol: data.symbol } },
+            params: { query: v2Query({ instrument_id: data.instrumentId, symbol: data.symbol }) },
         });
 
         if (error) throwApiError(error, response);
@@ -602,21 +633,25 @@ export const getV2DividendSummary = createServerFn({ method: "POST" })
         return res;
     });
 
-const v2SplitsSchema = z.object({
+const v2SplitsBase = {
     apiKey: apiKeySchema,
     cursor: cursorSchema,
     limit: pageLimitSchema,
     sort: z.enum(["execution_date", "-execution_date"] as const satisfies ReadonlyArray<V2SplitsSort>).optional(),
-    symbol: symbolSchema,
-});
+};
+
+const v2SplitsSchema = z.union([
+    z.object({ ...v2SplitsBase, instrumentId: z.undefined().optional(), symbol: symbolSchema }).strict(),
+    z.object({ ...v2SplitsBase, instrumentId: instrumentIdListSchema, symbol: z.undefined().optional() }).strict(),
+]);
 
 export const getV2Splits = createServerFn({ method: "POST" })
     .inputValidator(v2SplitsSchema)
     .handler(async ({ data }): Promise<V2SplitsResponse> => {
-        const { apiKey, cursor, limit, sort, symbol } = data;
+        const { apiKey, cursor, instrumentId, limit, sort, symbol } = data;
 
         const { data: res, error, response } = await createApiClient(apiKey).GET("/v1/splits", {
-            params: { query: v2Query({ cursor, limit, sort, symbol }) },
+            params: { query: v2Query({ cursor, instrument_id: instrumentId, limit, sort, symbol }) },
         });
 
         if (error) throwApiError(error, response);
@@ -1271,30 +1306,38 @@ const hasQuarterRange = (data: { periodEndGte?: string; periodEndLte?: string })
 
 const holderChangeTypeSchema = z.enum(["new", "added", "reduced", "sold_out", "unchanged"] as const satisfies ReadonlyArray<V2HolderChangeType>);
 
+const holdersBase = {
+    apiKey: apiKeySchema,
+    cursor: cursorSchema,
+    instruments: holdersInstrumentsSchema.optional(),
+    limit: holdersLimitSchema,
+    periodEnd: z.iso.date().optional(),
+    ...quarterRangeFields,
+    source: holderSourceSchema.optional(),
+};
+
 /**
- * Who holds ONE instrument (`GET /v1/holders?symbol=`): with `source` the full list of that source by cursor; without it
- * the overview (owner decision 12): one door page per source in `data`, one after another, `meta.sections[]` naming
- * each one's state, as-of, total and `has_more` (no cursor). `periodEnd` is never sent with `source=issuer_file` or
- * `source=13dg` (both read the current state; 400).
+ * Who holds ONE instrument (`GET /v1/holders?symbol=` or `?instrument_id=`): with `source` the full list of that
+ * source by cursor; without it the overview (owner decision 12): one door page per source in `data`, one after
+ * another, `meta.sections[]` naming each one's state, as-of, total and `has_more` (no cursor). `periodEnd` is never
+ * sent with `source=issuer_file` or `source=13dg` (both read the current state; 400). `source=13dg` refuses
+ * `instrument_id`.
  */
 export const getHolders = createServerFn({ method: "POST" })
-    .inputValidator(z.object({
-        apiKey: apiKeySchema,
-        cursor: cursorSchema,
-        instruments: holdersInstrumentsSchema.optional(),
-        limit: holdersLimitSchema,
-        periodEnd: z.iso.date().optional(),
-        ...quarterRangeFields,
-        source: holderSourceSchema.optional(),
-        symbol: symbolSchema,
-    }).refine(data => !hasQuarterRange(data) || (data.source === "13f" && !data.periodEnd), "a quarter range reads 13F managers only (source 13f, no periodEnd)"))
+    .inputValidator(z.union([
+        z.object({ ...holdersBase, instrumentId: z.undefined().optional(), symbol: symbolSchema }).strict(),
+        z.object({ ...holdersBase, instrumentId: instrumentIdSchema, symbol: z.undefined().optional() }).strict(),
+    ])
+        .refine(data => !hasQuarterRange(data) || (data.source === "13f" && !data.periodEnd), "a quarter range reads 13F managers only (source 13f, no periodEnd)")
+        .refine(data => !(data.instrumentId && data.source === "13dg"), "instrument_id is not supported for source=13dg"))
     .handler(async ({ data }): Promise<V2HoldersResponse> => {
-        const { apiKey, cursor, instruments, limit, periodEnd, periodEndGte, periodEndLte, source, symbol } = data;
+        const { apiKey, cursor, instrumentId, instruments, limit, periodEnd, periodEndGte, periodEndLte, source, symbol } = data;
 
         const { data: res, error, response } = await createApiClient(apiKey).GET("/v1/holders", {
             params: {
                 query: v2Query({
                     cursor,
+                    "instrument_id": instrumentId,
                     instruments,
                     limit,
                     "period_end": source === "issuer_file" || source === "13dg" ? undefined : periodEnd,
@@ -1311,26 +1354,31 @@ export const getHolders = createServerFn({ method: "POST" })
         return res;
     });
 
+const holderChangesBase = {
+    apiKey: apiKeySchema,
+    comparison: z.literal("previous_available" satisfies V2HolderComparison).optional(),
+    cursor: cursorSchema,
+    filer: z.array(cikSchema).min(1).max(50).optional(),
+    limit: holdersLimitSchema,
+    periodEnd: z.iso.date().optional(),
+    ...quarterRangeFields,
+    priorPeriodEnd: z.iso.date().optional(),
+    type: z.array(holderChangeTypeSchema).optional(),
+};
+
 /**
  * The proven 13F position changes of one security's holders vs the prior quarter (`unchanged` only when `type` asks);
  * `filer` = only those managers (CIKs, 1–50), `priorPeriodEnd` = the quarter compared against (default the previous).
  */
 export const getHolderChanges = createServerFn({ method: "POST" })
-    .inputValidator(z.object({
-        apiKey: apiKeySchema,
-        comparison: z.literal("previous_available" satisfies V2HolderComparison).optional(),
-        cursor: cursorSchema,
-        filer: z.array(cikSchema).min(1).max(50).optional(),
-        limit: holdersLimitSchema,
-        periodEnd: z.iso.date().optional(),
-        ...quarterRangeFields,
-        priorPeriodEnd: z.iso.date().optional(),
-        symbol: symbolSchema,
-        type: z.array(holderChangeTypeSchema).optional(),
-    }).refine(data => !hasQuarterRange(data) || (!data.periodEnd && !data.priorPeriodEnd && (data.filer?.length ?? 0) <= 1), "a quarter range takes no periodEnd / priorPeriodEnd and at most one filer")
+    .inputValidator(z.union([
+        z.object({ ...holderChangesBase, instrumentId: z.undefined().optional(), symbol: symbolSchema }).strict(),
+        z.object({ ...holderChangesBase, instrumentId: instrumentIdSchema, symbol: z.undefined().optional() }).strict(),
+    ])
+        .refine(data => !hasQuarterRange(data) || (!data.periodEnd && !data.priorPeriodEnd && (data.filer?.length ?? 0) <= 1), "a quarter range takes no periodEnd / priorPeriodEnd and at most one filer")
         .refine(data => !data.comparison || (!data.priorPeriodEnd && (data.filer?.length ?? 0) <= 1), "previous_available takes no explicit prior and at most one filer"))
     .handler(async ({ data }): Promise<V2HolderChangesResponse> => {
-        const { apiKey, comparison, cursor, filer, limit, periodEnd, periodEndGte, periodEndLte, priorPeriodEnd, symbol, type } = data;
+        const { apiKey, comparison, cursor, filer, instrumentId, limit, periodEnd, periodEndGte, periodEndLte, priorPeriodEnd, symbol, type } = data;
 
         const { data: res, error, response } = await createApiClient(apiKey).GET("/v1/holder-changes", {
             params: {
@@ -1338,6 +1386,7 @@ export const getHolderChanges = createServerFn({ method: "POST" })
                     comparison,
                     cursor,
                     "filer": v2Expand(filer),
+                    "instrument_id": instrumentId,
                     limit,
                     "period_end": periodEnd,
                     "period_end.gte": periodEndGte,
@@ -1380,23 +1429,27 @@ export const getFilerHoldings = createServerFn({ method: "POST" })
         return res;
     });
 
+const fundPositionsBase = {
+    apiKey: apiKeySchema,
+    asOf: z.iso.date().optional(),
+    cursor: cursorSchema,
+    limit: pageLimitSchema,
+};
+
 /**
  * A listed fund's composition from the freshest source (the issuer's daily / monthly file, else its latest N-PORT
  * report; `meta.source` / `meta.as_of` name it), largest weight first; `asOf` = the composition stored on or before it.
  */
 export const getFundPositions = createServerFn({ method: "POST" })
-    .inputValidator(z.object({
-        apiKey: apiKeySchema,
-        asOf: z.iso.date().optional(),
-        cursor: cursorSchema,
-        fund: fundSchema,
-        limit: pageLimitSchema,
-    }))
+    .inputValidator(z.union([
+        z.object({ ...fundPositionsBase, fund: fundSchema, instrumentId: z.undefined().optional() }).strict(),
+        z.object({ ...fundPositionsBase, fund: z.undefined().optional(), instrumentId: instrumentIdSchema }).strict(),
+    ]))
     .handler(async ({ data }): Promise<V2FundPositionsResponse> => {
-        const { apiKey, asOf, cursor, fund, limit } = data;
+        const { apiKey, asOf, cursor, fund, instrumentId, limit } = data;
 
         const { data: res, error, response } = await createApiClient(apiKey).GET("/v1/funds/{fund}/holdings", {
-            params: { path: { fund }, query: v2Query({ as_of: asOf, cursor, limit }) },
+            params: { path: { fund: instrumentId ?? fund }, query: v2Query({ as_of: asOf, cursor, limit }) },
         });
 
         if (error) throwApiError(error, response);
@@ -1404,21 +1457,25 @@ export const getFundPositions = createServerFn({ method: "POST" })
         return res;
     });
 
+const fundWeightsBase = {
+    apiKey: apiKeySchema,
+    asOf: z.iso.date().optional(),
+    cursor: cursorSchema,
+    dimension: z.string().trim().regex(/^(sector|country|asset_class)(,(sector|country|asset_class))*$/).optional(),
+    limit: pageLimitSchema,
+};
+
 /** A fund's sector / country / asset-class weights of the composition `getFundPositions` serves (`basis` per bucket). */
 export const getFundWeights = createServerFn({ method: "POST" })
-    .inputValidator(z.object({
-        apiKey: apiKeySchema,
-        asOf: z.iso.date().optional(),
-        cursor: cursorSchema,
-        dimension: z.string().trim().regex(/^(sector|country|asset_class)(,(sector|country|asset_class))*$/).optional(),
-        fund: fundSchema,
-        limit: pageLimitSchema,
-    }))
+    .inputValidator(z.union([
+        z.object({ ...fundWeightsBase, fund: fundSchema, instrumentId: z.undefined().optional() }).strict(),
+        z.object({ ...fundWeightsBase, fund: z.undefined().optional(), instrumentId: instrumentIdSchema }).strict(),
+    ]))
     .handler(async ({ data }): Promise<V2FundWeightsResponse> => {
-        const { apiKey, asOf, cursor, dimension, fund, limit } = data;
+        const { apiKey, asOf, cursor, dimension, fund, instrumentId, limit } = data;
 
         const { data: res, error, response } = await createApiClient(apiKey).GET("/v1/funds/{fund}/weights", {
-            params: { path: { fund }, query: v2Query({ as_of: asOf, cursor, dimension, limit }) },
+            params: { path: { fund: instrumentId ?? fund }, query: v2Query({ as_of: asOf, cursor, dimension, limit }) },
         });
 
         if (error) throwApiError(error, response);
