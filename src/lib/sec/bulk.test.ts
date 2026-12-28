@@ -2,31 +2,53 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
-import { ME_PRO } from "@/lib/account-fixtures";
 import { ApiRequestError, fromSerialized, throwApiError } from "@/lib/api/errors";
 
 import {
+    buildMetricsUpdateBody,
     BULK_EXPORT_DATASETS,
+    BULK_EXPORT_FORMATS,
     BULK_FILE_DATASETS,
     BULK_FILE_FORMATS,
     bulkExportFieldKeyOf,
     bulkFilesQuery,
-    bulkPlanGate,
     bulkRefusalText,
     DATE_FIELDS_BY_DATASET,
     emptyBulkExportForm,
+    estimateMetricsCredits,
     EXPORT_STATUS_INFO,
     exportCoverageNotes,
+    exportRowTitle,
     FORMATS_BY_KIND,
     isExportDownloadable,
+    isUpdateBaseCandidate,
+    isUpdateBaseWithin60Days,
     kindPatch,
+    metricsFieldSupportsHistory,
     NPORT_EXPORT_SCOPE_TEXT,
+    parsePrefillColumns,
     periodText,
     takeDownloadUrl,
     toCreateBulkExportBody,
+    updateOutcomeText,
     withDataset,
 } from "./bulk";
-import { BULK_EXPORT_EXPIRED, BULK_EXPORT_QUEUED, BULK_EXPORT_READY, BULK_EXPORT_READY_NPORT, BULK_FILE_PARSED, BULK_FILE_RAW_CSV, BULK_SIGNED_URL, bulkDownload } from "./bulk-fixtures";
+import {
+    BULK_EXPORT_EXPIRED,
+    BULK_EXPORT_METRICS_EXPIRED_OLD,
+    BULK_EXPORT_METRICS_EXPIRED_RECENT,
+    BULK_EXPORT_METRICS_READY,
+    BULK_EXPORT_METRICS_UPDATE_CHANGED,
+    BULK_EXPORT_METRICS_UPDATE_EMPTY,
+    BULK_EXPORT_METRICS_UPDATE_REMOVAL_ONLY,
+    BULK_EXPORT_QUEUED,
+    BULK_EXPORT_READY,
+    BULK_EXPORT_READY_NPORT,
+    BULK_FILE_PARSED,
+    BULK_FILE_RAW_CSV,
+    BULK_SIGNED_URL,
+    bulkDownload,
+} from "./bulk-fixtures";
 
 const spec = JSON.parse(readFileSync(resolve(__dirname, "../../../openapi.json"), "utf8")) as { components: { schemas: Record<string, { properties: Record<string, { enum?: Array<string> }> }> } };
 
@@ -38,6 +60,8 @@ describe("the words follow the contract's enums", () => {
 
         expect([...BULK_EXPORT_DATASETS].sort()).toEqual([...enumOf("BulkExport", "dataset")!].sort());
 
+        expect([...BULK_EXPORT_FORMATS].sort()).toEqual([...enumOf("BulkExport", "format")!].sort());
+
         expect([...FORMATS_BY_KIND.parsed, ...FORMATS_BY_KIND.raw].sort()).toEqual([...enumOf("BulkFile", "format")!].sort());
 
         expect([...BULK_FILE_FORMATS].sort()).toEqual([...enumOf("BulkFile", "format")!].sort());
@@ -45,6 +69,10 @@ describe("the words follow the contract's enums", () => {
         expect(Object.keys(EXPORT_STATUS_INFO).sort()).toEqual([...enumOf("BulkExport", "status")!].sort());
 
         expect([...new Set(Object.values(DATE_FIELDS_BY_DATASET).flat())].sort()).toEqual([...enumOf("BulkExport", "date_field")!].sort());
+
+        expect(EXPORT_STATUS_INFO.expired.meaning).toContain("24 hours");
+
+        expect(EXPORT_STATUS_INFO.expired.meaning).not.toContain("7 days");
     });
 });
 
@@ -82,52 +110,140 @@ describe("Files filters", () => {
     });
 });
 
-describe("company export form", () => {
-    const filled = { ...emptyBulkExportForm(), company: ["AAPL"], from: "2026-01-01", to: "2026-06-30" };
+describe("export form (SEC and metrics)", () => {
+    const filledSec = { ...emptyBulkExportForm("f13"), company: ["AAPL"], from: "2026-01-01", maxCredits: "50", to: "2026-06-30" };
 
-    it("builds the body: companies and filer CIKs (digits only, unpadded), the date field and the format", () => {
-        expect(toCreateBulkExportBody({ ...filled, dateField: "period_of_report", filer: "0000102909, abc 2012383", format: "parquet" })).toEqual({
-            body: { company: ["AAPL"], dataset: "f13", date_field: "period_of_report", filer: ["102909", "2012383"], format: "parquet", from: "2026-01-01", to: "2026-06-30" },
+    it("builds SEC body with explicit positive max_credits, companies, filers, date field and format", () => {
+        expect(toCreateBulkExportBody({ ...filledSec, dateField: "period_of_report", filer: "0000102909, abc 2012383", format: "parquet" })).toEqual({
+            body: { company: ["AAPL"], dataset: "f13", date_field: "period_of_report", filer: ["102909", "2012383"], format: "parquet", from: "2026-01-01", max_credits: 50, to: "2026-06-30" },
             errors: {},
         });
     });
 
-    it("refuses what the API would: no subject, a reversed or too long range, a filer list without a CIK", () => {
-        expect(toCreateBulkExportBody({ ...filled, company: [] }).errors).toEqual({ company: "Pick at least one company or enter a filer CIK." });
+    it("builds Metrics body preserving mixed-period pins, all-fields wildcard, modes, and required positive max_credits", () => {
+        const metricsForm = {
+            ...emptyBulkExportForm("metrics"),
+            basis: "ttm" as const,
+            columns: [
+                { field: "is_total_revenue", id: "c1" },
+                { basis: "annual" as const, field: "ratio_net_margin_pct", id: "c2" },
+            ],
+            maxCredits: "120",
+        };
 
-        expect(toCreateBulkExportBody({ ...filled, from: "2026-07-01" }).errors).toEqual({ to: "The last day is before the first day." });
+        expect(toCreateBulkExportBody(metricsForm)).toEqual({
+            body: {
+                basis: "ttm",
+                columns: ["is_total_revenue", "ratio_net_margin_pct@annual"],
+                dataset: "metrics",
+                format: "csv",
+                max_credits: 120,
+            },
+            errors: {},
+        });
 
-        expect(toCreateBulkExportBody({ ...filled, from: "2010-01-01" }).errors).toEqual({ to: "At most 3,660 days." });
+        expect(toCreateBulkExportBody({ ...metricsForm, allFields: true, asOf: "2026-03-31", includeDelisted: true, metricsMode: "as_of" })).toEqual({
+            body: {
+                as_of: "2026-03-31",
+                basis: "ttm",
+                columns: ["*"],
+                dataset: "metrics",
+                format: "csv",
+                include_delisted: true,
+                max_credits: 120,
+            },
+            errors: {},
+        });
 
-        expect(toCreateBulkExportBody({ ...filled, from: "" }).errors).toEqual({ from: "Pick the first day of the range." });
+        expect(toCreateBulkExportBody({ ...metricsForm, from: "2026-01-01", metricsMode: "range", to: "2026-03-31" })).toEqual({
+            body: {
+                basis: "ttm",
+                columns: ["is_total_revenue", "ratio_net_margin_pct@annual"],
+                dataset: "metrics",
+                format: "csv",
+                from: "2026-01-01",
+                max_credits: 120,
+                to: "2026-03-31",
+            },
+            errors: {},
+        });
+    });
 
-        expect(toCreateBulkExportBody({ ...filled, company: [], filer: "abc" }).errors).toEqual({ filer: "No CIK in this list (digits only)." });
+    it("refuses unlimited/zero/negative max_credits and invalid SEC/metrics inputs", () => {
+        expect(toCreateBulkExportBody({ ...filledSec, maxCredits: "" }).errors).toEqual({ max_credits: "Enter a positive whole number of credits." });
 
-        expect(toCreateBulkExportBody({ ...filled, company: Array.from({ length: 51 }, (_, index) => `C${index}`) }).errors).toEqual({ company: "At most 50 companies." });
+        expect(toCreateBulkExportBody({ ...filledSec, maxCredits: "0" }).errors).toEqual({ max_credits: "Enter a positive whole number of credits." });
+
+        expect(toCreateBulkExportBody({ ...filledSec, maxCredits: "-5" }).errors).toEqual({ max_credits: "Enter a positive whole number of credits." });
+
+        expect(toCreateBulkExportBody({ ...emptyBulkExportForm("metrics"), maxCredits: "50" }).errors).toEqual({ columns: "Pick at least one column or choose All fields." });
+
+        expect(toCreateBulkExportBody({ ...filledSec, company: [] }).errors).toEqual({ company: "Pick at least one company or enter a filer CIK." });
+
+        expect(toCreateBulkExportBody({ ...filledSec, from: "2026-07-01" }).errors).toEqual({ to: "The last day is before the first day." });
+
+        expect(toCreateBulkExportBody({ ...filledSec, from: "2010-01-01" }).errors).toEqual({ to: "At most 3,660 days." });
+
+        expect(toCreateBulkExportBody({ ...filledSec, from: "" }).errors).toEqual({ from: "Pick the first day of the range." });
+
+        expect(toCreateBulkExportBody({ ...filledSec, company: [], filer: "abc" }).errors).toEqual({ filer: "No CIK in this list (digits only)." });
+
+        expect(toCreateBulkExportBody({ ...filledSec, company: Array.from({ length: 51 }, (_, index) => `C${index}`) }).errors).toEqual({ company: "At most 50 companies." });
 
         const fiftyOneFilers = Array.from({ length: 51 }, (_, index) => String(index + 1)).join(", ");
 
-        expect(toCreateBulkExportBody({ ...filled, company: [], filer: fiftyOneFilers }).errors).toEqual({ filer: "At most 50 filers." });
+        expect(toCreateBulkExportBody({ ...filledSec, company: [], filer: fiftyOneFilers }).errors).toEqual({ filer: "At most 50 filers." });
 
         const fiftyUniqueWithDup = [...Array.from({ length: 50 }, (_, index) => String(index + 1)), "0000000001"].join(", ");
 
-        expect(toCreateBulkExportBody({ ...filled, company: [], filer: fiftyUniqueWithDup }).errors).toEqual({});
+        expect(toCreateBulkExportBody({ ...filledSec, company: [], filer: fiftyUniqueWithDup }).errors).toEqual({});
     });
 
-    it("Form D takes no filer; a changed data set keeps the date field only when the set has it", () => {
-        expect(toCreateBulkExportBody({ ...filled, dataset: "formd", filer: "102909" }).body.filer).toBeUndefined();
+    it("Form D takes no filer; dataset switch adjusts format and date field cleanly", () => {
+        const formd = toCreateBulkExportBody({ ...filledSec, dataset: "formd", filer: "102909" });
 
-        expect(withDataset({ ...filled, dateField: "period_of_report" }, "nport").dateField).toBe("filed_date");
+        expect("filer" in formd.body).toBe(false);
 
-        expect(withDataset({ ...filled, dateField: "filed_date" }, "f345").dateField).toBe("filed_date");
+        expect(withDataset({ ...filledSec, dateField: "period_of_report" }, "nport").dateField).toBe("filed_date");
+
+        expect(withDataset({ ...filledSec, format: "csv" }, "f13").format).toBe("csv_gz");
+
+        expect(withDataset({ ...filledSec, format: "csv_gz" }, "metrics").format).toBe("csv_gz");
     });
 
-    it("a 400's param names its field: company[3] → company, date_field, else the form's", () => {
+    it("parses prefill columns preserving mixed-period pins", () => {
+        expect(parsePrefillColumns("is_total_revenue,ratio_net_margin_pct@annual,bad@nope")).toEqual([
+            { field: "is_total_revenue", id: "prefill-0-is_total_revenue" },
+            { basis: "annual", field: "ratio_net_margin_pct", id: "prefill-1-ratio_net_margin_pct@annual" },
+        ]);
+    });
+
+    it("estimates metrics credits with max(5, ceil(rows * columns / 1000))", () => {
+        expect(estimateMetricsCredits(50, 2)).toBe(5);
+
+        expect(estimateMetricsCredits(5_500, 10)).toBe(55);
+
+        expect(estimateMetricsCredits(5_500, 1)).toBe(6);
+
+        expect(estimateMetricsCredits(0, 10)).toBeNull();
+    });
+
+    it("excludes debt maturity keys from historical metrics exports", () => {
+        expect(metricsFieldSupportsHistory({ key: "is_total_revenue", time_basis: "financial_period" })).toBe(true);
+
+        expect(metricsFieldSupportsHistory({ key: "debt_maturing_within_1y", time_basis: "filed_disclosure" })).toBe(false);
+
+        expect(metricsFieldSupportsHistory({ key: "closing_price", time_basis: "latest_close" })).toBe(false);
+    });
+
+    it("a 400's param names its field: company[3] → company, max_credits, else the form's", () => {
         expect(bulkExportFieldKeyOf("company[3]")).toBe("company");
 
         expect(bulkExportFieldKeyOf("filer[0]")).toBe("filer");
 
         expect(bulkExportFieldKeyOf("date_field")).toBe("date_field");
+
+        expect(bulkExportFieldKeyOf("max_credits")).toBe("max_credits");
 
         expect(bulkExportFieldKeyOf("Idempotency-Key")).toBeNull();
 
@@ -135,15 +251,60 @@ describe("company export form", () => {
     });
 });
 
-describe("exports", () => {
+describe("exports and updates", () => {
+    const now = new Date("2026-12-27T12:00:00Z");
+
     it("a download only while ready and not past its expiry; an expired row none", () => {
-        expect(isExportDownloadable(BULK_EXPORT_READY)).toBe(true);
+        expect(isExportDownloadable(BULK_EXPORT_READY, now)).toBe(true);
 
-        expect(isExportDownloadable(BULK_EXPORT_EXPIRED)).toBe(false);
+        expect(isExportDownloadable(BULK_EXPORT_EXPIRED, now)).toBe(false);
 
-        expect(isExportDownloadable(BULK_EXPORT_QUEUED)).toBe(false);
+        expect(isExportDownloadable(BULK_EXPORT_QUEUED, now)).toBe(false);
 
-        expect(isExportDownloadable({ ...BULK_EXPORT_READY, expires_at: "2026-01-01T00:00:00Z" }, new Date("2026-02-01T00:00:00Z"))).toBe(false);
+        expect(isExportDownloadable({ ...BULK_EXPORT_READY, expires_at: "2026-01-01T00:00:00Z" }, now)).toBe(false);
+    });
+
+    it("update eligibility: ready or expired latest metrics within 60 days; disabled beyond 60 days", () => {
+        expect(isUpdateBaseCandidate(BULK_EXPORT_METRICS_READY)).toBe(true);
+
+        expect(isUpdateBaseCandidate(BULK_EXPORT_METRICS_EXPIRED_RECENT)).toBe(true);
+
+        expect(isUpdateBaseCandidate(BULK_EXPORT_METRICS_EXPIRED_OLD)).toBe(true);
+
+        expect(isUpdateBaseCandidate({ ...BULK_EXPORT_METRICS_READY, as_of: "2026-06-30" })).toBe(false);
+
+        expect(isUpdateBaseCandidate(BULK_EXPORT_READY)).toBe(false);
+
+        expect(isUpdateBaseWithin60Days(BULK_EXPORT_METRICS_READY, now)).toBe(true);
+
+        expect(isUpdateBaseWithin60Days(BULK_EXPORT_METRICS_EXPIRED_RECENT, now)).toBe(true);
+
+        expect(isUpdateBaseWithin60Days(BULK_EXPORT_METRICS_EXPIRED_OLD, now)).toBe(false);
+    });
+
+    it("updateOutcomeText never merges removal-only updates into 'No changes, 0 credits'", () => {
+        expect(updateOutcomeText(BULK_EXPORT_METRICS_UPDATE_EMPTY)).toBe("No changes, 0 credits");
+
+        expect(updateOutcomeText(BULK_EXPORT_METRICS_UPDATE_REMOVAL_ONLY)).toBe("0 changed, 3 removed (0 credits) — apply this update to remove departed companies");
+
+        expect(updateOutcomeText(BULK_EXPORT_METRICS_UPDATE_CHANGED)).toBe("12 changed, 1 removed · 5 credits");
+    });
+
+    it("exportRowTitle labels update rows 'Update of <id>'", () => {
+        expect(exportRowTitle(BULK_EXPORT_METRICS_UPDATE_CHANGED, "Metrics (all companies)")).toBe(`Update of ${BULK_EXPORT_METRICS_READY.export_id}`);
+
+        expect(exportRowTitle(BULK_EXPORT_METRICS_READY, "Metrics (all companies)")).toBe("Metrics (all companies)");
+    });
+
+    it("buildMetricsUpdateBody requires positive max_credits", () => {
+        expect(buildMetricsUpdateBody({ format: "csv", maxCredits: "25", updateOf: BULK_EXPORT_METRICS_READY.export_id })).toEqual({
+            body: { dataset: "metrics", format: "csv", max_credits: 25, update_of: BULK_EXPORT_METRICS_READY.export_id },
+            errors: {},
+        });
+
+        expect(buildMetricsUpdateBody({ format: "csv", maxCredits: "0", updateOf: BULK_EXPORT_METRICS_READY.export_id }).errors).toEqual({
+            max_credits: "Enter a positive whole number of credits.",
+        });
     });
 
     it("the coverage sentences: the Postgres window cut and the N-PORT scope", () => {
@@ -155,7 +316,7 @@ describe("exports", () => {
     });
 });
 
-describe("refusals, the download URL and the plan gate", () => {
+describe("refusals and download URL stripping", () => {
     it("a daily-cap 429 names the cap and the reset at 00:00 UTC via extensions.limit; another refusal says its detail and request id", () => {
         const cap = new ApiRequestError(429, {
             error: "rate_limited",
@@ -184,15 +345,6 @@ describe("refusals, the download URL and the plan gate", () => {
 
         expect(bulkRefusalText(open)).toBe("The account already has the maximum number of exports queued or running (rate_limited, request req_2)");
 
-        const nonDailyWithWord = new ApiRequestError(429, {
-            error: "rate_limited",
-            extensions: { limit: "open_exports" },
-            message: "Too many daily-check exports running",
-            requestId: "req_3",
-        });
-
-        expect(bulkRefusalText(nonDailyWithWord)).toBe("Too many daily-check exports running (rate_limited, request req_3)");
-
         let caught: unknown;
 
         try {
@@ -218,15 +370,5 @@ describe("refusals, the download URL and the plan gate", () => {
         expect(answer).not.toHaveProperty("url");
 
         expect(JSON.stringify(answer)).not.toContain("X-Amz-Signature");
-    });
-
-    it("checking while /v1/me is unknown, refused for a known plan below Enterprise, allowed otherwise", () => {
-        expect(bulkPlanGate({ me: null, state: "checking" }, "listBulkFiles")).toBe("checking");
-
-        expect(bulkPlanGate({ me: ME_PRO, state: "ready" }, "listBulkFiles")).toBe("refused");
-
-        expect(bulkPlanGate({ me: { ...ME_PRO, plan: "enterprise" }, state: "ready" }, "listBulkFiles")).toBe("allowed");
-
-        expect(bulkPlanGate({ me: null, state: "unavailable" }, "listDatasets")).toBe("allowed");
     });
 });

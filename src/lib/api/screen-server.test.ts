@@ -231,8 +231,10 @@ describe("Screen server transport", () => {
         const invalids: ReadonlyArray<unknown> = [
             // Both filters and where
             { ...body, where: { and: [leaf] } },
-            // Neither filters nor where
-            { basis: "ttm", columns: ["is_total_revenue"] },
+            // Empty filters array (absent predicates must be omitted, never sent as [])
+            { basis: "ttm", columns: ["is_total_revenue"], filters: [] },
+            // Neither predicates nor columns
+            { basis: "ttm", columns: [] },
             // Empty group
             { basis: "ttm", where: { and: [] } },
             // Nested empty group

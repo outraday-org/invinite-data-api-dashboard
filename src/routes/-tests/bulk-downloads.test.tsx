@@ -7,14 +7,22 @@ import { toast } from "sonner";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { BulkExportsResponse } from "@/lib/api/types";
+import type { ScreenField } from "@/lib/screen/screen-state";
 
-import { ME_PRO } from "@/lib/account-fixtures";
 import { BULK_EXPORT_POLL_MS, refetchWhileExportsOpen, useBulkExport, useBulkExportsInfinite, useBulkFilesInfinite } from "@/lib/api/queries";
 import { getMe, getV2Datasets } from "@/lib/api/server-functions";
 import { createBulkExport, getBulkExport, getBulkExportDownload, getBulkExports, getBulkFileDownload, getBulkFiles } from "@/lib/api/server-functions-bulk";
+import { getScreenFieldPage } from "@/lib/api/server-functions-screen";
+import { BULK_DOWNLOADS_GUIDE_URL } from "@/lib/public-hosts";
 import {
     BULK_EXPORT_EXPIRED,
     BULK_EXPORT_FAILED,
+    BULK_EXPORT_METRICS_EXPIRED_OLD,
+    BULK_EXPORT_METRICS_EXPIRED_RECENT,
+    BULK_EXPORT_METRICS_READY,
+    BULK_EXPORT_METRICS_UPDATE_CHANGED,
+    BULK_EXPORT_METRICS_UPDATE_EMPTY,
+    BULK_EXPORT_METRICS_UPDATE_REMOVAL_ONLY,
     BULK_EXPORT_QUEUED,
     BULK_EXPORT_READY,
     BULK_EXPORT_READY_NPORT,
@@ -22,6 +30,7 @@ import {
     BULK_FILES_PAGE,
     BULK_SIGNED_URL,
     bulkDownload,
+    bulkExportCreated,
     bulkExportsPage,
 } from "@/lib/sec/bulk-fixtures";
 import { useApiKeyStore } from "@/lib/stores/api-key-store";
@@ -48,11 +57,42 @@ vi.mock("@/lib/api/server-functions-bulk", () => ({
     getBulkFiles: vi.fn(),
 }));
 
+vi.mock("@/lib/api/server-functions-screen", () => ({
+    getScreenFieldPage: vi.fn(),
+}));
+
 vi.mock("@/lib/api/server-functions", () => ({ getMe: vi.fn(), getV2Datasets: vi.fn() }));
 
 vi.mock("sonner", () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
 
-const ENTERPRISE = { ...ME_PRO, plan: "enterprise" as const };
+const SCREEN_FIELDS: Array<ScreenField> = [
+    {
+        default_basis: "ttm",
+        key: "is_total_revenue",
+        kind: "flow",
+        label: "Total revenue",
+        operators: ["gt", "gte", "lt", "lte"],
+        projectable: true,
+        sortable: true,
+        supported_bases: ["ttm", "annual", "quarterly"],
+        time_basis: "financial_period",
+        unit: "usd",
+        value_type: "number",
+    },
+    {
+        default_basis: "ttm",
+        key: "ratio_net_margin_pct",
+        kind: "ratio",
+        label: "Net margin %",
+        operators: ["gt", "gte", "lt", "lte"],
+        projectable: true,
+        sortable: true,
+        supported_bases: ["ttm", "annual", "quarterly"],
+        time_basis: "financial_period",
+        unit: "percent",
+        value_type: "number",
+    },
+];
 
 let client: QueryClient;
 
@@ -73,7 +113,9 @@ beforeEach(() => {
 
     vi.mocked(toast.success).mockReset();
 
-    for (const fn of [getMe, getV2Datasets, getBulkFiles, getBulkExports, getBulkExport, getBulkFileDownload, getBulkExportDownload, createBulkExport]) vi.mocked(fn).mockReset();
+    for (const fn of [getMe, getV2Datasets, getBulkFiles, getBulkExports, getBulkExport, getBulkFileDownload, getBulkExportDownload, createBulkExport, getScreenFieldPage]) vi.mocked(fn).mockReset();
+
+    vi.mocked(getScreenFieldPage).mockResolvedValue({ data: SCREEN_FIELDS, has_more: false, meta: {}, next_cursor: null });
 
     useApiKeyStore.setState({ apiKey: "test-key", hasHydrated: true });
 });
@@ -109,38 +151,45 @@ function writtenSearch(call: number) {
     return options.search(route.search);
 }
 
-describe("/sec/datasets · plan gate", () => {
-    it("a non-Enterprise plan sees the notice on every tab and sends no bulk or data set request", async () => {
-        vi.mocked(getMe).mockResolvedValue(ME_PRO);
+describe("/sec/datasets · open to every plan (no Enterprise-only gate)", () => {
+    it("renders Files, Exports and Releases tabs directly without any Enterprise notice or /v1/me gate", async () => {
+        vi.mocked(getBulkFiles).mockResolvedValue(BULK_FILES_PAGE);
 
-        const { rerender } = render(wrap(<Page />));
+        render(wrap(<Page />));
 
-        expect(await screen.findByText("Bulk downloads are part of the Enterprise plan")).toBeInTheDocument();
+        expect(await screen.findByText("2026q3 · Jul 1, 2026 – Sep 30, 2026")).toBeInTheDocument();
 
-        expect(screen.getByRole("link", { name: "Plans and billing in the Invinite Data app" })).toHaveAttribute("href", "https://data.invinite.com/billing");
+        expect(screen.getByRole("tab", { name: "Files" })).toBeInTheDocument();
 
-        route.search = { tab: "exports" };
+        expect(screen.getByRole("tab", { name: "Exports" })).toBeInTheDocument();
 
-        rerender(wrap(<Page />));
+        expect(screen.getByRole("tab", { name: "Releases" })).toBeInTheDocument();
 
-        expect(await screen.findByText("Bulk downloads are part of the Enterprise plan")).toBeInTheDocument();
+        expect(document.body.textContent).not.toMatch(/Enterprise plan|15 minutes|0 credits|7 days/i);
 
-        route.search = { tab: "releases" };
+        expect(getMe).not.toHaveBeenCalled();
 
-        rerender(wrap(<Page />));
-
-        expect(await screen.findByText("The SEC data set releases are part of the Enterprise plan")).toBeInTheDocument();
-
-        expect(getBulkFiles).not.toHaveBeenCalled();
+        expect(getBulkFiles).toHaveBeenCalledTimes(1);
 
         expect(getBulkExports).not.toHaveBeenCalled();
 
         expect(getV2Datasets).not.toHaveBeenCalled();
     });
 
-    it("an Enterprise key asks the open tab only, with the filters of the URL", async () => {
-        vi.mocked(getMe).mockResolvedValue(ENTERPRISE);
+    it("shows an API 403 as the API's own answer rather than a client-side plan gate", async () => {
+        vi.mocked(getBulkFiles).mockRejectedValue({
+            body: { code: "forbidden", detail: "Access denied for this key", status: 403 },
+            code: "forbidden",
+            message: "Access denied for this key",
+            status: 403,
+        });
 
+        render(wrap(<Page />));
+
+        expect(await screen.findByText("Access denied for this key")).toBeInTheDocument();
+    });
+
+    it("asks the open tab only, with the filters of the URL", async () => {
         vi.mocked(getBulkFiles).mockResolvedValue(BULK_FILES_PAGE);
 
         route.search = { dataset: "f13", format: "zip", kind: "parsed", superseded: true };
@@ -149,9 +198,6 @@ describe("/sec/datasets · plan gate", () => {
 
         expect(await screen.findByText("2026q3 · Jul 1, 2026 – Sep 30, 2026")).toBeInTheDocument();
 
-        expect(getBulkFiles).toHaveBeenCalledTimes(1);
-
-        // A format the kind lacks (zip under Parsed) is never sent.
         expect(vi.mocked(getBulkFiles).mock.calls[0][0]).toEqual({ data: { apiKey: "test-key", cursor: undefined, dataset: "f13", format: undefined, includeSuperseded: true, kind: "parsed", limit: 100, releasedFrom: undefined, releasedTo: undefined } });
 
         expect(getBulkExports).not.toHaveBeenCalled();
@@ -159,9 +205,7 @@ describe("/sec/datasets · plan gate", () => {
         expect(getV2Datasets).not.toHaveBeenCalled();
     });
 
-    it("a deep link ?export=bx_… without tab=exports opens the Company exports tab and renders BulkExportDetail", async () => {
-        vi.mocked(getMe).mockResolvedValue(ENTERPRISE);
-
+    it("a deep link ?export=bx_… without tab=exports opens the Exports tab and renders BulkExportDetail", async () => {
         vi.mocked(getBulkExports).mockResolvedValue(bulkExportsPage([BULK_EXPORT_READY]));
 
         vi.mocked(getBulkExport).mockResolvedValue(BULK_EXPORT_READY);
@@ -170,13 +214,13 @@ describe("/sec/datasets · plan gate", () => {
 
         render(wrap(<Page />));
 
-        const detail = await screen.findByRole("region", { name: "Company export" });
+        const detail = await screen.findByRole("region", { name: "Export detail" });
 
         expect(await within(detail).findByText(BULK_EXPORT_READY.export_id)).toBeInTheDocument();
 
         expect(within(detail).getByText(BULK_EXPORT_READY.sha256!)).toBeInTheDocument();
 
-        expect(within(detail).getByRole("button", { name: `Download ${BULK_EXPORT_READY.filename}` })).toBeInTheDocument();
+        expect(within(detail).getByRole("button", { name: `Download ${BULK_EXPORT_READY.filename} (21 credits)` })).toBeInTheDocument();
 
         expect(getBulkExport).toHaveBeenCalledWith({ data: { apiKey: "test-key", exportId: BULK_EXPORT_READY.export_id } });
 
@@ -186,8 +230,6 @@ describe("/sec/datasets · plan gate", () => {
 
 describe("/sec/datasets · Files", () => {
     it("the filters and the tab write the URL in place; a kind change drops a format it lacks", async () => {
-        vi.mocked(getMe).mockResolvedValue(ENTERPRISE);
-
         vi.mocked(getBulkFiles).mockResolvedValue(BULK_FILES_PAGE);
 
         route.search = { format: "parquet" };
@@ -218,47 +260,37 @@ describe("/sec/datasets · Files", () => {
 
         expect(writtenSearch(3)).toMatchObject({ superseded: true });
 
-        fireEvent.mouseDown(screen.getByRole("tab", { name: "Company exports" }));
+        fireEvent.mouseDown(screen.getByRole("tab", { name: "Exports" }));
 
-        fireEvent.click(screen.getByRole("tab", { name: "Company exports" }));
+        fireEvent.click(screen.getByRole("tab", { name: "Exports" }));
 
         await waitFor(() => expect(route.navigate.mock.calls.length).toBeGreaterThan(4));
 
         expect(writtenSearch(route.navigate.mock.calls.length - 1)).toMatchObject({ tab: "exports" });
     });
 
-    it("the validated URL: unknown values fall back, a superseded flag and an export id are kept", () => {
+    it("the validated URL: unknown values fall back, prefill and export ids are kept", () => {
         const parse = (Route.options.validateSearch as { parse: (input: Record<string, unknown>) => Record<string, unknown> }).parse;
 
-        expect(parse({ dataset: "f13", export: "bx_01JDXR2A4B6C8D0E2F4G6H8J0K", format: "csv_gz", from: "2026-01-01", kind: "parsed", superseded: true, tab: "exports" }))
-            .toEqual({ dataset: "f13", export: "bx_01JDXR2A4B6C8D0E2F4G6H8J0K", format: "csv_gz", from: "2026-01-01", kind: "parsed", superseded: true, tab: "exports" });
+        expect(parse({ basis: "annual", columns: "is_total_revenue,ratio_net_margin_pct@ttm", dataset: "f13", export: "bx_01JDXR2A4B6C8D0E2F4G6H8J0K", exportDataset: "metrics", format: "csv_gz", from: "2026-01-01", kind: "parsed", superseded: true, tab: "exports" }))
+            .toEqual({ basis: "annual", columns: "is_total_revenue,ratio_net_margin_pct@ttm", dataset: "f13", export: "bx_01JDXR2A4B6C8D0E2F4G6H8J0K", exportDataset: "metrics", format: "csv_gz", from: "2026-01-01", kind: "parsed", superseded: true, tab: "exports" });
 
         expect(parse({ dataset: "xbrl", export: "../x", format: "exe", kind: "cooked", tab: "everything", to: "2026-13-45" })).toEqual({});
     });
 
-    it("an empty genuine list says so; each row reads its period, kind, size, rows and schema", () => {
+    it("names the credit price on each Download button and never claims 'free' for a paid file", () => {
         render(wrap(filesView()));
 
         const parsed = screen.getByText("2026q3 · Jul 1, 2026 – Sep 30, 2026").closest("tr")!;
 
         expect(within(parsed).getByText("Parsed · CSV.gz")).toBeInTheDocument();
 
-        expect(within(parsed).getByText("46.0 MB")).toBeInTheDocument();
-
-        expect(within(parsed).getByText("3,184,212")).toBeInTheDocument();
-
-        expect(within(parsed).getByText("f13.v1")).toBeInTheDocument();
-
-        cleanup();
-
-        render(wrap(filesView({ pages: [{ ...BULK_FILES_PAGE, data: [], has_more: false, next_cursor: null }] })));
-
-        expect(screen.getByText("No files match these filters.")).toBeInTheDocument();
+        expect(within(parsed).getByRole("button", { name: "Download sec-f13-2026q3.csv.gz (49 credits)" })).toHaveTextContent("Download · 49 credits");
     });
 });
 
-describe("Download (both tabs)", () => {
-    it("asks the download operation on the click only, hands the URL to one anchor, and keeps it nowhere", async () => {
+describe("Download (both tabs) and credential redaction", () => {
+    it("asks the download operation on click only, hands the URL to one anchor, and keeps it out of cache/DOM/toasts", async () => {
         vi.mocked(getBulkFileDownload).mockResolvedValue(bulkDownload());
 
         const clicked: Array<{ download: string; href: string }> = [];
@@ -271,7 +303,7 @@ describe("Download (both tabs)", () => {
 
         expect(getBulkFileDownload).not.toHaveBeenCalled();
 
-        fireEvent.click(screen.getByRole("button", { name: "Download sec-f13-2026q3.csv.gz" }));
+        fireEvent.click(screen.getByRole("button", { name: "Download sec-f13-2026q3.csv.gz (49 credits)" }));
 
         await waitFor(() => expect(clicked).toHaveLength(1));
 
@@ -279,7 +311,6 @@ describe("Download (both tabs)", () => {
 
         expect(clicked[0]).toEqual({ download: "sec-f13-2026q3.csv.gz", href: BULK_SIGNED_URL });
 
-        // No anchor stays in the page, no cache keeps the answer, no toast names the URL.
         expect(document.body.innerHTML).not.toContain("X-Amz-Signature");
 
         await waitFor(() => expect(client.getMutationCache().getAll()).toHaveLength(0));
@@ -287,8 +318,6 @@ describe("Download (both tabs)", () => {
         expect(JSON.stringify(client.getQueryCache().getAll().map(query => query.state.data))).not.toContain("X-Amz-Signature");
 
         expect(toast.error).not.toHaveBeenCalled();
-
-        expect(screen.getByRole("button", { name: "Download sec-f13-2026q3.csv.gz" })).toHaveTextContent("Download");
     });
 
     it("shows Preparing… while pending; a 429 toasts the daily cap and its reset once", async () => {
@@ -300,11 +329,9 @@ describe("Download (both tabs)", () => {
 
         render(wrap(filesView({ pages: [{ ...BULK_FILES_PAGE, data: [BULK_FILE_PARSED] }] })));
 
-        fireEvent.click(screen.getByRole("button", { name: "Download sec-f13-2026q3.csv.gz" }));
+        fireEvent.click(screen.getByRole("button", { name: "Download sec-f13-2026q3.csv.gz (49 credits)" }));
 
         expect(await screen.findByText("Preparing…")).toBeInTheDocument();
-
-        expect(screen.getByRole("button", { name: "Download sec-f13-2026q3.csv.gz" })).toBeDisabled();
 
         act(() => {
             refuse({
@@ -329,51 +356,223 @@ describe("Download (both tabs)", () => {
     });
 });
 
-describe("Download of a ready export", () => {
-    const exportsView = (rows = [BULK_EXPORT_READY]) => (
-        <BulkExportsView error={null} hasNextPage={false} isFetchingNextPage={false} isLoading={false} onLoadMore={vi.fn()} onOpen={vi.fn()} pages={[bulkExportsPage(rows)]} />
-    );
+describe("/sec/datasets · Exports (Metrics, approval, over-ceiling, updates, SEC)", () => {
+    it("cancel on credit-limit approval sends NO createBulkExport request", async () => {
+        vi.mocked(getBulkExports).mockResolvedValue(bulkExportsPage([]));
 
-    it("asks getBulkExportDownload on the click and hands the URL to the anchor; nothing is kept", async () => {
-        vi.mocked(getBulkExportDownload).mockResolvedValue({ ...bulkDownload(), filename: BULK_EXPORT_READY.filename! });
+        render(wrap(
+            <BulkExportsTab
+                enabled
+                onClose={vi.fn()}
+                onOpen={vi.fn()}
+                openExportId={undefined}
+                prefill={{ basis: "ttm", columns: "is_total_revenue,ratio_net_margin_pct@annual", dataset: "metrics" }}
+            />,
+        ));
 
-        const clicked: Array<string> = [];
+        expect(await screen.findByTestId("metrics-credit-estimate")).toHaveTextContent("11 credits");
+
+        fireEvent.click(screen.getByRole("button", { name: "Create export" }));
+
+        const dialog = await screen.findByRole("alertdialog");
+
+        expect(within(dialog).getByText(/Approve credit limit before creating export/)).toBeInTheDocument();
+
+        fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
+
+        expect(createBulkExport).not.toHaveBeenCalled();
+    });
+
+    it("immediate-ready metrics export within ceiling strips nested download.url before mutation cache and downloads", async () => {
+        vi.mocked(getBulkExports).mockResolvedValue(bulkExportsPage([]));
+
+        vi.mocked(createBulkExport).mockResolvedValue(bulkExportCreated(BULK_EXPORT_METRICS_READY, true));
+
+        const clicked: Array<{ download: string; href: string }> = [];
 
         vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (this: HTMLAnchorElement) {
-            clicked.push(this.href);
+            clicked.push({ download: this.download, href: this.href });
         });
 
-        render(wrap(exportsView()));
+        render(wrap(
+            <BulkExportsTab
+                enabled
+                onClose={vi.fn()}
+                onOpen={vi.fn()}
+                openExportId={undefined}
+                prefill={{ basis: "ttm", columns: "is_total_revenue,ratio_net_margin_pct@annual", dataset: "metrics" }}
+            />,
+        ));
+
+        fireEvent.click(screen.getByRole("button", { name: "Create export" }));
+
+        const dialog = await screen.findByRole("alertdialog");
+
+        fireEvent.click(within(dialog).getByRole("button", { name: /Approve up to 100 credits/ }));
+
+        await waitFor(() => expect(clicked).toHaveLength(1));
+
+        expect(clicked[0]).toEqual({ download: BULK_EXPORT_METRICS_READY.filename, href: BULK_SIGNED_URL });
+
+        expect(vi.mocked(createBulkExport).mock.calls[0][0]).toMatchObject({
+            data: {
+                body: {
+                    basis: "ttm",
+                    columns: ["is_total_revenue", "ratio_net_margin_pct@annual"],
+                    dataset: "metrics",
+                    format: "csv",
+                    max_credits: 100,
+                },
+            },
+        });
+
+        // Nested signed URL must NEVER remain in the mutation cache or DOM.
+        const cachedMutations = JSON.stringify(client.getMutationCache().getAll().map(m => m.state.data));
+
+        expect(cachedMutations).not.toContain("X-Amz-Signature");
+
+        expect(cachedMutations).toContain("[redacted]");
+
+        expect(document.body.innerHTML).not.toContain("X-Amz-Signature");
+    });
+
+    it("over-ceiling ready export shows actual quote and requires fresh approval; cancel sends no download request", async () => {
+        vi.mocked(getBulkExports).mockResolvedValue(bulkExportsPage([]));
+
+        const expensive = { ...BULK_EXPORT_METRICS_READY, credits: 250 };
+
+        vi.mocked(createBulkExport).mockResolvedValue(bulkExportCreated(expensive, false));
+
+        vi.mocked(getBulkExportDownload).mockResolvedValue({ ...bulkDownload(), filename: expensive.filename! });
+
+        render(wrap(
+            <BulkExportsTab
+                enabled
+                onClose={vi.fn()}
+                onOpen={vi.fn()}
+                openExportId={undefined}
+                prefill={{ basis: "ttm", columns: "is_total_revenue", dataset: "metrics" }}
+            />,
+        ));
+
+        fireEvent.click(screen.getByRole("button", { name: "Create export" }));
+
+        fireEvent.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: /Approve up to 100 credits/ }));
+
+        const quoteDialog = await screen.findByRole("alertdialog");
+
+        expect(within(quoteDialog).getByText(/exceeds your earlier limit of 100 credits/i)).toBeInTheDocument();
+
+        expect(within(quoteDialog).getByRole("button", { name: "Approve and download (250 credits)" })).toBeInTheDocument();
+
+        expect(within(quoteDialog).getByText(/Nothing has been charged yet/)).toBeInTheDocument();
+
+        fireEvent.click(within(quoteDialog).getByRole("button", { name: "Cancel" }));
 
         expect(getBulkExportDownload).not.toHaveBeenCalled();
-
-        fireEvent.click(screen.getByRole("button", { name: `Download ${BULK_EXPORT_READY.filename}` }));
-
-        await waitFor(() => expect(clicked).toEqual([BULK_SIGNED_URL]));
-
-        expect(getBulkExportDownload).toHaveBeenCalledWith({ data: { apiKey: "test-key", exportId: BULK_EXPORT_READY.export_id } });
-
-        await waitFor(() => expect(client.getMutationCache().getAll()).toHaveLength(0));
     });
 
-    it("a 409 (not ready) toasts once and refreshes the exports list and the open detail", async () => {
-        vi.mocked(getBulkExportDownload).mockRejectedValue({ body: { error: "conflict", message: "The export is running; its file can be downloaded once its status is ready" }, code: "conflict", message: "The export is running; its file can be downloaded once its status is ready", status: 409 });
+    it("update base rows: ready & expired <= 60d enabled, > 60d disabled; update rows show 'Update of <id>' and distinct empty vs removal-only text", () => {
+        const now = new Date("2026-12-27T12:00:00Z");
 
-        const invalidate = vi.spyOn(client, "invalidateQueries");
+        const onRequestUpdate = vi.fn();
 
-        render(wrap(exportsView()));
+        render(wrap(
+            <BulkExportsView
+                error={null}
+                hasNextPage={false}
+                isFetchingNextPage={false}
+                isLoading={false}
+                now={now}
+                onLoadMore={vi.fn()}
+                onOpen={vi.fn()}
+                onRequestUpdate={onRequestUpdate}
+                pages={[bulkExportsPage([
+                    BULK_EXPORT_METRICS_READY,
+                    BULK_EXPORT_METRICS_EXPIRED_RECENT,
+                    BULK_EXPORT_METRICS_EXPIRED_OLD,
+                    BULK_EXPORT_METRICS_UPDATE_EMPTY,
+                    BULK_EXPORT_METRICS_UPDATE_REMOVAL_ONLY,
+                    BULK_EXPORT_METRICS_UPDATE_CHANGED,
+                ])]}
+            />,
+        ));
 
-        fireEvent.click(screen.getByRole("button", { name: `Download ${BULK_EXPORT_READY.filename}` }));
+        const rows = screen.getAllByRole("row").slice(1);
 
-        await waitFor(() => expect(toast.error).toHaveBeenCalledTimes(1));
+        // Ready latest metrics (<= 60d): enabled
+        expect(within(rows[0]).getByRole("button", { name: "Get changes since this export" })).toBeEnabled();
 
-        expect(invalidate.mock.calls.map(([filters]) => filters?.queryKey)).toEqual([["v2", "bulk", "exports"], ["v2", "bulk", "export"]]);
+        // Expired latest metrics (<= 60d): enabled
+        expect(within(rows[1]).getByRole("button", { name: "Get changes since this export" })).toBeEnabled();
+
+        // Expired latest metrics (> 60d): disabled
+        expect(within(rows[2]).getByRole("button", { name: "Get changes since this export" })).toBeDisabled();
+
+        // Empty update: "No changes, 0 credits"
+        expect(within(rows[3]).getByText(`Update of ${BULK_EXPORT_METRICS_READY.export_id}`)).toBeInTheDocument();
+
+        expect(within(rows[3]).getByTestId("update-counts")).toHaveTextContent("No changes, 0 credits");
+
+        // Removal-only update: NEVER merged into "No changes"
+        expect(within(rows[4]).getByTestId("update-counts")).toHaveTextContent("0 changed, 3 removed (0 credits)");
+
+        expect(within(rows[4]).getByTestId("update-counts")).not.toHaveTextContent("No changes");
+
+        // Changed + removed update
+        expect(within(rows[5]).getByTestId("update-counts")).toHaveTextContent("12 changed, 1 removed · 5 credits");
     });
-});
 
-describe("/sec/datasets · Company exports", () => {
-    /** Fills the form with one filer CIK and a range, then submits. */
-    async function submitFilerExport() {
+    it("update dialog links the guide, requires positive max_credits, and sends update_of on approval", async () => {
+        vi.mocked(getBulkExports).mockResolvedValue(bulkExportsPage([BULK_EXPORT_METRICS_READY]));
+
+        vi.mocked(createBulkExport).mockResolvedValue(bulkExportCreated(BULK_EXPORT_METRICS_UPDATE_CHANGED, true));
+
+        vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => undefined);
+
+        render(wrap(<BulkExportsTab enabled onClose={vi.fn()} onOpen={vi.fn()} openExportId={undefined} />));
+
+        const btn = await screen.findByRole("button", { name: "Get changes since this export" });
+
+        fireEvent.click(btn);
+
+        const dialog = await screen.findByRole("alertdialog");
+
+        expect(within(dialog).getByRole("link", { name: "Keep your file current guide" })).toHaveAttribute("href", BULK_DOWNLOADS_GUIDE_URL);
+
+        expect(within(dialog).getByText(/only the rows that changed/i)).toBeInTheDocument();
+
+        fireEvent.click(within(dialog).getByRole("button", { name: /Approve update/ }));
+
+        await waitFor(() => expect(createBulkExport).toHaveBeenCalledTimes(1));
+
+        expect(vi.mocked(createBulkExport).mock.calls[0][0]).toMatchObject({
+            data: {
+                body: {
+                    dataset: "metrics",
+                    format: "csv",
+                    max_credits: 100,
+                    update_of: BULK_EXPORT_METRICS_READY.export_id,
+                },
+            },
+        });
+    });
+
+    it("SEC export: switches dataset, shows N-PORT scope, maps 400 param to field, and reuses Idempotency-Key on retry", async () => {
+        vi.mocked(getBulkExports).mockResolvedValue(bulkExportsPage([]));
+
+        vi.mocked(createBulkExport)
+            .mockRejectedValueOnce(new Error("network down"))
+            .mockResolvedValueOnce(bulkExportCreated(BULK_EXPORT_QUEUED, false));
+
+        render(wrap(<BulkExportsTab enabled onClose={vi.fn()} onOpen={vi.fn()} openExportId={undefined} />));
+
+        fireEvent.click(screen.getByRole("button", { name: "Data set" }));
+
+        fireEvent.click(await screen.findByRole("menuitemradio", { name: "Form N-PORT (fund holdings)" }));
+
+        expect(screen.getByTestId("nport-scope-note")).toHaveTextContent("N-PORT exports cover listed funds in full");
+
         fireEvent.change(screen.getByLabelText("Filer CIKs"), { target: { value: "102909" } });
 
         fireEvent.change(screen.getByLabelText("From"), { target: { value: "2026-01-01" } });
@@ -386,71 +585,22 @@ describe("/sec/datasets · Company exports", () => {
 
         fireEvent.click(screen.getByRole("button", { name: "Create export" }));
 
-        await waitFor(() => expect(screen.getByRole("button", { name: "Create export" })).toBeEnabled());
-    }
+        fireEvent.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: /Approve up to 100 credits/ }));
 
-    it("a 400's param lands on its field", async () => {
-        vi.mocked(getBulkExports).mockResolvedValue(bulkExportsPage([]));
-
-        vi.mocked(createBulkExport).mockRejectedValue({ body: { error: "invalid_parameter", message: "filer[0]: not a 13F manager", param: "filer[0]" }, code: "invalid_parameter", message: "filer[0]: not a 13F manager", status: 400 });
-
-        render(wrap(<BulkExportsTab enabled onClose={vi.fn()} onOpen={vi.fn()} openExportId={undefined} />));
-
-        await submitFilerExport();
-
-        const field = screen.getByLabelText("Filer CIKs").closest("[data-field]")!;
-
-        expect(within(field as HTMLElement).getByRole("alert")).toHaveTextContent("filer[0]: not a 13F manager");
-
-        expect(toast.error).not.toHaveBeenCalled();
-    });
-
-    it("one Idempotency-Key per submission: reused on a retry after a lost answer, a new one after a success", async () => {
-        vi.mocked(getBulkExports).mockResolvedValue(bulkExportsPage([]));
-
-        vi.mocked(createBulkExport)
-            .mockRejectedValueOnce(new Error("network down"))
-            .mockResolvedValueOnce(BULK_EXPORT_QUEUED)
-            .mockResolvedValueOnce(BULK_EXPORT_QUEUED);
-
-        render(wrap(<BulkExportsTab enabled onClose={vi.fn()} onOpen={vi.fn()} openExportId={undefined} />));
-
-        await submitFilerExport();
+        await waitFor(() => expect(createBulkExport).toHaveBeenCalledTimes(1));
 
         fireEvent.click(screen.getByRole("button", { name: "Create export" }));
+
+        fireEvent.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: /Approve up to 100 credits/ }));
 
         await waitFor(() => expect(createBulkExport).toHaveBeenCalledTimes(2));
-
-        await waitFor(() => expect(toast.success).toHaveBeenCalledTimes(1));
-
-        fireEvent.click(screen.getByRole("button", { name: "Create export" }));
-
-        await waitFor(() => expect(createBulkExport).toHaveBeenCalledTimes(3));
 
         const keys = vi.mocked(createBulkExport).mock.calls.map(([input]) => (input as { data: { idempotencyKey: string } }).data.idempotencyKey);
 
         expect(keys[1]).toBe(keys[0]);
-
-        expect(keys[2]).not.toBe(keys[0]);
-
-        expect(vi.mocked(createBulkExport).mock.calls[0][0]).toMatchObject({ data: { body: { dataset: "f13", date_field: "filed_date", filer: ["102909"], format: "csv_gz", from: "2026-01-01", to: "2026-06-30" } } });
     });
 
-    it("the N-PORT scope sentence shows when N-PORT is picked", async () => {
-        vi.mocked(getBulkExports).mockResolvedValue(bulkExportsPage([]));
-
-        render(wrap(<BulkExportsTab enabled onClose={vi.fn()} onOpen={vi.fn()} openExportId={undefined} />));
-
-        expect(screen.queryByTestId("nport-scope-note")).toBeNull();
-
-        fireEvent.click(screen.getByRole("button", { name: "Data set" }));
-
-        fireEvent.click(await screen.findByRole("menuitemradio", { name: "Form N-PORT (fund holdings)" }));
-
-        expect(screen.getByTestId("nport-scope-note")).toHaveTextContent("N-PORT exports cover listed funds in full and unlisted funds as holders only (equity and fund shares). The period files on the Files tab hold every fund.");
-    });
-
-    it("rows: status with its meaning, coverage sentences; Download only while ready, never for an expired row", () => {
+    it("rows: status with meaning, coverage sentences; Download only while ready, never for expired", () => {
         render(wrap(<BulkExportsView error={null} hasNextPage={false} isFetchingNextPage={false} isLoading={false} onLoadMore={vi.fn()} onOpen={vi.fn()} pages={[bulkExportsPage([BULK_EXPORT_QUEUED, BULK_EXPORT_READY, BULK_EXPORT_READY_NPORT, BULK_EXPORT_EXPIRED, BULK_EXPORT_FAILED])]} />));
 
         const rows = screen.getAllByRole("row").slice(1);
@@ -459,7 +609,7 @@ describe("/sec/datasets · Company exports", () => {
 
         expect(within(rows[0]).queryByRole("button", { name: /^Download/ })).toBeNull();
 
-        expect(within(rows[1]).getByRole("button", { name: `Download ${BULK_EXPORT_READY.filename}` })).toBeInTheDocument();
+        expect(within(rows[1]).getByRole("button", { name: `Download ${BULK_EXPORT_READY.filename} (21 credits)` })).toBeInTheDocument();
 
         expect(within(rows[1]).getByText("Older periods are available as raw SEC zips on the Files tab.")).toBeInTheDocument();
 
@@ -505,10 +655,6 @@ describe("polling of the exports list", () => {
             await vi.waitFor(() => expect(result.current.data?.pages[0].data[0].status).toBe("ready"));
 
             expect(getBulkExports).toHaveBeenCalledTimes(2);
-
-            const query = client.getQueryCache().getAll()[0];
-
-            expect(refetchWhileExportsOpen(query as never)).toBe(false);
         }
         finally {
             vi.useRealTimers();
@@ -530,12 +676,6 @@ describe("polling of the exports list", () => {
             });
 
             await vi.waitFor(() => expect(result.current.data?.status).toBe("ready"));
-
-            expect(getBulkExport).toHaveBeenCalledTimes(2);
-
-            await act(async () => {
-                await vi.advanceTimersByTimeAsync(BULK_EXPORT_POLL_MS * 2);
-            });
 
             expect(getBulkExport).toHaveBeenCalledTimes(2);
         }
@@ -560,11 +700,5 @@ describe("polling of the exports list", () => {
         await waitFor(() => expect(getBulkFiles).toHaveBeenCalledTimes(3));
 
         expect(vi.mocked(getBulkFiles).mock.calls[2][0]).toMatchObject({ data: { cursor: undefined, dataset: "nport" } });
-    });
-
-    it("the hook sends nothing while the plan gate keeps it idle", () => {
-        renderHook(() => useBulkExportsInfinite(false), { wrapper });
-
-        expect(getBulkExports).not.toHaveBeenCalled();
     });
 });

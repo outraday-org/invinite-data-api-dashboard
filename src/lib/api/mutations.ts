@@ -6,6 +6,7 @@ import * as React from "react";
 import { useApiKeyStore } from "@/lib/stores/api-key-store";
 
 import { ApiRequestError, rethrowApiError } from "./errors";
+import { REDACTED } from "./request-meta";
 import { batchAlertUsers, deleteAlertUser, pauseAlertUser, resumeAlertUser, updateAlertUser, updateAlertUserDefaults } from "./server-functions-alert-users";
 import { batchAlerts, createAlert, deleteAlert, pauseAlert, resumeAlert, testAlert, updateAlert } from "./server-functions-alerts";
 import { approveChange, declineChange } from "./server-functions-approvals";
@@ -64,6 +65,88 @@ export type Invalidates<TOperation extends WriteOperationId> = ((result: WriteRe
 /** The mutation key of a write (the API inspector lists settled writes by it). */
 export const writeMutationKey = (operationId: WriteOperationId) => ["write", operationId] as const;
 
+// One-shot storage for signed download URLs stripped before React Query caches a mutation result.
+const detachedDownloadUrls = new WeakMap<object, string>();
+
+/**
+ * Strips top-level (`getBulkFileDownload` / `getBulkExportDownload`) or nested (`createBulkExport` `download.url`)
+ * signed download URLs in place before React Query caches the mutation result, keeping the raw URL only in a
+ * non-serializable one-shot WeakMap until the click handler consumes it.
+ */
+export function detachSignedDownloadUrl(operationId: WriteOperationId, result: unknown): void {
+    if (!result || typeof result !== "object") return;
+
+    if (operationId === "getBulkFileDownload" || operationId === "getBulkExportDownload") {
+        const record = result as { url?: unknown };
+
+        if (typeof record.url === "string" && record.url !== REDACTED) {
+            detachedDownloadUrls.set(result, record.url);
+
+            record.url = REDACTED;
+        }
+
+        return;
+    }
+
+    if (operationId === "createBulkExport") {
+        const record = result as { download?: unknown };
+
+        if (record.download && typeof record.download === "object") {
+            const download = record.download as { url?: unknown };
+
+            if (typeof download.url === "string" && download.url !== REDACTED) {
+                detachedDownloadUrls.set(result, download.url);
+
+                detachedDownloadUrls.set(record.download, download.url);
+
+                download.url = REDACTED;
+            }
+        }
+    }
+}
+
+/**
+ * Consumes a detached signed download URL once (for `saveSignedUrl`) and removes it from memory immediately.
+ * Also handles an un-detached object by redacting its `url` / `download.url` in place.
+ */
+export function consumeSignedDownloadUrl(target: unknown): null | string {
+    if (!target || typeof target !== "object") return null;
+
+    const record = target as { download?: unknown; url?: unknown };
+
+    const fromMap = detachedDownloadUrls.get(target) ?? (record.download && typeof record.download === "object" ? detachedDownloadUrls.get(record.download) : undefined);
+
+    if (fromMap !== undefined) {
+        detachedDownloadUrls.delete(target);
+
+        if (record.download && typeof record.download === "object") detachedDownloadUrls.delete(record.download);
+
+        return fromMap;
+    }
+
+    if (typeof record.url === "string" && record.url !== REDACTED) {
+        const raw = record.url;
+
+        record.url = REDACTED;
+
+        return raw;
+    }
+
+    if (record.download && typeof record.download === "object") {
+        const download = record.download as { url?: unknown };
+
+        if (typeof download.url === "string" && download.url !== REDACTED) {
+            const raw = download.url;
+
+            download.url = REDACTED;
+
+            return raw;
+        }
+    }
+
+    return null;
+}
+
 /**
  * Runs one write through its server function. No optimistic update: on success the listed query keys are refetched
  * (the page shows the server's answer); on error the caller gets the revived `ApiRequestError` (status, code, `param`,
@@ -79,11 +162,15 @@ export function useApiMutation<TOperation extends WriteOperationId>(operationId:
 
     return useMutation<WriteResult<TOperation>, Error, WriteInput<TOperation>>({
         ...(gcTime === undefined ? {} : { gcTime }),
-        mutationFn: (input) => {
+        mutationFn: async (input): Promise<WriteResult<TOperation>> => {
             // One table of server functions with different inputs: the entry of `operationId` takes `WriteInput<TOperation>`.
             const run = WRITES[operationId] as unknown as (options: { data: unknown }) => Promise<WriteResult<TOperation>>;
 
-            return run({ data: { ...input, apiKey: apiKey ?? undefined } }).catch(rethrowApiError);
+            const result = await run({ data: { ...input, apiKey: apiKey ?? undefined } }).catch(rethrowApiError);
+
+            detachSignedDownloadUrl(operationId, result);
+
+            return result;
         },
         mutationKey: writeMutationKey(operationId),
         onSuccess: async (result, input) => {

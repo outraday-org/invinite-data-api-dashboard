@@ -2,8 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { getRequest } from "@tanstack/react-start/server";
 import { z } from "zod";
 
-import type { ScreenFilter, ScreenWhere, ScreenWhereGroup, ScreenWhereLeafGroup } from "../screen/screen-state";
-import type { operations } from "./schema";
+import type { ScreenFilter, ScreenOperationBody, ScreenWhere, ScreenWhereGroup, ScreenWhereLeafGroup } from "../screen/screen-state";
 import type { ScreenCompaniesResponse, ScreenFieldCatalogResponse, ScreenMatrixResponse } from "./types";
 
 import { SCREEN_BASES, SCREEN_LIMITS, SCREEN_OPERATORS, validateMatrixMetricsCsv } from "../screen/screen-state";
@@ -11,8 +10,6 @@ import { createApiClient } from "./client.server";
 import { throwApiError } from "./errors";
 import { asOfDay } from "./financial-history";
 import { apiKeySchema, pageInput } from "./server-schemas";
-
-type ScreenOperationBody = operations["screenCompanies"]["requestBody"]["content"]["application/json"];
 
 const basis = z.enum(SCREEN_BASES);
 
@@ -102,6 +99,7 @@ const screenBodyBase = {
     as_of: asOfDay.optional(),
     basis: basis.optional(),
     columns: z.array(screenColumn).max(SCREEN_LIMITS.maxColumns).optional(),
+    consistency: z.enum(["strict", "relaxed"]).optional(),
     include_delisted: z.boolean().optional(),
     max_period_age_months: z.number().int().min(1).max(Number.MAX_SAFE_INTEGER).optional(),
     sort: screenSort.optional(),
@@ -145,6 +143,10 @@ const screenBody: z.ZodType<ScreenOperationBody> = z.union([
     z.strictObject({
         ...screenBodyBase,
         where: screenWhere,
+    }),
+    z.strictObject({
+        ...screenBodyBase,
+        columns: z.array(screenColumn).min(1).max(SCREEN_LIMITS.maxColumns),
     }),
 ]).refine(
     body => !hasMixedEffectiveColumnCollision(body),

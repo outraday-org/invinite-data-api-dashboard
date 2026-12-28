@@ -308,6 +308,23 @@ export function LandingView({ holiday, ipos, live, timeZone, today, week }: Land
                 </div>
             </Section>
 
+            <Section description="Screen companies in the browser or export all prepared metrics as one file." title="Screening & bulk exports">
+                <div className="flex flex-wrap items-center gap-3 text-sm">
+                    <Link className="text-primary inline-flex items-center gap-1 font-medium underline-offset-4 hover:underline" to="/screen">
+                        Company screen
+                        <ChevronRightIcon aria-hidden className="size-3.5" />
+                    </Link>
+                    <Link
+                        className="text-primary inline-flex items-center gap-1 font-medium underline-offset-4 hover:underline"
+                        search={{ exportDataset: "metrics", tab: "exports" }}
+                        to="/sec/datasets"
+                    >
+                        All metrics as a file
+                        <ChevronRightIcon aria-hidden className="size-3.5" />
+                    </Link>
+                </div>
+            </Section>
+
             <Section description={`${operationCount} HTTP operations in ${API_FAMILIES.length} families, plus one WebSocket stream.`} title="What the API covers">
                 <CoverageList />
             </Section>

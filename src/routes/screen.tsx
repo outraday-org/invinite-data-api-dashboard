@@ -3,8 +3,10 @@ import { z } from "zod";
 
 import type { ScreenDraft } from "@/lib/screen/screen-state";
 
+import { DEFAULT_API_BASE_URL } from "@/components/api/request-panel";
 import { ScreenView } from "@/components/screen/screen-view";
 import { PageContainer } from "@/components/ui/page-container";
+import { useApiBaseUrl } from "@/lib/api/queries";
 import { getScreenFieldPage, getScreenMatrixPage, getScreenPage } from "@/lib/api/server-functions-screen";
 import { titleHead } from "@/lib/layout";
 import { useApiKeyStore } from "@/lib/stores/api-key-store";
@@ -38,6 +40,8 @@ function ScreenPage() {
 
     const apiKey = useApiKeyStore(state => state.apiKey) ?? undefined;
 
+    const apiBaseUrl = useApiBaseUrl() ?? DEFAULT_API_BASE_URL;
+
     const accountRevision = useApiKeyStore(state => state.apiKeyUpdatedAt);
 
     const hydrated = useApiKeyStore(state => state.hasHydrated);
@@ -54,6 +58,7 @@ function ScreenPage() {
                                     ? getScreenPage({ data: { apiKey, body: input.body, query: input.query } })
                                     : getScreenMatrixPage({ data: { apiKey, query: input.query } }),
                             }}
+                            apiBaseUrl={apiBaseUrl}
                             asOf={asOf}
                             companyLink={company => company.ticker
                                 ? <Link params={{ ticker: company.ticker }} to="/$ticker">{company.ticker}</Link>
@@ -62,6 +67,7 @@ function ScreenPage() {
                             initialDraft={initialDraft}
                             key={accountRevision}
                             onAsOfChange={day => void navigate({ ...IN_PLACE, search: prev => ({ ...prev, asOf: day }) })}
+                            onOpenExports={search => void navigate({ search, to: "/sec/datasets" })}
                             onTabChange={value => void navigate({ ...IN_PLACE, search: prev => ({ ...prev, tab: value === "screen" ? undefined : value }) })}
                             tab={tab ?? "screen"}
                         />

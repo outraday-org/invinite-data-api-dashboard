@@ -15156,7 +15156,7 @@ export const OPERATIONS = {
         },
         "credits": 0,
         "docsUrl": "https://data.invinite.com/docs/post--_v1_bulk_exports",
-        "freeTrial": false,
+        "freeTrial": true,
         "method": "POST",
         "path": "/v1/bulk/exports",
         "sdk": {
@@ -15171,7 +15171,7 @@ export const OPERATIONS = {
             "ts": "createBulkExport"
         },
         "summary": "Create a company export",
-        "tier": "enterprise"
+        "tier": "lite"
     },
     "createScript": {
         "cli": {
@@ -16029,7 +16029,7 @@ export const OPERATIONS = {
         },
         "credits": 0,
         "docsUrl": "https://data.invinite.com/docs/get--_v1_bulk_exports_{export_id}",
-        "freeTrial": false,
+        "freeTrial": true,
         "method": "GET",
         "path": "/v1/bulk/exports/{export_id}",
         "sdk": {
@@ -16046,7 +16046,7 @@ export const OPERATIONS = {
             "ts": "getBulkExport"
         },
         "summary": "Get a company export",
-        "tier": "enterprise"
+        "tier": "lite"
     },
     "getBulkExportDownload": {
         "cli": {
@@ -16056,13 +16056,18 @@ export const OPERATIONS = {
         },
         "credits": 0,
         "docsUrl": "https://data.invinite.com/docs/get--_v1_bulk_exports_{export_id}_download",
-        "freeTrial": false,
+        "freeTrial": true,
         "method": "GET",
         "path": "/v1/bulk/exports/{export_id}/download",
         "sdk": {
             "body": null,
             "className": "BulkDataApi",
             "params": {
+                "max_credits": {
+                    "kind": "number",
+                    "py": "max_credits",
+                    "ts": "maxCredits"
+                },
                 "export_id": {
                     "kind": "string",
                     "py": "export_id",
@@ -16073,7 +16078,7 @@ export const OPERATIONS = {
             "ts": "getBulkExportDownload"
         },
         "summary": "Get a company export download URL",
-        "tier": "enterprise"
+        "tier": "lite"
     },
     "getBulkFileDownload": {
         "cli": {
@@ -16083,7 +16088,7 @@ export const OPERATIONS = {
         },
         "credits": 0,
         "docsUrl": "https://data.invinite.com/docs/get--_v1_bulk_files_{file_id}_download",
-        "freeTrial": false,
+        "freeTrial": true,
         "method": "GET",
         "path": "/v1/bulk/files/{file_id}/download",
         "sdk": {
@@ -16100,7 +16105,7 @@ export const OPERATIONS = {
             "ts": "getBulkFileDownload"
         },
         "summary": "Get a bulk file download URL",
-        "tier": "enterprise"
+        "tier": "lite"
     },
     "getChangeApproval": {
         "cli": null,
@@ -18561,7 +18566,7 @@ export const OPERATIONS = {
         },
         "credits": 0,
         "docsUrl": "https://data.invinite.com/docs/get--_v1_bulk_exports",
-        "freeTrial": false,
+        "freeTrial": true,
         "method": "GET",
         "path": "/v1/bulk/exports",
         "sdk": {
@@ -18588,7 +18593,7 @@ export const OPERATIONS = {
             "ts": "listBulkExports"
         },
         "summary": "List company exports",
-        "tier": "enterprise"
+        "tier": "lite"
     },
     "listBulkFiles": {
         "cli": {
@@ -18598,7 +18603,7 @@ export const OPERATIONS = {
         },
         "credits": 0,
         "docsUrl": "https://data.invinite.com/docs/get--_v1_bulk_files",
-        "freeTrial": false,
+        "freeTrial": true,
         "method": "GET",
         "path": "/v1/bulk/files",
         "sdk": {
@@ -18655,7 +18660,7 @@ export const OPERATIONS = {
             "ts": "listBulkFiles"
         },
         "summary": "List SEC bulk files",
-        "tier": "enterprise"
+        "tier": "lite"
     },
     "listCagr": {
         "cli": {
@@ -18814,7 +18819,7 @@ export const OPERATIONS = {
         },
         "credits": 1,
         "docsUrl": "https://data.invinite.com/docs/get--_v1_datasets",
-        "freeTrial": false,
+        "freeTrial": true,
         "method": "GET",
         "path": "/v1/datasets",
         "sdk": {
@@ -18841,7 +18846,7 @@ export const OPERATIONS = {
             "ts": "listDatasets"
         },
         "summary": "List SEC dataset releases",
-        "tier": "enterprise"
+        "tier": "lite"
     },
     "listDebtSchedules": {
         "cli": {

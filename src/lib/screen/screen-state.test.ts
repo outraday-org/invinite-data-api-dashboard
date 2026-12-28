@@ -9,6 +9,8 @@ import {
     advanceScreenPage,
     buildScreenBody,
     buildScreenMatrixQuery,
+    bulkExportsPrefillSearch,
+    bulkMetricsLoadSnippet,
     canReturnToSimple,
     cloneScreenColumns,
     countGroupLeaves,
@@ -31,6 +33,7 @@ import {
     returnToSimpleMode,
     SCREEN_OPERATORS,
     SCREEN_PRESETS,
+    screenCurlSnippet,
     screenDraftForBasis,
     screenFieldChoices,
     screenFieldGroup,
@@ -38,6 +41,7 @@ import {
     screenFilterInput,
     screenPage,
     screenPresetDraft,
+    screenPythonSdkSnippet,
     screenValueQuality,
     submittedResultColumns,
     timeBasisName,
@@ -173,7 +177,7 @@ describe("screen field choices and request body", () => {
         const threshold = { field: margin.key, operator: "gte", values: ["10"] } as const;
 
         const inputs: ReadonlyArray<Partial<ScreenDraft>> = [
-            { filters: [] },
+            { columns: [], filters: [] },
             { filters: Array.from({ length: 21 }, () => threshold) },
             { filters: [{ field: margin.key, operator: "between", values: ["20", "10"] }] },
             { filters: [{ ...threshold, values: ["10", "20"] }] },
@@ -1128,5 +1132,77 @@ describe("mixed-period drafts, conflicts, history eligibility and pager identity
             { basis: "annual", field: "is_total_revenue", outputKey: "is_total_revenue@annual" },
             { field: "is_total_revenue", outputKey: "is_total_revenue" },
         ]);
+    });
+
+    it("omits filters when empty in Simple mode (requires >= 1 column) and builds code handoff snippets", () => {
+        const emptyFiltered = buildScreenBody({
+            basis: "ttm",
+            columns: [
+                createScreenColumn("is_total_revenue"),
+                createScreenColumn("ratio_gross_margin_pct", "annual"),
+            ],
+            filters: [],
+            includeDelisted: false,
+            maxPeriodAgeMonths: 18,
+            sort: { direction: "asc", field: "cik" },
+        }, catalog);
+
+        expect(emptyFiltered.ok).toBe(true);
+
+        if (emptyFiltered.ok) {
+            expect("filters" in emptyFiltered.value).toBe(false);
+
+            expect("where" in emptyFiltered.value).toBe(false);
+
+            const curl = screenCurlSnippet(emptyFiltered.value, "https://api.test");
+
+            expect(curl).toContain("POST");
+
+            expect(curl).toContain("/v1/screen");
+
+            expect(curl).toContain("$INVINITE_API_KEY");
+
+            expect(curl).not.toContain("\"filters\":[]");
+
+            const py = screenPythonSdkSnippet(emptyFiltered.value);
+
+            expect(py).toContain("sdk.ScreenApi(client).screen_companies(");
+
+            expect(py).toContain("sdk.ScreenCompaniesRequest.from_dict(payload)");
+
+            expect(py).toContain("json.loads(");
+
+            expect(py).not.toContain("DataApiClient");
+        }
+
+        const noColsNoFilters = buildScreenBody({
+            basis: "ttm",
+            columns: [],
+            filters: [],
+            includeDelisted: false,
+            maxPeriodAgeMonths: 18,
+            sort: { direction: "asc", field: "cik" },
+        }, catalog);
+
+        expect(noColsNoFilters).toEqual({
+            message: "Choose 1 to 30 columns when running without filters.",
+            ok: false,
+        });
+
+        const cols = [
+            createScreenColumn("is_total_revenue"),
+            createScreenColumn("ratio_net_margin_pct", "annual"),
+        ];
+
+        expect(bulkMetricsLoadSnippet(cols, { asOf: "2026-03-31", basis: "quarterly", includeDelisted: true })).toBe(
+            "df = client.load_bulk(\"metrics\", columns=[\"is_total_revenue\",\"ratio_net_margin_pct@annual\"], basis=\"quarterly\", as_of=\"2026-03-31\", include_delisted=True)",
+        );
+
+        expect(bulkExportsPrefillSearch(cols, { basis: "ttm" })).toEqual({
+            basis: "ttm",
+            columns: "is_total_revenue,ratio_net_margin_pct@annual",
+            exportDataset: "metrics",
+            tab: "exports",
+        });
     });
 });

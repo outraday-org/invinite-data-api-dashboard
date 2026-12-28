@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { BULK_EXPORT_QUEUED, BULK_FILES_PAGE, bulkDownload, bulkExportsPage } from "../sec/bulk-fixtures";
+import { BULK_EXPORT_QUEUED, BULK_FILES_PAGE, bulkDownload, bulkExportCreated, bulkExportsPage } from "../sec/bulk-fixtures";
 import { ApiRequestError } from "./errors";
 
 const env = vi.hoisted(() => ({ INVINITE_DATA_API_KEY: undefined as string | undefined, INVINITE_DATA_API_URL: "https://api.test" }));
@@ -91,11 +91,13 @@ describe("the bulk requests (Data API 12.2)", () => {
 
         expect(one[0].url).toBe(`https://api.test/v1/bulk/exports/${BULK_EXPORT_QUEUED.export_id}`);
 
-        const created = mockFetch(json(BULK_EXPORT_QUEUED, 202));
+        const createdResponse = bulkExportCreated(BULK_EXPORT_QUEUED, false);
 
-        const body = { company: ["AAPL"], dataset: "f13" as const, from: "2026-01-01", to: "2026-06-30" };
+        const created = mockFetch(json(createdResponse, 202));
 
-        expect(await requests.createBulkExportRequest(createApiClient("k"), { body, idempotencyKey: "key-1" })).toEqual(BULK_EXPORT_QUEUED);
+        const body = { company: ["AAPL"], dataset: "f13" as const, from: "2026-01-01", max_credits: 50, to: "2026-06-30" };
+
+        expect(await requests.createBulkExportRequest(createApiClient("k"), { body, idempotencyKey: "key-1" })).toEqual(createdResponse);
 
         expect(created[0]).toMatchObject({ method: "POST", url: "https://api.test/v1/bulk/exports" });
 

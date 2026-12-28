@@ -1589,13 +1589,13 @@ export interface paths {
         put?: never;
         /**
          * Screen operating companies
-         * @description List operating companies that match prepared annual, trailing-twelve-month or single-quarter financial filters.
+         * @description List operating companies with prepared filters or across the full universe; for bulk files see POST /v1/bulk/exports and the own-screener guide.
          *
-         *     Send 1–20 filters or a where group; any filter, column or sort may pin annual, quarterly or ttm. Values use the units from GET /v1/catalog/screen-fields: 10% growth is 10 here. Annual growth supports YoY only. Pinned values and value_flags return as field@basis beside default_basis and period_ends. Submit the same body with the next cursor in the query. A data refresh expires the cursor.
+         *     Send 1–20 filters, a where group, or omit both with 1–30 columns to read all companies; any filter, column or sort may pin annual, quarterly or ttm. Values use GET /v1/catalog/screen-fields units (10% growth is 10; annual growth is YoY only). Pinned values and value_flags return as field@basis beside default_basis and period_ends.
          *
-         *     Set as_of in the request body to screen archived snapshots under today’s calculation rules and split basis; period age is measured per requested basis from that date. Market, profile, valuation and dividend fields are current TTM values without history. Debt maturity fields (TTM only) use the newest maturity table filed before that date.
+         *     Submit the same body with the next cursor in the query. Default consistency strict expires the cursor on row refreshes; consistency relaxed with omitted, cik or -cik sort continues past the last numeric CIK across rewrites (not a snapshot) and reports meta.consistency and meta.revision_changed.
          *
-         *     Typed company fields filter in their own type and return as row properties. Companies with at least one eligible requested period survive; unresolved archive gaps at the cutoff are omitted. Coverage describes the retained roster; identity_as_of names the archived identity.
+         *     Set as_of to screen archived snapshots under current rules and split basis (strict only); market, profile, valuation and dividend fields are current TTM only, while debt maturity uses the latest prior table. Typed company fields return as row properties; unresolved archive gaps are omitted.
          */
         post: operations["screenCompanies"];
         delete?: never;
@@ -2115,9 +2115,9 @@ export interface paths {
          * Get a bulk file download URL
          * @description Get a short-lived download URL for one file of the SEC bulk catalog.
          *
-         *     Enterprise only. An account gets 500 download URLs and 200 GB of file size per UTC day; past either, `429 rate_limited` with `Retry-After`. If the budget cannot be checked, `503 unavailable`. Neither returns a URL or is charged.
+         *     Costs 1 credit per started 1,000,000 bytes (minimum 1 credit); a new link for a paid file is free while the file exists. An account gets 500 download URLs and 200 GB of declared file size per UTC day; past either, `429 rate_limited` with `Retry-After`.
          *
-         *     The URL expires after 15 minutes. Its declared size does not meter retries, byte ranges or repeated downloads.
+         *     The URL expires after 1 hour. Its declared size does not meter retries, byte ranges, or repeated downloads.
          */
         get: operations["getBulkFileDownload"];
         put?: never;
@@ -2147,11 +2147,13 @@ export interface paths {
         put?: never;
         /**
          * Create a company export
-         * @description Create an export of SEC data for the companies and filers you name.
+         * @description Create a bulk export of Screener metrics or SEC filing data for download.
          *
-         *     Enterprise only, 50 new exports per UTC day; a replay does not count. Past it, `429 rate_limited` with `Retry-After`; `503 unavailable` if the budget cannot be checked.
+         *     For filtered screens use POST /v1/screen or the own-screener guide (https://data.invinite.com/docs/guides/own-screener). Metrics exports cover today, as_of, or from/to; SEC exports cover f13, f345, formd, and nport. Exports cost 1 credit per 1,000 values (min 5; 0 for an empty update) and wait up to 15 s before returning 202. Links last 1 hour, files 24 hours; a new link for a paid file is free.
          *
-         *     Existing export metadata remains readable when the bulk catalog is enabled.
+         *     Keep a file current with update_of: send your last applied export_id and the server reuses its columns, basis, companies, and include_delisted. You get only changed whole rows (kind update, invinite-metrics-changes- file) keyed by cik with a change column: upsert replaces or appends by cik, remove deletes by cik. Keep the new export_id as your next update_of.
+         *
+         *     Update pricing is 1 credit per 1,000 values of upsert rows (min 5); zero upserts and remove rows cost 0 credits. Updates work only for today's values within 60 days on your own finished metrics export (else 400 update_base_unusable); price-based fields change daily so keep them in a small full export.
          */
         post: operations["createBulkExport"];
         delete?: never;
@@ -2193,11 +2195,11 @@ export interface paths {
         };
         /**
          * Get a company export download URL
-         * @description Get a short-lived download URL for a finished company export.
+         * @description Get a short-lived download URL for a finished bulk export.
          *
-         *     Enterprise only. An account gets 500 download URLs and 200 GB of file size per UTC day; past either, `429 rate_limited` with `Retry-After`. If the budget cannot be checked, `503 unavailable`. Neither returns a URL or is charged.
+         *     Costs 1 credit per 1,000 values (minimum 5 credits; 0 for an update export with no changed rows); a new link for a paid file is free while the file exists. Pass `max_credits` to refuse a higher new debit with `409 conflict` without charging or signing.
          *
-         *     The URL expires after 15 minutes.
+         *     An account gets 500 download URLs and 200 GB of declared file size per UTC day. The URL expires after 1 hour, and the export file is deleted after 24 hours.
          */
         get: operations["getBulkExportDownload"];
         put?: never;
@@ -8349,6 +8351,11 @@ export interface components {
             schema_version: string | null;
             /** @description The newer file of the same release, kind and format; null while this file is current (a superseded file stays downloadable) */
             superseded_by: string | null;
+            /**
+             * @description List price in credits for downloading this file (1 credit per started 1,000,000 bytes, minimum 1)
+             * @example 49
+             */
+            credits: number;
         };
         /**
          * BulkDownload
@@ -8363,8 +8370,8 @@ export interface components {
             url: string;
             /**
              * Format: date-time
-             * @description When the URL stops working (15 minutes after the request, never after an export's own expiry)
-             * @example 2026-11-26T16:15:00Z
+             * @description When the URL stops working (1 hour after the request, never after an export's own expiry)
+             * @example 2026-12-27T17:00:00Z
              */
             expires_at: string;
             /**
@@ -8390,7 +8397,7 @@ export interface components {
         };
         /**
          * BulkExport
-         * @description One company export of the account: `queued` → `running` → `ready` or `failed`; `expired` once its file was deleted
+         * @description One bulk export of the account: `queued` → `running` → `ready` or `failed`; `expired` once its file was deleted after 24 hours. Update exports (`kind: update`) carry a leading `change` column (`upsert` / `remove`) keyed by `cik`.
          */
         BulkExport: {
             /**
@@ -8405,19 +8412,19 @@ export interface components {
              */
             status: "queued" | "running" | "ready" | "failed" | "expired";
             /**
-             * @description Parsed data set
-             * @example f13
+             * @description Bulk export data set
+             * @example metrics
              * @enum {string}
              */
-            dataset: "f13" | "f345" | "formd" | "nport";
+            dataset: "metrics" | "f13" | "f345" | "formd" | "nport";
             /**
              * @description File format
-             * @example csv_gz
+             * @example csv
              * @enum {string}
              */
-            format: "csv_gz" | "parquet";
+            format: "csv" | "csv_gz" | "parquet";
             /**
-             * @description The issuers filtered on, as 10-digit CIKs (tickers resolved at submission)
+             * @description The issuers filtered on, as 10-digit CIKs (tickers resolved at submission; empty for whole-universe metrics)
              * @example [
              *       "0000320193"
              *     ]
@@ -8429,50 +8436,107 @@ export interface components {
              */
             filer_ciks: string[];
             /**
-             * @description The date the range applies to
+             * @description The SEC date field the range applies to; null for `metrics` exports
              * @example filed_date
-             * @enum {string}
+             * @enum {string|null}
              */
-            date_field: "filed_date" | "period_of_report" | "transaction_date" | "first_sale_date" | "report_date";
+            date_field: "filed_date" | "period_of_report" | "transaction_date" | "first_sale_date" | "report_date" | null;
             /**
              * Format: date
-             * @description First day of the requested range
+             * @description First day of the requested range; null for latest `metrics` and `as_of` exports
              * @example 2026-01-01
              */
-            from: string;
+            from: string | null;
             /**
              * Format: date
-             * @description Last day of the requested range
+             * @description Last day of the requested range; null for latest `metrics` and `as_of` exports
              * @example 2026-06-30
              */
-            to: string;
+            to: string | null;
+            /**
+             * Format: date
+             * @description Historical point-in-time New York filing day for `metrics` exports; null otherwise
+             * @example 2026-03-31
+             */
+            as_of: string | null;
+            /**
+             * @description Requested Screener metric column tokens for `metrics` exports; null for SEC exports
+             * @example [
+             *       "is_total_revenue",
+             *       "ratio_net_margin_pct"
+             *     ]
+             */
+            columns: string[] | null;
+            /**
+             * @description Default period basis for `metrics` exports; null for SEC exports
+             * @example ttm
+             * @enum {string|null}
+             */
+            basis: "ttm" | "annual" | "quarterly" | null;
+            /** @description Resolved metric columns in file order once known for a `metrics` export (wildcards frozen); null until known or for SEC exports */
+            resolved_columns: components["schemas"]["BulkMetricsResolvedColumn"][] | null;
+            request: components["schemas"]["BulkMetricsRequestSummary"] | null;
+            /**
+             * @description For latest `metrics` exports: `full` (complete universe or company set) or `update` (incremental changes with a leading `change` column); null for historical `metrics` and SEC exports
+             * @example full
+             * @enum {string|null}
+             */
+            kind: "full" | "update" | null;
+            /**
+             * Format: date-time
+             * @description Snapshot instant of a latest `metrics` export (full or update) used as the base instant for subsequent updates; null before ready or for historical/SEC exports
+             * @example 2026-12-27T15:58:02Z
+             */
+            snapshot_at: string | null;
+            /**
+             * @description Base `export_id` this update export compares against; null on full, historical, and SEC exports
+             * @example bx_01JDXR2A4B6C8D0E2F4G6H8J0K
+             */
+            update_of: string | null;
+            /**
+             * @description Primary key column(s) used to apply incremental updates (`["cik"]` for latest `metrics` exports); null for historical and SEC exports
+             * @example [
+             *       "cik"
+             *     ]
+             */
+            update_key: string[] | null;
+            /**
+             * @description Number of `upsert` rows in a ready update export (billed); null on full, historical, and SEC exports
+             * @example 42
+             */
+            changed_rows: number | null;
+            /**
+             * @description Number of `remove` rows in a ready update export (free; delete matching `cik` from your file); null on full, historical, and SEC exports
+             * @example 3
+             */
+            removed_rows: number | null;
             /**
              * Format: date-time
              * @description When the export was submitted
-             * @example 2026-11-26T15:58:02Z
+             * @example 2026-12-27T15:58:02Z
              */
             created_at: string;
             /**
              * Format: date-time
              * @description When the export started running
-             * @example 2026-11-26T15:58:10Z
+             * @example 2026-12-27T15:58:10Z
              */
             started_at: string | null;
             /**
              * Format: date-time
              * @description When the export finished (ready or failed)
-             * @example 2026-11-26T16:01:44Z
+             * @example 2026-12-27T15:58:14Z
              */
             finished_at: string | null;
             /**
              * Format: date-time
-             * @description When the export's file is deleted (7 days after it finished)
-             * @example 2026-12-03T16:01:44Z
+             * @description When the export's file is deleted (24 hours after it finished)
+             * @example 2026-12-28T15:58:14Z
              */
             expires_at: string | null;
             /**
-             * @description File name of a ready export
-             * @example sec-f13-export-2026-01-01-2026-06-30.csv.gz
+             * @description File name of a ready export (`invinite-metrics-changes-…` for update exports)
+             * @example invinite-metrics-2026-12-27.csv
              */
             filename: string | null;
             /**
@@ -8486,18 +8550,104 @@ export interface components {
              */
             sha256: string | null;
             /**
-             * @description Rows in a ready export
-             * @example 20517
+             * @description Data rows in a ready export (counts `upsert` rows on update exports; physical rows also include `removed_rows`)
+             * @example 5500
              */
             row_count: number | null;
             /**
+             * @description Chargeable values in a ready export (`row_count` x requested columns; 0 for an update with no `upsert` rows)
+             * @example 11000
+             */
+            value_count: number | null;
+            /**
+             * @description List price in credits once `status` is `ready` (1 credit per 1,000 values, min 5; 0 for an empty update); null before ready. Reports list price, not proof of payment.
+             * @example 11
+             */
+            credits: number | null;
+            /**
              * @description Column schema version (the data set's parsed bulk files use the same one)
-             * @example f13.v1
+             * @example 1
              */
             schema_version: string | null;
-            /** @description Why a failed export failed (`scratch_full`, `internal`) */
+            /** @description Why a failed export failed (`scratch_full`, `too_large`, `internal`) */
             error_code: string | null;
             coverage: components["schemas"]["BulkExportCoverage"] | null;
+        };
+        /**
+         * BulkMetricsResolvedColumn
+         * @description One resolved metric column of a `metrics` export, in file order (wildcards frozen at build time)
+         */
+        BulkMetricsResolvedColumn: {
+            /**
+             * @description Column header name in the exported file
+             * @example is_total_revenue
+             */
+            name: string;
+            /**
+             * @description Canonical Screener metric key
+             * @example is_total_revenue
+             */
+            key: string;
+            /**
+             * @description Resolved period basis (`ttm`, `annual`, or `quarterly`)
+             * @example ttm
+             * @enum {string}
+             */
+            basis: "ttm" | "annual" | "quarterly";
+            /**
+             * @description Unit of the metric values
+             * @example usd
+             */
+            unit: string;
+        };
+        /**
+         * BulkMetricsRequestSummary
+         * @description Normalized public selection a `metrics` export was built with (repeated on updates so a client can verify its file's columns and basis)
+         */
+        BulkMetricsRequestSummary: {
+            /**
+             * @description Original requested column tokens
+             * @example [
+             *       "is_total_revenue",
+             *       "ratio_net_margin_pct"
+             *     ]
+             */
+            columns: string[];
+            /**
+             * @description Default period basis
+             * @example ttm
+             * @enum {string}
+             */
+            basis: "ttm" | "annual" | "quarterly";
+            /** @description Filtered 10-digit issuer CIKs, or null for the whole universe */
+            company: string[] | null;
+            /**
+             * Format: date
+             * @description Point-in-time New York filing day, or null
+             */
+            as_of: string | null;
+            /**
+             * Format: date
+             * @description First New York filing day of a range, or null
+             */
+            from: string | null;
+            /**
+             * Format: date
+             * @description Last New York filing day of a range, or null
+             */
+            to: string | null;
+            /**
+             * @description Whether delisted companies are included
+             * @example false
+             */
+            include_delisted: boolean;
+            /** @description Base `export_id` for an update export, else null */
+            update_of: string | null;
+            /**
+             * Format: date-time
+             * @description Snapshot instant of the named base export for an update export, else null
+             */
+            changed_since: string | null;
         };
         /**
          * BulkExportCoverage
@@ -8525,7 +8675,7 @@ export interface components {
              */
             releases: string[];
             /**
-             * @description Why the range was cut: `before_postgres_window` (the earlier data is only in the raw bulk files), `capped_window` (a period date range read releases filed up to one year after `to`); null when complete
+             * @description Why coverage was cut or partial (`before_postgres_window`, `capped_window`, `history_incomplete`); null when complete
              * @example before_postgres_window
              */
             reason: string | null;
@@ -8534,6 +8684,197 @@ export interface components {
              * @example listed_funds_full_unlisted_funds_holders_only
              */
             scope: string | null;
+            /** @description Historical `metrics` exports: total in-scope companies evaluated */
+            companies?: number | null;
+            /** @description Historical `metrics` exports: companies with complete historical coverage */
+            complete?: number | null;
+            /** @description Historical `metrics` exports: companies with pending filings */
+            pending?: number | null;
+            /** @description Historical `metrics` exports: companies with historical gaps */
+            gaps?: number | null;
+            /** @description Historical `metrics` exports: companies with no historical coverage */
+            uncovered?: number | null;
+        };
+        /**
+         * BulkExportCreated
+         * @description Answer of `createBulkExport`: the `BulkExport` plus a short-lived `download` ticket when ready and within `max_credits`, else `download: null`.
+         */
+        BulkExportCreated: components["schemas"]["BulkExport"] & {
+            download: components["schemas"]["BulkDownload"] | null;
+        };
+        /**
+         * BulkSecExportRequest
+         * @description An SEC company export: one parsed SEC data set filtered by companies and / or filers over a date range (at least one company or filer, at most 3,660 days, `from` not after `to`)
+         * @example {
+         *       "dataset": "f13",
+         *       "format": "csv_gz",
+         *       "company": [
+         *         "AAPL"
+         *       ],
+         *       "date_field": "period_of_report",
+         *       "from": "2026-01-01",
+         *       "to": "2026-06-30",
+         *       "max_credits": 100
+         *     }
+         */
+        BulkSecExportRequest: {
+            /**
+             * @description Parsed SEC data set: `f13` 13F holdings, `f345` Forms 3/4/5, `formd` Form D, `nport` Form N-PORT
+             * @example f13
+             * @enum {string}
+             */
+            dataset: "f13" | "f345" | "formd" | "nport";
+            /**
+             * @description File format (default `csv_gz`)
+             * @example csv_gz
+             * @enum {string}
+             */
+            format?: "csv_gz" | "parquet";
+            /**
+             * @description Issuers (0–50): tickers or CIKs. f13 / nport: holdings of these issuers; f345: their insiders' filings; formd: their offerings
+             * @example [
+             *       "AAPL"
+             *     ]
+             */
+            company?: string[];
+            /**
+             * @description Filers (0–50), CIKs only. f13: the 13F manager; f345: any reporting owner; nport: the fund registrant; not available for formd
+             * @example [
+             *       "0001067983"
+             *     ]
+             */
+            filer?: string[];
+            /**
+             * @description The date `from` / `to` apply to (default `filed_date`): f13 `filed_date` / `period_of_report`, f345 `filed_date` / `transaction_date`, formd `filed_date` / `first_sale_date`, nport `filed_date` / `report_date`
+             * @example period_of_report
+             * @enum {string}
+             */
+            date_field?: "filed_date" | "period_of_report" | "transaction_date" | "first_sale_date" | "report_date";
+            /**
+             * @description First day of the range, inclusive (YYYY-MM-DD)
+             * @example 2026-01-01
+             */
+            from: string;
+            /**
+             * @description Last day of the range, inclusive (YYYY-MM-DD)
+             * @example 2026-06-30
+             */
+            to: string;
+            /**
+             * @description Optional credit ceiling for a new debit: if the finished export costs more, the response returns the ready job with `download: null` and charges nothing
+             * @example 100
+             */
+            max_credits?: number;
+        };
+        /**
+         * BulkMetricsFullExportRequest
+         * @description A full Screener metrics export for the whole universe (or up to 50 companies): today's values, a historical `as_of` date, or a `from`/`to` filing-day range. The file opens with free identity columns (`cik`, `ticker`, `name`, `exchange`, `sector`, `industry`, `currency`, `is_delisted`, `has_preliminary`, `period_end_*`, `value_flags`, plus `accession`/`filed_at`/`identity_as_of` in history) followed by the requested columns in request order.
+         * @example {
+         *       "dataset": "metrics",
+         *       "columns": [
+         *         "is_total_revenue",
+         *         "ratio_net_margin_pct"
+         *       ],
+         *       "basis": "ttm",
+         *       "format": "csv",
+         *       "max_credits": 200
+         *     }
+         */
+        BulkMetricsFullExportRequest: {
+            /**
+             * @description Screener metrics data set (`metrics`)
+             * @example metrics
+             * @enum {string}
+             */
+            dataset: "metrics";
+            /**
+             * @description 1–500 Screener field tokens (`key`, or `key@annual` / `key@quarterly` / `key@ttm`), or `["*"]` alone for every published field supported in the selected mode
+             * @example [
+             *       "is_total_revenue",
+             *       "ratio_net_margin_pct",
+             *       "is_total_revenue@annual"
+             *     ]
+             */
+            columns: string[];
+            /**
+             * @description Default period basis for unpinned columns (default `ttm`)
+             * @example ttm
+             * @enum {string}
+             */
+            basis?: "ttm" | "annual" | "quarterly";
+            /**
+             * @description Point-in-time New York filing day (YYYY-MM-DD): one row per company from the newest usable snapshot filed by that day; cannot be combined with `from` / `to`
+             * @example 2026-03-31
+             */
+            as_of?: string;
+            /**
+             * @description First New York filing day of a historical range, inclusive (YYYY-MM-DD); requires `to` and cannot be combined with `as_of`
+             * @example 2026-01-01
+             */
+            from?: string;
+            /**
+             * @description Last New York filing day of a historical range, inclusive (YYYY-MM-DD); requires `from`
+             * @example 2026-03-31
+             */
+            to?: string;
+            /**
+             * @description Optional issuer filter (1–50 tickers or CIKs); omit for the whole universe
+             * @example [
+             *       "AAPL",
+             *       "MSFT"
+             *     ]
+             */
+            company?: string[];
+            /**
+             * @description Include delisted companies (default `false`)
+             * @example false
+             */
+            include_delisted?: boolean;
+            /**
+             * @description File format (default `csv`)
+             * @example csv
+             * @enum {string}
+             */
+            format?: "csv" | "csv_gz" | "parquet";
+            /**
+             * @description Optional credit ceiling for a new debit: if the finished export costs more, the response returns the ready job with `download: null` and charges nothing
+             * @example 200
+             */
+            max_credits?: number;
+        };
+        /**
+         * BulkMetricsUpdateExportRequest
+         * @description An incremental update export of today's Screener metrics relative to a previous latest `metrics` export (`update_of`). The file starts with a `change` column (`upsert` = replace/append whole row by `cik`; `remove` = delete row by `cik`) and reuses the base export's columns, basis, companies, and `include_delisted`.
+         * @example {
+         *       "dataset": "metrics",
+         *       "update_of": "bx_01JDXR2A4B6C8D0E2F4G6H8J0K",
+         *       "format": "csv",
+         *       "max_credits": 50
+         *     }
+         */
+        BulkMetricsUpdateExportRequest: {
+            /**
+             * @description Screener metrics data set (`metrics`)
+             * @example metrics
+             * @enum {string}
+             */
+            dataset: "metrics";
+            /**
+             * @description The `export_id` of the last latest-metrics export (full or update) you applied to your file; the server reuses its columns, basis, companies, and `include_delisted`. Must be yours, finished, and at most 60 days old (else 400 `update_base_unusable`).
+             * @example bx_01JDXR2A4B6C8D0E2F4G6H8J0K
+             */
+            update_of: string;
+            /**
+             * @description File format (default `csv`)
+             * @example csv
+             * @enum {string}
+             */
+            format?: "csv" | "csv_gz" | "parquet";
+            /**
+             * @description Optional credit ceiling for a new debit: if the finished export costs more, the response returns the ready job with `download: null` and charges nothing
+             * @example 50
+             */
+            max_credits?: number;
         };
         /**
          * DocumentVersion
@@ -12663,7 +13004,7 @@ export interface components {
              * @example invalid_parameter
              * @enum {string}
              */
-            code: "invalid_parameter" | "unknown_parameter" | "cursor_mismatch" | "not_covered" | "excluded" | "not_found" | "plan_required" | "insufficient_credits" | "rate_limited" | "idempotency_in_flight" | "internal" | "unauthorized" | "forbidden" | "unavailable" | "conflict" | "alert_user_limit_reached" | "alert_user_paused" | "restart_required" | "free_ip_rate_limited" | "free_ip_credits_exhausted" | "ambiguous_name";
+            code: "invalid_parameter" | "unknown_parameter" | "cursor_mismatch" | "not_covered" | "excluded" | "not_found" | "plan_required" | "insufficient_credits" | "rate_limited" | "idempotency_in_flight" | "internal" | "unauthorized" | "forbidden" | "unavailable" | "conflict" | "alert_user_limit_reached" | "alert_user_paused" | "restart_required" | "free_ip_rate_limited" | "free_ip_credits_exhausted" | "ambiguous_name" | "update_base_unusable";
             /**
              * @description The query parameter the problem is about
              * @example limit
@@ -12677,7 +13018,7 @@ export interface components {
                  * @description Code
                  * @enum {string}
                  */
-                code: "invalid_parameter" | "unknown_parameter" | "cursor_mismatch" | "not_covered" | "excluded" | "not_found" | "plan_required" | "insufficient_credits" | "rate_limited" | "idempotency_in_flight" | "internal" | "unauthorized" | "forbidden" | "unavailable" | "conflict" | "alert_user_limit_reached" | "alert_user_paused" | "restart_required" | "free_ip_rate_limited" | "free_ip_credits_exhausted" | "ambiguous_name";
+                code: "invalid_parameter" | "unknown_parameter" | "cursor_mismatch" | "not_covered" | "excluded" | "not_found" | "plan_required" | "insufficient_credits" | "rate_limited" | "idempotency_in_flight" | "internal" | "unauthorized" | "forbidden" | "unavailable" | "conflict" | "alert_user_limit_reached" | "alert_user_paused" | "restart_required" | "free_ip_rate_limited" | "free_ip_credits_exhausted" | "ambiguous_name" | "update_base_unusable";
                 /** @description Explanation */
                 detail: string;
                 /**
@@ -12818,6 +13159,21 @@ export interface components {
              * @example 2000
              */
             retry_after_ms?: number;
+            /**
+             * @description Machine-readable reason for a refusal such as `update_base_unusable` or `export_expired`
+             * @example too_old
+             */
+            reason?: string;
+            /**
+             * @description Credits required for a measured bulk export or download on 402 `insufficient_credits` or 409 `conflict` (`max_credits` exceeded)
+             * @example 165
+             */
+            credits_required?: number;
+            /**
+             * @description The created export's id when a 402 or 409 refusal happens after export creation
+             * @example bx_01JDXR2A4B6C8D0E2F4G6H8J0K
+             */
+            export_id?: string;
             /**
              * @description The `X-Request-Id` of this response
              * @example req_01JCX3V7Q9W2N8M4K6T0B5R1YZ
@@ -37300,7 +37656,7 @@ export interface operations {
                     basis?: "ttm" | "annual" | "quarterly";
                     filters?: components["schemas"]["ScreenFilter"][];
                     where?: components["schemas"]["ScreenWhere"];
-                    /** @description Fields to return (0–30 items): bare strings inherit the default basis (returned under field in values and value_flags), typed identity fields return as row properties, and {field, basis} objects pin a metric to an explicit period (returned under field@basis). Mixed-period requests reject duplicate effective (field, basis) projections. */
+                    /** @description Fields to return (0–30 items when filtered; 1–30 items when both filters and where are omitted): bare strings inherit the default basis (returned under field in values and value_flags), typed identity fields return as row properties, and {field, basis} objects pin a metric to an explicit period (returned under field@basis). Mixed-period requests reject duplicate effective (field, basis) projections. */
                     columns?: (string | components["schemas"]["ScreenColumnPin"])[];
                     /** @description CIK, a sortable field string (prefix with - for descending), or a period-pinned sort object such as {"field":"is_total_revenue","basis":"annual","direction":"desc"}. Missing values always sort last; text sorts by byte value, then CIK. */
                     sort?: string | components["schemas"]["ScreenSortSpec"];
@@ -37313,7 +37669,13 @@ export interface operations {
                      * @description Use the latest archived company snapshot filed through the end of this New York calendar day.
                      */
                     as_of?: string;
-                } & (unknown | unknown);
+                    /**
+                     * @description Cursor consistency mode for current reads. strict (default) fails with 400 cursor_mismatch when rows change between pages; relaxed continues past the last numeric CIK across rewrites (requires omitted sort or "cik" / "-cik", current reads only) and is not a point-in-time snapshot.
+                     * @default strict
+                     * @enum {string}
+                     */
+                    consistency?: "strict" | "relaxed";
+                } | unknown | unknown | unknown;
             };
         };
         responses: {
@@ -37387,6 +37749,13 @@ export interface operations {
                         meta: {
                             coverage?: components["schemas"]["MetaCoverage"];
                             source?: components["schemas"]["MetaSource"];
+                            /**
+                             * @description Returned only for relaxed current reads. Cursor pagination continues past the last numeric CIK across row rewrites rather than holding a single snapshot.
+                             * @enum {string}
+                             */
+                            consistency?: "relaxed";
+                            /** @description Returned only for relaxed current reads. false on the first page; on later pages true when underlying rows changed since the preceding page. */
+                            revision_changed?: boolean;
                             universe: {
                                 /** @description Count of eligible snapshots before user filters. For a dated request this comes from the retained archive and can be incomplete. */
                                 rows: number;
@@ -39885,7 +40254,8 @@ export interface operations {
                      *           "sha256": "5416eaf8709d67e755dbfe09dc07153b1ab9ddbab24203ddd72c44acd95607ee",
                      *           "row_count": 3830274,
                      *           "schema_version": "1",
-                     *           "superseded_by": null
+                     *           "superseded_by": null,
+                     *           "credits": 118
                      *         }
                      *       ],
                      *       "has_more": false,
@@ -40040,6 +40410,17 @@ export interface operations {
                      *           "date_field": "period_of_report",
                      *           "from": "2025-01-01",
                      *           "to": "2025-06-30",
+                     *           "as_of": null,
+                     *           "columns": null,
+                     *           "basis": null,
+                     *           "resolved_columns": null,
+                     *           "request": null,
+                     *           "kind": null,
+                     *           "snapshot_at": null,
+                     *           "update_of": null,
+                     *           "update_key": null,
+                     *           "changed_rows": null,
+                     *           "removed_rows": null,
                      *           "created_at": "2026-11-26T22:00:31.479Z",
                      *           "started_at": "2026-11-26T22:20:12.931Z",
                      *           "finished_at": "2026-11-26T22:21:13.828Z",
@@ -40048,6 +40429,8 @@ export interface operations {
                      *           "bytes": 748632,
                      *           "sha256": "d8607e376d80217e7a9ec3085d25b92f0658d1088b8b4126dfb685dbeceab3d5",
                      *           "row_count": 19139,
+                     *           "value_count": null,
+                     *           "credits": 479,
                      *           "schema_version": "1",
                      *           "error_code": null,
                      *           "coverage": {
@@ -40113,70 +40496,25 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        /** @description A company export: one parsed data set filtered by companies and / or filers over a date range (at least one company or filer, at most 3,660 days, `from` not after `to`) */
+        /** @description Create an SEC company export, a full Screener metrics export, or an incremental Screener metrics update export. */
         requestBody: {
             content: {
                 /**
                  * @example {
-                 *       "dataset": "f13",
-                 *       "format": "csv_gz",
-                 *       "company": [
-                 *         "AAPL"
+                 *       "dataset": "metrics",
+                 *       "columns": [
+                 *         "is_total_revenue",
+                 *         "ratio_net_margin_pct"
                  *       ],
-                 *       "date_field": "period_of_report",
-                 *       "from": "2026-01-01",
-                 *       "to": "2026-06-30"
+                 *       "basis": "ttm",
+                 *       "format": "csv"
                  *     }
                  */
-                "application/json": {
-                    /**
-                     * @description Parsed data set: `f13` 13F holdings, `f345` Forms 3/4/5, `formd` Form D, `nport` Form N-PORT
-                     * @example f13
-                     * @enum {string}
-                     */
-                    dataset: "f13" | "f345" | "formd" | "nport";
-                    /**
-                     * @description File format
-                     * @default csv_gz
-                     * @example csv_gz
-                     * @enum {string}
-                     */
-                    format?: "csv_gz" | "parquet";
-                    /**
-                     * @description Issuers (0–50): tickers or CIKs. f13 / nport: holdings of these issuers; f345: their insiders' filings; formd: their offerings
-                     * @example [
-                     *       "AAPL"
-                     *     ]
-                     */
-                    company?: string[];
-                    /**
-                     * @description Filers (0–50), CIKs only. f13: the 13F manager; f345: any reporting owner; nport: the fund registrant; not available for formd
-                     * @example [
-                     *       "0001067983"
-                     *     ]
-                     */
-                    filer?: string[];
-                    /**
-                     * @description The date `from` / `to` apply to (default `filed_date`): f13 `filed_date` / `period_of_report`, f345 `filed_date` / `transaction_date`, formd `filed_date` / `first_sale_date`, nport `filed_date` / `report_date`
-                     * @example period_of_report
-                     * @enum {string}
-                     */
-                    date_field?: "filed_date" | "period_of_report" | "transaction_date" | "first_sale_date" | "report_date";
-                    /**
-                     * @description First day of the range, inclusive (YYYY-MM-DD)
-                     * @example 2026-01-01
-                     */
-                    from: string;
-                    /**
-                     * @description Last day of the range, inclusive (YYYY-MM-DD)
-                     * @example 2026-06-30
-                     */
-                    to: string;
-                };
+                "application/json": components["schemas"]["BulkSecExportRequest"] | components["schemas"]["BulkMetricsFullExportRequest"] | components["schemas"]["BulkMetricsUpdateExportRequest"];
             };
         };
         responses: {
-            /** @description The export an earlier identical request with the same Idempotency-Key created (nothing new submitted) */
+            /** @description The finished export (with `download` when ready and within `max_credits`, else `download: null`) */
             200: {
                 headers: {
                     "X-Request-Id": components["headers"]["X-Request-Id"];
@@ -40192,10 +40530,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["BulkExport"];
+                    "application/json": components["schemas"]["BulkExportCreated"];
                 };
             };
-            /** @description The export, queued */
+            /** @description The export, still queued or running after the 15 s wait (`download: null`) */
             202: {
                 headers: {
                     "X-Request-Id": components["headers"]["X-Request-Id"];
@@ -40211,7 +40549,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["BulkExport"];
+                    "application/json": components["schemas"]["BulkExportCreated"];
                 };
             };
             400: components["responses"]["BadRequest"];
@@ -40270,6 +40608,17 @@ export interface operations {
                      *       "date_field": "period_of_report",
                      *       "from": "2025-01-01",
                      *       "to": "2025-06-30",
+                     *       "as_of": null,
+                     *       "columns": null,
+                     *       "basis": null,
+                     *       "resolved_columns": null,
+                     *       "request": null,
+                     *       "kind": null,
+                     *       "snapshot_at": null,
+                     *       "update_of": null,
+                     *       "update_key": null,
+                     *       "changed_rows": null,
+                     *       "removed_rows": null,
                      *       "created_at": "2026-11-26T22:00:31.479Z",
                      *       "started_at": "2026-11-26T22:20:12.931Z",
                      *       "finished_at": "2026-11-26T22:21:13.828Z",
@@ -40278,6 +40627,8 @@ export interface operations {
                      *       "bytes": 748632,
                      *       "sha256": "d8607e376d80217e7a9ec3085d25b92f0658d1088b8b4126dfb685dbeceab3d5",
                      *       "row_count": 19139,
+                     *       "value_count": null,
+                     *       "credits": 479,
                      *       "schema_version": "1",
                      *       "error_code": null,
                      *       "coverage": {
@@ -40313,7 +40664,13 @@ export interface operations {
     };
     getBulkExportDownload: {
         parameters: {
-            query?: never;
+            query?: {
+                /**
+                 * @description Maximum new credit debit accepted for this download; if the export costs more, answers 409 `conflict` with `credits_required` and `export_id` without charging or signing
+                 * @example 100
+                 */
+                max_credits?: number;
+            };
             header?: never;
             path: {
                 /**

@@ -8,6 +8,7 @@ export const DATASET_LABELS: Partial<Record<string, string>> = {
     formd: "Form D (private offerings)",
     fsn: "Financial statement and notes",
     icsc: "Investment company series and classes",
+    metrics: "Metrics (all companies)",
     ncen: "Form N-CEN (fund census)",
     nport: "Form N-PORT (fund holdings)",
     rr: "Mutual fund prospectus risk / return summaries",

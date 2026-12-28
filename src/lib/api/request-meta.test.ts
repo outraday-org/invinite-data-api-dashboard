@@ -5,7 +5,7 @@ import { TIER_BADGE_LABELS } from "@/components/ui/credit-hint";
 import type { RequestMeta } from "./request-meta";
 
 import { OPERATIONS, PLAN_ORDER, STREAM_TIER } from "./operations.gen";
-import { cliNoteOf, cliOf, curlOf, fileRequests, operationPlanReaches, planReaches, REDACTED, redactSecrets, requestMetaOf, requestsOf, shareWithRequests } from "./request-meta";
+import { cliNoteOf, cliOf, curlOf, fileRequests, operationPlanReaches, planReaches, redactAnswerFor, REDACTED, redactSecrets, requestMetaOf, requestsOf, shareWithRequests } from "./request-meta";
 
 const meta = (patch: Partial<RequestMeta> = {}): RequestMeta => ({
     credits: 1,
@@ -181,11 +181,15 @@ describe("planReaches", () => {
 
         expect(planReaches("payg", STREAM_TIER, "/v1/stream#news")).toBe(false);
 
-        expect(operationPlanReaches("pro", "listDatasets")).toBe(false);
+        expect(operationPlanReaches("pro", "listDatasets")).toBe(true);
 
         expect(operationPlanReaches("enterprise", "listDatasets")).toBe(true);
 
-        expect(operationPlanReaches("free", "listDatasets")).toBe(false);
+        expect(operationPlanReaches("free", "listDatasets")).toBe(true);
+
+        expect(operationPlanReaches("lite", "listBulkFiles")).toBe(true);
+
+        expect(operationPlanReaches("free", "createBulkExport")).toBe(true);
 
         expect(operationPlanReaches("payg", "listFilings")).toBe(true);
 
@@ -265,6 +269,33 @@ describe("redactSecrets (alerts task 2: write bodies and answers in the inspecto
         expect(recorded).toMatchObject({ body: { challenge: REDACTED }, operationId: "approveChange" });
 
         expect(JSON.stringify(recorded) + curlOf("https://api.test", recorded)).not.toContain("one-time-code");
+    });
+
+    it("redactAnswerFor redacts top-level bulk download url and nested createBulkExport download.url", () => {
+        expect(redactAnswerFor("getBulkFileDownload", { filename: "a.csv.gz", url: "https://signed.example/?X-Amz-Signature=abc" })).toEqual({
+            filename: "a.csv.gz",
+            url: REDACTED,
+        });
+
+        expect(redactAnswerFor("createBulkExport", {
+            download: { filename: "metrics.csv", url: "https://signed.example/?X-Amz-Signature=nested" },
+            export_id: "bx_1",
+            status: "ready",
+        })).toEqual({
+            download: { filename: "metrics.csv", url: REDACTED },
+            export_id: "bx_1",
+            status: "ready",
+        });
+
+        expect(redactAnswerFor("createBulkExport", {
+            download: null,
+            export_id: "bx_2",
+            status: "queued",
+        })).toEqual({
+            download: null,
+            export_id: "bx_2",
+            status: "queued",
+        });
     });
 
     it("the colon-verb routes resolve to their operations", () => {

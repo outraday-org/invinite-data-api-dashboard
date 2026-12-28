@@ -43,10 +43,16 @@ describe("PlanBadge", () => {
         }
     });
 
-    it("a FREE key sees paid product badges for webhooks and bulk", () => {
+    it("a FREE key sees paid product badges for webhooks, and no Enterprise badge for bulk", () => {
         badgeFor(ME_FREE, "listDatasets");
 
-        expect(screen.getByText("ENTERPRISE")).toBeInTheDocument();
+        expect(screen.queryByText("ENTERPRISE")).toBeNull();
+
+        cleanup();
+
+        badgeFor(ME_FREE, "listBulkFiles");
+
+        expect(screen.queryByText("ENTERPRISE")).toBeNull();
 
         cleanup();
 

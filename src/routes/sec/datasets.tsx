@@ -4,27 +4,27 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import * as React from "react";
 import { z } from "zod";
 
-import type { V2DatasetsResponse, V2SecDataset } from "@/lib/api/types";
+import type { BulkExportDataset, BulkMetricsBasis, V2DatasetsResponse, V2SecDataset } from "@/lib/api/types";
 import type { BulkFilesSearch, BulkTab } from "@/lib/sec/bulk";
 
 import { SecReadinessNotice } from "@/components/sec/sec-readiness-notice";
 import { DataTable } from "@/components/ui/data-table";
 import { PageContainer } from "@/components/ui/page-container";
 import { PageHeader } from "@/components/ui/page-header";
-import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { useBulkFilesInfinite, useKeyState, useV2DatasetsInfinite } from "@/lib/api/queries";
+import { useBulkFilesInfinite, useV2DatasetsInfinite } from "@/lib/api/queries";
 import { DASH, formatDay } from "@/lib/format";
 import { titleHead, WRAPPING_TABS_LIST_CLASS } from "@/lib/layout";
 import {
+    BULK_EXPORT_DATASETS,
     BULK_EXPORT_ID_PATTERN,
     BULK_FILE_DATASETS,
     BULK_FILE_FORMATS,
     BULK_KINDS,
+    BULK_METRICS_BASES,
     BULK_TAB_LABELS,
     BULK_TABS,
     bulkFilesQuery,
-    bulkPlanGate,
 } from "@/lib/sec/bulk";
 import { DATASET_LABELS } from "@/lib/sec/datasets";
 import { isV2GenuineEmpty } from "@/lib/sec/readiness";
@@ -32,17 +32,22 @@ import { IN_PLACE, optionalDay, optionalEnum, optionalFlag } from "@/lib/url-sta
 
 import { BulkExportsTab } from "./-components/bulk-exports-tab";
 import { BulkFilesView } from "./-components/bulk-files-view";
-import { BulkPlanNotice } from "./-components/bulk-plan-notice";
 
 /**
  * `?tab=exports|releases` (absent = Files); the Files filters `?dataset=&kind=&format=&from=&to=&superseded=true`
- * (`from` / `to` = the SEC release day); `?export=<export id>` = the open export's detail (Company exports tab).
+ * (`from` / `to` = the SEC release day); `?export=<export id>` = the open export's detail (Exports tab);
+ * optional prefill params (`exportDataset`, `basis`, `columns`, `asOf`, `includeDelisted`) for Screen -> Exports handoff.
  */
 export const secBulkSearchSchema = z.object({
+    asOf: optionalDay(),
+    basis: optionalEnum(BULK_METRICS_BASES),
+    columns: z.string().max(4000).optional().catch(undefined),
     dataset: optionalEnum(BULK_FILE_DATASETS),
     export: z.string().regex(BULK_EXPORT_ID_PATTERN).optional().catch(undefined),
+    exportDataset: optionalEnum(BULK_EXPORT_DATASETS),
     format: optionalEnum(BULK_FILE_FORMATS),
     from: optionalDay(),
+    includeDelisted: optionalFlag(),
     kind: optionalEnum(BULK_KINDS),
     superseded: optionalFlag(),
     tab: optionalEnum(BULK_TABS),
@@ -51,9 +56,17 @@ export const secBulkSearchSchema = z.object({
 
 export type SecBulkSearch = z.infer<typeof secBulkSearchSchema>;
 
+export type BulkExportPrefill = {
+    asOf?: string;
+    basis?: BulkMetricsBasis;
+    columns?: string;
+    dataset?: BulkExportDataset;
+    includeDelisted?: boolean;
+};
+
 export const Route = createFileRoute("/sec/datasets")({
     component: SecBulkDataPage,
-    head: () => titleHead("SEC bulk data"),
+    head: () => titleHead("Bulk data & exports"),
     validateSearch: secBulkSearchSchema,
 });
 
@@ -133,23 +146,18 @@ export function SecDatasetsView({ error, isLoading, pages }: { error: unknown; i
 
 const PAGE_DESCRIPTION = (
     <>
-        The SEC bulk data sets as files: the SEC&apos;s own release files of all eight data sets, parsed period files of
-        13F, Forms 3/4/5, Form D and N-PORT (one row per record with issuer identifiers, CSV.gz and Parquet), and company
-        exports filtered by companies and a date range. A download link is valid for 15 minutes; bulk data costs 0
-        credits and is capped per account (today: 500 downloads and 50 exports per UTC day, 5 exports running at a time).
+        Download all company metrics as one file, SEC bulk release and parsed period files, or custom SEC company
+        exports. Signed download links are valid for 1 hour and exported files are kept for 24 hours; bulk downloads
+        are available on every plan and billed in credits (exports: 1 credit per 1,000 values, minimum 5, 0 for empty
+        updates; SEC files: 1 credit per started MB). Re-downloading a file you already paid for is free while it
+        remains available; daily caps apply per account.
     </>
 );
 
-/** What a tab shows while the key gate still waits for `/v1/me` (nothing is asked yet). */
-function GateSkeleton() {
-    return <Skeleton className="h-40 w-full" />;
-}
-
 /**
- * `/sec/datasets` "SEC bulk data" (Data API 12.2, backend tasks/sec-bulk-downloads task 8; every operation Enterprise,
- * 0 credits): Files (`GET /v1/bulk/files` + downloads), Company exports (create, list, detail, downloads) and Releases
- * (`GET /v1/datasets`, the newest release per data set). A key without the Enterprise plan sees one notice per tab and
- * the page asks nothing; only the open tab asks.
+ * `/sec/datasets` "Bulk data & exports": Files (`GET /v1/bulk/files` + downloads), Exports (Metrics + SEC company
+ * exports, create, list, detail, incremental updates, downloads) and Releases (`GET /v1/datasets`).
+ * Available to every plan (no client-side plan gate; a 403 renders as the API's own answer); only the open tab asks.
  */
 function SecBulkDataPage() {
     const search = Route.useSearch();
@@ -158,25 +166,29 @@ function SecBulkDataPage() {
 
     const onChange = React.useCallback((patch: Partial<SecBulkSearch>) => void navigate({ ...IN_PLACE, search: prev => ({ ...prev, ...patch }) }), [navigate]);
 
-    const tab: BulkTab = search.tab ?? (search.export ? "exports" : "files");
-
-    const key = useKeyState();
-
-    const filesGate = bulkPlanGate(key, "listBulkFiles");
-
-    const releasesGate = bulkPlanGate(key, "listDatasets");
+    const tab: BulkTab = search.tab ?? (search.export || search.exportDataset || search.columns ? "exports" : "files");
 
     const filesSearch: BulkFilesSearch = search;
 
-    const files = useBulkFilesInfinite(bulkFilesQuery(filesSearch), tab === "files" && filesGate === "allowed");
+    const files = useBulkFilesInfinite(bulkFilesQuery(filesSearch), tab === "files");
 
-    const datasets = useV2DatasetsInfinite(tab === "releases" && releasesGate === "allowed");
+    const datasets = useV2DatasetsInfinite(tab === "releases");
 
     const onOpenExport = React.useCallback((exportId: string) => onChange({ export: exportId }), [onChange]);
 
+    const prefill: BulkExportPrefill | undefined = search.exportDataset || search.columns || search.basis || search.asOf || search.includeDelisted
+        ? {
+                asOf: search.asOf,
+                basis: search.basis,
+                columns: search.columns,
+                dataset: search.exportDataset ?? "metrics",
+                includeDelisted: search.includeDelisted,
+            }
+        : undefined;
+
     return (
         <PageContainer>
-            <PageHeader description={PAGE_DESCRIPTION} title="SEC bulk data" />
+            <PageHeader description={PAGE_DESCRIPTION} title="Bulk data & exports" />
 
             <Tabs
                 className="gap-4"
@@ -194,34 +206,32 @@ function SecBulkDataPage() {
                 </TabsList>
 
                 <TabsContent value="files">
-                    {filesGate === "refused" && <BulkPlanNotice />}
-                    {filesGate === "checking" && <GateSkeleton />}
-                    {filesGate === "allowed" && (
-                        <BulkFilesView
-                            error={files.error}
-                            hasNextPage={files.hasNextPage}
-                            isFetchingNextPage={files.isFetchingNextPage}
-                            isLoading={files.isLoading}
-                            onChange={onChange}
-                            onLoadMore={() => void files.fetchNextPage()}
-                            pages={files.data?.pages ?? []}
-                            search={filesSearch}
+                    <BulkFilesView
+                        error={files.error}
+                        hasNextPage={files.hasNextPage}
+                        isFetchingNextPage={files.isFetchingNextPage}
+                        isLoading={files.isLoading}
+                        onChange={onChange}
+                        onLoadMore={() => void files.fetchNextPage()}
+                        pages={files.data?.pages ?? []}
+                        search={filesSearch}
+                    />
+                </TabsContent>
+
+                <TabsContent value="exports">
+                    {tab === "exports" && (
+                        <BulkExportsTab
+                            enabled
+                            onClose={() => onChange({ export: undefined })}
+                            onOpen={onOpenExport}
+                            openExportId={search.export}
+                            prefill={prefill}
                         />
                     )}
                 </TabsContent>
 
-                <TabsContent value="exports">
-                    {filesGate === "refused" && <BulkPlanNotice />}
-                    {filesGate === "checking" && <GateSkeleton />}
-                    {filesGate === "allowed" && tab === "exports" && (
-                        <BulkExportsTab enabled onClose={() => onChange({ export: undefined })} onOpen={onOpenExport} openExportId={search.export} />
-                    )}
-                </TabsContent>
-
                 <TabsContent value="releases">
-                    {releasesGate === "refused" && <BulkPlanNotice title="The SEC data set releases are part of the Enterprise plan" />}
-                    {releasesGate === "checking" && <GateSkeleton />}
-                    {releasesGate === "allowed" && <SecDatasetsView error={datasets.error} isLoading={datasets.isLoading} pages={datasets.data?.pages ?? []} />}
+                    <SecDatasetsView error={datasets.error} isLoading={datasets.isLoading} pages={datasets.data?.pages ?? []} />
                 </TabsContent>
             </Tabs>
         </PageContainer>

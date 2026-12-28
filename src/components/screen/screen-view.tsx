@@ -3,7 +3,7 @@ import type { ColumnDef } from "@tanstack/react-table";
 import type { ReactNode } from "react";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, ArrowRight, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, Code2, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
 import type { PointInTime } from "@/lib/api/financial-history";
@@ -12,10 +12,12 @@ import type { ExportColumn } from "@/lib/export";
 import type { KeysetPager } from "@/lib/keyset-pager";
 import type { IncompatibilityReason, ProjectionCollision, ScreenBasis, ScreenColumnDraft, ScreenCombinator, ScreenDraft, ScreenField, ScreenFilterDraft, ScreenGroupNode, ScreenOperator, ScreenSortDirection, SubmittedResultColumn } from "@/lib/screen/screen-state";
 
+import { DEFAULT_API_BASE_URL } from "@/components/api/request-panel";
 import { QualityLegend } from "@/components/financials-presentation/formula-breakdown";
 import { ScreenGroupEditor } from "@/components/screen/screen-group-editor";
 import { Button } from "@/components/ui/button";
 import { ConfirmAction } from "@/components/ui/confirm-action";
+import { CopyButton } from "@/components/ui/copy-button";
 import { tierLabel } from "@/components/ui/credit-hint";
 import { DataTable } from "@/components/ui/data-table";
 import { DateInput } from "@/components/ui/date-input";
@@ -27,6 +29,7 @@ import { KeysetPagerNav } from "@/components/ui/keyset-pager";
 import { Notice } from "@/components/ui/notice";
 import { PageHeader } from "@/components/ui/page-header";
 import { RequestErrorState } from "@/components/ui/request-error-state";
+import { Section } from "@/components/ui/section";
 import { SegmentedButtons } from "@/components/ui/segmented-buttons";
 import { SwitchControl } from "@/components/ui/switch-control";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -35,9 +38,11 @@ import { ApiRequestError, errorDescription, fromSerialized, isNotEnabled, isTier
 import { matchesPointInTime, requireHistoricalEcho } from "@/lib/api/financial-history";
 import { DASH, formatDay, formatNumber } from "@/lib/format";
 import { firstPage, pageCursor, pageNumber, previousPage } from "@/lib/keyset-pager";
+import { OWN_SCREENER_GUIDE_URL } from "@/lib/public-hosts";
 import { isPeriodStale, periodReferenceDay, resolveMaxPeriodAge } from "@/lib/screen/period-age";
 import { screenFieldName } from "@/lib/screen/screen-field-names";
-import { addChildGroupToGroup, addLeafToGroup, advanceScreenPage, buildScreenBody, buildScreenMatrixQuery, cloneScreenColumns, countGroupLeaves, createScreenColumn, createScreenNodeId, editScreenFilter, effectiveBasis, ensureFilterIds, enterAdvancedMode, fieldAllowsBasisPin, findProjectionCollisions, groupScreenFields, incompatibleScreenColumns, incompatibleScreenLeaves, incompatibleScreenSort, loadScreenFields, missingPresetFields, removeNodeFromTree, resetToSimpleMode, resolveScreenValueFlags, returnToSimpleMode, SCREEN_BASES, SCREEN_LIMITS, SCREEN_PRESETS, screenDraftForBasis, screenDraftMode, screenFieldChoices, screenFieldGroup, screenFieldHasHistory, screenFilterInput, screenPage, screenPresetDraft, screenValueQuality, submittedMixedBases, submittedResultColumns, timeBasisName, updateGroupInTree, updateLeafInTree } from "@/lib/screen/screen-state";
+import { addChildGroupToGroup, addLeafToGroup, advanceScreenPage, buildScreenBody, buildScreenMatrixQuery, bulkExportsPrefillSearch, bulkMetricsLoadSnippet, cloneScreenColumns, countGroupLeaves, createScreenColumn, createScreenNodeId, editScreenFilter, effectiveBasis, ensureFilterIds, enterAdvancedMode, fieldAllowsBasisPin, findProjectionCollisions, groupScreenFields, incompatibleScreenColumns, incompatibleScreenLeaves, incompatibleScreenSort, loadScreenFields, missingPresetFields, removeNodeFromTree, resetToSimpleMode, resolveScreenValueFlags, returnToSimpleMode, SCREEN_BASES, SCREEN_LIMITS, SCREEN_PRESETS, screenCurlSnippet, screenDraftForBasis, screenDraftMode, screenFieldChoices, screenFieldGroup, screenFieldHasHistory, screenFilterInput, screenPage, screenPresetDraft, screenPythonSdkSnippet, screenValueQuality, submittedMixedBases, submittedResultColumns, timeBasisName, updateGroupInTree, updateLeafInTree } from "@/lib/screen/screen-state";
+import { DEFAULT_METRICS_ESTIMATE_ROWS, estimateMetricsCredits, formatCredits } from "@/lib/sec/bulk";
 
 export type ScreenTab = "catalog" | "matrix" | "screen";
 type Selection = Parameters<typeof screenPage>[0];
@@ -1145,16 +1150,18 @@ function focusSelector(target: FocusTarget): null | string {
 }
 
 export function ScreenView({
-    accountRevision = 0, adapter, asOf: routeAsOf, companyLink, initialCompanies = "", initialDraft, initialTab = "screen",
-    onAsOfChange, onTabChange, pageSize = 20, tab: routeTab,
+    accountRevision = 0, adapter, apiBaseUrl = DEFAULT_API_BASE_URL, asOf: routeAsOf, companyLink, initialCompanies = "", initialDraft, initialTab = "screen",
+    onAsOfChange, onOpenExports, onTabChange, pageSize = 20, tab: routeTab,
 }: {
     adapter: ScreenAdapter;
+    apiBaseUrl?: string;
     companyLink: (company: Company) => ReactNode;
     initialDraft: ScreenDraft;
     initialCompanies?: string;
     initialTab?: ScreenTab;
     asOf?: string;
     onAsOfChange?: (day: string | undefined) => void;
+    onOpenExports?: (search: ReturnType<typeof bulkExportsPrefillSearch>) => void;
     onTabChange?: (tab: ScreenTab) => void;
     tab?: ScreenTab;
     pageSize?: number;
@@ -1185,6 +1192,8 @@ export function ScreenView({
     const [restartedKey, setRestartedKey] = useState<string>();
 
     const [confirmResetOpen, setConfirmResetOpen] = useState(false);
+
+    const [codePanelOpen, setCodePanelOpen] = useState(false);
 
     const pendingFocusRef = useRef<FocusTarget | null>(null);
 
@@ -2072,7 +2081,114 @@ export function ScreenView({
                                                 </div>
                                             )
                                         : null}
-                                    <div><Button onClick={run} type="button">{tab === "screen" ? "Run screen" : "Run matrix"}</Button></div>
+                                    <div className="flex flex-wrap items-center gap-2">
+                                        <Button onClick={run} type="button">{tab === "screen" ? "Run screen" : "Run matrix"}</Button>
+                                        {tab === "screen" && (
+                                            <Button
+                                                aria-expanded={codePanelOpen}
+                                                onClick={() => setCodePanelOpen(open => !open)}
+                                                type="button"
+                                                variant="outline"
+                                            >
+                                                <Code2 aria-hidden className="size-4" />
+                                                Use this in code
+                                            </Button>
+                                        )}
+                                    </div>
+                                    {tab === "screen" && codePanelOpen && (() => {
+                                        const compiled = buildScreenBody(draft, catalog);
+
+                                        const activeBody = compiled.ok
+                                            ? compiled.value
+                                            : selection?.operation === "screenCompanies"
+                                                ? selection.body
+                                                : null;
+
+                                        const curlText = activeBody ? screenCurlSnippet(activeBody, apiBaseUrl) : null;
+
+                                        const sdkText = activeBody ? screenPythonSdkSnippet(activeBody) : null;
+
+                                        const bulkLine = bulkMetricsLoadSnippet(draft.columns, {
+                                            asOf,
+                                            basis: draft.basis,
+                                            includeDelisted: draft.includeDelisted,
+                                        });
+
+                                        const bulkEstimate = estimateMetricsCredits(
+                                            DEFAULT_METRICS_ESTIMATE_ROWS,
+                                            draft.columns.length > 0 ? draft.columns.length : Math.max(1, catalog.length),
+                                        );
+
+                                        const prefillSearch = bulkExportsPrefillSearch(draft.columns, {
+                                            asOf,
+                                            basis: draft.basis,
+                                            includeDelisted: draft.includeDelisted,
+                                        });
+
+                                        return (
+                                            <div data-testid="screen-code-panel">
+                                                <Section
+                                                    aria-label="Use this in code"
+                                                    description={(
+                                                        <>
+                                                            {"Use POST /v1/screen for a few conditions and a sort; use a bulk metrics file for your own formulas, rankings over all companies, or backtests. "}
+                                                            <a className="text-primary underline-offset-4 hover:underline" href={OWN_SCREENER_GUIDE_URL} rel="noreferrer" target="_blank">
+                                                                Build your own screener
+                                                            </a>
+                                                        </>
+                                                    )}
+                                                    title="Use this in code"
+                                                >
+                                                    <div className="flex flex-col gap-4 text-sm">
+                                                        {curlText && sdkText
+                                                            ? (
+                                                                    <>
+                                                                        <div className="flex flex-col gap-1.5">
+                                                                            <div className="flex items-center justify-between gap-2">
+                                                                                <span className="font-medium">POST /v1/screen (curl)</span>
+                                                                                <CopyButton label="Copy curl snippet" value={curlText} />
+                                                                            </div>
+                                                                            <pre className="bg-muted overflow-x-auto rounded-md border p-3 font-mono text-xs">{curlText}</pre>
+                                                                        </div>
+                                                                        <div className="flex flex-col gap-1.5">
+                                                                            <div className="flex items-center justify-between gap-2">
+                                                                                <span className="font-medium">POST /v1/screen (Python SDK)</span>
+                                                                                <CopyButton label="Copy SDK snippet" value={sdkText} />
+                                                                            </div>
+                                                                            <pre className="bg-muted overflow-x-auto rounded-md border p-3 font-mono text-xs">{sdkText}</pre>
+                                                                        </div>
+                                                                    </>
+                                                                )
+                                                            : (
+                                                                    <p className="text-muted-foreground text-xs">
+                                                                        {compiled.ok ? "" : `Fix the screen form to generate the POST /v1/screen snippet: ${compiled.message}`}
+                                                                    </p>
+                                                                )}
+
+                                                        <div className="flex flex-col gap-2 border-t pt-3">
+                                                            <div className="flex items-center justify-between gap-2">
+                                                                <span className="font-medium">All companies as a file</span>
+                                                                <CopyButton label="Copy load_bulk snippet" value={bulkLine} />
+                                                            </div>
+                                                            <pre className="bg-muted overflow-x-auto rounded-md border p-3 font-mono text-xs">{bulkLine}</pre>
+                                                            <p className="text-muted-foreground text-xs">
+                                                                {bulkEstimate !== null
+                                                                    ? `Estimated cost: ~${formatCredits(bulkEstimate)} (estimate for a full file). The file exports all companies for these columns and does not apply your screen filter conditions — filter the file in your own code.`
+                                                                    : "The file exports all companies for these columns and does not apply your screen filter conditions — filter the file in your own code."}
+                                                            </p>
+                                                            {onOpenExports && (
+                                                                <div>
+                                                                    <Button onClick={() => onOpenExports(prefillSearch)} size="sm" type="button" variant="outline">
+                                                                        Open in Exports
+                                                                    </Button>
+                                                                </div>
+                                                            )}
+                                                        </div>
+                                                    </div>
+                                                </Section>
+                                            </div>
+                                        );
+                                    })()}
                                     {formError ? <p role="alert">{formError}</p> : null}
                                     {hasUnappliedChanges
                                         ? (

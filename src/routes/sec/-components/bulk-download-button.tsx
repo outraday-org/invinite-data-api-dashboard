@@ -1,31 +1,43 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { DownloadIcon } from "lucide-react";
+import * as React from "react";
 import { toast } from "sonner";
 
 import type { BulkDownload } from "@/lib/api/types";
 
 import { Button } from "@/components/ui/button";
+import { ConfirmAction } from "@/components/ui/confirm-action";
 import { ApiRequestError } from "@/lib/api/errors";
-import { useApiMutation } from "@/lib/api/mutations";
+import { consumeSignedDownloadUrl, useApiMutation } from "@/lib/api/mutations";
 import { BULK_QUERY_KEYS } from "@/lib/api/queries";
 import { saveSignedUrl } from "@/lib/download";
-import { bulkRefusalText, takeDownloadUrl } from "@/lib/sec/bulk";
+import { bulkRefusalText, formatCredits, takeDownloadUrl } from "@/lib/sec/bulk";
 
-/** What a Download button fetches: a bulk file or a company export, by id. */
-export type BulkDownloadTarget = { exportId: string; kind: "export" } | { fileId: string; kind: "file" };
+/** What a Download button fetches: a bulk file or an export, by id. */
+export type BulkDownloadTarget = { credits: number; fileId: string; kind: "file" } | { credits?: null | number; exportId: string; kind: "export" };
 
-/** Starts the file of a download answer: the URL leaves the answer first (`takeDownloadUrl`), then the anchor click. */
+/** Starts the file of a download answer: consumes the detached URL (never cached), then triggers the anchor click. */
 function saveAnswer(answer: BulkDownload) {
-    const url = takeDownloadUrl(answer);
+    const url = consumeSignedDownloadUrl(answer) ?? takeDownloadUrl(answer);
 
     if (url) saveSignedUrl(url, answer.filename);
     else toast.error("Download refused", { description: "The answer named no download link; try again." });
 }
 
-function DownloadButtonView({ filename, isPending, onClick }: { filename: null | string; isPending: boolean; onClick: () => void }) {
+function downloadButtonLabel(credits: null | number | undefined, isPending: boolean): string {
+    if (isPending) return "Preparing…";
+
+    if (credits === null || credits === undefined) return "Download";
+
+    return `Download · ${formatCredits(credits)}`;
+}
+
+function DownloadButtonView({ credits, filename, isPending, onClick }: { credits?: null | number; filename: null | string; isPending: boolean; onClick: () => void }) {
+    const priceSuffix = credits === null || credits === undefined ? "" : ` (${formatCredits(credits)})`;
+
     return (
         <Button
-            aria-label={filename ? `Download ${filename}` : "Download"}
+            aria-label={filename ? `Download ${filename}${priceSuffix}` : `Download${priceSuffix}`}
             disabled={isPending}
             onClick={onClick}
             size="sm"
@@ -33,17 +45,17 @@ function DownloadButtonView({ filename, isPending, onClick }: { filename: null |
             variant="outline"
         >
             <DownloadIcon />
-            {isPending ? "Preparing…" : "Download"}
+            {downloadButtonLabel(credits, isPending)}
         </Button>
     );
 }
 
 /**
- * The Download button of a bulk file (sec-bulk-downloads task 8). Sets up only `getBulkFileDownload` (`gcTime: 0`):
- * its signed URL is taken out of the answer, handed to one hidden anchor click and reset at once, so it is kept in no
- * cache, URL, toast or request panel.
+ * The Download button of a bulk file. Sets up only `getBulkFileDownload` (`gcTime: 0`):
+ * its signed URL is stripped before caching, handed to one hidden anchor click and reset at once,
+ * so it is kept in no cache, URL, toast or request panel.
  */
-export function BulkFileDownloadButton({ fileId, filename }: { fileId: string; filename: null | string }) {
+export function BulkFileDownloadButton({ credits, fileId, filename }: { credits: number; fileId: string; filename: null | string }) {
     const fileDownload = useApiMutation("getBulkFileDownload", { gcTime: 0, invalidates: [] });
 
     const onClick = async () => {
@@ -58,22 +70,41 @@ export function BulkFileDownloadButton({ fileId, filename }: { fileId: string; f
         }
     };
 
-    return <DownloadButtonView filename={filename} isPending={fileDownload.isPending} onClick={() => void onClick()} />;
+    return <DownloadButtonView credits={credits} filename={filename} isPending={fileDownload.isPending} onClick={() => void onClick()} />;
 }
 
 /**
- * The Download button of a ready company export (sec-bulk-downloads task 8). Sets up only `getBulkExportDownload`
- * (`gcTime: 0`); a refused export download (409 not ready, 404 expired) refreshes the exports list and the open
- * export's detail.
+ * The Download button of a ready export. Sets up only `getBulkExportDownload` (`gcTime: 0`);
+ * when the actual price exceeds the previously approved `max_credits` ceiling, requires fresh
+ * explicit approval before calling download (cancel sends no request).
+ * A refused export download (409 not ready, 404 expired) refreshes the exports list and open detail.
  */
-export function BulkExportDownloadButton({ exportId, filename }: { exportId: string; filename: null | string }) {
+export function BulkExportDownloadButton({
+    approvedMaxCredits,
+    credits,
+    exportId,
+    filename,
+    onApprovedDownload,
+}: {
+    approvedMaxCredits?: number;
+    credits?: null | number;
+    exportId: string;
+    filename: null | string;
+    onApprovedDownload?: (exportId: string) => void;
+}) {
     const queryClient = useQueryClient();
 
     const exportDownload = useApiMutation("getBulkExportDownload", { gcTime: 0, invalidates: [] });
 
-    const onClick = async () => {
+    const [confirmOverCeiling, setConfirmOverCeiling] = React.useState(false);
+
+    const isOverCeiling = credits !== null && credits !== undefined && approvedMaxCredits !== undefined && credits > approvedMaxCredits;
+
+    const runDownload = async () => {
         try {
             saveAnswer(await exportDownload.mutateAsync({ exportId }));
+
+            onApprovedDownload?.(exportId);
         }
         catch (error) {
             toast.error("Download refused", { description: bulkRefusalText(error) });
@@ -89,12 +120,41 @@ export function BulkExportDownloadButton({ exportId, filename }: { exportId: str
         }
     };
 
-    return <DownloadButtonView filename={filename} isPending={exportDownload.isPending} onClick={() => void onClick()} />;
+    const onClick = () => {
+        if (isOverCeiling) {
+            setConfirmOverCeiling(true);
+
+            return;
+        }
+
+        void runDownload();
+    };
+
+    return (
+        <>
+            <DownloadButtonView credits={credits} filename={filename} isPending={exportDownload.isPending} onClick={onClick} />
+            {isOverCeiling && (
+                <ConfirmAction
+                    confirmLabel={`Approve and download (${formatCredits(credits)})`}
+                    effect={`This export costs ${formatCredits(credits)}, which exceeds your earlier limit of ${formatCredits(approvedMaxCredits)}. Nothing has been charged yet. Approve this price to download the file; cancel sends no download request.`}
+                    onConfirm={() => {
+                        setConfirmOverCeiling(false);
+
+                        void runDownload();
+                    }}
+                    onOpenChange={setConfirmOverCeiling}
+                    open={confirmOverCeiling}
+                    pending={exportDownload.isPending}
+                    title="Export exceeds your credit limit"
+                />
+            )}
+        </>
+    );
 }
 
 /** Dispatcher that mounts only the matching file or export download button. */
 export function BulkDownloadButton({ filename, target }: { filename: null | string; target: BulkDownloadTarget }) {
     return target.kind === "file"
-        ? <BulkFileDownloadButton fileId={target.fileId} filename={filename} />
-        : <BulkExportDownloadButton exportId={target.exportId} filename={filename} />;
+        ? <BulkFileDownloadButton credits={target.credits} fileId={target.fileId} filename={filename} />
+        : <BulkExportDownloadButton credits={target.credits} exportId={target.exportId} filename={filename} />;
 }

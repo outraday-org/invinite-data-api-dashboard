@@ -72,27 +72,48 @@ export function redactSecrets(value: JsonValue): JsonValue {
 
 /**
  * Answer fields that are secret for ONE operation only (redacted by operation id, not by key name): a bulk download's
- * `url` is a signed link that grants the file for 15 minutes, while `url` elsewhere (a webhook, a filing's public
- * document) is a harmless public value.
+ * `url` (or `createBulkExport`'s nested `download.url`) is a signed link that grants the file for 1 hour, while `url`
+ * elsewhere (a webhook, a filing's public document) is a harmless public value.
  */
 export const SECRET_ANSWER_FIELDS: Readonly<Partial<Record<string, ReadonlyArray<string>>>> = {
+    createBulkExport: ["download.url"],
     getBulkExportDownload: ["url"],
     getBulkFileDownload: ["url"],
 };
 
+function redactPath(value: JsonValue, segments: ReadonlyArray<string>): JsonValue {
+    if (segments.length === 0 || value === null || typeof value !== "object" || Array.isArray(value)) return value;
+
+    const [head, ...rest] = segments;
+
+    if (!Object.hasOwn(value, head)) return value;
+
+    const current = value[head];
+
+    if (rest.length === 0) {
+        return { ...value, [head]: current === null ? null : REDACTED };
+    }
+
+    return { ...value, [head]: redactPath(current, rest) };
+}
+
 /**
- * An answer as the request panel may show it (pure): `redactSecrets`, then the top-level fields the operation marks
- * secret (`SECRET_ANSWER_FIELDS`) replaced by `REDACTED` (a `null` stays `null`). The panel, its "Copy" and its
- * "Download as JSON" all read this copy.
+ * An answer as the request panel may show it (pure): `redactSecrets`, then the fields (top-level or dot-separated
+ * nested paths) the operation marks secret (`SECRET_ANSWER_FIELDS`) replaced by `REDACTED` (a `null` stays `null`).
+ * The panel, its "Copy" and its "Download as JSON" all read this copy.
  */
 export function redactAnswerFor(operationId: string, answer: JsonValue): JsonValue {
-    const redacted = redactSecrets(answer);
+    let redacted = redactSecrets(answer);
 
     const fields = SECRET_ANSWER_FIELDS[operationId];
 
     if (!fields || redacted === null || typeof redacted !== "object" || Array.isArray(redacted)) return redacted;
 
-    return Object.fromEntries(Object.entries(redacted).map(([key, item]): [string, JsonValue] => [key, fields.includes(key) && item !== null ? REDACTED : item]));
+    for (const field of fields) {
+        redacted = redactPath(redacted, field.split("."));
+    }
+
+    return redacted;
 }
 
 /** The descriptor of a sent request (server side; pure). A write's JSON `body` is recorded redacted. */

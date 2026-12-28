@@ -110,7 +110,7 @@ const NEWS_FEED_NAV: NavPage = { description: "The latest news from every compan
 
 const FILINGS_NAV: NavPage = { description: "New SEC filings as they arrive, and full-text search across every filer.", icon: ScrollTextIcon, keywords: ["filings", "sec", "edgar", "8-k", "10-k", "live", "search"], label: "Filings", to: "/filings" };
 
-const DATASETS_NAV: NavPage = { description: "SEC bulk files to download, company exports and the data set releases (Enterprise).", icon: DatabaseIcon, keywords: ["sec", "datasets", "data sets", "bulk", "releases", "13f", "n-port", "download", "parquet", "export"], label: "SEC bulk data", to: "/sec/datasets" };
+const DATASETS_NAV: NavPage = { description: "All metrics as a file, SEC bulk files, company exports and releases.", icon: DatabaseIcon, keywords: ["sec", "datasets", "data sets", "bulk", "all metrics", "metrics", "file", "csv", "releases", "13f", "n-port", "download", "parquet", "export", "screener"], label: "All metrics as a file", to: "/sec/datasets" };
 
 const TRANSCRIPT_SEARCH_NAV: NavPage = { description: "What was said on every company's earnings calls: passages from transcripts, Q&A and slides.", icon: SearchIcon, keywords: ["search", "transcripts", "transcript", "passages", "quotes", "calls", "full-text"], label: "Transcript search", to: "/transcript-search" };
 

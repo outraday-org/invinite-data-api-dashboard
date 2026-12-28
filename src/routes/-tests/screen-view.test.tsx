@@ -69,7 +69,7 @@ function company(ticker: string, cik: string, value?: number, basis: ScreenBasis
 }
 
 function setup(
-    initial: Partial<Pick<Props, "accountRevision" | "initialCompanies" | "initialDraft" | "initialTab" | "pageSize">> & {
+    initial: Partial<Pick<Props, "accountRevision" | "initialCompanies" | "initialDraft" | "initialTab" | "onOpenExports" | "pageSize">> & {
         fields?: Array<ScreenField>;
         staleTime?: number;
     } = {},
@@ -2171,5 +2171,63 @@ describe("Task 8: per-use period controls, mixed-period fixture, applied date no
         await choose("Sort by", netMargin.label);
 
         expect(screen.getByRole("button", { name: "Sort period" })).toHaveAccessibleDescription("TTM");
+    });
+
+    it("allows running with empty conditions (omitting filters) and shows 'Use this in code' with Exports handoff", async () => {
+        const onOpenExports = vi.fn();
+
+        const { request } = setup({
+            fields: fixtureFields,
+            initialDraft: {
+                ...draft,
+                basis: "ttm",
+                columns: [
+                    { field: revenue.key, id: "col-rev" },
+                    { basis: "annual", field: netMargin.key, id: "col-margin" },
+                ],
+                filters: [],
+                sort: { direction: "asc", field: "cik" },
+            },
+            onOpenExports,
+        });
+
+        await screen.findByRole("button", { name: "Run screen" });
+
+        fireEvent.click(screen.getByRole("button", { name: "Run screen" }));
+
+        await waitFor(() => expect(request).toHaveBeenCalledTimes(1));
+
+        const sent = request.mock.calls[0][0];
+
+        expect(sent.operation).toBe("screenCompanies");
+
+        if (sent.operation === "screenCompanies") {
+            expect("filters" in sent.body).toBe(false);
+
+            expect("where" in sent.body).toBe(false);
+        }
+
+        fireEvent.click(screen.getByRole("button", { name: "Use this in code" }));
+
+        const panel = await screen.findByTestId("screen-code-panel");
+
+        expect(within(panel).getByText(/POST \/v1\/screen \(curl\)/)).toBeInTheDocument();
+
+        expect(within(panel).getByText(/POST \/v1\/screen \(Python SDK\)/)).toBeInTheDocument();
+
+        expect(within(panel).getByText(/load_bulk\("metrics", columns=\["is_total_revenue","ratio_net_margin_pct@annual"\]\)/)).toBeInTheDocument();
+
+        expect(within(panel).getByText(/does not apply your screen filter conditions/i)).toBeInTheDocument();
+
+        expect(within(panel).getByRole("link", { name: "Build your own screener" })).toHaveAttribute("href", "https://data.invinite.com/docs/own-screener");
+
+        fireEvent.click(within(panel).getByRole("button", { name: "Open in Exports" }));
+
+        expect(onOpenExports).toHaveBeenCalledWith({
+            basis: "ttm",
+            columns: "is_total_revenue,ratio_net_margin_pct@annual",
+            exportDataset: "metrics",
+            tab: "exports",
+        });
     });
 });

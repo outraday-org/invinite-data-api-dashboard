@@ -1,4 +1,4 @@
-import type { components, operations } from "../api/schema";
+import type { components } from "../api/schema";
 import type { KeysetPager } from "../keyset-pager";
 
 import { asOfDay } from "../api/financial-history";
@@ -274,7 +274,17 @@ export type ScreenDraft = {
     where?: ScreenGroupNode;
 };
 
-type ScreenOperationBody = operations["screenCompanies"]["requestBody"]["content"]["application/json"];
+export type ScreenOperationBody = {
+    as_of?: string;
+    basis?: ScreenBasis;
+    columns?: Array<ScreenColumnWire>;
+    consistency?: "relaxed" | "strict";
+    filters?: Array<ScreenFilter>;
+    include_delisted?: boolean;
+    max_period_age_months?: number;
+    sort?: ScreenSortWire;
+    where?: ScreenWhere;
+};
 
 export type ScreenBody = Required<Pick<ScreenOperationBody, "basis" | "columns">> & ScreenOperationBody;
 
@@ -1111,8 +1121,17 @@ export function buildScreenBody(draft: ScreenDraft, catalog: ReadonlyArray<Scree
         };
     }
 
-    if (draft.filters.length < 1 || draft.filters.length > SCREEN_LIMITS.maxLeaves) {
-        return invalid(`Choose 1 to ${SCREEN_LIMITS.maxLeaves} filters.`);
+    if (draft.filters.length > SCREEN_LIMITS.maxLeaves) {
+        return invalid(`Choose up to ${SCREEN_LIMITS.maxLeaves} filters.`);
+    }
+
+    if (draft.filters.length === 0) {
+        if (columns.length < 1) return invalid(`Choose 1 to ${SCREEN_LIMITS.maxColumns} columns when running without filters.`);
+
+        return {
+            ok: true,
+            value: base,
+        };
     }
 
     const filters: Array<ScreenFilter> = [];
@@ -1509,5 +1528,77 @@ export function screenPresetDraft(preset: ScreenPreset, draft: ScreenDraft, cata
         mode: "simple",
         sort,
         where: undefined,
+    };
+}
+
+/** Runnable `curl` snippet for a compiled `POST /v1/screen` request (omits absent predicates; uses `$INVINITE_API_KEY`). */
+export function screenCurlSnippet(body: ScreenBody, baseUrl: string): string {
+    const json = JSON.stringify(body).replaceAll("'", "'\\''");
+
+    return `curl -sS -X POST -H "Authorization: Bearer $INVINITE_API_KEY" -H "Content-Type: application/json" --data '${json}' ${baseUrl.replace(/\/+$/, "")}/v1/screen`;
+}
+
+/** Runnable Python SDK snippet for a compiled `POST /v1/screen` request. */
+export function screenPythonSdkSnippet(body: ScreenBody): string {
+    const payload = JSON.stringify(body, null, 2);
+
+    return [
+        "import json",
+        "import os",
+        "import invinite_data_api as sdk",
+        "",
+        "configuration = sdk.Configuration(",
+        "    access_token=os.environ[\"INVINITE_API_KEY\"],",
+        ")",
+        `payload = json.loads(${JSON.stringify(payload)})`,
+        "with sdk.ApiClient(configuration) as client:",
+        "    page = sdk.ScreenApi(client).screen_companies(",
+        "        sdk.ScreenCompaniesRequest.from_dict(payload)",
+        "    )",
+    ].join("\n");
+}
+
+/** Runnable `load_bulk("metrics", ...)` line preserving mixed-period pins (`key@basis`). */
+export function bulkMetricsLoadSnippet(
+    columns: ReadonlyArray<ScreenColumnDraft>,
+    options: { asOf?: string; basis: ScreenBasis; includeDelisted?: boolean },
+): string {
+    const tokens = columns.length > 0 ? columns.map(column => projectionOutputKey(column)) : ["*"];
+
+    const args = [
+        `"metrics"`,
+        `columns=${JSON.stringify(tokens)}`,
+    ];
+
+    if (options.basis !== "ttm") args.push(`basis=${JSON.stringify(options.basis)}`);
+
+    if (options.asOf) args.push(`as_of=${JSON.stringify(options.asOf)}`);
+
+    if (options.includeDelisted) args.push("include_delisted=True");
+
+    return `df = client.load_bulk(${args.join(", ")})`;
+}
+
+/** Search parameters to open `/sec/datasets` Exports tab prefilled with these columns, preserving mixed-period pins. */
+export function bulkExportsPrefillSearch(
+    columns: ReadonlyArray<ScreenColumnDraft>,
+    options: { asOf?: string; basis: ScreenBasis; includeDelisted?: boolean },
+): {
+    asOf?: string;
+    basis: ScreenBasis;
+    columns?: string;
+    exportDataset: "metrics";
+    includeDelisted?: true;
+    tab: "exports";
+} {
+    const tokens = columns.map(column => projectionOutputKey(column));
+
+    return {
+        ...(options.asOf ? { asOf: options.asOf } : {}),
+        basis: options.basis,
+        ...(tokens.length > 0 ? { columns: tokens.join(",") } : {}),
+        exportDataset: "metrics",
+        ...(options.includeDelisted ? { includeDelisted: true } : {}),
+        tab: "exports",
     };
 }

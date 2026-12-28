@@ -1,15 +1,14 @@
 import type { createApiClient } from "./client.server";
-import type { BulkDownload, BulkExport, BulkExportsResponse, BulkFileDataset, BulkFileFormat, BulkFileKind, BulkFilesResponse, CreateBulkExportRequest } from "./types";
+import type { BulkDownload, BulkExport, BulkExportCreated, BulkExportsResponse, BulkFileDataset, BulkFileFormat, BulkFileKind, BulkFilesResponse, CreateBulkExportRequest } from "./types";
 
 import { throwApiError } from "./errors";
 import { v2Query } from "./v2";
 
 /**
- * The six SEC bulk data requests of the dashboard (Data API 12.2, backend tasks/sec-bulk-downloads task 8), one function
- * per operation on a given typed client (`server-functions-bulk.ts` passes `createApiClient(apiKey)`, the tests a
- * client over a mocked `fetch`). Every one is Enterprise and costs 0 credits; the two downloads count against the
- * account's daily download cap and answer a short-lived signed `url` (`Cache-Control: no-store`): they run only on a
- * click (`BulkDownloadButton` through `useApiMutation`), never on render, and their answer is never cached.
+ * The six bulk data requests of the dashboard, one function per operation on a given typed client
+ * (`server-functions-bulk.ts` passes `createApiClient(apiKey)`, the tests a client over a mocked `fetch`).
+ * Available on every plan with measured credits; the two downloads and immediate-ready creates answer a short-lived
+ * 1-hour signed `url` (`Cache-Control: no-store`) that is stripped before caching and never kept in logs or panels.
  */
 
 type ApiClient = ReturnType<typeof createApiClient>;
@@ -51,7 +50,7 @@ export async function listBulkFilesRequest(client: ApiClient, query: BulkFilesQu
     return data;
 }
 
-/** `GET /v1/bulk/files/{file_id}/download`: a URL valid 15 minutes (one count against the daily download cap). */
+/** `GET /v1/bulk/files/{file_id}/download`: a URL valid 1 hour (one count against the daily download cap). */
 export async function getBulkFileDownloadRequest(client: ApiClient, fileId: string): Promise<BulkDownload> {
     const { data, error, response } = await client.GET("/v1/bulk/files/{file_id}/download", { params: { path: { file_id: fileId } } });
 
@@ -79,10 +78,11 @@ export async function getBulkExportRequest(client: ApiClient, exportId: string):
 }
 
 /**
- * `POST /v1/bulk/exports` (202 = a new export, 200 = the replay of an earlier request with the same key).
+ * `POST /v1/bulk/exports` (200 = finished within 15 s, with `download` when ready and within `max_credits`;
+ * 202 = still queued or running with `download: null`).
  * `idempotencyKey` = one key per form submission (the API replays the first answer for 24 h; 409 while it runs).
  */
-export async function createBulkExportRequest(client: ApiClient, input: { body: CreateBulkExportRequest; idempotencyKey?: string }): Promise<BulkExport> {
+export async function createBulkExportRequest(client: ApiClient, input: { body: CreateBulkExportRequest; idempotencyKey?: string }): Promise<BulkExportCreated> {
     const { body, idempotencyKey } = input;
 
     const { data, error, response } = await client.POST("/v1/bulk/exports", {

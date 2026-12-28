@@ -140,4 +140,12 @@ describe("landing page (with a valid key)", () => {
 
         expect(screen.queryByText("No earnings call today.")).toBeNull();
     });
+
+    it("names the Exports tab by its use ('All metrics as a file') on the start page", () => {
+        render(<LandingView {...data} />);
+
+        const link = screen.getByRole("link", { name: "All metrics as a file" });
+
+        expect(link).toHaveAttribute("href", "/sec/datasets?exportDataset=metrics&tab=exports");
+    });
 });
