@@ -1030,7 +1030,8 @@ Declining is final and also withdraws an approval that was not applied yet. In n
   with guarded single-page normal-cache seeding) for `annual` and `ytd`. On implicit Quarterly, Annual is preferred
   regardless of arrival order and YTD is selected only when Annual is conclusively empty (never on pending, partial,
   stale, paginated, errored, or plan-denied probes), kept local without pushing history and announced with a dismissible
-  banner (`CadenceFallbackNotice`); on explicit Quarterly, verified alternatives are offered as inline "View Annual" /
+  banner (`CadenceFallbackNotice`). Pagination and cache expiry keep the selected table mounted; a confirmed empty
+  refresh reconsiders the selection. Navigation resets dismissal. On explicit Quarterly, alternatives are offered as inline "View Annual" /
   "View YTD" buttons via `emptyContent` on `FinancialsStatementsView` / `MetricsListBody`. The effective period is
   forwarded consistently to period buttons, data, pagination, chart state, filing inventory, `reportedScope`, drill-down,
   and export; active filters (`fyFrom`, `fyTo`, `asOf`, `filing`, `reportedOnly`) and populated/unresolved quarters fire

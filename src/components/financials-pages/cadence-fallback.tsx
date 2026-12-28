@@ -105,6 +105,7 @@ export function useCadenceFallback(input: CadenceFallbackInput) {
         input.basis,
         input.view,
         input.statement,
+        input.limit,
         requestedPeriod ?? "",
         input.asOf ?? "",
         input.filing ?? "",
@@ -142,46 +143,67 @@ export function useCadenceFallback(input: CadenceFallbackInput) {
 
     const primaryCoverage = React.useMemo(() => combinedCoverage(primaryPages), [primaryPages]);
 
-    const isConfirmedEmptyQuarterly = isQuarterlyRequested
+    const emptyQuarterly = isQuarterlyRequested
         && !hasActiveFilters
         && primaryQuery.isSuccess === true
-        && !primaryQuery.isFetching
         && !primaryQuery.isPlaceholderData
-        && !primaryQuery.isStale
         && primaryPages.length > 0
         && !hasPagination(primaryQuery, primaryPages)
         && isV2GenuineEmpty(primaryCoverage)
         && !hasStatement(primaryRows, input.statement);
 
+    const isConfirmedEmptyQuarterly = emptyQuarterly && !primaryQuery.isFetching && !primaryQuery.isStale;
+
+    // A probe decides which period to open, not whether an already open table can stay
+    // mounted. Its query also fetches older pages and may become stale during use.
+    const [selection, setSelection] = React.useState<{
+        dismissed: boolean;
+        period: "annual" | "ytd" | null;
+        scope: string;
+    }>({ dismissed: false, period: null, scope: scopeKey });
+
+    const sameScope = selection.scope === scopeKey;
+
+    const retained = sameScope && emptyQuarterly ? selection.period : null;
+
     const annualProbe = useV2FinancialsInfinite({
         ...baseInput,
-        enabled: isConfirmedEmptyQuarterly,
+        enabled: isConfirmedEmptyQuarterly && retained === null,
         period: "annual",
         probeOnly: true,
     });
 
     const ytdProbe = useV2FinancialsInfinite({
         ...baseInput,
-        enabled: isConfirmedEmptyQuarterly,
+        enabled: isConfirmedEmptyQuarterly && retained !== "ytd",
         period: "ytd",
         probeOnly: true,
     });
 
-    const annualState = classifyProbe(annualProbe, isConfirmedEmptyQuarterly, input.statement);
+    // Even after Quarterly expires, observe a completed refresh of the displayed period.
+    const annualState = classifyProbe(annualProbe, isConfirmedEmptyQuarterly || retained === "annual", input.statement);
 
-    const ytdState = classifyProbe(ytdProbe, isConfirmedEmptyQuarterly, input.statement);
+    const ytdState = classifyProbe(ytdProbe, isConfirmedEmptyQuarterly || retained === "ytd", input.statement);
 
     const hasAnnual = annualState === "available";
 
     const hasYtd = ytdState === "available";
 
-    const autoPeriod: "annual" | "ytd" | null = isImplicitQuarterly && isConfirmedEmptyQuarterly
+    const proposedPeriod: "annual" | "ytd" | null = isImplicitQuarterly && isConfirmedEmptyQuarterly
         ? hasAnnual
             ? "annual"
             : annualState === "empty" && hasYtd
                 ? "ytd"
                 : null
         : null;
+
+    const refreshedEmpty = (retained === "annual" && annualState === "empty") || (retained === "ytd" && ytdState === "empty");
+
+    const autoPeriod = refreshedEmpty ? proposedPeriod : (retained ?? proposedPeriod);
+
+    if (!sameScope || selection.period !== autoPeriod) {
+        setSelection({ dismissed: false, period: autoPeriod, scope: scopeKey });
+    }
 
     // Restore normal polling, retry, refetch and pagination on the automatically displayed period while reusing the cached first page.
     const autoSelectedQuery = useV2FinancialsInfinite({
@@ -207,11 +229,9 @@ export function useCadenceFallback(input: CadenceFallbackInput) {
             ? { hasAnnual, hasYtd, kind: "explicit-empty" }
             : null;
 
-    const [dismissedScope, setDismissedScope] = React.useState<null | string>(null);
+    const dismissed = sameScope && selection.dismissed;
 
-    const dismissed = dismissedScope === scopeKey;
-
-    const dismiss = React.useCallback(() => setDismissedScope(scopeKey), [scopeKey]);
+    const dismiss = () => setSelection({ ...selection, dismissed: true });
 
     return {
         dismiss,

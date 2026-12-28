@@ -21,15 +21,99 @@ import {
     XbrlNoteDiffView,
     XbrlNotesView,
 } from "@/routes/$ticker/xbrl/-components/xbrl-views";
+import { Route } from "@/routes/$ticker/xbrl/index";
+
+const route = vi.hoisted(() => ({
+    facts: vi.fn(() => ({})),
+    navigate: vi.fn(),
+    notes: vi.fn(() => ({})),
+    search: {} as Record<string, string | undefined>,
+}));
 
 vi.mock("@tanstack/react-router", () => ({
-    createFileRoute: () => () => ({}),
+    createFileRoute: () => (options: Record<string, unknown>) => ({
+        options,
+        useNavigate: () => route.navigate,
+        useParams: () => ({ ticker: "MSTR" }),
+        useSearch: () => route.search,
+    }),
     Link: ({ children, params = {}, to }: { children: React.ReactNode; params?: Record<string, string>; to: string }) => (
         <a href={Object.entries(params).reduce((path, [key, value]) => path.replace(`$${key}`, value), to)}>{children}</a>
     ),
 }));
 
-vi.mock("@/lib/api/queries", () => ({}));
+vi.mock("@/components/ui/credit-hint", () => ({ usePlanAllows: () => true }));
+
+vi.mock("@/lib/api/queries", () => ({
+    useInstrument: () => ({}),
+    useV2Note: () => ({}),
+    useV2NoteDiff: () => ({}),
+    useV2NotesInfinite: route.notes,
+    useV2NoteTopicCatalogInfinite: () => ({}),
+    useV2XbrlFactsInfinite: route.facts,
+}));
+
+const Page = Route.options.component as React.ComponentType;
+
+const filing = "0001050446-26-000010";
+
+const concept = "us-gaap:Revenues";
+
+describe("Company XBRL filters", () => {
+    it.each([undefined, " , "])("waits for a concept or filing instead of requesting empty history (%s)", (input) => {
+        route.search = { concept: input, tab: "facts" };
+
+        render(<Page />);
+
+        expect(route.facts).toHaveBeenLastCalledWith("MSTR", expect.anything(), { enabled: false });
+
+        expect(screen.getByText(/enter a concept or filing accession/i)).toBeInTheDocument();
+    });
+
+    it.each([{}, { axis: "ProductAxis", dimensions: "none" }, { dimensions: "none", member: "ProductMember" }])("requests all rows for %o", (filters) => {
+        route.search = { concept, tab: "facts", ...filters };
+
+        render(<Page />);
+
+        expect(route.facts).toHaveBeenLastCalledWith("MSTR", expect.objectContaining({ ...filters, concept, dimensions: "any" }), { enabled: true });
+
+        expect(screen.getByLabelText("Dimensions filter")).toHaveTextContent("All rows");
+    });
+
+    it("keeps consolidated and first-filed filters without axis, member or filing", () => {
+        route.search = { concept, dimensions: "none", select: "first", tab: "facts" };
+
+        render(<Page />);
+
+        expect(route.facts).toHaveBeenLastCalledWith("MSTR", expect.objectContaining({ concept, dimensions: "none", select: "first" }), { enabled: true });
+    });
+
+    it.each([undefined, "first", "latest"])("a filing alone implies all filings even with select=%s", (select) => {
+        route.search = { filing, select, tab: "facts" };
+
+        render(<Page />);
+
+        expect(route.facts).toHaveBeenLastCalledWith("MSTR", expect.objectContaining({ filing, select: "all" }), { enabled: true });
+
+        expect(screen.getByLabelText("Selection mode")).toHaveTextContent("All filings");
+    });
+
+    it("shows and resets an inherited filing even as the only Notes filter", () => {
+        route.search = { filing, tab: "notes" };
+
+        render(<Page />);
+
+        expect(route.notes).toHaveBeenLastCalledWith("MSTR", expect.objectContaining({ filing }), { enabled: true });
+
+        expect(screen.getByLabelText("Filter notes by filing accession")).toHaveValue(filing);
+
+        fireEvent.click(screen.getByRole("button", { name: "Reset filters" }));
+
+        const { search } = route.navigate.mock.lastCall![0];
+
+        expect(search(route.search)).toEqual({ tab: "notes" });
+    });
+});
 
 afterEach(cleanup);
 

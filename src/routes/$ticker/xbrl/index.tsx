@@ -292,6 +292,27 @@ function ConceptsTab({
     );
 }
 
+function FilingFilter({ label, onChange, value }: {
+    label: string;
+    onChange: (patch: Partial<XbrlSearch>) => void;
+    value: string | undefined;
+}) {
+    return (
+        <FilterField label="Filing accession">
+            {id => (
+                <DebouncedInput
+                    aria-label={`Filter ${label} by filing accession`}
+                    className="w-full"
+                    id={id}
+                    onCommit={input => onChange({ filing: input.trim() || undefined })}
+                    placeholder="0000320193-26-000020"
+                    value={value ?? ""}
+                />
+            )}
+        </FilterField>
+    );
+}
+
 function FactHistoryTab({
     company,
     onChange,
@@ -303,21 +324,30 @@ function FactHistoryTab({
 }) {
     const allowed = usePlanAllows("listXbrlFacts");
 
+    const hasScope = Boolean(search.filing || search.concept?.split(",").some(value => value.trim()));
+
+    const hasDimensionFilter = Boolean(search.axis || search.member);
+
+    // Apply the API constraints to direct links as well as filters inherited from other tabs.
+    const dimensions = hasDimensionFilter ? "any" : search.dimensions ?? "any";
+
+    const select = search.filing ? "all" : search.select;
+
     const facts = useV2XbrlFactsInfinite(
         company,
         {
             asOf: search.asOf,
             axis: search.axis,
             concept: search.concept,
-            dimensions: search.dimensions,
+            dimensions,
             duration: search.duration,
             filing: search.filing,
             member: search.member,
             periodEndGte: search.from,
             periodEndLte: search.to,
-            select: search.select,
+            select,
         },
-        { enabled: allowed !== false },
+        { enabled: allowed !== false && hasScope },
     );
 
     if (allowed === false) {
@@ -328,9 +358,9 @@ function FactHistoryTab({
         search.concept,
         search.axis,
         search.member,
-        search.dimensions,
+        dimensions === "none",
         search.duration,
-        search.select,
+        !search.filing && select && select !== "latest",
         search.asOf,
         search.filing,
         search.from,
@@ -371,10 +401,11 @@ function FactHistoryTab({
                         <FilterSelect
                             aria-label="Selection mode"
                             className="w-full"
+                            disabled={Boolean(search.filing)}
                             id={id}
                             onValueChange={value => onChange({ select: value === "latest" ? undefined : value as V2XbrlSelect })}
                             options={SELECT_OPTIONS}
-                            value={search.select ?? "latest"}
+                            value={select ?? "latest"}
                         />
                     )}
                 </FilterField>
@@ -383,10 +414,11 @@ function FactHistoryTab({
                         <FilterSelect
                             aria-label="Dimensions filter"
                             className="w-full"
+                            disabled={hasDimensionFilter}
                             id={id}
                             onValueChange={value => onChange({ dimensions: value === "any" ? undefined : value })}
                             options={DIMENSIONS_OPTIONS}
-                            value={search.dimensions ?? "any"}
+                            value={dimensions}
                         />
                     )}
                 </FilterField>
@@ -437,18 +469,7 @@ function FactHistoryTab({
                         />
                     )}
                 </FilterField>
-                <FilterField label="Filing accession">
-                    {id => (
-                        <DebouncedInput
-                            aria-label="Filter fact history by filing accession"
-                            className="w-full"
-                            id={id}
-                            onCommit={value => onChange({ filing: value.trim() || undefined })}
-                            placeholder="0000320193-26-000020"
-                            value={search.filing ?? ""}
-                        />
-                    )}
-                </FilterField>
+                <FilingFilter label="fact history" onChange={onChange} value={search.filing} />
                 <FilterField className="sm:col-span-2" label="Period end">
                     <DayRange
                         from={search.from}
@@ -459,7 +480,9 @@ function FactHistoryTab({
                 </FilterField>
             </FilterBar>
 
-            <XbrlFactsView company={company} state={listState(facts)} />
+            {hasScope
+                ? <XbrlFactsView company={company} state={listState(facts)} />
+                : <p className="text-muted-foreground text-sm">Enter a concept or filing accession to view fact history.</p>}
         </div>
     );
 }
@@ -529,6 +552,7 @@ function NotesTab({
         search.topic,
         search.level,
         search.concept,
+        search.filing,
         search.form,
         search.q,
         search.asOf,
@@ -543,6 +567,7 @@ function NotesTab({
                 onReset={() => onChange({
                     asOf: undefined,
                     concept: undefined,
+                    filing: undefined,
                     form: undefined,
                     from: undefined,
                     level: undefined,
@@ -599,6 +624,7 @@ function NotesTab({
                         />
                     )}
                 </FilterField>
+                <FilingFilter label="notes" onChange={onChange} value={search.filing} />
                 <FilterField label="Form">
                     {id => (
                         <DebouncedInput

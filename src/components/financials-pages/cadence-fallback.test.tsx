@@ -291,6 +291,116 @@ describe("Cadence fallback with stateful router and real query-layer request cou
         client.clear();
     });
 
+    it.each(["annual", "ytd"] as const)("keeps %s selected during pagination and resets dismissal after explicit navigation", async (period) => {
+        routerState.reset({ layout: "summary" });
+
+        const client = createClient();
+
+        const next = deferred<typeof V2_STANDARDIZED>();
+
+        const label = period === "annual" ? "Annual" : "YTD";
+
+        const first = period === "annual" ? annualPage("standardized", "summary") : ytdPage("standardized", "summary");
+
+        vi.mocked(getV2Standardized).mockImplementation(({ data }) => {
+            if (data.period !== period) return Promise.resolve(emptyPage());
+
+            if (data.cursor) return next.promise;
+
+            return Promise.resolve({ ...first, has_more: true, next_cursor: "older" });
+        });
+
+        renderPage("standardized", "ASML", client);
+
+        fireEvent.click(await screen.findByRole("button", { name: "Load older periods" }));
+
+        await waitFor(() => expect(getV2Standardized).toHaveBeenCalledTimes(4));
+
+        expect(await screen.findByRole("button", { name: "Loading..." })).toBeInTheDocument();
+
+        expect(screen.getByRole("button", { name: label })).toHaveAttribute("aria-pressed", "true");
+
+        expect(screen.getByTestId("cadence-fallback-banner")).toHaveTextContent(`Showing ${label}.`);
+
+        act(() => next.resolve(emptyPage()));
+
+        fireEvent.click(screen.getByRole("button", { name: "Dismiss" }));
+
+        fireEvent.click(screen.getByRole("button", { name: "Quarterly" }));
+
+        expect(await screen.findByTestId("cadence-fallback-empty")).toBeInTheDocument();
+
+        act(() => routerState.reset({ layout: "summary" }));
+
+        expect(await screen.findByTestId("cadence-fallback-banner")).toHaveTextContent(`Showing ${label}.`);
+
+        expect(getV2Standardized).toHaveBeenCalledTimes(4);
+
+        client.clear();
+    });
+
+    it("clears a refreshed empty fallback without starting new probes when Quarterly has gone stale", async () => {
+        routerState.reset({ layout: "summary" });
+
+        const client = createClient();
+
+        vi.mocked(getV2Standardized).mockImplementation(({ data }) => Promise.resolve(
+            data.period === "annual" ? annualPage("standardized", "summary") : emptyPage(),
+        ));
+
+        renderPage("standardized", "ASML", client);
+
+        expect(await screen.findByTestId("cadence-fallback-banner")).toHaveTextContent("Showing Annual.");
+
+        await act(async () => {
+            await client.invalidateQueries({ predicate: query => query.queryKey[7] === "quarterly", refetchType: "none" });
+        });
+
+        act(() => {
+            client.setQueriesData({ predicate: query => query.queryKey[7] === "annual" }, {
+                pageParams: [null],
+                pages: [emptyPage()],
+            });
+        });
+
+        await waitFor(() => expect(screen.queryByTestId("cadence-fallback-banner")).toBeNull());
+
+        expect(getV2Standardized).toHaveBeenCalledTimes(3);
+
+        client.clear();
+    });
+
+    it("reconsiders a selected period after a successful empty refresh", async () => {
+        routerState.reset({ layout: "summary" });
+
+        const client = createClient();
+
+        vi.mocked(getV2Standardized).mockImplementation(({ data }) => {
+            if (data.period === "annual") return Promise.resolve(annualPage("standardized", "summary"));
+
+            if (data.period === "ytd") return Promise.resolve(ytdPage("standardized", "summary"));
+
+            return Promise.resolve(emptyPage());
+        });
+
+        renderPage("standardized", "ASML", client);
+
+        expect(await screen.findByTestId("cadence-fallback-banner")).toHaveTextContent("Showing Annual.");
+
+        act(() => {
+            client.setQueriesData({ predicate: query => query.queryKey[1] === "financials" && query.queryKey[7] === "annual" }, {
+                pageParams: [null],
+                pages: [emptyPage()],
+            });
+        });
+
+        await waitFor(() => expect(screen.getByTestId("cadence-fallback-banner")).toHaveTextContent("Showing YTD."));
+
+        expect(getV2Standardized).toHaveBeenCalledTimes(3);
+
+        client.clear();
+    });
+
     it("prefers Annual regardless of response order (YTD resolves first, Annual resolves second)", async () => {
         routerState.reset({ layout: "summary" });
 
