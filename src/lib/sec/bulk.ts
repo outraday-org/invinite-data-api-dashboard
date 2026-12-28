@@ -558,33 +558,9 @@ export const bulkExportFieldErrorsOf = (error: ApiRequestError): FieldErrors => 
 
 // ── Refusals and the download URL ────────────────────────────────────────────────────────────────────────────────
 
-/** "4 h 12 min" until the next 00:00 UTC (the daily caps' reset). */
-export function untilUtcMidnight(now: Date): string {
-    const midnight = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1);
-
-    const minutes = Math.max(1, Math.ceil((midnight - now.getTime()) / 60_000));
-
-    const hours = Math.floor(minutes / 60);
-
-    return hours > 0 ? `${hours} h ${minutes % 60} min` : `${minutes} min`;
-}
-
-/** Daily-cap 429 `limit` extension values that reset at 00:00 UTC (`open_exports` is concurrent, not daily). */
-const DAILY_CAP_LIMITS = new Set(["bulk_bytes_per_day", "bulk_downloads_per_day", "bulk_exports_per_day"]);
-
-/**
- * A refused download or create in words (the toast's description): a 429 of a daily cap (`extensions.limit`) names
- * the cap (the API's detail) and when it resets (00:00 UTC); the open-exports 429 and every other refusal say the
- * API's detail with its code and request id (`errorDescription`).
- */
-export function bulkRefusalText(error: unknown, now: Date = new Date()): string {
+/** A refused bulk request keeps the API's actual problem detail and request id. */
+export function bulkRefusalText(error: unknown): string {
     if (!(error instanceof ApiRequestError)) return error instanceof Error ? error.message : "The request failed.";
-
-    const limit = typeof error.extensions.limit === "string" ? error.extensions.limit : null;
-
-    if (error.status === 429 && limit !== null && DAILY_CAP_LIMITS.has(limit)) {
-        return `${error.message.replace(/\.$/, "")}. It resets at 00:00 UTC, in ${untilUtcMidnight(now)}.`;
-    }
 
     return errorDescription(error);
 }

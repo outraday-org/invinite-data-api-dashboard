@@ -150,7 +150,7 @@ const PAGE_DESCRIPTION = (
         exports. Signed download links are valid for 1 hour and exported files are kept for 24 hours; bulk downloads
         are available on every plan and billed in credits (exports: 1 credit per 1,000 values, minimum 5, 0 for empty
         updates; SEC files: 1 credit per started MB). Re-downloading a file you already paid for is free while it
-        remains available; daily caps apply per account.
+        remains available. Bulk exports and downloads have no daily count or volume quota.
     </>
 );
 

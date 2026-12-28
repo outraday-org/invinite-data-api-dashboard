@@ -317,25 +317,7 @@ describe("exports and updates", () => {
 });
 
 describe("refusals and download URL stripping", () => {
-    it("a daily-cap 429 names the cap and the reset at 00:00 UTC via extensions.limit; another refusal says its detail and request id", () => {
-        const cap = new ApiRequestError(429, {
-            error: "rate_limited",
-            extensions: { limit: "bulk_downloads_per_day" },
-            message: "The daily bulk download limit (500 download URLs per UTC day) is reached",
-            requestId: "req_1",
-        });
-
-        expect(bulkRefusalText(cap, new Date("2026-11-26T19:48:00Z"))).toBe("The daily bulk download limit (500 download URLs per UTC day) is reached. It resets at 00:00 UTC, in 4 h 12 min.");
-
-        const bytesCap = new ApiRequestError(429, {
-            error: "rate_limited",
-            extensions: { limit: "bulk_bytes_per_day" },
-            message: "The bulk download limit (200 GB per UTC day) is reached",
-            requestId: "req_bytes",
-        });
-
-        expect(bulkRefusalText(bytesCap, new Date("2026-11-26T19:48:00Z"))).toBe("The bulk download limit (200 GB per UTC day) is reached. It resets at 00:00 UTC, in 4 h 12 min.");
-
+    it("a refusal says its detail and request id without inventing a daily reset", () => {
         const open = new ApiRequestError(429, {
             error: "rate_limited",
             extensions: { limit: "open_exports" },
@@ -349,7 +331,7 @@ describe("refusals and download URL stripping", () => {
 
         try {
             throwApiError(
-                { code: "rate_limited", detail: "Limit reached", limit: "bulk_exports_per_day", request_id: "req_4", status: 429, title: "Too Many Requests" },
+                { code: "rate_limited", detail: "Limit reached", limit: "open_exports", request_id: "req_4", status: 429, title: "Too Many Requests" },
                 new Response(null, { status: 429 }),
             );
         }
@@ -359,7 +341,7 @@ describe("refusals and download URL stripping", () => {
 
         const revived = fromSerialized(JSON.parse(JSON.stringify({ body: (caught as ApiRequestError).body, code: (caught as ApiRequestError).code, message: (caught as ApiRequestError).message, status: (caught as ApiRequestError).status })));
 
-        expect(revived?.extensions).toEqual({ limit: "bulk_exports_per_day" });
+        expect(revived?.extensions).toEqual({ limit: "open_exports" });
     });
 
     it("takeDownloadUrl moves the signed URL out of the answer object", () => {

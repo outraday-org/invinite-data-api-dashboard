@@ -389,7 +389,7 @@ describe("Download (both tabs) and credential redaction", () => {
         expect(toast.error).not.toHaveBeenCalled();
     });
 
-    it("shows Preparing… while pending; a 429 toasts the daily cap and its reset once", async () => {
+    it("shows Preparing… while pending; a refusal displays the API problem once", async () => {
         let refuse: (reason: unknown) => void = () => undefined;
 
         vi.mocked(getBulkFileDownload).mockReturnValue(new Promise((_resolve, reject) => {
@@ -406,11 +406,11 @@ describe("Download (both tabs) and credential redaction", () => {
             refuse({
                 body: {
                     error: "rate_limited",
-                    extensions: { limit: "bulk_downloads_per_day" },
-                    message: "The daily bulk download limit (500 download URLs per UTC day) is reached",
+                    extensions: { limit: "requests_per_minute" },
+                    message: "Too many requests; retry shortly",
                 },
                 code: "rate_limited",
-                message: "The daily bulk download limit (500 download URLs per UTC day) is reached",
+                message: "Too many requests; retry shortly",
                 status: 429,
             });
         });
@@ -421,7 +421,7 @@ describe("Download (both tabs) and credential redaction", () => {
 
         expect(title).toBe("Download refused");
 
-        expect(options.description).toMatch(/^The daily bulk download limit \(500 download URLs per UTC day\) is reached\. It resets at 00:00 UTC, in \d+ (h \d+ )?min\.$/);
+        expect(options.description).toBe("Too many requests; retry shortly");
     });
 });
 

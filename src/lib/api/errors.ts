@@ -39,7 +39,7 @@ export type ApiErrorBody = {
     error: string;
     /** A problem body's `errors[]`: every parameter problem of a 400 (`invalid_parameter` / `unknown_parameter`). */
     errors?: Array<ApiErrorParamProblem>;
-    /** RFC 9457 extension members (e.g. `limit: "bulk_downloads_per_day"`, `reason: "export_expired"`). */
+    /** RFC 9457 extension members (e.g. `limit: "requests_per_minute"`, `reason: "export_expired"`). */
     extensions?: ApiErrorExtensions;
     message: string;
     /** How many parameter problems exist beyond the listed `errors`. */

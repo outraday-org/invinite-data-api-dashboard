@@ -18,7 +18,7 @@ import { createWebhook, deleteWebhook, rotateWebhookSecret, testWebhook, updateW
  * The write layer (backend tasks/data-api-dashboard 2-alerts task 2): one entry per write operation (A3 appends the
  * webhook writes, A4 the alert-user / script writes), each a `POST` server function. The two bulk downloads
  * (`getBulkFileDownload`, `getBulkExportDownload`, sec-bulk-downloads task 8) are reads in the API, but each one counts
- * against the account's daily download cap and answers a short-lived signed URL: they run like writes — only on a click,
+ * a measured-credit debit and answers a short-lived signed URL: they run like writes — only on a click,
  * never cached (`gcTime: 0`, reset once the click used the URL), their answer redacted in the request panel.
  */
 const WRITES = {
