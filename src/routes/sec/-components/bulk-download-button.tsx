@@ -11,7 +11,8 @@ import { ApiRequestError } from "@/lib/api/errors";
 import { consumeSignedDownloadUrl, useApiMutation } from "@/lib/api/mutations";
 import { BULK_QUERY_KEYS } from "@/lib/api/queries";
 import { saveSignedUrl } from "@/lib/download";
-import { bulkRefusalText, formatCredits, takeDownloadUrl } from "@/lib/sec/bulk";
+import { bulkRefusalText, DEFAULT_MAX_CREDITS, formatCredits, takeDownloadUrl } from "@/lib/sec/bulk";
+import { useApiKeyStore } from "@/lib/stores/api-key-store";
 
 /** What a Download button fetches: a bulk file or an export, by id. */
 export type BulkDownloadTarget = { credits: number; fileId: string; kind: "file" } | { credits?: null | number; exportId: string; kind: "export" };
@@ -96,17 +97,34 @@ export function BulkExportDownloadButton({
 
     const exportDownload = useApiMutation("getBulkExportDownload", { gcTime: 0, invalidates: [] });
 
-    const [confirmOverCeiling, setConfirmOverCeiling] = React.useState(false);
+    const keyVersion = useApiKeyStore(state => state.apiKeyUpdatedAt);
 
-    const isOverCeiling = credits !== null && credits !== undefined && approvedMaxCredits !== undefined && credits > approvedMaxCredits;
+    // Capture the approved quote rather than reading a price that polling can change beneath the dialog.
+    const [approval, setApproval] = React.useState<null | { credits: null | number; exportId: string; keyVersion: number; maxCredits: number }>(null);
 
-    const runDownload = async () => {
+    const knownLimit = typeof approvedMaxCredits === "number" && Number.isSafeInteger(approvedMaxCredits) && approvedMaxCredits > 0 ? approvedMaxCredits : undefined;
+
+    const needsApproval = knownLimit === undefined || (credits != null && credits > knownLimit);
+
+    const runDownload = async (maxCredits: number, approvedKeyVersion: number) => {
+        if (useApiKeyStore.getState().apiKeyUpdatedAt !== approvedKeyVersion) return;
+
         try {
-            saveAnswer(await exportDownload.mutateAsync({ exportId }));
+            const answer = await exportDownload.mutateAsync({ exportId, maxCredits });
+
+            if (useApiKeyStore.getState().apiKeyUpdatedAt !== approvedKeyVersion) {
+                consumeSignedDownloadUrl(answer);
+
+                return;
+            }
+
+            saveAnswer(answer);
 
             onApprovedDownload?.(exportId);
         }
         catch (error) {
+            if (useApiKeyStore.getState().apiKeyUpdatedAt !== approvedKeyVersion) return;
+
             toast.error("Download refused", { description: bulkRefusalText(error) });
 
             if (error instanceof ApiRequestError && (error.status === 404 || error.status === 409)) {
@@ -121,33 +139,41 @@ export function BulkExportDownloadButton({
     };
 
     const onClick = () => {
-        if (isOverCeiling) {
-            setConfirmOverCeiling(true);
+        if (needsApproval) {
+            const quote = credits != null && Number.isSafeInteger(credits) && credits >= 0 ? credits : null;
+
+            setApproval({ credits: quote, exportId, keyVersion, maxCredits: Math.max(1, quote ?? Number(DEFAULT_MAX_CREDITS)) });
 
             return;
         }
 
-        void runDownload();
+        void runDownload(knownLimit, keyVersion);
     };
+
+    const currentApproval = approval?.keyVersion === keyVersion && approval.exportId === exportId ? approval : null;
 
     return (
         <>
             <DownloadButtonView credits={credits} filename={filename} isPending={exportDownload.isPending} onClick={onClick} />
-            {isOverCeiling && (
-                <ConfirmAction
-                    confirmLabel={`Approve and download (${formatCredits(credits)})`}
-                    effect={`This export costs ${formatCredits(credits)}, which exceeds your earlier limit of ${formatCredits(approvedMaxCredits)}. Nothing has been charged yet. Approve this price to download the file; cancel sends no download request.`}
-                    onConfirm={() => {
-                        setConfirmOverCeiling(false);
+            <ConfirmAction
+                confirmLabel={currentApproval?.credits != null ? `Approve and download (${formatCredits(currentApproval.credits)})` : `Approve up to ${formatCredits(currentApproval?.maxCredits ?? 0)} and download`}
+                effect={currentApproval
+                    ? `This export ${currentApproval.credits === null ? "has no current quote" : `costs ${formatCredits(currentApproval.credits)}`}. Approve a ceiling of ${formatCredits(currentApproval.maxCredits)} before downloading. The API refuses a higher new debit without charging or signing; cancel sends no download request.`
+                    : ""}
+                onConfirm={() => {
+                    if (!currentApproval) return;
 
-                        void runDownload();
-                    }}
-                    onOpenChange={setConfirmOverCeiling}
-                    open={confirmOverCeiling}
-                    pending={exportDownload.isPending}
-                    title="Export exceeds your credit limit"
-                />
-            )}
+                    setApproval(null);
+
+                    void runDownload(currentApproval.maxCredits, currentApproval.keyVersion);
+                }}
+                onOpenChange={(open) => {
+                    if (!open) setApproval(null);
+                }}
+                open={currentApproval !== null}
+                pending={exportDownload.isPending}
+                title="Approve export download"
+            />
         </>
     );
 }

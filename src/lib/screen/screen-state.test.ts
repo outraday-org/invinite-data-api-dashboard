@@ -1194,8 +1194,12 @@ describe("mixed-period drafts, conflicts, history eligibility and pager identity
             createScreenColumn("ratio_net_margin_pct", "annual"),
         ];
 
+        expect(bulkMetricsLoadSnippet(cols, { basis: "ttm" })).toBe(
+            "df = client.load_bulk(\"metrics\", path=\"metrics-latest.csv\", format=\"csv\", columns=[\"is_total_revenue\",\"ratio_net_margin_pct@annual\"])",
+        );
+
         expect(bulkMetricsLoadSnippet(cols, { asOf: "2026-03-31", basis: "quarterly", includeDelisted: true })).toBe(
-            "df = client.load_bulk(\"metrics\", columns=[\"is_total_revenue\",\"ratio_net_margin_pct@annual\"], basis=\"quarterly\", as_of=\"2026-03-31\", include_delisted=True)",
+            "df = client.load_bulk(\"metrics\", path=\"metrics-as-of-2026-03-31.csv\", format=\"csv\", columns=[\"is_total_revenue\",\"ratio_net_margin_pct@annual\"], basis=\"quarterly\", as_of=\"2026-03-31\", include_delisted=True)",
         );
 
         expect(bulkExportsPrefillSearch(cols, { basis: "ttm" })).toEqual({

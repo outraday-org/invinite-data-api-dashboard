@@ -48,7 +48,7 @@ const secExportBodySchema = z.strictObject({
     filer: z.array(z.string().regex(/^\d{1,10}$/)).max(50).optional(),
     format: z.enum(BULK_SEC_EXPORT_FORMATS).optional(),
     from: z.iso.date(),
-    max_credits: positiveMaxCredits.optional(),
+    max_credits: positiveMaxCredits,
     to: z.iso.date(),
 });
 
@@ -61,7 +61,7 @@ const metricsFullExportBodySchema = z.strictObject({
     format: z.enum(BULK_EXPORT_FORMATS).optional(),
     from: z.iso.date().optional(),
     include_delisted: z.boolean().optional(),
-    max_credits: positiveMaxCredits.optional(),
+    max_credits: positiveMaxCredits,
     to: z.iso.date().optional(),
 }).refine(
     body => !(body.as_of && (body.from || body.to)),
@@ -74,7 +74,7 @@ const metricsFullExportBodySchema = z.strictObject({
 const metricsUpdateExportBodySchema = z.strictObject({
     dataset: z.literal("metrics"),
     format: z.enum(BULK_EXPORT_FORMATS).optional(),
-    max_credits: positiveMaxCredits.optional(),
+    max_credits: positiveMaxCredits,
     update_of: exportIdSchema,
 });
 
@@ -121,5 +121,5 @@ export const createBulkExport = createServerFn({ method: "POST" })
     }));
 
 export const getBulkExportDownload = createServerFn({ method: "POST" })
-    .inputValidator(z.object({ apiKey: apiKeySchema, exportId: exportIdSchema }))
-    .handler(({ data }): Promise<BulkDownload> => getBulkExportDownloadRequest(createApiClient(data.apiKey), data.exportId));
+    .inputValidator(z.object({ apiKey: apiKeySchema, exportId: exportIdSchema, maxCredits: positiveMaxCredits }))
+    .handler(({ data }): Promise<BulkDownload> => getBulkExportDownloadRequest(createApiClient(data.apiKey), data.exportId, data.maxCredits));

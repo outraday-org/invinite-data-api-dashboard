@@ -436,7 +436,11 @@ This is a TanStack Start (React SSR) dashboard for the Invinite financial data A
   `max(5, ceil(rows * columns / 1000))`) and the four SEC company exports (`f13`, `f345`, `formd`, `nport`). Every create
   or update requires explicit approval of a positive `max_credits` ceiling before submitting (never unlimited; cancel
   sends no request). Immediate-ready exports within ceiling start downloading right away; over-ceiling ready exports
-  display the actual quote and require fresh approval before calling download. Ready/expired latest `metrics` exports
+  display the actual quote and require fresh approval before calling download. Export downloads always send the
+  approved positive `max_credits` ceiling; a missing approval after reload or tab unmount requires a new confirmation.
+  Approval captures the displayed quote, cannot grow during polling, and is invalidated by an API-key change.
+  Late answers after a key change or create-tab unmount never start a download. SDK handoffs include explicit CSV
+  format and separate latest/dated paths. Ready/expired latest `metrics` exports
   within 60 days offer `"Get changes since this export"` (disabled beyond 60 days), with a 1-sentence contract note,
   guide link, and distinct empty (`"No changes, 0 credits"`) vs removal-only wording. Update rows are labelled
   `"Update of <id>"` with changed/removed counts. **Releases**: `SecDatasetsView` = `GET /v1/datasets`

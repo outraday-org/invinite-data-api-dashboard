@@ -2215,7 +2215,7 @@ describe("Task 8: per-use period controls, mixed-period fixture, applied date no
 
         expect(within(panel).getByText(/POST \/v1\/screen \(Python SDK\)/)).toBeInTheDocument();
 
-        expect(within(panel).getByText(/load_bulk\("metrics", columns=\["is_total_revenue","ratio_net_margin_pct@annual"\]\)/)).toBeInTheDocument();
+        expect(within(panel).getByText(/load_bulk\("metrics", path="metrics-latest.csv", format="csv", columns=\["is_total_revenue","ratio_net_margin_pct@annual"\]\)/)).toBeInTheDocument();
 
         expect(within(panel).getByText(/does not apply your screen filter conditions/i)).toBeInTheDocument();
 

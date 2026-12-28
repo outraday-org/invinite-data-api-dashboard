@@ -1567,6 +1567,8 @@ export function bulkMetricsLoadSnippet(
 
     const args = [
         `"metrics"`,
+        `path=${JSON.stringify(options.asOf ? `metrics-as-of-${options.asOf}.csv` : "metrics-latest.csv")}`,
+        `format="csv"`,
         `columns=${JSON.stringify(tokens)}`,
     ];
 

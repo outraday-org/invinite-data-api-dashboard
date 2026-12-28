@@ -34,6 +34,7 @@ import {
     bulkExportsPage,
 } from "@/lib/sec/bulk-fixtures";
 import { useApiKeyStore } from "@/lib/stores/api-key-store";
+import { BulkExportDownloadButton } from "@/routes/sec/-components/bulk-download-button";
 import { BulkExportsTab } from "@/routes/sec/-components/bulk-exports-tab";
 import { BulkExportsView } from "@/routes/sec/-components/bulk-exports-view";
 import { BulkFilesView } from "@/routes/sec/-components/bulk-files-view";
@@ -117,7 +118,7 @@ beforeEach(() => {
 
     vi.mocked(getScreenFieldPage).mockResolvedValue({ data: SCREEN_FIELDS, has_more: false, meta: {}, next_cursor: null });
 
-    useApiKeyStore.setState({ apiKey: "test-key", hasHydrated: true });
+    useApiKeyStore.setState({ apiKey: "test-key", apiKeyUpdatedAt: 0, hasHydrated: true });
 });
 
 afterEach(() => {
@@ -421,6 +422,132 @@ describe("Download (both tabs) and credential redaction", () => {
         expect(title).toBe("Download refused");
 
         expect(options.description).toMatch(/^The daily bulk download limit \(500 download URLs per UTC day\) is reached\. It resets at 00:00 UTC, in \d+ (h \d+ )?min\.$/);
+    });
+});
+
+describe("export download spending ceilings", () => {
+    it("requires fresh approval after an unmount loses the earlier ceiling; cancel sends no request", async () => {
+        vi.mocked(getBulkExportDownload).mockResolvedValue(bulkDownload());
+
+        vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => undefined);
+
+        const { unmount } = render(wrap(<BulkExportDownloadButton approvedMaxCredits={100} credits={250} exportId={BULK_EXPORT_READY.export_id} filename="export.csv" />));
+
+        unmount();
+
+        render(wrap(<BulkExportDownloadButton credits={250} exportId={BULK_EXPORT_READY.export_id} filename="export.csv" />));
+
+        fireEvent.click(screen.getByRole("button", { name: "Download export.csv (250 credits)" }));
+
+        expect(getBulkExportDownload).not.toHaveBeenCalled();
+
+        fireEvent.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Cancel" }));
+
+        expect(getBulkExportDownload).not.toHaveBeenCalled();
+
+        fireEvent.click(screen.getByRole("button", { name: "Download export.csv (250 credits)" }));
+
+        fireEvent.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Approve and download (250 credits)" }));
+
+        await waitFor(() => expect(getBulkExportDownload).toHaveBeenCalledWith({ data: { apiKey: "test-key", exportId: BULK_EXPORT_READY.export_id, maxCredits: 250 } }));
+    });
+
+    it("sends the prior approved ceiling on a download within its quote", async () => {
+        vi.mocked(getBulkExportDownload).mockResolvedValue(bulkDownload());
+
+        vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => undefined);
+
+        render(wrap(<BulkExportDownloadButton approvedMaxCredits={100} credits={21} exportId={BULK_EXPORT_READY.export_id} filename="export.csv" />));
+
+        fireEvent.click(screen.getByRole("button", { name: "Download export.csv (21 credits)" }));
+
+        await waitFor(() => expect(getBulkExportDownload).toHaveBeenCalledWith({ data: { apiKey: "test-key", exportId: BULK_EXPORT_READY.export_id, maxCredits: 100 } }));
+    });
+
+    it("does not raise a pending approval when polling raises the quote, and discards it on key switch", async () => {
+        vi.mocked(getBulkExportDownload).mockRejectedValue(new Error("quote exceeds the approved ceiling"));
+
+        const { rerender } = render(wrap(<BulkExportDownloadButton credits={5} exportId={BULK_EXPORT_READY.export_id} filename="export.csv" />));
+
+        fireEvent.click(screen.getByRole("button", { name: "Download export.csv (5 credits)" }));
+
+        expect(getBulkExportDownload).not.toHaveBeenCalled();
+
+        await screen.findByRole("alertdialog");
+
+        rerender(wrap(<BulkExportDownloadButton credits={50} exportId={BULK_EXPORT_READY.export_id} filename="export.csv" />));
+
+        fireEvent.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Approve and download (5 credits)" }));
+
+        await waitFor(() => expect(getBulkExportDownload).toHaveBeenCalledWith({ data: { apiKey: "test-key", exportId: BULK_EXPORT_READY.export_id, maxCredits: 5 } }));
+
+        await waitFor(() => expect(toast.error).toHaveBeenCalled());
+
+        fireEvent.click(screen.getByRole("button", { name: "Download export.csv (50 credits)" }));
+
+        await screen.findByRole("alertdialog");
+
+        act(() => useApiKeyStore.setState({ apiKey: "another-key", apiKeyUpdatedAt: 1 }));
+
+        expect(screen.queryByRole("alertdialog")).toBeNull();
+
+        expect(getBulkExportDownload).toHaveBeenCalledTimes(1);
+    });
+
+    it("drops an earlier create approval when another key sees the same export id", async () => {
+        vi.mocked(getBulkExports).mockResolvedValue(bulkExportsPage([BULK_EXPORT_METRICS_READY]));
+
+        vi.mocked(createBulkExport).mockResolvedValue(bulkExportCreated({ ...BULK_EXPORT_METRICS_READY, status: "queued" }, false));
+
+        render(wrap(<BulkExportsTab enabled onClose={vi.fn()} onOpen={vi.fn()} openExportId={undefined} prefill={{ columns: "is_total_revenue", dataset: "metrics" }} />));
+
+        fireEvent.click(screen.getByRole("button", { name: "Create export" }));
+
+        fireEvent.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: /Approve up to 100 credits/ }));
+
+        await waitFor(() => expect(toast.success).toHaveBeenCalledWith(expect.stringContaining("queued"), expect.anything()));
+
+        act(() => useApiKeyStore.setState({ apiKey: "another-key", apiKeyUpdatedAt: 1 }));
+
+        await waitFor(() => expect(getBulkExports).toHaveBeenCalledTimes(3));
+
+        fireEvent.click(await screen.findByRole("button", { name: "Download invinite-metrics-latest.csv (11 credits)" }));
+
+        expect(getBulkExportDownload).not.toHaveBeenCalled();
+
+        expect(await screen.findByRole("alertdialog", { name: "Approve export download" })).toBeInTheDocument();
+    });
+
+    it("never auto-downloads a create response after its API key changed", async () => {
+        vi.mocked(getBulkExports).mockResolvedValue(bulkExportsPage([]));
+
+        let finish: (value: ReturnType<typeof bulkExportCreated>) => void = () => undefined;
+
+        vi.mocked(createBulkExport).mockReturnValue(new Promise((resolve) => {
+            finish = resolve;
+        }));
+
+        const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => undefined);
+
+        render(wrap(<BulkExportsTab enabled onClose={vi.fn()} onOpen={vi.fn()} openExportId={undefined} prefill={{ columns: "is_total_revenue", dataset: "metrics" }} />));
+
+        fireEvent.click(screen.getByRole("button", { name: "Create export" }));
+
+        fireEvent.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: /Approve up to 100 credits/ }));
+
+        await waitFor(() => expect(createBulkExport).toHaveBeenCalledTimes(1));
+
+        act(() => useApiKeyStore.setState({ apiKey: "another-key", apiKeyUpdatedAt: 1 }));
+
+        await act(async () => {
+            finish(bulkExportCreated(BULK_EXPORT_METRICS_READY, true));
+
+            await Promise.resolve();
+        });
+
+        expect(click).not.toHaveBeenCalled();
+
+        expect(toast.success).not.toHaveBeenCalled();
     });
 });
 

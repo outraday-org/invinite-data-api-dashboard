@@ -71,11 +71,11 @@ describe("the bulk requests (Data API 12.2)", () => {
 
         const later = mockFetch(json(bulkDownload()));
 
-        await requests.getBulkExportDownloadRequest(createApiClient("k"), "bx_01JDXR2A4B6C8D0E2F4G6H8J0K");
+        await requests.getBulkExportDownloadRequest(createApiClient("k"), "bx_01JDXR2A4B6C8D0E2F4G6H8J0K", 250);
 
         expect(sent[0]).toMatchObject({ method: "GET", url: "https://api.test/v1/bulk/files/bf_01JDXQ8M6V3S2T4N5P7R9K0W1Y/download" });
 
-        expect(later[0]).toMatchObject({ method: "GET", url: "https://api.test/v1/bulk/exports/bx_01JDXR2A4B6C8D0E2F4G6H8J0K/download" });
+        expect(later[0]).toMatchObject({ method: "GET", url: "https://api.test/v1/bulk/exports/bx_01JDXR2A4B6C8D0E2F4G6H8J0K/download?max_credits=250" });
     });
 
     it("list and get exports; create is a POST with its body and the Idempotency-Key header", async () => {

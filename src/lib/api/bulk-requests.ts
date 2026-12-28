@@ -96,8 +96,8 @@ export async function createBulkExportRequest(client: ApiClient, input: { body: 
 }
 
 /** `GET /v1/bulk/exports/{export_id}/download` (409 while not ready, 404 once expired; one count against the daily cap). */
-export async function getBulkExportDownloadRequest(client: ApiClient, exportId: string): Promise<BulkDownload> {
-    const { data, error, response } = await client.GET("/v1/bulk/exports/{export_id}/download", { params: { path: { export_id: exportId } } });
+export async function getBulkExportDownloadRequest(client: ApiClient, exportId: string, maxCredits: number): Promise<BulkDownload> {
+    const { data, error, response } = await client.GET("/v1/bulk/exports/{export_id}/download", { params: { path: { export_id: exportId }, query: { max_credits: maxCredits } } });
 
     if (error) throwApiError(error, response);
 

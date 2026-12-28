@@ -74,12 +74,28 @@ export function BulkExportsTab({ enabled, onClose, onOpen, openExportId, prefill
 }) {
     const apiKey = useApiKeyStore(s => s.apiKey) ?? undefined;
 
+    const keyVersion = useApiKeyStore(s => s.apiKeyUpdatedAt);
+
+    const [contextVersion, setContextVersion] = React.useState(keyVersion);
+
+    const mounted = React.useRef(true);
+
+    React.useEffect(() => {
+        mounted.current = true;
+
+        return () => {
+            mounted.current = false;
+        };
+    }, []);
+
     const [state, setState] = React.useState<BulkExportFormState>(() => initialFormState(prefill));
 
     const [errors, setErrors] = React.useState<FieldErrors>({});
 
     // Pending create approval (never sends a request until the user explicitly confirms).
     const [pendingCreate, setPendingCreate] = React.useState<null | { body: CreateBulkExportRequest; maxCredits: number }>(null);
+
+    const [createApprovalCopy, setCreateApprovalCopy] = React.useState<{ dataset: string; maxCredits: number }>({ dataset: "metrics", maxCredits: 1 });
 
     // Track approved max_credits per export_id so delayed polling respects the ceiling.
     const [approvedMaxCreditsById, setApprovedMaxCreditsById] = React.useState<Record<string, number>>({});
@@ -99,6 +115,20 @@ export function BulkExportsTab({ enabled, onClose, onOpen, openExportId, prefill
     const create = useApiMutation("createBulkExport", { invalidates: [BULK_QUERY_KEYS.exports, BULK_QUERY_KEYS.export] });
 
     const exportDownload = useApiMutation("getBulkExportDownload", { gcTime: 0, invalidates: [] });
+
+    React.useEffect(() => {
+        setContextVersion(keyVersion);
+
+        setApprovedMaxCreditsById({});
+
+        setPendingCreate(null);
+
+        setOverCeiling(null);
+
+        setUpdateTarget(null);
+
+        setErrors({});
+    }, [keyVersion]);
 
     const idempotency = useIdempotencyKey();
 
@@ -126,27 +156,31 @@ export function BulkExportsTab({ enabled, onClose, onOpen, openExportId, prefill
     }, []);
 
     const handleCreatedExport = (created: BulkExportCreated, approvedLimit: number) => {
+        if (!mounted.current || useApiKeyStore.getState().apiKeyUpdatedAt !== keyVersion) {
+            consumeSignedDownloadUrl(created);
+
+            return;
+        }
+
+        const immediateUrl = consumeSignedDownloadUrl(created);
+
         setApprovedMaxCreditsById(prev => ({ ...prev, [created.export_id]: approvedLimit }));
 
-        if (created.status === "ready" && created.download) {
-            const url = consumeSignedDownloadUrl(created);
-
-            if (url) saveSignedUrl(url, created.download.filename);
+        if (created.status === "ready" && created.download && created.credits !== null && created.credits <= approvedLimit) {
+            if (immediateUrl) saveSignedUrl(immediateUrl, created.download.filename);
 
             clearApprovedLimit(created.export_id);
 
             const summary = created.kind === "update"
                 ? updateOutcomeText(created)
-                : created.credits !== null
-                    ? `Charged ${formatCredits(created.credits)}. Download started.`
-                    : "Download started.";
+                : `Charged ${formatCredits(created.credits)}. Download started.`;
 
             toast.success(`Export ${created.export_id} is ready`, { description: summary });
 
             return;
         }
 
-        if (created.status === "ready" && !created.download && created.credits !== null && created.credits > approvedLimit) {
+        if (created.status === "ready" && created.credits !== null && created.credits > approvedLimit) {
             setOverCeiling({ approvedLimit, exportRow: created });
 
             return;
@@ -170,11 +204,13 @@ export function BulkExportsTab({ enabled, onClose, onOpen, openExportId, prefill
 
         if (Object.keys(local).length > 0) return;
 
+        setCreateApprovalCopy({ dataset: body.dataset, maxCredits: body.max_credits ?? 1 });
+
         setPendingCreate({ body, maxCredits: body.max_credits ?? 1 });
     };
 
     const onConfirmCreate = async () => {
-        if (!pendingCreate) return;
+        if (!pendingCreate || contextVersion !== keyVersion || useApiKeyStore.getState().apiKeyUpdatedAt !== keyVersion) return;
 
         const { body, maxCredits } = pendingCreate;
 
@@ -206,7 +242,7 @@ export function BulkExportsTab({ enabled, onClose, onOpen, openExportId, prefill
     };
 
     const onConfirmUpdate = async () => {
-        if (!updateTarget) return;
+        if (!updateTarget || contextVersion !== keyVersion || useApiKeyStore.getState().apiKeyUpdatedAt !== keyVersion) return;
 
         const { body, errors: local } = buildMetricsUpdateBody({
             format: updateFormat,
@@ -241,14 +277,24 @@ export function BulkExportsTab({ enabled, onClose, onOpen, openExportId, prefill
     };
 
     const onApproveOverCeilingDownload = async () => {
-        if (!overCeiling) return;
+        if (!overCeiling || contextVersion !== keyVersion || useApiKeyStore.getState().apiKeyUpdatedAt !== keyVersion) return;
 
         const { exportRow } = overCeiling;
 
         setOverCeiling(null);
 
         try {
-            const download = await exportDownload.mutateAsync({ exportId: exportRow.export_id });
+            const maxCredits = exportRow.credits;
+
+            if (maxCredits === null || !Number.isSafeInteger(maxCredits) || maxCredits < 1) return;
+
+            const download = await exportDownload.mutateAsync({ exportId: exportRow.export_id, maxCredits });
+
+            if (!mounted.current || useApiKeyStore.getState().apiKeyUpdatedAt !== keyVersion) {
+                consumeSignedDownloadUrl(download);
+
+                return;
+            }
 
             const url = consumeSignedDownloadUrl(download);
 
@@ -264,7 +310,7 @@ export function BulkExportsTab({ enabled, onClose, onOpen, openExportId, prefill
         }
     };
 
-    const pendingDatasetLabel = pendingCreate ? (DATASET_LABELS[pendingCreate.body.dataset] ?? pendingCreate.body.dataset) : "";
+    const pendingDatasetLabel = DATASET_LABELS[createApprovalCopy.dataset] ?? createApprovalCopy.dataset;
 
     return (
         <div className="flex flex-col gap-6">
@@ -282,7 +328,7 @@ export function BulkExportsTab({ enabled, onClose, onOpen, openExportId, prefill
 
             {openExportId && (
                 <BulkExportDetail
-                    approvedMaxCredits={approvedMaxCreditsById[openExportId]}
+                    approvedMaxCredits={contextVersion === keyVersion ? approvedMaxCreditsById[openExportId] : undefined}
                     error={detail.error}
                     onApprovedDownload={clearApprovedLimit}
                     onClose={onClose}
@@ -293,7 +339,7 @@ export function BulkExportsTab({ enabled, onClose, onOpen, openExportId, prefill
 
             <Section title="Your exports">
                 <BulkExportsView
-                    approvedMaxCreditsById={approvedMaxCreditsById}
+                    approvedMaxCreditsById={contextVersion === keyVersion ? approvedMaxCreditsById : {}}
                     error={exportList.error}
                     hasNextPage={exportList.hasNextPage}
                     isFetchingNextPage={exportList.isFetchingNextPage}
@@ -307,13 +353,13 @@ export function BulkExportsTab({ enabled, onClose, onOpen, openExportId, prefill
             </Section>
 
             <ConfirmAction
-                confirmLabel={`Approve up to ${formatCredits(pendingCreate?.maxCredits ?? 0)}`}
-                effect={`Create a ${pendingDatasetLabel} export with a credit limit of ${formatCredits(pendingCreate?.maxCredits ?? 0)}. If the file finishes immediately within this limit, it will bill and start downloading right away; if it costs more, nothing is charged and you will be asked to approve the actual quote.`}
+                confirmLabel={`Approve up to ${formatCredits(createApprovalCopy.maxCredits)}`}
+                effect={`Create a ${pendingDatasetLabel} export with a credit limit of ${formatCredits(createApprovalCopy.maxCredits)}. If the file finishes immediately within this limit, it will bill and start downloading right away; if it costs more, nothing is charged and you will be asked to approve the actual quote.`}
                 onConfirm={() => void onConfirmCreate()}
                 onOpenChange={(open) => {
                     if (!open) setPendingCreate(null);
                 }}
-                open={pendingCreate !== null}
+                open={contextVersion === keyVersion && pendingCreate !== null}
                 pending={create.isPending}
                 title="Approve credit limit before creating export"
             />
@@ -327,7 +373,7 @@ export function BulkExportsTab({ enabled, onClose, onOpen, openExportId, prefill
                 onOpenChange={(open) => {
                     if (!open) setOverCeiling(null);
                 }}
-                open={overCeiling !== null}
+                open={contextVersion === keyVersion && overCeiling !== null}
                 pending={exportDownload.isPending}
                 title="Export exceeds your credit limit"
             />
@@ -373,7 +419,7 @@ export function BulkExportsTab({ enabled, onClose, onOpen, openExportId, prefill
                         setUpdateError(undefined);
                     }
                 }}
-                open={updateTarget !== null}
+                open={contextVersion === keyVersion && updateTarget !== null}
                 pending={create.isPending}
                 title={updateTarget ? `Get changes since ${updateTarget.export_id}` : "Get changes since this export"}
             />
