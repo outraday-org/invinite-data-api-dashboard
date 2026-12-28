@@ -197,7 +197,8 @@ function SecBulkDataPage() {
 
                     if (!nextTab) return;
 
-                    onChange(nextTab === "files" ? { export: undefined, tab: undefined } : { tab: nextTab });
+                    // Keep an explicit Files selection ahead of the retained export prefill's default tab.
+                    onChange(nextTab === "files" ? { export: undefined, tab: nextTab } : { tab: nextTab });
                 }}
                 value={tab}
             >

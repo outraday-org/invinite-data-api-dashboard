@@ -228,6 +228,74 @@ describe("/sec/datasets · open to every plan (no Enterprise-only gate)", () => 
     });
 });
 
+describe("/sec/datasets · tab navigation after export prefill", () => {
+    it.each([
+        { exportDataset: "metrics" },
+        { columns: "is_total_revenue,ratio_net_margin_pct@annual" },
+        { basis: "ttm", columns: "is_total_revenue,ratio_net_margin_pct@annual", exportDataset: "metrics", tab: "exports" },
+    ])("lets Files and Releases override export prefill and preserves it on return: %j", async (prefill) => {
+        vi.mocked(getBulkFiles).mockResolvedValue(BULK_FILES_PAGE);
+
+        vi.mocked(getBulkExports).mockResolvedValue(bulkExportsPage([]));
+
+        vi.mocked(getV2Datasets).mockResolvedValue({ data: [], has_more: false, meta: {}, next_cursor: null });
+
+        route.search = prefill;
+
+        const { rerender } = render(wrap(<Page />));
+
+        expect(screen.getByRole("tab", { name: "Exports" })).toHaveAttribute("aria-selected", "true");
+
+        await waitFor(() => expect(getBulkExports).toHaveBeenCalledTimes(1));
+
+        expect(getBulkFiles).not.toHaveBeenCalled();
+
+        expect(getV2Datasets).not.toHaveBeenCalled();
+
+        fireEvent.click(screen.getByRole("tab", { name: "Files" }));
+
+        route.search = writtenSearch(0);
+
+        rerender(wrap(<Page />));
+
+        expect(screen.getByRole("tab", { name: "Files" })).toHaveAttribute("aria-selected", "true");
+
+        expect(await screen.findByText("2026q3 · Jul 1, 2026 – Sep 30, 2026")).toBeInTheDocument();
+
+        expect(getBulkFiles).toHaveBeenCalledTimes(1);
+
+        expect(getBulkExports).toHaveBeenCalledTimes(1);
+
+        fireEvent.click(screen.getByRole("tab", { name: "Releases" }));
+
+        route.search = writtenSearch(1);
+
+        rerender(wrap(<Page />));
+
+        expect(screen.getByRole("tab", { name: "Releases" })).toHaveAttribute("aria-selected", "true");
+
+        await waitFor(() => expect(getV2Datasets).toHaveBeenCalledTimes(1));
+
+        expect(getBulkFiles).toHaveBeenCalledTimes(1);
+
+        expect(getBulkExports).toHaveBeenCalledTimes(1);
+
+        fireEvent.click(screen.getByRole("tab", { name: "Exports" }));
+
+        route.search = writtenSearch(2);
+
+        rerender(wrap(<Page />));
+
+        expect(screen.getByRole("tab", { name: "Exports" })).toHaveAttribute("aria-selected", "true");
+
+        expect(route.search).toMatchObject({ ...prefill, tab: "exports" });
+
+        if (prefill.columns) {
+            expect(await screen.findByRole("button", { name: "Net margin % period" })).toHaveTextContent("Annual");
+        }
+    });
+});
+
 describe("/sec/datasets · Files", () => {
     it("the filters and the tab write the URL in place; a kind change drops a format it lacks", async () => {
         vi.mocked(getBulkFiles).mockResolvedValue(BULK_FILES_PAGE);

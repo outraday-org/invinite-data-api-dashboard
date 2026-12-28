@@ -420,7 +420,9 @@ This is a TanStack Start (React SSR) dashboard for the Invinite financial data A
   Text / Sections / Fact places + plan badge, Close); concept, hops / direction and outline filters are `FilterBar`s.
   `SecListFrame` puts `V2MetaLine` in the `DataTable` toolbar beside the count.
 - **`/sec/datasets` "Bulk data & exports"** (`src/routes/sec/datasets.tsx`; nav label "All metrics as a file"): line tabs
-  `?tab=` Files (default) · Exports (`exports`) · Releases (`releases`). Available on every plan (no client-side plan
+  `?tab=` Files (default, explicit `files` after selection) · Exports (`exports`) · Releases (`releases`). Explicit tab
+  selection overrides export-prefill inference; switching tabs preserves the Screen columns and period pins.
+  Available on every plan (no client-side plan
   gate; any 403 renders via `SecReadinessNotice` as the API's own answer); only the open tab asks. Signed download
   links last 1 hour and export files are kept for 24 hours; bulk downloads are billed in credits (exports: 1 credit per
   1,000 values, minimum 5, 0 for empty updates; SEC files: 1 credit per started MB). **Files** (`-components/bulk-files-view.tsx`
