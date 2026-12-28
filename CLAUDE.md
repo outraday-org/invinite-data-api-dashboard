@@ -1019,6 +1019,22 @@ Declining is final and also withdraws an approval that was not applied yet. In n
   `/$ticker/earnings-calendar|ipos|market-holidays` and the six financial routes are `beforeLoad` redirects (query kept);
   `/$ticker/financials?view=standardized|as-reported|flow|ratios|growth|cagr|segments|debt-schedules` is ONE route whose tabs
   (`components/financials-pages/views.ts`) hide by `datasets`.
+- **Statement availability fallback (`cadence-fallback.tsx`, `useCadenceFallback`)**: shared by Standardized and
+  As-Reported statement tables across `summary`, `detailed`, and `presentation` layouts (Flow and all other tabs
+  unchanged). Both `PeriodTypeButtons` and `financials-search.ts::tabSearch` (between `standardized` and `as-reported`)
+  persist an explicit `?period=quarterly` while keeping omitted defaults `undefined`. When an unfiltered Quarterly query
+  returns a confirmed, complete, non-paginated empty first page (`isV2GenuineEmpty` + `!hasStatement`, including
+  member-only rows), `useV2FinancialsInfinite` runs at most one bounded cached first-page probe (`probeOnly: true`:
+  `retry: false`, `retryOnMount: false`, `refetchCachedPages: false`, no `refetchWhileCoveragePending`, reusing the
+  normal query key/page size when uncached or fresh, and isolating stale multipage caches on `["v2", "financials-probe", ...]`
+  with guarded single-page normal-cache seeding) for `annual` and `ytd`. On implicit Quarterly, Annual is preferred
+  regardless of arrival order and YTD is selected only when Annual is conclusively empty (never on pending, partial,
+  stale, paginated, errored, or plan-denied probes), kept local without pushing history and announced with a dismissible
+  banner (`CadenceFallbackNotice`); on explicit Quarterly, verified alternatives are offered as inline "View Annual" /
+  "View YTD" buttons via `emptyContent` on `FinancialsStatementsView` / `MetricsListBody`. The effective period is
+  forwarded consistently to period buttons, data, pagination, chart state, filing inventory, `reportedScope`, drill-down,
+  and export; active filters (`fyFrom`, `fyTo`, `asOf`, `filing`, `reportedOnly`) and populated/unresolved quarters fire
+  zero probes.
 - **Search** (`ticker-search.tsx`, ⌘K / Ctrl K, also inside inputs; the instrument request sends `is_active=all`,
   `SEARCH_ACTIVE`, so an old ticker is still found with its "Delisted" badge — the company picker keeps the default,
   listed today): groups Instruments (`rankInstruments`: exact ticker,

@@ -448,6 +448,84 @@ describe("Statements (`/v1/financials/*`)", () => {
         expect(tabSearch({ view: "cagr" }, "standardized")).toEqual({ chart: undefined, period: "annual", view: undefined });
 
         expect(tabSearch({ period: "ttm", view: "as-reported" }, "standardized").period).toBe("ttm");
+
+        // Explicit period=quarterly persists between statement bases while omitted defaults remain undefined.
+        expect(tabSearch({ period: "quarterly" }, "as-reported")).toEqual({ chart: undefined, period: "quarterly", view: "as-reported" });
+
+        expect(tabSearch({ period: "quarterly", view: "as-reported" }, "standardized")).toEqual({ chart: undefined, period: "quarterly", view: undefined });
+
+        expect(tabSearch({ view: "as-reported" }, "standardized")).toEqual({ chart: undefined, period: undefined, view: undefined });
+    });
+
+    it("FinancialsStatementsView renders optional emptyContent only on genuine non-paginated empty responses and preserves error/readiness priority", () => {
+        const emptyPage: V2StatementsResponse = {
+            ...V2_STANDARDIZED,
+            data: [],
+            has_more: false,
+            meta: { coverage: { state: "complete" } },
+            next_cursor: null,
+        };
+
+        const customEmpty = <div data-testid="custom-empty">Custom empty notice</div>;
+
+        const { rerender } = render(
+            <FinancialsStatementsView
+                {...list}
+                basis="standardized"
+                emptyContent={customEmpty}
+                pages={[emptyPage]}
+                statement="income-statement"
+                view="summary"
+            />,
+        );
+
+        expect(screen.getByTestId("custom-empty")).toBeInTheDocument();
+
+        // Default text preserved when emptyContent is omitted.
+        rerender(
+            <FinancialsStatementsView
+                {...list}
+                basis="standardized"
+                pages={[emptyPage]}
+                statement="income-statement"
+                view="summary"
+            />,
+        );
+
+        expect(screen.getByText("No financial data available.")).toBeInTheDocument();
+
+        // Pending coverage takes priority over emptyContent.
+        rerender(
+            <FinancialsStatementsView
+                {...list}
+                basis="standardized"
+                emptyContent={customEmpty}
+                pages={[V2_STANDARDIZED_PENDING]}
+                statement="income-statement"
+                view="summary"
+            />,
+        );
+
+        expect(screen.queryByTestId("custom-empty")).toBeNull();
+
+        expect(screen.getByText(/Statements are being prepared/i)).toBeInTheDocument();
+
+        // Error takes priority over emptyContent.
+        rerender(
+            <FinancialsStatementsView
+                {...list}
+                basis="standardized"
+                emptyContent={customEmpty}
+                error={problem(403, "plan_required", "PRO")}
+                pages={[]}
+                statement="income-statement"
+                view="summary"
+            />,
+        );
+
+        expect(screen.queryByTestId("custom-empty")).toBeNull();
+
+        expect(screen.getByText("Your plan does not include this view")).toBeInTheDocument();
     });
 
     it("presentation (as reported): the filer's tree with its total (`is_total`)", () => {

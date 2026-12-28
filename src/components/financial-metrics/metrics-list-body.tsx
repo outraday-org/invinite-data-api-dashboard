@@ -124,6 +124,7 @@ export function PeriodTableFrame({
 export function MetricsListBody({
     children,
     coverage,
+    emptyContent,
     emptyText,
     hasRows,
     loadedPages,
@@ -134,6 +135,7 @@ export function MetricsListBody({
 }: {
     children: React.ReactNode;
     coverage: null | Pick<V2MetaCoverage, "state" | "through"> | undefined;
+    emptyContent?: React.ReactNode;
     emptyText: string;
     hasRows: boolean;
     loadedPages: number;
@@ -161,7 +163,9 @@ export function MetricsListBody({
                     )
                 : (
                         <>
-                            {isV2GenuineEmpty(coverage) && !hasNextPage ? <div className="text-muted-foreground">{emptyText}</div> : null}
+                            {isV2GenuineEmpty(coverage) && !hasNextPage
+                                ? (emptyContent ?? <div className="text-muted-foreground">{emptyText}</div>)
+                                : null}
                             {loadOlder}
                         </>
                     )}

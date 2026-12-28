@@ -66,6 +66,7 @@ export const STATEMENTS_PENDING_TITLE = "Statements are being prepared — asked
  */
 export function FinancialsStatementsView({
     basis,
+    emptyContent,
     pages,
     reportedScope,
     statement,
@@ -73,6 +74,7 @@ export function FinancialsStatementsView({
     ...state
 }: MetricsListState & {
     basis: V2FinancialsBasis;
+    emptyContent?: React.ReactNode;
     pages: ReadonlyArray<V2StatementsResponse>;
     reportedScope?: AsReportedPageScope;
     statement: StatementType;
@@ -130,6 +132,7 @@ export function FinancialsStatementsView({
     return (
         <MetricsListBody
             coverage={meta?.coverage}
+            emptyContent={emptyContent}
             emptyText="No financial data available."
             hasRows={hasStatement(rows, statement)}
             loadedPages={pages.length}

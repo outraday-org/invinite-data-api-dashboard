@@ -2226,6 +2226,8 @@ export type V2FinancialsInput = {
     company: string;
     /** As-reported only (never sent on standardized: an unknown parameter is a 400). */
     displaySign?: V2DisplaySign;
+    /** Optional enable gate (default true), composed with company, key hydration and point-in-time guards. */
+    enabled?: boolean;
     /** Accession: pin one filing's rendering. */
     filing?: string;
     /** `fiscal_year.gte` / `fiscal_year.lte`: the fiscal-year window. */
@@ -2233,6 +2235,8 @@ export type V2FinancialsInput = {
     fiscalYearLte?: number;
     limit?: number;
     period: FiscalPeriodType;
+    /** Bounded first-page availability probe: no retry, no polling, no automatic refetch, never refreshes a stale multipage cache. */
+    probeOnly?: boolean;
     /** Both bases: include only directly reported values (`quality === "reported"`), plus necessary structural ancestors. */
     reportedOnly?: boolean;
     /** Any of; omitted = all three. */
@@ -2283,36 +2287,85 @@ function fetchStatementsPage(input: V2FinancialsInput, cursor: null | string, ap
 export function useV2FinancialsInfinite(input: V2FinancialsInput) {
     const asReported = input.basis === "as-reported";
 
+    const probeOnly = input.probeOnly === true;
+
+    const client = useQueryClient();
+
+    const { apiKeyUpdatedAt } = useApiKey();
+
+    const normalKey = [
+        "v2",
+        "financials",
+        FINANCIAL_CONTRACT_PIN,
+        input.basis,
+        input.view,
+        input.company,
+        key(input.statement),
+        input.period,
+        input.asOf ?? "",
+        input.filing ?? "",
+        String(input.reportedOnly ?? ""),
+        asReported ? input.displaySign ?? "" : "",
+        input.limit ?? "",
+        input.fiscalYearGte ?? "",
+        input.fiscalYearLte ?? "",
+    ];
+
+    const fullNormalKey = [...normalKey, String(apiKeyUpdatedAt)];
+
+    const cachedNormalQuery = probeOnly
+        ? client.getQueryCache().find<InfiniteData<V2StatementsResponse, null | string>>({ exact: true, queryKey: fullNormalKey })
+        : undefined;
+
+    const hasCachedNormal = Boolean(cachedNormalQuery?.state.data && cachedNormalQuery.state.data.pages.length > 0);
+
+    const normalCacheIsFresh = hasCachedNormal && !cachedNormalQuery!.isStaleByTime(FINANCIALS_STALE_MS);
+
+    // Never refresh a stale multipage cache as a probe: use a bounded isolated first-page read instead,
+    // seeding the normal cache only if it cannot overwrite newer data or discard older pages.
+    const isolatedProbe = probeOnly && hasCachedNormal && !normalCacheIsFresh;
+
+    const queryKey = isolatedProbe
+        ? ["v2", "financials-probe", ...normalKey.slice(2)]
+        : normalKey;
+
     return useEarningsInfinite<V2StatementsResponse>({
-        enabled: input.company.trim().length > 0 && exclusivePointInTime(input),
+        enabled: (input.enabled ?? true) && input.company.trim().length > 0 && exclusivePointInTime(input),
         errorMessage: null,
         fetchPage: async (cursor, apiKey) => {
-            const response = await fetchStatementsPage(input, cursor, apiKey);
+            const startedAt = Date.now();
+
+            const response = await fetchStatementsPage(input, isolatedProbe ? null : cursor, apiKey);
 
             if ((input.filing || input.asOf) && !matchesReportedScope(response, input)) {
                 rejectReportedResponse(response, "The statement response did not identify the selected filing or date.");
             }
 
+            if (isolatedProbe) {
+                const current = client.getQueryState<InfiniteData<V2StatementsResponse, null | string>>(fullNormalKey);
+
+                const canSeed = !current?.data
+                    || (
+                        current.data.pages.length <= 1
+                        && current.fetchStatus !== "fetching"
+                        && (current.isInvalidated || current.dataUpdatedAt < startedAt)
+                    );
+
+                if (canSeed) {
+                    client.setQueryData<InfiniteData<V2StatementsResponse, null | string>>(fullNormalKey, {
+                        pageParams: [null],
+                        pages: [response],
+                    });
+                }
+            }
+
             return response;
         },
-        queryKey: [
-            "v2",
-            "financials",
-            FINANCIAL_CONTRACT_PIN,
-            input.basis,
-            input.view,
-            input.company,
-            key(input.statement),
-            input.period,
-            input.asOf ?? "",
-            input.filing ?? "",
-            String(input.reportedOnly ?? ""),
-            asReported ? input.displaySign ?? "" : "",
-            input.limit ?? "",
-            input.fiscalYearGte ?? "",
-            input.fiscalYearLte ?? "",
-        ],
-        refetchInterval: refetchWhileCoveragePending,
+        queryKey,
+        refetchCachedPages: probeOnly ? false : undefined,
+        refetchInterval: probeOnly ? undefined : refetchWhileCoveragePending,
+        retry: probeOnly ? false : undefined,
+        retryOnMount: probeOnly ? false : undefined,
         staleTime: FINANCIALS_STALE_MS,
     });
 }

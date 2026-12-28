@@ -43,6 +43,7 @@ import {
     useV2SegmentsInfinite,
 } from "./queries";
 import { fileRequests, requestsOf } from "./request-meta";
+import { FINANCIAL_CONTRACT_PIN } from "./request-middleware";
 import {
     getFinancialFilings,
     getFinancialVintages,
@@ -970,6 +971,232 @@ describe("Task 43 scoped fact proof, cache isolation, and stale response protect
         expect(getV2FactPlaces).toHaveBeenCalledTimes(1);
 
         expect(vi.mocked(getV2FactPlaces).mock.calls[0]?.[0].data).toMatchObject({ asOf: "2026-08-01", fact: factId });
+
+        client.clear();
+    });
+});
+
+describe("useV2FinancialsInfinite enabled gate and probeOnly mode", () => {
+    it("respects enabled=false and composes with hydration and point-in-time exclusivity", async () => {
+        vi.mocked(getV2Standardized).mockResolvedValue(V2_STANDARDIZED);
+
+        const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+
+        const stableWrapper = ({ children }: { children: React.ReactNode }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>;
+
+        const { rerender, result } = renderHook(
+            ({ enabled }: { enabled: boolean }) => useV2FinancialsInfinite({
+                basis: "standardized",
+                company: "ASML",
+                enabled,
+                limit: 8,
+                period: "annual",
+                probeOnly: true,
+                statement: ["income-statement"],
+                view: "summary",
+            }),
+            { initialProps: { enabled: false }, wrapper: stableWrapper },
+        );
+
+        await act(async () => {
+            await Promise.resolve();
+        });
+
+        expect(getV2Standardized).not.toHaveBeenCalled();
+
+        rerender({ enabled: true });
+
+        await waitFor(() => expect(result.current.data?.pages).toHaveLength(1));
+
+        expect(getV2Standardized).toHaveBeenCalledTimes(1);
+
+        expect(vi.mocked(getV2Standardized).mock.calls[0]?.[0]?.data).toMatchObject({
+            company: "ASML",
+            limit: 8,
+            period: "annual",
+            statement: ["income-statement"],
+        });
+
+        // Selected normal query reuses the exact same cached first page with 0 duplicate requests.
+        const selected = renderHook(() => useV2FinancialsInfinite({
+            basis: "standardized",
+            company: "ASML",
+            limit: 8,
+            period: "annual",
+            statement: ["income-statement"],
+            view: "summary",
+        }), { wrapper: stableWrapper });
+
+        await waitFor(() => expect(selected.result.current.data?.pages).toHaveLength(1));
+
+        expect(getV2Standardized).toHaveBeenCalledTimes(1);
+
+        client.clear();
+    });
+
+    it("probeOnly disables retry, retryOnMount, pending polling, and automatic refetch on remount/focus/reconnect", async () => {
+        vi.mocked(getV2Standardized).mockRejectedValueOnce(new Error("transient network error"));
+
+        const client = new QueryClient({
+            defaultOptions: {
+                queries: {
+                    refetchOnMount: true,
+                    refetchOnReconnect: true,
+                    refetchOnWindowFocus: true,
+                    retry: 2,
+                    retryDelay: 1,
+                },
+            },
+        });
+
+        const stableWrapper = ({ children }: { children: React.ReactNode }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>;
+
+        const probeInput = {
+            basis: "standardized" as const,
+            company: "ASML",
+            limit: 8,
+            period: "annual" as const,
+            probeOnly: true,
+            statement: ["income-statement" as const],
+            view: "summary" as const,
+        };
+
+        const first = renderHook(() => useV2FinancialsInfinite(probeInput), { wrapper: stableWrapper });
+
+        await waitFor(() => expect(first.result.current.error).not.toBeNull());
+
+        expect(getV2Standardized).toHaveBeenCalledTimes(1);
+
+        first.unmount();
+
+        // Remounting a failed probe must not retryOnMount.
+        const remounted = renderHook(() => useV2FinancialsInfinite(probeInput), { wrapper: stableWrapper });
+
+        await act(async () => {
+            await Promise.resolve();
+        });
+
+        expect(getV2Standardized).toHaveBeenCalledTimes(1);
+
+        remounted.unmount();
+
+        // Pending probe must not schedule refetchWhileCoveragePending polling or refetch on remount/focus/reconnect.
+        vi.mocked(getV2Standardized).mockResolvedValueOnce(V2_STANDARDIZED_PENDING);
+
+        const pendingInput = { ...probeInput, period: "ytd" as const };
+
+        const pending = renderHook(() => useV2FinancialsInfinite(pendingInput), { wrapper: stableWrapper });
+
+        await waitFor(() => expect(pending.result.current.data?.pages).toHaveLength(1));
+
+        expect(getV2Standardized).toHaveBeenCalledTimes(2);
+
+        const query = client.getQueryCache().find({
+            queryKey: [
+                "v2", "financials", FINANCIAL_CONTRACT_PIN, "standardized", "summary", "ASML",
+                "income-statement", "ytd", "", "", "", "", 8, "", "", "0",
+            ],
+        });
+
+        expect(query?.options).toMatchObject({
+            refetchOnMount: false,
+            refetchOnReconnect: false,
+            refetchOnWindowFocus: false,
+            retry: false,
+            retryOnMount: false,
+        });
+
+        expect((query?.options as undefined | { refetchInterval?: unknown })?.refetchInterval).toBeUndefined();
+
+        pending.unmount();
+
+        const pendingRemount = renderHook(() => useV2FinancialsInfinite(pendingInput), { wrapper: stableWrapper });
+
+        await act(async () => {
+            window.dispatchEvent(new Event("focus"));
+
+            window.dispatchEvent(new Event("online"));
+
+            await Promise.resolve();
+        });
+
+        expect(getV2Standardized).toHaveBeenCalledTimes(2);
+
+        pendingRemount.unmount();
+
+        client.clear();
+    });
+
+    it("probeOnly never refreshes a stale multipage cache and seeds stale single-page cache only when safe", async () => {
+        const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+
+        const stableWrapper = ({ children }: { children: React.ReactNode }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>;
+
+        const page1 = { ...V2_STANDARDIZED, has_more: true, next_cursor: "cursor-2" };
+
+        const page2 = { ...V2_STANDARDIZED, has_more: false, next_cursor: null };
+
+        const multiKey = [
+            "v2", "financials", FINANCIAL_CONTRACT_PIN, "standardized", "summary", "ASML",
+            "income-statement", "annual", "", "", "", "", 8, "", "", "0",
+        ];
+
+        // Seed a stale 2-page cache (> 10 min old).
+        client.setQueryData(multiKey, { pageParams: [null, "cursor-2"], pages: [page1, page2] }, {
+            updatedAt: Date.now() - 20 * 60 * 1000,
+        });
+
+        const freshFirstPage = { ...V2_STANDARDIZED, has_more: false, next_cursor: null };
+
+        vi.mocked(getV2Standardized).mockResolvedValueOnce(freshFirstPage);
+
+        const { result } = renderHook(() => useV2FinancialsInfinite({
+            basis: "standardized",
+            company: "ASML",
+            limit: 8,
+            period: "annual",
+            probeOnly: true,
+            statement: ["income-statement"],
+            view: "summary",
+        }), { wrapper: stableWrapper });
+
+        await waitFor(() => expect(result.current.data?.pages).toEqual([freshFirstPage]));
+
+        // Exactly one bounded first-page request (cursor: undefined); never refreshed page 2.
+        expect(getV2Standardized).toHaveBeenCalledTimes(1);
+
+        expect(vi.mocked(getV2Standardized).mock.calls[0]?.[0]?.data.cursor).toBeUndefined();
+
+        // The stale multipage cache was neither refreshed nor truncated.
+        expect(client.getQueryData<{ pages: Array<unknown> }>(multiKey)?.pages).toHaveLength(2);
+
+        // Now test a stale 1-page cache: isolated first-page probe safely seeds the normal cache.
+        const singleKey = [
+            "v2", "financials", FINANCIAL_CONTRACT_PIN, "standardized", "summary", "ASML",
+            "income-statement", "ytd", "", "", "", "", 8, "", "", "0",
+        ];
+
+        client.setQueryData(singleKey, { pageParams: [null], pages: [page1] }, {
+            updatedAt: Date.now() - 20 * 60 * 1000,
+        });
+
+        vi.mocked(getV2Standardized).mockResolvedValueOnce(freshFirstPage);
+
+        const ytd = renderHook(() => useV2FinancialsInfinite({
+            basis: "standardized",
+            company: "ASML",
+            limit: 8,
+            period: "ytd",
+            probeOnly: true,
+            statement: ["income-statement"],
+            view: "summary",
+        }), { wrapper: stableWrapper });
+
+        await waitFor(() => expect(ytd.result.current.data?.pages).toEqual([freshFirstPage]));
+
+        expect(getV2Standardized).toHaveBeenCalledTimes(2);
+
+        expect(client.getQueryData<{ pages: Array<unknown> }>(singleKey)?.pages).toEqual([freshFirstPage]);
 
         client.clear();
     });

@@ -518,4 +518,136 @@ describe("Presentation across statement periods", () => {
 
         expect(screen.getByTestId("computed-legend")).toBeInTheDocument();
     });
+
+    it("renders SPOT-shaped facts[].children with two depth-0 headers, separate depth-1 Basic/Diluted children, independent collapse/expand, and aligned multi-period values", () => {
+        const makeSpotFacts = (values: { epsBasic: number; epsDiluted: number; sharesBasic: number; sharesDiluted: number }): Array<V2AsReportedPresentationNode> => [
+            {
+                children: [
+                    {
+                        company_label: "Basic",
+                        concept: "html:earnings_per_share_basic",
+                        currency: "EUR",
+                        depth: 1,
+                        key: "html:earnings_per_share_basic",
+                        label: "Basic",
+                        proof_status: "complete",
+                        quality: "reported",
+                        source_kind: "html",
+                        unit: "eur/shares",
+                        unit_kind: "per_share",
+                        value: values.epsBasic,
+                    },
+                    {
+                        company_label: "Diluted",
+                        concept: "html:earnings_per_share_diluted",
+                        currency: "EUR",
+                        depth: 1,
+                        key: "html:earnings_per_share_diluted",
+                        label: "Diluted",
+                        proof_status: "complete",
+                        quality: "reported",
+                        source_kind: "html",
+                        unit: "eur/shares",
+                        unit_kind: "per_share",
+                        value: values.epsDiluted,
+                    },
+                ],
+                company_label: "Earnings per share",
+                concept: "html:earnings_per_share",
+                depth: 0,
+                key: "html:earnings_per_share",
+                label: "Earnings per share",
+                value: null,
+            },
+            {
+                children: [
+                    {
+                        company_label: "Basic",
+                        concept: "html:weighted_average_ordinary_shares_basic",
+                        depth: 1,
+                        key: "html:weighted_average_ordinary_shares_basic",
+                        label: "Basic",
+                        proof_status: "complete",
+                        quality: "reported",
+                        source_kind: "html",
+                        unit: "shares",
+                        unit_kind: "shares",
+                        value: values.sharesBasic,
+                    },
+                    {
+                        company_label: "Diluted",
+                        concept: "html:weighted_average_ordinary_shares_diluted",
+                        depth: 1,
+                        key: "html:weighted_average_ordinary_shares_diluted",
+                        label: "Diluted",
+                        proof_status: "complete",
+                        quality: "reported",
+                        source_kind: "html",
+                        unit: "shares",
+                        unit_kind: "shares",
+                        value: values.sharesDiluted,
+                    },
+                ],
+                company_label: "Weighted-average ordinary shares",
+                concept: "html:weighted_average_ordinary_shares",
+                depth: 0,
+                key: "html:weighted_average_ordinary_shares",
+                label: "Weighted-average ordinary shares",
+                value: null,
+            },
+        ];
+
+        const spotPeriods: Array<PresentationPeriod> = [
+            { facts: makeSpotFacts({ epsBasic: 3.28, epsDiluted: 3.19, sharesBasic: 205_100_000, sharesDiluted: 210_900_000 }), label: "Q3 2025" },
+            { facts: makeSpotFacts({ epsBasic: 1.48, epsDiluted: 1.44, sharesBasic: 204_200_000, sharesDiluted: 209_800_000 }), label: "Q2 2025" },
+        ];
+
+        render(<FinancialsPresentationTable asReported periods={spotPeriods} reportedCurrency="EUR" statement="income-statement" />);
+
+        // Two depth-0 headers, no statement root, four depth-1 children (two Basic, two Diluted).
+        expect(screen.queryByText("Income Statement")).toBeNull();
+
+        expect(screen.getByText("Earnings per share")).toBeInTheDocument();
+
+        expect(screen.getByText("Weighted-average ordinary shares")).toBeInTheDocument();
+
+        expect(screen.getAllByText("Basic")).toHaveLength(2);
+
+        expect(screen.getAllByText("Diluted")).toHaveLength(2);
+
+        // Multi-period alignment: EPS Basic row has 3.28 (Q3 2025) and 1.48 (Q2 2025); Shares Basic (scaled in millions) has 205.1 and 204.2.
+        const basicRows = screen.getAllByText("Basic").map(node => node.closest("tr")!);
+
+        expect(within(basicRows[0]).getAllByRole("cell")[1]).toHaveTextContent("3.28");
+
+        expect(within(basicRows[0]).getAllByRole("cell")[2]).toHaveTextContent("1.48");
+
+        expect(within(basicRows[1]).getAllByRole("cell")[1]).toHaveTextContent("205.1");
+
+        expect(within(basicRows[1]).getAllByRole("cell")[2]).toHaveTextContent("204.2");
+
+        // Collapse Earnings per share only: hides EPS Basic/Diluted while Shares Basic/Diluted remain visible.
+        fireEvent.click(screen.getByRole("button", { name: "Collapse Earnings per share" }));
+
+        expect(screen.getAllByText("Basic")).toHaveLength(1);
+
+        expect(screen.getAllByText("Diluted")).toHaveLength(1);
+
+        expect(screen.getByText("205.1")).toBeInTheDocument();
+
+        expect(screen.queryByText("3.28")).toBeNull();
+
+        // Re-expand Earnings per share and collapse Weighted-average ordinary shares independently.
+        fireEvent.click(screen.getByRole("button", { name: "Expand Earnings per share" }));
+
+        fireEvent.click(screen.getByRole("button", { name: "Collapse Weighted-average ordinary shares" }));
+
+        expect(screen.getAllByText("Basic")).toHaveLength(1);
+
+        expect(screen.getAllByText("Diluted")).toHaveLength(1);
+
+        expect(screen.getByText("3.28")).toBeInTheDocument();
+
+        expect(screen.queryByText("205.1")).toBeNull();
+    });
 });

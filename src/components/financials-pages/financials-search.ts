@@ -65,20 +65,26 @@ type FinancialView = (typeof FINANCIAL_VIEW_VALUES)[number];
 /** A tab's period when `?period=` is absent: CAGR reads annual, every other tab quarterly. */
 export const defaultPeriodOf = (view: FinancialView) => (view === "cagr" ? "annual" : "quarterly");
 
+const isStatementView = (view: FinancialView) => view === "standardized" || view === "as-reported";
+
 /**
  * The search after a tab change: the statement, period, layout (summary / detailed / presentation), point in time and
  * fiscal-year window stay as they are (a tab ignores what it has no control for); the charted row closes. The period
- * is carried as SHOWN, so CAGR's annual default never turns a quarterly view annual (or back).
+ * is carried as SHOWN, so CAGR's annual default never turns a quarterly view annual (or back). An explicit
+ * `period=quarterly` persists between the statement bases (`standardized` ↔ `as-reported`), while omitted defaults
+ * remain `undefined`.
  */
 export function tabSearch(prev: FinancialsSearch, next: FinancialView): FinancialsSearch {
     const from = prev.view ?? "standardized";
 
     const period = prev.period ?? defaultPeriodOf(from);
 
+    const preserveExplicitQuarterly = prev.period === "quarterly" && isStatementView(from) && isStatementView(next);
+
     return {
         ...prev,
         chart: undefined,
-        period: period === defaultPeriodOf(next) ? undefined : period,
+        period: preserveExplicitQuarterly ? "quarterly" : period === defaultPeriodOf(next) ? undefined : period,
         view: next === "standardized" ? undefined : next,
     };
 }

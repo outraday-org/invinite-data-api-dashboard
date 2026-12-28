@@ -107,7 +107,7 @@ export function FinancialsPresentationTable({
 
     const reportedRows = React.useMemo(() => asReported ? reportedTreeRows(periods) : [], [asReported, periods]);
 
-    const isCollapsible = !asReported || reportedRows.some(row => row.preserve && row.hasChildren);
+    const isCollapsible = !asReported || reportedRows.some(row => row.hasChildren);
 
     const rowId = (row: Omit<TreeRow, "values">) => row.id ?? row.metricId;
 
@@ -166,8 +166,8 @@ export function FinancialsPresentationTable({
     }, [typedPeriods]);
 
     const allExpandableIds = React.useMemo(() => {
-        return new Set(canonicalTree.filter(r => r.hasChildren && (!asReported || r.preserve)).map(rowId));
-    }, [asReported, canonicalTree]);
+        return new Set(canonicalTree.filter(r => r.hasChildren).map(rowId));
+    }, [canonicalTree]);
 
     const [expanded, setExpanded] = React.useState<Set<string>>(() => new Set(allExpandableIds));
 

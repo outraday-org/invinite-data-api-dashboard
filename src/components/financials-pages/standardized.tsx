@@ -9,10 +9,10 @@ import { Button } from "@/components/ui/button";
 import { usePlanAllows } from "@/components/ui/credit-hint";
 import { FilterField } from "@/components/ui/filter-bar";
 import { isTierError } from "@/lib/api/errors";
-import { useV2FinancialsInfinite } from "@/lib/api/queries";
 
 import type { FinancialsTabProps } from "./financials-frame";
 
+import { CadenceFallbackNotice, useCadenceFallback } from "./cadence-fallback";
 import { FINANCIAL_HISTORY_FILTERS, financialsFilterCount, FinancialsFrame } from "./financials-frame";
 import { useFinancialsSearch } from "./financials-search";
 import { FiscalYearRange } from "./fiscal-year-range";
@@ -50,8 +50,6 @@ function StandardizedTables({ tabs, ticker }: FinancialsTabProps) {
 
     const statement = search.statement ?? "income-statement";
 
-    const periodType = search.period ?? "quarterly";
-
     // The default view is the presentation tree; a plan without it (`useMe()`'s plan vs the operation's `x-tier`)
     // starts at the summary before any request, and a refusal still falls back. A view the reader picks (`?layout=`)
     // is kept (its refusal is the view's notice).
@@ -66,7 +64,18 @@ function StandardizedTables({ tabs, ticker }: FinancialsTabProps) {
     const reportedOnly = search.reportedOnly ?? false;
 
     // `/v1/financials/standardized[/detailed|/presentation]?company=<ticker>&statement=<one>&period=<type>`, newest first.
-    const { data, error, fetchNextPage, hasNextPage, isFetchingNextPage, isLoading } = useV2FinancialsInfinite({
+    const {
+        dismiss,
+        dismissed,
+        effectivePeriod,
+        error,
+        fetchNextPage,
+        hasNextPage,
+        isFetchingNextPage,
+        isLoading,
+        notice,
+        pages,
+    } = useCadenceFallback({
         asOf: search.asOf,
         basis: "standardized",
         company: ticker,
@@ -74,17 +83,17 @@ function StandardizedTables({ tabs, ticker }: FinancialsTabProps) {
         fiscalYearGte: search.fyFrom,
         fiscalYearLte: search.fyTo,
         limit: STATEMENT_PAGE,
-        period: periodType,
         reportedOnly: reportedOnly || undefined,
-        statement: [statement],
+        requestedPeriod: search.period,
+        statement,
         view,
     });
-
-    const pages = React.useMemo(() => data?.pages ?? [], [data]);
 
     React.useEffect(() => {
         if (pickedView === null && view === "presentation" && isTierError(error)) setPresentationRefused(true);
     }, [error, pickedView, view]);
+
+    const selectPeriod = React.useCallback((period: "annual" | "ytd") => update({ period }), [update]);
 
     return (
         <FinancialsFrame
@@ -95,7 +104,7 @@ function StandardizedTables({ tabs, ticker }: FinancialsTabProps) {
                     <FilterField label="Fiscal years">
                         <FiscalYearRange from={search.fyFrom} onChange={update} to={search.fyTo} />
                     </FilterField>
-                    <CompanyPointInTimeControls asOf={search.asOf} basis="standardized" company={ticker} filing={search.filing} onChange={update} period={periodType} statement={statement} />
+                    <CompanyPointInTimeControls asOf={search.asOf} basis="standardized" company={ticker} filing={search.filing} onChange={update} period={effectivePeriod} statement={statement} />
                     <FilterField label="Reported values">
                         <Button
                             aria-pressed={reportedOnly}
@@ -115,13 +124,17 @@ function StandardizedTables({ tabs, ticker }: FinancialsTabProps) {
                 <>
                     <StatementSelect onValueChange={value => update({ chart: undefined, statement: value === "income-statement" ? undefined : value })} value={statement} />
                     <ViewButtons badges={STANDARDIZED_VIEW_OPERATIONS} onValueChange={value => update({ chart: undefined, layout: value })} value={view} />
-                    <PeriodTypeButtons onValueChange={value => update({ period: value === "quarterly" ? undefined : value })} value={periodType} />
+                    <PeriodTypeButtons onValueChange={value => update({ period: value })} value={effectivePeriod} />
                 </>
             )}
         >
             <PointInTimeBanner onClear={() => update({ asOf: undefined, filing: undefined })} pointInTime={pages.at(0)?.meta.point_in_time} selection={search} />
+            {notice?.kind === "auto-switched" && (
+                <CadenceFallbackNotice dismissed={dismissed} notice={notice} onDismiss={dismiss} onSelectPeriod={selectPeriod} />
+            )}
             <FinancialsStatementsView
                 basis="standardized"
+                emptyContent={notice?.kind === "explicit-empty" ? <CadenceFallbackNotice notice={notice} onSelectPeriod={selectPeriod} /> : undefined}
                 error={error}
                 hasNextPage={hasNextPage}
                 isFetchingNextPage={isFetchingNextPage}
@@ -132,7 +145,7 @@ function StandardizedTables({ tabs, ticker }: FinancialsTabProps) {
                     asOf: search.asOf,
                     company: ticker,
                     filing: search.filing,
-                    period: periodType,
+                    period: effectivePeriod,
                     reportedOnly: reportedOnly || undefined,
                     statement,
                 }}

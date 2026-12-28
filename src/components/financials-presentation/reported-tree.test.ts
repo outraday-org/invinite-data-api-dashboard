@@ -877,4 +877,142 @@ describe("anchored historical union, captions, and pagination", () => {
 
         expect(renamed[0].title).toContain("Previously: Net system and service sales");
     });
+
+    it("aligns a SPOT-shaped API facts[].children fixture with root removed, two depth-0 headers, and separate depth-1 Basic/Diluted children", () => {
+        const spotQuarter = (
+            q: string,
+            values: { epsBasic: number; epsDiluted: number; sharesBasic: number; sharesDiluted: number },
+        ): Array<V2AsReportedPresentationNode> => [
+            {
+                company_label: "Revenue",
+                concept: "html:revenue",
+                currency: "EUR",
+                depth: 0,
+                key: "html:revenue",
+                label: "Revenue",
+                proof_status: "complete",
+                quality: "reported",
+                source_kind: "html",
+                unit: "eur",
+                unit_kind: "money",
+                value: q === "Q3 2025" ? 4_272_000_000 : 4_193_000_000,
+            },
+            {
+                children: [
+                    {
+                        company_label: "Basic",
+                        concept: "html:earnings_per_share_basic",
+                        currency: "EUR",
+                        depth: 1,
+                        key: "html:earnings_per_share_basic",
+                        label: "Basic",
+                        proof_status: "complete",
+                        quality: "reported",
+                        source_kind: "html",
+                        unit: "eur/shares",
+                        unit_kind: "per_share",
+                        value: values.epsBasic,
+                    },
+                    {
+                        company_label: "Diluted",
+                        concept: "html:earnings_per_share_diluted",
+                        currency: "EUR",
+                        depth: 1,
+                        key: "html:earnings_per_share_diluted",
+                        label: "Diluted",
+                        proof_status: "complete",
+                        quality: "reported",
+                        source_kind: "html",
+                        unit: "eur/shares",
+                        unit_kind: "per_share",
+                        value: values.epsDiluted,
+                    },
+                ],
+                company_label: "Earnings per share",
+                concept: "html:earnings_per_share",
+                depth: 0,
+                key: "html:earnings_per_share",
+                label: "Earnings per share",
+                value: null,
+            },
+            {
+                children: [
+                    {
+                        company_label: "Basic",
+                        concept: "html:weighted_average_ordinary_shares_basic",
+                        depth: 1,
+                        key: "html:weighted_average_ordinary_shares_basic",
+                        label: "Basic",
+                        proof_status: "complete",
+                        quality: "reported",
+                        source_kind: "html",
+                        unit: "shares",
+                        unit_kind: "shares",
+                        value: values.sharesBasic,
+                    },
+                    {
+                        company_label: "Diluted",
+                        concept: "html:weighted_average_ordinary_shares_diluted",
+                        depth: 1,
+                        key: "html:weighted_average_ordinary_shares_diluted",
+                        label: "Diluted",
+                        proof_status: "complete",
+                        quality: "reported",
+                        source_kind: "html",
+                        unit: "shares",
+                        unit_kind: "shares",
+                        value: values.sharesDiluted,
+                    },
+                ],
+                company_label: "Weighted-average ordinary shares",
+                concept: "html:weighted_average_ordinary_shares",
+                depth: 0,
+                key: "html:weighted_average_ordinary_shares",
+                label: "Weighted-average ordinary shares",
+                value: null,
+            },
+        ];
+
+        const rows = reportedTreeRows([
+            period("Q3 2025", spotQuarter("Q3 2025", { epsBasic: 3.28, epsDiluted: 3.19, sharesBasic: 205_100_000, sharesDiluted: 210_900_000 })),
+            period("Q2 2025", spotQuarter("Q2 2025", { epsBasic: 1.48, epsDiluted: 1.44, sharesBasic: 204_200_000, sharesDiluted: 209_800_000 })),
+        ]);
+
+        // Statement root is absent; two depth-0 headers each own separate depth-1 Basic/Diluted children.
+        expect(rows.map(row => [row.metricId, row.label, row.depth])).toEqual([
+            ["html:revenue", "Revenue", 0],
+            ["html:earnings_per_share", "Earnings per share", 0],
+            ["html:earnings_per_share_basic", "Basic", 1],
+            ["html:earnings_per_share_diluted", "Diluted", 1],
+            ["html:weighted_average_ordinary_shares", "Weighted-average ordinary shares", 0],
+            ["html:weighted_average_ordinary_shares_basic", "Basic", 1],
+            ["html:weighted_average_ordinary_shares_diluted", "Diluted", 1],
+        ]);
+
+        const [, epsHeader, epsBasic, epsDiluted, sharesHeader, sharesBasic, sharesDiluted] = rows;
+
+        expect(epsHeader.parentId).toBeNull();
+
+        expect(sharesHeader.parentId).toBeNull();
+
+        expect(epsBasic.parentId).toBe(epsHeader.id);
+
+        expect(epsDiluted.parentId).toBe(epsHeader.id);
+
+        expect(sharesBasic.parentId).toBe(sharesHeader.id);
+
+        expect(sharesDiluted.parentId).toBe(sharesHeader.id);
+
+        expect(new Set(rows.map(row => row.id)).size).toBe(rows.length);
+
+        expect(new Set(rows.map(row => row.chartId)).size).toBe(rows.length);
+
+        expect(epsBasic.values).toEqual({ "Q2 2025": 1.48, "Q3 2025": 3.28 });
+
+        expect(epsDiluted.values).toEqual({ "Q2 2025": 1.44, "Q3 2025": 3.19 });
+
+        expect(sharesBasic.values).toEqual({ "Q2 2025": 204_200_000, "Q3 2025": 205_100_000 });
+
+        expect(sharesDiluted.values).toEqual({ "Q2 2025": 209_800_000, "Q3 2025": 210_900_000 });
+    });
 });
