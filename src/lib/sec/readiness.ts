@@ -207,6 +207,7 @@ const COVERAGE_REASON_TEXT: Partial<Record<string, string>> = {
     search_projection_empty: "Nothing of this scope is indexed yet",
     search_provider_not_registered: "SEC filing search is not switched on yet",
     search_timeout: "The search timed out — results may be incomplete",
+    time_budget_reached: "The search ran out of time — older filings were not read",
 };
 
 /** One line per coverage reason (earnings and SEC vocabularies); an unknown reason gets the generic line. */

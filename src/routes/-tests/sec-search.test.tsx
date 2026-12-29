@@ -8,6 +8,7 @@ import { searchBaseCostText } from "@/components/search/search-box";
 import { matchesText, SEARCH_TIMEOUT_ADVICE, SEC_SEARCH_OFF, SecFilingSearch, SecSearchResults } from "@/components/sec/sec-filing-search";
 import { ApiRequestError } from "@/lib/api/errors";
 import { useV2DiscoveryEvidence, useV2FilingGroupsInfinite, useV2FilingSearchInfinite } from "@/lib/api/queries";
+import { formatDay } from "@/lib/format";
 import { V2_FILING_SEARCH } from "@/lib/sec/v2-fixtures";
 
 vi.mock("@tanstack/react-router", () => ({
@@ -91,6 +92,23 @@ describe("SecSearchResults", () => {
         rerender(results({ pages: [timedOut] }));
 
         expect(screen.getByText(SEARCH_TIMEOUT_ADVICE.scoped)).toBeInTheDocument();
+    });
+
+    it("an empty page out of its time budget names the date and is never \"No passages found\"", () => {
+        const index = {
+            ...COMPLETE,
+            completeness: "partial",
+            matches: { cap: 300, capped: false, complete_since: "2026-11-29", examined: 0, narrow_with: [], total: null, total_at_least: 0 },
+            reasons: ["time_budget_reached"],
+        } as unknown as SecSearchCoverage;
+
+        render(results({ pages: [page([], index, { coverage: { state: "partial" } })], scoped: false }));
+
+        expect(screen.getByText(`The search timed out — nothing found back to ${formatDay("2026-11-29")}, older filings were not read`)).toBeInTheDocument();
+
+        expect(screen.queryByText("No passages found")).toBeNull();
+
+        expect(matchesText({ ...index.matches!, total_at_least: 4 })).toContain("4 matching passages found back to");
     });
 
     it("hits name form, date and document; spans are marked exactly; a hit opens its cited block and links the original", () => {

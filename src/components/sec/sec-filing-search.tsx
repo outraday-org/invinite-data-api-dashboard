@@ -82,6 +82,13 @@ export type SecFilingSearchController = {
 
 /** "Examined 300 of at least 301 matching passages …": the selectivity cap of a search without a company (`meta.index.matches`). */
 export function matchesText(matches: V2FilingSearchMatches): string {
+    // Not capped and no total: the search ran out of time, so "of N" would claim that everything was read.
+    if (!matches.capped && matches.total === null) {
+        const back = matches.complete_since ? ` back to ${formatDay(matches.complete_since)}` : "";
+
+        return `The search ran out of time: ${matches.total_at_least ?? matches.examined} matching passages found${back}; older filings were not read.`;
+    }
+
     const total = matches.capped
         ? (matches.total_at_least === null ? "more" : `at least ${matches.total_at_least}`)
         : String(matches.total ?? matches.examined);
@@ -106,7 +113,7 @@ export function SearchMatchesNote({ hint, matches }: { hint: null | string | und
     return (
         <div className="text-muted-foreground flex flex-col gap-0.5 text-xs" data-testid="search-matches" role="status">
             <span>{matchesText(matches)}</span>
-            {matches.capped && (hint ? <span>{hint}</span> : narrow.length > 0 && <span>{`For a complete answer narrow by ${narrow.join(", ")}.`}</span>)}
+            {(matches.capped || matches.total === null) && (hint ? <span>{hint}</span> : narrow.length > 0 && <span>{`For a complete answer narrow by ${narrow.join(", ")}.`}</span>)}
         </div>
     );
 }
@@ -220,9 +227,11 @@ export function SecSearchResults({
 
     const mode = last.meta.mode ?? "lexical";
 
-    if (hits.length === 0 && searchIndex?.reasons.includes("search_timeout")) {
+    if (hits.length === 0 && searchIndex?.reasons.some(reason => reason === "search_timeout" || reason === "time_budget_reached")) {
+        const since = searchIndex.matches?.complete_since;
+
         return (
-            <Notice title="The search timed out — no results" tone="warn">
+            <Notice title={since ? `The search timed out — nothing found back to ${formatDay(since)}, older filings were not read` : "The search timed out — no results"} tone="warn">
                 {scoped ? SEARCH_TIMEOUT_ADVICE.scoped : SEARCH_TIMEOUT_ADVICE.marketWide}
             </Notice>
         );
