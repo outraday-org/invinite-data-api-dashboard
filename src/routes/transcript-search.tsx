@@ -625,7 +625,9 @@ export function TranscriptSearchWorkspace({
                 q: overrideQ ?? draft.q,
             };
 
-            const next = toSubmittedState(nextDraft, groupedAvailable);
+            const next = overrideEvent && submitted
+                ? { ...submitted, event: overrideEvent }
+                : toSubmittedState(nextDraft, groupedAvailable);
 
             if (!next.q) return;
 
@@ -651,7 +653,7 @@ export function TranscriptSearchWorkspace({
                 { push: overrideEvent === undefined },
             );
         },
-        [draft, groupedAvailable, onNavigateSearch],
+        [draft, groupedAvailable, onNavigateSearch, submitted],
     );
 
     React.useImperativeHandle(
@@ -916,6 +918,7 @@ export function TranscriptSearchWorkspace({
                     },
                     surface: "transcripts",
                 }}
+                invalidOwner={eventIdInvalid}
                 onOpenAlertEditor={onOpenAlertEditor}
                 onRestore={(preset) => {
                     const checked = revalidatePresetForRestore(preset);

@@ -297,6 +297,47 @@ function asString(value: unknown): null | string {
     return typeof value === "string" && value.trim().length > 0 ? value : null;
 }
 
+// The API supplies independent before/after pins. Never borrow the current accession for a removal.
+function comparisonBlocks(comparison: null | Record<string, unknown>): Array<unknown> {
+    if (!Array.isArray(comparison?.changes)) {
+        return Array.isArray(comparison?.changed_blocks) ? comparison.changed_blocks : [];
+    }
+
+    return comparison.changes.flatMap((raw) => {
+        const change = asRecord(raw);
+
+        return (["prior", "current"] as const).flatMap((side) => {
+            const pin = asRecord(comparison[side]);
+
+            const block = asRecord(change?.[`${side}_block`]);
+
+            if (!block) return [];
+
+            return [{
+                accession: pin?.accession,
+                block_id: block.block_id,
+                change_type: `${side} · ${asString(change?.kind) ?? "unknown"}`,
+                excerpt: block.text,
+                filename: pin?.filename,
+                spans: change?.[`${side}_spans`],
+                version_id: pin?.version_id,
+            }];
+        });
+    });
+}
+
+function guidanceValue(side: null | Record<string, unknown>) {
+    const values = asRecord(side?.values);
+
+    const low = asString(values?.low);
+
+    const high = asString(values?.high);
+
+    const value = low && high ? `${low}–${high}` : low ? `Low: ${low}` : high ? `High: ${high}` : asString(values?.midpoint);
+
+    return value ? [value, asString(side?.currency), asString(side?.unit)].filter(Boolean).join(" ") : null;
+}
+
 function FilingDiffSection({
     diff,
     filingAccession,
@@ -308,7 +349,7 @@ function FilingDiffSection({
 }) {
     const comparison = asRecord(diff.comparison);
 
-    const blocks = Array.isArray(comparison?.changed_blocks) ? comparison.changed_blocks : [];
+    const blocks = comparisonBlocks(comparison);
 
     const period = asString(comparison?.comparison_period);
 
@@ -340,11 +381,15 @@ function FilingDiffSection({
 
                         const blockId = asString(block.block_id);
 
-                        const versionId = asString(block.version_id) ?? currentVersion;
+                        const nested = Array.isArray(comparison?.changes);
+
+                        const accession = nested ? asString(block.accession) : filingAccession;
+
+                        const versionId = asString(block.version_id) ?? (nested ? null : currentVersion);
 
                         const filename = asString(block.filename);
 
-                        const excerpt = asString(block.excerpt) ?? "";
+                        const excerpt = typeof block.excerpt === "string" ? block.excerpt : "";
 
                         const changeType = asString(block.change_type);
 
@@ -375,10 +420,10 @@ function FilingDiffSection({
                                             Open block
                                         </Button>
                                     )}
-                                    {filingAccession && versionId && blockId && (
+                                    {accession && versionId && blockId && (
                                         <Link
                                             className={linkClass}
-                                            params={{ accession: filingAccession }}
+                                            params={{ accession }}
                                             search={{ block: blockId, version: versionId }}
                                             to="/filings/$accession"
                                         >
@@ -425,6 +470,7 @@ export function DiscoveryEvidencePreview({
 
     const [requested, setRequested] = React.useState<null | {
         include: Array<V2DiscoveryEvidencePart>;
+        maxCredits: number;
         relatedLinkKind?: V2DiscoveryEvidenceLinkKind;
     }>(null);
 
@@ -452,6 +498,7 @@ export function DiscoveryEvidencePreview({
         eventId: selection.eventId,
         filename: selection.filename,
         include: requested && requested.include.length > 0 ? requested.include : undefined,
+        maxCredits: requested?.maxCredits,
         q: selection.q,
         relatedLinkKind: requested?.relatedLinkKind,
         transcriptVersion: selection.transcriptVersion,
@@ -475,6 +522,8 @@ export function DiscoveryEvidencePreview({
     };
 
     const loadEvidence = () => {
+        if (!costPreview) return;
+
         const sameParts
             = requested !== null
                 && requested.relatedLinkKind === linkKind
@@ -487,7 +536,7 @@ export function DiscoveryEvidencePreview({
             return;
         }
 
-        setRequested({ include: [...selectedParts], relatedLinkKind: linkKind });
+        setRequested({ include: [...selectedParts], maxCredits: costPreview.maxCredits, relatedLinkKind: linkKind });
     };
 
     const data = evidence.data?.data ?? null;
@@ -539,7 +588,7 @@ export function DiscoveryEvidencePreview({
                             ? `Up to ${costPreview.maxCredits} ${costPreview.maxCredits === 1 ? "credit" : "credits"} (${costPreview.baseCredits} base${costPreview.parts.length > 0 ? ` + ${costPreview.parts.map(p => `${p.part} ${p.credits}`).join(", ")}` : ""})`
                             : "Credit preview unavailable"}
                     </span>
-                    <Button disabled={evidence.isFetching} onClick={loadEvidence} size="xs" type="button">
+                    <Button disabled={!costPreview || evidence.isFetching} onClick={loadEvidence} size="xs" type="button">
                         {evidence.isFetching ? "Loading evidence…" : requested ? "Refresh evidence" : "Load evidence"}
                     </Button>
                 </div>
@@ -642,23 +691,31 @@ export function DiscoveryEvidencePreview({
 
                                         if (!item) return null;
 
-                                        const metric = asString(item.metric) ?? asString(item.metric_normalized) ?? "Guidance";
+                                        const current = asRecord(item.current);
 
-                                        const periodLabel = asString(item.period_label);
+                                        const prior = asRecord(item.prior);
 
-                                        const priorRange = asString(item.prior_range);
+                                        const metric = asString(current?.metric_normalized) ?? asString(item.metric) ?? asString(item.metric_normalized) ?? "Guidance";
 
-                                        const currentRange = asString(item.current_range);
+                                        const periodLabel = asString(current?.period_label) ?? asString(item.period_label);
 
-                                        const sourceAcc = asString(item.source_accession);
+                                        const priorRange = guidanceValue(prior) ?? asString(item.prior_range);
+
+                                        const currentRange = guidanceValue(current) ?? asString(item.current_range);
+
+                                        const sourceAcc = asString(current?.source_accession) ?? asString(item.source_accession);
+
+                                        const priorAcc = asString(prior?.source_accession);
 
                                         return (
                                             <li className="flex flex-wrap items-center gap-2 rounded border p-2" key={`${metric}:${periodLabel ?? index}`}>
                                                 <span className="font-medium">{metric}</span>
                                                 {periodLabel && <span className="text-muted-foreground">{periodLabel}</span>}
-                                                {(priorRange || currentRange) && (
+                                                {item.status === "not_comparable" && <span>{asString(item.reason)?.replaceAll("_", " ") ?? "Not comparable"}</span>}
+                                                {item.status !== "not_comparable" && (priorRange || currentRange) && (
                                                     <span className="tabular-nums">{`${priorRange ?? "—"} → ${currentRange ?? "—"}`}</span>
                                                 )}
+                                                {priorAcc && <Link className={linkClass} params={{ accession: priorAcc }} to="/filings/$accession">{`Prior filing ${priorAcc}`}</Link>}
                                                 {sourceAcc && (
                                                     <Link className={linkClass} params={{ accession: sourceAcc }} to="/filings/$accession">
                                                         {`Filing ${sourceAcc}`}

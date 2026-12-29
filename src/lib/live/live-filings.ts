@@ -149,6 +149,10 @@ export function evaluateLiveFilingsStaleness(
 ): LiveFilingsStalenessDecision {
     if (!signal || !signal.enabled) return { kind: "fresh" };
 
+    if (signal.mode === "retrying" || signal.stop) {
+        return { kind: "stale", reason: "Live feed interrupted. Refresh results to check for missed filings.", trigger: "reconnect" };
+    }
+
     if ((signal.reconnectCount ?? 0) > baseline.reconnectCount) {
         return {
             kind: "stale",
@@ -193,13 +197,9 @@ export function evaluateLiveFilingsStaleness(
         };
     }
 
-    const currentIds = new Set(signal.filings.map(entry => entry.filing.accession_number));
+    const reachedCapacity = signal.filings.length >= MAX_LIVE_FILINGS && unseen.length > 0;
 
-    const evictedFromFullBuffer = signal.filings.length >= MAX_LIVE_FILINGS
-        && unseen.length > 0
-        && [...baseline.seenAccessions].some(id => !currentIds.has(id));
-
-    if ((signal.overflowCount ?? 0) > baseline.overflowCount || evictedFromFullBuffer) {
+    if ((signal.overflowCount ?? 0) > baseline.overflowCount || reachedCapacity) {
         return {
             kind: "stale",
             reason: `Live filing buffer reached capacity (${MAX_LIVE_FILINGS} filings); newer matching filings may have arrived. Click Refresh results to check.`,

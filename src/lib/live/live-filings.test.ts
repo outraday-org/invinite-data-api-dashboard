@@ -155,6 +155,14 @@ describe("live filing staleness for discovery search (pure)", () => {
             held = res.filings;
         }
 
+        const full = { enabled: true, filings: held };
+
+        const initial = snapshotLiveFilingsBaseline({ enabled: true, filings: [] });
+
+        expect(evaluateLiveFilingsStaleness(full, initial, { form: "NO_MATCH" })).toMatchObject({ trigger: "overflow" });
+
+        expect(evaluateLiveFilingsStaleness(full, snapshotLiveFilingsBaseline(full), {})).toEqual({ kind: "fresh" });
+
         // Duplicate accession is a no-op and preserves reference.
         const dup = pushLiveFiling(held, { ...LIVE_FILING, accession_number: "0000320193-26-000000" }, "2026-11-27T10:01:00Z");
 
@@ -236,6 +244,8 @@ describe("live filing staleness for discovery search (pure)", () => {
         );
 
         expect(overflowDecision).toMatchObject({ kind: "stale", trigger: "overflow" });
+
+        expect(evaluateLiveFilingsStaleness({ enabled: true, filings: initial, mode: "retrying" }, baseline, {})).toMatchObject({ kind: "stale" });
 
         // Reconnect without replay -> stale (reconnect).
         const reconnectDecision = evaluateLiveFilingsStaleness(

@@ -77,12 +77,14 @@ function presetSummaryBadges(preset: DiscoveryPreset): Array<string> {
 export function DiscoveryPresetBar({
     alertsEnabled,
     current,
+    invalidOwner = false,
     onOpenAlertEditor,
     onRestore,
 }: {
     /** Override alerts availability (defaults to `me !== null && plansAlerts(me)`). */
     alertsEnabled?: boolean;
     current: SurfaceFilter;
+    invalidOwner?: boolean;
     /** Optional test/caller callback when opening `/alerts/new?prefill=<token>`. */
     onOpenAlertEditor?: (token: string, prefill: DiscoveryAlertPrefill) => void;
     /** Called only after `revalidatePresetForRestore` succeeds. Updates drafts only (0 paid reads). */
@@ -161,6 +163,16 @@ export function DiscoveryPresetBar({
         [alertsAvailable, current.filter, current.surface, effectiveIntent],
     );
 
+    const canCreateAlert = !invalidOwner && alertMapping.supported;
+
+    React.useEffect(() => {
+        if (!canCreateAlert) {
+            setAlertConfirmOpen(false);
+
+            setPendingPrefill(null);
+        }
+    }, [canCreateAlert]);
+
     const handleSave = () => {
         if (!accountId) {
             setFeedback({ kind: "error", text: "Sign in with an API key before saving filters on this device." });
@@ -230,6 +242,20 @@ export function DiscoveryPresetBar({
             return;
         }
 
+        // The filing route owns its scope; restoring only the other fields would silently retarget the search.
+        if (preset.surface === "filings") {
+            const saved = preset.filter.companyScope;
+
+            const active = current.filter.companyScope;
+
+            if (saved.mode !== active.mode || (saved.mode === "explicit" && active.mode === "explicit"
+                && (saved.companies.length !== 1 || saved.companies[0].toUpperCase() !== active.companies[0]?.toUpperCase()))) {
+                setFeedback({ kind: "error", text: `“${preset.name}” has a different filing scope. Reopen it from ${saved.mode === "all" ? "market-wide filings" : saved.companies.join(", ")}.` });
+
+                return;
+            }
+        }
+
         onRestore(preset);
 
         setAlertConfirmOpen(false);
@@ -281,7 +307,7 @@ export function DiscoveryPresetBar({
             surface: current.surface,
         });
 
-        if (!mapped.supported || !accountId) {
+        if (invalidOwner || !mapped.supported || !accountId) {
             setAlertConfirmOpen(true);
 
             setPendingPrefill(null);
@@ -308,7 +334,7 @@ export function DiscoveryPresetBar({
 
                 <div className="flex flex-wrap items-center gap-1.5">
                     <Button
-                        disabled={!accountId || loadResult.status === "storage_unavailable" || loadResult.status === "corrupt"}
+                        disabled={invalidOwner || !accountId || loadResult.status === "storage_unavailable" || loadResult.status === "corrupt"}
                         onClick={() => {
                             setSaveOpen(open => !open);
 
@@ -325,6 +351,7 @@ export function DiscoveryPresetBar({
                     {alertMapping.supported
                         ? (
                                 <Button
+                                    disabled={invalidOwner}
                                     onClick={() => openAlertDisclosure()}
                                     size="xs"
                                     type="button"
@@ -424,7 +451,7 @@ export function DiscoveryPresetBar({
                     )}
 
                     <div className="flex items-center gap-1.5">
-                        <Button onClick={handleSave} size="xs" type="button">
+                        <Button disabled={invalidOwner} onClick={handleSave} size="xs" type="button">
                             Save on this device
                         </Button>
                         <Button onClick={() => setSaveOpen(false)} size="xs" type="button" variant="ghost">
@@ -434,7 +461,7 @@ export function DiscoveryPresetBar({
                 </div>
             )}
 
-            {alertConfirmOpen && pendingPrefill && (
+            {canCreateAlert && alertConfirmOpen && pendingPrefill && (
                 <div className="bg-background flex flex-col gap-2 rounded border p-2.5" data-testid="alert-opt-in-disclosure">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                         <div className="flex items-center gap-2">

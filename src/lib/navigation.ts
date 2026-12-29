@@ -374,7 +374,7 @@ export const API_FAMILIES: ReadonlyArray<ApiFamily> = [
         id: "earnings",
         label: "Earnings calls",
         link: { to: "/live-calls" },
-        prefixes: ["/v1/events", "/v1/guidance", "/v1/kpis", "/v1/kpi-series", "/v1/non-gaap", "/v1/participants", "/v1/people", "/v1/search/transcripts", "/v1/investor-documents", "/v1/search/investor-documents"],
+        prefixes: ["/v1/discovery/evidence", "/v1/events", "/v1/guidance", "/v1/kpis", "/v1/kpi-series", "/v1/non-gaap", "/v1/participants", "/v1/people", "/v1/search/transcripts", "/v1/investor-documents", "/v1/search/investor-documents"],
     },
     {
         description: "Every SEC filing and filer, document text, full-text search, raw XBRL facts and notes, Form D offerings, SEC bulk files, + live stream.",

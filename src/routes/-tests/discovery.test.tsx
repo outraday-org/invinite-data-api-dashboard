@@ -311,6 +311,12 @@ describe("TranscriptSearchWorkspace (grouped transcript discovery)", () => {
         expect(screen.getByRole("link", { name: /Report 10-Q/ })).toHaveAttribute("href", "/filings/0001045810-25-000230");
 
         expect(submittedUpdates.at(-1)).toMatchObject({ company: "NVDA", q: "Blackwell Ultra", view: "grouped" });
+
+        fireEvent.click(screen.getByRole("button", { name: "Slides" }));
+
+        fireEvent.click(screen.getByRole("button", { name: /Load 2 more passages/ }));
+
+        expect(submittedUpdates.at(-1)).toMatchObject({ event: NVDA_EVENT_ID, source: "spoken", view: "grouped" });
     });
 
     it("distinguishes timestamp 0 (t=0, 0:00) from missing timestamp (text-only Open transcript, no fabricated t=)", () => {
@@ -356,6 +362,8 @@ describe("TranscriptSearchWorkspace (grouped transcript discovery)", () => {
         fireEvent.change(screen.getByLabelText("Direct event ID"), { target: { value: "not-a-uuid" } });
 
         expect(screen.getByText("Event ID must be a valid UUID")).toBeInTheDocument();
+
+        expect(screen.getByRole("button", { name: "Save filter" })).toBeDisabled();
 
         expect(screen.getByRole("button", { name: /^Search$/ })).toBeDisabled();
 
@@ -464,10 +472,46 @@ describe("SecFilingSearch (grouped accession discovery)", () => {
         }));
 
         expect(submittedStates.at(-1)).toMatchObject({ query: "Blackwell Ultra", view: "grouped" });
+
+        fireEvent.click(screen.getByRole("button", { name: "Flat passages" }));
+
+        fireEvent.click(screen.getByRole("button", { name: /Load 2.* more passages/ }));
+
+        expect(submittedStates.at(-1)).toMatchObject({ filters: { accession: NVDA_RESULTS_ACCESSION, form: "8-K" }, view: "grouped" });
     });
 });
 
 describe("DiscoveryEvidencePreview (NVDA, H20, cost preview, zero auto-dispatch, error handling)", () => {
+    it("renders nested comparison sides with exact decimals and prior-specific pins", () => {
+        const data = structuredClone(NVDA_EVIDENCE_FIXTURE.data);
+
+        const current = { accession: NVDA_RESULTS_ACCESSION, filename: "now.htm", version_id: NVDA_RESULTS_VERSION_ID };
+
+        const prior = { accession: NVDA_H20_10Q_ACCESSION, filename: "then.htm", version_id: NVDA_H20_10Q_VERSION_ID };
+
+        const changes = [{ current_block: null, kind: "removed", prior_block: { block_id: "b00444", text: "Old disclosure" }, prior_spans: [] }];
+
+        data.filing_diff = { comparison: { changes, current, prior }, reason: null, status: "complete" };
+
+        const side = { currency: "USD", metric_normalized: "revenue", period_label: "FY2026", values: { midpoint: "9007199254740993.01" } };
+
+        data.guidance = { comparisons: [{ current: side, prior: { ...side, values: { midpoint: "0" } }, status: "comparable" }], reason: null, status: "available" };
+
+        vi.mocked(useV2DiscoveryEvidence).mockReturnValue({ ...idleQuery, data: { ...NVDA_EVIDENCE_FIXTURE, data } } as unknown as ReturnType<typeof useV2DiscoveryEvidence>);
+
+        wrapWithQueryClient(<DiscoveryEvidencePreview onClose={vi.fn()} selection={{ eventId: NVDA_EVENT_ID, title: "Comparison" }} />);
+
+        expect(screen.getByText("Old disclosure")).toBeInTheDocument();
+
+        const link = screen.getByRole("link", { name: "Open in filing" });
+
+        expect(link).toHaveAttribute("href", `/filings/${prior.accession}`);
+
+        expect(JSON.parse(link.getAttribute("data-search") ?? "{}")).toEqual({ block: "b00444", version: prior.version_id });
+
+        expect(screen.getByText(/0 USD → 9007199254740993.01 USD/)).toBeInTheDocument();
+    });
+
     it("shows pre-dispatch credit preview and loads NVDA evidence only on explicit click (15:05, EX-99.2 b00012, question_only Q&A, guidance, filing diff)", () => {
         const onOpenCitation = vi.fn();
 
@@ -504,6 +548,7 @@ describe("DiscoveryEvidencePreview (NVDA, H20, cost preview, zero auto-dispatch,
             enabled: true,
             eventId: NVDA_EVENT_ID,
             include: ["related_filing"],
+            maxCredits: discoveryModule.discoveryEvidenceCostPreview({ eventId: NVDA_EVENT_ID, include: ["related_filing"], q: "Blackwell Ultra" }).maxCredits,
             q: "Blackwell Ultra",
             relatedLinkKind: "results_filing",
         }));
@@ -697,6 +742,30 @@ describe("GuidanceTable, MetricsDiffTab, and CalendarFilters extensions (zero ex
 });
 
 describe("Task 13: Saved discovery filters & explicit alert opt-in", () => {
+    it("refuses to restore a ticker preset in market-wide filing search", () => {
+        const { unmount } = wrapWithQueryClient(<SecFilingSearch onOpen={vi.fn()} symbol="NVDA" />);
+
+        fireEvent.click(screen.getByRole("button", { name: "Save filter" }));
+
+        fireEvent.change(screen.getByLabelText("Filter name"), { target: { value: "Only NVDA" } });
+
+        fireEvent.click(screen.getByRole("button", { name: "Save on this device" }));
+
+        fireEvent.click(screen.getByRole("button", { name: "Reopen Only NVDA" }));
+
+        expect(screen.getByText(/Restored “Only NVDA”/)).toBeInTheDocument();
+
+        unmount();
+
+        wrapWithQueryClient(<SecFilingSearch marketWide onOpen={vi.fn()} symbol="" />);
+
+        fireEvent.click(screen.getByRole("button", { name: "Reopen Only NVDA" }));
+
+        expect(screen.getByText(/different filing scope/)).toBeInTheDocument();
+
+        expect(vi.mocked(useV2FilingGroupsInfinite).mock.calls.every(([arg]) => !arg.enabled)).toBe(true);
+    });
+
     it("saves, renames, reopens (0 paid reads, 0 alert writes), and deletes device-local presets isolated by me.account.id", () => {
         wrapWithQueryClient(
             <TranscriptSearchWorkspace
@@ -778,6 +847,14 @@ describe("Task 13: Saved discovery filters & explicit alert opt-in", () => {
         expect(opened[0].token).not.toContain("NVDA");
 
         expect(opened[0].token).not.toContain("Blackwell");
+
+        fireEvent.change(screen.getByLabelText("Direct event ID"), { target: { value: "bad-id" } });
+
+        expect(screen.queryByTestId("alert-opt-in-disclosure")).toBeNull();
+
+        fireEvent.change(screen.getByLabelText("Direct event ID"), { target: { value: "" } });
+
+        expect(screen.queryByTestId("alert-opt-in-disclosure")).toBeNull();
 
         // Switching to Slides degrades to save-only with clear reason.
         fireEvent.click(screen.getByRole("button", { name: "Slides" }));

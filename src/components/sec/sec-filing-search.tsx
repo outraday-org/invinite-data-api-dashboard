@@ -638,18 +638,20 @@ export function SecFilingSearch({
 
     const submit = React.useCallback(
         (trimmed: string, overrideAccession?: string) => {
-            const nextFilters = cleanFilters({ ...filterDraft, accession: overrideAccession ?? filterDraft.accession });
+            const original = overrideAccession ? submitted : null;
+
+            const nextFilters = original ? { ...original.filters, accession: overrideAccession } : cleanFilters(filterDraft);
 
             if (nextFilters.accession && !ACCESSION_RE.test(nextFilters.accession)) return;
 
             const nextView: SecSearchViewMode = groupedAvailable && viewDraft === "grouped" ? "grouped" : "flat";
 
             const nextSubmitted: SecSearchSubmittedState = {
-                caseSensitive: matchCaseDraft,
+                caseSensitive: original?.caseSensitive ?? matchCaseDraft,
                 filters: nextFilters,
-                mode: modeDraft,
+                mode: original?.mode ?? modeDraft,
                 query: trimmed,
-                view: nextView,
+                view: original?.view ?? nextView,
             };
 
             setSubmitted(nextSubmitted);
@@ -662,7 +664,7 @@ export function SecFilingSearch({
 
             onFiltersChange?.(nextFilters);
         },
-        [filterDraft, groupedAvailable, matchCaseDraft, modeDraft, onFiltersChange, viewDraft],
+        [filterDraft, groupedAvailable, matchCaseDraft, modeDraft, onFiltersChange, submitted, viewDraft],
     );
 
     React.useImperativeHandle(
@@ -900,6 +902,7 @@ export function SecFilingSearch({
                     },
                     surface: "filings",
                 }}
+                invalidOwner={accessionInvalid}
                 onOpenAlertEditor={onOpenAlertEditor}
                 onRestore={(preset) => {
                     const checked = revalidatePresetForRestore(preset);
