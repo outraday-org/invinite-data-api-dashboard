@@ -23,6 +23,11 @@ import { secErrorState, v2CoverageState } from "@/lib/sec/readiness";
 import { useApiKeyStore } from "@/lib/stores/api-key-store";
 
 import type { BulkFilesQuery } from "./bulk-requests";
+import type {
+    DiscoveryEvidenceInput,
+    DiscoveryFilingGroupsInput,
+    DiscoveryTranscriptGroupsInput,
+} from "./discovery";
 import type { GuidanceKindFilter } from "./guidance-contract";
 import type {
     Alert,
@@ -76,6 +81,7 @@ import type {
     V2DateKind,
     V2DebtSchedulePeriod,
     V2DebtSchedulesResponse,
+    V2DiscoveryEvidenceResponse,
     V2DisplaySign,
     V2DividendsResponse,
     V2DividendsSort,
@@ -108,6 +114,7 @@ import type {
     V2FilingDetailResponse,
     V2FilingExpand,
     V2FilingFactsResponse,
+    V2FilingGroupSearchResponse,
     V2FilingHoldingsResponse,
     V2FilingItemCatalogResponse,
     V2FilingNotesResponse,
@@ -212,6 +219,7 @@ import type {
     V2SplitsSort,
     V2StatementsResponse,
     V2TranscriptDiffResponse,
+    V2TranscriptGroupSearchResponse,
     V2TranscriptLayer,
     V2TranscriptResponse,
     V2TranscriptSearchResponse,
@@ -231,6 +239,12 @@ import type {
     WebhooksListResponse,
 } from "./types";
 
+import {
+    discoveryEvidenceQueryKey,
+    discoveryFilingGroupsQueryKey,
+    discoveryTranscriptGroupsQueryKey,
+    isDiscoveryOperationAvailable,
+} from "./discovery";
 import { ApiRequestError, errorDescription, fromSerialized, isUnauthorized, rethrowApiError, retrySearchTimeoutOnce, retryUnlessApiError, SEARCH_RETRY_DELAY_MS } from "./errors";
 import { GUIDANCE_CONTRACT_STAMP, GUIDANCE_KEY_ROOT } from "./guidance-contract";
 import { indicatorCatalogProgress } from "./indicator-catalog-pagination";
@@ -288,6 +302,7 @@ import {
     getV2Company,
     getV2Datasets,
     getV2DebtSchedules,
+    getV2DiscoveryEvidence,
     getV2Dividends,
     getV2DividendSummary,
     getV2DocumentFigure,
@@ -304,6 +319,7 @@ import {
     getV2Filers,
     getV2Filing,
     getV2FilingFacts,
+    getV2FilingGroups,
     getV2FilingHoldings,
     getV2FilingNotes,
     getV2Filings,
@@ -350,6 +366,7 @@ import {
     getV2StandardizedPresentation,
     getV2Transcript,
     getV2TranscriptDiff,
+    getV2TranscriptGroups,
     getV2TranscriptSearch,
     getV2TranscriptText,
     getV2TranscriptVersions,
@@ -1021,6 +1038,10 @@ export function useV2MarketHolidaysInfinite(input: V2MarketHolidaysInput) {
 const key = (values: ReadonlyArray<string> | undefined) => [...(values ?? [])].sort().join(",");
 
 export type V2EventsInput = {
+    callAtGt?: string;
+    callAtGte?: string;
+    callAtLt?: string;
+    callAtLte?: string;
     company?: string;
     dateKind?: V2DateKind;
     /** `false` keeps the list idle. */
@@ -1035,6 +1056,10 @@ export type V2EventsInput = {
     status?: Array<V2EventStatus>;
     /** `false` when the page renders the error itself (calendar, calls list): no toast on top. Default true. */
     toastErrors?: boolean;
+    transcriptPublishedAtGt?: string;
+    transcriptPublishedAtGte?: string;
+    transcriptPublishedAtLt?: string;
+    transcriptPublishedAtLte?: string;
     /** Omitted = the API's default `earnings_call`; `all` = every event type. */
     type?: V2EventType;
 };
@@ -1045,6 +1070,11 @@ export type V2EventsInput = {
  */
 export function useV2EventsInfinite(input: V2EventsInput) {
     const { enabled = true, toastErrors = true, ...query } = input;
+
+    const hasInstantBounds = Boolean(
+        query.callAtGte || query.callAtGt || query.callAtLte || query.callAtLt
+        || query.transcriptPublishedAtGte || query.transcriptPublishedAtGt || query.transcriptPublishedAtLte || query.transcriptPublishedAtLt,
+    );
 
     return useEarningsInfinite<V2EventsResponse>({
         enabled: enabled && (query.company === undefined || query.company.trim().length > 0),
@@ -1064,6 +1094,18 @@ export function useV2EventsInfinite(input: V2EventsInput) {
             query.limit,
             query.fiscalYear ?? "",
             query.fiscalQuarter ?? "",
+            ...(hasInstantBounds
+                ? [
+                        query.callAtGte ?? "",
+                        query.callAtGt ?? "",
+                        query.callAtLte ?? "",
+                        query.callAtLt ?? "",
+                        query.transcriptPublishedAtGte ?? "",
+                        query.transcriptPublishedAtGt ?? "",
+                        query.transcriptPublishedAtLte ?? "",
+                        query.transcriptPublishedAtLt ?? "",
+                    ]
+                : []),
         ],
         quietStatuses: [404],
         staleTime: EARNINGS_LIST_STALE_MS,
@@ -1563,6 +1605,8 @@ export type V2FilingsInput = {
     /** 8-K items (any of). */
     items?: Array<string>;
     limit?: number;
+    /** Opt-in merged multi-subject order (Task 4; requires `sort=-filed_at` or omitted). */
+    merge?: boolean;
     sort?: V2FilingsSort;
     /** Ticker of any instrument, a fund key or a company CIK (its primary listing). */
     symbol: string;
@@ -1584,11 +1628,23 @@ export function useV2FilingsInfinite(input: V2FilingsInput) {
                 form: input.form,
                 items: input.items,
                 limit: input.limit,
+                merge: input.merge,
                 sort: input.sort,
                 symbol: input.symbol,
             },
         }),
-        queryKey: ["v2", "filings", input.symbol, key(input.form), input.from ?? "", input.to ?? "", input.sort ?? "", input.limit ?? "", key(input.items)],
+        queryKey: [
+            "v2",
+            "filings",
+            input.symbol,
+            key(input.form),
+            input.from ?? "",
+            input.to ?? "",
+            input.sort ?? "",
+            input.limit ?? "",
+            key(input.items),
+            ...(input.merge === true ? ["merge"] : []),
+        ],
         refetchInterval: refetchWhileCoveragePending,
         staleTime: SEC_STALE_MS,
     });
@@ -4362,4 +4418,121 @@ export function useAlertPersonOptions(input: { enabled: boolean; field: AlertPer
         queryKey: ["v2", "alert-person-options", field, ...issuers],
         staleTime: REFERENCE_STALE_MS,
     });
+}
+
+// Call and filing discovery (Data API 21.2.0 candidate, backend tasks/2-call-filing-discovery task 11):
+// explicit, account-scoped, cancelable paid reads with automatic retries, focus/reconnect/mount refetch disabled.
+
+/**
+ * Grouped earnings-call transcript search (`GET /v1/search/transcripts/grouped`).
+ * Runs only on explicit submit (`enabled: true`); never auto-retries or refetches on focus/reconnect/mount.
+ */
+export function useV2TranscriptGroupsInfinite(input: DiscoveryTranscriptGroupsInput) {
+    const { apiKey, apiKeyUpdatedAt, hasHydrated } = useApiKey();
+
+    const { enabled, ...params } = input;
+
+    const available = isDiscoveryOperationAvailable("searchTranscriptGroups");
+
+    const result = useInfiniteQuery<
+        V2TranscriptGroupSearchResponse,
+        Error,
+        InfiniteData<V2TranscriptGroupSearchResponse, null | string>,
+        ReadonlyArray<unknown>,
+        null | string
+    >({
+        enabled: hasHydrated && available && enabled && params.q.trim().length > 0,
+        getNextPageParam: nextCursorOf,
+        initialPageParam: null,
+        queryFn: context => getV2TranscriptGroups({
+            data: { ...params, apiKey: apiKey ?? undefined, cursor: context.pageParam ?? undefined },
+            signal: context.signal,
+        }).catch(rethrowApiError),
+        queryKey: discoveryTranscriptGroupsQueryKey(params, apiKeyUpdatedAt),
+        refetchOnMount: false,
+        refetchOnReconnect: false,
+        refetchOnWindowFocus: false,
+        retry: false,
+        retryOnMount: false,
+        staleTime: Number.POSITIVE_INFINITY,
+    });
+
+    return {
+        ...result,
+        data: result.data ?? null,
+    };
+}
+
+/**
+ * Grouped SEC filing search (`GET /v1/search/filings/grouped`).
+ * Runs only on explicit submit (`enabled: true`); never auto-retries or refetches on focus/reconnect/mount.
+ */
+export function useV2FilingGroupsInfinite(input: DiscoveryFilingGroupsInput) {
+    const { apiKey, apiKeyUpdatedAt, hasHydrated } = useApiKey();
+
+    const { enabled, ...params } = input;
+
+    const available = isDiscoveryOperationAvailable("searchFilingGroups");
+
+    const result = useInfiniteQuery<
+        V2FilingGroupSearchResponse,
+        Error,
+        InfiniteData<V2FilingGroupSearchResponse, null | string>,
+        ReadonlyArray<unknown>,
+        null | string
+    >({
+        enabled: hasHydrated && available && enabled && params.q.trim().length > 0,
+        getNextPageParam: nextCursorOf,
+        initialPageParam: null,
+        queryFn: context => getV2FilingGroups({
+            data: { ...params, apiKey: apiKey ?? undefined, cursor: context.pageParam ?? undefined },
+            signal: context.signal,
+        }).catch(rethrowApiError),
+        queryKey: discoveryFilingGroupsQueryKey(params, apiKeyUpdatedAt),
+        refetchOnMount: false,
+        refetchOnReconnect: false,
+        refetchOnWindowFocus: false,
+        retry: false,
+        retryOnMount: false,
+        staleTime: Number.POSITIVE_INFINITY,
+    });
+
+    return {
+        ...result,
+        data: result.data ?? null,
+    };
+}
+
+/**
+ * Cross-source discovery evidence (`GET /v1/discovery/evidence`).
+ * Runs only on explicit user action (`enabled: true`); never auto-retries or refetches on focus/reconnect/mount.
+ */
+export function useV2DiscoveryEvidence(input: DiscoveryEvidenceInput) {
+    const { apiKey, apiKeyUpdatedAt, hasHydrated } = useApiKey();
+
+    const { enabled, ...params } = input;
+
+    const available = isDiscoveryOperationAvailable("getDiscoveryEvidence");
+
+    const hasOwner = Boolean(params.eventId?.trim()) !== Boolean(params.accession?.trim());
+
+    const result = useQuery<V2DiscoveryEvidenceResponse, Error, V2DiscoveryEvidenceResponse, ReadonlyArray<unknown>>({
+        enabled: hasHydrated && available && enabled && hasOwner,
+        queryFn: context => getV2DiscoveryEvidence({
+            data: { ...params, apiKey: apiKey ?? undefined },
+            signal: context.signal,
+        }).catch(rethrowApiError),
+        queryKey: discoveryEvidenceQueryKey(params, apiKeyUpdatedAt),
+        refetchOnMount: false,
+        refetchOnReconnect: false,
+        refetchOnWindowFocus: false,
+        retry: false,
+        retryOnMount: false,
+        staleTime: Number.POSITIVE_INFINITY,
+    });
+
+    return {
+        ...result,
+        data: result.data ?? null,
+    };
 }

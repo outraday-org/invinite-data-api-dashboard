@@ -290,13 +290,26 @@ function FilingsPage() {
             >
                 <SecFilingSearch
                     filters={{ exhibitType: search.searchExhibit, form: search.searchForm, from: search.filedFrom, item: search.searchItem, to: search.filedTo }}
+                    liveSignal={{
+                        enabled: liveEnabled,
+                        filings: live.filings,
+                        mode: live.mode,
+                        overflowCount: live.overflowCount,
+                        reconnectCount: live.reconnectCount,
+                        stop: live.stop,
+                    }}
                     marketWide
                     onFiltersChange={filters => onChange({ filedFrom: filters.from, filedTo: filters.to, searchExhibit: filters.exhibitType, searchForm: filters.form, searchItem: filters.item })}
                     onOpen={(target) => {
                         if (target.kind === "citation") onChange({ block: target.blockId, source: target.versionId });
                     }}
-                    renderFilingLink={accession => (
-                        <Link className="text-primary text-xs hover:underline" params={{ accession }} to="/filings/$accession">
+                    renderFilingLink={(accession, pin) => (
+                        <Link
+                            className="text-primary text-xs hover:underline"
+                            params={{ accession }}
+                            search={pin?.versionId && pin.blockId ? { block: pin.blockId, version: pin.versionId } : {}}
+                            to="/filings/$accession"
+                        >
                             {`Filing ${accession}`}
                         </Link>
                     )}

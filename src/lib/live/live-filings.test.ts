@@ -3,7 +3,23 @@ import { describe, expect, it } from "vitest";
 import { LIVE_FILING, LIVE_FILING_S1 } from "@/lib/sec/filing-detail-fixtures";
 import { V2_FILING_PRE_IPO, V2_FILINGS } from "@/lib/sec/v2-fixtures";
 
-import { addLiveFiling, commaList, fromLiveFiling, fromRestFiling, hasLiveForm, isFilingOf, MAX_LIVE_FILINGS, mergeLatest, mergeLiveRows, padCik, toLiveFilingRow } from "./live-filings";
+import {
+    addLiveFiling,
+    commaList,
+    evaluateLiveFilingsStaleness,
+    fromLiveFiling,
+    fromRestFiling,
+    hasLiveForm,
+    isFilingOf,
+    liveFilingMatchesSecSearch,
+    MAX_LIVE_FILINGS,
+    mergeLatest,
+    mergeLiveRows,
+    padCik,
+    pushLiveFiling,
+    snapshotLiveFilingsBaseline,
+    toLiveFilingRow,
+} from "./live-filings";
 
 describe("live filings (pure)", () => {
     it("adds newest first, one per accession, capped", () => {
@@ -120,5 +136,115 @@ describe("the market-wide list (pure)", () => {
         for (let index = 0; index < MAX_LIVE_FILINGS + 5; index += 1) held = addLiveFiling(held, { ...LIVE_FILING, accession_number: `0000000001-26-${String(index).padStart(6, "0")}` }, "2026-11-27T10:00:00Z");
 
         expect(mergeLatest(held, [])).toHaveLength(MAX_LIVE_FILINGS);
+    });
+});
+
+describe("live filing staleness for discovery search (pure)", () => {
+    it("pushLiveFiling ignores duplicates without reallocating and flags overflow on arrival 201", () => {
+        let held: ReadonlyArray<ReturnType<typeof addLiveFiling>[number]> = [];
+
+        let overflows = 0;
+
+        for (let index = 0; index < MAX_LIVE_FILINGS; index += 1) {
+            const res = pushLiveFiling(held, { ...LIVE_FILING, accession_number: `0000320193-26-${String(index).padStart(6, "0")}` }, "2026-11-27T10:00:00Z");
+
+            expect(res.added).toBe(true);
+
+            expect(res.overflowed).toBe(false);
+
+            held = res.filings;
+        }
+
+        // Duplicate accession is a no-op and preserves reference.
+        const dup = pushLiveFiling(held, { ...LIVE_FILING, accession_number: "0000320193-26-000000" }, "2026-11-27T10:01:00Z");
+
+        expect(dup.added).toBe(false);
+
+        expect(dup.overflowed).toBe(false);
+
+        expect(dup.filings).toBe(held);
+
+        // 201st unique arrival flags overflow while keeping buffer capped at 200.
+        const next = pushLiveFiling(held, { ...LIVE_FILING, accession_number: "0000320193-26-000201" }, "2026-11-27T10:02:00Z");
+
+        expect(next.added).toBe(true);
+
+        expect(next.overflowed).toBe(true);
+
+        expect(next.filings).toHaveLength(MAX_LIVE_FILINGS);
+
+        if (next.overflowed) overflows += 1;
+
+        expect(overflows).toBe(1);
+    });
+
+    it("matches scope (ticker, CIK, market-wide), form (incl. amendments), accession, and inclusive date bounds", () => {
+        expect(liveFilingMatchesSecSearch(LIVE_FILING, {}, "AAPL")).toBe(true);
+
+        expect(liveFilingMatchesSecSearch(LIVE_FILING, {}, "MSFT")).toBe(false);
+
+        expect(liveFilingMatchesSecSearch(LIVE_FILING, {}, "320193")).toBe(true);
+
+        expect(liveFilingMatchesSecSearch(LIVE_FILING, {}, "0001045810")).toBe(false);
+
+        expect(liveFilingMatchesSecSearch(LIVE_FILING, {}, "")).toBe(true);
+
+        expect(liveFilingMatchesSecSearch({ ...LIVE_FILING, form_type: "10-K/A" }, { form: "10-K" }, "AAPL")).toBe(true);
+
+        expect(liveFilingMatchesSecSearch(LIVE_FILING, { form: "10-K" }, "AAPL")).toBe(false);
+
+        expect(liveFilingMatchesSecSearch(LIVE_FILING, { accession: LIVE_FILING.accession_number }, "AAPL")).toBe(true);
+
+        expect(liveFilingMatchesSecSearch(LIVE_FILING, { accession: "0000320193-26-999999" }, "AAPL")).toBe(false);
+
+        expect(liveFilingMatchesSecSearch(LIVE_FILING, { from: "2026-11-01", to: "2026-11-30" }, "AAPL")).toBe(true);
+
+        expect(liveFilingMatchesSecSearch(LIVE_FILING, { to: "2026-11-19" }, "AAPL")).toBe(false);
+
+        expect(liveFilingMatchesSecSearch(LIVE_FILING, { from: "2026-11-21" }, "AAPL")).toBe(false);
+    });
+
+    it("observes unique accession_numbers rather than array identity and flags matching, 201 overflow, and reconnect", () => {
+        const initial = [{ filing: LIVE_FILING, receivedAt: "2026-11-27T10:00:00Z" }];
+
+        const baseline = snapshotLiveFilingsBaseline({ enabled: true, filings: initial, overflowCount: 0, reconnectCount: 0 });
+
+        // Duplicate array reference with identical accessions -> fresh.
+        expect(evaluateLiveFilingsStaleness({ enabled: true, filings: [...initial], overflowCount: 0, reconnectCount: 0 }, baseline, {})).toEqual({ kind: "fresh" });
+
+        // Disabled feed -> fresh even with new filings.
+        expect(evaluateLiveFilingsStaleness({ enabled: false, filings: [{ filing: LIVE_FILING_S1, receivedAt: "2026-11-27T10:01:00Z" }, ...initial], overflowCount: 1, reconnectCount: 1 }, baseline, {})).toEqual({ kind: "fresh" });
+
+        // Late/out-of-order matching arrival inside date bounds -> stale (arrival).
+        const lateMatch = { ...LIVE_FILING, accession_number: "0000320193-26-000088", filing_date: "2026-11-15" };
+
+        const lateDecision = evaluateLiveFilingsStaleness(
+            { enabled: true, filings: [...initial, { filing: lateMatch, receivedAt: "2026-11-27T10:02:00Z" }], overflowCount: 0, reconnectCount: 0 },
+            baseline,
+            { form: "8-K", from: "2026-11-01", to: "2026-11-30" },
+            "AAPL",
+        );
+
+        expect(lateDecision).toMatchObject({ kind: "stale", trigger: "arrival" });
+
+        // Buffer saturation (201 arrivals) -> stale (overflow) even when no new filing matches form.
+        const overflowDecision = evaluateLiveFilingsStaleness(
+            { enabled: true, filings: [...initial, { filing: LIVE_FILING_S1, receivedAt: "2026-11-27T10:03:00Z" }], overflowCount: 1, reconnectCount: 0 },
+            baseline,
+            { form: "10-K" },
+            "AAPL",
+        );
+
+        expect(overflowDecision).toMatchObject({ kind: "stale", trigger: "overflow" });
+
+        // Reconnect without replay -> stale (reconnect).
+        const reconnectDecision = evaluateLiveFilingsStaleness(
+            { enabled: true, filings: [...initial], overflowCount: 0, reconnectCount: 1 },
+            baseline,
+            { form: "10-K" },
+            "AAPL",
+        );
+
+        expect(reconnectDecision).toMatchObject({ kind: "stale", trigger: "reconnect" });
     });
 });

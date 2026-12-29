@@ -110,7 +110,13 @@ export function SearchModeChips<TMode extends SearchMode>({ mode, onModeChange }
     ));
 }
 
-type SearchOperationId = "searchFilings" | "searchInvestorDocuments" | "searchNews" | "searchTranscripts";
+export type SearchOperationId
+    = | "searchFilingGroups"
+        | "searchFilings"
+        | "searchInvestorDocuments"
+        | "searchNews"
+        | "searchTranscriptGroups"
+        | "searchTranscripts";
 
 /** Base price only; actual debits and operation-specific waivers are separate. */
 export function searchBaseCostText(operationId: SearchOperationId) {

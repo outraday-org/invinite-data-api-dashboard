@@ -287,9 +287,22 @@ function FilingsPage() {
 
             {search.search && (
                 <SecFilingSearch
+                    liveSignal={{
+                        enabled: liveEnabled,
+                        filings: live.filings,
+                        mode: live.mode,
+                        overflowCount: live.overflowCount,
+                        reconnectCount: live.reconnectCount,
+                        stop: live.stop,
+                    }}
                     onOpen={onOpenCitation}
-                    renderFilingLink={accession => (
-                        <Link className="text-primary text-xs hover:underline" params={{ accession }} to="/filings/$accession">
+                    renderFilingLink={(accession, pin) => (
+                        <Link
+                            className="text-primary text-xs hover:underline"
+                            params={{ accession }}
+                            search={pin?.versionId && pin.blockId ? { block: pin.blockId, version: pin.versionId } : {}}
+                            to="/filings/$accession"
+                        >
                             Filing details
                         </Link>
                     )}

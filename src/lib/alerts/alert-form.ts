@@ -1598,6 +1598,60 @@ export function prefilledForm(
     return state;
 }
 
+export type DiscoveryAlertPrefillInput = {
+    condition: Readonly<Record<string, unknown>>;
+    explicitSubjects: boolean;
+    type: AlertType;
+};
+
+/**
+ * Hydrate an `AlertFormState` from a validated discovery alert prefill, preserving the entire condition and
+ * explicitly rejecting empty explicit subject sets BEFORE `activeAlertSubjects` can default to `"all"`.
+ */
+export function prefilledDiscoveryAlertForm(
+    prefill: DiscoveryAlertPrefillInput,
+): { ok: false; reason: string } | { ok: true; state: AlertFormState } {
+    const state = emptyAlertForm(prefill.type);
+
+    state.condition = {};
+
+    const source = prefill.condition;
+
+    for (const spec of CONDITION_FIELDS[prefill.type]) {
+        const value = source[spec.name];
+
+        if (value === undefined || value === null) continue;
+
+        const literalList = spec.name === "keywords" || spec.name === "relationships";
+
+        const draftValue = literalList && Array.isArray(value)
+            ? value.map(String)
+            : fieldText(spec, value);
+
+        if (draftValue !== undefined) state.condition[spec.name] = draftValue;
+    }
+
+    const subjects = subjectEntriesOf(state.condition);
+
+    if (prefill.explicitSubjects && subjects.length === 0) {
+        return {
+            ok: false,
+            reason: "Explicit company selection cannot be empty; refused to prevent falling back to all companies.",
+        };
+    }
+
+    state.subjects = subjects;
+
+    if (prefill.type === "filing") {
+        state.filingScope = prefill.explicitSubjects ? "chosen" : "all";
+    }
+    else if (prefill.type === "earnings_call") {
+        state.earningsScope = prefill.explicitSubjects ? "chosen" : "all";
+    }
+
+    return { ok: true, state };
+}
+
 // ── API errors → fields ──────────────────────────────────────────────────────────────────────────────────────────
 
 // `type` and `version` have no editable field (fixed on edit, sent by the form): their problems go under `form`.

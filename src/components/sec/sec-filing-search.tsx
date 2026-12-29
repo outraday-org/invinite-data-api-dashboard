@@ -1,9 +1,22 @@
-import { ExternalLink, FileText } from "lucide-react";
+import { QueryClientContext } from "@tanstack/react-query";
+import { Link } from "@tanstack/react-router";
+import { ChevronDown, ExternalLink, FileText, Layers } from "lucide-react";
 import * as React from "react";
 
-import type { SecSearchMode, V2FilingSearchHit, V2FilingSearchMatches, V2FilingSearchResponse } from "@/lib/api/types";
+import type { DiscoveryEvidenceSelection } from "@/components/search/discovery-preview";
+import type {
+    SecSearchMode,
+    V2FilingGroupRow,
+    V2FilingGroupSearchResponse,
+    V2FilingSearchHit,
+    V2FilingSearchMatches,
+    V2FilingSearchResponse,
+} from "@/lib/api/types";
+import type { LiveFilingsSignal, LiveFilingsStalenessBaseline } from "@/lib/live/live-filings";
 
-import { SearchChip, SearchCostNote, SearchModeChips, SearchQueryForm } from "@/components/search/search-box";
+import { DiscoveryPresetBar } from "@/components/search/discovery-preset-bar";
+import { DiscoveryEvidencePreview } from "@/components/search/discovery-preview";
+import { searchBaseCostText, SearchChip, SearchCostNote, SearchModeChips, SearchQueryForm } from "@/components/search/search-box";
 import { HighlightedText, SearchCoverageNote, SpanHighlightedText } from "@/components/search/search-highlight";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -12,17 +25,30 @@ import { FilterBar, FilterField } from "@/components/ui/filter-bar";
 import { Input } from "@/components/ui/input";
 import { Notice } from "@/components/ui/notice";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useV2FilingSearchInfinite } from "@/lib/api/queries";
+import {
+    classifyDiscoveryError,
+    invalidateDiscoveryQueries,
+    isDiscoveryOperationAvailable,
+} from "@/lib/api/discovery";
+import { useV2FilingGroupsInfinite, useV2FilingSearchInfinite } from "@/lib/api/queries";
 import { MATCH_TYPE_LABELS } from "@/lib/earnings/labels";
 import { formatDay } from "@/lib/format";
+import { evaluateLiveFilingsStaleness, snapshotLiveFilingsBaseline } from "@/lib/live/live-filings";
+import { revalidatePresetForRestore } from "@/lib/search/discovery-presets";
 import { isSearchGenuineEmpty } from "@/lib/sec/readiness";
 import { toSecHitView } from "@/lib/sec/source";
+import { useApiKeyStore } from "@/lib/stores/api-key-store";
+import { cn } from "@/lib/utils";
 
 import type { SecPanelTarget } from "./sec-source-panel";
 
 import { SecReadinessNotice } from "./sec-readiness-notice";
 
 const SEARCH_LIMIT = 10;
+
+const GROUPED_SEARCH_LIMIT = 20;
+
+const ACCESSION_RE = /^\d{10}-\d{2}-\d{6}$/u;
 
 /** The lead of every SEC answer: cited passages, never facts or a prose answer. */
 export const SEC_SEARCH_LEAD = "Passages from SEC filings as filed, cited by document version and block — not verified facts.";
@@ -34,9 +60,25 @@ const linkClass = "inline-flex items-center gap-1 underline-offset-4 hover:under
 
 /**
  * The filters of a search (all optional): `form`, `item` (section ids, comma list), `exhibitType` (exhibit document
- * types, comma list: `EX-21.1`; Data API 19.0), `from` / `to` (filing days, inclusive).
+ * types, comma list: `EX-21.1`; Data API 19.0), `from` / `to` (filing days, inclusive), and optional direct `accession`.
  */
-export type SecSearchFilters = { exhibitType?: string; form?: string; from?: string; item?: string; to?: string };
+export type SecSearchFilters = { accession?: string; exhibitType?: string; form?: string; from?: string; item?: string; to?: string };
+
+export type SecSearchViewMode = "flat" | "grouped";
+
+export type SecSearchSubmittedState = {
+    caseSensitive: boolean;
+    filters: SecSearchFilters;
+    mode: SecSearchMode;
+    query: string;
+    view: SecSearchViewMode;
+};
+
+export type SecFilingSearchController = {
+    markStale: (reason?: string) => void;
+    restoreFilters: (next: { caseSensitive?: boolean; filters?: SecSearchFilters; mode?: SecSearchMode; query?: string; view?: SecSearchViewMode }) => void;
+    submitCurrent: () => void;
+};
 
 /** "Examined 300 of at least 301 matching passages …": the selectivity cap of a search without a company (`meta.index.matches`). */
 export function matchesText(matches: V2FilingSearchMatches): string {
@@ -74,7 +116,7 @@ function SecHitCard({ hit, mode, onOpen, query, renderFilingLink }: {
     mode: SecSearchMode;
     onOpen: (target: SecPanelTarget) => void;
     query: string;
-    renderFilingLink?: (accession: string) => React.ReactNode;
+    renderFilingLink?: (accession: string, pin?: { blockId?: string; versionId?: string }) => React.ReactNode;
 }) {
     const view = toSecHitView(hit);
 
@@ -116,7 +158,7 @@ function SecHitCard({ hit, mode, onOpen, query, renderFilingLink }: {
                             </a>
                         )
                     : <span className="text-muted-foreground text-xs">No public copy yet</span>}
-                {renderFilingLink && view.accession && renderFilingLink(view.accession)}
+                {renderFilingLink && view.accession && renderFilingLink(view.accession, versionId && blockId ? { blockId, versionId } : undefined)}
                 {versionId && blockId && (
                     <span className="text-muted-foreground text-[0.625rem]">{`version ${versionId} · block ${blockId}`}</span>
                 )}
@@ -158,7 +200,7 @@ export function SecSearchResults({
     pages: ReadonlyArray<V2FilingSearchResponse>;
     query: string;
     /** A hit's link to its filing (the market-wide search: a hit names no company). */
-    renderFilingLink?: (accession: string) => React.ReactNode;
+    renderFilingLink?: (accession: string, pin?: { blockId?: string; versionId?: string }) => React.ReactNode;
     /** False = a search without a company (the timeout advice differs). */
     scoped?: boolean;
 }) {
@@ -178,8 +220,6 @@ export function SecSearchResults({
 
     const mode = last.meta.mode ?? "lexical";
 
-    // A timeout with nothing found is a failed search, not a partial answer (backend `search_timeout`: completeness
-    // unknown, no hits): say so once instead of "Partly available" + "results may be incomplete".
     if (hits.length === 0 && searchIndex?.reasons.includes("search_timeout")) {
         return (
             <Notice title="The search timed out — no results" tone="warn">
@@ -191,7 +231,6 @@ export function SecSearchResults({
     return (
         <>
             <SecReadinessNotice coverage={last.meta.coverage} />
-            {/* The result's meta line first: how many passages the capped search examined, and how to narrow it. */}
             <SearchMatchesNote hint={searchIndex?.hint} matches={searchIndex?.matches} />
             {hits.length === 0
                 ? (isSearchGenuineEmpty(last.meta.coverage, searchIndex) && <div className="text-muted-foreground">No passages found</div>)
@@ -200,7 +239,6 @@ export function SecSearchResults({
                             {hits.map((hit, index) => (
                                 <SecHitCard
                                     hit={hit}
-                                    // A hit has no id of its own: version + page position is unique within one search.
                                     key={`${hit.version_id ?? ""}:${index}`}
                                     mode={mode}
                                     onOpen={onOpen}
@@ -221,90 +259,540 @@ export function SecSearchResults({
     );
 }
 
+function GroupedFilingCard({
+    evidenceAvailable,
+    group,
+    onExpandAll,
+    onOpen,
+    onOpenEvidence,
+    renderFilingLink,
+    selected,
+}: {
+    evidenceAvailable: boolean;
+    group: V2FilingGroupRow;
+    onExpandAll: (accession: string) => void;
+    onOpen: (target: SecPanelTarget) => void;
+    onOpenEvidence: (selection: DiscoveryEvidenceSelection) => void;
+    renderFilingLink?: (accession: string, pin?: { blockId?: string; versionId?: string }) => React.ReactNode;
+    selected: boolean;
+}) {
+    const [showExtra, setShowExtra] = React.useState(false);
+
+    const best = group.best_hit;
+
+    const extraHits = group.hits.slice(1);
+
+    const primaryBlock = group.target.block_ids[0] ?? best.block_ids[0];
+
+    const pinned = group.target.status === "pinned" && Boolean(group.target.version_id && primaryBlock);
+
+    const filerLabel = group.filer?.name ?? (group.filer?.cik ? `CIK ${group.filer.cik}` : null);
+
+    const title = [group.form, filerLabel, group.filing_date && formatDay(group.filing_date)].filter(Boolean).join(" · ");
+
+    const pinLabel = group.target.pin_state === "superseded"
+        ? "Historical version (superseded)"
+        : group.target.pin_state === "unavailable"
+            ? "Pin unavailable"
+            : null;
+
+    return (
+        <li
+            className={cn("flex flex-col gap-2 rounded-md border p-3", selected && "border-primary bg-primary/5")}
+            data-accession={group.accession}
+        >
+            <div className="flex flex-wrap items-center gap-2">
+                <span className="font-semibold">{title || group.accession}</span>
+                <Badge variant="outline">{`${group.matched_units} ${group.matched_units === 1 ? "passage" : "passages"}`}</Badge>
+                {best.exhibit_type && <Badge variant="secondary">{best.exhibit_type}</Badge>}
+                {best.section.status === "verified" && (best.section.title || best.section.item) && (
+                    <Badge variant="outline">{best.section.title ?? `Item ${best.section.item}`}</Badge>
+                )}
+                <Badge variant="secondary">{MATCH_TYPE_LABELS[best.match.type]}</Badge>
+                {pinLabel && <Badge variant="outline">{pinLabel}</Badge>}
+                <span className="text-muted-foreground font-mono text-xs">{best.filename}</span>
+            </div>
+
+            <SpanHighlightedText spans={best.match.spans} text={best.text} />
+
+            <div className="flex flex-wrap items-center gap-3 text-xs">
+                {pinned && (
+                    <Button
+                        onClick={() => onOpen({
+                            blockId: primaryBlock,
+                            kind: "citation",
+                            title: [group.form, best.filename].filter(Boolean).join(" · "),
+                            versionId: group.target.version_id,
+                        })}
+                        size="xs"
+                        type="button"
+                        variant="outline"
+                    >
+                        <FileText />
+                        Open cited passage
+                    </Button>
+                )}
+
+                {pinned
+                    ? (
+                            <Link
+                                className={cn("text-primary", linkClass)}
+                                params={{ accession: group.accession }}
+                                search={{ block: primaryBlock, version: group.target.version_id }}
+                                to="/filings/$accession"
+                            >
+                                <ExternalLink className="size-3" />
+                                {`Open ${best.filename} (${primaryBlock})`}
+                            </Link>
+                        )
+                    : (
+                            <span className="text-muted-foreground">
+                                {group.target.reason ? `Fallback (${group.target.reason.replaceAll("_", " ")})` : "Fallback to filing"}
+                            </span>
+                        )}
+
+                {group.target.source_url
+                    ? (
+                            <a className={linkClass} href={group.target.source_url} rel="noopener noreferrer" target="_blank">
+                                <ExternalLink className="size-3" />
+                                Original
+                            </a>
+                        )
+                    : <span className="text-muted-foreground">No public copy yet</span>}
+
+                {renderFilingLink && renderFilingLink(group.accession, pinned ? { blockId: primaryBlock, versionId: group.target.version_id } : undefined)}
+
+                {extraHits.length > 0 && (
+                    <Button onClick={() => setShowExtra(value => !value)} size="xs" type="button" variant="ghost">
+                        <ChevronDown className={cn("size-3 transition-transform", !showExtra && "-rotate-90")} />
+                        {showExtra ? "Hide extra passages" : `Show ${extraHits.length} more loaded`}
+                    </Button>
+                )}
+
+                {group.more_hits > 0 && (
+                    <Button
+                        onClick={() => onExpandAll(group.accession)}
+                        size="xs"
+                        title={searchBaseCostText("searchFilingGroups")}
+                        type="button"
+                        variant="outline"
+                    >
+                        {`Load ${group.more_hits_is_lower_bound ? `${group.more_hits}+` : group.more_hits} more passages`}
+                    </Button>
+                )}
+
+                {evidenceAvailable && (
+                    <Button
+                        onClick={() => onOpenEvidence({
+                            accession: group.accession,
+                            blockId: primaryBlock,
+                            filename: best.filename,
+                            title: title || group.accession,
+                            versionId: group.target.version_id,
+                        })}
+                        size="xs"
+                        type="button"
+                        variant="outline"
+                    >
+                        <Layers />
+                        Compare &amp; evidence
+                    </Button>
+                )}
+            </div>
+
+            {showExtra && extraHits.length > 0 && (
+                <ul className="border-muted flex flex-col gap-2 border-l-2 pl-3">
+                    {extraHits.map((hit, index) => {
+                        const hitBlock = hit.block_ids[0];
+
+                        return (
+                            <li className="flex flex-col gap-1 text-xs" key={`${hit.version_id}:${hit.unit_id}:${index}`}>
+                                <div className="text-muted-foreground flex flex-wrap items-center gap-1.5">
+                                    <span className="font-mono">{hit.filename}</span>
+                                    {hit.exhibit_type && <Badge variant="secondary">{hit.exhibit_type}</Badge>}
+                                    {hitBlock && <span className="tabular-nums">{hitBlock}</span>}
+                                </div>
+                                <SpanHighlightedText spans={hit.match.spans} text={hit.text} />
+                                {hitBlock && (
+                                    <div className="flex flex-wrap items-center gap-2">
+                                        <Button
+                                            onClick={() => onOpen({ blockId: hitBlock, kind: "citation", title: hit.filename, versionId: hit.version_id })}
+                                            size="xs"
+                                            type="button"
+                                            variant="ghost"
+                                        >
+                                            Open cited passage
+                                        </Button>
+                                        <Link
+                                            className={cn("text-primary", linkClass)}
+                                            params={{ accession: group.accession }}
+                                            search={{ block: hitBlock, version: hit.version_id }}
+                                            to="/filings/$accession"
+                                        >
+                                            {`Open ${hit.filename} (${hitBlock})`}
+                                        </Link>
+                                    </div>
+                                )}
+                            </li>
+                        );
+                    })}
+                </ul>
+            )}
+        </li>
+    );
+}
+
+function GroupedSecSearchResults({
+    error,
+    evidenceAvailable,
+    hasNextPage,
+    isFetchingNextPage,
+    isLoading,
+    onExpandAll,
+    onMore,
+    onOpen,
+    onOpenEvidence,
+    pages,
+    renderFilingLink,
+    selectedAccession,
+}: {
+    error: unknown;
+    evidenceAvailable: boolean;
+    hasNextPage: boolean;
+    isFetchingNextPage: boolean;
+    isLoading: boolean;
+    onExpandAll: (accession: string) => void;
+    onMore: () => void;
+    onOpen: (target: SecPanelTarget) => void;
+    onOpenEvidence: (selection: DiscoveryEvidenceSelection) => void;
+    pages: ReadonlyArray<V2FilingGroupSearchResponse>;
+    renderFilingLink?: (accession: string, pin?: { blockId?: string; versionId?: string }) => React.ReactNode;
+    selectedAccession: null | string;
+}) {
+    if (error && pages.length === 0) {
+        const kind = classifyDiscoveryError(error);
+
+        const message = error instanceof Error ? error.message : "Grouped SEC filing search failed.";
+
+        if (kind === "rate_limited") return <Notice badge="Rate limited" title="Too many discovery requests">{message}</Notice>;
+
+        if (kind === "plan_required") return <Notice badge="Plan" title="Your plan does not include grouped filing search">{message}</Notice>;
+
+        if (kind === "insufficient_credits") return <Notice badge="Credits" title="Not enough credits for grouped filing search">{message}</Notice>;
+
+        if (kind === "forbidden" || kind === "missing_api_key") return <Notice badge="Access" title="Access required for grouped filing search">{message}</Notice>;
+
+        if (kind === "cursor_mismatch") return <Notice badge="Expired cursor" title="Search cursor expired — submit again to reload">{message}</Notice>;
+
+        return <SecReadinessNotice error={error} title="Grouped SEC filing search failed" titles={{ not_ready: SEC_SEARCH_OFF }} />;
+    }
+
+    if (isLoading && pages.length === 0) return <Skeleton className="h-24 w-full" />;
+
+    const last = pages.at(-1);
+
+    if (!last) return null;
+
+    const groups = pages.flatMap(page => page.data);
+
+    const searchIndex = last.meta.index ?? null;
+
+    return (
+        <div className="flex flex-col gap-2">
+            <SecReadinessNotice coverage={last.meta.coverage} />
+            {groups.length === 0
+                ? (isSearchGenuineEmpty(last.meta.coverage, searchIndex ? { completeness: searchIndex.completeness } : null) && (
+                        <div className="text-muted-foreground">No matching filings found</div>
+                    ))
+                : (
+                        <ul className="flex flex-col gap-2">
+                            {groups.map(group => (
+                                <GroupedFilingCard
+                                    evidenceAvailable={evidenceAvailable}
+                                    group={group}
+                                    key={group.accession}
+                                    onExpandAll={onExpandAll}
+                                    onOpen={onOpen}
+                                    onOpenEvidence={onOpenEvidence}
+                                    renderFilingLink={renderFilingLink}
+                                    selected={selectedAccession === group.accession}
+                                />
+                            ))}
+                        </ul>
+                    )}
+            <SearchCoverageNote coverage={searchIndex ? { completeness: searchIndex.completeness, reasons: searchIndex.reasons } : { completeness: "unknown", reasons: [] }} />
+            {hasNextPage && (
+                <Button className="self-center" disabled={isFetchingNextPage} onClick={onMore} size="sm" type="button" variant="outline">
+                    {isFetchingNextPage ? "Loading…" : "More filings"}
+                </Button>
+            )}
+        </div>
+    );
+}
+
 /** The search box's label without a symbol: every filer's filings (`/filings`), else a box waiting for a symbol. */
 const searchLabelUnscoped = (marketWide: boolean) => (marketWide ? "Search every filer's SEC filings" : "Search SEC filings");
 
 /**
- * SEC filing search (`/v1/search/filings`): keywords (`lexical`, default) or exact text (`literal`,
- * + "Match case"), with form, section items, exhibit types and a filing-date range. Over one instrument (`symbol` = a ticker, fund key
- * or CIK: stocks and funds alike) or, with `marketWide` and no symbol, over every filer (capped, `SearchMatchesNote`).
- * The query and the filters run on submit only (each request is billed); a mode chip re-runs the submitted query. A
- * hit opens its cited version / block in the source panel. `filters` = the filters the box starts with (the page's URL);
- * `onFiltersChange` mirrors the submitted ones back (the URL), the search itself reads only what was submitted.
+ * SEC filing search (`/v1/search/filings/grouped` or `/v1/search/filings`): keywords (`lexical`, default) or exact
+ * text (`literal`, + "Match case"), with form, section items, exhibit types, filing-date range, and optional direct
+ * accession. Every draft control — query, filters, mode, Match case, and grouped/flat view — applies ONLY on explicit
+ * Search submit (never auto-dispatches on toggle, focus, restore, or URL change).
  */
 export function SecFilingSearch({
+    alertsEnabled,
+    controllerRef,
+    defaultView,
     filters: committedFilters,
+    liveSignal,
     marketWide = false,
     onFiltersChange,
     onOpen,
+    onOpenAlertEditor,
+    onSubmittedChange,
     renderFilingLink,
     symbol,
 }: {
+    alertsEnabled?: boolean;
+    controllerRef?: React.RefObject<null | SecFilingSearchController>;
+    defaultView?: SecSearchViewMode;
     filters?: SecSearchFilters;
+    /** Optional observation of the page's already-mounted live filings feed (never opens a socket). */
+    liveSignal?: LiveFilingsSignal;
     marketWide?: boolean;
     onFiltersChange?: (filters: SecSearchFilters) => void;
     onOpen: (target: SecPanelTarget) => void;
-    renderFilingLink?: (accession: string) => React.ReactNode;
+    onOpenAlertEditor?: React.ComponentProps<typeof DiscoveryPresetBar>["onOpenAlertEditor"];
+    onSubmittedChange?: (submitted: null | SecSearchSubmittedState) => void;
+    renderFilingLink?: (accession: string, pin?: { blockId?: string; versionId?: string }) => React.ReactNode;
     symbol: string;
 }) {
+    const queryClient = React.useContext(QueryClientContext);
+
+    const apiKeyUpdatedAt = useApiKeyStore(state => state.apiKeyUpdatedAt);
+
+    const groupedAvailable = isDiscoveryOperationAvailable("searchFilingGroups");
+
+    const evidenceAvailable = isDiscoveryOperationAvailable("getDiscoveryEvidence");
+
+    const initialView: SecSearchViewMode = defaultView && (defaultView === "flat" || groupedAvailable)
+        ? defaultView
+        : (groupedAvailable ? "grouped" : "flat");
+
     const [draft, setDraft] = React.useState("");
 
-    // The query and the filters as submitted, together: the hook reads only this, so one Search is one billed request
-    // (the page's URL copy of the filters arrives a render later and an outside URL change starts no search).
-    const [submitted, setSubmitted] = React.useState<{ filters: SecSearchFilters; query: string }>({ filters: {}, query: "" });
+    const [modeDraft, setModeDraft] = React.useState<SecSearchMode>("lexical");
 
-    const [mode, setMode] = React.useState<SecSearchMode>("lexical");
+    const [matchCaseDraft, setMatchCaseDraft] = React.useState(true);
 
-    const [matchCase, setMatchCase] = React.useState(true);
+    const [viewDraft, setViewDraft] = React.useState<SecSearchViewMode>(initialView);
 
     const [filterDraft, setFilterDraft] = React.useState<SecSearchFilters>(committedFilters ?? {});
 
-    const { filters, query } = submitted;
+    // Submitted state: ONLY updated on explicit Search submit (never on mode/case/filter/view draft edits).
+    const [submitted, setSubmitted] = React.useState<null | SecSearchSubmittedState>(null);
 
-    const result = useV2FilingSearchInfinite({
-        caseSensitive: mode === "literal" ? matchCase : undefined,
-        exhibitType: filters.exhibitType,
-        form: filters.form,
-        from: filters.from,
-        item: filters.item,
-        limit: SEARCH_LIMIT,
-        marketWide,
-        mode,
-        q: query,
-        // No symbol = no request unless the page searches every filer.
-        symbol,
-        to: filters.to,
-    });
+    const [expandedAccession, setExpandedAccession] = React.useState<null | string>(null);
+
+    const [evidenceSelection, setEvidenceSelection] = React.useState<DiscoveryEvidenceSelection | null>(null);
+
+    const [staleNotice, setStaleNotice] = React.useState<null | string>(null);
+
+    const liveSignalRef = React.useRef<LiveFilingsSignal | undefined>(liveSignal);
+
+    React.useEffect(() => {
+        liveSignalRef.current = liveSignal;
+    }, [liveSignal]);
+
+    const [liveBaseline, setLiveBaseline] = React.useState<LiveFilingsStalenessBaseline>(() => snapshotLiveFilingsBaseline(liveSignal));
+
+    const prevKeyStamp = React.useRef(apiKeyUpdatedAt);
+
+    React.useEffect(() => {
+        if (prevKeyStamp.current === apiKeyUpdatedAt) return;
+
+        prevKeyStamp.current = apiKeyUpdatedAt;
+
+        setSubmitted(null);
+
+        setEvidenceSelection(null);
+
+        setExpandedAccession(null);
+
+        setStaleNotice(null);
+
+        setLiveBaseline(snapshotLiveFilingsBaseline(undefined));
+
+        if (queryClient) void invalidateDiscoveryQueries(queryClient);
+    }, [apiKeyUpdatedAt, queryClient]);
+
+    React.useEffect(() => {
+        onSubmittedChange?.(submitted);
+    }, [onSubmittedChange, submitted]);
 
     const scoped = symbol.trim().length > 0;
 
-    const submit = (trimmed: string) => {
-        const next = cleanFilters(filterDraft);
+    const draftFilters = cleanFilters(filterDraft);
 
-        setSubmitted({ filters: next, query: trimmed });
+    const accessionInvalid = Boolean(draftFilters.accession && !ACCESSION_RE.test(draftFilters.accession));
 
-        onFiltersChange?.(next);
-    };
+    const submit = React.useCallback(
+        (trimmed: string, overrideAccession?: string) => {
+            const nextFilters = cleanFilters({ ...filterDraft, accession: overrideAccession ?? filterDraft.accession });
 
-    // The page's symbol by name: a fund's page searches the fund's filings, not "this company's" (UI walk F092).
+            if (nextFilters.accession && !ACCESSION_RE.test(nextFilters.accession)) return;
+
+            const nextView: SecSearchViewMode = groupedAvailable && viewDraft === "grouped" ? "grouped" : "flat";
+
+            const nextSubmitted: SecSearchSubmittedState = {
+                caseSensitive: matchCaseDraft,
+                filters: nextFilters,
+                mode: modeDraft,
+                query: trimmed,
+                view: nextView,
+            };
+
+            setSubmitted(nextSubmitted);
+
+            setExpandedAccession(overrideAccession ?? null);
+
+            setStaleNotice(null);
+
+            setLiveBaseline(snapshotLiveFilingsBaseline(liveSignalRef.current));
+
+            onFiltersChange?.(nextFilters);
+        },
+        [filterDraft, groupedAvailable, matchCaseDraft, modeDraft, onFiltersChange, viewDraft],
+    );
+
+    React.useImperativeHandle(
+        controllerRef,
+        () => ({
+            markStale: (reason?: string) => {
+                setStaleNotice(reason ?? "Newer SEC filings may be available. Click Refresh to re-run this search.");
+            },
+            restoreFilters: (next) => {
+                if (next.query !== undefined) setDraft(next.query);
+
+                if (next.filters !== undefined) setFilterDraft(next.filters);
+
+                if (next.mode !== undefined) setModeDraft(next.mode);
+
+                if (next.caseSensitive !== undefined) setMatchCaseDraft(next.caseSensitive);
+
+                if (next.view !== undefined) setViewDraft(groupedAvailable && next.view === "grouped" ? "grouped" : "flat");
+
+                setStaleNotice(null);
+            },
+            submitCurrent: () => {
+                const trimmed = draft.trim();
+
+                if (trimmed.length >= 2) submit(trimmed);
+            },
+        }),
+        [draft, groupedAvailable, submit],
+    );
+
+    const groupedEnabled = Boolean(submitted && submitted.view === "grouped" && (scoped || marketWide));
+
+    const flatEnabled = Boolean(submitted && submitted.view === "flat" && (scoped || marketWide));
+
+    // Mutually exclusive: a grouped submit NEVER also issues a legacy flat search.
+    const groupedResult = useV2FilingGroupsInfinite({
+        accession: expandedAccession ?? submitted?.filters.accession,
+        caseSensitive: submitted?.mode === "literal" ? submitted.caseSensitive : undefined,
+        enabled: groupedEnabled,
+        exhibitType: submitted?.filters.exhibitType,
+        filedFrom: submitted?.filters.from,
+        filedTo: submitted?.filters.to,
+        form: submitted?.filters.form,
+        item: submitted?.filters.item,
+        limit: GROUPED_SEARCH_LIMIT,
+        mode: submitted?.mode ?? "lexical",
+        q: groupedEnabled && submitted ? submitted.query : "",
+        symbol: scoped ? symbol.trim() : undefined,
+    });
+
+    const flatResult = useV2FilingSearchInfinite({
+        caseSensitive: submitted?.mode === "literal" ? submitted.caseSensitive : undefined,
+        exhibitType: submitted?.filters.exhibitType,
+        form: submitted?.filters.form,
+        from: submitted?.filters.from,
+        item: submitted?.filters.item,
+        limit: SEARCH_LIMIT,
+        marketWide,
+        mode: submitted?.mode ?? "lexical",
+        q: flatEnabled && submitted ? submitted.query : "",
+        symbol,
+        to: submitted?.filters.to,
+    });
+
+    React.useEffect(() => {
+        if (!submitted || !liveSignal?.enabled) return;
+
+        const decision = evaluateLiveFilingsStaleness(
+            liveSignal,
+            liveBaseline,
+            submitted.filters,
+            scoped ? symbol.trim() : undefined,
+        );
+
+        if (decision.kind === "stale") setStaleNotice(decision.reason);
+    }, [liveBaseline, liveSignal, scoped, submitted, symbol]);
+
+    const refreshSubmitted = React.useCallback(() => {
+        if (!submitted) return;
+
+        setStaleNotice(null);
+
+        setLiveBaseline(snapshotLiveFilingsBaseline(liveSignalRef.current));
+
+        if (submitted.view === "grouped") void groupedResult.refetch();
+        else void flatResult.refetch();
+    }, [flatResult, groupedResult, submitted]);
+
+    React.useEffect(() => {
+        if (!groupedResult.error) return;
+
+        const kind = classifyDiscoveryError(groupedResult.error);
+
+        if (kind === "forbidden" || kind === "missing_api_key") {
+            setEvidenceSelection(null);
+
+            if (queryClient) void invalidateDiscoveryQueries(queryClient);
+        }
+    }, [groupedResult.error, queryClient]);
+
+    const isFetching = groupedEnabled ? groupedResult.isFetching : flatEnabled ? flatResult.isFetching : false;
+
     const label = scoped ? `Search ${symbol.trim()}'s SEC filings` : searchLabelUnscoped(marketWide);
 
     const setFilter = (patch: SecSearchFilters) => setFilterDraft(prev => ({ ...prev, ...patch }));
 
-    const draftFilters = cleanFilters(filterDraft);
+    const activeFilters = [
+        draftFilters.form,
+        draftFilters.item,
+        draftFilters.exhibitType,
+        draftFilters.accession,
+        draftFilters.from ?? draftFilters.to,
+    ].filter(Boolean).length;
 
-    // The filled-in filters (the day range counts once): the bar's "Filters · n" and "Reset filters" (the draft only —
-    // filters apply on Search).
-    const activeFilters = [draftFilters.form, draftFilters.item, draftFilters.exhibitType, draftFilters.from ?? draftFilters.to].filter(Boolean).length;
+    const activeCostOp = groupedAvailable && viewDraft === "grouped" ? "searchFilingGroups" : "searchFilings";
 
     return (
         <section className="flex flex-col gap-2 rounded-md border p-3">
             <SearchQueryForm
-                busy={result.isFetching}
-                canSubmit={scoped || marketWide}
+                busy={isFetching}
+                canSubmit={(scoped || marketWide) && !accessionInvalid}
                 label={label}
-                onClear={() => setSubmitted(prev => ({ ...prev, query: "" }))}
-                onSubmit={submit}
+                onClear={() => {
+                    setSubmitted(null);
+
+                    setEvidenceSelection(null);
+
+                    setExpandedAccession(null);
+                }}
+                onSubmit={trimmed => submit(trimmed)}
                 onValueChange={setDraft}
                 placeholder={`${label} — e.g. supply chain risk`}
                 value={draft}
@@ -354,29 +842,165 @@ export function SecFilingSearch({
                     <FilterField label="Filed" span={2}>
                         <DayRange from={filterDraft.from} labels={{ from: "Search filed from", to: "Search filed to" }} onChange={setFilter} to={filterDraft.to} />
                     </FilterField>
+                    {groupedAvailable && (
+                        <FilterField label="Accession">
+                            {id => (
+                                <Input
+                                    aria-invalid={accessionInvalid}
+                                    aria-label="Direct accession"
+                                    className="w-full font-mono text-xs"
+                                    id={id}
+                                    maxLength={20}
+                                    onChange={event => setFilter({ accession: event.target.value })}
+                                    placeholder="0000320193-25-000079"
+                                    value={filterDraft.accession ?? ""}
+                                />
+                            )}
+                        </FilterField>
+                    )}
                 </FilterBar>
             </SearchQueryForm>
+
             <div className="flex flex-wrap items-center gap-1">
-                <SearchModeChips mode={mode} onModeChange={setMode} />
-                {mode === "literal" && <SearchChip onClick={() => setMatchCase(value => !value)} pressed={matchCase}>Match case</SearchChip>}
-                <SearchCostNote operationId="searchFilings">. No charge if there are no hits and no lexical index coverage. Filters apply on Search.</SearchCostNote>
+                {groupedAvailable && (
+                    <>
+                        <SearchChip onClick={() => setViewDraft("grouped")} pressed={viewDraft === "grouped"}>Grouped by filing</SearchChip>
+                        <SearchChip onClick={() => setViewDraft("flat")} pressed={viewDraft === "flat"}>Flat passages</SearchChip>
+                    </>
+                )}
+                <SearchModeChips mode={modeDraft} onModeChange={setModeDraft} />
+                {modeDraft === "literal" && (
+                    <SearchChip onClick={() => setMatchCaseDraft(value => !value)} pressed={matchCaseDraft}>Match case</SearchChip>
+                )}
+                <SearchCostNote operationId={activeCostOp}>. No charge if there are no hits and no lexical index coverage. Filters apply on Search.</SearchCostNote>
             </div>
-            {query && (
-                <>
-                    <div className="text-muted-foreground text-xs">{SEC_SEARCH_LEAD}</div>
-                    <SecSearchResults
-                        error={result.error}
-                        hasNextPage={Boolean(result.hasNextPage)}
-                        isFetchingNextPage={result.isFetchingNextPage}
-                        isLoading={result.isFetching}
-                        onMore={() => void result.fetchNextPage()}
-                        onOpen={onOpen}
-                        pages={result.data?.pages ?? []}
-                        query={query}
-                        renderFilingLink={renderFilingLink}
-                        scoped={scoped}
-                    />
-                </>
+
+            {accessionInvalid && (
+                <Notice badge="Invalid ID" title="Accession must match 0000000000-00-000000">
+                    Clear or correct the Accession filter before running Search.
+                </Notice>
+            )}
+
+            <DiscoveryPresetBar
+                alertsEnabled={alertsEnabled}
+                current={{
+                    filter: {
+                        accession: draftFilters.accession && ACCESSION_RE.test(draftFilters.accession) ? draftFilters.accession : undefined,
+                        caseSensitive: matchCaseDraft,
+                        companyScope: scoped ? { companies: [symbol.trim()], mode: "explicit" } : { mode: "all" },
+                        dateRange: draftFilters.from || draftFilters.to
+                            ? { from: draftFilters.from, kind: "absolute", to: draftFilters.to }
+                            : { kind: "none" },
+                        exhibitType: draftFilters.exhibitType,
+                        form: draftFilters.form,
+                        item: draftFilters.item,
+                        mode: modeDraft,
+                        q: draft,
+                        view: viewDraft,
+                    },
+                    surface: "filings",
+                }}
+                onOpenAlertEditor={onOpenAlertEditor}
+                onRestore={(preset) => {
+                    const checked = revalidatePresetForRestore(preset);
+
+                    if (!checked.ok || checked.surface !== "filings") return;
+
+                    const next = checked.restored;
+
+                    setDraft(next.query);
+
+                    setFilterDraft(next.filters);
+
+                    setModeDraft(next.mode);
+
+                    setMatchCaseDraft(next.caseSensitive);
+
+                    setViewDraft(groupedAvailable && next.view === "grouped" ? "grouped" : "flat");
+
+                    setStaleNotice(null);
+                }}
+            />
+
+            {staleNotice && (
+                <Notice
+                    action={(
+                        <div className="flex items-center gap-1.5">
+                            <Button disabled={isFetching} onClick={refreshSubmitted} size="xs" type="button">Refresh results</Button>
+                            <Button
+                                onClick={() => {
+                                    setStaleNotice(null);
+
+                                    if (liveSignalRef.current) {
+                                        setLiveBaseline(snapshotLiveFilingsBaseline(liveSignalRef.current));
+                                    }
+                                }}
+                                size="xs"
+                                type="button"
+                                variant="ghost"
+                            >
+                                Dismiss
+                            </Button>
+                        </div>
+                    )}
+                    badge="Stale"
+                    title="Results may be outdated"
+                >
+                    {staleNotice}
+                </Notice>
+            )}
+
+            {submitted && (
+                <div className={cn("grid gap-4", evidenceSelection && "lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)]")}>
+                    <div className="flex min-w-0 flex-col gap-2">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                            <div className="text-muted-foreground text-xs">{SEC_SEARCH_LEAD}</div>
+                            <Button disabled={isFetching} onClick={refreshSubmitted} size="xs" type="button" variant="outline">
+                                Refresh
+                            </Button>
+                        </div>
+                        {submitted.view === "grouped"
+                            ? (
+                                    <GroupedSecSearchResults
+                                        error={groupedResult.error}
+                                        evidenceAvailable={evidenceAvailable}
+                                        hasNextPage={groupedResult.hasNextPage}
+                                        isFetchingNextPage={groupedResult.isFetchingNextPage}
+                                        isLoading={groupedResult.isFetching}
+                                        onExpandAll={accession => submit(submitted.query, accession)}
+                                        onMore={() => void groupedResult.fetchNextPage()}
+                                        onOpen={onOpen}
+                                        onOpenEvidence={sel => setEvidenceSelection({ ...sel, q: submitted.query })}
+                                        pages={groupedResult.data?.pages ?? []}
+                                        renderFilingLink={renderFilingLink}
+                                        selectedAccession={evidenceSelection?.accession ?? null}
+                                    />
+                                )
+                            : (
+                                    <SecSearchResults
+                                        error={flatResult.error}
+                                        hasNextPage={flatResult.hasNextPage}
+                                        isFetchingNextPage={flatResult.isFetchingNextPage}
+                                        isLoading={flatResult.isFetching}
+                                        onMore={() => void flatResult.fetchNextPage()}
+                                        onOpen={onOpen}
+                                        pages={flatResult.data?.pages ?? []}
+                                        query={submitted.query}
+                                        renderFilingLink={renderFilingLink}
+                                        scoped={scoped}
+                                    />
+                                )}
+                    </div>
+
+                    {evidenceSelection && (
+                        <DiscoveryEvidencePreview
+                            key={`${evidenceSelection.accession ?? ""}:${evidenceSelection.blockId ?? ""}`}
+                            onClose={() => setEvidenceSelection(null)}
+                            onOpenCitation={onOpen}
+                            selection={evidenceSelection}
+                        />
+                    )}
+                </div>
             )}
         </section>
     );
@@ -386,5 +1010,12 @@ export function SecFilingSearch({
 export function cleanFilters(filters: SecSearchFilters): SecSearchFilters {
     const clean = (value: string | undefined) => value?.trim() || undefined;
 
-    return { exhibitType: clean(filters.exhibitType), form: clean(filters.form), from: clean(filters.from), item: clean(filters.item), to: clean(filters.to) };
+    return {
+        accession: clean(filters.accession),
+        exhibitType: clean(filters.exhibitType),
+        form: clean(filters.form),
+        from: clean(filters.from),
+        item: clean(filters.item),
+        to: clean(filters.to),
+    };
 }

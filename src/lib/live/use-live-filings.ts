@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import type { ReceivedFiling } from "./live-filings";
 import type { StreamMode, StreamStop } from "./stream-socket";
 
-import { addLiveFiling } from "./live-filings";
+import { pushLiveFiling } from "./live-filings";
 import { admissionCloses, feedMode, openStreamSocket } from "./stream-socket";
 import { liveWsUrl, parseFilingFrame } from "./ws-frames";
 
@@ -39,8 +39,17 @@ type UseLiveFilingsInput = {
     onStop: (stop: LiveFilingsStop) => void;
 };
 
+type LiveFilingsBuffer = {
+    filings: ReadonlyArray<ReceivedFiling>;
+    overflowCount: number;
+};
+
+const EMPTY_BUFFER: LiveFilingsBuffer = { filings: [], overflowCount: 0 };
+
 export function useLiveFilings({ apiKey, apiKeyUpdatedAt, baseUrl, enabled, onReconnected, onStop }: UseLiveFilingsInput) {
-    const [filings, setFilings] = useState<Array<ReceivedFiling>>([]);
+    const [buffer, setBuffer] = useState<LiveFilingsBuffer>(EMPTY_BUFFER);
+
+    const [reconnectCount, setReconnectCount] = useState(0);
 
     const [mode, setMode] = useState<LiveFilingsMode>("connecting");
 
@@ -63,14 +72,27 @@ export function useLiveFilings({ apiKey, apiKeyUpdatedAt, baseUrl, enabled, onRe
 
                 const receivedAt = new Date().toISOString();
 
-                setFilings(held => addLiveFiling(held, parsed.frame.filing, receivedAt));
+                setBuffer((prev) => {
+                    const next = pushLiveFiling(prev.filings, parsed.frame.filing, receivedAt);
+
+                    if (!next.added) return prev;
+
+                    return {
+                        filings: next.filings,
+                        overflowCount: next.overflowed ? prev.overflowCount + 1 : prev.overflowCount,
+                    };
+                });
             },
             onOpen: (reopened) => {
                 stream.resetTries();
 
                 setMode("live");
 
-                if (reopened) callbacks.current.onReconnected?.();
+                if (reopened) {
+                    setReconnectCount(count => count + 1);
+
+                    callbacks.current.onReconnected?.();
+                }
             },
             onRetrying: () => setMode("retrying"),
             onStop: reason => callbacks.current.onStop(reason),
@@ -80,11 +102,18 @@ export function useLiveFilings({ apiKey, apiKeyUpdatedAt, baseUrl, enabled, onRe
             stream.dispose();
 
             // Switched off (or a new key / URL): the next session starts empty and connecting, never with old rows.
-            setFilings([]);
+            setBuffer(EMPTY_BUFFER);
+
+            setReconnectCount(0);
 
             setMode("connecting");
         };
     }, [apiKey, apiKeyUpdatedAt, baseUrl, enabled]);
 
-    return { filings: enabled ? filings : [], mode: feedMode(enabled, apiKey, mode) };
+    return {
+        filings: enabled ? buffer.filings : [],
+        mode: feedMode(enabled, apiKey, mode),
+        overflowCount: enabled ? buffer.overflowCount : 0,
+        reconnectCount: enabled ? reconnectCount : 0,
+    };
 }

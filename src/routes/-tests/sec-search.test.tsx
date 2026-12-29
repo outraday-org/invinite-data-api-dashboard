@@ -7,12 +7,21 @@ import type { SecSearchCoverage, V2FilingSearchHit, V2FilingSearchResponse } fro
 import { searchBaseCostText } from "@/components/search/search-box";
 import { matchesText, SEARCH_TIMEOUT_ADVICE, SEC_SEARCH_OFF, SecFilingSearch, SecSearchResults } from "@/components/sec/sec-filing-search";
 import { ApiRequestError } from "@/lib/api/errors";
-import { useV2FilingSearchInfinite } from "@/lib/api/queries";
+import { useV2DiscoveryEvidence, useV2FilingGroupsInfinite, useV2FilingSearchInfinite } from "@/lib/api/queries";
 import { V2_FILING_SEARCH } from "@/lib/sec/v2-fixtures";
 
+vi.mock("@tanstack/react-router", () => ({
+    Link: ({ children, params = {}, search, to }: { children: React.ReactNode; params?: Record<string, string>; search?: Record<string, unknown>; to: string }) => (
+        <a data-search={JSON.stringify(search)} href={Object.entries(params).reduce((path, [key, value]) => path.replace(`$${key}`, value), to)}>{children}</a>
+    ),
+}));
+
 vi.mock("@/lib/api/queries", () => ({
+    useKeyState: () => ({ me: null, state: "no_key" }),
+    useV2DiscoveryEvidence: vi.fn(),
     useV2DocumentFigure: vi.fn(),
     useV2DocumentVersion: vi.fn(),
+    useV2FilingGroupsInfinite: vi.fn(),
     useV2FilingSearchInfinite: vi.fn(),
 }));
 
@@ -20,6 +29,10 @@ afterEach(() => {
     cleanup();
 
     vi.mocked(useV2FilingSearchInfinite).mockReset();
+
+    vi.mocked(useV2FilingGroupsInfinite).mockReset();
+
+    vi.mocked(useV2DiscoveryEvidence).mockReset();
 });
 
 const COMPLETE: SecSearchCoverage = {
@@ -156,10 +169,12 @@ describe("SecSearchResults", () => {
 describe("SecFilingSearch", () => {
     const idle = { data: null, error: null, fetchNextPage: vi.fn(), hasNextPage: false, isFetching: false, isFetchingNextPage: false };
 
-    it("sends lexical by default and literal + case_sensitive with Exact, scoped to the company", () => {
+    it("applies lexical, Exact, and Match case on explicit Search submit only (never auto-dispatches on toggle)", () => {
         vi.mocked(useV2FilingSearchInfinite).mockReturnValue(idle as unknown as ReturnType<typeof useV2FilingSearchInfinite>);
 
-        render(<SecFilingSearch onOpen={() => undefined} symbol="AAPL" />);
+        vi.mocked(useV2FilingGroupsInfinite).mockReturnValue(idle as unknown as ReturnType<typeof useV2FilingGroupsInfinite>);
+
+        render(<SecFilingSearch defaultView="flat" onOpen={() => undefined} symbol="AAPL" />);
 
         expect(screen.getByText(`${searchBaseCostText("searchFilings")}. No charge if there are no hits and no lexical index coverage. Filters apply on Search.`)).toBeTruthy();
 
@@ -174,11 +189,24 @@ describe("SecFilingSearch", () => {
             symbol: "AAPL",
         }));
 
+        // Toggling Exact or Match case updates draft only — never dispatches a billed request until Search is submitted.
         fireEvent.click(screen.getByRole("button", { name: "Exact" }));
+
+        expect(vi.mocked(useV2FilingSearchInfinite)).toHaveBeenLastCalledWith(expect.objectContaining({
+            caseSensitive: undefined,
+            mode: "lexical",
+            q: "going concern",
+        }));
+
+        fireEvent.click(screen.getByRole("button", { name: /Search/ }));
 
         expect(vi.mocked(useV2FilingSearchInfinite)).toHaveBeenLastCalledWith(expect.objectContaining({ caseSensitive: true, mode: "literal" }));
 
         fireEvent.click(screen.getByRole("button", { name: "Match case" }));
+
+        expect(vi.mocked(useV2FilingSearchInfinite)).toHaveBeenLastCalledWith(expect.objectContaining({ caseSensitive: true, mode: "literal" }));
+
+        fireEvent.click(screen.getByRole("button", { name: /Search/ }));
 
         expect(vi.mocked(useV2FilingSearchInfinite)).toHaveBeenLastCalledWith(expect.objectContaining({ caseSensitive: false, mode: "literal" }));
     });
@@ -186,7 +214,9 @@ describe("SecFilingSearch", () => {
     it("without a symbol nothing can be submitted", () => {
         vi.mocked(useV2FilingSearchInfinite).mockReturnValue(idle as unknown as ReturnType<typeof useV2FilingSearchInfinite>);
 
-        render(<SecFilingSearch onOpen={() => undefined} symbol="" />);
+        vi.mocked(useV2FilingGroupsInfinite).mockReturnValue(idle as unknown as ReturnType<typeof useV2FilingGroupsInfinite>);
+
+        render(<SecFilingSearch defaultView="flat" onOpen={() => undefined} symbol="" />);
 
         fireEvent.change(screen.getByLabelText("Search SEC filings"), { target: { value: "going concern" } });
 
@@ -245,9 +275,11 @@ describe("market-wide search and filters (O7 group 3)", () => {
     it("marketWide without a symbol can submit; form, items, exhibit types and the date range are sent on Search only", () => {
         vi.mocked(useV2FilingSearchInfinite).mockReturnValue(idle as unknown as ReturnType<typeof useV2FilingSearchInfinite>);
 
+        vi.mocked(useV2FilingGroupsInfinite).mockReturnValue(idle as unknown as ReturnType<typeof useV2FilingGroupsInfinite>);
+
         const onFiltersChange = vi.fn();
 
-        render(<SecFilingSearch filters={{}} marketWide onFiltersChange={onFiltersChange} onOpen={() => undefined} symbol="" />);
+        render(<SecFilingSearch defaultView="flat" filters={{}} marketWide onFiltersChange={onFiltersChange} onOpen={() => undefined} symbol="" />);
 
         fireEvent.change(screen.getByLabelText("Search every filer's SEC filings"), { target: { value: "tariff" } });
 
@@ -266,7 +298,7 @@ describe("market-wide search and filters (O7 group 3)", () => {
 
         fireEvent.click(screen.getByRole("button", { name: /Search/ }));
 
-        expect(onFiltersChange).toHaveBeenCalledWith({ exhibitType: "EX-21.1", form: "8-K", from: "2026-11-01", item: "2.02", to: undefined });
+        expect(onFiltersChange).toHaveBeenCalledWith({ accession: undefined, exhibitType: "EX-21.1", form: "8-K", from: "2026-11-01", item: "2.02", to: undefined });
 
         // One submit = one request with the query AND its filters (the URL's copy, still `{}` here, is not read).
         expect(vi.mocked(useV2FilingSearchInfinite).mock.calls.filter(([input]) => input.q === "tariff").map(([input]) => input))
@@ -276,7 +308,9 @@ describe("market-wide search and filters (O7 group 3)", () => {
     it("without onFiltersChange the box keeps the submitted filters itself", () => {
         vi.mocked(useV2FilingSearchInfinite).mockReturnValue(idle as unknown as ReturnType<typeof useV2FilingSearchInfinite>);
 
-        render(<SecFilingSearch onOpen={() => undefined} symbol="SPY" />);
+        vi.mocked(useV2FilingGroupsInfinite).mockReturnValue(idle as unknown as ReturnType<typeof useV2FilingGroupsInfinite>);
+
+        render(<SecFilingSearch defaultView="flat" onOpen={() => undefined} symbol="SPY" />);
 
         fireEvent.change(screen.getByLabelText("Search SPY's SEC filings"), { target: { value: "securities lending" } });
 

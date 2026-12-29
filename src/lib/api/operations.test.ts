@@ -16,8 +16,8 @@ const specOperations = Object.entries(spec.paths).flatMap(([path, item]) =>
         .map(([method, operation]) => ({ method: method.toUpperCase(), operation, path })));
 
 describe("operations.gen.ts (pnpm generate:api)", () => {
-    it("has one entry per operation of openapi.json (192)", () => {
-        expect(specOperations).toHaveLength(192);
+    it("has one entry per operation of openapi.json (195)", () => {
+        expect(specOperations).toHaveLength(195);
 
         expect(Object.keys(OPERATIONS)).toHaveLength(specOperations.length);
     });
@@ -40,10 +40,69 @@ describe("operations.gen.ts (pnpm generate:api)", () => {
         }
     });
 
-    it.each(["searchFilings", "searchInvestorDocuments", "searchNews", "searchTranscripts"] as const)(
+    it.each(["searchFilings", "searchFilingGroups", "searchInvestorDocuments", "searchNews", "searchTranscripts", "searchTranscriptGroups"] as const)(
         "projects the contract search base price for %s",
         operationId => expect(OPERATIONS[operationId].credits).toBe(2),
     );
+
+    it("projects Discovery operations, SDK parameter names, CLI actions and pricing from the matched bundle", () => {
+        expect(OPERATIONS.searchTranscriptGroups).toMatchObject({
+            cli: { action: "transcripts", group: "discovery", positional: "q" },
+            credits: 2,
+            freeTrial: true,
+            method: "GET",
+            path: "/v1/search/transcripts/grouped",
+            tier: "lite",
+        });
+
+        expect(OPERATIONS.searchTranscriptGroups.sdk).toMatchObject({
+            className: "DiscoveryApi",
+            py: "search_transcript_groups",
+            ts: "searchTranscriptGroups",
+        });
+
+        expect(OPERATIONS.searchTranscriptGroups.sdk.params).toHaveProperty("hits_per_group");
+
+        expect(OPERATIONS.searchFilingGroups).toMatchObject({
+            cli: { action: "filings", group: "discovery", positional: "q" },
+            credits: 2,
+            freeTrial: true,
+            method: "GET",
+            path: "/v1/search/filings/grouped",
+            tier: "lite",
+        });
+
+        expect(OPERATIONS.searchFilingGroups.sdk).toMatchObject({
+            className: "DiscoveryApi",
+            py: "search_filing_groups",
+            ts: "searchFilingGroups",
+        });
+
+        expect(OPERATIONS.searchFilingGroups.sdk.params).toHaveProperty("exhibit_type");
+
+        expect(OPERATIONS.getDiscoveryEvidence).toMatchObject({
+            cli: { action: "evidence", group: "discovery", positional: null },
+            credits: 1,
+            freeTrial: true,
+            method: "GET",
+            path: "/v1/discovery/evidence",
+            tier: "lite",
+        });
+
+        expect(OPERATIONS.getDiscoveryEvidence.sdk).toMatchObject({
+            className: "DiscoveryApi",
+            py: "get_discovery_evidence",
+            ts: "getDiscoveryEvidence",
+        });
+
+        expect(OPERATIONS.getDiscoveryEvidence.sdk.params).toHaveProperty("max_credits");
+
+        expect(OPERATIONS.listEvents.sdk.params).toHaveProperty("call_at.gte");
+
+        expect(OPERATIONS.listEvents.sdk.params).toHaveProperty("transcript_published_at.gte");
+
+        expect(OPERATIONS.listFilings.sdk.params).toHaveProperty("merge");
+    });
 
     it("derives inventory inspector, cost and SDK metadata from the adopted operation", () => {
         expect(OPERATIONS.listFinancialFilings).toMatchObject({

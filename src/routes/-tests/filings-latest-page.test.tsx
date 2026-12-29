@@ -4,7 +4,7 @@ import type * as React from "react";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
-import type { ReceivedFiling } from "@/lib/live/live-filings";
+import type { LiveFilingsSignal, ReceivedFiling } from "@/lib/live/live-filings";
 
 import { ApiRequestError } from "@/lib/api/errors";
 import { LIVE_FILING, LIVE_FILING_S1 } from "@/lib/sec/filing-detail-fixtures";
@@ -12,10 +12,14 @@ import { V2_FILINGS, V2_LATEST_FILINGS } from "@/lib/sec/v2-fixtures";
 import { Route } from "@/routes/filings/index";
 
 const state = vi.hoisted(() => ({
+    feedCalls: 0,
+    lastSearchSignal: undefined as LiveFilingsSignal | undefined,
     live: [] as Array<ReceivedFiling>,
     navigate: vi.fn(),
+    overflowCount: 0,
     query: vi.fn(),
     reconnect: () => {},
+    reconnectCount: 0,
     refetch: vi.fn(),
     search: {} as Record<string, unknown>,
 }));
@@ -33,13 +37,28 @@ vi.mock("@/lib/live/live-default", async importOriginal => ({ ...await importOri
 
 vi.mock("@/routes/$ticker/filings/-components/use-live-filings-feed", () => ({
     useLiveFilingsFeed: ({ onReconnected }: { onReconnected: () => void }) => {
+        state.feedCalls += 1;
+
         state.reconnect = onReconnected;
 
-        return { clearStop: vi.fn(), filings: state.live, mode: "live", stop: null };
+        return {
+            clearStop: vi.fn(),
+            filings: state.live,
+            mode: "live",
+            overflowCount: state.overflowCount,
+            reconnectCount: state.reconnectCount,
+            stop: null,
+        };
     },
 }));
 
-vi.mock("@/components/sec/sec-filing-search", () => ({ SecFilingSearch: () => null }));
+vi.mock("@/components/sec/sec-filing-search", () => ({
+    SecFilingSearch: ({ liveSignal }: { liveSignal?: LiveFilingsSignal }) => {
+        state.lastSearchSignal = liveSignal;
+
+        return null;
+    },
+}));
 
 vi.mock("@/components/sec/sec-source-panel", () => ({ SecSourceDialog: () => null }));
 
@@ -56,7 +75,15 @@ beforeEach(() => {
 
     vi.setSystemTime(new Date("2026-11-27T10:00:00Z"));
 
+    state.feedCalls = 0;
+
+    state.lastSearchSignal = undefined;
+
     state.live = [];
+
+    state.overflowCount = 0;
+
+    state.reconnectCount = 0;
 
     state.search = {};
 
@@ -182,4 +209,33 @@ it("keeps live rows beneath a REST failure notice", () => {
     expect(screen.getByText("Door unavailable")).toBeInTheDocument();
 
     expect(row(LIVE_FILING.accession_number)).toBeInTheDocument();
+});
+
+it("forwards the single existing live feed to SecFilingSearch with zero extra subscriptions and respects live=false", () => {
+    state.overflowCount = 1;
+
+    state.reconnectCount = 2;
+
+    const { rerender } = render(<Page />);
+
+    // Exactly one feed hook mount on initial render (zero duplicate subscriptions for SecFilingSearch).
+    expect(state.feedCalls).toBe(1);
+
+    expect(state.lastSearchSignal).toMatchObject({
+        enabled: true,
+        filings: [],
+        overflowCount: 1,
+        reconnectCount: 2,
+    });
+
+    // When live is off/paused, discovery receives enabled: false and never reactivates the feed.
+    state.search = { live: false };
+
+    state.live = [{ filing: LIVE_FILING, receivedAt: new Date().toISOString() }];
+
+    rerender(<Page />);
+
+    expect(state.lastSearchSignal?.enabled).toBe(false);
+
+    expect(state.lastSearchSignal?.filings).toEqual(state.live);
 });

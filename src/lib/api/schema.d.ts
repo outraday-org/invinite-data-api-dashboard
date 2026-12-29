@@ -1800,6 +1800,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/search/filings/grouped": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Search filings grouped by accession
+         * @description Search SEC filing passages grouped by accession with verified pin locators, typed coverage gaps, and pagination.
+         *
+         *     Each row represents one distinct filing accession with its representative passage, total matched units, matched filenames, source target, and expansion query. Filter by `symbol`, `form`, `item`, `exhibit_type`, `filed_at`, or expand one filing with `accession` and optional `filename` or `version_id`.
+         *
+         *     Mixed lists combining a multi-series trust fund with non-series subjects are rejected rather than post-filtered. Cursors bind to the query, resolved scope, filters, and index snapshot. Narrowing hints use `symbol`, `form`, and `filed_at`.
+         */
+        get: operations["searchFilingGroups"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/datasets": {
         parameters: {
             query?: never;
@@ -3238,6 +3262,54 @@ export interface paths {
          *     A `503 unavailable` is not billed. The detail “Transcript search is not enabled” means search is switched off. On timeout, retry once after `Retry-After` or narrow by company, date or type.
          */
         get: operations["searchTranscripts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/search/transcripts/grouped": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Search transcripts grouped by event
+         * @description Search call transcripts and slides grouped by earnings event with cited passages and pagination.
+         *
+         *     Each row represents one distinct event with its top passage, total matched passages, and canonical SEC filing links. Spoken passages are searched by default; pass `source=slides` or `source=spoken,slides` to include visible slide decks. Filter by `company`, `event`, `conference_date`, `fiscal_year`, `fiscal_quarter`, `section`, or `speaker` before grouping.
+         *
+         *     All scopes share the same query matching rules, while narrower scopes rank qualifying passages with in-scope relevance scoring. Pass `event` to expand all matching passages of one call beyond eight hits using `cursor`. Cursors are bound to the query, resolved scope, date window, and index snapshot.
+         *
+         *     A `503 unavailable` response includes `Retry-After` on timeout; narrow by company, date, or source and retry.
+         */
+        get: operations["searchTranscriptGroups"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/discovery/evidence": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get cross-source discovery evidence
+         * @description Get an auditable cross-source evidence preview for one earnings event or SEC filing accession.
+         *
+         *     Pass exactly one of event_id or accession, optional pinned passage selectors, an optional query string, and opt-in include parts. Authoritative results release and periodic report links remain distinct, comparisons are deterministic, and responses stay within strict size and time bounds.
+         */
+        get: operations["getDiscoveryEvidence"];
         put?: never;
         post?: never;
         delete?: never;
@@ -8262,6 +8334,182 @@ export interface components {
             [key: string]: unknown;
         };
         /**
+         * FilingSearchGroup
+         * @description One distinct SEC filing accession matched by a grouped filing search
+         */
+        FilingSearchGroup: {
+            accession: string;
+            form: string;
+            /** Format: date */
+            filing_date: string | null;
+            filer: components["schemas"]["FilingGroupFiler"] | null;
+            filers: components["schemas"]["FilingGroupFiler"][];
+            matched_units: number;
+            more_hits: number;
+            more_hits_is_lower_bound: boolean;
+            matched_filenames: string[];
+            best_hit: components["schemas"]["FilingGroupHit"];
+            hits: components["schemas"]["FilingGroupHit"][];
+            target: components["schemas"]["FilingGroupTarget"];
+            expand: components["schemas"]["FilingGroupExpand"];
+        };
+        /**
+         * FilingGroupFiler
+         * @description Filer metadata for a grouped SEC filing match
+         */
+        FilingGroupFiler: {
+            /** @description 10-digit SEC CIK */
+            cik: string;
+            role: string | null;
+            name: string | null;
+            name_as_filed: string | null;
+        };
+        /**
+         * FilingGroupHit
+         * @description One verified matching passage within an accession group
+         */
+        FilingGroupHit: {
+            /** Format: uuid */
+            version_id: string;
+            accession: string;
+            filename: string;
+            doc_type: string | null;
+            exhibit_type: string | null;
+            document_role: string | null;
+            unit_id: number;
+            block_ids: string[];
+            /** @description Excerpt text with zero-based half-open Unicode code-point spans */
+            text: string;
+            text_truncated: boolean;
+            excerpt_start: number;
+            excerpt_unique: boolean;
+            /** @description Lexical rank; 0 for literal mode */
+            score: number;
+            match: components["schemas"]["HitMatch"];
+            /** @description Each span in document-text and block offsets (Unicode code points) */
+            document_spans: {
+                [key: string]: unknown;
+            }[];
+            page: {
+                ordinal: number | null;
+                printed: string | null;
+            };
+            section: {
+                /** @enum {string} */
+                status: "verified" | "unavailable";
+                /** @enum {string|null} */
+                source: "legacy_outline" | "block_section_path" | null;
+                key: string | null;
+                part: string | null;
+                item: string | null;
+                title: string | null;
+                path: string[];
+            };
+            citation: {
+                /** Format: uuid */
+                version_id: string;
+                accession: string;
+                filename: string;
+                source: {
+                    url: string | null;
+                };
+            };
+        };
+        /**
+         * FilingGroupTarget
+         * @description Independently usable pinned source target or honest fallback for the group
+         */
+        FilingGroupTarget: {
+            /** @enum {string} */
+            status: "pinned" | "fallback" | "unavailable";
+            reason: string | null;
+            /** @enum {string} */
+            pin_state: "current" | "superseded" | "unavailable";
+            is_head: boolean;
+            /** Format: uuid */
+            version_id: string;
+            accession: string;
+            filename: string;
+            block_ids: string[];
+            document_path: string | null;
+            filing_path: string;
+            source_url: string | null;
+        };
+        /**
+         * FilingGroupExpand
+         * @description How to expand all matching passages of this accession with the original query and filters
+         */
+        FilingGroupExpand: {
+            /** @enum {string} */
+            operation: "searchFilingGroups";
+            path: string;
+            accession: string;
+            filename: string | null;
+            /** Format: uuid */
+            version_id: string | null;
+            exact_legacy: boolean;
+        };
+        /**
+         * GroupedSearchWindow
+         * @description Resolved calendar day bounds applied to the grouped search
+         */
+        GroupedSearchWindow: {
+            /**
+             * Format: date
+             * @description Inclusive lower calendar day bound (YYYY-MM-DD); null when unbounded
+             */
+            from: string | null;
+            /**
+             * Format: date
+             * @description Inclusive upper calendar day bound (YYYY-MM-DD); null when unbounded
+             */
+            to: string | null;
+        };
+        /**
+         * GroupedFilingSearchCoverage
+         * @description Index readiness, match bounds, group counts, and registry vs documents access status for grouped filing search
+         */
+        GroupedFilingSearchCoverage: {
+            /** @enum {string} */
+            completeness: "complete" | "partial" | "unknown";
+            lexical: {
+                state: string;
+                indexed: number;
+                pending: number;
+                failed: number;
+                not_indexed_by_policy: number;
+            } | null;
+            reasons: string[];
+            forms_indexed: string[] | null;
+            matches: {
+                capped: boolean;
+                cap: number;
+                examined: number;
+                examined_in_scope: number;
+                total: number | null;
+                total_at_least: number | null;
+                order: string;
+                /** Format: date */
+                complete_since: string | null;
+                /** Format: date */
+                window_from: string | null;
+                /** Format: date */
+                filed_from: string | null;
+                /** Format: date */
+                filed_to: string | null;
+                narrow_with: string[];
+            } | null;
+            total_groups: number | null;
+            total_groups_at_least: number | null;
+            access: {
+                /** @enum {string} */
+                registry: "available" | "unknown";
+                /** @enum {string} */
+                documents: "available" | "unavailable" | "unknown";
+            };
+            hint: string | null;
+        };
+        /**
          * Dataset
          * @description One SEC dataset release the filings routes serve
          */
@@ -13206,6 +13454,178 @@ export interface components {
              * @example https://data.invinite.com/docs/errors#invalid_parameter
              */
             docs_url: string;
+        };
+        /**
+         * TranscriptSearchGroup
+         * @description One distinct earnings event matched by a grouped transcript search
+         */
+        TranscriptSearchGroup: {
+            /**
+             * Format: uuid
+             * @description Event identifier
+             */
+            event_id: string;
+            event: {
+                /** Format: uuid */
+                event_id: string;
+                cik: string;
+                symbol: string;
+                /** Format: date-time */
+                conference_date: string;
+                fiscal_year: number | null;
+                fiscal_quarter: number | null;
+                event_type: string;
+                transcript_version: number;
+            };
+            /** @description Total passages in this event matching the query and filters */
+            matched_passages: number;
+            /** @description Additional matched passages in this event not included in hits[] */
+            more_hits: number;
+            /** @description Content sources that matched within this event */
+            sources_matched: ("spoken" | "slides")[];
+            best_hit: components["schemas"]["TranscriptGroupHit"];
+            /** @description Top matched passages returned for this event */
+            hits: components["schemas"]["TranscriptGroupHit"][];
+            filings: {
+                results_filing: {
+                    accession: string;
+                    form: string;
+                    /** Format: date-time */
+                    accepted_at: string | null;
+                    edgar_index_url: string | null;
+                } | null;
+                periodic_report: {
+                    accession: string;
+                    form: string;
+                    /** Format: date */
+                    period_end: string | null;
+                    /** Format: date */
+                    filing_date: string | null;
+                    /** Format: date-time */
+                    accepted_at: string | null;
+                    edgar_index_url: string | null;
+                } | null;
+            };
+            target: components["schemas"]["TranscriptGroupTarget"];
+            expand: components["schemas"]["TranscriptGroupExpand"];
+        };
+        /**
+         * TranscriptGroupHit
+         * @description One matched passage within an event group
+         */
+        TranscriptGroupHit: {
+            /**
+             * @description Chunk type
+             * @enum {string}
+             */
+            type: "transcript" | "qa" | "prepared" | "presentation";
+            /**
+             * @description Content source
+             * @enum {string}
+             */
+            source: "spoken" | "slides";
+            /**
+             * @description Spoken section; null for slides or unsegmented transcripts
+             * @enum {string|null}
+             */
+            section: "prepared" | "qa" | null;
+            speaker: {
+                label: string | null;
+                name: string | null;
+                title: string | null;
+            };
+            /** @description Start offset in milliseconds; null for slides or untimed transcripts */
+            start_ms: number | null;
+            /** @description End offset in milliseconds */
+            end_ms: number | null;
+            /** @description Passage position within the event and source family */
+            chunk_index: number | null;
+            /** @description Q&A pair sequence number when stamped; null otherwise */
+            qa_seq: number | null;
+            /**
+             * @description Q&A role when stamped; null otherwise
+             * @enum {string|null}
+             */
+            qa_role: "question" | "answer" | null;
+            /** @description Passage excerpt cut to at most 600 code points around the first match */
+            text: string;
+            /** @description true when text is shorter than the full passage */
+            text_truncated: boolean;
+            /** @description Relevance score (4 decimals) for lexical mode; 0 for literal mode */
+            score: number;
+            match: components["schemas"]["HitMatch"];
+            /** @description Recording reference with #t fragment; null past the daily budget or when unavailable */
+            audio_url: string | null;
+            slide: {
+                page: number;
+                image_url: string | null;
+            } | null;
+        };
+        /**
+         * TranscriptGroupTarget
+         * @description Independently usable source locator for the group's representative passage
+         */
+        TranscriptGroupTarget: {
+            /** @enum {string} */
+            kind: "transcript" | "slides";
+            /** Format: uuid */
+            event_id: string;
+            transcript_version: number;
+            chunk_index: number | null;
+            start_ms: number | null;
+            end_ms: number | null;
+            page: number | null;
+            jumpable: boolean;
+            path: string;
+        };
+        /**
+         * TranscriptGroupExpand
+         * @description How to expand all matching passages for this event under the same query
+         */
+        TranscriptGroupExpand: {
+            /** @enum {string} */
+            operation: "searchTranscriptGroups" | "searchTranscripts";
+            path: string;
+            /** Format: uuid */
+            event_id: string;
+            /** @description true when legacy owner-scoped searchTranscripts produces the exact same full hit set */
+            exact_legacy: boolean;
+        };
+        /**
+         * GroupedSearchCoverage
+         * @description Per-source current-revision coverage and candidate cap status for grouped transcript search
+         */
+        GroupedSearchCoverage: {
+            /**
+             * @description complete = full coverage within bounds; partial = some owners unindexed or candidate cap reached; unknown = no indexed owners or coverage unavailable
+             * @enum {string}
+             */
+            completeness: "complete" | "partial" | "unknown";
+            spoken: components["schemas"]["GroupedSearchSourceCoverage"] | null;
+            slides: components["schemas"]["GroupedSearchSourceCoverage"] | null;
+            /** @description true when the distinct-event candidate ceiling was exhausted before ranking */
+            candidate_cap_reached: boolean;
+            /** @description Why the answer may be incomplete */
+            reasons: ("lexical_backfill_pending" | "projection_failed" | "coverage_unavailable" | "candidate_cap_reached")[];
+        };
+        /**
+         * GroupedSearchSourceCoverage
+         * @description Current-revision index readiness for one content source within the queried scope
+         */
+        GroupedSearchSourceCoverage: {
+            /**
+             * @description ready = nothing outstanding; partial = some owners outstanding; not_ready = nothing indexed
+             * @enum {string}
+             */
+            state: "ready" | "partial" | "not_ready";
+            /** @description Visible owners of this source in scope */
+            owners: number;
+            /** @description Visible owners indexed at their current revision */
+            indexed: number;
+            /** @description Visible owners not yet indexed at their current revision */
+            pending: number;
+            /** @description Visible owners whose last projection failed */
+            failed: number;
         };
         /**
          * GuidanceItem
@@ -26003,6 +26423,221 @@ export interface components {
             /** @description Optional caveat explaining when disclosures may appear under another topic or outside footnotes */
             caveat: string | null;
         };
+        /** DiscoveryEvidenceResponse */
+        DiscoveryEvidenceResponse: {
+            data: {
+                /** @enum {string} */
+                direction: "event_to_filing" | "filing_to_event";
+                primary: components["schemas"]["DiscoveryEvidenceSide"];
+                links: components["schemas"]["DiscoveryEvidenceLinks"];
+                related: {
+                    /** @enum {string} */
+                    kind: "event" | "filing";
+                    id: string;
+                    company?: components["schemas"]["CompanyRef"];
+                    /** Format: date-time */
+                    occurred_at?: string | null;
+                    form?: string | null;
+                    fiscal_year?: number | null;
+                    fiscal_quarter?: number | null;
+                    /** @enum {string} */
+                    availability: "available" | "partial" | "unavailable" | "unknown";
+                    availability_reason?: string | null;
+                    /** @enum {string|null} */
+                    selector_status?: "matched" | "not_requested" | "unavailable" | null;
+                    /** @enum {string|null} */
+                    relation?: "primary" | "related_document" | "same_topic" | "independent_hit" | null;
+                    passages: components["schemas"]["DiscoveryEvidencePassage"][];
+                    target: components["schemas"]["DiscoveryEvidenceTarget"];
+                    fallback: components["schemas"]["DiscoveryEvidenceTarget"];
+                } | null;
+                qa: components["schemas"]["DiscoveryEvidenceQa"];
+                guidance: components["schemas"]["DiscoveryEvidenceGuidance"];
+                call_comparison: components["schemas"]["DiscoveryEvidenceCallComparison"];
+                filing_diff: components["schemas"]["DiscoveryEvidenceFilingDiff"];
+                audio: components["schemas"]["DiscoveryEvidenceAudio"];
+                epistemic_notice: string;
+                budget: components["schemas"]["DiscoveryEvidenceBudget"];
+            };
+            meta: {
+                /** Format: date-time */
+                as_of: string;
+                coverage: components["schemas"]["MetaCoverage"];
+                source?: components["schemas"]["MetaSource"];
+            };
+        };
+        /** DiscoveryEvidenceSide */
+        DiscoveryEvidenceSide: {
+            /** @enum {string} */
+            kind: "event" | "filing";
+            id: string;
+            company?: components["schemas"]["CompanyRef"];
+            /** Format: date-time */
+            occurred_at?: string | null;
+            form?: string | null;
+            fiscal_year?: number | null;
+            fiscal_quarter?: number | null;
+            /** @enum {string} */
+            availability: "available" | "partial" | "unavailable" | "unknown";
+            availability_reason?: string | null;
+            /** @enum {string|null} */
+            selector_status?: "matched" | "not_requested" | "unavailable" | null;
+            /** @enum {string|null} */
+            relation?: "primary" | "related_document" | "same_topic" | "independent_hit" | null;
+            passages: components["schemas"]["DiscoveryEvidencePassage"][];
+            target: components["schemas"]["DiscoveryEvidenceTarget"];
+            fallback: components["schemas"]["DiscoveryEvidenceTarget"];
+        };
+        /** DiscoveryEvidencePassage */
+        DiscoveryEvidencePassage: {
+            /** @enum {string} */
+            source_type: "spoken" | "slides" | "press_release" | "filing_block";
+            owner_id: string;
+            version?: string | null;
+            chunk_index?: number | null;
+            block_id?: string | null;
+            filename?: string | null;
+            section?: string | null;
+            speaker_name?: string | null;
+            speaker_title?: string | null;
+            qa_seq?: number | null;
+            /** @enum {string|null} */
+            qa_role?: "question" | "answer" | null;
+            start_ms?: number | null;
+            end_ms?: number | null;
+            page?: number | null;
+            fingerprint?: string | null;
+            excerpt: string;
+            spans: components["schemas"]["DiscoveryEvidenceSpan"][];
+            selected: boolean;
+            jumpable: boolean;
+            reason?: string | null;
+        };
+        /** DiscoveryEvidenceSpan */
+        DiscoveryEvidenceSpan: {
+            /** @description Zero-based inclusive Unicode code-point offset. */
+            start: number;
+            /** @description Zero-based exclusive Unicode code-point offset. */
+            end: number;
+        };
+        /** DiscoveryEvidenceTarget */
+        DiscoveryEvidenceTarget: {
+            /** @enum {string} */
+            kind: "event" | "transcript" | "slides" | "filing" | "document_version" | "edgar_index" | "audio";
+            path: string;
+            event_id?: string | null;
+            accession?: string | null;
+            version_id?: string | null;
+            filename?: string | null;
+            block_id?: string | null;
+            chunk_index?: number | null;
+            transcript_version?: number | null;
+            start_ms?: number | null;
+            page?: number | null;
+            label?: string | null;
+        };
+        /** DiscoveryEvidenceLinks */
+        DiscoveryEvidenceLinks: {
+            results_filing: {
+                accession: string;
+                form: string;
+                /** Format: date-time */
+                accepted_at: string | null;
+                edgar_index_url: string | null;
+            } | null;
+            periodic_report: {
+                accession: string;
+                form: string;
+                /** Format: date */
+                period_end: string | null;
+                /** Format: date */
+                filing_date: string | null;
+                /** Format: date-time */
+                accepted_at: string | null;
+                edgar_index_url: string | null;
+            } | null;
+            reverse_events: {
+                event_id: string;
+                /** @enum {string} */
+                link_kind: "results_filing" | "periodic_report";
+                cik?: string | null;
+                symbol: string;
+                /** Format: date-time */
+                conference_date: string;
+                form?: string | null;
+            }[];
+            /** @enum {string|null} */
+            selected_related_kind: "results_filing" | "periodic_report" | "event" | null;
+            selected_related_id: string | null;
+            ambiguous: boolean;
+            /** @enum {string} */
+            relation: "related_document" | "none" | "ambiguous";
+        };
+        /** DiscoveryEvidenceQa */
+        DiscoveryEvidenceQa: {
+            /** @enum {string} */
+            status: "available" | "unavailable" | "unknown";
+            reason: string | null;
+            /** @enum {string|null} */
+            matched_role: "question_only" | "answer_only" | "both" | "unpaired" | null;
+            pairs: {
+                seq: number;
+                paired: boolean;
+                /** @enum {string} */
+                matched_role: "question_only" | "answer_only" | "both" | "unpaired";
+                analyst_name?: string | null;
+                firm?: string | null;
+                question_text: string | null;
+                question_start_ms?: number | null;
+                question_spans: components["schemas"]["DiscoveryEvidenceSpan"][];
+                answer_text: string | null;
+                answer_start_ms?: number | null;
+                answer_spans: components["schemas"]["DiscoveryEvidenceSpan"][];
+            }[];
+        } | null;
+        /** DiscoveryEvidenceGuidance */
+        DiscoveryEvidenceGuidance: {
+            /** @enum {string} */
+            status: "available" | "unavailable" | "unknown";
+            reason: string | null;
+            comparisons: {
+                [key: string]: unknown;
+            }[];
+        } | null;
+        /** DiscoveryEvidenceCallComparison */
+        DiscoveryEvidenceCallComparison: {
+            /** @enum {string} */
+            status: "available" | "unavailable" | "unknown";
+            reason: string | null;
+            summary: {
+                [key: string]: unknown;
+            } | null;
+        } | null;
+        /** DiscoveryEvidenceFilingDiff */
+        DiscoveryEvidenceFilingDiff: {
+            /** @enum {string} */
+            status: "complete" | "partial" | "unavailable" | "unknown";
+            reason: string | null;
+            comparison: {
+                [key: string]: unknown;
+            } | null;
+        } | null;
+        /** DiscoveryEvidenceAudio */
+        DiscoveryEvidenceAudio: {
+            available: boolean;
+            url: string | null;
+            reason: string | null;
+        } | null;
+        /** DiscoveryEvidenceBudget */
+        DiscoveryEvidenceBudget: {
+            max_cost: number;
+            billed_parts: string[];
+            truncated: boolean;
+            omitted_excerpts: number;
+            response_bytes: number;
+            max_response_bytes: number;
+            deadline_ms: number;
+        };
         WebSocketSubscribeMacro: {
             /** @enum {string} */
             type: "subscribe";
@@ -27336,7 +27971,7 @@ export interface operations {
                              * @description Docs group of the v2 API
                              * @enum {string}
                              */
-                            group: "corporate_actions" | "calendar" | "instruments" | "companies" | "funds" | "catalog" | "macro" | "news" | "financials" | "metrics" | "screen" | "offerings" | "holdings" | "insider_trades" | "politicians" | "ownership" | "filings" | "xbrl" | "bulk_data" | "events" | "call_analytics" | "transcripts" | "guidance" | "investor_documents" | "alerts" | "alert_users" | "alert_events" | "webhooks" | "scripts";
+                            group: "corporate_actions" | "calendar" | "instruments" | "companies" | "funds" | "catalog" | "macro" | "news" | "financials" | "metrics" | "screen" | "offerings" | "holdings" | "insider_trades" | "politicians" | "ownership" | "filings" | "xbrl" | "bulk_data" | "events" | "call_analytics" | "transcripts" | "guidance" | "investor_documents" | "discovery" | "alerts" | "alert_users" | "alert_events" | "webhooks" | "scripts";
                             /** @description Docs group title (e.g. Insider trades) */
                             name: string;
                             /**
@@ -38112,6 +38747,11 @@ export interface operations {
                  */
                 sort?: "filed_at" | "-filed_at";
                 /**
+                 * @description When `true` with multiple `symbol` values, merge all eligible subjects globally by `filing_date` descending, `filed_at` descending (nulls last), and `accession` descending, deduplicating shared accessions across subjects. Default `false` preserves requested symbol order
+                 * @example false
+                 */
+                merge?: boolean;
+                /**
                  * @description Comma list of root-level fields to keep (R7)
                  * @example fiscal_year,period_end
                  */
@@ -38234,6 +38874,16 @@ export interface operations {
                             }[];
                             /** @description The `symbol` values read as an SEC filer CIK or a proposed ticker; present only when one was */
                             resolved?: components["schemas"]["FilingSymbolResolution"][];
+                            /**
+                             * Format: date-time
+                             * @description Frozen UTC cutoff instant when `merge=true`
+                             */
+                            as_of?: string;
+                            /**
+                             * Format: date
+                             * @description Oldest filing day drained when a market-wide window finishes with `merge=true`; null while more pages remain in the window
+                             */
+                            last_drained_day?: string | null;
                         };
                     };
                 };
@@ -38954,6 +39604,156 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             402: components["responses"]["PaymentRequired"];
             403: components["responses"]["Forbidden"];
+            429: components["responses"]["SearchTooManyRequests"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["SearchServiceUnavailable"];
+        };
+    };
+    searchFilingGroups: {
+        parameters: {
+            query: {
+                /**
+                 * @description Query (1 to 1,000 characters)
+                 * @example supply chain risk
+                 */
+                q: string;
+                /**
+                 * @description lexical = ranked words; literal = exact phrase
+                 * @example lexical
+                 */
+                mode?: "lexical" | "literal";
+                /**
+                 * @description literal mode only
+                 * @example false
+                 */
+                case_sensitive?: boolean;
+                /**
+                 * @description Ticker of any instrument (a stock, a fund, an ETN), a fund key (`S000024908`, `cik:884394`), a company CIK (its primary listing), the CIK of any other SEC filer or the proposed ticker of an open IPO registration; a comma list of 1–50. A bare ticker is a US listing (`TICKER.<MIC>` is refused with a 400). A series of a multi-series trust (TQQQ) is searched alone.
+                 * @example AAPL
+                 */
+                symbol?: string;
+                /**
+                 * @description Accession numbers, comma list of up to 20; pass a single accession to expand all matching passages of that filing
+                 * @example 0000320193-26-000026
+                 */
+                accession?: string;
+                /**
+                 * @description Document filenames within a single expanded accession, comma list of up to 20 (requires a single accession)
+                 * @example ex99-1.htm
+                 */
+                filename?: string;
+                /**
+                 * @description Published document version UUIDs within a single expanded accession, comma list of up to 20 (requires a single accession)
+                 * @example 11111111-2222-5333-8444-555555555555
+                 */
+                version_id?: string;
+                /**
+                 * @description Forms, comma list of up to 20
+                 * @example 10-K
+                 */
+                form?: string;
+                /**
+                 * @description 8-K item numbers, comma list of up to 20 (`2.02`, `5.02`; see GET /v1/catalog/form-8k-items)
+                 * @example 2.02
+                 */
+                item?: string;
+                /**
+                 * @description Exhibit document types, comma list of up to 20 (`EX-21.1`, `EX-99.1`; case-insensitive)
+                 * @example EX-99.1
+                 */
+                exhibit_type?: string;
+                /**
+                 * @description `filed_at` on or after this value
+                 * @example 2025-01-01
+                 */
+                "filed_at.gte"?: string;
+                /**
+                 * @description `filed_at` after this value
+                 * @example 2025-01-01
+                 */
+                "filed_at.gt"?: string;
+                /**
+                 * @description `filed_at` on or before this value
+                 * @example 2025-01-01
+                 */
+                "filed_at.lte"?: string;
+                /**
+                 * @description `filed_at` before this value
+                 * @example 2025-01-01
+                 */
+                "filed_at.lt"?: string;
+                /**
+                 * @description Rows per page (default 25, max 200)
+                 * @example 25
+                 */
+                limit?: number;
+                /**
+                 * @description Opaque `next_cursor` of the previous page; reuse it with the SAME filters (changed filters → 400 cursor_mismatch)
+                 * @example eyJ2IjoyfQ
+                 */
+                cursor?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A page of rows */
+            200: {
+                headers: {
+                    "X-Request-Id": components["headers"]["X-Request-Id"];
+                    ETag: components["headers"]["ETag"];
+                    "Cache-Control": components["headers"]["Cache-Control"];
+                    "X-Credits-Charged": components["headers"]["X-Credits-Charged"];
+                    "X-Credits-Remaining": components["headers"]["X-Credits-Remaining"];
+                    "X-RateLimit-Limit-Second": components["headers"]["X-RateLimit-Limit-Second"];
+                    "X-RateLimit-Remaining-Second": components["headers"]["X-RateLimit-Remaining-Second"];
+                    "X-RateLimit-Limit-Minute": components["headers"]["X-RateLimit-Limit-Minute"];
+                    "X-RateLimit-Remaining-Minute": components["headers"]["X-RateLimit-Remaining-Minute"];
+                    "X-RateLimit-Reset": components["headers"]["X-RateLimit-Reset"];
+                    RateLimit: components["headers"]["RateLimit"];
+                    "RateLimit-Policy": components["headers"]["RateLimit-Policy"];
+                    Link: components["headers"]["Link"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Distinct matching filings for this page */
+                        data: components["schemas"]["FilingSearchGroup"][];
+                        /** @description true when a next page exists */
+                        has_more: boolean;
+                        /** @description Opaque cursor of the next page; null on the last page */
+                        next_cursor: string | null;
+                        /** @description Page metadata */
+                        meta: {
+                            coverage?: components["schemas"]["MetaCoverage"];
+                            source?: components["schemas"]["MetaSource"];
+                            /** @description The normalized query */
+                            query?: string;
+                            /**
+                             * @description The search mode applied
+                             * @enum {string}
+                             */
+                            mode?: "lexical" | "literal";
+                            window?: components["schemas"]["GroupedSearchWindow"];
+                            index?: components["schemas"]["GroupedFilingSearchCoverage"];
+                            /** @description Inputs resolved as SEC filer CIKs or proposed IPO tickers */
+                            resolved?: {
+                                symbol: string;
+                                cik: string;
+                                via: string;
+                            }[];
+                        };
+                    };
+                };
+            };
+            304: components["responses"]["NotModified"];
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            402: components["responses"]["PaymentRequired"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
             429: components["responses"]["SearchTooManyRequests"];
             500: components["responses"]["InternalError"];
             503: components["responses"]["SearchServiceUnavailable"];
@@ -45744,10 +46544,50 @@ export interface operations {
                  */
                 expand?: string;
                 /**
-                 * @description Sort field (`-` = descending); the id tiebreaker is always appended. Default `scheduled_at`
+                 * @description `call_at` on or after this UTC instant
+                 * @example 2026-11-01T14:00:00Z
+                 */
+                "call_at.gte"?: string;
+                /**
+                 * @description `call_at` after this UTC instant
+                 * @example 2026-11-01T14:00:00Z
+                 */
+                "call_at.gt"?: string;
+                /**
+                 * @description `call_at` on or before this UTC instant
+                 * @example 2026-11-01T14:00:00Z
+                 */
+                "call_at.lte"?: string;
+                /**
+                 * @description `call_at` before this UTC instant
+                 * @example 2026-11-01T14:00:00Z
+                 */
+                "call_at.lt"?: string;
+                /**
+                 * @description `transcript_published_at` on or after this UTC instant
+                 * @example 2026-11-01T14:00:00Z
+                 */
+                "transcript_published_at.gte"?: string;
+                /**
+                 * @description `transcript_published_at` after this UTC instant
+                 * @example 2026-11-01T14:00:00Z
+                 */
+                "transcript_published_at.gt"?: string;
+                /**
+                 * @description `transcript_published_at` on or before this UTC instant
+                 * @example 2026-11-01T14:00:00Z
+                 */
+                "transcript_published_at.lte"?: string;
+                /**
+                 * @description `transcript_published_at` before this UTC instant
+                 * @example 2026-11-01T14:00:00Z
+                 */
+                "transcript_published_at.lt"?: string;
+                /**
+                 * @description Sort field (`-` = descending); the id tiebreaker is always appended. `call_at` lists next-confirmed future calls (`call_status = confirmed`, `call_at > as_of`); `-transcript_published_at` lists recently published in-house transcripts (`published_at <= as_of`). Default `scheduled_at`
                  * @example scheduled_at
                  */
-                sort?: "scheduled_at" | "-scheduled_at";
+                sort?: "scheduled_at" | "-scheduled_at" | "call_at" | "-transcript_published_at";
                 /**
                  * @description Comma list of root-level fields to keep (R7)
                  * @example fiscal_year,period_end
@@ -45899,6 +46739,11 @@ export interface operations {
                         meta: {
                             coverage?: components["schemas"]["MetaCoverage"];
                             source?: components["schemas"]["MetaSource"];
+                            /**
+                             * Format: date-time
+                             * @description Frozen UTC cutoff instant used across pages when `sort=call_at` or `sort=-transcript_published_at`
+                             */
+                            as_of?: string;
                         };
                     };
                 };
@@ -47432,6 +48277,284 @@ export interface operations {
             429: components["responses"]["SearchTooManyRequests"];
             500: components["responses"]["InternalError"];
             /** @description 503 unavailable: Transcript search is not enabled, or the text query timed out. A timeout includes Retry-After. If the enabled shared search cap cannot verify admission, it returns unavailable with Retry-After: 2 and the retry interval in the problem detail. A 503 is not billed. */
+            503: {
+                headers: {
+                    "X-Request-Id": components["headers"]["X-Request-Id"];
+                    "Retry-After": components["headers"]["Retry-After"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    searchTranscriptGroups: {
+        parameters: {
+            query: {
+                /**
+                 * @description Query
+                 * @example gross margin
+                 */
+                q: string;
+                /**
+                 * @description Ticker (`AAPL`) or CIK of a company (all digits, any padding); a comma list of 1–50 reads several companies in one request (R2). A fund is not a company (GET /v1/funds): an ETF, closed-end fund or ETN answers one 404 `not_covered` naming what is served for it (`datasets` of GET /v1/instruments/{symbol}); a closed-end fund is served where its type has the family (earnings events, IPOs, Form D offerings, beneficial ownership filings). In a mixed list the served subjects answer. Omit it to search every company. A listed company without coverage is skipped.
+                 * @example AAPL
+                 */
+                company?: string;
+                /**
+                 * @description Event id
+                 * @example evt_01JC8M2X
+                 */
+                event?: string;
+                /**
+                 * @description Content sources — `spoken`, `slides`, or comma-separated `spoken,slides`. Defaults to `spoken` (slides require explicit selection and a visible deck).
+                 * @example spoken
+                 */
+                source?: string;
+                /**
+                 * @description Spoken transcript sections — `prepared`, `qa`, or `prepared,qa`. Applies to spoken passages only.
+                 * @example qa
+                 */
+                section?: string;
+                /**
+                 * @description Case-insensitive filter matching speaker name, label, or title on spoken passages.
+                 * @example Tim Cook
+                 */
+                speaker?: string;
+                /**
+                 * @description Filter by the call's fiscal year.
+                 * @example 2026
+                 */
+                fiscal_year?: number;
+                /**
+                 * @description Filter by the call's fiscal quarter (1–4).
+                 * @example 4
+                 */
+                fiscal_quarter?: number;
+                /**
+                 * @description Mode
+                 * @example lexical
+                 */
+                mode?: "lexical" | "literal";
+                /**
+                 * @description `conference_date` on or after this value
+                 * @example 2026-01-01
+                 */
+                "conference_date.gte"?: string;
+                /**
+                 * @description `conference_date` after this value
+                 * @example 2026-01-01
+                 */
+                "conference_date.gt"?: string;
+                /**
+                 * @description `conference_date` on or before this value
+                 * @example 2026-01-01
+                 */
+                "conference_date.lte"?: string;
+                /**
+                 * @description `conference_date` before this value
+                 * @example 2026-01-01
+                 */
+                "conference_date.lt"?: string;
+                /**
+                 * @description Maximum passages returned per event group (1–20; default 1). When `event` is set, `limit` controls how many passages are returned on the page.
+                 * @example 1
+                 */
+                hits_per_group?: number;
+                /**
+                 * @description Comma list of root-level fields to keep (R7)
+                 * @example fiscal_year,period_end
+                 */
+                fields?: string;
+                /**
+                 * @description Maximum distinct event groups per page (or passages per page when `event` is set), 1–50.
+                 * @example 20
+                 */
+                limit?: number;
+                /**
+                 * @description Opaque cursor bound to the normalized query, resolved scope, date window, and index snapshot.
+                 * @example eyJ2IjoyfQ
+                 */
+                cursor?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A page of grouped event search results */
+            200: {
+                headers: {
+                    "X-Request-Id": components["headers"]["X-Request-Id"];
+                    ETag: components["headers"]["ETag"];
+                    "Cache-Control": components["headers"]["Cache-Control"];
+                    "X-Credits-Charged": components["headers"]["X-Credits-Charged"];
+                    "X-Credits-Remaining": components["headers"]["X-Credits-Remaining"];
+                    "X-RateLimit-Limit-Second": components["headers"]["X-RateLimit-Limit-Second"];
+                    "X-RateLimit-Remaining-Second": components["headers"]["X-RateLimit-Remaining-Second"];
+                    "X-RateLimit-Limit-Minute": components["headers"]["X-RateLimit-Limit-Minute"];
+                    "X-RateLimit-Remaining-Minute": components["headers"]["X-RateLimit-Remaining-Minute"];
+                    "X-RateLimit-Reset": components["headers"]["X-RateLimit-Reset"];
+                    RateLimit: components["headers"]["RateLimit"];
+                    "RateLimit-Policy": components["headers"]["RateLimit-Policy"];
+                    Link: components["headers"]["Link"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Distinct matching events for this page */
+                        data: components["schemas"]["TranscriptSearchGroup"][];
+                        /** @description true when a next page exists */
+                        has_more: boolean;
+                        /** @description Opaque cursor of the next page; null on the last page */
+                        next_cursor: string | null;
+                        /** @description Page metadata */
+                        meta: {
+                            coverage?: components["schemas"]["MetaCoverage"];
+                            source?: components["schemas"]["MetaSource"];
+                            /** @description The normalized query */
+                            query?: string;
+                            window?: components["schemas"]["GroupedSearchWindow"];
+                            index?: components["schemas"]["GroupedSearchCoverage"];
+                        };
+                    };
+                };
+            };
+            304: components["responses"]["NotModified"];
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            402: components["responses"]["PaymentRequired"];
+            403: components["responses"]["Forbidden"];
+            429: components["responses"]["SearchTooManyRequests"];
+            500: components["responses"]["InternalError"];
+            /** @description 503 unavailable: Transcript search is not enabled, or the text query timed out. A timeout includes Retry-After. If the enabled shared search cap cannot verify admission, it returns unavailable with Retry-After: 2 and the retry interval in the problem detail. */
+            503: {
+                headers: {
+                    "X-Request-Id": components["headers"]["X-Request-Id"];
+                    "Retry-After": components["headers"]["Retry-After"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    getDiscoveryEvidence: {
+        parameters: {
+            query?: {
+                /**
+                 * @description Primary earnings event UUID. Exactly one of event_id or accession must be supplied.
+                 * @example 2463cda2-9968-411d-886c-e638d71f34b3
+                 */
+                event_id?: string;
+                /**
+                 * @description Primary SEC filing accession number. Exactly one of event_id or accession must be supplied.
+                 * @example 0001045810-25-000228
+                 */
+                accession?: string;
+                /**
+                 * @description Comma-separated opt-in evidence parts: related_filing, related_event, qa, guidance, call_comparison, filing_diff, slides, audio.
+                 * @example related_filing,qa
+                 */
+                include?: string;
+                /**
+                 * @description Authoritative filing link kind to open when an event has both a results release and a periodic report.
+                 * @example results_filing
+                 */
+                related_link_kind?: "results_filing" | "periodic_report";
+                /**
+                 * @description Optional query string to locate matching passages and highlight spans on the selected owner.
+                 * @example Blackwell Ultra
+                 */
+                q?: string;
+                /**
+                 * @description Call passage source type bound to event_id: spoken, slides, or press_release.
+                 * @example spoken
+                 */
+                source_type?: "spoken" | "slides" | "press_release";
+                /**
+                 * @description Zero-based transcript or slide chunk index bound to event_id.
+                 * @example 27
+                 */
+                chunk_index?: number;
+                /**
+                 * @description Published transcript version bound to event_id.
+                 * @example 1
+                 */
+                transcript_version?: number;
+                /**
+                 * @description SEC filing exhibit or primary filename bound to accession.
+                 * @example nvda-20251119xex992.htm
+                 */
+                filename?: string;
+                /**
+                 * @description Pinned SEC document version UUID bound to accession.
+                 * @example 11111111-2222-5333-8444-555555555555
+                 */
+                version_id?: string;
+                /**
+                 * @description Pinned SEC document block identifier bound to accession and version_id.
+                 * @example b00012
+                 */
+                block_id?: string;
+                /**
+                 * @description Optional canonical filing section key for bounded filing comparisons.
+                 * @example item_2
+                 */
+                section_key?: string;
+                /**
+                 * @description Optional SHA-256 content fingerprint bound to the selected passage; mismatches are rejected.
+                 * @example a1b2c3d4e5f60718
+                 */
+                fingerprint?: string;
+                /**
+                 * @description Zero-based inclusive Unicode code-point start offset within the selected passage.
+                 * @example 0
+                 */
+                span_start?: number;
+                /**
+                 * @description Zero-based exclusive Unicode code-point end offset within the selected passage.
+                 * @example 15
+                 */
+                span_end?: number;
+                /**
+                 * @description Optional caller ceiling for the computed maximum request charge; requests above it are rejected before work.
+                 * @example 5
+                 */
+                max_credits?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Auditable cross-source evidence preview */
+            200: {
+                headers: {
+                    "X-Request-Id": components["headers"]["X-Request-Id"];
+                    "X-Credits-Charged": components["headers"]["X-Credits-Charged"];
+                    "X-Credits-Remaining": components["headers"]["X-Credits-Remaining"];
+                    RateLimit: components["headers"]["RateLimit"];
+                    "RateLimit-Policy": components["headers"]["RateLimit-Policy"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DiscoveryEvidenceResponse"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            402: components["responses"]["PaymentRequired"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            429: components["responses"]["SearchTooManyRequests"];
+            500: components["responses"]["InternalError"];
+            /** @description 503 unavailable: A requested source is temporarily unavailable, guidance reads are in maintenance (Retry-After: 60), or the evidence deadline was exceeded (Retry-After: 2). */
             503: {
                 headers: {
                     "X-Request-Id": components["headers"]["X-Request-Id"];

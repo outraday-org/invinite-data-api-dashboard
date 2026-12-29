@@ -16167,6 +16167,108 @@ export const OPERATIONS = {
         "summary": "Get a company",
         "tier": "free"
     },
+    "getDiscoveryEvidence": {
+        "cli": {
+            "action": "evidence",
+            "group": "discovery",
+            "positional": null
+        },
+        "credits": 1,
+        "docsUrl": "https://data.invinite.com/docs/get--_v1_discovery_evidence",
+        "freeTrial": true,
+        "method": "GET",
+        "path": "/v1/discovery/evidence",
+        "sdk": {
+            "body": null,
+            "className": "DiscoveryApi",
+            "params": {
+                "event_id": {
+                    "kind": "string",
+                    "py": "event_id",
+                    "ts": "eventId"
+                },
+                "accession": {
+                    "kind": "string",
+                    "py": "accession",
+                    "ts": "accession"
+                },
+                "include": {
+                    "kind": "string",
+                    "py": "include",
+                    "ts": "include"
+                },
+                "related_link_kind": {
+                    "kind": "string",
+                    "py": "related_link_kind",
+                    "ts": "relatedLinkKind"
+                },
+                "q": {
+                    "kind": "string",
+                    "py": "q",
+                    "ts": "q"
+                },
+                "source_type": {
+                    "kind": "string",
+                    "py": "source_type",
+                    "ts": "sourceType"
+                },
+                "chunk_index": {
+                    "kind": "number",
+                    "py": "chunk_index",
+                    "ts": "chunkIndex"
+                },
+                "transcript_version": {
+                    "kind": "number",
+                    "py": "transcript_version",
+                    "ts": "transcriptVersion"
+                },
+                "filename": {
+                    "kind": "string",
+                    "py": "filename",
+                    "ts": "filename"
+                },
+                "version_id": {
+                    "kind": "string",
+                    "py": "version_id",
+                    "ts": "versionId"
+                },
+                "block_id": {
+                    "kind": "string",
+                    "py": "block_id",
+                    "ts": "blockId"
+                },
+                "section_key": {
+                    "kind": "string",
+                    "py": "section_key",
+                    "ts": "sectionKey"
+                },
+                "fingerprint": {
+                    "kind": "string",
+                    "py": "fingerprint",
+                    "ts": "fingerprint"
+                },
+                "span_start": {
+                    "kind": "number",
+                    "py": "span_start",
+                    "ts": "spanStart"
+                },
+                "span_end": {
+                    "kind": "number",
+                    "py": "span_end",
+                    "ts": "spanEnd"
+                },
+                "max_credits": {
+                    "kind": "number",
+                    "py": "max_credits",
+                    "ts": "maxCredits"
+                }
+            },
+            "py": "get_discovery_evidence",
+            "ts": "getDiscoveryEvidence"
+        },
+        "summary": "Get cross-source discovery evidence",
+        "tier": "lite"
+    },
     "getDividendSummary": {
         "cli": {
             "action": "summary",
@@ -19173,6 +19275,46 @@ export const OPERATIONS = {
                     "py": "expand",
                     "ts": "expand"
                 },
+                "call_at.gte": {
+                    "kind": "datetime",
+                    "py": "call_at_gte",
+                    "ts": "callAtGte"
+                },
+                "call_at.gt": {
+                    "kind": "datetime",
+                    "py": "call_at_gt",
+                    "ts": "callAtGt"
+                },
+                "call_at.lte": {
+                    "kind": "datetime",
+                    "py": "call_at_lte",
+                    "ts": "callAtLte"
+                },
+                "call_at.lt": {
+                    "kind": "datetime",
+                    "py": "call_at_lt",
+                    "ts": "callAtLt"
+                },
+                "transcript_published_at.gte": {
+                    "kind": "datetime",
+                    "py": "transcript_published_at_gte",
+                    "ts": "transcriptPublishedAtGte"
+                },
+                "transcript_published_at.gt": {
+                    "kind": "datetime",
+                    "py": "transcript_published_at_gt",
+                    "ts": "transcriptPublishedAtGt"
+                },
+                "transcript_published_at.lte": {
+                    "kind": "datetime",
+                    "py": "transcript_published_at_lte",
+                    "ts": "transcriptPublishedAtLte"
+                },
+                "transcript_published_at.lt": {
+                    "kind": "datetime",
+                    "py": "transcript_published_at_lt",
+                    "ts": "transcriptPublishedAtLt"
+                },
                 "sort": {
                     "kind": "string",
                     "py": "sort",
@@ -19829,6 +19971,11 @@ export const OPERATIONS = {
                     "kind": "string",
                     "py": "sort",
                     "ts": "sort"
+                },
+                "merge": {
+                    "kind": "boolean",
+                    "py": "merge",
+                    "ts": "merge"
                 },
                 "fields": {
                     "kind": "string",
@@ -23845,6 +23992,108 @@ export const OPERATIONS = {
         "summary": "Screen operating companies",
         "tier": "lite"
     },
+    "searchFilingGroups": {
+        "cli": {
+            "action": "filings",
+            "group": "discovery",
+            "positional": "q"
+        },
+        "credits": 2,
+        "docsUrl": "https://data.invinite.com/docs/get--_v1_search_filings_grouped",
+        "freeTrial": true,
+        "method": "GET",
+        "path": "/v1/search/filings/grouped",
+        "sdk": {
+            "body": null,
+            "className": "DiscoveryApi",
+            "params": {
+                "q": {
+                    "kind": "string",
+                    "py": "q",
+                    "ts": "q"
+                },
+                "mode": {
+                    "kind": "string",
+                    "py": "mode",
+                    "ts": "mode"
+                },
+                "case_sensitive": {
+                    "kind": "boolean",
+                    "py": "case_sensitive",
+                    "ts": "caseSensitive"
+                },
+                "symbol": {
+                    "kind": "string",
+                    "py": "symbol",
+                    "ts": "symbol"
+                },
+                "accession": {
+                    "kind": "string",
+                    "py": "accession",
+                    "ts": "accession"
+                },
+                "filename": {
+                    "kind": "string",
+                    "py": "filename",
+                    "ts": "filename"
+                },
+                "version_id": {
+                    "kind": "string",
+                    "py": "version_id",
+                    "ts": "versionId"
+                },
+                "form": {
+                    "kind": "string",
+                    "py": "form",
+                    "ts": "form"
+                },
+                "item": {
+                    "kind": "string",
+                    "py": "item",
+                    "ts": "item"
+                },
+                "exhibit_type": {
+                    "kind": "string",
+                    "py": "exhibit_type",
+                    "ts": "exhibitType"
+                },
+                "filed_at.gte": {
+                    "kind": "date",
+                    "py": "filed_at_gte",
+                    "ts": "filedAtGte"
+                },
+                "filed_at.gt": {
+                    "kind": "date",
+                    "py": "filed_at_gt",
+                    "ts": "filedAtGt"
+                },
+                "filed_at.lte": {
+                    "kind": "date",
+                    "py": "filed_at_lte",
+                    "ts": "filedAtLte"
+                },
+                "filed_at.lt": {
+                    "kind": "date",
+                    "py": "filed_at_lt",
+                    "ts": "filedAtLt"
+                },
+                "limit": {
+                    "kind": "number",
+                    "py": "limit",
+                    "ts": "limit"
+                },
+                "cursor": {
+                    "kind": "string",
+                    "py": "cursor",
+                    "ts": "cursor"
+                }
+            },
+            "py": "search_filing_groups",
+            "ts": "searchFilingGroups"
+        },
+        "summary": "Search filings grouped by accession",
+        "tier": "lite"
+    },
     "searchFilings": {
         "cli": {
             "action": "filings",
@@ -24054,6 +24303,113 @@ export const OPERATIONS = {
             "ts": "searchNews"
         },
         "summary": "Search news",
+        "tier": "lite"
+    },
+    "searchTranscriptGroups": {
+        "cli": {
+            "action": "transcripts",
+            "group": "discovery",
+            "positional": "q"
+        },
+        "credits": 2,
+        "docsUrl": "https://data.invinite.com/docs/get--_v1_search_transcripts_grouped",
+        "freeTrial": true,
+        "method": "GET",
+        "path": "/v1/search/transcripts/grouped",
+        "sdk": {
+            "body": null,
+            "className": "DiscoveryApi",
+            "params": {
+                "q": {
+                    "kind": "string",
+                    "py": "q",
+                    "ts": "q"
+                },
+                "company": {
+                    "kind": "string",
+                    "py": "company",
+                    "ts": "company"
+                },
+                "event": {
+                    "kind": "string",
+                    "py": "event",
+                    "ts": "event"
+                },
+                "source": {
+                    "kind": "string",
+                    "py": "source",
+                    "ts": "source"
+                },
+                "section": {
+                    "kind": "string",
+                    "py": "section",
+                    "ts": "section"
+                },
+                "speaker": {
+                    "kind": "string",
+                    "py": "speaker",
+                    "ts": "speaker"
+                },
+                "fiscal_year": {
+                    "kind": "number",
+                    "py": "fiscal_year",
+                    "ts": "fiscalYear"
+                },
+                "fiscal_quarter": {
+                    "kind": "number",
+                    "py": "fiscal_quarter",
+                    "ts": "fiscalQuarter"
+                },
+                "mode": {
+                    "kind": "string",
+                    "py": "mode",
+                    "ts": "mode"
+                },
+                "conference_date.gte": {
+                    "kind": "date",
+                    "py": "conference_date_gte",
+                    "ts": "conferenceDateGte"
+                },
+                "conference_date.gt": {
+                    "kind": "date",
+                    "py": "conference_date_gt",
+                    "ts": "conferenceDateGt"
+                },
+                "conference_date.lte": {
+                    "kind": "date",
+                    "py": "conference_date_lte",
+                    "ts": "conferenceDateLte"
+                },
+                "conference_date.lt": {
+                    "kind": "date",
+                    "py": "conference_date_lt",
+                    "ts": "conferenceDateLt"
+                },
+                "hits_per_group": {
+                    "kind": "number",
+                    "py": "hits_per_group",
+                    "ts": "hitsPerGroup"
+                },
+                "fields": {
+                    "kind": "string",
+                    "py": "fields",
+                    "ts": "fields"
+                },
+                "limit": {
+                    "kind": "number",
+                    "py": "limit",
+                    "ts": "limit"
+                },
+                "cursor": {
+                    "kind": "string",
+                    "py": "cursor",
+                    "ts": "cursor"
+                }
+            },
+            "py": "search_transcript_groups",
+            "ts": "searchTranscriptGroups"
+        },
+        "summary": "Search transcripts grouped by event",
         "tier": "lite"
     },
     "searchTranscripts": {
@@ -25118,6 +25474,7 @@ export const OPERATION_IDS_BY_ROUTE: Readonly<Record<string, OperationId>> = {
     "GET /v1/companies": "listCompanies",
     "GET /v1/companies/{company}": "getCompany",
     "GET /v1/datasets": "listDatasets",
+    "GET /v1/discovery/evidence": "getDiscoveryEvidence",
     "GET /v1/dividends": "listDividends",
     "GET /v1/dividends/summary": "getDividendSummary",
     "GET /v1/document-versions/{version_id}": "getDocumentVersion",
@@ -25228,9 +25585,11 @@ export const OPERATION_IDS_BY_ROUTE: Readonly<Record<string, OperationId>> = {
     "GET /v1/scripts/{id}": "getScript",
     "GET /v1/scripts/{id}/versions": "listScriptVersions",
     "GET /v1/search/filings": "searchFilings",
+    "GET /v1/search/filings/grouped": "searchFilingGroups",
     "GET /v1/search/investor-documents": "searchInvestorDocuments",
     "GET /v1/search/news": "searchNews",
     "GET /v1/search/transcripts": "searchTranscripts",
+    "GET /v1/search/transcripts/grouped": "searchTranscriptGroups",
     "GET /v1/segments": "listSegments",
     "GET /v1/segments/detailed": "listSegmentsDetailed",
     "GET /v1/splits": "listSplits",

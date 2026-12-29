@@ -1,4 +1,4 @@
-import { ChartLine } from "lucide-react";
+import { ChartLine, ExternalLink } from "lucide-react";
 
 import type { V2GuidanceItem } from "@/lib/api/types";
 
@@ -82,6 +82,35 @@ export function StatementKindBadge({ kind }: { kind: V2GuidanceItem["statement_k
     );
 }
 
+function GuidanceSources({ item }: { item: V2GuidanceItem }) {
+    const origins = [...new Set((item.sources ?? []).map(src => (src.origin === "press_release" ? "Release" : "Transcript")))];
+
+    const hasAccession = Boolean(item.source_accession);
+
+    if (origins.length === 0 && !hasAccession && !item.source_url) return null;
+
+    return (
+        <div className="flex flex-wrap items-center gap-1.5 text-xs">
+            {origins.map(origin => <Badge key={origin} variant="outline">{origin}</Badge>)}
+            {item.source_accession && (
+                <a
+                    className="text-primary inline-flex items-center gap-1 underline-offset-4 hover:underline"
+                    href={`/filings/${encodeURIComponent(item.source_accession)}`}
+                >
+                    <ExternalLink className="size-3" />
+                    Filing
+                </a>
+            )}
+            {!item.source_accession && item.source_url && (
+                <a className="text-primary inline-flex items-center gap-1 underline-offset-4 hover:underline" href={item.source_url} rel="noopener noreferrer" target="_blank">
+                    <ExternalLink className="size-3" />
+                    Release
+                </a>
+            )}
+        </div>
+    );
+}
+
 function GuidanceRow({ item, onMetricClick, showBasis, showKind }: { item: V2GuidanceItem; onMetricClick: (item: V2GuidanceItem) => void; showBasis: boolean; showKind: boolean }) {
     const label = guidanceMetricLabel(item);
 
@@ -116,7 +145,12 @@ function GuidanceRow({ item, onMetricClick, showBasis, showKind }: { item: V2Gui
                 <GuidanceValue item={item} />
             </TableCell>
             {showBasis && <TableCell>{item.basis === "unknown" ? "Unknown" : BASIS_LABELS[item.basis]}</TableCell>}
-            <TableCell><DirectionChip item={item} /></TableCell>
+            <TableCell>
+                <div className="flex flex-col items-start gap-1">
+                    <DirectionChip item={item} />
+                    <GuidanceSources item={item} />
+                </div>
+            </TableCell>
         </TableRow>
     );
 }

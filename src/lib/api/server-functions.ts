@@ -27,6 +27,7 @@ import type {
     V2DateKind,
     V2DebtSchedulePeriod,
     V2DebtSchedulesResponse,
+    V2DiscoveryEvidenceResponse,
     V2DividendsResponse,
     V2DividendsSort,
     V2DividendSummary,
@@ -56,6 +57,7 @@ import type {
     V2FilersSort,
     V2FilingDetailResponse,
     V2FilingFactsResponse,
+    V2FilingGroupSearchResponse,
     V2FilingHoldingsResponse,
     V2FilingItemCatalogResponse,
     V2FilingNotesResponse,
@@ -151,6 +153,7 @@ import type {
     V2StandardizedPresentationResponse,
     V2StandardizedResponse,
     V2TranscriptDiffResponse,
+    V2TranscriptGroupSearchResponse,
     V2TranscriptLayer,
     V2TranscriptResponse,
     V2TranscriptSearchResponse,
@@ -174,6 +177,12 @@ import { isInstrumentId, parseInstrumentIdList, SYMBOL_MAX_LENGTH } from "../ins
 import { OFFERING_ID_PATTERN } from "../sec/ownership";
 import { cagrCalculationsSupported } from "./cagr-capability";
 import { createApiClient } from "./client.server";
+import {
+    assertDiscoveryOperationAvailable,
+    discoveryEvidenceSchema,
+    discoveryFilingGroupsSchema,
+    discoveryTranscriptGroupsSchema,
+} from "./discovery";
 import { throwApiError } from "./errors";
 import { asOfDay, exclusivePointInTime, filingAccession, pointInTimeValidation } from "./financial-history";
 import { GUIDANCE_KIND_FILTERS } from "./guidance-contract";
@@ -712,6 +721,10 @@ const v2EventTypeSchema = z.enum(["earnings_call", "investor_day", "conference",
 
 const v2EventsSchema = z.object({
     apiKey: apiKeySchema,
+    callAtGt: z.iso.datetime({ offset: true }).optional(),
+    callAtGte: z.iso.datetime({ offset: true }).optional(),
+    callAtLt: z.iso.datetime({ offset: true }).optional(),
+    callAtLte: z.iso.datetime({ offset: true }).optional(),
     company: z.string().trim().min(1).optional(),
     cursor: cursorSchema,
     dateKind: z.enum(["confirmed", "estimated", "any"] as const satisfies ReadonlyArray<V2DateKind>).optional(),
@@ -721,8 +734,12 @@ const v2EventsSchema = z.object({
     limit: pageLimitSchema,
     scheduledAtGte: z.iso.date().optional(),
     scheduledAtLte: z.iso.date().optional(),
-    sort: z.enum(["scheduled_at", "-scheduled_at"] as const satisfies ReadonlyArray<V2EventsSort>).optional(),
+    sort: z.enum(["scheduled_at", "-scheduled_at", "call_at", "-transcript_published_at"] as const satisfies ReadonlyArray<V2EventsSort>).optional(),
     status: z.array(z.enum(["upcoming", "live", "ended"] as const satisfies ReadonlyArray<V2EventStatus>)).optional(),
+    transcriptPublishedAtGt: z.iso.datetime({ offset: true }).optional(),
+    transcriptPublishedAtGte: z.iso.datetime({ offset: true }).optional(),
+    transcriptPublishedAtLt: z.iso.datetime({ offset: true }).optional(),
+    transcriptPublishedAtLte: z.iso.datetime({ offset: true }).optional(),
     type: v2EventTypeSchema.optional(),
 });
 
@@ -730,11 +747,37 @@ const v2EventsSchema = z.object({
 export const getV2Events = createServerFn({ method: "POST" })
     .inputValidator(v2EventsSchema)
     .handler(async ({ data }): Promise<V2EventsResponse> => {
-        const { apiKey, company, cursor, dateKind, expand, fiscalQuarter, fiscalYear, limit, scheduledAtGte, scheduledAtLte, sort, status, type } = data;
+        const {
+            apiKey,
+            callAtGt,
+            callAtGte,
+            callAtLt,
+            callAtLte,
+            company,
+            cursor,
+            dateKind,
+            expand,
+            fiscalQuarter,
+            fiscalYear,
+            limit,
+            scheduledAtGte,
+            scheduledAtLte,
+            sort,
+            status,
+            transcriptPublishedAtGt,
+            transcriptPublishedAtGte,
+            transcriptPublishedAtLt,
+            transcriptPublishedAtLte,
+            type,
+        } = data;
 
         const { data: res, error, response } = await createApiClient(apiKey).GET("/v1/events", {
             params: {
                 query: v2Query({
+                    "call_at.gt": callAtGt,
+                    "call_at.gte": callAtGte,
+                    "call_at.lt": callAtLt,
+                    "call_at.lte": callAtLte,
                     company,
                     cursor,
                     "date_kind": dateKind,
@@ -746,6 +789,10 @@ export const getV2Events = createServerFn({ method: "POST" })
                     "scheduled_at.lte": scheduledAtLte,
                     sort,
                     "status": v2Expand(status),
+                    "transcript_published_at.gt": transcriptPublishedAtGt,
+                    "transcript_published_at.gte": transcriptPublishedAtGte,
+                    "transcript_published_at.lt": transcriptPublishedAtLt,
+                    "transcript_published_at.lte": transcriptPublishedAtLte,
                     type,
                 }),
             },
@@ -1202,19 +1249,21 @@ const v2FilingsSchema = z.object({
     /** 8-K items (any of). */
     items: z.array(z.string().trim().min(1).max(10)).optional(),
     limit: pageLimitSchema,
+    /** Opt-in merged multi-subject / market-wide order (Task 4; requires `sort=-filed_at` or omitted). */
+    merge: z.boolean().optional(),
     sort: z.enum(["filed_at", "-filed_at"] as const satisfies ReadonlyArray<V2FilingsSort>).optional(),
     /**
      * Ticker of any instrument, a fund key, a company / filer CIK or a proposed ticker; absent = not sent: every filer's
      * filings, newest first, in the last 7 New York days (Data API 12.3; `meta.form_facet` omitted then).
      */
     symbol: symbolSchema.optional(),
-});
+}).refine(data => !(data.merge === true && data.sort === "filed_at"), "merge=true requires sort=-filed_at (default)");
 
 /** Filings by cursor: one subject's (`meta.form_facet` = its forms with counts) or, without `symbol`, every filer's. */
 export const getV2Filings = createServerFn({ method: "POST" })
     .inputValidator(v2FilingsSchema)
     .handler(async ({ data }): Promise<V2FilingsResponse> => {
-        const { apiKey, cursor, filedFrom, filedTo, form, items, limit, sort, symbol } = data;
+        const { apiKey, cursor, filedFrom, filedTo, form, items, limit, merge, sort, symbol } = data;
 
         const { data: res, error, response } = await createApiClient(apiKey).GET("/v1/filings", {
             params: {
@@ -1225,6 +1274,7 @@ export const getV2Filings = createServerFn({ method: "POST" })
                     "form": v2Expand(form),
                     "items": v2Expand(items),
                     limit,
+                    "merge": merge === true ? true : undefined,
                     sort,
                     symbol,
                 }),
@@ -3119,4 +3169,174 @@ export const getFilerHoldingChanges = createServerFn({ method: "POST" })
         if (error) throwApiError(error, response);
 
         return res;
+    });
+
+// Call and filing discovery (Data API 21.2.0 candidate, backend tasks/2-call-filing-discovery task 11):
+// keyed, strictly validated, cancelable RPCs for grouped transcript search, grouped filing search, and evidence.
+
+/** Grouped earnings-call transcript search (`GET /v1/search/transcripts/grouped`, 2 base credits). */
+export const getV2TranscriptGroups = createServerFn({ method: "POST" })
+    .inputValidator(discoveryTranscriptGroupsSchema)
+    .handler(async ({ data }): Promise<V2TranscriptGroupSearchResponse> => {
+        assertDiscoveryOperationAvailable("searchTranscriptGroups");
+
+        const {
+            apiKey,
+            company,
+            conferenceDateGt,
+            conferenceDateGte,
+            conferenceDateLt,
+            conferenceDateLte,
+            cursor,
+            event,
+            fields,
+            fiscalQuarter,
+            fiscalYear,
+            hitsPerGroup,
+            limit,
+            mode,
+            q,
+            section,
+            source,
+            speaker,
+        } = data;
+
+        const { data: res, error, response } = await createApiClient(apiKey).GET("/v1/search/transcripts/grouped", {
+            params: {
+                query: v2Query({
+                    company,
+                    "conference_date.gt": conferenceDateGt,
+                    "conference_date.gte": conferenceDateGte,
+                    "conference_date.lt": conferenceDateLt,
+                    "conference_date.lte": conferenceDateLte,
+                    cursor,
+                    event,
+                    fields,
+                    "fiscal_quarter": fiscalQuarter,
+                    "fiscal_year": fiscalYear,
+                    "hits_per_group": hitsPerGroup,
+                    limit,
+                    mode,
+                    q,
+                    "section": v2Expand(section),
+                    "source": v2Expand(source),
+                    speaker,
+                }),
+            },
+            signal: getRequest().signal,
+        });
+
+        if (error) throwApiError(error, response);
+
+        return res as V2TranscriptGroupSearchResponse;
+    });
+
+/** Grouped SEC filing search (`GET /v1/search/filings/grouped`, 2 base credits). */
+export const getV2FilingGroups = createServerFn({ method: "POST" })
+    .inputValidator(discoveryFilingGroupsSchema)
+    .handler(async ({ data }): Promise<V2FilingGroupSearchResponse> => {
+        assertDiscoveryOperationAvailable("searchFilingGroups");
+
+        const {
+            accession,
+            apiKey,
+            caseSensitive,
+            cursor,
+            exhibitType,
+            filedFrom,
+            filedGt,
+            filedLt,
+            filedTo,
+            filename,
+            form,
+            item,
+            limit,
+            mode,
+            q,
+            symbol,
+            versionId,
+        } = data;
+
+        const { data: res, error, response } = await createApiClient(apiKey).GET("/v1/search/filings/grouped", {
+            params: {
+                query: v2Query({
+                    accession,
+                    "case_sensitive": mode === "literal" ? caseSensitive : undefined,
+                    cursor,
+                    "exhibit_type": exhibitType,
+                    "filed_at.gt": filedGt,
+                    "filed_at.gte": filedFrom,
+                    "filed_at.lt": filedLt,
+                    "filed_at.lte": filedTo,
+                    filename,
+                    form,
+                    item,
+                    limit,
+                    mode,
+                    q,
+                    symbol,
+                    "version_id": versionId,
+                }),
+            },
+            signal: getRequest().signal,
+        });
+
+        if (error) throwApiError(error, response);
+
+        return res as V2FilingGroupSearchResponse;
+    });
+
+/** Cross-source discovery evidence (`GET /v1/discovery/evidence`, 1 base credit + requested parts). */
+export const getV2DiscoveryEvidence = createServerFn({ method: "POST" })
+    .inputValidator(discoveryEvidenceSchema)
+    .handler(async ({ data }): Promise<V2DiscoveryEvidenceResponse> => {
+        assertDiscoveryOperationAvailable("getDiscoveryEvidence");
+
+        const {
+            accession,
+            apiKey,
+            blockId,
+            chunkIndex,
+            eventId,
+            filename,
+            fingerprint,
+            include,
+            maxCredits,
+            q,
+            relatedLinkKind,
+            sectionKey,
+            sourceType,
+            spanEnd,
+            spanStart,
+            transcriptVersion,
+            versionId,
+        } = data;
+
+        const { data: res, error, response } = await createApiClient(apiKey).GET("/v1/discovery/evidence", {
+            params: {
+                query: v2Query({
+                    accession,
+                    block_id: blockId,
+                    chunk_index: chunkIndex,
+                    event_id: eventId,
+                    filename,
+                    fingerprint,
+                    include: v2Expand(include),
+                    max_credits: maxCredits,
+                    q,
+                    related_link_kind: relatedLinkKind,
+                    section_key: sectionKey,
+                    source_type: sourceType,
+                    span_end: spanEnd,
+                    span_start: spanStart,
+                    transcript_version: transcriptVersion,
+                    version_id: versionId,
+                }),
+            },
+            signal: getRequest().signal,
+        });
+
+        if (error) throwApiError(error, response);
+
+        return res as V2DiscoveryEvidenceResponse;
     });

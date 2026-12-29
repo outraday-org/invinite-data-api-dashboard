@@ -156,6 +156,10 @@
       "name": "FilingsApi",
       "pythonModule": "filings_api"
     },
+    "Discovery": {
+      "name": "DiscoveryApi",
+      "pythonModule": "discovery_api"
+    },
     "XBRL": {
       "name": "XBRLApi",
       "pythonModule": "xbrl_api"
@@ -302,6 +306,22 @@
       "tsName": "blocks",
       "pyName": "blocks"
     },
+    "call_at.gt": {
+      "tsName": "callAtGt",
+      "pyName": "call_at_gt"
+    },
+    "call_at.gte": {
+      "tsName": "callAtGte",
+      "pyName": "call_at_gte"
+    },
+    "call_at.lt": {
+      "tsName": "callAtLt",
+      "pyName": "call_at_lt"
+    },
+    "call_at.lte": {
+      "tsName": "callAtLte",
+      "pyName": "call_at_lte"
+    },
     "case_sensitive": {
       "tsName": "caseSensitive",
       "pyName": "case_sensitive"
@@ -317,6 +337,10 @@
     "change": {
       "tsName": "change",
       "pyName": "change"
+    },
+    "chunk_index": {
+      "tsName": "chunkIndex",
+      "pyName": "chunk_index"
     },
     "cik": {
       "tsName": "cik",
@@ -522,6 +546,10 @@
       "tsName": "filedAtLte",
       "pyName": "filed_at_lte"
     },
+    "filename": {
+      "tsName": "filename",
+      "pyName": "filename"
+    },
     "filer": {
       "tsName": "filer",
       "pyName": "filer"
@@ -533,6 +561,10 @@
     "filing_date.gte": {
       "tsName": "filingDateGte",
       "pyName": "filing_date_gte"
+    },
+    "fingerprint": {
+      "tsName": "fingerprint",
+      "pyName": "fingerprint"
     },
     "fiscal_quarter": {
       "tsName": "fiscalQuarter",
@@ -585,6 +617,10 @@
     "group": {
       "tsName": "group",
       "pyName": "group"
+    },
+    "hits_per_group": {
+      "tsName": "hitsPerGroup",
+      "pyName": "hits_per_group"
     },
     "horizon": {
       "tsName": "horizon",
@@ -725,6 +761,10 @@
     "member": {
       "tsName": "member",
       "pyName": "member"
+    },
+    "merge": {
+      "tsName": "merge",
+      "pyName": "merge"
     },
     "metric": {
       "tsName": "metric",
@@ -878,6 +918,10 @@
       "tsName": "referenceDateLte",
       "pyName": "reference_date_lte"
     },
+    "related_link_kind": {
+      "tsName": "relatedLinkKind",
+      "pyName": "related_link_kind"
+    },
     "released_at.gte": {
       "tsName": "releasedAtGte",
       "pyName": "released_at_gte"
@@ -913,6 +957,10 @@
     "section": {
       "tsName": "section",
       "pyName": "section"
+    },
+    "section_key": {
+      "tsName": "sectionKey",
+      "pyName": "section_key"
     },
     "sector": {
       "tsName": "sector",
@@ -953,6 +1001,22 @@
     "source": {
       "tsName": "source",
       "pyName": "source"
+    },
+    "source_type": {
+      "tsName": "sourceType",
+      "pyName": "source_type"
+    },
+    "span_end": {
+      "tsName": "spanEnd",
+      "pyName": "span_end"
+    },
+    "span_start": {
+      "tsName": "spanStart",
+      "pyName": "span_start"
+    },
+    "speaker": {
+      "tsName": "speaker",
+      "pyName": "speaker"
     },
     "split": {
       "tsName": "split",
@@ -1009,6 +1073,26 @@
     "transaction_date.lte": {
       "tsName": "transactionDateLte",
       "pyName": "transaction_date_lte"
+    },
+    "transcript_published_at.gt": {
+      "tsName": "transcriptPublishedAtGt",
+      "pyName": "transcript_published_at_gt"
+    },
+    "transcript_published_at.gte": {
+      "tsName": "transcriptPublishedAtGte",
+      "pyName": "transcript_published_at_gte"
+    },
+    "transcript_published_at.lt": {
+      "tsName": "transcriptPublishedAtLt",
+      "pyName": "transcript_published_at_lt"
+    },
+    "transcript_published_at.lte": {
+      "tsName": "transcriptPublishedAtLte",
+      "pyName": "transcript_published_at_lte"
+    },
+    "transcript_version": {
+      "tsName": "transcriptVersion",
+      "pyName": "transcript_version"
     },
     "type": {
       "tsName": "type",
@@ -2258,6 +2342,7 @@
         "filed_at.lte",
         "filed_at.lt",
         "sort",
+        "merge",
         "fields",
         "limit",
         "cursor"
@@ -2364,6 +2449,33 @@
       "className": "FilingsApi",
       "tsMethod": "searchFilings",
       "pyMethod": "search_filings"
+    },
+    "searchFilingGroups": {
+      "label": "GET /v1/search/filings/grouped",
+      "operationId": "searchFilingGroups",
+      "tag": "Discovery",
+      "params": [
+        "q",
+        "mode",
+        "case_sensitive",
+        "symbol",
+        "accession",
+        "filename",
+        "version_id",
+        "form",
+        "item",
+        "exhibit_type",
+        "filed_at.gte",
+        "filed_at.gt",
+        "filed_at.lte",
+        "filed_at.lt",
+        "limit",
+        "cursor"
+      ],
+      "hasBody": false,
+      "className": "DiscoveryApi",
+      "tsMethod": "searchFilingGroups",
+      "pyMethod": "search_filing_groups"
     },
     "listDatasets": {
       "label": "GET /v1/datasets",
@@ -3175,6 +3287,14 @@
         "fiscal_quarter",
         "date_kind",
         "expand",
+        "call_at.gte",
+        "call_at.gt",
+        "call_at.lte",
+        "call_at.lt",
+        "transcript_published_at.gte",
+        "transcript_published_at.gt",
+        "transcript_published_at.lte",
+        "transcript_published_at.lt",
         "sort",
         "fields",
         "limit",
@@ -3404,6 +3524,61 @@
       "className": "TranscriptsApi",
       "tsMethod": "searchTranscripts",
       "pyMethod": "search_transcripts"
+    },
+    "searchTranscriptGroups": {
+      "label": "GET /v1/search/transcripts/grouped",
+      "operationId": "searchTranscriptGroups",
+      "tag": "Discovery",
+      "params": [
+        "q",
+        "company",
+        "event",
+        "source",
+        "section",
+        "speaker",
+        "fiscal_year",
+        "fiscal_quarter",
+        "mode",
+        "conference_date.gte",
+        "conference_date.gt",
+        "conference_date.lte",
+        "conference_date.lt",
+        "hits_per_group",
+        "fields",
+        "limit",
+        "cursor"
+      ],
+      "hasBody": false,
+      "className": "DiscoveryApi",
+      "tsMethod": "searchTranscriptGroups",
+      "pyMethod": "search_transcript_groups"
+    },
+    "getDiscoveryEvidence": {
+      "label": "GET /v1/discovery/evidence",
+      "operationId": "getDiscoveryEvidence",
+      "tag": "Discovery",
+      "params": [
+        "event_id",
+        "accession",
+        "include",
+        "related_link_kind",
+        "q",
+        "source_type",
+        "chunk_index",
+        "transcript_version",
+        "filename",
+        "version_id",
+        "block_id",
+        "section_key",
+        "fingerprint",
+        "span_start",
+        "span_end",
+        "max_credits"
+      ],
+      "hasBody": false,
+      "className": "DiscoveryApi",
+      "tsMethod": "getDiscoveryEvidence",
+      "pyMethod": "get_discovery_evidence"
     },
     "listGuidance": {
       "label": "GET /v1/guidance",
@@ -4379,6 +4554,25 @@
       "DeclineChangeRequest",
       "DerivedFilingSource",
       "Dimension",
+      "DiscoveryEvidenceAudio",
+      "DiscoveryEvidenceBudget",
+      "DiscoveryEvidenceCallComparison",
+      "DiscoveryEvidenceFilingDiff",
+      "DiscoveryEvidenceGuidance",
+      "DiscoveryEvidenceLinks",
+      "DiscoveryEvidenceLinksPeriodicReport",
+      "DiscoveryEvidenceLinksResultsFiling",
+      "DiscoveryEvidenceLinksReverseEventsInner",
+      "DiscoveryEvidencePassage",
+      "DiscoveryEvidenceQa",
+      "DiscoveryEvidenceQaPairsInner",
+      "DiscoveryEvidenceResponse",
+      "DiscoveryEvidenceResponseData",
+      "DiscoveryEvidenceResponseDataRelated",
+      "DiscoveryEvidenceResponseMeta",
+      "DiscoveryEvidenceSide",
+      "DiscoveryEvidenceSpan",
+      "DiscoveryEvidenceTarget",
       "Dividend",
       "DividendAlert",
       "DividendAlertBatchWriteItem",
@@ -4512,6 +4706,14 @@
       "FilingFact",
       "FilingFiler",
       "FilingFireDetails",
+      "FilingGroupExpand",
+      "FilingGroupFiler",
+      "FilingGroupHit",
+      "FilingGroupHitCitation",
+      "FilingGroupHitCitationSource",
+      "FilingGroupHitPage",
+      "FilingGroupHitSection",
+      "FilingGroupTarget",
       "FilingItemCatalogEntry",
       "FilingKeywordAlert",
       "FilingKeywordAlertBatchWriteItem",
@@ -4526,6 +4728,7 @@
       "FilingSearchCoverage",
       "FilingSearchCoverageLexical",
       "FilingSearchCoverageMatches",
+      "FilingSearchGroup",
       "FilingSearchHit",
       "FilingSource",
       "FilingSymbolResolution",
@@ -4569,6 +4772,13 @@
       "GetStandardizedFinancials200ResponseMetaPointInTime",
       "GetStandardizedFinancialsDetailed200Response",
       "GetStandardizedFinancialsPresentation200Response",
+      "GroupedFilingSearchCoverage",
+      "GroupedFilingSearchCoverageAccess",
+      "GroupedFilingSearchCoverageLexical",
+      "GroupedFilingSearchCoverageMatches",
+      "GroupedSearchCoverage",
+      "GroupedSearchSourceCoverage",
+      "GroupedSearchWindow",
       "GrowthPeriod",
       "GuidanceItem",
       "GuidanceItemChangeVsPrior",
@@ -4753,6 +4963,7 @@
       "ListDocumentSections200Response",
       "ListEventTypeCatalog200Response",
       "ListEvents200Response",
+      "ListEvents200ResponseMeta",
       "ListExchangeCatalog200Response",
       "ListFactPlaces200Response",
       "ListFilerHoldings200Response",
@@ -5046,10 +5257,15 @@
       "ScriptVersion",
       "SearchCoverage",
       "SearchCoverageLeg",
+      "SearchFilingGroups200Response",
+      "SearchFilingGroups200ResponseMeta",
+      "SearchFilingGroups200ResponseMetaResolvedInner",
       "SearchFilings200Response",
       "SearchFilings200ResponseMeta",
       "SearchInvestorDocuments200Response",
       "SearchNews200Response",
+      "SearchTranscriptGroups200Response",
+      "SearchTranscriptGroups200ResponseMeta",
       "SearchTranscripts200Response",
       "SearchTranscripts200ResponseMeta",
       "SectionCatalogEntry",
@@ -5081,6 +5297,12 @@
       "TranscriptDiff",
       "TranscriptDiffChangesInner",
       "TranscriptDiffStats",
+      "TranscriptGroupExpand",
+      "TranscriptGroupHit",
+      "TranscriptGroupTarget",
+      "TranscriptSearchGroup",
+      "TranscriptSearchGroupEvent",
+      "TranscriptSearchGroupFilings",
       "TranscriptSearchHit",
       "TranscriptSearchHitSlide",
       "TranscriptSearchHitSpeaker",
@@ -5305,6 +5527,25 @@
       "DeclineChangeRequest",
       "DerivedFilingSource",
       "Dimension",
+      "DiscoveryEvidenceAudio",
+      "DiscoveryEvidenceBudget",
+      "DiscoveryEvidenceCallComparison",
+      "DiscoveryEvidenceFilingDiff",
+      "DiscoveryEvidenceGuidance",
+      "DiscoveryEvidenceLinks",
+      "DiscoveryEvidenceLinksPeriodicReport",
+      "DiscoveryEvidenceLinksResultsFiling",
+      "DiscoveryEvidenceLinksReverseEventsInner",
+      "DiscoveryEvidencePassage",
+      "DiscoveryEvidenceQa",
+      "DiscoveryEvidenceQaPairsInner",
+      "DiscoveryEvidenceResponse",
+      "DiscoveryEvidenceResponseData",
+      "DiscoveryEvidenceResponseDataRelated",
+      "DiscoveryEvidenceResponseMeta",
+      "DiscoveryEvidenceSide",
+      "DiscoveryEvidenceSpan",
+      "DiscoveryEvidenceTarget",
       "Dividend",
       "DividendAlert",
       "DividendAlertBatchWriteItem",
@@ -5438,6 +5679,14 @@
       "FilingFact",
       "FilingFiler",
       "FilingFireDetails",
+      "FilingGroupExpand",
+      "FilingGroupFiler",
+      "FilingGroupHit",
+      "FilingGroupHitCitation",
+      "FilingGroupHitCitationSource",
+      "FilingGroupHitPage",
+      "FilingGroupHitSection",
+      "FilingGroupTarget",
       "FilingItemCatalogEntry",
       "FilingKeywordAlert",
       "FilingKeywordAlertBatchWriteItem",
@@ -5452,6 +5701,7 @@
       "FilingSearchCoverage",
       "FilingSearchCoverageLexical",
       "FilingSearchCoverageMatches",
+      "FilingSearchGroup",
       "FilingSearchHit",
       "FilingSource",
       "FilingSymbolResolution",
@@ -5495,6 +5745,13 @@
       "GetStandardizedFinancials200ResponseMetaPointInTime",
       "GetStandardizedFinancialsDetailed200Response",
       "GetStandardizedFinancialsPresentation200Response",
+      "GroupedFilingSearchCoverage",
+      "GroupedFilingSearchCoverageAccess",
+      "GroupedFilingSearchCoverageLexical",
+      "GroupedFilingSearchCoverageMatches",
+      "GroupedSearchCoverage",
+      "GroupedSearchSourceCoverage",
+      "GroupedSearchWindow",
       "GrowthPeriod",
       "GuidanceItem",
       "GuidanceItemChangeVsPrior",
@@ -5679,6 +5936,7 @@
       "ListDocumentSections200Response",
       "ListEventTypeCatalog200Response",
       "ListEvents200Response",
+      "ListEvents200ResponseMeta",
       "ListExchangeCatalog200Response",
       "ListFactPlaces200Response",
       "ListFilerHoldings200Response",
@@ -5972,10 +6230,15 @@
       "ScriptVersion",
       "SearchCoverage",
       "SearchCoverageLeg",
+      "SearchFilingGroups200Response",
+      "SearchFilingGroups200ResponseMeta",
+      "SearchFilingGroups200ResponseMetaResolvedInner",
       "SearchFilings200Response",
       "SearchFilings200ResponseMeta",
       "SearchInvestorDocuments200Response",
       "SearchNews200Response",
+      "SearchTranscriptGroups200Response",
+      "SearchTranscriptGroups200ResponseMeta",
       "SearchTranscripts200Response",
       "SearchTranscripts200ResponseMeta",
       "SectionCatalogEntry",
@@ -6007,6 +6270,12 @@
       "TranscriptDiff",
       "TranscriptDiffChangesInner",
       "TranscriptDiffStats",
+      "TranscriptGroupExpand",
+      "TranscriptGroupHit",
+      "TranscriptGroupTarget",
+      "TranscriptSearchGroup",
+      "TranscriptSearchGroupEvent",
+      "TranscriptSearchGroupFilings",
       "TranscriptSearchHit",
       "TranscriptSearchHitSlide",
       "TranscriptSearchHitSpeaker",
@@ -6081,9 +6350,9 @@
   "provenance": {
     "repository": "https://github.com/outraday-org/invinite-data-api",
     "version": "1.0.0",
-    "specSha256": "615e955bf0f87ffc7c083a128c57bbc7eb7fb34280bcacc1bedaeee0fca3dedf",
+    "specSha256": "a7371ba4f25ea47909e34e73d794cbf434a653b10cc79cefa57a30e3686cf07d",
     "sourceHashes": {
-      "openapi.json": "615e955bf0f87ffc7c083a128c57bbc7eb7fb34280bcacc1bedaeee0fca3dedf",
+      "openapi.json": "a7371ba4f25ea47909e34e73d794cbf434a653b10cc79cefa57a30e3686cf07d",
       "openapitools.json": "0350a3db0a0a0adf49a7c7cdefe7eff466964480780e911b197763d202db1390",
       "package.json": "6aac26ee0e11b03eb9e37e7cf51582ecd2bad087478d6568f1fac1911333f9dc",
       "scripts/check-data-sdk-names.ts": "c9a457198b6002ee3050acae3a16c6411500347766e30df3b5768f19c3ca0d0f",
@@ -6115,7 +6384,7 @@
       "sdks/data/templates/typescript/pagination.mustache": "791dca34379f51b41544f3af56b50b404fa77e7ceaa1e38d8d3ebca9f1da7be2",
       "sdks/data/templates/typescript/webhooks.mustache": "ccac959040569b6b0077e4f0d2ea12faeba39059576588ddd6f0bffda21274da"
     },
-    "revision": "40b00249c74479222f5f513e37c4325bae7ceb4c",
-    "fingerprint": "3651e8adb8166d1e9e15f9a61b729a3ccd90f504377fb2977f141a60289ce2a6"
+    "revision": "29fb09dd82ccbee272382a4341d60d9a52a3ed9e",
+    "fingerprint": "b8bef097496fa58da97740e492ee90113d9fffeca929660d4bcdb908f1504ac0"
   }
 }

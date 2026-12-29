@@ -162,7 +162,7 @@ function useCalendarEvents(search: CalendarSearch, window: { from: string; to: s
         limit: CALENDAR_PAGE,
         scheduledAtGte: window.from,
         scheduledAtLte: window.to,
-        sort: "scheduled_at",
+        sort: search.sort ?? "scheduled_at",
         status: search.status ? [search.status] : undefined,
         toastErrors: false,
         type: search.eventType,

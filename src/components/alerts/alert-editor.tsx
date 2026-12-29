@@ -27,7 +27,7 @@ import { indicatorCatalogState } from "@/lib/alerts/indicator-capabilities";
 import { createAlertSubjectLookup } from "@/lib/alerts/subject-lookup";
 import { subjectEntriesOf, subjectEntriesWithApiProblems } from "@/lib/alerts/subject-selection-state";
 import { ApiRequestError, paramProblemsOf } from "@/lib/api/errors";
-import { useApiMutation, useIdempotencyKey } from "@/lib/api/mutations";
+import { endsSubmission, useApiMutation, useIdempotencyKey } from "@/lib/api/mutations";
 import { ALERT_QUERY_KEYS, ALERT_USER_QUERY_KEYS, useAlertsQuota, useAlertTemplates, useIndicatorCatalogInfinite } from "@/lib/api/queries";
 import { useApiKeyStore } from "@/lib/stores/api-key-store";
 
@@ -197,11 +197,36 @@ function WriteOutcomeNotice({
 
     if (isLimit(outcome.error)) return <LimitWithQuota error={outcome.error} />;
 
+    if (outcome.error instanceof ApiRequestError && outcome.error.status === 503) {
+        return (
+            <Notice badge="Unavailable" title="Alerts are currently disabled on the API">
+                {outcome.error.message || "Alerts are switched off right now. Your discovery filters can still be saved locally."}
+            </Notice>
+        );
+    }
+
+    const uncertain = !endsSubmission(outcome.error);
+
     return (
-        <ErrorState
-            error={outcome.error}
-            title="The API refused the alert"
-        />
+        <div className="flex flex-col gap-2">
+            <ErrorState
+                error={outcome.error}
+                title="The API refused the alert"
+            />
+            {uncertain && (
+                <Notice badge="Uncertain" title="Outcome uncertain — reconcile before retrying">
+                    <p>
+                        The request did not receive a final answer, so the alert may already exist. Check your
+                        {" "}
+                        <a className="text-primary underline-offset-4 hover:underline" href="/alerts">
+                            existing alerts
+                        </a>
+                        {" "}
+                        before retrying. Nothing is retried automatically; submitting the same alert again reuses the same Idempotency-Key.
+                    </p>
+                </Notice>
+            )}
+        </div>
     );
 }
 

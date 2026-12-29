@@ -1,4 +1,5 @@
-import { ArrowDownRight, ArrowUpRight, Minus } from "lucide-react";
+import { Link } from "@tanstack/react-router";
+import { ArrowDownRight, ArrowUpRight, ExternalLink, Minus } from "lucide-react";
 import * as React from "react";
 
 import type { V2Event, V2EventComparisonResponse, V2EventStatsResponse } from "@/lib/api/types";
@@ -343,12 +344,49 @@ function DiffSection({ event, eventId, historicalTicker, onSearchChange, search 
     );
 }
 
+function LinkedFilingsStrip({ event }: { event: Pick<V2Event, "periodic_report" | "results_filing"> }) {
+    const results = event.results_filing ?? null;
+
+    const periodic = event.periodic_report ?? null;
+
+    if (!results && !periodic) return null;
+
+    return (
+        <div className="flex flex-wrap items-center gap-3 text-xs">
+            <span className="text-muted-foreground">Linked SEC filings:</span>
+            {results && (
+                <Link
+                    className="text-primary inline-flex items-center gap-1 underline-offset-4 hover:underline"
+                    params={{ accession: results.accession }}
+                    to="/filings/$accession"
+                >
+                    <ExternalLink className="size-3" />
+                    {`Results ${results.form} (${results.accession})`}
+                </Link>
+            )}
+            {periodic && (
+                <Link
+                    className="text-primary inline-flex items-center gap-1 underline-offset-4 hover:underline"
+                    params={{ accession: periodic.accession }}
+                    to="/filings/$accession"
+                >
+                    <ExternalLink className="size-3" />
+                    {`Periodic ${periodic.form} (${periodic.accession})`}
+                </Link>
+            )}
+        </div>
+    );
+}
+
 /** Metrics & diff tab: call metadata, then how the call differs from the company's prior call. */
 export function MetricsDiffTab({ event, eventId, historicalTicker, onSearchChange, search }: CallTabProps) {
     return (
         <div className="flex flex-col gap-6">
             <Section title="Call metrics">
-                <MetricsSection eventId={eventId} />
+                <div className="flex flex-col gap-3">
+                    <LinkedFilingsStrip event={event} />
+                    <MetricsSection eventId={eventId} />
+                </div>
             </Section>
             <Section title="Versus the prior call">
                 <DiffSection event={event} eventId={eventId} historicalTicker={historicalTicker} onSearchChange={onSearchChange} search={search} />

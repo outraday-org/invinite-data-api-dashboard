@@ -689,3 +689,26 @@ export type V2PoliticianSide = V2PoliticianTrade["side"];
 export type V2PoliticianChamber = V2Politician["chamber"];
 export type V2InsiderRoleFilter = NonNullable<ApiQuery<"/v1/insiders">["role"]>;
 export type V2InsiderChangeKind = NonNullable<ApiQuery<"/v1/insiders/{owner}/portfolio-changes">["change"]>;
+
+// Call and filing discovery (Data API 21.2.0 candidate, backend tasks/2-call-filing-discovery tasks 5, 6, 8, 11):
+// grouped transcript search, grouped filing search, and deterministic cross-source evidence.
+export type V2TranscriptGroupSearchResponse = SecJson<ApiResponse<"/v1/search/transcripts/grouped", "get">>;
+export type V2TranscriptGroupRow = V2TranscriptGroupSearchResponse["data"][number];
+export type V2TranscriptGroupSource = "slides" | "spoken";
+export type V2TranscriptGroupSection = "prepared" | "qa";
+
+export type V2FilingGroupSearchResponse = SecJson<ApiResponse<"/v1/search/filings/grouped", "get">>;
+export type V2FilingGroupRow = V2FilingGroupSearchResponse["data"][number];
+
+export type V2DiscoveryEvidenceResponse = SecJson<ApiResponse<"/v1/discovery/evidence", "get">>;
+export type V2DiscoveryEvidencePart
+    = | "audio"
+        | "call_comparison"
+        | "filing_diff"
+        | "guidance"
+        | "qa"
+        | "related_event"
+        | "related_filing"
+        | "slides";
+export type V2DiscoveryEvidenceLinkKind = NonNullable<ApiQuery<"/v1/discovery/evidence">["related_link_kind"]>;
+export type V2DiscoveryEvidenceSourceType = NonNullable<ApiQuery<"/v1/discovery/evidence">["source_type"]>;

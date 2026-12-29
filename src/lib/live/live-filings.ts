@@ -1,6 +1,7 @@
 import type { V2Filing } from "@/lib/api/types";
 import type { FilingListRow } from "@/lib/sec/parity";
 
+import type { StreamMode, StreamStop } from "./stream-socket";
 import type { LiveFiling } from "./ws-frames";
 
 /**
@@ -19,6 +20,194 @@ export function addLiveFiling(held: ReadonlyArray<ReceivedFiling>, filing: LiveF
     if (held.some(entry => entry.filing.accession_number === filing.accession_number)) return [...held];
 
     return [{ filing, receivedAt }, ...held].slice(0, max);
+}
+
+/**
+ * Push a unique `new_filing` onto `held`, reporting whether it was added and whether the `max`-row buffer overflowed
+ * (evicting an older entry). Duplicate accessions are no-ops and preserve the existing array reference.
+ */
+export function pushLiveFiling(
+    held: ReadonlyArray<ReceivedFiling>,
+    filing: LiveFiling,
+    receivedAt: string,
+    max = MAX_LIVE_FILINGS,
+): { added: boolean; filings: ReadonlyArray<ReceivedFiling>; overflowed: boolean } {
+    if (held.some(entry => entry.filing.accession_number === filing.accession_number)) {
+        return { added: false, filings: held, overflowed: false };
+    }
+
+    const overflowed = held.length >= max;
+
+    return {
+        added: true,
+        filings: [{ filing, receivedAt }, ...held].slice(0, max),
+        overflowed,
+    };
+}
+
+/** Observed state of an already-mounted live filings feed (never opens a socket or subscription). */
+export type LiveFilingsSignal = {
+    enabled: boolean;
+    filings: ReadonlyArray<ReceivedFiling>;
+    mode?: StreamMode;
+    overflowCount?: number;
+    reconnectCount?: number;
+    stop?: null | StreamStop;
+};
+
+/** Subset of submitted SEC filing search filters relevant to live `new_filing` staleness checks. */
+export type SecSearchStalenessFilter = {
+    accession?: string;
+    form?: string;
+    from?: string;
+    to?: string;
+};
+
+/** Snapshot taken at submit/refresh time so pre-existing arrivals and duplicate arrays never falsely mark stale. */
+export type LiveFilingsStalenessBaseline = {
+    overflowCount: number;
+    reconnectCount: number;
+    seenAccessions: ReadonlySet<string>;
+};
+
+export type LiveFilingsStalenessDecision
+    = | { kind: "fresh" }
+        | { kind: "stale"; reason: string; trigger: "arrival" | "overflow" | "reconnect" };
+
+/** Snapshot the live feed's unique accessions and gap counters at the moment a search is submitted or refreshed. */
+export function snapshotLiveFilingsBaseline(signal: LiveFilingsSignal | undefined): LiveFilingsStalenessBaseline {
+    if (!signal || !signal.enabled) {
+        return { overflowCount: 0, reconnectCount: 0, seenAccessions: new Set<string>() };
+    }
+
+    return {
+        overflowCount: signal.overflowCount ?? 0,
+        reconnectCount: signal.reconnectCount ?? 0,
+        seenAccessions: new Set(signal.filings.map(entry => entry.filing.accession_number)),
+    };
+}
+
+/**
+ * Whether a live `new_filing` frame could affect a submitted SEC filing search.
+ * Conservatively ignores `item` and `exhibitType` filters because `new_filing` frames carry neither.
+ */
+export function liveFilingMatchesSecSearch(
+    filing: LiveFiling,
+    filters: SecSearchStalenessFilter,
+    scopedSymbol?: string,
+): boolean {
+    const scope = scopedSymbol?.trim() ?? "";
+
+    if (scope.length > 0) {
+        const paddedScope = padCik(scope);
+
+        if (paddedScope !== null) {
+            if (padCik(filing.cik) !== paddedScope) return false;
+        }
+        else if (!isFilingOf(filing, scope)) {
+            return false;
+        }
+    }
+
+    const wantedAccession = filters.accession?.trim();
+
+    if (wantedAccession && filing.accession_number !== wantedAccession) return false;
+
+    const wantedForms = commaList(filters.form);
+
+    if (wantedForms.length > 0) {
+        const formUpper = filing.form_type.toUpperCase();
+
+        const formMatched = wantedForms.some((wanted) => {
+            const upper = wanted.toUpperCase();
+
+            return formUpper === upper || formUpper.startsWith(`${upper}/`);
+        });
+
+        if (!formMatched) return false;
+    }
+
+    const filedDay = filing.filing_date.slice(0, 10);
+
+    if (filters.from && filedDay < filters.from) return false;
+
+    if (filters.to && filedDay > filters.to) return false;
+
+    return true;
+}
+
+/**
+ * Evaluate whether an already-mounted live filings feed indicates a submitted SEC search snapshot may be stale.
+ * Observes unique `accession_number` values rather than array identity, and conservatively flags reconnects without
+ * replay or 200-row buffer saturation. Never merges live payloads or triggers fetches.
+ */
+export function evaluateLiveFilingsStaleness(
+    signal: LiveFilingsSignal | undefined,
+    baseline: LiveFilingsStalenessBaseline,
+    filters: SecSearchStalenessFilter,
+    scopedSymbol?: string,
+): LiveFilingsStalenessDecision {
+    if (!signal || !signal.enabled) return { kind: "fresh" };
+
+    if ((signal.reconnectCount ?? 0) > baseline.reconnectCount) {
+        return {
+            kind: "stale",
+            reason: "Live feed reconnected without replay; newer matching filings may have arrived. Click Refresh results to check.",
+            trigger: "reconnect",
+        };
+    }
+
+    const unseen: Array<ReceivedFiling> = [];
+
+    const matching: Array<LiveFiling> = [];
+
+    const seenInBatch = new Set<string>();
+
+    for (const entry of signal.filings) {
+        const accession = entry.filing.accession_number;
+
+        if (baseline.seenAccessions.has(accession) || seenInBatch.has(accession)) continue;
+
+        seenInBatch.add(accession);
+
+        unseen.push(entry);
+
+        if (liveFilingMatchesSecSearch(entry.filing, filters, scopedSymbol)) {
+            matching.push(entry.filing);
+        }
+    }
+
+    if (matching.length > 0) {
+        const forms = [...new Set(matching.map(filing => filing.form_type))].slice(0, 3).join(", ");
+
+        const count = matching.length;
+
+        const summary = count === 1
+            ? `1 new matching SEC filing arrived (${forms})`
+            : `${count} new matching SEC filings arrived (${forms})`;
+
+        return {
+            kind: "stale",
+            reason: `${summary}. Click Refresh results to re-run this search.`,
+            trigger: "arrival",
+        };
+    }
+
+    const currentIds = new Set(signal.filings.map(entry => entry.filing.accession_number));
+
+    const evictedFromFullBuffer = signal.filings.length >= MAX_LIVE_FILINGS
+        && unseen.length > 0
+        && [...baseline.seenAccessions].some(id => !currentIds.has(id));
+
+    if ((signal.overflowCount ?? 0) > baseline.overflowCount || evictedFromFullBuffer) {
+        return {
+            kind: "stale",
+            reason: `Live filing buffer reached capacity (${MAX_LIVE_FILINGS} filings); newer matching filings may have arrived. Click Refresh results to check.`,
+            trigger: "overflow",
+        };
+    }
+
+    return { kind: "fresh" };
 }
 
 /** Whether a live filing belongs to an instrument page: the frame's `ticker` is the company's primary listing. */

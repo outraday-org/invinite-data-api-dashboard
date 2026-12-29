@@ -13,6 +13,7 @@ import { DayRange } from "@/components/ui/day-range";
 import { FilterBar, FilterField } from "@/components/ui/filter-bar";
 import { FilterSelect } from "@/components/ui/filter-select";
 import { Input } from "@/components/ui/input";
+import { browseExtensionsAvailable } from "@/lib/api/discovery";
 import { joinCompanyList, parseCompanyList } from "@/lib/company-list";
 import { optionalCompanyList, orderedWindow } from "@/lib/url-state";
 
@@ -43,6 +44,14 @@ const DATE_KINDS = ["confirmed", "estimated"] as const satisfies ReadonlyArray<V
 /** `status` of `/v1/events`: where the call stands (omitted = every status, cancelled included). */
 const EVENT_STATUSES = ["upcoming", "live", "ended"] as const satisfies ReadonlyArray<V2EventStatus>;
 
+const CALENDAR_SORT_VALUES = ["call_at", "-transcript_published_at"] as const;
+
+const CALENDAR_SORT_OPTIONS: Array<{ label: string; value: "scheduled_at" | (typeof CALENDAR_SORT_VALUES)[number] }> = [
+    { label: "Scheduled time", value: "scheduled_at" },
+    { label: "Next confirmed call", value: "call_at" },
+    { label: "Recently published transcript", value: "-transcript_published_at" },
+];
+
 // Every field optional: a bare `/earnings-calendar` link means "around today";
 // an invalid value falls back to its default instead of failing the route.
 const calendarSearchSchema = z.object({
@@ -59,6 +68,8 @@ const calendarSearchSchema = z.object({
     fiscalYear: z.coerce.number().int().min(1900).max(2200).optional().catch(undefined),
     from: z.iso.date().optional().catch(undefined),
     session: z.enum(SESSIONS).optional().catch(undefined),
+    /** Optional Task 4 browse sort (`call_at` or `-transcript_published_at`; absent = default `scheduled_at`). */
+    sort: z.enum(CALENDAR_SORT_VALUES).optional().catch(undefined),
     status: z.enum(EVENT_STATUSES).optional().catch(undefined),
     to: z.iso.date().optional().catch(undefined),
     // A day of the week the strip shows (absent = the selected day's week): browsing weeks never changes `day`.
@@ -146,12 +157,13 @@ const FILTER_RESET = {
     fiscalYear: undefined,
     from: undefined,
     session: undefined,
+    sort: undefined,
     status: undefined,
     to: undefined,
 } satisfies Partial<CalendarSearch>;
 
 /** The filters behind "More filters" (rarely needed); the day range counts once. */
-const MORE_KEYS = ["company", "dateKind", "status", "calendarStatus", "fiscalYear", "fiscalQuarter"] as const satisfies ReadonlyArray<keyof CalendarSearch>;
+const MORE_KEYS = ["company", "dateKind", "status", "calendarStatus", "fiscalYear", "fiscalQuarter", "sort"] as const satisfies ReadonlyArray<keyof CalendarSearch>;
 
 const MAIN_KEYS = ["eventType", "session"] as const satisfies ReadonlyArray<keyof CalendarSearch>;
 
@@ -199,8 +211,31 @@ export function CalendarFilters({ onChange, search }: { onChange: (patch: Partia
 
 /** The fields behind "More filters". */
 function MoreCalendarFilters({ onChange, search }: { onChange: (patch: Partial<CalendarSearch>) => void; search: CalendarSearch }) {
+    const browse = browseExtensionsAvailable();
+
+    const showSort = browse.eventsCallAt || browse.eventsTranscriptPublishedAt;
+
+    const sortOptions = CALENDAR_SORT_OPTIONS.filter(option =>
+        option.value === "scheduled_at"
+        || (option.value === "call_at" && browse.eventsCallAt)
+        || (option.value === "-transcript_published_at" && browse.eventsTranscriptPublishedAt));
+
     return (
         <>
+            {showSort && (
+                <FilterField label="Order">
+                    {id => (
+                        <FilterSelect
+                            aria-label="Order"
+                            className="w-full"
+                            id={id}
+                            onValueChange={value => onChange({ sort: value === "scheduled_at" ? undefined : value })}
+                            options={sortOptions}
+                            value={search.sort ?? "scheduled_at"}
+                        />
+                    )}
+                </FilterField>
+            )}
             <FilterField label="Companies" span={2}>
                 {id => (
                     <CompanyFilter id={id} onChange={companies => onChange({ company: joinCompanyList(companies) })} value={parseCompanyList(search.company)} />
