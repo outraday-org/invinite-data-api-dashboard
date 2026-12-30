@@ -22,6 +22,7 @@ import {
     XBRL_CHECK_LABELS,
 } from "@/lib/earnings/extraction";
 import { formatDay } from "@/lib/format";
+import { callHistoryCompany } from "@/lib/instruments";
 
 import type { CallTabProps } from "../call-tabs";
 
@@ -150,11 +151,11 @@ export function KpiSeriesView({
     );
 }
 
-/** KPI series tab (Data API 12.1): `/v1/kpi-series?company=<the event's company>`, every page. */
-export function KpiSeriesTab({ event }: CallTabProps) {
+/** KPI series tab (Data API 12.1): `/v1/kpi-series?company=<the event's ticker>`, every page. */
+export function KpiSeriesTab({ event, historicalTicker }: CallTabProps) {
     const [segment, setSegment] = React.useState<null | string>(null);
 
-    const query = useV2KpiSeriesInfinite({ company: event.cik });
+    const query = useV2KpiSeriesInfinite({ company: callHistoryCompany(event, historicalTicker) });
 
     useAutoLoadPages({ ...query, hasNextPage: Boolean(query.hasNextPage) });
 

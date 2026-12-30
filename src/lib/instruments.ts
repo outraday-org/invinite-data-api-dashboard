@@ -1,4 +1,4 @@
-import type { V2ActiveFilter, V2Dataset, V2FundStructure, V2Instrument, V2InstrumentType } from "@/lib/api/types";
+import type { V2ActiveFilter, V2Dataset, V2Event, V2FundStructure, V2Instrument, V2InstrumentType } from "@/lib/api/types";
 
 /**
  * The dashboard's view of an instrument (Data API 7.0): its type badge and which sections of `/$ticker` exist for it.
@@ -92,6 +92,14 @@ export function servedDatasets(instrument: Pick<V2Instrument, "datasets">): Read
 /** Stable company identity for historical reads; listed requests keep their existing ticker. */
 export function instrumentSubject(instrument: Pick<V2Instrument, "company" | "is_active" | "symbol">): string {
     return !instrument.is_active && instrument.company?.cik ? instrument.company.cik : instrument.symbol;
+}
+
+/**
+ * `company=` of a call page's history reads (guidance, KPIs, KPI series): the ticker, so a company's earlier legal
+ * entities come along (the API reads a CIK exactly). A delisted page keeps the CIK: its ticker may be reused.
+ */
+export function callHistoryCompany(event: Pick<V2Event, "cik" | "symbol">, historicalTicker: string | undefined): string {
+    return historicalTicker ? event.cik : event.symbol;
 }
 
 /** Keep historical event links under the current subject's URL; listed pages keep each event's own symbol. */

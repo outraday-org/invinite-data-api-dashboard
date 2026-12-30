@@ -13,6 +13,7 @@ import { useV2EventComparison, useV2EventsInfinite, useV2EventStats } from "@/li
 import { eventLabel, formatMs } from "@/lib/earnings/format";
 import { formatDecimal, formatSigned, percent, TONE_SHIFT_LABELS } from "@/lib/earnings/labels";
 import { formatDay } from "@/lib/format";
+import { callHistoryCompany } from "@/lib/instruments";
 
 import type { CallTabProps } from "../call-tabs";
 
@@ -314,7 +315,7 @@ function DiffSection({ event, eventId, historicalTicker, onSearchChange, search 
 
     // The company's earlier calls, asked only once the picker opens (or a `?prior=` needs its label).
     const callsQuery = useV2EventsInfinite({
-        company: event.cik,
+        company: callHistoryCompany(event, historicalTicker),
         enabled: pickerOpened || search.prior !== undefined,
         limit: 50,
         // A day (`format: date`; an instant is a 400): this call's own row is dropped below.

@@ -16,6 +16,7 @@ import {
     ROLE_GROUPS,
     roleGroup,
 } from "@/lib/earnings/labels";
+import { callHistoryCompany } from "@/lib/instruments";
 
 import type { CallTabProps } from "../call-tabs";
 
@@ -94,7 +95,7 @@ export function PeopleSearchLinks({ company, eventId, symbol }: { company: strin
  * the people search opens scoped to this call or the company. v2 serves no participation flags vs the prior call (new
  * CFO, first appearances): that section of v1 is gone.
  */
-export function ParticipantsTab({ event, eventId }: CallTabProps) {
+export function ParticipantsTab({ event, eventId, historicalTicker }: CallTabProps) {
     const { data, error, isLoading } = useV2Participants(eventId);
 
     if (error) return <MediaState error={error} notFound={NO_TRANSCRIPT_TITLE} operationId="listParticipants" title="Failed to load participants" />;
@@ -112,7 +113,7 @@ export function ParticipantsTab({ event, eventId }: CallTabProps) {
 
     return (
         <div className="flex flex-col gap-3">
-            <PeopleSearchLinks company={event.cik} eventId={eventId} symbol={event.symbol} />
+            <PeopleSearchLinks company={callHistoryCompany(event, historicalTicker)} eventId={eventId} symbol={event.symbol} />
             <Table>
                 <TableHeader>
                     <TableRow>

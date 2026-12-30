@@ -2,6 +2,7 @@ import * as React from "react";
 
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { guidanceHistoryMetric, guidanceMetricLabel } from "@/lib/earnings/labels";
+import { callHistoryCompany } from "@/lib/instruments";
 import { useApiKeyStore } from "@/lib/stores/api-key-store";
 
 import type { CallTabProps } from "../call-tabs";
@@ -64,8 +65,8 @@ export function GuidanceTab({ event, eventId, historicalTicker }: CallTabProps) 
                     )
                 : <KpiTable eventId={eventId} onMetricClick={setKpiHistory} />}
 
-            <GuidanceHistoryPanel company={event.cik} historicalTicker={historicalTicker} onClose={() => setHistory(null)} target={visibleHistory} />
-            <KpiHistoryPanel company={event.cik} historicalTicker={historicalTicker} metric={kpiHistory} onClose={() => setKpiHistory(null)} />
+            <GuidanceHistoryPanel company={callHistoryCompany(event, historicalTicker)} historicalTicker={historicalTicker} onClose={() => setHistory(null)} target={visibleHistory} />
+            <KpiHistoryPanel company={callHistoryCompany(event, historicalTicker)} historicalTicker={historicalTicker} metric={kpiHistory} onClose={() => setKpiHistory(null)} />
         </div>
     );
 }

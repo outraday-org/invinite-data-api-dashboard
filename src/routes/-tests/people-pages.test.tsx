@@ -217,6 +217,17 @@ describe("Participants tab", () => {
 
         expect(screen.getByRole("link", { name: "on this call" })).toHaveAttribute("href", `/people?event=${EVENT_IDS.aapl}`);
 
+        // By ticker: the API reads a CIK exactly, so only a ticker brings a company's earlier legal entities along.
+        expect(screen.getByRole("link", { name: "on every AAPL call" })).toHaveAttribute("href", `/people?company=${event.symbol}`);
+    });
+
+    it("a delisted page keeps the CIK for the company's people search", () => {
+        participants.data = PERSON_PARTICIPATIONS;
+
+        const props = { event, eventId: event.event_id, historicalTicker: event.symbol } as React.ComponentProps<typeof ParticipantsTab>;
+
+        render(<ParticipantsTab {...props} />);
+
         expect(screen.getByRole("link", { name: "on every AAPL call" })).toHaveAttribute("href", `/people?company=${event.cik}`);
     });
 });
