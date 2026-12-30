@@ -57,7 +57,8 @@ export type AsReportedExplainTarget = {
     memberKey?: string;
     period: string;
     rows?: ReadonlyArray<V2StatementPeriod>;
-    scope?: ReportedLookupScope;
+    /** The page's cutoff, and its ticker (the company the value lookups ask with). */
+    scope?: ReportedLookupScope & { company?: string };
     vintages?: FinancialVintagesTarget | null;
 };
 
@@ -309,8 +310,8 @@ export function AsReportedExplainDialog({ onClose, retainedPeriod = null, target
                 </DialogContent>
             </Dialog>
             <FilingDocumentDialog onClose={() => setDocument(null)} target={document} />
-            <ValueFilingDialog cik={target?.cik ?? null} onClose={() => setValue(null)} rows={rows} scope={scope} target={value} />
-            <PeriodFilingDialog cik={target?.cik ?? null} onClose={() => setPeriod(null)} rows={rows} scope={scope} target={period} />
+            <ValueFilingDialog cik={scope?.company ?? target?.cik ?? null} onClose={() => setValue(null)} rows={rows} scope={scope} target={value} />
+            <PeriodFilingDialog cik={scope?.company ?? target?.cik ?? null} onClose={() => setPeriod(null)} rows={rows} scope={scope} target={period} />
         </>
     );
 }

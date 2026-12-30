@@ -3,6 +3,8 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
+import type { V2StatementPeriod } from "@/lib/api/types";
+
 import { OPERATIONS } from "@/lib/api/operations.gen";
 import { FINANCIAL_CONTRACT_PIN } from "@/lib/api/request-middleware";
 import { toCsv } from "@/lib/export";
@@ -619,5 +621,21 @@ describe("Task 46 exact period intervals, foreign identity, and Task 11 vectors"
             ok: false,
             reason_code: "ambiguous_share_basis",
         });
+    });
+});
+
+describe("statementColumns across a company's legal entities", () => {
+    it("keeps each period's own CIK, so a period before the change links its own filer", () => {
+        const row = (cik: string, year: number) => ({
+            company: { cik, ticker: "XOM" },
+            currency: "USD",
+            period_end: `${year}-12-31`,
+            period_start: `${year}-01-01`,
+            source: { accession: "0000000000-26-000001", filed_at: "2026-02-01T00:00:00Z", form: "10-K" },
+            statements: {},
+        }) as unknown as V2StatementPeriod;
+
+        expect(statementColumns([row("0002115436", 2026), row("0000034088", 2025)], "income-statement").map(column => column.cik))
+            .toEqual(["0002115436", "0000034088"]);
     });
 });

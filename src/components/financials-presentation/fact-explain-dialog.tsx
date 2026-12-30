@@ -328,7 +328,7 @@ export function FactExplainDialog({ onClose, rows = [], scope, target }: {
             </Dialog>
             <SecSourceDialog onClose={() => setSource(null)} target={source} />
             <FilingDocumentDialog onClose={() => setDocument(null)} target={document} />
-            <ValueFilingDialog cik={fact.data?.company.cik ?? null} onClose={() => setValue(null)} rows={rows} scope={lookupScope} target={value} />
+            <ValueFilingDialog cik={effectiveScope?.company ?? fact.data?.company.cik ?? null} onClose={() => setValue(null)} rows={rows} scope={lookupScope} target={value} />
         </>
     );
 }

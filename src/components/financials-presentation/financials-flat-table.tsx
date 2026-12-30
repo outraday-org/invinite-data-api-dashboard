@@ -177,9 +177,15 @@ export function FinancialsFlatTable({ cik = null, columns, filedValues = false, 
 
                                         const concept = line.concept ?? line.id;
 
+                                        // The value's own filer (filing links); reads by company ask with the page's
+                                        // ticker, because an earlier CIK of the company is not listed any more.
+                                        const columnCik = column.cik ?? cik;
+
+                                        const company = reportedScope?.company ?? columnCik;
+
                                         // Only a directly reported as-reported summary value opens its filed values.
                                         const vintages = filedValues && cell && cell.quality === "reported" && !cell.factId && !cell.reported
-                                            ? filedValuesTarget(cik, concept, column.periodEnd, column.periodStart ?? null, line.dimensions)
+                                            ? filedValuesTarget(company, concept, column.periodEnd, column.periodStart ?? null, line.dimensions)
                                             : null;
 
                                         const valueId = `${tableId}-v-${rowIndex}-${index}`;
@@ -217,7 +223,7 @@ export function FinancialsFlatTable({ cik = null, columns, filedValues = false, 
                                                                     }
                                                                     else if (cell.reported) {
                                                                         setExplainingReported({
-                                                                            cik,
+                                                                            cik: columnCik,
                                                                             concept,
                                                                             dimensions: line.dimensions,
                                                                             displayedText: text,
@@ -226,7 +232,7 @@ export function FinancialsFlatTable({ cik = null, columns, filedValues = false, 
                                                                             period,
                                                                             rows,
                                                                             scope: reportedScope,
-                                                                            vintages: filedValuesTarget(cik, concept, column.periodEnd, column.periodStart ?? null, line.dimensions),
+                                                                            vintages: filedValuesTarget(company, concept, column.periodEnd, column.periodStart ?? null, line.dimensions),
                                                                         });
                                                                     }
                                                                 }}

@@ -194,7 +194,7 @@ export type ValueFilingTarget = { ref: ValueRef; title: string };
 
 /**
  * A formula member's filing, framed at the value: found in the loaded as-reported detailed rows (`rows`), else in one
- * as-reported detailed request of the member's period type (`cik` = the company; null = none can be asked).
+ * as-reported detailed request of the member's period type (`cik` = the page's ticker, else the CIK; null = none can be asked).
  */
 export function ValueFilingDialog({ cik, onClose, rows = [], scope, target }: {
     cik: null | string;

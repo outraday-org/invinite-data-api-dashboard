@@ -227,7 +227,9 @@ export function FinancialsPresentationTable({
 
         if (!node || !period || typeof node.value !== "number") return;
 
-        const scope = reportedScope ?? { company: period.company.cik, period: period.period, statement };
+        // Ask by the page's ticker: an earlier CIK of the company (a period before a change of its legal entity) is not
+        // listed any more. `cik` stays the row's own, for its filing links and the echo check.
+        const scope = reportedScope ?? { company: period.company.ticker ?? period.company.cik, period: period.period, statement };
 
         const cik = period.company.cik;
 
@@ -259,7 +261,7 @@ export function FinancialsPresentationTable({
             memberKey: node.dimensions?.length ? node.key : undefined,
             period: `${qualifiedLabel(row)} · ${periods[index].label}`,
             scope,
-            vintages: filedValuesTarget(cik, node.concept, period.period_end, statement === "balance-sheet" ? null : period.period_start, node.dimensions),
+            vintages: filedValuesTarget(scope.company, node.concept, period.period_end, statement === "balance-sheet" ? null : period.period_start, node.dimensions),
         });
     };
 

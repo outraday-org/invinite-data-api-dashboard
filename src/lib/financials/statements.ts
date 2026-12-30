@@ -210,6 +210,11 @@ export type StatementLine = {
 
 export type StatementColumn = {
     label: string;
+    /**
+     * The CIK of the period's row: a period before a change of the company's legal entity carries the earlier CIK
+     * (`meta.history`), so each column links its own filer's filings.
+     */
+    cik?: string;
     /** First day of the period (null for an instant / not stated): the "Filed values" request's `period_start`. */
     periodStart?: null | string;
     /** Last day of the period: the "Filed values" request's `period_end`. */
@@ -318,6 +323,7 @@ export function statementColumns(rows: ReadonlyArray<V2StatementPeriod>, stateme
     const instant = statement === "balance-sheet";
 
     return rows.map(row => ({
+        cik: row.company.cik,
         label: periodLabel(instant ? { ...row, period_start: null } : row),
         periodEnd: row.period_end,
         periodStart: instant ? null : row.period_start ?? null,
