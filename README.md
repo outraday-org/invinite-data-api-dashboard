@@ -67,10 +67,10 @@ classifies past reactions, not future performance or trade instructions.
 ## API types
 
 `openapi.json`, `sdk-contract.json`, `alert-field-manifest.json` and `filing-form-selection.json` currently adopt the
-`2-permanent-instrument-ids` release bundle from `../invinite-data-api/reference/` (OpenAPI SHA-256
-`615e955bf0f87ffc7c083a128c57bbc7eb7fb34280bcacc1bedaeee0fca3dedf`, `FINANCIAL_CONTRACT_PIN`
-`21.0.0:615e955bf0f87ffc`, API `29fb09dd`, SDK release `21.1.0`; the pin prefix is not the SDK release version).
-Previously they pinned the `data-sdk-v21.0.0` quota-free bundle (`b0d5d5f5022c7e69...`) and `data-sdk-v20.8.0`
+`reference/` files of the Data API tag `deploy/21.4.0` (`af92b5f7`, live 2026-12-31; OpenAPI SHA-256
+`166049788b47b8a4f2450c211c78ba624307bda497db1ff8aab46e314c755790`, `FINANCIAL_CONTRACT_PIN`
+`21.0.0:166049788b47b8a4`, SDK release `21.4.0`; the pin prefix is not the SDK release version).
+Previously they pinned the `2-permanent-instrument-ids` bundle (`615e955bf0f87ffc...`, SDK `21.1.0`), the `data-sdk-v21.0.0` quota-free bundle (`b0d5d5f5022c7e69...`) and `data-sdk-v20.8.0`
 (`ab3cc06f820c9dbf487a97205a2f209ecf1a67ff8f003acac34fbb0c83fbeeee`). The dashboard generates locally from the pinned
 SDK contract; it does not install the SDK package. How to adopt a new bundle: `CLAUDE.md`, "Data contract ownership".
 Filings, transcript, investor-document and news search each have a two-credit base cost per request. A filings
