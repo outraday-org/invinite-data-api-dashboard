@@ -9,156 +9,86 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
-import { Route as TranscriptSearchRouteImport } from './routes/transcript-search'
-import { Route as StatusRouteImport } from './routes/status'
-import { Route as ScreenRouteImport } from './routes/screen'
-import { Route as OwnershipFilingsRouteImport } from './routes/ownership-filings'
-import { Route as NewsFeedRouteImport } from './routes/news-feed'
-import { Route as MarketHolidaysRouteImport } from './routes/market-holidays'
-import { Route as LiveCallsRouteImport } from './routes/live-calls'
-import { Route as LicensingRouteImport } from './routes/licensing'
-import { Route as IpoCalendarRouteImport } from './routes/ipo-calendar'
-import { Route as InstrumentsRouteImport } from './routes/instruments'
-import { Route as InstitutionsRouteImport } from './routes/institutions'
-import { Route as InsiderPoliticianTradesRouteImport } from './routes/insider-politician-trades'
-import { Route as FundsRouteImport } from './routes/funds'
-import { Route as EarningsCalendarRouteImport } from './routes/earnings-calendar'
-import { Route as CatalogRouteImport } from './routes/catalog'
-import { Route as CalendarRouteImport } from './routes/calendar'
+import { Route as IndexRouteImport } from './routes/index'
+import { Route as TickerRouteRouteImport } from './routes/$ticker/route'
 import { Route as AccountRouteImport } from './routes/account'
 import { Route as AlertsRouteRouteImport } from './routes/alerts/route'
-import { Route as TickerRouteRouteImport } from './routes/$ticker/route'
-import { Route as IndexRouteImport } from './routes/index'
-import { Route as PoliticiansIndexRouteImport } from './routes/politicians/index'
-import { Route as PeopleIndexRouteImport } from './routes/people/index'
-import { Route as OfferingsIndexRouteImport } from './routes/offerings/index'
-import { Route as InsidersIndexRouteImport } from './routes/insiders/index'
-import { Route as FilingsIndexRouteImport } from './routes/filings/index'
-import { Route as AlertsIndexRouteImport } from './routes/alerts/index'
+import { Route as CalendarRouteImport } from './routes/calendar'
+import { Route as CatalogRouteImport } from './routes/catalog'
+import { Route as EarningsCalendarRouteImport } from './routes/earnings-calendar'
+import { Route as FundsRouteImport } from './routes/funds'
+import { Route as InsiderPoliticianTradesRouteImport } from './routes/insider-politician-trades'
+import { Route as InstitutionsRouteImport } from './routes/institutions'
+import { Route as InstrumentsRouteImport } from './routes/instruments'
+import { Route as IpoCalendarRouteImport } from './routes/ipo-calendar'
+import { Route as LicensingRouteImport } from './routes/licensing'
+import { Route as LiveCallsRouteImport } from './routes/live-calls'
+import { Route as MarketHolidaysRouteImport } from './routes/market-holidays'
+import { Route as NewsFeedRouteImport } from './routes/news-feed'
+import { Route as OwnershipFilingsRouteImport } from './routes/ownership-filings'
+import { Route as ScreenRouteImport } from './routes/screen'
+import { Route as StatusRouteImport } from './routes/status'
+import { Route as TranscriptSearchRouteImport } from './routes/transcript-search'
 import { Route as TickerIndexRouteImport } from './routes/$ticker/index'
-import { Route as UsMacroYieldCurveRouteImport } from './routes/us-macro/yield-curve'
-import { Route as UsMacroLaborRouteImport } from './routes/us-macro/labor'
-import { Route as UsMacroInflationRouteImport } from './routes/us-macro/inflation'
-import { Route as UsMacroGdpRouteImport } from './routes/us-macro/gdp'
-import { Route as SecDatasetsRouteImport } from './routes/sec/datasets'
-import { Route as SecCikRouteImport } from './routes/sec/$cik'
-import { Route as PoliticiansPoliticianRouteImport } from './routes/politicians/$politician'
-import { Route as PeoplePersonIdRouteImport } from './routes/people/$personId'
-import { Route as OfferingsOfferingIdRouteImport } from './routes/offerings/$offeringId'
-import { Route as InsidersOwnerRouteImport } from './routes/insiders/$owner'
-import { Route as FilingsAccessionRouteImport } from './routes/filings/$accession'
-import { Route as ApprovePreviewIdRouteImport } from './routes/approve/$previewId'
-import { Route as AlertsNewRouteImport } from './routes/alerts/new'
-import { Route as AlertsEventsRouteImport } from './routes/alerts/events'
+import { Route as AlertsIndexRouteImport } from './routes/alerts/index'
 import { Route as AlertsIdRouteImport } from './routes/alerts/$id'
-import { Route as AlertsWebhooksIndexRouteImport } from './routes/alerts/webhooks/index'
-import { Route as AlertsUsersIndexRouteImport } from './routes/alerts/users/index'
-import { Route as AlertsScriptsIndexRouteImport } from './routes/alerts/scripts/index'
-import { Route as TickerXbrlIndexRouteImport } from './routes/$ticker/xbrl/index'
-import { Route as TickerStockSplitsIndexRouteImport } from './routes/$ticker/stock-splits/index'
-import { Route as TickerSegmentedFinancialsIndexRouteImport } from './routes/$ticker/segmented-financials/index'
-import { Route as TickerPoliticianTradesIndexRouteImport } from './routes/$ticker/politician-trades/index'
-import { Route as TickerNewsIndexRouteImport } from './routes/$ticker/news/index'
-import { Route as TickerMarketHolidaysIndexRouteImport } from './routes/$ticker/market-holidays/index'
-import { Route as TickerIposIndexRouteImport } from './routes/$ticker/ipos/index'
-import { Route as TickerInsiderTradesIndexRouteImport } from './routes/$ticker/insider-trades/index'
-import { Route as TickerHoldingsIndexRouteImport } from './routes/$ticker/holdings/index'
-import { Route as TickerHoldersIndexRouteImport } from './routes/$ticker/holders/index'
-import { Route as TickerFinancialsIndexRouteImport } from './routes/$ticker/financials/index'
-import { Route as TickerFinancialsStandardizedIndexRouteImport } from './routes/$ticker/financials-standardized/index'
-import { Route as TickerFinancialsRatiosIndexRouteImport } from './routes/$ticker/financials-ratios/index'
-import { Route as TickerFinancialsGrowthIndexRouteImport } from './routes/$ticker/financials-growth/index'
-import { Route as TickerFinancialsCagrIndexRouteImport } from './routes/$ticker/financials-cagr/index'
-import { Route as TickerFinancialsAsReportedIndexRouteImport } from './routes/$ticker/financials-as-reported/index'
-import { Route as TickerFilingsIndexRouteImport } from './routes/$ticker/filings/index'
-import { Route as TickerEarningsCallsIndexRouteImport } from './routes/$ticker/earnings-calls/index'
-import { Route as TickerEarningsCalendarIndexRouteImport } from './routes/$ticker/earnings-calendar/index'
-import { Route as TickerDocumentsIndexRouteImport } from './routes/$ticker/documents/index'
+import { Route as AlertsEventsRouteImport } from './routes/alerts/events'
+import { Route as AlertsNewRouteImport } from './routes/alerts/new'
+import { Route as ApprovePreviewIdRouteImport } from './routes/approve/$previewId'
+import { Route as FilingsIndexRouteImport } from './routes/filings/index'
+import { Route as FilingsAccessionRouteImport } from './routes/filings/$accession'
+import { Route as InsidersIndexRouteImport } from './routes/insiders/index'
+import { Route as InsidersOwnerRouteImport } from './routes/insiders/$owner'
+import { Route as OfferingsIndexRouteImport } from './routes/offerings/index'
+import { Route as OfferingsOfferingIdRouteImport } from './routes/offerings/$offeringId'
+import { Route as PeopleIndexRouteImport } from './routes/people/index'
+import { Route as PeoplePersonIdRouteImport } from './routes/people/$personId'
+import { Route as PoliticiansIndexRouteImport } from './routes/politicians/index'
+import { Route as PoliticiansPoliticianRouteImport } from './routes/politicians/$politician'
+import { Route as SecCikRouteImport } from './routes/sec/$cik'
+import { Route as SecDatasetsRouteImport } from './routes/sec/datasets'
+import { Route as UsMacroGdpRouteImport } from './routes/us-macro/gdp'
+import { Route as UsMacroInflationRouteImport } from './routes/us-macro/inflation'
+import { Route as UsMacroLaborRouteImport } from './routes/us-macro/labor'
+import { Route as UsMacroYieldCurveRouteImport } from './routes/us-macro/yield-curve'
 import { Route as TickerDividendsIndexRouteImport } from './routes/$ticker/dividends/index'
-import { Route as AlertsWebhooksReferenceRouteImport } from './routes/alerts/webhooks/reference'
-import { Route as AlertsWebhooksIdRouteImport } from './routes/alerts/webhooks/$id'
-import { Route as AlertsUsersExternalUserIdRouteImport } from './routes/alerts/users/$externalUserId'
+import { Route as TickerDocumentsIndexRouteImport } from './routes/$ticker/documents/index'
+import { Route as TickerEarningsCalendarIndexRouteImport } from './routes/$ticker/earnings-calendar/index'
+import { Route as TickerEarningsCallsIndexRouteImport } from './routes/$ticker/earnings-calls/index'
+import { Route as TickerFilingsIndexRouteImport } from './routes/$ticker/filings/index'
+import { Route as TickerFinancialsAsReportedIndexRouteImport } from './routes/$ticker/financials-as-reported/index'
+import { Route as TickerFinancialsCagrIndexRouteImport } from './routes/$ticker/financials-cagr/index'
+import { Route as TickerFinancialsGrowthIndexRouteImport } from './routes/$ticker/financials-growth/index'
+import { Route as TickerFinancialsRatiosIndexRouteImport } from './routes/$ticker/financials-ratios/index'
+import { Route as TickerFinancialsStandardizedIndexRouteImport } from './routes/$ticker/financials-standardized/index'
+import { Route as TickerFinancialsIndexRouteImport } from './routes/$ticker/financials/index'
+import { Route as TickerHoldersIndexRouteImport } from './routes/$ticker/holders/index'
+import { Route as TickerHoldingsIndexRouteImport } from './routes/$ticker/holdings/index'
+import { Route as TickerInsiderTradesIndexRouteImport } from './routes/$ticker/insider-trades/index'
+import { Route as TickerIposIndexRouteImport } from './routes/$ticker/ipos/index'
+import { Route as TickerMarketHolidaysIndexRouteImport } from './routes/$ticker/market-holidays/index'
+import { Route as TickerNewsIndexRouteImport } from './routes/$ticker/news/index'
+import { Route as TickerPoliticianTradesIndexRouteImport } from './routes/$ticker/politician-trades/index'
+import { Route as TickerSegmentedFinancialsIndexRouteImport } from './routes/$ticker/segmented-financials/index'
+import { Route as TickerStockSplitsIndexRouteImport } from './routes/$ticker/stock-splits/index'
+import { Route as TickerXbrlIndexRouteImport } from './routes/$ticker/xbrl/index'
+import { Route as AlertsScriptsIndexRouteImport } from './routes/alerts/scripts/index'
 import { Route as AlertsScriptsIdRouteImport } from './routes/alerts/scripts/$id'
+import { Route as AlertsUsersIndexRouteImport } from './routes/alerts/users/index'
+import { Route as AlertsUsersExternalUserIdRouteImport } from './routes/alerts/users/$externalUserId'
+import { Route as AlertsWebhooksIndexRouteImport } from './routes/alerts/webhooks/index'
+import { Route as AlertsWebhooksIdRouteImport } from './routes/alerts/webhooks/$id'
+import { Route as AlertsWebhooksReferenceRouteImport } from './routes/alerts/webhooks/reference'
 import { Route as TickerEarningsCallsEventIdIndexRouteImport } from './routes/$ticker/earnings-calls/$eventId/index'
 
-const TranscriptSearchRoute = TranscriptSearchRouteImport.update({
-  id: '/transcript-search',
-  path: '/transcript-search',
+const IndexRoute = IndexRouteImport.update({
+  id: '/',
+  path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
-const StatusRoute = StatusRouteImport.update({
-  id: '/status',
-  path: '/status',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ScreenRoute = ScreenRouteImport.update({
-  id: '/screen',
-  path: '/screen',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const OwnershipFilingsRoute = OwnershipFilingsRouteImport.update({
-  id: '/ownership-filings',
-  path: '/ownership-filings',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const NewsFeedRoute = NewsFeedRouteImport.update({
-  id: '/news-feed',
-  path: '/news-feed',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const MarketHolidaysRoute = MarketHolidaysRouteImport.update({
-  id: '/market-holidays',
-  path: '/market-holidays',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const LiveCallsRoute = LiveCallsRouteImport.update({
-  id: '/live-calls',
-  path: '/live-calls',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const LicensingRoute = LicensingRouteImport.update({
-  id: '/licensing',
-  path: '/licensing',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const IpoCalendarRoute = IpoCalendarRouteImport.update({
-  id: '/ipo-calendar',
-  path: '/ipo-calendar',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const InstrumentsRoute = InstrumentsRouteImport.update({
-  id: '/instruments',
-  path: '/instruments',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const InstitutionsRoute = InstitutionsRouteImport.update({
-  id: '/institutions',
-  path: '/institutions',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const InsiderPoliticianTradesRoute = InsiderPoliticianTradesRouteImport.update({
-  id: '/insider-politician-trades',
-  path: '/insider-politician-trades',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const FundsRoute = FundsRouteImport.update({
-  id: '/funds',
-  path: '/funds',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const EarningsCalendarRoute = EarningsCalendarRouteImport.update({
-  id: '/earnings-calendar',
-  path: '/earnings-calendar',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const CatalogRoute = CatalogRouteImport.update({
-  id: '/catalog',
-  path: '/catalog',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const CalendarRoute = CalendarRouteImport.update({
-  id: '/calendar',
-  path: '/calendar',
+const TickerRouteRoute = TickerRouteRouteImport.update({
+  id: '/$ticker',
+  path: '/$ticker',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AccountRoute = AccountRouteImport.update({
@@ -171,119 +101,94 @@ const AlertsRouteRoute = AlertsRouteRouteImport.update({
   path: '/alerts',
   getParentRoute: () => rootRouteImport,
 } as any)
-const TickerRouteRoute = TickerRouteRouteImport.update({
-  id: '/$ticker',
-  path: '/$ticker',
+const CalendarRoute = CalendarRouteImport.update({
+  id: '/calendar',
+  path: '/calendar',
   getParentRoute: () => rootRouteImport,
 } as any)
-const IndexRoute = IndexRouteImport.update({
-  id: '/',
-  path: '/',
+const CatalogRoute = CatalogRouteImport.update({
+  id: '/catalog',
+  path: '/catalog',
   getParentRoute: () => rootRouteImport,
 } as any)
-const PoliticiansIndexRoute = PoliticiansIndexRouteImport.update({
-  id: '/politicians/',
-  path: '/politicians/',
+const EarningsCalendarRoute = EarningsCalendarRouteImport.update({
+  id: '/earnings-calendar',
+  path: '/earnings-calendar',
   getParentRoute: () => rootRouteImport,
 } as any)
-const PeopleIndexRoute = PeopleIndexRouteImport.update({
-  id: '/people/',
-  path: '/people/',
+const FundsRoute = FundsRouteImport.update({
+  id: '/funds',
+  path: '/funds',
   getParentRoute: () => rootRouteImport,
 } as any)
-const OfferingsIndexRoute = OfferingsIndexRouteImport.update({
-  id: '/offerings/',
-  path: '/offerings/',
+const InsiderPoliticianTradesRoute = InsiderPoliticianTradesRouteImport.update({
+  id: '/insider-politician-trades',
+  path: '/insider-politician-trades',
   getParentRoute: () => rootRouteImport,
 } as any)
-const InsidersIndexRoute = InsidersIndexRouteImport.update({
-  id: '/insiders/',
-  path: '/insiders/',
+const InstitutionsRoute = InstitutionsRouteImport.update({
+  id: '/institutions',
+  path: '/institutions',
   getParentRoute: () => rootRouteImport,
 } as any)
-const FilingsIndexRoute = FilingsIndexRouteImport.update({
-  id: '/filings/',
-  path: '/filings/',
+const InstrumentsRoute = InstrumentsRouteImport.update({
+  id: '/instruments',
+  path: '/instruments',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AlertsIndexRoute = AlertsIndexRouteImport.update({
-  id: '/',
-  path: '/',
-  getParentRoute: () => AlertsRouteRoute,
+const IpoCalendarRoute = IpoCalendarRouteImport.update({
+  id: '/ipo-calendar',
+  path: '/ipo-calendar',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LicensingRoute = LicensingRouteImport.update({
+  id: '/licensing',
+  path: '/licensing',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LiveCallsRoute = LiveCallsRouteImport.update({
+  id: '/live-calls',
+  path: '/live-calls',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MarketHolidaysRoute = MarketHolidaysRouteImport.update({
+  id: '/market-holidays',
+  path: '/market-holidays',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const NewsFeedRoute = NewsFeedRouteImport.update({
+  id: '/news-feed',
+  path: '/news-feed',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const OwnershipFilingsRoute = OwnershipFilingsRouteImport.update({
+  id: '/ownership-filings',
+  path: '/ownership-filings',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ScreenRoute = ScreenRouteImport.update({
+  id: '/screen',
+  path: '/screen',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const StatusRoute = StatusRouteImport.update({
+  id: '/status',
+  path: '/status',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TranscriptSearchRoute = TranscriptSearchRouteImport.update({
+  id: '/transcript-search',
+  path: '/transcript-search',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const TickerIndexRoute = TickerIndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => TickerRouteRoute,
 } as any)
-const UsMacroYieldCurveRoute = UsMacroYieldCurveRouteImport.update({
-  id: '/us-macro/yield-curve',
-  path: '/us-macro/yield-curve',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const UsMacroLaborRoute = UsMacroLaborRouteImport.update({
-  id: '/us-macro/labor',
-  path: '/us-macro/labor',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const UsMacroInflationRoute = UsMacroInflationRouteImport.update({
-  id: '/us-macro/inflation',
-  path: '/us-macro/inflation',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const UsMacroGdpRoute = UsMacroGdpRouteImport.update({
-  id: '/us-macro/gdp',
-  path: '/us-macro/gdp',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const SecDatasetsRoute = SecDatasetsRouteImport.update({
-  id: '/sec/datasets',
-  path: '/sec/datasets',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const SecCikRoute = SecCikRouteImport.update({
-  id: '/sec/$cik',
-  path: '/sec/$cik',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const PoliticiansPoliticianRoute = PoliticiansPoliticianRouteImport.update({
-  id: '/politicians/$politician',
-  path: '/politicians/$politician',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const PeoplePersonIdRoute = PeoplePersonIdRouteImport.update({
-  id: '/people/$personId',
-  path: '/people/$personId',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const OfferingsOfferingIdRoute = OfferingsOfferingIdRouteImport.update({
-  id: '/offerings/$offeringId',
-  path: '/offerings/$offeringId',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const InsidersOwnerRoute = InsidersOwnerRouteImport.update({
-  id: '/insiders/$owner',
-  path: '/insiders/$owner',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const FilingsAccessionRoute = FilingsAccessionRouteImport.update({
-  id: '/filings/$accession',
-  path: '/filings/$accession',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ApprovePreviewIdRoute = ApprovePreviewIdRouteImport.update({
-  id: '/approve/$previewId',
-  path: '/approve/$previewId',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const AlertsNewRoute = AlertsNewRouteImport.update({
-  id: '/new',
-  path: '/new',
-  getParentRoute: () => AlertsRouteRoute,
-} as any)
-const AlertsEventsRoute = AlertsEventsRouteImport.update({
-  id: '/events',
-  path: '/events',
+const AlertsIndexRoute = AlertsIndexRouteImport.update({
+  id: '/',
+  path: '/',
   getParentRoute: () => AlertsRouteRoute,
 } as any)
 const AlertsIdRoute = AlertsIdRouteImport.update({
@@ -291,96 +196,132 @@ const AlertsIdRoute = AlertsIdRouteImport.update({
   path: '/$id',
   getParentRoute: () => AlertsRouteRoute,
 } as any)
-const AlertsWebhooksIndexRoute = AlertsWebhooksIndexRouteImport.update({
-  id: '/webhooks/',
-  path: '/webhooks/',
+const AlertsEventsRoute = AlertsEventsRouteImport.update({
+  id: '/events',
+  path: '/events',
   getParentRoute: () => AlertsRouteRoute,
 } as any)
-const AlertsUsersIndexRoute = AlertsUsersIndexRouteImport.update({
-  id: '/users/',
-  path: '/users/',
+const AlertsNewRoute = AlertsNewRouteImport.update({
+  id: '/new',
+  path: '/new',
   getParentRoute: () => AlertsRouteRoute,
 } as any)
-const AlertsScriptsIndexRoute = AlertsScriptsIndexRouteImport.update({
-  id: '/scripts/',
-  path: '/scripts/',
-  getParentRoute: () => AlertsRouteRoute,
+const ApprovePreviewIdRoute = ApprovePreviewIdRouteImport.update({
+  id: '/approve/$previewId',
+  path: '/approve/$previewId',
+  getParentRoute: () => rootRouteImport,
 } as any)
-const TickerXbrlIndexRoute = TickerXbrlIndexRouteImport.update({
-  id: '/xbrl/',
-  path: '/xbrl/',
+const FilingsIndexRoute = FilingsIndexRouteImport.update({
+  id: '/filings/',
+  path: '/filings/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const FilingsAccessionRoute = FilingsAccessionRouteImport.update({
+  id: '/filings/$accession',
+  path: '/filings/$accession',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const InsidersIndexRoute = InsidersIndexRouteImport.update({
+  id: '/insiders/',
+  path: '/insiders/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const InsidersOwnerRoute = InsidersOwnerRouteImport.update({
+  id: '/insiders/$owner',
+  path: '/insiders/$owner',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const OfferingsIndexRoute = OfferingsIndexRouteImport.update({
+  id: '/offerings/',
+  path: '/offerings/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const OfferingsOfferingIdRoute = OfferingsOfferingIdRouteImport.update({
+  id: '/offerings/$offeringId',
+  path: '/offerings/$offeringId',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PeopleIndexRoute = PeopleIndexRouteImport.update({
+  id: '/people/',
+  path: '/people/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PeoplePersonIdRoute = PeoplePersonIdRouteImport.update({
+  id: '/people/$personId',
+  path: '/people/$personId',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PoliticiansIndexRoute = PoliticiansIndexRouteImport.update({
+  id: '/politicians/',
+  path: '/politicians/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PoliticiansPoliticianRoute = PoliticiansPoliticianRouteImport.update({
+  id: '/politicians/$politician',
+  path: '/politicians/$politician',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SecCikRoute = SecCikRouteImport.update({
+  id: '/sec/$cik',
+  path: '/sec/$cik',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SecDatasetsRoute = SecDatasetsRouteImport.update({
+  id: '/sec/datasets',
+  path: '/sec/datasets',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const UsMacroGdpRoute = UsMacroGdpRouteImport.update({
+  id: '/us-macro/gdp',
+  path: '/us-macro/gdp',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const UsMacroInflationRoute = UsMacroInflationRouteImport.update({
+  id: '/us-macro/inflation',
+  path: '/us-macro/inflation',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const UsMacroLaborRoute = UsMacroLaborRouteImport.update({
+  id: '/us-macro/labor',
+  path: '/us-macro/labor',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const UsMacroYieldCurveRoute = UsMacroYieldCurveRouteImport.update({
+  id: '/us-macro/yield-curve',
+  path: '/us-macro/yield-curve',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TickerDividendsIndexRoute = TickerDividendsIndexRouteImport.update({
+  id: '/dividends/',
+  path: '/dividends/',
   getParentRoute: () => TickerRouteRoute,
 } as any)
-const TickerStockSplitsIndexRoute = TickerStockSplitsIndexRouteImport.update({
-  id: '/stock-splits/',
-  path: '/stock-splits/',
+const TickerDocumentsIndexRoute = TickerDocumentsIndexRouteImport.update({
+  id: '/documents/',
+  path: '/documents/',
   getParentRoute: () => TickerRouteRoute,
 } as any)
-const TickerSegmentedFinancialsIndexRoute =
-  TickerSegmentedFinancialsIndexRouteImport.update({
-    id: '/segmented-financials/',
-    path: '/segmented-financials/',
+const TickerEarningsCalendarIndexRoute =
+  TickerEarningsCalendarIndexRouteImport.update({
+    id: '/earnings-calendar/',
+    path: '/earnings-calendar/',
     getParentRoute: () => TickerRouteRoute,
   } as any)
-const TickerPoliticianTradesIndexRoute =
-  TickerPoliticianTradesIndexRouteImport.update({
-    id: '/politician-trades/',
-    path: '/politician-trades/',
+const TickerEarningsCallsIndexRoute =
+  TickerEarningsCallsIndexRouteImport.update({
+    id: '/earnings-calls/',
+    path: '/earnings-calls/',
     getParentRoute: () => TickerRouteRoute,
   } as any)
-const TickerNewsIndexRoute = TickerNewsIndexRouteImport.update({
-  id: '/news/',
-  path: '/news/',
+const TickerFilingsIndexRoute = TickerFilingsIndexRouteImport.update({
+  id: '/filings/',
+  path: '/filings/',
   getParentRoute: () => TickerRouteRoute,
 } as any)
-const TickerMarketHolidaysIndexRoute =
-  TickerMarketHolidaysIndexRouteImport.update({
-    id: '/market-holidays/',
-    path: '/market-holidays/',
-    getParentRoute: () => TickerRouteRoute,
-  } as any)
-const TickerIposIndexRoute = TickerIposIndexRouteImport.update({
-  id: '/ipos/',
-  path: '/ipos/',
-  getParentRoute: () => TickerRouteRoute,
-} as any)
-const TickerInsiderTradesIndexRoute =
-  TickerInsiderTradesIndexRouteImport.update({
-    id: '/insider-trades/',
-    path: '/insider-trades/',
-    getParentRoute: () => TickerRouteRoute,
-  } as any)
-const TickerHoldingsIndexRoute = TickerHoldingsIndexRouteImport.update({
-  id: '/holdings/',
-  path: '/holdings/',
-  getParentRoute: () => TickerRouteRoute,
-} as any)
-const TickerHoldersIndexRoute = TickerHoldersIndexRouteImport.update({
-  id: '/holders/',
-  path: '/holders/',
-  getParentRoute: () => TickerRouteRoute,
-} as any)
-const TickerFinancialsIndexRoute = TickerFinancialsIndexRouteImport.update({
-  id: '/financials/',
-  path: '/financials/',
-  getParentRoute: () => TickerRouteRoute,
-} as any)
-const TickerFinancialsStandardizedIndexRoute =
-  TickerFinancialsStandardizedIndexRouteImport.update({
-    id: '/financials-standardized/',
-    path: '/financials-standardized/',
-    getParentRoute: () => TickerRouteRoute,
-  } as any)
-const TickerFinancialsRatiosIndexRoute =
-  TickerFinancialsRatiosIndexRouteImport.update({
-    id: '/financials-ratios/',
-    path: '/financials-ratios/',
-    getParentRoute: () => TickerRouteRoute,
-  } as any)
-const TickerFinancialsGrowthIndexRoute =
-  TickerFinancialsGrowthIndexRouteImport.update({
-    id: '/financials-growth/',
-    path: '/financials-growth/',
+const TickerFinancialsAsReportedIndexRoute =
+  TickerFinancialsAsReportedIndexRouteImport.update({
+    id: '/financials-as-reported/',
+    path: '/financials-as-reported/',
     getParentRoute: () => TickerRouteRoute,
   } as any)
 const TickerFinancialsCagrIndexRoute =
@@ -389,47 +330,96 @@ const TickerFinancialsCagrIndexRoute =
     path: '/financials-cagr/',
     getParentRoute: () => TickerRouteRoute,
   } as any)
-const TickerFinancialsAsReportedIndexRoute =
-  TickerFinancialsAsReportedIndexRouteImport.update({
-    id: '/financials-as-reported/',
-    path: '/financials-as-reported/',
+const TickerFinancialsGrowthIndexRoute =
+  TickerFinancialsGrowthIndexRouteImport.update({
+    id: '/financials-growth/',
+    path: '/financials-growth/',
     getParentRoute: () => TickerRouteRoute,
   } as any)
-const TickerFilingsIndexRoute = TickerFilingsIndexRouteImport.update({
-  id: '/filings/',
-  path: '/filings/',
-  getParentRoute: () => TickerRouteRoute,
-} as any)
-const TickerEarningsCallsIndexRoute =
-  TickerEarningsCallsIndexRouteImport.update({
-    id: '/earnings-calls/',
-    path: '/earnings-calls/',
+const TickerFinancialsRatiosIndexRoute =
+  TickerFinancialsRatiosIndexRouteImport.update({
+    id: '/financials-ratios/',
+    path: '/financials-ratios/',
     getParentRoute: () => TickerRouteRoute,
   } as any)
-const TickerEarningsCalendarIndexRoute =
-  TickerEarningsCalendarIndexRouteImport.update({
-    id: '/earnings-calendar/',
-    path: '/earnings-calendar/',
+const TickerFinancialsStandardizedIndexRoute =
+  TickerFinancialsStandardizedIndexRouteImport.update({
+    id: '/financials-standardized/',
+    path: '/financials-standardized/',
     getParentRoute: () => TickerRouteRoute,
   } as any)
-const TickerDocumentsIndexRoute = TickerDocumentsIndexRouteImport.update({
-  id: '/documents/',
-  path: '/documents/',
+const TickerFinancialsIndexRoute = TickerFinancialsIndexRouteImport.update({
+  id: '/financials/',
+  path: '/financials/',
   getParentRoute: () => TickerRouteRoute,
 } as any)
-const TickerDividendsIndexRoute = TickerDividendsIndexRouteImport.update({
-  id: '/dividends/',
-  path: '/dividends/',
+const TickerHoldersIndexRoute = TickerHoldersIndexRouteImport.update({
+  id: '/holders/',
+  path: '/holders/',
   getParentRoute: () => TickerRouteRoute,
 } as any)
-const AlertsWebhooksReferenceRoute = AlertsWebhooksReferenceRouteImport.update({
-  id: '/webhooks/reference',
-  path: '/webhooks/reference',
+const TickerHoldingsIndexRoute = TickerHoldingsIndexRouteImport.update({
+  id: '/holdings/',
+  path: '/holdings/',
+  getParentRoute: () => TickerRouteRoute,
+} as any)
+const TickerInsiderTradesIndexRoute =
+  TickerInsiderTradesIndexRouteImport.update({
+    id: '/insider-trades/',
+    path: '/insider-trades/',
+    getParentRoute: () => TickerRouteRoute,
+  } as any)
+const TickerIposIndexRoute = TickerIposIndexRouteImport.update({
+  id: '/ipos/',
+  path: '/ipos/',
+  getParentRoute: () => TickerRouteRoute,
+} as any)
+const TickerMarketHolidaysIndexRoute =
+  TickerMarketHolidaysIndexRouteImport.update({
+    id: '/market-holidays/',
+    path: '/market-holidays/',
+    getParentRoute: () => TickerRouteRoute,
+  } as any)
+const TickerNewsIndexRoute = TickerNewsIndexRouteImport.update({
+  id: '/news/',
+  path: '/news/',
+  getParentRoute: () => TickerRouteRoute,
+} as any)
+const TickerPoliticianTradesIndexRoute =
+  TickerPoliticianTradesIndexRouteImport.update({
+    id: '/politician-trades/',
+    path: '/politician-trades/',
+    getParentRoute: () => TickerRouteRoute,
+  } as any)
+const TickerSegmentedFinancialsIndexRoute =
+  TickerSegmentedFinancialsIndexRouteImport.update({
+    id: '/segmented-financials/',
+    path: '/segmented-financials/',
+    getParentRoute: () => TickerRouteRoute,
+  } as any)
+const TickerStockSplitsIndexRoute = TickerStockSplitsIndexRouteImport.update({
+  id: '/stock-splits/',
+  path: '/stock-splits/',
+  getParentRoute: () => TickerRouteRoute,
+} as any)
+const TickerXbrlIndexRoute = TickerXbrlIndexRouteImport.update({
+  id: '/xbrl/',
+  path: '/xbrl/',
+  getParentRoute: () => TickerRouteRoute,
+} as any)
+const AlertsScriptsIndexRoute = AlertsScriptsIndexRouteImport.update({
+  id: '/scripts/',
+  path: '/scripts/',
   getParentRoute: () => AlertsRouteRoute,
 } as any)
-const AlertsWebhooksIdRoute = AlertsWebhooksIdRouteImport.update({
-  id: '/webhooks/$id',
-  path: '/webhooks/$id',
+const AlertsScriptsIdRoute = AlertsScriptsIdRouteImport.update({
+  id: '/scripts/$id',
+  path: '/scripts/$id',
+  getParentRoute: () => AlertsRouteRoute,
+} as any)
+const AlertsUsersIndexRoute = AlertsUsersIndexRouteImport.update({
+  id: '/users/',
+  path: '/users/',
   getParentRoute: () => AlertsRouteRoute,
 } as any)
 const AlertsUsersExternalUserIdRoute =
@@ -438,9 +428,19 @@ const AlertsUsersExternalUserIdRoute =
     path: '/users/$externalUserId',
     getParentRoute: () => AlertsRouteRoute,
   } as any)
-const AlertsScriptsIdRoute = AlertsScriptsIdRouteImport.update({
-  id: '/scripts/$id',
-  path: '/scripts/$id',
+const AlertsWebhooksIndexRoute = AlertsWebhooksIndexRouteImport.update({
+  id: '/webhooks/',
+  path: '/webhooks/',
+  getParentRoute: () => AlertsRouteRoute,
+} as any)
+const AlertsWebhooksIdRoute = AlertsWebhooksIdRouteImport.update({
+  id: '/webhooks/$id',
+  path: '/webhooks/$id',
+  getParentRoute: () => AlertsRouteRoute,
+} as any)
+const AlertsWebhooksReferenceRoute = AlertsWebhooksReferenceRouteImport.update({
+  id: '/webhooks/reference',
+  path: '/webhooks/reference',
   getParentRoute: () => AlertsRouteRoute,
 } as any)
 const TickerEarningsCallsEventIdIndexRoute =
@@ -488,40 +488,40 @@ export interface FileRoutesByFullPath {
   '/us-macro/yield-curve': typeof UsMacroYieldCurveRoute
   '/$ticker/': typeof TickerIndexRoute
   '/alerts/': typeof AlertsIndexRoute
-  '/filings': typeof FilingsIndexRoute
-  '/insiders': typeof InsidersIndexRoute
-  '/offerings': typeof OfferingsIndexRoute
-  '/people': typeof PeopleIndexRoute
-  '/politicians': typeof PoliticiansIndexRoute
+  '/filings/': typeof FilingsIndexRoute
+  '/insiders/': typeof InsidersIndexRoute
+  '/offerings/': typeof OfferingsIndexRoute
+  '/people/': typeof PeopleIndexRoute
+  '/politicians/': typeof PoliticiansIndexRoute
   '/alerts/scripts/$id': typeof AlertsScriptsIdRoute
   '/alerts/users/$externalUserId': typeof AlertsUsersExternalUserIdRoute
   '/alerts/webhooks/$id': typeof AlertsWebhooksIdRoute
   '/alerts/webhooks/reference': typeof AlertsWebhooksReferenceRoute
-  '/$ticker/dividends': typeof TickerDividendsIndexRoute
-  '/$ticker/documents': typeof TickerDocumentsIndexRoute
-  '/$ticker/earnings-calendar': typeof TickerEarningsCalendarIndexRoute
-  '/$ticker/earnings-calls': typeof TickerEarningsCallsIndexRoute
-  '/$ticker/filings': typeof TickerFilingsIndexRoute
-  '/$ticker/financials-as-reported': typeof TickerFinancialsAsReportedIndexRoute
-  '/$ticker/financials-cagr': typeof TickerFinancialsCagrIndexRoute
-  '/$ticker/financials-growth': typeof TickerFinancialsGrowthIndexRoute
-  '/$ticker/financials-ratios': typeof TickerFinancialsRatiosIndexRoute
-  '/$ticker/financials-standardized': typeof TickerFinancialsStandardizedIndexRoute
-  '/$ticker/financials': typeof TickerFinancialsIndexRoute
-  '/$ticker/holders': typeof TickerHoldersIndexRoute
-  '/$ticker/holdings': typeof TickerHoldingsIndexRoute
-  '/$ticker/insider-trades': typeof TickerInsiderTradesIndexRoute
-  '/$ticker/ipos': typeof TickerIposIndexRoute
-  '/$ticker/market-holidays': typeof TickerMarketHolidaysIndexRoute
-  '/$ticker/news': typeof TickerNewsIndexRoute
-  '/$ticker/politician-trades': typeof TickerPoliticianTradesIndexRoute
-  '/$ticker/segmented-financials': typeof TickerSegmentedFinancialsIndexRoute
-  '/$ticker/stock-splits': typeof TickerStockSplitsIndexRoute
-  '/$ticker/xbrl': typeof TickerXbrlIndexRoute
-  '/alerts/scripts': typeof AlertsScriptsIndexRoute
-  '/alerts/users': typeof AlertsUsersIndexRoute
-  '/alerts/webhooks': typeof AlertsWebhooksIndexRoute
-  '/$ticker/earnings-calls/$eventId': typeof TickerEarningsCallsEventIdIndexRoute
+  '/$ticker/dividends/': typeof TickerDividendsIndexRoute
+  '/$ticker/documents/': typeof TickerDocumentsIndexRoute
+  '/$ticker/earnings-calendar/': typeof TickerEarningsCalendarIndexRoute
+  '/$ticker/earnings-calls/': typeof TickerEarningsCallsIndexRoute
+  '/$ticker/filings/': typeof TickerFilingsIndexRoute
+  '/$ticker/financials-as-reported/': typeof TickerFinancialsAsReportedIndexRoute
+  '/$ticker/financials-cagr/': typeof TickerFinancialsCagrIndexRoute
+  '/$ticker/financials-growth/': typeof TickerFinancialsGrowthIndexRoute
+  '/$ticker/financials-ratios/': typeof TickerFinancialsRatiosIndexRoute
+  '/$ticker/financials-standardized/': typeof TickerFinancialsStandardizedIndexRoute
+  '/$ticker/financials/': typeof TickerFinancialsIndexRoute
+  '/$ticker/holders/': typeof TickerHoldersIndexRoute
+  '/$ticker/holdings/': typeof TickerHoldingsIndexRoute
+  '/$ticker/insider-trades/': typeof TickerInsiderTradesIndexRoute
+  '/$ticker/ipos/': typeof TickerIposIndexRoute
+  '/$ticker/market-holidays/': typeof TickerMarketHolidaysIndexRoute
+  '/$ticker/news/': typeof TickerNewsIndexRoute
+  '/$ticker/politician-trades/': typeof TickerPoliticianTradesIndexRoute
+  '/$ticker/segmented-financials/': typeof TickerSegmentedFinancialsIndexRoute
+  '/$ticker/stock-splits/': typeof TickerStockSplitsIndexRoute
+  '/$ticker/xbrl/': typeof TickerXbrlIndexRoute
+  '/alerts/scripts/': typeof AlertsScriptsIndexRoute
+  '/alerts/users/': typeof AlertsUsersIndexRoute
+  '/alerts/webhooks/': typeof AlertsWebhooksIndexRoute
+  '/$ticker/earnings-calls/$eventId/': typeof TickerEarningsCallsEventIdIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -708,40 +708,40 @@ export interface FileRouteTypes {
     | '/us-macro/yield-curve'
     | '/$ticker/'
     | '/alerts/'
-    | '/filings'
-    | '/insiders'
-    | '/offerings'
-    | '/people'
-    | '/politicians'
+    | '/filings/'
+    | '/insiders/'
+    | '/offerings/'
+    | '/people/'
+    | '/politicians/'
     | '/alerts/scripts/$id'
     | '/alerts/users/$externalUserId'
     | '/alerts/webhooks/$id'
     | '/alerts/webhooks/reference'
-    | '/$ticker/dividends'
-    | '/$ticker/documents'
-    | '/$ticker/earnings-calendar'
-    | '/$ticker/earnings-calls'
-    | '/$ticker/filings'
-    | '/$ticker/financials-as-reported'
-    | '/$ticker/financials-cagr'
-    | '/$ticker/financials-growth'
-    | '/$ticker/financials-ratios'
-    | '/$ticker/financials-standardized'
-    | '/$ticker/financials'
-    | '/$ticker/holders'
-    | '/$ticker/holdings'
-    | '/$ticker/insider-trades'
-    | '/$ticker/ipos'
-    | '/$ticker/market-holidays'
-    | '/$ticker/news'
-    | '/$ticker/politician-trades'
-    | '/$ticker/segmented-financials'
-    | '/$ticker/stock-splits'
-    | '/$ticker/xbrl'
-    | '/alerts/scripts'
-    | '/alerts/users'
-    | '/alerts/webhooks'
-    | '/$ticker/earnings-calls/$eventId'
+    | '/$ticker/dividends/'
+    | '/$ticker/documents/'
+    | '/$ticker/earnings-calendar/'
+    | '/$ticker/earnings-calls/'
+    | '/$ticker/filings/'
+    | '/$ticker/financials-as-reported/'
+    | '/$ticker/financials-cagr/'
+    | '/$ticker/financials-growth/'
+    | '/$ticker/financials-ratios/'
+    | '/$ticker/financials-standardized/'
+    | '/$ticker/financials/'
+    | '/$ticker/holders/'
+    | '/$ticker/holdings/'
+    | '/$ticker/insider-trades/'
+    | '/$ticker/ipos/'
+    | '/$ticker/market-holidays/'
+    | '/$ticker/news/'
+    | '/$ticker/politician-trades/'
+    | '/$ticker/segmented-financials/'
+    | '/$ticker/stock-splits/'
+    | '/$ticker/xbrl/'
+    | '/alerts/scripts/'
+    | '/alerts/users/'
+    | '/alerts/webhooks/'
+    | '/$ticker/earnings-calls/$eventId/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -930,116 +930,18 @@ export interface RootRouteChildren {
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-    '/transcript-search': {
-      id: '/transcript-search'
-      path: '/transcript-search'
-      fullPath: '/transcript-search'
-      preLoaderRoute: typeof TranscriptSearchRouteImport
+    '/': {
+      id: '/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/status': {
-      id: '/status'
-      path: '/status'
-      fullPath: '/status'
-      preLoaderRoute: typeof StatusRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/screen': {
-      id: '/screen'
-      path: '/screen'
-      fullPath: '/screen'
-      preLoaderRoute: typeof ScreenRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/ownership-filings': {
-      id: '/ownership-filings'
-      path: '/ownership-filings'
-      fullPath: '/ownership-filings'
-      preLoaderRoute: typeof OwnershipFilingsRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/news-feed': {
-      id: '/news-feed'
-      path: '/news-feed'
-      fullPath: '/news-feed'
-      preLoaderRoute: typeof NewsFeedRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/market-holidays': {
-      id: '/market-holidays'
-      path: '/market-holidays'
-      fullPath: '/market-holidays'
-      preLoaderRoute: typeof MarketHolidaysRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/live-calls': {
-      id: '/live-calls'
-      path: '/live-calls'
-      fullPath: '/live-calls'
-      preLoaderRoute: typeof LiveCallsRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/licensing': {
-      id: '/licensing'
-      path: '/licensing'
-      fullPath: '/licensing'
-      preLoaderRoute: typeof LicensingRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/ipo-calendar': {
-      id: '/ipo-calendar'
-      path: '/ipo-calendar'
-      fullPath: '/ipo-calendar'
-      preLoaderRoute: typeof IpoCalendarRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/instruments': {
-      id: '/instruments'
-      path: '/instruments'
-      fullPath: '/instruments'
-      preLoaderRoute: typeof InstrumentsRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/institutions': {
-      id: '/institutions'
-      path: '/institutions'
-      fullPath: '/institutions'
-      preLoaderRoute: typeof InstitutionsRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/insider-politician-trades': {
-      id: '/insider-politician-trades'
-      path: '/insider-politician-trades'
-      fullPath: '/insider-politician-trades'
-      preLoaderRoute: typeof InsiderPoliticianTradesRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/funds': {
-      id: '/funds'
-      path: '/funds'
-      fullPath: '/funds'
-      preLoaderRoute: typeof FundsRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/earnings-calendar': {
-      id: '/earnings-calendar'
-      path: '/earnings-calendar'
-      fullPath: '/earnings-calendar'
-      preLoaderRoute: typeof EarningsCalendarRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/catalog': {
-      id: '/catalog'
-      path: '/catalog'
-      fullPath: '/catalog'
-      preLoaderRoute: typeof CatalogRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/calendar': {
-      id: '/calendar'
-      path: '/calendar'
-      fullPath: '/calendar'
-      preLoaderRoute: typeof CalendarRouteImport
+    '/$ticker': {
+      id: '/$ticker'
+      path: '/$ticker'
+      fullPath: '/$ticker'
+      preLoaderRoute: typeof TickerRouteRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/account': {
@@ -1056,61 +958,117 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AlertsRouteRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/$ticker': {
-      id: '/$ticker'
-      path: '/$ticker'
-      fullPath: '/$ticker'
-      preLoaderRoute: typeof TickerRouteRouteImport
+    '/calendar': {
+      id: '/calendar'
+      path: '/calendar'
+      fullPath: '/calendar'
+      preLoaderRoute: typeof CalendarRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/': {
-      id: '/'
-      path: '/'
-      fullPath: '/'
-      preLoaderRoute: typeof IndexRouteImport
+    '/catalog': {
+      id: '/catalog'
+      path: '/catalog'
+      fullPath: '/catalog'
+      preLoaderRoute: typeof CatalogRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/politicians/': {
-      id: '/politicians/'
-      path: '/politicians'
-      fullPath: '/politicians'
-      preLoaderRoute: typeof PoliticiansIndexRouteImport
+    '/earnings-calendar': {
+      id: '/earnings-calendar'
+      path: '/earnings-calendar'
+      fullPath: '/earnings-calendar'
+      preLoaderRoute: typeof EarningsCalendarRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/people/': {
-      id: '/people/'
-      path: '/people'
-      fullPath: '/people'
-      preLoaderRoute: typeof PeopleIndexRouteImport
+    '/funds': {
+      id: '/funds'
+      path: '/funds'
+      fullPath: '/funds'
+      preLoaderRoute: typeof FundsRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/offerings/': {
-      id: '/offerings/'
-      path: '/offerings'
-      fullPath: '/offerings'
-      preLoaderRoute: typeof OfferingsIndexRouteImport
+    '/insider-politician-trades': {
+      id: '/insider-politician-trades'
+      path: '/insider-politician-trades'
+      fullPath: '/insider-politician-trades'
+      preLoaderRoute: typeof InsiderPoliticianTradesRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/insiders/': {
-      id: '/insiders/'
-      path: '/insiders'
-      fullPath: '/insiders'
-      preLoaderRoute: typeof InsidersIndexRouteImport
+    '/institutions': {
+      id: '/institutions'
+      path: '/institutions'
+      fullPath: '/institutions'
+      preLoaderRoute: typeof InstitutionsRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/filings/': {
-      id: '/filings/'
-      path: '/filings'
-      fullPath: '/filings'
-      preLoaderRoute: typeof FilingsIndexRouteImport
+    '/instruments': {
+      id: '/instruments'
+      path: '/instruments'
+      fullPath: '/instruments'
+      preLoaderRoute: typeof InstrumentsRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/alerts/': {
-      id: '/alerts/'
-      path: '/'
-      fullPath: '/alerts/'
-      preLoaderRoute: typeof AlertsIndexRouteImport
-      parentRoute: typeof AlertsRouteRoute
+    '/ipo-calendar': {
+      id: '/ipo-calendar'
+      path: '/ipo-calendar'
+      fullPath: '/ipo-calendar'
+      preLoaderRoute: typeof IpoCalendarRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/licensing': {
+      id: '/licensing'
+      path: '/licensing'
+      fullPath: '/licensing'
+      preLoaderRoute: typeof LicensingRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/live-calls': {
+      id: '/live-calls'
+      path: '/live-calls'
+      fullPath: '/live-calls'
+      preLoaderRoute: typeof LiveCallsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/market-holidays': {
+      id: '/market-holidays'
+      path: '/market-holidays'
+      fullPath: '/market-holidays'
+      preLoaderRoute: typeof MarketHolidaysRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/news-feed': {
+      id: '/news-feed'
+      path: '/news-feed'
+      fullPath: '/news-feed'
+      preLoaderRoute: typeof NewsFeedRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/ownership-filings': {
+      id: '/ownership-filings'
+      path: '/ownership-filings'
+      fullPath: '/ownership-filings'
+      preLoaderRoute: typeof OwnershipFilingsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/screen': {
+      id: '/screen'
+      path: '/screen'
+      fullPath: '/screen'
+      preLoaderRoute: typeof ScreenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/status': {
+      id: '/status'
+      path: '/status'
+      fullPath: '/status'
+      preLoaderRoute: typeof StatusRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/transcript-search': {
+      id: '/transcript-search'
+      path: '/transcript-search'
+      fullPath: '/transcript-search'
+      preLoaderRoute: typeof TranscriptSearchRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/$ticker/': {
       id: '/$ticker/'
@@ -1119,102 +1077,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TickerIndexRouteImport
       parentRoute: typeof TickerRouteRoute
     }
-    '/us-macro/yield-curve': {
-      id: '/us-macro/yield-curve'
-      path: '/us-macro/yield-curve'
-      fullPath: '/us-macro/yield-curve'
-      preLoaderRoute: typeof UsMacroYieldCurveRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/us-macro/labor': {
-      id: '/us-macro/labor'
-      path: '/us-macro/labor'
-      fullPath: '/us-macro/labor'
-      preLoaderRoute: typeof UsMacroLaborRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/us-macro/inflation': {
-      id: '/us-macro/inflation'
-      path: '/us-macro/inflation'
-      fullPath: '/us-macro/inflation'
-      preLoaderRoute: typeof UsMacroInflationRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/us-macro/gdp': {
-      id: '/us-macro/gdp'
-      path: '/us-macro/gdp'
-      fullPath: '/us-macro/gdp'
-      preLoaderRoute: typeof UsMacroGdpRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/sec/datasets': {
-      id: '/sec/datasets'
-      path: '/sec/datasets'
-      fullPath: '/sec/datasets'
-      preLoaderRoute: typeof SecDatasetsRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/sec/$cik': {
-      id: '/sec/$cik'
-      path: '/sec/$cik'
-      fullPath: '/sec/$cik'
-      preLoaderRoute: typeof SecCikRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/politicians/$politician': {
-      id: '/politicians/$politician'
-      path: '/politicians/$politician'
-      fullPath: '/politicians/$politician'
-      preLoaderRoute: typeof PoliticiansPoliticianRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/people/$personId': {
-      id: '/people/$personId'
-      path: '/people/$personId'
-      fullPath: '/people/$personId'
-      preLoaderRoute: typeof PeoplePersonIdRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/offerings/$offeringId': {
-      id: '/offerings/$offeringId'
-      path: '/offerings/$offeringId'
-      fullPath: '/offerings/$offeringId'
-      preLoaderRoute: typeof OfferingsOfferingIdRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/insiders/$owner': {
-      id: '/insiders/$owner'
-      path: '/insiders/$owner'
-      fullPath: '/insiders/$owner'
-      preLoaderRoute: typeof InsidersOwnerRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/filings/$accession': {
-      id: '/filings/$accession'
-      path: '/filings/$accession'
-      fullPath: '/filings/$accession'
-      preLoaderRoute: typeof FilingsAccessionRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/approve/$previewId': {
-      id: '/approve/$previewId'
-      path: '/approve/$previewId'
-      fullPath: '/approve/$previewId'
-      preLoaderRoute: typeof ApprovePreviewIdRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/alerts/new': {
-      id: '/alerts/new'
-      path: '/new'
-      fullPath: '/alerts/new'
-      preLoaderRoute: typeof AlertsNewRouteImport
-      parentRoute: typeof AlertsRouteRoute
-    }
-    '/alerts/events': {
-      id: '/alerts/events'
-      path: '/events'
-      fullPath: '/alerts/events'
-      preLoaderRoute: typeof AlertsEventsRouteImport
+    '/alerts/': {
+      id: '/alerts/'
+      path: '/'
+      fullPath: '/alerts/'
+      preLoaderRoute: typeof AlertsIndexRouteImport
       parentRoute: typeof AlertsRouteRoute
     }
     '/alerts/$id': {
@@ -1224,193 +1091,291 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AlertsIdRouteImport
       parentRoute: typeof AlertsRouteRoute
     }
-    '/alerts/webhooks/': {
-      id: '/alerts/webhooks/'
-      path: '/webhooks'
-      fullPath: '/alerts/webhooks'
-      preLoaderRoute: typeof AlertsWebhooksIndexRouteImport
+    '/alerts/events': {
+      id: '/alerts/events'
+      path: '/events'
+      fullPath: '/alerts/events'
+      preLoaderRoute: typeof AlertsEventsRouteImport
       parentRoute: typeof AlertsRouteRoute
     }
-    '/alerts/users/': {
-      id: '/alerts/users/'
-      path: '/users'
-      fullPath: '/alerts/users'
-      preLoaderRoute: typeof AlertsUsersIndexRouteImport
+    '/alerts/new': {
+      id: '/alerts/new'
+      path: '/new'
+      fullPath: '/alerts/new'
+      preLoaderRoute: typeof AlertsNewRouteImport
       parentRoute: typeof AlertsRouteRoute
     }
-    '/alerts/scripts/': {
-      id: '/alerts/scripts/'
-      path: '/scripts'
-      fullPath: '/alerts/scripts'
-      preLoaderRoute: typeof AlertsScriptsIndexRouteImport
-      parentRoute: typeof AlertsRouteRoute
+    '/approve/$previewId': {
+      id: '/approve/$previewId'
+      path: '/approve/$previewId'
+      fullPath: '/approve/$previewId'
+      preLoaderRoute: typeof ApprovePreviewIdRouteImport
+      parentRoute: typeof rootRouteImport
     }
-    '/$ticker/xbrl/': {
-      id: '/$ticker/xbrl/'
-      path: '/xbrl'
-      fullPath: '/$ticker/xbrl'
-      preLoaderRoute: typeof TickerXbrlIndexRouteImport
-      parentRoute: typeof TickerRouteRoute
-    }
-    '/$ticker/stock-splits/': {
-      id: '/$ticker/stock-splits/'
-      path: '/stock-splits'
-      fullPath: '/$ticker/stock-splits'
-      preLoaderRoute: typeof TickerStockSplitsIndexRouteImport
-      parentRoute: typeof TickerRouteRoute
-    }
-    '/$ticker/segmented-financials/': {
-      id: '/$ticker/segmented-financials/'
-      path: '/segmented-financials'
-      fullPath: '/$ticker/segmented-financials'
-      preLoaderRoute: typeof TickerSegmentedFinancialsIndexRouteImport
-      parentRoute: typeof TickerRouteRoute
-    }
-    '/$ticker/politician-trades/': {
-      id: '/$ticker/politician-trades/'
-      path: '/politician-trades'
-      fullPath: '/$ticker/politician-trades'
-      preLoaderRoute: typeof TickerPoliticianTradesIndexRouteImport
-      parentRoute: typeof TickerRouteRoute
-    }
-    '/$ticker/news/': {
-      id: '/$ticker/news/'
-      path: '/news'
-      fullPath: '/$ticker/news'
-      preLoaderRoute: typeof TickerNewsIndexRouteImport
-      parentRoute: typeof TickerRouteRoute
-    }
-    '/$ticker/market-holidays/': {
-      id: '/$ticker/market-holidays/'
-      path: '/market-holidays'
-      fullPath: '/$ticker/market-holidays'
-      preLoaderRoute: typeof TickerMarketHolidaysIndexRouteImport
-      parentRoute: typeof TickerRouteRoute
-    }
-    '/$ticker/ipos/': {
-      id: '/$ticker/ipos/'
-      path: '/ipos'
-      fullPath: '/$ticker/ipos'
-      preLoaderRoute: typeof TickerIposIndexRouteImport
-      parentRoute: typeof TickerRouteRoute
-    }
-    '/$ticker/insider-trades/': {
-      id: '/$ticker/insider-trades/'
-      path: '/insider-trades'
-      fullPath: '/$ticker/insider-trades'
-      preLoaderRoute: typeof TickerInsiderTradesIndexRouteImport
-      parentRoute: typeof TickerRouteRoute
-    }
-    '/$ticker/holdings/': {
-      id: '/$ticker/holdings/'
-      path: '/holdings'
-      fullPath: '/$ticker/holdings'
-      preLoaderRoute: typeof TickerHoldingsIndexRouteImport
-      parentRoute: typeof TickerRouteRoute
-    }
-    '/$ticker/holders/': {
-      id: '/$ticker/holders/'
-      path: '/holders'
-      fullPath: '/$ticker/holders'
-      preLoaderRoute: typeof TickerHoldersIndexRouteImport
-      parentRoute: typeof TickerRouteRoute
-    }
-    '/$ticker/financials/': {
-      id: '/$ticker/financials/'
-      path: '/financials'
-      fullPath: '/$ticker/financials'
-      preLoaderRoute: typeof TickerFinancialsIndexRouteImport
-      parentRoute: typeof TickerRouteRoute
-    }
-    '/$ticker/financials-standardized/': {
-      id: '/$ticker/financials-standardized/'
-      path: '/financials-standardized'
-      fullPath: '/$ticker/financials-standardized'
-      preLoaderRoute: typeof TickerFinancialsStandardizedIndexRouteImport
-      parentRoute: typeof TickerRouteRoute
-    }
-    '/$ticker/financials-ratios/': {
-      id: '/$ticker/financials-ratios/'
-      path: '/financials-ratios'
-      fullPath: '/$ticker/financials-ratios'
-      preLoaderRoute: typeof TickerFinancialsRatiosIndexRouteImport
-      parentRoute: typeof TickerRouteRoute
-    }
-    '/$ticker/financials-growth/': {
-      id: '/$ticker/financials-growth/'
-      path: '/financials-growth'
-      fullPath: '/$ticker/financials-growth'
-      preLoaderRoute: typeof TickerFinancialsGrowthIndexRouteImport
-      parentRoute: typeof TickerRouteRoute
-    }
-    '/$ticker/financials-cagr/': {
-      id: '/$ticker/financials-cagr/'
-      path: '/financials-cagr'
-      fullPath: '/$ticker/financials-cagr'
-      preLoaderRoute: typeof TickerFinancialsCagrIndexRouteImport
-      parentRoute: typeof TickerRouteRoute
-    }
-    '/$ticker/financials-as-reported/': {
-      id: '/$ticker/financials-as-reported/'
-      path: '/financials-as-reported'
-      fullPath: '/$ticker/financials-as-reported'
-      preLoaderRoute: typeof TickerFinancialsAsReportedIndexRouteImport
-      parentRoute: typeof TickerRouteRoute
-    }
-    '/$ticker/filings/': {
-      id: '/$ticker/filings/'
+    '/filings/': {
+      id: '/filings/'
       path: '/filings'
-      fullPath: '/$ticker/filings'
-      preLoaderRoute: typeof TickerFilingsIndexRouteImport
-      parentRoute: typeof TickerRouteRoute
+      fullPath: '/filings/'
+      preLoaderRoute: typeof FilingsIndexRouteImport
+      parentRoute: typeof rootRouteImport
     }
-    '/$ticker/earnings-calls/': {
-      id: '/$ticker/earnings-calls/'
-      path: '/earnings-calls'
-      fullPath: '/$ticker/earnings-calls'
-      preLoaderRoute: typeof TickerEarningsCallsIndexRouteImport
-      parentRoute: typeof TickerRouteRoute
+    '/filings/$accession': {
+      id: '/filings/$accession'
+      path: '/filings/$accession'
+      fullPath: '/filings/$accession'
+      preLoaderRoute: typeof FilingsAccessionRouteImport
+      parentRoute: typeof rootRouteImport
     }
-    '/$ticker/earnings-calendar/': {
-      id: '/$ticker/earnings-calendar/'
-      path: '/earnings-calendar'
-      fullPath: '/$ticker/earnings-calendar'
-      preLoaderRoute: typeof TickerEarningsCalendarIndexRouteImport
+    '/insiders/': {
+      id: '/insiders/'
+      path: '/insiders'
+      fullPath: '/insiders/'
+      preLoaderRoute: typeof InsidersIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/insiders/$owner': {
+      id: '/insiders/$owner'
+      path: '/insiders/$owner'
+      fullPath: '/insiders/$owner'
+      preLoaderRoute: typeof InsidersOwnerRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/offerings/': {
+      id: '/offerings/'
+      path: '/offerings'
+      fullPath: '/offerings/'
+      preLoaderRoute: typeof OfferingsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/offerings/$offeringId': {
+      id: '/offerings/$offeringId'
+      path: '/offerings/$offeringId'
+      fullPath: '/offerings/$offeringId'
+      preLoaderRoute: typeof OfferingsOfferingIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/people/': {
+      id: '/people/'
+      path: '/people'
+      fullPath: '/people/'
+      preLoaderRoute: typeof PeopleIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/people/$personId': {
+      id: '/people/$personId'
+      path: '/people/$personId'
+      fullPath: '/people/$personId'
+      preLoaderRoute: typeof PeoplePersonIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/politicians/': {
+      id: '/politicians/'
+      path: '/politicians'
+      fullPath: '/politicians/'
+      preLoaderRoute: typeof PoliticiansIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/politicians/$politician': {
+      id: '/politicians/$politician'
+      path: '/politicians/$politician'
+      fullPath: '/politicians/$politician'
+      preLoaderRoute: typeof PoliticiansPoliticianRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/sec/$cik': {
+      id: '/sec/$cik'
+      path: '/sec/$cik'
+      fullPath: '/sec/$cik'
+      preLoaderRoute: typeof SecCikRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/sec/datasets': {
+      id: '/sec/datasets'
+      path: '/sec/datasets'
+      fullPath: '/sec/datasets'
+      preLoaderRoute: typeof SecDatasetsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/us-macro/gdp': {
+      id: '/us-macro/gdp'
+      path: '/us-macro/gdp'
+      fullPath: '/us-macro/gdp'
+      preLoaderRoute: typeof UsMacroGdpRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/us-macro/inflation': {
+      id: '/us-macro/inflation'
+      path: '/us-macro/inflation'
+      fullPath: '/us-macro/inflation'
+      preLoaderRoute: typeof UsMacroInflationRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/us-macro/labor': {
+      id: '/us-macro/labor'
+      path: '/us-macro/labor'
+      fullPath: '/us-macro/labor'
+      preLoaderRoute: typeof UsMacroLaborRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/us-macro/yield-curve': {
+      id: '/us-macro/yield-curve'
+      path: '/us-macro/yield-curve'
+      fullPath: '/us-macro/yield-curve'
+      preLoaderRoute: typeof UsMacroYieldCurveRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/$ticker/dividends/': {
+      id: '/$ticker/dividends/'
+      path: '/dividends'
+      fullPath: '/$ticker/dividends/'
+      preLoaderRoute: typeof TickerDividendsIndexRouteImport
       parentRoute: typeof TickerRouteRoute
     }
     '/$ticker/documents/': {
       id: '/$ticker/documents/'
       path: '/documents'
-      fullPath: '/$ticker/documents'
+      fullPath: '/$ticker/documents/'
       preLoaderRoute: typeof TickerDocumentsIndexRouteImport
       parentRoute: typeof TickerRouteRoute
     }
-    '/$ticker/dividends/': {
-      id: '/$ticker/dividends/'
-      path: '/dividends'
-      fullPath: '/$ticker/dividends'
-      preLoaderRoute: typeof TickerDividendsIndexRouteImport
+    '/$ticker/earnings-calendar/': {
+      id: '/$ticker/earnings-calendar/'
+      path: '/earnings-calendar'
+      fullPath: '/$ticker/earnings-calendar/'
+      preLoaderRoute: typeof TickerEarningsCalendarIndexRouteImport
       parentRoute: typeof TickerRouteRoute
     }
-    '/alerts/webhooks/reference': {
-      id: '/alerts/webhooks/reference'
-      path: '/webhooks/reference'
-      fullPath: '/alerts/webhooks/reference'
-      preLoaderRoute: typeof AlertsWebhooksReferenceRouteImport
-      parentRoute: typeof AlertsRouteRoute
+    '/$ticker/earnings-calls/': {
+      id: '/$ticker/earnings-calls/'
+      path: '/earnings-calls'
+      fullPath: '/$ticker/earnings-calls/'
+      preLoaderRoute: typeof TickerEarningsCallsIndexRouteImport
+      parentRoute: typeof TickerRouteRoute
     }
-    '/alerts/webhooks/$id': {
-      id: '/alerts/webhooks/$id'
-      path: '/webhooks/$id'
-      fullPath: '/alerts/webhooks/$id'
-      preLoaderRoute: typeof AlertsWebhooksIdRouteImport
-      parentRoute: typeof AlertsRouteRoute
+    '/$ticker/filings/': {
+      id: '/$ticker/filings/'
+      path: '/filings'
+      fullPath: '/$ticker/filings/'
+      preLoaderRoute: typeof TickerFilingsIndexRouteImport
+      parentRoute: typeof TickerRouteRoute
     }
-    '/alerts/users/$externalUserId': {
-      id: '/alerts/users/$externalUserId'
-      path: '/users/$externalUserId'
-      fullPath: '/alerts/users/$externalUserId'
-      preLoaderRoute: typeof AlertsUsersExternalUserIdRouteImport
+    '/$ticker/financials-as-reported/': {
+      id: '/$ticker/financials-as-reported/'
+      path: '/financials-as-reported'
+      fullPath: '/$ticker/financials-as-reported/'
+      preLoaderRoute: typeof TickerFinancialsAsReportedIndexRouteImport
+      parentRoute: typeof TickerRouteRoute
+    }
+    '/$ticker/financials-cagr/': {
+      id: '/$ticker/financials-cagr/'
+      path: '/financials-cagr'
+      fullPath: '/$ticker/financials-cagr/'
+      preLoaderRoute: typeof TickerFinancialsCagrIndexRouteImport
+      parentRoute: typeof TickerRouteRoute
+    }
+    '/$ticker/financials-growth/': {
+      id: '/$ticker/financials-growth/'
+      path: '/financials-growth'
+      fullPath: '/$ticker/financials-growth/'
+      preLoaderRoute: typeof TickerFinancialsGrowthIndexRouteImport
+      parentRoute: typeof TickerRouteRoute
+    }
+    '/$ticker/financials-ratios/': {
+      id: '/$ticker/financials-ratios/'
+      path: '/financials-ratios'
+      fullPath: '/$ticker/financials-ratios/'
+      preLoaderRoute: typeof TickerFinancialsRatiosIndexRouteImport
+      parentRoute: typeof TickerRouteRoute
+    }
+    '/$ticker/financials-standardized/': {
+      id: '/$ticker/financials-standardized/'
+      path: '/financials-standardized'
+      fullPath: '/$ticker/financials-standardized/'
+      preLoaderRoute: typeof TickerFinancialsStandardizedIndexRouteImport
+      parentRoute: typeof TickerRouteRoute
+    }
+    '/$ticker/financials/': {
+      id: '/$ticker/financials/'
+      path: '/financials'
+      fullPath: '/$ticker/financials/'
+      preLoaderRoute: typeof TickerFinancialsIndexRouteImport
+      parentRoute: typeof TickerRouteRoute
+    }
+    '/$ticker/holders/': {
+      id: '/$ticker/holders/'
+      path: '/holders'
+      fullPath: '/$ticker/holders/'
+      preLoaderRoute: typeof TickerHoldersIndexRouteImport
+      parentRoute: typeof TickerRouteRoute
+    }
+    '/$ticker/holdings/': {
+      id: '/$ticker/holdings/'
+      path: '/holdings'
+      fullPath: '/$ticker/holdings/'
+      preLoaderRoute: typeof TickerHoldingsIndexRouteImport
+      parentRoute: typeof TickerRouteRoute
+    }
+    '/$ticker/insider-trades/': {
+      id: '/$ticker/insider-trades/'
+      path: '/insider-trades'
+      fullPath: '/$ticker/insider-trades/'
+      preLoaderRoute: typeof TickerInsiderTradesIndexRouteImport
+      parentRoute: typeof TickerRouteRoute
+    }
+    '/$ticker/ipos/': {
+      id: '/$ticker/ipos/'
+      path: '/ipos'
+      fullPath: '/$ticker/ipos/'
+      preLoaderRoute: typeof TickerIposIndexRouteImport
+      parentRoute: typeof TickerRouteRoute
+    }
+    '/$ticker/market-holidays/': {
+      id: '/$ticker/market-holidays/'
+      path: '/market-holidays'
+      fullPath: '/$ticker/market-holidays/'
+      preLoaderRoute: typeof TickerMarketHolidaysIndexRouteImport
+      parentRoute: typeof TickerRouteRoute
+    }
+    '/$ticker/news/': {
+      id: '/$ticker/news/'
+      path: '/news'
+      fullPath: '/$ticker/news/'
+      preLoaderRoute: typeof TickerNewsIndexRouteImport
+      parentRoute: typeof TickerRouteRoute
+    }
+    '/$ticker/politician-trades/': {
+      id: '/$ticker/politician-trades/'
+      path: '/politician-trades'
+      fullPath: '/$ticker/politician-trades/'
+      preLoaderRoute: typeof TickerPoliticianTradesIndexRouteImport
+      parentRoute: typeof TickerRouteRoute
+    }
+    '/$ticker/segmented-financials/': {
+      id: '/$ticker/segmented-financials/'
+      path: '/segmented-financials'
+      fullPath: '/$ticker/segmented-financials/'
+      preLoaderRoute: typeof TickerSegmentedFinancialsIndexRouteImport
+      parentRoute: typeof TickerRouteRoute
+    }
+    '/$ticker/stock-splits/': {
+      id: '/$ticker/stock-splits/'
+      path: '/stock-splits'
+      fullPath: '/$ticker/stock-splits/'
+      preLoaderRoute: typeof TickerStockSplitsIndexRouteImport
+      parentRoute: typeof TickerRouteRoute
+    }
+    '/$ticker/xbrl/': {
+      id: '/$ticker/xbrl/'
+      path: '/xbrl'
+      fullPath: '/$ticker/xbrl/'
+      preLoaderRoute: typeof TickerXbrlIndexRouteImport
+      parentRoute: typeof TickerRouteRoute
+    }
+    '/alerts/scripts/': {
+      id: '/alerts/scripts/'
+      path: '/scripts'
+      fullPath: '/alerts/scripts/'
+      preLoaderRoute: typeof AlertsScriptsIndexRouteImport
       parentRoute: typeof AlertsRouteRoute
     }
     '/alerts/scripts/$id': {
@@ -1420,10 +1385,45 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AlertsScriptsIdRouteImport
       parentRoute: typeof AlertsRouteRoute
     }
+    '/alerts/users/': {
+      id: '/alerts/users/'
+      path: '/users'
+      fullPath: '/alerts/users/'
+      preLoaderRoute: typeof AlertsUsersIndexRouteImport
+      parentRoute: typeof AlertsRouteRoute
+    }
+    '/alerts/users/$externalUserId': {
+      id: '/alerts/users/$externalUserId'
+      path: '/users/$externalUserId'
+      fullPath: '/alerts/users/$externalUserId'
+      preLoaderRoute: typeof AlertsUsersExternalUserIdRouteImport
+      parentRoute: typeof AlertsRouteRoute
+    }
+    '/alerts/webhooks/': {
+      id: '/alerts/webhooks/'
+      path: '/webhooks'
+      fullPath: '/alerts/webhooks/'
+      preLoaderRoute: typeof AlertsWebhooksIndexRouteImport
+      parentRoute: typeof AlertsRouteRoute
+    }
+    '/alerts/webhooks/$id': {
+      id: '/alerts/webhooks/$id'
+      path: '/webhooks/$id'
+      fullPath: '/alerts/webhooks/$id'
+      preLoaderRoute: typeof AlertsWebhooksIdRouteImport
+      parentRoute: typeof AlertsRouteRoute
+    }
+    '/alerts/webhooks/reference': {
+      id: '/alerts/webhooks/reference'
+      path: '/webhooks/reference'
+      fullPath: '/alerts/webhooks/reference'
+      preLoaderRoute: typeof AlertsWebhooksReferenceRouteImport
+      parentRoute: typeof AlertsRouteRoute
+    }
     '/$ticker/earnings-calls/$eventId/': {
       id: '/$ticker/earnings-calls/$eventId/'
       path: '/earnings-calls/$eventId'
-      fullPath: '/$ticker/earnings-calls/$eventId'
+      fullPath: '/$ticker/earnings-calls/$eventId/'
       preLoaderRoute: typeof TickerEarningsCallsEventIdIndexRouteImport
       parentRoute: typeof TickerRouteRoute
     }

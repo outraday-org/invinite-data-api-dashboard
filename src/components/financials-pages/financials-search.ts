@@ -93,7 +93,7 @@ export function tabSearch(prev: FinancialsSearch, next: FinancialView): Financia
 export function useFinancialsSearch() {
     const search = useSearch({ from: "/$ticker/financials/" });
 
-    const navigate = useNavigate({ from: "/$ticker/financials" });
+    const navigate = useNavigate({ from: "/$ticker/financials/" });
 
     // Stable across the page's re-renders.
     const update = React.useCallback((patch: FinancialsSearch) => void navigate({ ...IN_PLACE, search: prev => ({ ...prev, chart: undefined, ...patch }) }), [navigate]);

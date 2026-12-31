@@ -1,3 +1,5 @@
+import type { AsyncLocalStorage } from "node:async_hooks";
+
 import { createClientRpc } from "@tanstack/react-start/client-rpc";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
@@ -34,6 +36,13 @@ function mockFetch(answer: () => Promise<Response> | Response) {
 afterEach(() => {
     vi.unstubAllGlobals();
 });
+
+/** The client transport reads the Start context, which only a request of the server has: an empty one for the test. */
+function inStartContext<T>(call: () => T): T {
+    const storage = (globalThis as typeof globalThis & { [key: symbol]: AsyncLocalStorage<{ startOptions: undefined }> })[Symbol.for("tanstack-start:start-storage-context")];
+
+    return storage.run({ startOptions: undefined }, call);
+}
 
 describe("the approval requests", () => {
     it("read without the code, decide with it in the body only, and record it redacted", async () => {
@@ -79,7 +88,7 @@ describe("the approval requests", () => {
 
         vi.stubGlobal("fetch", capture);
 
-        await createClientRpc("approveChange")({ data: { challenge: CODE }, method: "POST" });
+        await inStartContext(() => createClientRpc("approveChange")({ data: { challenge: CODE }, method: "POST" }));
 
         expect(capture.mock.calls[0][0]).not.toContain(CODE);
 

@@ -1,3 +1,5 @@
+import type { AsyncLocalStorage } from "node:async_hooks";
+
 import { createClientRpc } from "@tanstack/react-start/client-rpc";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
@@ -38,6 +40,13 @@ const FETCH_ALLOWED: Readonly<Record<string, string>> = {
 
 const API_HOST = /api\.data\.invinite\.com/;
 
+/** The client transport reads the Start context, which only a request of the server has: an empty one for the test. */
+function inStartContext<T>(call: () => T): T {
+    const storage = (globalThis as typeof globalThis & { [key: symbol]: AsyncLocalStorage<{ startOptions: undefined }> })[Symbol.for("tanstack-start:start-storage-context")];
+
+    return storage.run({ startOptions: undefined }, call);
+}
+
 describe("no direct Data API traffic from the browser", () => {
     it("sends every key-bearing server function in the RPC body", () => {
         const readableByUrl = files.flatMap(({ text }) => [...text.matchAll(/export const (\w+) = createServerFn\(\{ method: "GET" \}\)/g)].map(match => match[1]));
@@ -75,7 +84,7 @@ describe("no direct Data API traffic from the browser", () => {
 
                 expect(method).toBe("POST");
 
-                await createClientRpc(id)({ data: { apiKey: key }, method });
+                await inStartContext(() => createClientRpc(id)({ data: { apiKey: key }, method }));
             }
 
             expect(capture).toHaveBeenCalledTimes(2);

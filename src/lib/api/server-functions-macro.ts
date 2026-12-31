@@ -1,4 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
+import { getRequest } from "@tanstack/react-start/server";
 import { z } from "zod";
 
 import { createApiClient } from "./client.server";
@@ -15,10 +16,10 @@ const scalar = z.enum(["inflation", "gdp", "labor"]);
 
 export const getMacroCatalog = createServerFn({ method: "POST" })
     .inputValidator(z.object({ ...page, family: z.enum(MACRO_FAMILIES).optional() }))
-    .handler(async ({ data, signal }) => {
+    .handler(async ({ data }) => {
         const result = await createApiClient(data.apiKey).GET("/v1/macro/series", {
             params: { query: v2Query({ cursor: data.cursor, family: data.family, limit: 64 }) },
-            signal,
+            signal: getRequest().signal,
         });
 
         if (result.error) throwApiError(result.error, result.response);
@@ -28,7 +29,7 @@ export const getMacroCatalog = createServerFn({ method: "POST" })
 
 export const getMacroSnapshot = createServerFn({ method: "POST" })
     .inputValidator(z.object({ ...page, family: scalar }))
-    .handler(async ({ data, signal }) => {
+    .handler(async ({ data }) => {
         const path = (
             {
                 gdp: "/v1/macro/gdp/snapshot",
@@ -39,7 +40,7 @@ export const getMacroSnapshot = createServerFn({ method: "POST" })
 
         const result = await createApiClient(data.apiKey).GET(path, {
             params: { query: v2Query({ cursor: data.cursor, limit: 64 }) },
-            signal,
+            signal: getRequest().signal,
         });
 
         if (result.error) throwApiError(result.error, result.response);
@@ -49,7 +50,7 @@ export const getMacroSnapshot = createServerFn({ method: "POST" })
 
 export const getMacroHistory = createServerFn({ method: "POST" })
     .inputValidator(z.object({ ...page, ...range, family: scalar, series: z.string().min(1).max(80) }))
-    .handler(async ({ data, signal }) => {
+    .handler(async ({ data }) => {
         const client = createApiClient(data.apiKey);
 
         const query = v2Query({
@@ -64,10 +65,10 @@ export const getMacroHistory = createServerFn({ method: "POST" })
         if (!familyId(series, family)) throw new Error("Select a series from this macro family.");
 
         const result = familyId(series, "inflation")
-            ? await client.GET("/v1/macro/inflation", { params: { query: { ...query, series } }, signal })
+            ? await client.GET("/v1/macro/inflation", { params: { query: { ...query, series } }, signal: getRequest().signal })
             : familyId(series, "gdp")
-                ? await client.GET("/v1/macro/gdp", { params: { query: { ...query, series } }, signal })
-                : await client.GET("/v1/macro/labor", { params: { query: { ...query, series } }, signal });
+                ? await client.GET("/v1/macro/gdp", { params: { query: { ...query, series } }, signal: getRequest().signal })
+                : await client.GET("/v1/macro/labor", { params: { query: { ...query, series } }, signal: getRequest().signal });
 
         if (result.error) throwApiError(result.error, result.response);
 
@@ -76,10 +77,10 @@ export const getMacroHistory = createServerFn({ method: "POST" })
 
 export const getMacroCurves = createServerFn({ method: "POST" })
     .inputValidator(z.object({ ...page, ...range }))
-    .handler(async ({ data, signal }) => {
+    .handler(async ({ data }) => {
         const result = await createApiClient(data.apiKey).GET("/v1/macro/yield-curve", {
             params: { query: v2Query({ "cursor": data.cursor, "date.gte": data.from, "date.lte": data.to, "limit": 50 }) },
-            signal,
+            signal: getRequest().signal,
         });
 
         if (result.error) throwApiError(result.error, result.response);
@@ -88,8 +89,8 @@ export const getMacroCurves = createServerFn({ method: "POST" })
     });
 export const getMacroCurveSnapshot = createServerFn({ method: "POST" })
     .inputValidator(z.object({ apiKey: apiKeySchema }))
-    .handler(async ({ data, signal }) => {
-        const result = await createApiClient(data.apiKey).GET("/v1/macro/yield-curve/snapshot", { signal });
+    .handler(async ({ data }) => {
+        const result = await createApiClient(data.apiKey).GET("/v1/macro/yield-curve/snapshot", { signal: getRequest().signal });
 
         if (result.error) throwApiError(result.error, result.response);
 

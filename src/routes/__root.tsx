@@ -167,9 +167,9 @@ function RootDocument({ children }: { children: React.ReactNode }) {
                             />
                         )}
                         <Toaster />
-                        <Scripts />
                     </SidebarProvider>
                 </QueryClientProvider>
+                <Scripts />
             </body>
         </html>
     );
