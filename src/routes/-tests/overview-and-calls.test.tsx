@@ -45,7 +45,7 @@ describe("overview", () => {
     it("next up: the next call links to it, the latest filing to the filings", () => {
         render(
             <NextUpView
-                filing={{ accession: "0000320193-25-000079", filed_at: "2025-10-31T00:00:00Z", form: "10-K" }}
+                filing={{ accession: "0000320193-25-000079", filed_at: "2025-10-31T20:30:00Z", form: "10-K" }}
                 filingLoading={false}
                 nextCall={CALENDAR_EVENT}
                 nextLoading={false}

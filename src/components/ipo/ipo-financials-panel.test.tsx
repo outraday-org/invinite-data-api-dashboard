@@ -550,7 +550,7 @@ describe("IPO Financials", () => {
 
         expect(screen.getByText(/Your plan does not include/)).toBeInTheDocument();
 
-        expect(screen.getByText("LITE")).toBeInTheDocument();
+        expect(screen.getByText("Plan")).toBeInTheDocument();
 
         rerender(<IpoFinancialsPanel ipo={{ ...offering, has_financials: false, ipo_id: "l-EXAMPLE" }} />);
 

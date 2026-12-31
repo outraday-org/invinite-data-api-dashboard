@@ -768,6 +768,6 @@ describe("IPOs (`/v1/ipos`, one row per offering)", () => {
     it("the plan gate (403 plan_required) is the tier state", () => {
         render(<IposView {...list} error={problem(403, "plan_required", "PRO")} pages={[]} />);
 
-        expect(screen.getByText("STANDARD")).toBeInTheDocument();
+        expect(screen.getByText("Plan")).toBeInTheDocument();
     });
 });

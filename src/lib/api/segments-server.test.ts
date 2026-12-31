@@ -14,7 +14,10 @@ vi.mock("@tanstack/react-start", () => {
         inputValidator: (next: { parse: (data: unknown) => unknown }) => builder(next),
     });
 
-    return { createServerFn: () => builder() };
+    /** `request-middleware.ts` builds its middleware at import: the chain only has to accept the calls. */
+    const middleware = { client: () => middleware, inputValidator: () => middleware, middleware: () => middleware, server: () => middleware };
+
+    return { createMiddleware: () => middleware, createServerFn: () => builder() };
 });
 
 const { financialFilingsInputSchema, getFinancialFilings, getV2Cagr, getV2Growth, getV2Ratios, getV2Segments, getV2SegmentsDetailed, segmentsQuarterRule } = await import("./server-functions");

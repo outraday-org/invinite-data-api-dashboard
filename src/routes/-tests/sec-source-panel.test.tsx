@@ -187,10 +187,10 @@ describe("SecReadinessNotice", () => {
         expect(screen.getByText("Being prepared — asked again in 30 s")).toBeInTheDocument();
     });
 
-    it("the plan gate (403 plan_required) names STANDARD", () => {
+    it("the plan gate (403 plan_required) without an operation names no tier", () => {
         render(<SecReadinessNotice error={problem(403, "plan_required")} />);
 
-        expect(screen.getByText("STANDARD")).toBeInTheDocument();
+        expect(screen.getByText("Plan")).toBeInTheDocument();
     });
 });
 

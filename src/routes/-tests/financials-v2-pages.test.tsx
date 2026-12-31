@@ -920,9 +920,12 @@ describe("Metrics (`/v1/metrics/*`, `/v1/segments`)", () => {
 
         fireEvent.click(screen.getByRole("button", { name: "Close" }));
 
-        fireEvent.click(screen.getByRole("button", { name: "Chart Missing (5Y CAGR)" }));
+        // A row without a single value has nothing to plot, so it has no chart button; a row with values keeps it.
+        expect(screen.queryByRole("button", { name: "Chart Missing (5Y CAGR)" })).toBeNull();
 
-        expect(await screen.findByRole("dialog", { name: "Missing (5Y CAGR)" })).toBeInTheDocument();
+        fireEvent.click(screen.getByRole("button", { name: "Chart Zero (5Y CAGR)" }));
+
+        expect(await screen.findByRole("dialog", { name: "Zero (5Y CAGR)" })).toBeInTheDocument();
     });
 
     it("carries per-key quality, reasons, keyboard labels, numeric export and unentitled 403 through Ratios, Growth and CAGR", async () => {

@@ -24,7 +24,10 @@ vi.mock("@tanstack/react-start", () => {
         inputValidator: (next: { parse: (data: unknown) => unknown }) => builder(method, next),
     });
 
-    return { createServerFn: ({ method }: { method: string }) => builder(method) };
+    /** `request-middleware.ts` builds its middleware at import: the chain only has to accept the calls. */
+    const middleware = { client: () => middleware, inputValidator: () => middleware, middleware: () => middleware, server: () => middleware };
+
+    return { createMiddleware: () => middleware, createServerFn: ({ method }: { method: string }) => builder(method) };
 });
 
 afterEach(() => vi.unstubAllGlobals());
