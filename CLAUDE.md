@@ -107,7 +107,7 @@ This is a TanStack Start (React SSR) dashboard for the Invinite financial data A
   `20.5.0:b7aba5d22ef7bbac`. Additive over 20.4.0: `Dividend.currency` (nullable; "Dividends" below). Deploy after the API.
 - **Previous pin: Data API 20.4.0** (published 2026-12-26, tag `data-sdk-v20.4.0` at `a4de2e6d`, Fly v346, spec SHA-256
   `ab44c3bdc44bd3ca8b0f4601c4a562db2381d6644fe29f64955aaccd4376a103`; backend
-  `tasks/live-filing-speed/` task 6): the four bundle files byte-identical from the API's `reference/`, `schema.d.ts` the raw
+  `tasks/old/X-live-filing-speed/` task 6): the four bundle files byte-identical from the API's `reference/`, `schema.d.ts` the raw
   `generate:api` output; `FINANCIAL_CONTRACT_PIN` `20.4.0:ab44c3bdc44bd3ca`. Additive over 20.2.0: the file sizes of 20.3.0 and
   `financials_stage` on the alert conditions `earnings_results` / `fundamental_metric`. **The editor offers that choice only with
   `FINANCIALS_STAGE_OFFERED`** (`src/lib/alerts/event-condition.ts`, `false`): set it to `true` when the backend's

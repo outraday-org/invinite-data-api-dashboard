@@ -57,7 +57,7 @@ export function eventFieldVisible(type: AlertType, condition: Condition, field: 
 
 /**
  * The editor offers the moment of a new 10-Q / 10-K (`financials_stage`) only once the backend announces key numbers
- * (`LIVE_FAST_PERIODS_MODE=on`, backend tasks/live-filing-speed task 9): until then both choices fire at the same time. Set
+ * (`LIVE_FAST_PERIODS_MODE=on`, backend tasks/old/X-live-filing-speed task 9): until then both choices fire at the same time. Set
  * this to `true` with that switch.
  */
 export const FINANCIALS_STAGE_OFFERED = false;
