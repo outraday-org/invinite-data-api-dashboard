@@ -1,5 +1,6 @@
 import type { V2Event } from "@/lib/api/types";
 
+import { formatDay } from "@/lib/format";
 import { orderedWindow } from "@/lib/url-state";
 
 type CallTimeFields = Pick<V2Event, "call_time_source" | "scheduled_at" | "tz">;
@@ -105,6 +106,19 @@ export function callCalendarDate(event: Pick<V2Event, "call_time_source" | "sche
     const at = new Date(event.scheduled_at);
 
     return event.call_time_source === null ? zonedDate(at, "UTC") : zonedDate(at, tz);
+}
+
+/** The day of a call as the viewer sees it ("Nov 19, 2026"); a date-only call is its stated day everywhere. */
+export function formatCallDay(event: Parameters<typeof callCalendarDate>[0]) {
+    return formatDay(callCalendarDate(event, Intl.DateTimeFormat().resolvedOptions().timeZone));
+}
+
+/**
+ * `formatCallDay` for an answer that carries only `conference_date` (search hits, KPI mentions, comparisons): midnight
+ * UTC is how a date-only call is stored, so it is read as that calendar day and never shifted.
+ */
+export function formatConferenceDay(conferenceDate: null | string) {
+    return formatDay(conferenceDate !== null && /T00:00:00(?:\.0+)?(?:Z|\+00:00)$/.test(conferenceDate) ? conferenceDate.slice(0, 10) : conferenceDate);
 }
 
 /**

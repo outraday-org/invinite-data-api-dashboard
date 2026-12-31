@@ -6,8 +6,7 @@ import type { V2Event } from "@/lib/api/types";
 import { Button } from "@/components/ui/button";
 import { FilterSelect } from "@/components/ui/filter-select";
 import { useV2EventsInfinite } from "@/lib/api/queries";
-import { eventLabel } from "@/lib/earnings/format";
-import { formatDay } from "@/lib/format";
+import { eventLabel, formatCallDay } from "@/lib/earnings/format";
 
 /** Events offered (the newest first: calls, investor days …); an older one comes by link (`?event=`). */
 const EVENT_CHOICES = 20;
@@ -15,8 +14,8 @@ const EVENT_CHOICES = 20;
 const ALL = "all";
 
 /** "Q3 FY2026 · Oct 30, 2026" — the picker's line of one event. */
-export function eventChoiceLabel(event: Pick<V2Event, "event_title" | "event_type" | "fiscal_quarter" | "fiscal_year" | "scheduled_at">) {
-    return `${eventLabel(event)} · ${formatDay(event.scheduled_at)}`;
+export function eventChoiceLabel(event: Parameters<typeof formatCallDay>[0] & Pick<V2Event, "event_title" | "event_type" | "fiscal_quarter" | "fiscal_year">) {
+    return `${eventLabel(event)} · ${formatCallDay(event)}`;
 }
 
 /** The picker's options: every event, plus the selected one when the loaded list does not name it. */

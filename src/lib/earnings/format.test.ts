@@ -7,7 +7,9 @@ import {
     calendarWindow,
     eventLabel,
     formatBytes,
+    formatCallDay,
     formatCallTime,
+    formatConferenceDay,
     formatFiscalPeriod,
     formatInstant,
     formatMs,
@@ -209,5 +211,31 @@ describe("eventLabel", () => {
         expect(eventLabel({ ...base, event_title: "  ", event_type: "conference" })).toBe("Q3 FY2026");
 
         expect(eventLabel({ ...base, event_type: "agm", fiscal_quarter: null, fiscal_year: null })).toBe("—");
+    });
+});
+
+/** `vitest.config.ts` runs the suite as a New York viewer, west of UTC: a date-only call must not move a day back. */
+describe("call day of a date-only call, west of UTC", () => {
+    /** Both spellings of "date only": the source of 21.x and `time_status` of 22.0.0. */
+    const dateOnly = { call_time_source: null, scheduled_at: "2026-11-19T00:00:00.000Z", time_status: "date_only" as const };
+
+    it("runs west of UTC", () => {
+        expect(new Date(dateOnly.scheduled_at).getTimezoneOffset()).toBeGreaterThan(0);
+    });
+
+    it("keeps the stated day of a date-only call and the viewer's day of a timed one", () => {
+        expect(formatCallDay(dateOnly)).toBe("Nov 19, 2026");
+
+        const timed = { call_time_source: "edgar" as const, scheduled_at: "2026-11-19T02:00:00.000Z", time_status: "confirmed" as const };
+
+        expect(formatCallDay(timed)).toBe("Nov 18, 2026");
+    });
+
+    it("reads a midnight UTC conference_date as that calendar day", () => {
+        expect(formatConferenceDay("2026-11-19T00:00:00.000Z")).toBe("Nov 19, 2026");
+
+        expect(formatConferenceDay("2026-11-19T00:00:00+00:00")).toBe("Nov 19, 2026");
+
+        expect(formatConferenceDay("2026-11-19T02:00:00.000Z")).toBe("Nov 18, 2026");
     });
 });

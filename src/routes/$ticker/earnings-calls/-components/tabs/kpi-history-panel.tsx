@@ -10,6 +10,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useV2KpiHistoryInfinite } from "@/lib/api/queries";
 import { useAutoLoadPages } from "@/lib/api/use-auto-load-pages";
+import { formatConferenceDay } from "@/lib/earnings/format";
 import { kpiHistoryCallCount, kpiHistorySeries } from "@/lib/earnings/kpi-history";
 import { formatGuidanceValue, metricLabel } from "@/lib/earnings/labels";
 import { formatDay } from "@/lib/format";
@@ -148,7 +149,7 @@ export function KpiHistoryView({
                         <TableRow key={`${mention.event_id}:${mention.seq}`}>
                             <TableCell className="whitespace-nowrap">
                                 <EventLink className="underline-offset-4 hover:underline" event={{ event_id: mention.event_id, symbol: mention.company.ticker ?? company }} ticker={historicalTicker}>
-                                    {formatDay(mention.conference_date)}
+                                    {formatConferenceDay(mention.conference_date)}
                                 </EventLink>
                             </TableCell>
                             <TableCell>{mention.period_label ?? "—"}</TableCell>

@@ -42,7 +42,7 @@ import {
 import { isSearchTimeout } from "@/lib/api/errors";
 import { useV2TranscriptGroupsInfinite, useV2TranscriptSearch } from "@/lib/api/queries";
 import { joinCompanyList, parseCompanyList } from "@/lib/company-list";
-import { formatFiscalPeriod, formatMs } from "@/lib/earnings/format";
+import { formatConferenceDay, formatFiscalPeriod, formatMs } from "@/lib/earnings/format";
 import { MATCH_TYPE_LABELS, SEARCH_MODES } from "@/lib/earnings/labels";
 import { formatDay } from "@/lib/format";
 import { READING_COLUMN_CLASS, titleHead } from "@/lib/layout";
@@ -286,7 +286,7 @@ function GroupedEventCard({
 
     const hasStartMs = best.start_ms !== null;
 
-    const title = [group.event.symbol, formatDay(group.event.conference_date), formatFiscalPeriod(group.event)].filter(Boolean).join(" · ");
+    const title = [group.event.symbol, formatConferenceDay(group.event.conference_date), formatFiscalPeriod(group.event)].filter(Boolean).join(" · ");
 
     return (
         <li

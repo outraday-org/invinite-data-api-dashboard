@@ -10,9 +10,8 @@ import { Section } from "@/components/ui/section";
 import { Skeleton } from "@/components/ui/skeleton";
 import { isNotFound } from "@/lib/api/errors";
 import { useV2EventComparison, useV2EventsInfinite, useV2EventStats } from "@/lib/api/queries";
-import { eventLabel, formatMs } from "@/lib/earnings/format";
+import { eventLabel, formatCallDay, formatConferenceDay, formatMs } from "@/lib/earnings/format";
 import { formatDecimal, formatSigned, percent, TONE_SHIFT_LABELS } from "@/lib/earnings/labels";
-import { formatDay } from "@/lib/format";
 import { callHistoryCompany } from "@/lib/instruments";
 
 import type { CallTabProps } from "../call-tabs";
@@ -223,7 +222,7 @@ export function ComparisonView({
                 Compared with
                 {" "}
                 <EventLink className="font-medium underline-offset-4 hover:underline" event={{ event_id: data.prior_event.event_id, symbol }} ticker={historicalTicker}>
-                    {formatDay(data.prior_event.conference_date)}
+                    {formatConferenceDay(data.prior_event.conference_date)}
                 </EventLink>
             </div>
 
@@ -260,7 +259,7 @@ export function ComparisonView({
 const DERIVED_PRIOR = "derived";
 
 /** "Q2 FY2027 · Aug 26, 2026" of an earlier call in the picker. */
-const priorLabel = (call: V2Event) => `${eventLabel(call)} · ${formatDay(call.scheduled_at)}`;
+const priorLabel = (call: V2Event) => `${eventLabel(call)} · ${formatCallDay(call)}`;
 
 /**
  * The `prior` picker (pure): "Previous call" = no `prior` (the pipeline derives one pair per call), else one of the

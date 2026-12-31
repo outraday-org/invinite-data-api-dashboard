@@ -18,9 +18,8 @@ import { ErrorState } from "@/components/ui/error-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ApiRequestError, isTierError } from "@/lib/api/errors";
 import { useV2Participants, useV2TranscriptSearch } from "@/lib/api/queries";
-import { formatFiscalPeriod, formatMs } from "@/lib/earnings/format";
+import { formatConferenceDay, formatFiscalPeriod, formatMs } from "@/lib/earnings/format";
 import { MATCH_TYPE_LABELS } from "@/lib/earnings/labels";
-import { formatDay } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 import type { SpeakerImages } from "./tabs/transcript-turns";
@@ -280,7 +279,7 @@ function CompanyHitCard({ historicalTicker, market = false, ...props }: Omit<Hit
 
     const title = (
         <EventLink className="font-medium underline-offset-4 hover:underline" event={hit} ticker={historicalTicker}>
-            {[market ? hit.symbol : null, formatDay(hit.conference_date), formatFiscalPeriod(hit)].filter(Boolean).join(" · ")}
+            {[market ? hit.symbol : null, formatConferenceDay(hit.conference_date), formatFiscalPeriod(hit)].filter(Boolean).join(" · ")}
         </EventLink>
     );
 

@@ -198,6 +198,11 @@ describe("eventChoices", () => {
         expect(choices[1].label).toMatch(/Nov 19, 2026$/u);
 
         expect(eventChoices([event], "e1")).toHaveLength(2);
+
+        // A date-only call is stored at midnight UTC: west of UTC it must still read as that day.
+        const dateOnly = { ...event, call_time_source: null, scheduled_at: "2026-11-19T00:00:00.000Z", time_status: "date_only" as const };
+
+        expect(eventChoices([dateOnly], undefined)[1].label).toMatch(/Nov 19, 2026$/u);
     });
 });
 

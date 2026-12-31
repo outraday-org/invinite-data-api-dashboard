@@ -18,7 +18,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Stat, StatGrid } from "@/components/ui/stat";
 import { isNotFound } from "@/lib/api/errors";
 import { useV2EventsById, useV2Person, useV2PersonParticipationsInfinite } from "@/lib/api/queries";
-import { eventLabel } from "@/lib/earnings/format";
+import { eventLabel, formatCallDay } from "@/lib/earnings/format";
 import { percent } from "@/lib/earnings/labels";
 import { formatDay, formatNumber } from "@/lib/format";
 import { titleHead } from "@/lib/layout";
@@ -72,7 +72,7 @@ function callColumns(failed: ReadonlySet<string>): Array<ColumnDef<PersonCall>> 
     return [
         {
             cell: ({ row }) => (row.original.event
-                ? <EventLink className="tabular-nums underline-offset-4 hover:underline" event={row.original.event}>{formatDay(row.original.event.scheduled_at)}</EventLink>
+                ? <EventLink className="tabular-nums underline-offset-4 hover:underline" event={row.original.event}>{formatCallDay(row.original.event)}</EventLink>
                 : pending(row.original)),
             header: "Date",
             id: "date",
