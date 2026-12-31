@@ -80,13 +80,33 @@ export type SecFilingSearchController = {
     submitCurrent: () => void;
 };
 
-/** "Examined 300 of at least 301 matching passages …": the selectivity cap of a search without a company (`meta.index.matches`). */
-export function matchesText(matches: V2FilingSearchMatches): string {
-    // Not capped and no total: the search ran out of time, so "of N" would claim that everything was read.
+/** A company search read in parts, older filings left: nothing to narrow (`narrow_with` empty), the next pages read them. */
+const readsOlderNext = (matches: null | Pick<V2FilingSearchMatches, "capped" | "narrow_with" | "total"> | undefined) =>
+    Boolean(matches) && !matches?.capped && matches?.total === null && matches.narrow_with.length === 0;
+
+/**
+ * The index coverage as the note shows it: with older filings on the next page, `SearchMatchesNote` says so in place of
+ * "older filings were not read" (`time_budget_reached`); every other reason stays.
+ */
+const coverageNote = (index: NonNullable<(V2FilingGroupSearchResponse | V2FilingSearchResponse)["meta"]["index"]>) => {
+    if (!readsOlderNext(index.matches)) return index;
+
+    const reasons = index.reasons.filter(reason => reason !== "time_budget_reached");
+
+    return reasons.length > 0 ? { completeness: index.completeness, reasons } : { completeness: "complete" as const, reasons };
+};
+
+/** "Examined 300 of at least 301 matching passages …": the match read of a search that did not read everything (`meta.index.matches`). */
+export function matchesText(matches: V2FilingSearchMatches, moreLabel = "More results"): string {
+    // Not capped and no total: not everything was read, so "of N" would claim that it was.
     if (!matches.capped && matches.total === null) {
         const back = matches.complete_since ? ` back to ${formatDay(matches.complete_since)}` : "";
 
-        return `The search ran out of time: ${matches.total_at_least ?? matches.examined} matching passages found${back}; older filings were not read.`;
+        const found = matches.total_at_least ?? matches.examined;
+
+        return readsOlderNext(matches)
+            ? `Newest filings first: ${found} matching passages found${back}; "${moreLabel}" goes on with older filings.`
+            : `The search ran out of time: ${found} matching passages found${back}; older filings were not read.`;
     }
 
     const total = matches.capped
@@ -105,14 +125,14 @@ export function matchesText(matches: V2FilingSearchMatches): string {
 const NARROW_LABELS: Partial<Record<string, string>> = { company: "a company", filed_at: "a filing date range", form: "a form" };
 
 /** The completeness of a search without a company filter: what was examined of how many matches, and how to narrow it. */
-export function SearchMatchesNote({ hint, matches }: { hint: null | string | undefined; matches: null | undefined | V2FilingSearchMatches }) {
+export function SearchMatchesNote({ hint, matches, moreLabel }: { hint: null | string | undefined; matches: null | undefined | V2FilingSearchMatches; moreLabel?: string }) {
     if (!matches) return null;
 
     const narrow = matches.narrow_with.map(value => NARROW_LABELS[value] ?? value);
 
     return (
         <div className="text-muted-foreground flex flex-col gap-0.5 text-xs" data-testid="search-matches" role="status">
-            <span>{matchesText(matches)}</span>
+            <span>{matchesText(matches, moreLabel)}</span>
             {(matches.capped || matches.total === null) && (hint ? <span>{hint}</span> : narrow.length > 0 && <span>{`For a complete answer narrow by ${narrow.join(", ")}.`}</span>)}
         </div>
     );
@@ -227,7 +247,8 @@ export function SecSearchResults({
 
     const mode = last.meta.mode ?? "lexical";
 
-    if (hits.length === 0 && searchIndex?.reasons.some(reason => reason === "search_timeout" || reason === "time_budget_reached")) {
+    // An empty part with older filings left is not a timeout: its note and "More results" go on.
+    if (hits.length === 0 && !readsOlderNext(searchIndex?.matches) && searchIndex?.reasons.some(reason => reason === "search_timeout" || reason === "time_budget_reached")) {
         const since = searchIndex.matches?.complete_since;
 
         return (
@@ -257,7 +278,7 @@ export function SecSearchResults({
                             ))}
                         </ul>
                     )}
-            <SearchCoverageNote coverage={searchIndex ?? { completeness: "unknown", reasons: [] }} />
+            <SearchCoverageNote coverage={searchIndex ? coverageNote(searchIndex) : { completeness: "unknown", reasons: [] }} />
             {error ? <SecReadinessNotice error={error} title="Failed to load more results" /> : null}
             {hasNextPage && (
                 <Button className="self-center" disabled={isFetchingNextPage} onClick={onMore} size="sm" type="button" variant="outline">
@@ -529,7 +550,9 @@ function GroupedSecSearchResults({
                             ))}
                         </ul>
                     )}
-            <SearchCoverageNote coverage={searchIndex ? { completeness: searchIndex.completeness, reasons: searchIndex.reasons } : { completeness: "unknown", reasons: [] }} />
+            {/* The grouped index types `order` as any string; the values are the flat search's. */}
+            {readsOlderNext(searchIndex?.matches as V2FilingSearchMatches) && <SearchMatchesNote hint={searchIndex?.hint} matches={searchIndex?.matches as V2FilingSearchMatches} moreLabel="More filings" />}
+            <SearchCoverageNote coverage={searchIndex ? coverageNote(searchIndex) : { completeness: "unknown", reasons: [] }} />
             {hasNextPage && (
                 <Button className="self-center" disabled={isFetchingNextPage} onClick={onMore} size="sm" type="button" variant="outline">
                     {isFetchingNextPage ? "Loading…" : "More filings"}

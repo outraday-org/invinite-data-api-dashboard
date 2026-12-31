@@ -9,6 +9,7 @@ import { matchesText, SEARCH_TIMEOUT_ADVICE, SEC_SEARCH_OFF, SecFilingSearch, Se
 import { ApiRequestError } from "@/lib/api/errors";
 import { useV2DiscoveryEvidence, useV2FilingGroupsInfinite, useV2FilingSearchInfinite } from "@/lib/api/queries";
 import { formatDay } from "@/lib/format";
+import { coverageReasonText } from "@/lib/sec/readiness";
 import { V2_FILING_SEARCH } from "@/lib/sec/v2-fixtures";
 
 vi.mock("@tanstack/react-router", () => ({
@@ -98,7 +99,7 @@ describe("SecSearchResults", () => {
         const index = {
             ...COMPLETE,
             completeness: "partial",
-            matches: { cap: 300, capped: false, complete_since: "2026-11-29", examined: 0, narrow_with: [], total: null, total_at_least: 0 },
+            matches: { cap: 300, capped: false, complete_since: "2026-11-29", examined: 0, narrow_with: ["company"], total: null, total_at_least: 0 },
             reasons: ["time_budget_reached"],
         } as unknown as SecSearchCoverage;
 
@@ -109,6 +110,28 @@ describe("SecSearchResults", () => {
         expect(screen.queryByText("No passages found")).toBeNull();
 
         expect(matchesText({ ...index.matches!, total_at_least: 4 })).toContain("4 matching passages found back to");
+    });
+
+    it("a company read in parts offers the older filings, also from an empty part", () => {
+        const index = {
+            ...COMPLETE,
+            completeness: "partial",
+            matches: { cap: 300, capped: false, complete_since: "2026-11-29", examined: 0, narrow_with: [], total: null, total_at_least: 0 },
+            reasons: ["time_budget_reached", "held_not_verified"],
+        } as unknown as SecSearchCoverage;
+
+        render(results({ hasNextPage: true, pages: [page([], index, { coverage: { state: "partial" } })] }));
+
+        expect(screen.getByRole("button", { name: "More results" })).toBeInTheDocument();
+
+        expect(screen.getByText(`Newest filings first: 0 matching passages found back to ${formatDay("2026-11-29")}; "More results" goes on with older filings.`)).toBeInTheDocument();
+
+        expect(screen.queryByText(/older filings were not read/u)).toBeNull();
+
+        // Every other reason of the page stays visible beside it.
+        expect(screen.getByText(coverageReasonText("held_not_verified"))).toBeInTheDocument();
+
+        expect(screen.queryByText("No passages found")).toBeNull();
     });
 
     it("hits name form, date and document; spans are marked exactly; a hit opens its cited block and links the original", () => {
@@ -227,6 +250,41 @@ describe("SecFilingSearch", () => {
         fireEvent.click(screen.getByRole("button", { name: /Search/ }));
 
         expect(vi.mocked(useV2FilingSearchInfinite)).toHaveBeenLastCalledWith(expect.objectContaining({ caseSensitive: false, mode: "literal" }));
+    });
+
+    it("a part that names no day says so without one", () => {
+        const matches = { cap: 300, capped: false, complete_since: null, examined: 0, narrow_with: [], total: null, total_at_least: 2 };
+
+        expect(matchesText(matches as unknown as Parameters<typeof matchesText>[0])).toBe("Newest filings first: 2 matching passages found; \"More results\" goes on with older filings.");
+    });
+
+    it("the grouped view of a company read in parts names its own button and keeps the other reasons", () => {
+        const index = {
+            ...COMPLETE,
+            completeness: "partial",
+            matches: { cap: 300, capped: false, complete_since: "2026-11-29", examined: 0, narrow_with: [], total: null, total_at_least: 2 },
+            reasons: ["time_budget_reached", "not_projected"],
+        };
+
+        const grouped = { ...idle, data: { pages: [{ data: [], has_more: true, meta: { index }, next_cursor: "c2" }] }, hasNextPage: true };
+
+        vi.mocked(useV2FilingSearchInfinite).mockReturnValue(idle as unknown as ReturnType<typeof useV2FilingSearchInfinite>);
+
+        vi.mocked(useV2FilingGroupsInfinite).mockReturnValue(grouped as unknown as ReturnType<typeof useV2FilingGroupsInfinite>);
+
+        render(<SecFilingSearch defaultView="grouped" onOpen={() => undefined} symbol="AAPL" />);
+
+        fireEvent.change(screen.getByLabelText("Search AAPL's SEC filings"), { target: { value: "going concern" } });
+
+        fireEvent.click(screen.getByRole("button", { name: /Search/ }));
+
+        expect(screen.getByRole("button", { name: "More filings" })).toBeInTheDocument();
+
+        expect(screen.getByTestId("search-matches")).toHaveTextContent("\"More filings\" goes on with older filings.");
+
+        expect(screen.getByText(coverageReasonText("not_projected"))).toBeInTheDocument();
+
+        expect(screen.queryByText(coverageReasonText("time_budget_reached"))).toBeNull();
     });
 
     it("without a symbol nothing can be submitted", () => {
