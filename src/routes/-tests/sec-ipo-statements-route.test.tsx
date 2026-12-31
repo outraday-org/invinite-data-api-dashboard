@@ -10,6 +10,7 @@ const mocks = vi.hoisted(() => ({
     component: (): ReactNode => null,
     navigate: vi.fn(),
     search: { form: "8-K" },
+    useIpo: vi.fn(),
     useIpoFinancials: vi.fn(),
     useV2Filer: vi.fn(),
     useV2IposInfinite: vi.fn(),
@@ -27,6 +28,7 @@ vi.mock("@tanstack/react-router", () => ({
 vi.mock("@/lib/api/queries", () => ({
     useFilerHoldingChangesInfinite: () => ({}),
     useFilerHoldingsInfinite: () => ({}),
+    useIpo: mocks.useIpo,
     useIpoFinancials: mocks.useIpoFinancials,
     useV2Filer: mocks.useV2Filer,
     useV2FilingsInfinite: () => ({ data: { pages: [{ meta: { form_facet: [] } }] } }),
@@ -59,6 +61,8 @@ afterEach(() => {
 });
 
 it("offers an exact issuer's IPO statements even with phase other, no lifecycle and a non-registration form filter", () => {
+    mocks.useIpo.mockReturnValue({ data: null, error: null, isLoading: false });
+
     mocks.useV2Filer.mockReturnValue({ data: { cik: "0002156369", lifecycle: null, phase: "other" }, error: null, isLoading: false });
 
     mocks.useV2IposInfinite.mockReturnValue({ data: { pages: [{ ...V2_IPOS, data: [V2_IPOS.data[0]] }] }, error: null, hasNextPage: false, isLoading: false });

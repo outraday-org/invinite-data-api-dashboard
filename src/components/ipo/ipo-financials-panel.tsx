@@ -827,7 +827,7 @@ function StatementSkeleton() {
 }
 
 export function IpoFinancialsPanel({ ipo }: { ipo: V2Ipo }) {
-    const unavailable = ipo.has_financials === false || ipo.ipo_id.startsWith("l-");
+    const unavailable = ipo.has_financials === false;
 
     const trackKey = ipo.sources.registration?.track_key ?? undefined;
 

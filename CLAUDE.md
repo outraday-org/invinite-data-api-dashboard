@@ -73,6 +73,13 @@ This is a TanStack Start (React SSR) dashboard for the Invinite financial data A
   `b0d5d5f5022c7e69a116fbc0e93371edd63a32e8ed6396ff6cdf87e9b05030f6`,
   `FINANCIAL_CONTRACT_PIN` `21.0.0:b0d5d5f5022c7e69`. Bulk downloads and exports have no daily count
   or volume quota; UI has no daily-reset hint. Ordinary API rates and measured-credit approval still apply.
+- **Pin: Data API 21.5.0** (live 2026-12-31; tag `deploy/4.2.3`, producer revision `c6da9315`, spec SHA-256
+  `3ae894aa2e11522a56d475d46abb8de89a6b5788a6287a31ee0d8c5a72627048`; backend `tasks/one-row-per-ipo/` task 4): the four
+  bundle files byte-identical from the tag's `reference/`, `schema.d.ts` the raw `generate:api` output;
+  `FINANCIAL_CONTRACT_PIN` `21.0.0:3ae894aa2e11522a`. Descriptions only (195 operations): one IPO is one entry, also
+  with several SEC registrations; an `ipo_id` handed out earlier keeps answering and returns the current one; statements
+  are the main registration's. So nothing is decided from the shape of an id (`l-…` included): statements follow
+  `has_financials`, and `?ipo=` on `/sec/$cik` with an earlier id resolves through `getIpo`.
 - **Candidate pin: Bulk metrics export (`2-bulk-metrics-export` Task 14)** (from `../invinite-data-api/reference/`, spec SHA-256
   `9e9abd4ee0ee94cd26dee6026ce5c9420c40f6cd2f26d76227ab0b5d97ed4e3e`): the four bundle files byte-identical from the
   API's `reference/`, `schema.d.ts` and `operations.gen.ts` regenerated deterministically (192 HTTP operations +
@@ -244,7 +251,7 @@ This is a TanStack Start (React SSR) dashboard for the Invinite financial data A
   `useIpoFinancials` / `useV2IpoFinancials` (`queries.ts`) key by `FINANCIAL_CONTRACT_PIN`, `ipoId`, `trackKey`, and
   all selector parameters (preventing prior-track cache reuse) and fail closed on `meta.selector` mismatch
   (`matchesIpoSelector`). `IpoStatementsAction` (`ipo-statements.tsx`) honors unknown availability on both `S-1` and
-  `F-1` while retaining listing-only (`l-*`) and explicit `has_financials === false` exclusions.
+  `F-1` while retaining the explicit `has_financials === false` exclusion (listing-only offerings state it).
   `src/components/ipo/ipo-statement-rows.ts` formats registration decimal strings using `BigInt` / string arithmetic
   only (zero lossy `Number()` conversion), preserving scale exceptions (`(unscaled)`), zeros, negative signs,
   inception windows, derived periods, proved-only totals, and proven-identity alignment (never by caption alone).
@@ -362,9 +369,10 @@ This is a TanStack Start (React SSR) dashboard for the Invinite financial data A
   availability and dialog shell with `/sec/$cik` (`SecIpoStatements`, near identity). The SEC page asks one bounded
   `/v1/ipos?company=<normalized CIK>` metadata page independently of lifecycle phase and filing form filters, with
   automatic refresh disabled; further offerings load only on a click. Every stated company / registration CIK must
-  match. Each offering shows its track and offering ID, with explicit selection (`?ipo=`), never an inferred sibling.
+  match. Each offering shows its track and offering ID, with explicit selection (`?ipo=`), never an inferred sibling; an
+  earlier id of a listed offering opens it under its current one (one `getIpo`, only when the list lacks the id).
   Ready statements (including F-1) remain available; unknown S-1 and F-1 availability are inspectable; explicit false
-  and listing-only offerings have no action. `IpoFinancialsPanel` loads only after selection with offering-scoped
+  (every listing-only offering) has no action. `IpoFinancialsPanel` loads only after selection with offering-scoped
   controls (basis, statement, original vs amendment filing / as-of, reported-only, proof), exact BigInt decimal
   formatting, in-place canonical proof & exhibit links, zero company/screener queries, and no prefetch or polling.
   Panel controls are our primitives only (`SegmentedButtons` basis, `DropdownSelect` statement / filing scope, `Input`

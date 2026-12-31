@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Notice } from "@/components/ui/notice";
 import { Section } from "@/components/ui/section";
 import { ApiRequestError } from "@/lib/api/errors";
-import { useV2IposInfinite } from "@/lib/api/queries";
+import { useIpo, useV2IposInfinite } from "@/lib/api/queries";
 import { isV2GenuineEmpty } from "@/lib/sec/readiness";
 
 import { IpoStatementsAction, IpoStatementsDialog } from "./ipo-statements";
@@ -45,7 +45,18 @@ export function SecIpoStatements({ cik, onSelect, selectedId }: { cik: string; o
     const offerings = allRows.filter(ipo => issuerCik !== null && isIssuerOffering(ipo, issuerCik));
 
     // Resolve the selection from this CIK's current metadata, never from retained dialog state or a previous issuer.
-    const selected = offerings.find(ipo => ipo.ipo_id === selectedId) ?? null;
+    const listed = offerings.find(ipo => ipo.ipo_id === selectedId) ?? null;
+
+    // An IPO with several registrations is one entry: a saved link may still carry an id it had before. The API
+    // answers it with the offering under its current id, so only a selection the list lacks costs this read.
+    const lookedUp = useIpo(selectedId && !listed && !query.isLoading ? selectedId : "");
+
+    const selected = listed ?? offerings.find(ipo => ipo.ipo_id === lookedUp.data?.ipo_id) ?? null;
+
+    // 404 = no offering under that id, stated below; any other refusal leaves that unknown and is shown as it is.
+    const lookupFailure = lookedUp.error && !(lookedUp.error instanceof ApiRequestError && lookedUp.error.status === 404)
+        ? lookedUp.error
+        : null;
 
     const mismatched = offerings.length !== allRows.length;
 
@@ -86,7 +97,8 @@ export function SecIpoStatements({ cik, onSelect, selectedId }: { cik: string; o
                     {query.isFetchingNextPage ? "Loading offerings…" : "More IPO offerings"}
                 </Button>
             )}
-            {selectedId && !selected && !query.isLoading && <Notice title="The selected offering is not in this filer's loaded IPO offerings." />}
+            {lookupFailure && <SecReadinessNotice error={lookupFailure} title="Failed to load the selected offering" />}
+            {selectedId && !selected && !lookupFailure && !query.isLoading && !lookedUp.isLoading && <Notice title="The selected offering is not in this filer's loaded IPO offerings." />}
             <IpoStatementsDialog ipo={selected} onClose={() => onSelect(undefined)} />
         </Section>
     );

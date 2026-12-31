@@ -2382,7 +2382,7 @@ export type V2IposInput = {
     stage?: Array<V2IpoStage>;
 };
 
-/** Offerings by cursor (one row per offering: registration track + listing-calendar row). `enabled: false` holds the
+/** Offerings by cursor (one row per IPO: its main registration + listing-calendar row). `enabled: false` holds the
  * first request (the Upcoming tab's undated tail waits for the dated list). SEC filer metadata opts out of automatic
  * refresh: one bounded page, then only explicit paging. */
 export function useV2IposInfinite(input: V2IposInput, { automaticRefresh = true, enabled = true }: { automaticRefresh?: boolean; enabled?: boolean } = {}) {
@@ -3027,7 +3027,7 @@ export const ipoFinancialsQueryKey = (ipoId: string, options: V2IpoFinancialsOpt
 
 /** Fetch only when the Financials tab is opened; scoped by offering, track, basis, statement, cutoff, filters and proof. */
 export function useIpoFinancials(ipoId: string, options: V2IpoFinancialsOptions = {}) {
-    const enabled = ipoId.length > 0 && !ipoId.startsWith("l-") && exclusivePointInTime(options);
+    const enabled = ipoId.length > 0 && exclusivePointInTime(options);
 
     return useEarningsQuery<V2IpoFinancials>({
         enabled,

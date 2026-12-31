@@ -2757,6 +2757,8 @@ export interface paths {
          * List offerings
          * @description List initial public offerings from registration to listing.
          *
+         *     Each IPO is one entry, also when the company filed several SEC registrations for it (a confidential draft and an F-1, an S-1 and an S-4); its `filings` list the filings of all of them. An `ipo_id` handed out earlier keeps answering with the current one.
+         *
          *     Use `stage` to follow a phase of the offering, or `is_spac` to narrow the list to SPACs or other issuers. A calendar announcement over a year old without a registration or a listing reads `dormant`. The default order is newest listing date first. Sort on `first_public_at` to follow registrations instead.
          */
         get: operations["listIpos"];
@@ -2780,6 +2782,8 @@ export interface paths {
          * @description Get the registration and listing details for one IPO.
          *
          *     Pass the `ipo_id` from `GET /v1/ipos`. The registration and listing records appear together when both are available, so you can follow proposed terms through to the final offer price and listing date.
+         *
+         *     An IPO with several SEC registrations is one offering: `sources.registration` is its main registration, and its `filings` list the filings of all of them. An `ipo_id` handed out earlier keeps answering and returns the offering's current `ipo_id`. A registration or calendar entry reviewed as no IPO answers 404.
          */
         get: operations["getIpo"];
         put?: never;
@@ -2801,7 +2805,7 @@ export interface paths {
          * Get pre-IPO financial statements
          * @description Get the structured financial statements as filed in one offering's registration statement.
          *
-         *     Select `basis=as_reported` (default) or offering-scoped `basis=standardized`, and use `filing` for one retained accession or `as_of` for a New York cutoff date (mutually exclusive). Periods are stated by date, not by fiscal label, and never appear in `/v1/financials/*` or Screen.
+         *     Select `basis=as_reported` (default) or offering-scoped `basis=standardized`, and use `filing` for one retained accession or `as_of` for a New York cutoff date (mutually exclusive). Periods are stated by date, not by fiscal label, and never appear in `/v1/financials/*` or Screen. One IPO id serves its main registration's statements, else another's; an older id still answers.
          *
          *     Each cell carries canonical proof and unit metadata (`quality`, `source_kind`, `proof_status`, `reason_codes`, `unit_kind`, `currency`, `scale`, `source_cell` and optional `formula` when `with_formula=true`) independently from period `source.kind`. Values stay exact signed decimal strings in the statement's reporting currency.
          *
@@ -8306,7 +8310,7 @@ export interface components {
             reasons: string[];
             /** @description The indexed form policy (`10-K*` = the form and its /A) */
             forms_indexed?: string[] | null;
-            /** @description The selectivity cap of a search without a company filter (no filter at all, or only `form` and / or `filed_at`): at most `cap` matching passages are read from the index, newest filings first (`order`), then ranked and cited. `capped: false` with `total: null` = the search ran out of time (reason `time_budget_reached`): `total_at_least` = passages found, `complete_since` = read back to this date, older filings were not read. null when the search names a `company` (never capped: that gives complete results) */
+            /** @description The selectivity cap. Set in the three cases below, else null. (1) A search without a company filter (no filter at all, or only `form` and / or `filed_at`): at most `cap` matching passages are read from the index, newest filings first (`order`), then ranked and cited. `capped: false` with `total: null` = the search ran out of time (reason `time_budget_reached`): `total_at_least` = passages found, `complete_since` = read back to this date, older filings were not read. (2) A search over all companies whose `filed_at.gte` lies within the last 31 days and whose date range is longer than 7 days: it carries no counts (`total` is null) and is never complete: the answer is partial, with `too_many_matches` or `time_budget_reached`. (3) A search with `company` that names a company with very many passages: it is read in parts, newest filings first. While older filings are left, the answer is partial with `time_budget_reached`, `capped` is false, `total` is null, `total_at_least` counts the passages found in this part, `complete_since` is the day down to which every filing was searched (older filings were not read yet), and `narrow_with` is empty: nothing has to be narrowed, the next page (`next_cursor`) goes on with older filings. The last part has `matches` null. */
             matches?: ({
                 /** @description true = more passages match than were examined: the answer is partial (`too_many_matches`). false with `total: null` = the search ran out of time (`time_budget_reached`) */
                 capped: boolean;
@@ -11424,7 +11428,7 @@ export interface components {
         Ipo: {
             classificationReview?: components["schemas"]["IpoClassificationReview"];
             /**
-             * @description Offering id
+             * @description Offering id, one per IPO. An id handed out earlier keeps answering with this one
              * @example ipo_0001234567_s1_1
              */
             ipo_id: string;
@@ -11465,7 +11469,7 @@ export interface components {
              * @description First trading day
              */
             listing_date: string | null;
-            /** @description The registration track (SEC) and the listing-calendar row of the same offering */
+            /** @description The offering's SEC registration (its main one; a value that one lacks comes from the others, `filings` from all of them) and its listing-calendar row */
             sources: {
                 registration: components["schemas"]["IpoRegistration"] | null;
                 listing: components["schemas"]["IpoListing"] | null;
@@ -11475,7 +11479,7 @@ export interface components {
         };
         /**
          * IpoClassificationReview
-         * @description Current review of this exact registration track; null means no explicit review. A non-IPO classification removes IPO-list eligibility, not the retained registration, stage or financial statements. Private review proof is never exposed.
+         * @description Current review of this exact registration track; null means no explicit review. A non-IPO classification removes the registration from the offerings (its ids answer 404), not its retained filings, stage or statements. Private review proof is never exposed.
          */
         IpoClassificationReview: {
             reviewId: string;
@@ -11555,7 +11559,7 @@ export interface components {
              * @description First trading day of the listing (YYYY-MM-DD); set at stage trading
              */
             first_trade_date: string | null;
-            /** @description The filings that moved this registration, in the order they were applied */
+            /** @description The filings that moved this registration, in the order they were applied; in an offering with several registrations, the filings of all of them in filing order */
             filings: {
                 /** @description SEC accession number */
                 accession_number: string;
@@ -46283,7 +46287,7 @@ export interface operations {
             header?: never;
             path: {
                 /**
-                 * @description Offering id
+                 * @description The `ipo_id` of `GET /v1/ipos`, current or handed out earlier
                  * @example ipo_0001234567_s1_1
                  */
                 ipo_id: string;

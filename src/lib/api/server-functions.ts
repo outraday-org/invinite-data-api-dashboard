@@ -1705,7 +1705,7 @@ const v2IposSchema = z.object({
     stage: z.array(z.enum(V2_IPO_STAGES)).optional(),
 });
 
-/** Offerings, one row each (registration track + listing-calendar row); `company` optional (pre-listing offerings have none). */
+/** Offerings, one row each (main registration + listing-calendar row); `company` optional (pre-listing offerings have none). */
 export const getV2Ipos = createServerFn({ method: "POST" })
     .inputValidator(v2IposSchema)
     .handler(async ({ data }): Promise<V2IposResponse> => {

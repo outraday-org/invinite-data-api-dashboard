@@ -16,7 +16,7 @@ export function IpoStatementsAction({ ipo, onOpen }: { ipo: V2Ipo; onOpen?: (ipo
     const inspectable = available
         || (ipo.has_financials !== false && UNKNOWN_AVAILABILITY_FORM_FAMILIES.has(ipo.sources.registration?.form_family ?? ""));
 
-    if (!inspectable || ipo.ipo_id.startsWith("l-")) return <span className="text-muted-foreground">—</span>;
+    if (!inspectable) return <span className="text-muted-foreground">—</span>;
 
     if (!onOpen) return available ? <Badge variant="outline">Financials</Badge> : <span className="text-muted-foreground">—</span>;
 

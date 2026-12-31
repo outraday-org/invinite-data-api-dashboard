@@ -12,7 +12,7 @@ import { V2_IPOS } from "@/lib/sec/v2-fixtures";
 
 import { SecIpoStatements } from "./sec-ipo-statements";
 
-const mocks = vi.hoisted(() => ({ useIpoFinancials: vi.fn(), useV2IposInfinite: vi.fn() }));
+const mocks = vi.hoisted(() => ({ useIpo: vi.fn(), useIpoFinancials: vi.fn(), useV2IposInfinite: vi.fn() }));
 
 vi.mock("@/lib/api/queries", () => mocks);
 
@@ -39,12 +39,48 @@ beforeEach(() => {
 
     metadata([page([base])]);
 
+    mocks.useIpo.mockReturnValue({ data: null, error: null, isLoading: false });
+
     mocks.useIpoFinancials.mockReturnValue({ data: null, error: null, isPending: true });
 });
 
 afterEach(cleanup);
 
 describe("SEC filer IPO statements", () => {
+    it("opens the offering a saved link names by an earlier id of it", () => {
+        mocks.useIpo.mockImplementation((ipoId: string) => ({ data: ipoId === "l-EARLIER" ? base : null, error: null, isLoading: false }));
+
+        render(<SecIpoStatements cik="2156369" onSelect={vi.fn()} selectedId="l-EARLIER" />);
+
+        expect(screen.getByRole("dialog")).toHaveTextContent(base.sources.registration?.track_key ?? "");
+
+        expect(mocks.useIpoFinancials).toHaveBeenLastCalledWith(base.ipo_id, expect.anything());
+    });
+
+    it("asks for no single offering while the selection is in the list", () => {
+        render(<SecIpoStatements cik="2156369" onSelect={vi.fn()} selectedId={base.ipo_id} />);
+
+        expect(mocks.useIpo).toHaveBeenLastCalledWith("");
+    });
+
+    it("says so when an id is no offering of this filer", () => {
+        render(<SecIpoStatements cik="2156369" onSelect={vi.fn()} selectedId="r-0000000001-333-1" />);
+
+        expect(screen.getByText("The selected offering is not in this filer's loaded IPO offerings.")).toBeInTheDocument();
+
+        expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    });
+
+    it("does not call a selection missing when its lookup failed", () => {
+        mocks.useIpo.mockReturnValue({ data: null, error: new ApiRequestError(500, { error: "internal_error", message: "Try again." }), isLoading: false });
+
+        render(<SecIpoStatements cik="2156369" onSelect={vi.fn()} selectedId="l-EARLIER" />);
+
+        expect(screen.getByText("Failed to load the selected offering")).toBeInTheDocument();
+
+        expect(screen.queryByText("The selected offering is not in this filer's loaded IPO offerings.")).not.toBeInTheDocument();
+    });
+
     it("normalizes the exact CIK, needs no lifecycle/form inference and loads statements only on selection", () => {
         render(<FilerStatements cik="0002156369" />);
 
