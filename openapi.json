@@ -622,6 +622,36 @@
             "format": "date",
             "nullable": true,
             "description": "Latest filing date among the processed filings in the reported research coverage scope. This is not the reporting-period end or a guarantee of complete processing through that date. Research 13F coverage can be quarter-wide rather than security-specific."
+          },
+          "left_out": {
+            "type": "object",
+            "required": [
+              "pending",
+              "gaps",
+              "uncovered"
+            ],
+            "description": "Past-day Screen and Matrix reads: companies the list does not hold or could not judge. With state complete there is only the no_value of a sort: those companies are in the list, at its end.",
+            "properties": {
+              "pending": {
+                "type": "integer",
+                "description": "Still being processed"
+              },
+              "gaps": {
+                "type": "integer",
+                "description": "A filed report is not processed"
+              },
+              "uncovered": {
+                "type": "integer",
+                "description": "No filing by that day"
+              },
+              "no_value": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "integer"
+                },
+                "description": "Screen only, when a filter or the sort reads a price, dividend, market or listing field: companies without a value there, by reason. A filter leaves them out (state partial); a sort alone keeps them, last."
+              }
+            }
           }
         },
         "title": "MetaCoverage"
@@ -8175,6 +8205,46 @@
         "additionalProperties": true,
         "description": "How much of the searched SEC scope the text index covers (the earnings search vocabulary). `forms_indexed` / `years_indexed` / `indexed_since` state the index policy; documents of other forms are counted in `lexical.not_indexed_by_policy` (by design, not a gap). With a `symbol=` the count is the subject's filings of other forms, held or not; when they are ALL its filings (nothing searched), `completeness` is `partial` with reason `form_not_indexed`. For exactly one `cik`, `held` / `mirror` say how much of the filer's history is held (`held_through`).",
         "properties": {
+          "issuer_scope": {
+            "type": "string",
+            "enum": [
+              "partial"
+            ],
+            "description": "Temporary, present only while the text search covers a part of the market (`companies` says how much); absent when it covers every issuer. It leaves the contract once the whole market is covered. The filings of every issuer can be listed and read either way"
+          },
+          "companies": {
+            "type": "object",
+            "required": [
+              "indexed",
+              "indexed_ipo_track",
+              "not_indexed",
+              "not_indexed_symbols"
+            ],
+            "description": "Temporary, like `issuer_scope`. How many issuers (SEC filers, legal predecessors and fund trusts each count) are in the index. Without a company, sector or size filter: the whole index. With companies: those named, absent when all are covered. With `sector` / `size`: the group's",
+            "properties": {
+              "indexed": {
+                "type": "integer",
+                "description": "Covered issuers, not counting those covered only for an open IPO"
+              },
+              "indexed_ipo_track": {
+                "type": "integer",
+                "description": "Issuers covered only because an IPO of theirs is open"
+              },
+              "not_indexed": {
+                "type": "integer",
+                "nullable": true,
+                "description": "Issuers asked for that are not searched; null = the rest of the market, not counted"
+              },
+              "not_indexed_symbols": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "maxItems": 10,
+                "description": "Symbols (the CIK where there is none) of the named issuers that are not searched"
+              }
+            }
+          },
           "completeness": {
             "type": "string",
             "enum": [
@@ -8709,6 +8779,46 @@
           "hint"
         ],
         "properties": {
+          "issuer_scope": {
+            "type": "string",
+            "enum": [
+              "partial"
+            ],
+            "description": "Temporary, present only while the text search covers a part of the market (`companies` says how much); absent when it covers every issuer. It leaves the contract once the whole market is covered. The filings of every issuer can be listed and read either way"
+          },
+          "companies": {
+            "type": "object",
+            "required": [
+              "indexed",
+              "indexed_ipo_track",
+              "not_indexed",
+              "not_indexed_symbols"
+            ],
+            "description": "Temporary, like `issuer_scope`. How many issuers (SEC filers, legal predecessors and fund trusts each count) are in the index. Without a company, sector or size filter: the whole index. With companies: those named, absent when all are covered. With `sector` / `size`: the group's",
+            "properties": {
+              "indexed": {
+                "type": "integer",
+                "description": "Covered issuers, not counting those covered only for an open IPO"
+              },
+              "indexed_ipo_track": {
+                "type": "integer",
+                "description": "Issuers covered only because an IPO of theirs is open"
+              },
+              "not_indexed": {
+                "type": "integer",
+                "nullable": true,
+                "description": "Issuers asked for that are not searched; null = the rest of the market, not counted"
+              },
+              "not_indexed_symbols": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "maxItems": 10,
+                "description": "Symbols (the CIK where there is none) of the named issuers that are not searched"
+              }
+            }
+          },
           "completeness": {
             "type": "string",
             "enum": [
@@ -9767,7 +9877,7 @@
           },
           "as_of": {
             "type": "string",
-            "description": "Point-in-time New York filing day (YYYY-MM-DD): one row per company from the newest usable snapshot filed by that day; cannot be combined with `from` / `to`",
+            "description": "Point-in-time New York filing day (YYYY-MM-DD): one row per company from the newest usable snapshot filed by that day; cannot be combined with `from` / `to`; price-based fields have no value after today",
             "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
             "example": "2026-03-31"
           },
@@ -18312,7 +18422,7 @@
               "pages",
               "generated_at"
             ],
-            "description": "Branded PDF reference; null past the daily document budget or when no PDF exists.",
+            "description": "Branded PDF reference; null when no PDF exists or past the account's daily document budget, where it has one.",
             "properties": {
               "url": {
                 "type": "string",
@@ -18561,7 +18671,7 @@
               "pages",
               "generated_at"
             ],
-            "description": "Branded PDF reference; null past the daily document budget or when no PDF exists.",
+            "description": "Branded PDF reference; null when no PDF exists or past the account's daily document budget, where it has one.",
             "properties": {
               "url": {
                 "type": "string",
@@ -18803,7 +18913,7 @@
               "image_url": {
                 "type": "string",
                 "nullable": true,
-                "description": "Slide image reference; null past the daily document budget."
+                "description": "Slide image reference; null past the account's daily document budget, where it has one."
               }
             }
           }
@@ -20708,12 +20818,12 @@
           "url": {
             "type": "string",
             "nullable": true,
-            "description": "Mirror download reference; null past the daily document budget. source_url cites the original."
+            "description": "Mirror download reference; null past the account's daily document budget, where it has one. source_url cites the original."
           },
           "pages_url": {
             "type": "string",
             "nullable": true,
-            "description": "Mirror reference for per-page text; null past the daily document budget."
+            "description": "Mirror reference for per-page text; null past the account's daily document budget, where it has one."
           },
           "created_at": {
             "type": "string",
@@ -20871,7 +20981,7 @@
           "url": {
             "type": "string",
             "nullable": true,
-            "description": "Mirror reference; null past the daily document budget."
+            "description": "Mirror reference; null past the account's daily document budget, where it has one."
           }
         },
         "title": "InvestorDocumentSearchHit"
@@ -21273,7 +21383,7 @@
               "pages",
               "generated_at"
             ],
-            "description": "Branded PDF reference; null past the daily document budget or when no PDF exists.",
+            "description": "Branded PDF reference; null when no PDF exists or past the account's daily document budget, where it has one.",
             "properties": {
               "url": {
                 "type": "string",
@@ -48706,7 +48816,7 @@
             "type": "string",
             "format": "date",
             "nullable": true,
-            "description": "Settlement date of the short-interest report behind the profile_short_interest_* values; null while no dated report is stored. Current screens only."
+            "description": "Settlement date of the short-interest report behind the profile_short_interest_* values; null while no dated report is stored. On a past day, of the report public by then."
           },
           "sic": {
             "type": "string",
@@ -48727,6 +48837,28 @@
                 "class_a"
               ]
             }
+          },
+          "price_as_of": {
+            "type": "string",
+            "format": "date",
+            "description": "Past-day reads of price, dividend, market or listing fields only: the session whose close the values are of. Absent when none has a value.",
+            "example": "2026-03-27"
+          },
+          "history_fidelity": {
+            "type": "string",
+            "enum": [
+              "public_knowledge",
+              "reconstructed"
+            ],
+            "description": "Beside price_as_of: public_knowledge = known on that day; reconstructed = at least one value is built from data stored later.",
+            "example": "public_knowledge"
+          },
+          "history_gaps": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Why a requested price, dividend, market or listing field has no value on the past day, by value key (for example no_history, not_prepared, negative_earnings). Absent when every one has a value."
           }
         },
         "title": "ScreenCompanyRow"
@@ -49103,7 +49235,7 @@
             "type": "string",
             "format": "date",
             "nullable": true,
-            "description": "Settlement date of the short-interest report behind the profile_short_interest_* values; null while no dated report is stored. Current screens only."
+            "description": "Settlement date of the short-interest report behind the profile_short_interest_* values; null while no dated report is stored. On a past day, of the report public by then."
           },
           "sic": {
             "type": "string",
@@ -49124,6 +49256,28 @@
                 "class_a"
               ]
             }
+          },
+          "price_as_of": {
+            "type": "string",
+            "format": "date",
+            "description": "Past-day reads of price, dividend, market or listing fields only: the session whose close the values are of. Absent when none has a value.",
+            "example": "2026-03-27"
+          },
+          "history_fidelity": {
+            "type": "string",
+            "enum": [
+              "public_knowledge",
+              "reconstructed"
+            ],
+            "description": "Beside price_as_of: public_knowledge = known on that day; reconstructed = at least one value is built from data stored later.",
+            "example": "public_knowledge"
+          },
+          "history_gaps": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Why a requested price, dividend, market or listing field has no value on the past day, by value key (for example no_history, not_prepared, negative_earnings). Absent when every one has a value."
           }
         },
         "title": "MetricsMatrixRow"
@@ -74634,7 +74788,7 @@
         "tags": [
           "Screen"
         ],
-        "description": "List operating companies with prepared filters or across the full universe; for bulk files see POST /v1/bulk/exports and the own-screener guide.\n\nSend 1–20 filters, a where group, or omit both with 1–30 columns to read all companies; any filter, column or sort may pin annual, quarterly or ttm. Values use GET /v1/catalog/screen-fields units (10% growth is 10; annual growth is YoY only). Pinned values and value_flags return as field@basis beside default_basis and period_ends.\n\nSubmit the same body with the next cursor in the query. Default consistency strict expires the cursor on row refreshes; consistency relaxed with omitted, cik or -cik sort continues past the last numeric CIK across rewrites (not a snapshot) and reports meta.consistency and meta.revision_changed.\n\nSet as_of to screen archived snapshots under current rules and split basis (strict only); market, profile, valuation and dividend fields are current TTM only, while debt maturity uses the latest prior table. Typed company fields return as row properties; unresolved archive gaps are omitted. A past day lists a company once across a change of its legal entity.",
+        "description": "List operating companies with prepared filters or across the full universe; for bulk files see POST /v1/bulk/exports and the own-screener guide.\n\nSend 1–20 filters, a where group, or omit both with 1–30 columns to read all companies; any filter, column or sort may pin annual, quarterly or ttm. Values use GET /v1/catalog/screen-fields units (10% growth is 10; annual growth is YoY only). Pinned values and value_flags return as field@basis beside default_basis and period_ends.\n\nSubmit the same body with the next cursor in the query. Default consistency strict expires the cursor on row refreshes; consistency relaxed with omitted, cik or -cik sort continues past the last numeric CIK across rewrites (not a snapshot) and reports meta.consistency and meta.revision_changed.\n\nSet as_of to screen archived snapshots under current rules and split basis (strict only); a field without a past value is refused with the reason, and debt maturity uses the latest prior table. Typed company fields return as row properties; unresolved archive gaps are omitted. A past day lists a company once across a change of its legal entity.",
         "requestBody": {
           "required": true,
           "content": {
@@ -74863,7 +75017,7 @@
                   "as_of": {
                     "type": "string",
                     "format": "date",
-                    "description": "Use the latest archived company snapshot filed through the end of this New York calendar day."
+                    "description": "Use the latest archived company snapshot filed through the end of this New York calendar day. Price-based fields have no value after today."
                   },
                   "consistency": {
                     "type": "string",
@@ -75169,7 +75323,7 @@
         "tags": [
           "Metrics"
         ],
-        "description": "Compare selected metrics across named companies using a default period basis or per-metric period pins.\n\nAppend @annual, @quarterly or @ttm to a metric key in metrics to pin its period; unpinned keys inherit basis. Pinned keys return as field@basis in values and value_flags, with default_basis and period_ends on each row. A company with at least one requested period remains in the result; a data refresh expires the cursor.\n\nGrowth and CAGR are percentage points, and typed fields may be named in metrics without a period pin. Set as_of to compare archived snapshots with today’s calculation rules and split basis. Debt maturity fields (TTM only) then use the newest maturity table filed before that date.\n\nCompanies with unresolved archive gaps at the cutoff are omitted. Coverage describes the retained roster, which may differ from the companies listed on that date; identity_as_of names the archived identity. With `as_of`, a ticker also reads an earlier legal entity.",
+        "description": "Compare selected metrics across named companies using a default period basis or per-metric period pins.\n\nAppend @annual, @quarterly or @ttm to a metric key in metrics to pin its period; unpinned keys inherit basis. Pinned keys return as field@basis in values and value_flags, with default_basis and period_ends on each row. A company with at least one requested period remains in the result; a data refresh expires the cursor.\n\nGrowth and CAGR are percentage points, and typed fields may be named in metrics without a period pin. Set as_of to compare archived snapshots with today’s calculation rules and split basis. A field without a past value is refused with the reason; debt maturity uses the newest table filed before that date.\n\nCompanies with unresolved archive gaps at the cutoff are omitted. Coverage describes the retained roster, which may differ from the companies listed on that date; identity_as_of names the archived identity. With `as_of`, a ticker also reads an earlier legal entity.",
         "parameters": [
           {
             "schema": {
@@ -75250,7 +75404,7 @@
             "in": "query",
             "name": "as_of",
             "required": false,
-            "description": "Use the latest archived company snapshot filed through the end of this New York calendar day.",
+            "description": "Use the latest archived company snapshot filed through the end of this New York calendar day. Price-based fields have no value after today.",
             "example": "2025-01-31"
           }
         ],
@@ -77056,7 +77210,7 @@
         "tags": [
           "Filings"
         ],
-        "description": "Search SEC filing passages and get citations for matches.\n\nUse `mode=lexical` for ranked keywords and quoted phrases or `mode=literal` for exact characters. Narrow the search with `symbol`, `form`, `item`, `exhibit_type` (exhibit documents such as `EX-21.1`) or a filing date range. Company and market-wide searches return up to 50 hits per page.\n\nEach hit cites a document version and source. For a search across issuers, check `meta.index.matches.cap` and the narrowing hint if the match set was capped. A search narrowed by `item` or `exhibit_type` is never capped: those filters bound the documents searched.\n\nAn empty result with complete index coverage means no match. Check `meta.index` for partial coverage or forms outside the index. If `lexical` is null or `lexical.indexed` is zero and the page is empty, no document was searched.",
+        "description": "Search SEC filing passages and get citations for matches.\n\nUse `mode=lexical` for ranked keywords and quoted phrases or `mode=literal` for exact characters. Narrow the search with `symbol`, `form`, `item`, `exhibit_type` (exhibit documents such as `EX-21.1`) or a filing date range. Company and market-wide searches return up to 50 hits per page.\n\nEach hit cites a document version and source. For a search across issuers, check `meta.index.matches.cap` and the narrowing hint if the match set was capped. A search narrowed by `item` or `exhibit_type` is never capped: those filters bound the documents searched.\n\nAn empty result with complete index coverage means no match. Check `meta.index` for partial coverage or forms outside the index. Under `meta.index.issuer_scope` `partial` only part of the market is searched. If `lexical` is null or `lexical.indexed` is zero and the page is empty, no document was searched.",
         "parameters": [
           {
             "schema": {
@@ -77463,7 +77617,7 @@
         "tags": [
           "Discovery"
         ],
-        "description": "Search SEC filing passages grouped by accession with verified source locators, typed coverage gaps, and pagination.\n\nEach row represents one distinct filing accession with its representative passage, total matched units, matched filenames, source target, and expansion query. Filter by `symbol`, `form`, `item`, `exhibit_type`, `filed_at`, or expand one filing with `accession` and optional `filename`.\n\nMixed lists combining a multi-series trust fund with non-series subjects are rejected rather than post-filtered. Cursors bind to the query, resolved scope, filters, and index snapshot. Narrowing hints use `symbol`, `form`, and `filed_at`.",
+        "description": "Search SEC filing passages grouped by accession with verified source locators, typed coverage gaps, and pagination.\n\nEach row represents one distinct filing accession with its representative passage, total matched units, matched filenames, source target, and expansion query. Filter by `symbol`, `form`, `item`, `exhibit_type`, `filed_at`, or expand one filing with `accession` and optional `filename`.\n\n`meta.index.issuer_scope` and `meta.index.companies` say which part of the market is searched; a search that covers none of the named companies is refused with 403 `excluded` at no charge.\n\nMixed lists combining a multi-series trust fund with non-series subjects are rejected rather than post-filtered. Cursors bind to the query, resolved scope, filters, and index snapshot. Narrowing hints use `symbol`, `form`, and `filed_at`.",
         "parameters": [
           {
             "schema": {
@@ -90977,13 +91131,12 @@
                 "confirmed",
                 "estimated",
                 "any"
-              ],
-              "default": "any"
+              ]
             },
             "in": "query",
             "name": "date_kind",
             "required": false,
-            "description": "Date certainty",
+            "description": "Date certainty. Left out: confirmed and announced dates, and estimates a results filing backs. `any` or `estimated` also lists our own predicted date of a company's next earnings call (`date_status` `estimated`, not announced by the company).",
             "example": "any"
           },
           {
@@ -91973,7 +92126,7 @@
         "tags": [
           "Events"
         ],
-        "description": "Get the presentation slides of one earnings call or investor event.\n\nOne request counts one issuance against the document budget (1,000 and 5 GB per UTC day, shared with PDFs and investor documents). Past it, `429 rate_limited` with `Retry-After`; `503 unavailable` if the budget cannot be checked. Neither is charged.",
+        "description": "Get the presentation slides of one earnings call or investor event.\n\nOne request counts against the account's daily document budget, where it has one (shared with PDFs and investor documents). Past it, `429 rate_limited` with `Retry-After`; `503 unavailable` if the budget cannot be checked. Neither is charged.",
         "parameters": [
           {
             "schema": {
@@ -92136,7 +92289,7 @@
         "tags": [
           "Events"
         ],
-        "description": "Get the audio recording of one earnings call or investor event.\n\nAn account gets 200 recording URLs and 10 GB of file size per UTC day; past either, `429 rate_limited` with `Retry-After`; `503 unavailable` if the budget cannot be checked. Neither is charged.",
+        "description": "Get the audio recording of one earnings call or investor event.\n\nPast the account's daily recording budget, where it has one, `429 rate_limited` with `Retry-After`; `503 unavailable` if the budget cannot be checked. Neither is charged.",
         "parameters": [
           {
             "schema": {
@@ -93170,7 +93323,7 @@
         "tags": [
           "Transcripts"
         ],
-        "description": "Get a call transcript as a sequence of speaker turns.\n\nThe newest text is served; the answer names its `version`. The raw layer supports `include=words`; the cleaned layer omits word timings, turn end times. In both, `paragraph_offsets` splits a long turn into paragraphs; it is generated structure, and `text` stays unchanged. A missing transcript or cleaned layer returns `404 not_found`.\n\nThe call-relative `qa_start_ms` can begin when a host opens submitted questions, not when the host invites them. It is null on a live version, an untimed opening turn or a call with no detected Q&A. `pdf` counts against the daily document budget and is null past it or when no PDF exists.\n\nThe base charge is 5 credits; with `include=words`, 1,001–2,000 turns cost 6. Matching conditional requests cost zero. A word-inclusive transcript over 2,000 turns or 8 MiB uncompressed returns `503 unavailable` with no partial turns or charge. Use transcript-text.",
+        "description": "Get a call transcript as a sequence of speaker turns.\n\nThe newest text is served; the answer names its `version`. The raw layer supports `include=words`; the cleaned layer omits word timings, turn end times. In both, `paragraph_offsets` splits a long turn into paragraphs; it is generated structure, and `text` stays unchanged. A missing transcript or cleaned layer returns `404 not_found`.\n\nThe call-relative `qa_start_ms` can begin when a host opens submitted questions, not when the host invites them. It is null on a live version, an untimed opening turn or a call with no detected Q&A. `pdf` is null when no PDF exists or past the account's daily document budget, where it has one.\n\nThe base charge is 5 credits; with `include=words`, 1,001–2,000 turns cost 6. Matching conditional requests cost zero. A word-inclusive transcript over 2,000 turns or 8 MiB uncompressed returns `503 unavailable` with no partial turns or charge. Use transcript-text.",
         "parameters": [
           {
             "schema": {
@@ -93502,7 +93655,7 @@
         "tags": [
           "Transcripts"
         ],
-        "description": "List the published versions of an event’s transcript, oldest first.\n\nUse the version number to retrieve that text or compare it with another version. An event without a published transcript returns an empty list. `pdf` counts against the daily document budget and is null past it or when no PDF exists.",
+        "description": "List the published versions of an event’s transcript, oldest first.\n\nUse the version number to retrieve that text or compare it with another version. An event without a published transcript returns an empty list. `pdf` is null when no PDF exists or past the account's daily document budget, where it has one.",
         "parameters": [
           {
             "schema": {
@@ -96539,7 +96692,7 @@
         "tags": [
           "Investor documents"
         ],
-        "description": "List documents a company published for investors.\n\nSelect a `company` or `event` for materials from its investor relations library and calls, including presentations. Use kinds from `GET /v1/catalog/document-kinds` to narrow the list.\n\nThis collection covers company publications. SEC filing documents are available under Filings at `GET /v1/filings/{accession}/documents/{name}`.\n\nIssuer and SEC source citations are separate from mirrors. `url` and `pages_url` count against the daily document budget and are null past it; `source_url` links to the origin and its own terms.",
+        "description": "List documents a company published for investors.\n\nSelect a `company` or `event` for materials from its investor relations library and calls, including presentations. Use kinds from `GET /v1/catalog/document-kinds` to narrow the list.\n\nThis collection covers company publications. SEC filing documents are available under Filings at `GET /v1/filings/{accession}/documents/{name}`.\n\nIssuer and SEC source citations are separate from mirrors. `url` and `pages_url` are null past the account's daily document budget, where it has one; `source_url` links to the origin and its own terms.",
         "parameters": [
           {
             "schema": {
@@ -96854,7 +97007,7 @@
         "tags": [
           "Investor documents"
         ],
-        "description": "Get investor-document metadata and a public issuer or SEC source citation.\n\nThe linked upstream site serves its own bytes. `url` and `pages_url` count against the daily document budget and are null past it.\n\nSet `expand=pages` to include up to 2 MB of page text in the authenticated response for the normal read charge, not to issue a download. `pages` is null if missing, unavailable or too large. An unknown document returns `404 not_found`.",
+        "description": "Get investor-document metadata and a public issuer or SEC source citation.\n\nThe linked upstream site serves its own bytes. `url` and `pages_url` are null past the account's daily document budget, where it has one.\n\nSet `expand=pages` to include up to 2 MB of page text in the authenticated response for the normal read charge, not to issue a download. `pages` is null if missing, unavailable or too large. An unknown document returns `404 not_found`.",
         "parameters": [
           {
             "schema": {
@@ -97015,7 +97168,7 @@
         "tags": [
           "Investor documents"
         ],
-        "description": "Search investor documents for passages with page numbers.\n\nUse keywords or `mode=literal` for exact text. Narrow to one company or selected kinds. Pages of up to 20 hits, newest documents first (a page can hold fewer); `next_cursor` goes on with older documents, also after a partial page; documents known only by their year carry no date. Within one company the exact text is found anywhere; over all companies where it starts at a word.\n\nA search that stops before it has read everything is `partial` with `candidate_cap_reached`: `complete_since` says how far back it is whole, `undated_unread` that undated documents were left, and an empty one is not billed. Follow `next_cursor`, or narrow by company or kind, to read older documents.\n\n`source_url` cites the original issuer or SEC source, which serves its own bytes. The mirror `url` is null past the daily document budget. Search returns `503 unavailable` when switched off. A `company` named by ticker is searched with its earlier legal entities (`meta.history`); a CIK is exact.",
+        "description": "Search investor documents for passages with page numbers.\n\nUse keywords or `mode=literal` for exact text. Narrow to one company or selected kinds. Pages of up to 20 hits, newest documents first (a page can hold fewer); `next_cursor` goes on with older documents, also after a partial page; documents known only by their year carry no date. Within one company the exact text is found anywhere; over all companies where it starts at a word.\n\nA search that stops before it has read everything is `partial` with `candidate_cap_reached`: `complete_since` says how far back it is whole, `undated_unread` that undated documents were left, and an empty one is not billed. Follow `next_cursor`, or narrow by company or kind, to read older documents.\n\n`source_url` cites the original issuer or SEC source, which serves its own bytes. The mirror `url` is null past the account's daily document budget, where it has one. Search returns `503 unavailable` when switched off. A `company` named by ticker is searched with its earlier legal entities (`meta.history`); a CIK is exact.",
         "parameters": [
           {
             "schema": {
@@ -97314,7 +97467,7 @@
         "tags": [
           "News"
         ],
-        "description": "List news items for a company, an earnings event or every company.\n\nSupply `company` for mentions or `event` for earnings news matched to the company and fiscal period or conference time. Supply both to intersect the results. Items appear newest first.\n\nWithout `company` and `event`, the list starts six New York calendar days before today. Move the window with `published_at.*`; use `kind`, `topic` and `sort` to filter and order items. A published window wider than seven New York days returns `400 invalid_parameter`.\n\nThe list covers issuer publications and public records. Follow the ID to `GET /v1/news/{id}/text` for the available Invinite summary. `pdf` counts against the daily document budget and is null past it or when no PDF exists.",
+        "description": "List news items for a company, an earnings event or every company.\n\nSupply `company` for mentions or `event` for earnings news matched to the company and fiscal period or conference time. Supply both to intersect the results. Items appear newest first.\n\nWithout `company` and `event`, the list starts six New York calendar days before today. Move the window with `published_at.*`; use `kind`, `topic` and `sort` to filter and order items. A published window wider than seven New York days returns `400 invalid_parameter`.\n\nThe list covers issuer publications and public records. Follow the ID to `GET /v1/news/{id}/text` for the available Invinite summary. `pdf` is null when no PDF exists or past the account's daily document budget, where it has one.",
         "parameters": [
           {
             "schema": {
@@ -97687,7 +97840,7 @@
         "tags": [
           "News"
         ],
-        "description": "Get a news item with its headline and publisher attribution.\n\nUse the ID from `GET /v1/news`. Read the summary at `GET /v1/news/{id}/text`. `pdf` counts against the daily document budget and is null past it or when no PDF exists. An unknown item returns `404 not_found`.",
+        "description": "Get a news item with its headline and publisher attribution.\n\nUse the ID from `GET /v1/news`. Read the summary at `GET /v1/news/{id}/text`. `pdf` is null when no PDF exists or past the account's daily document budget, where it has one. An unknown item returns `404 not_found`.",
         "parameters": [
           {
             "schema": {
@@ -105802,7 +105955,7 @@
         ],
         "operationId": "streamEvents",
         "summary": "Stream filings, news, live events, alerts and macro releases",
-        "description": "Stream filings, news, live events, alerts and macro releases.\n\nOne account may receive at most 600 messages per UTC minute and 1 GB (1,000,000,000 bytes) of message payload per UTC day, shared by all its connections. A connection lasts at most 24 hours.\n\nAfter upgrade the socket closes with `4001` for invalid credentials, `4003` for missing entitlement, `4029` for the concurrency or slow-consumer ceiling and `4010` when the 24-hour session ends (reconnect now).\n\nIt closes with `4031` at the per-minute message limit, `4032` at the daily byte limit (both reasons state the seconds to wait) and `1013` when authentication, account status or the delivery budget is temporarily unavailable. After a change of legal entity, reconnect to follow a ticker's new CIK.",
+        "description": "Stream filings, news, live events, alerts and macro releases.\n\nA connection lasts at most 24 hours; messages and bytes have no limit.\n\nAfter upgrade the socket closes with `4001` for invalid credentials, `4003` for missing entitlement, `4029` for the concurrency or slow-consumer ceiling and `4010` when the 24-hour session ends (reconnect now).\n\nIt closes with `1013` when authentication or account status is temporarily unavailable. After a change of legal entity, reconnect to follow a ticker's new CIK.",
         "tags": [
           "Realtime"
         ],

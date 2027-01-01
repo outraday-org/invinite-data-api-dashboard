@@ -4,7 +4,7 @@ import reference from "./reference/screen-field-names.json";
 import { knownMetricName, knownScreenFieldName, screenFieldName } from "./screen-field-names";
 
 // Verified against src/files/screen_metrics.csv in the pinned Data API 20.8.0 reference bundle (477 fields).
-const PINNED_REGISTRY_SHA = "f676ada319eef7fa2a7b89040fb7cd3916fc8d19a71ccecc13de7c366b199b80";
+const PINNED_REGISTRY_SHA = "84d015fa6a754fc02cf95d2b40e887e0f573e377014a18750abc98ac56b258e0";
 
 describe("pinned screen field names", () => {
     it("matches the registry pin and the producer's payload fingerprint", async () => {

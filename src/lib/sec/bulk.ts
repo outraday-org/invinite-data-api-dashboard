@@ -24,7 +24,7 @@ import { ApiRequestError, errorDescription } from "@/lib/api/errors";
 import { REDACTED } from "@/lib/api/request-meta";
 import { MAX_COMPANIES } from "@/lib/company-list";
 import { formatDay } from "@/lib/format";
-import { DEBT_MATURITY_HISTORY_KEYS, projectionOutputKey, SCREEN_BASES, screenFieldHasHistory } from "@/lib/screen/screen-state";
+import { projectionOutputKey, SCREEN_BASES, screenFieldHasHistory } from "@/lib/screen/screen-state";
 import { parseCikList } from "@/lib/sec/ownership";
 import { orderedWindow } from "@/lib/url-state";
 
@@ -208,10 +208,8 @@ export function estimateMetricsCredits(rows: number, columns: number): null | nu
     return Math.max(MIN_EXPORT_CREDITS, Math.ceil((rows * columns) / 1000));
 }
 
-/** Whether a Screen field is eligible in historical (`as_of` / `range`) metrics exports (excludes the 6 debt maturity keys). */
-export function metricsFieldSupportsHistory(field: Pick<ScreenField, "key" | "time_basis">): boolean {
-    if (DEBT_MATURITY_HISTORY_KEYS.has(field.key)) return false;
-
+/** Whether a Screen field is eligible in historical (`as_of` / `range`) metrics exports: as a past-day screen decides. */
+export function metricsFieldSupportsHistory(field: Pick<ScreenField, "key" | "past_day" | "time_basis">): boolean {
     return screenFieldHasHistory(field);
 }
 

@@ -67,7 +67,7 @@ type ResultRow = {
 type ScreenResult = {
     data: Array<ResultRow>;
     meta?: {
-        coverage?: { state: string };
+        coverage?: { left_out?: { gaps: number; no_value?: Record<string, number>; pending: number; uncovered: number }; state: string };
         point_in_time?: null | PointInTime;
         universe?: { as_of: string; rows: number };
     };
@@ -271,7 +271,7 @@ function yoyExplanation(field: ScreenField | undefined, basis: ScreenBasis): nul
 }
 
 function incompatibilityText(reason: IncompatibilityReason | undefined, targetBasis: null | ScreenBasis): string {
-    if (reason === "history") return "has no historical archive for as-of dates. Choose another field, clear the date, or remove it.";
+    if (reason === "history") return "has no value for this as-of date. Choose another field, change or clear the date, or remove it.";
 
     if (reason === "identity_pin") return "does not accept a period override.";
 
@@ -359,7 +359,7 @@ function Condition({
 }) {
     const label = customLabel ?? `Filter ${index + 1}`;
 
-    const eligibleFields = asOf ? catalog.filter(candidate => screenFieldHasHistory(candidate)) : catalog;
+    const eligibleFields = asOf ? catalog.filter(candidate => screenFieldHasHistory(candidate, asOf)) : catalog;
 
     const field = catalog.find(candidate => candidate.key === filter.field);
 
@@ -652,7 +652,7 @@ function ProjectionListEditor({
     const addableFields = catalog.filter((field) => {
         if (!field.projectable) return false;
 
-        if (asOf && !screenFieldHasHistory(field)) return false;
+        if (asOf && !screenFieldHasHistory(field, asOf)) return false;
 
         return pickNextBasisForNew(field).canAdd;
     });
@@ -874,6 +874,9 @@ function ResultValue({ column, field, row }: { column: SubmittedResultColumn; fi
 
     const flags = text === DASH ? [] : resolveScreenValueFlags(row.value_flags?.[column.outputKey]);
 
+    // Why a past day has no value for the field, as the API states it.
+    const gap = (row.history_gaps as Record<string, string> | undefined)?.[column.outputKey]?.replaceAll("_", " ");
+
     return (
         <span className="inline-flex flex-wrap items-center gap-1.5">
             {text === DASH
@@ -881,6 +884,7 @@ function ResultValue({ column, field, row }: { column: SubmittedResultColumn; fi
                         <>
                             <span aria-hidden="true" className="text-muted-foreground">{DASH}</span>
                             <span className="sr-only">{field?.kind === "identity" ? MISSING_IDENTITY : MISSING_VALUE}</span>
+                            {gap ? <span className="text-muted-foreground text-xs">{gap}</span> : null}
                         </>
                     )
                 : <span className={typeof raw === "number" ? "tabular-nums" : undefined}>{text}</span>}
@@ -1033,6 +1037,10 @@ function resultColumns(
                     },
                     { cell: ({ row }: { row: { original: ResultRow } }) => (basisLabels as Partial<Record<string, string>>)[row.original.basis] ?? row.original.basis, header: "Period", id: "basis" },
                 ]),
+        // Answers that read a price-based field of the day name the close behind it.
+        ...(options.asOf && readsPriceOfTheDay(selected, catalog)
+            ? [{ cell: ({ row }: { row: { original: ResultRow } }) => priceAsOfText(row.original), header: "Close of", id: "price_as_of" }]
+            : []),
         ...(options.asOf
             ? [{
                     cell: ({ row }: { row: { original: ResultRow } }) => {
@@ -1055,6 +1063,34 @@ function resultColumns(
             };
         }),
     ];
+}
+
+/** True when a projected field is price-based: its past day has a first day with closes behind it. */
+function readsPriceOfTheDay(selected: ReadonlyArray<SubmittedResultColumn>, catalog: ReadonlyArray<ScreenField>): boolean {
+    return selected.some(column => catalog.find(candidate => candidate.key === column.field)?.past_day?.from);
+}
+
+/** The session a past-day row's price-based values are of; `reconstructed` = built from data stored later. */
+/** How many companies a past day's list does not hold, or could not judge; null when the API says no number. */
+function leftOutText(leftOut: NonNullable<NonNullable<ScreenResult["meta"]>["coverage"]>["left_out"]): null | string {
+    if (!leftOut) return null;
+
+    const unready = leftOut.gaps + leftOut.pending + leftOut.uncovered;
+
+    const unjudged = Object.values(leftOut.no_value ?? {}).reduce((total, count) => total + count, 0);
+
+    const parts = [
+        unready > 0 ? `${unready} companies are left out because their history of that day is not ready` : null,
+        unjudged > 0 ? `${unjudged} companies have no value to filter or sort by` : null,
+    ].filter(Boolean);
+
+    return parts.length > 0 ? `${parts.join(". ")}.` : null;
+}
+
+function priceAsOfText(row: ResultRow): string {
+    if (typeof row.price_as_of !== "string") return DASH;
+
+    return row.history_fidelity === "reconstructed" ? `${row.price_as_of} (reconstructed)` : row.price_as_of;
 }
 
 function buildScreenExportColumns(
@@ -1095,6 +1131,12 @@ function buildScreenExportColumns(
 
     if (options.asOf) {
         columns.push({ header: "identity_as_of", value: row => row.identity_as_of ?? "" });
+    }
+
+    if (options.asOf && readsPriceOfTheDay(selected, catalog)) {
+        columns.push({ header: "price_as_of", value: row => typeof row.price_as_of === "string" ? row.price_as_of : "" });
+
+        columns.push({ header: "history_fidelity", value: row => typeof row.history_fidelity === "string" ? row.history_fidelity : "" });
     }
 
     columns.push({ header: "currency", value: row => row.currency ?? "" });
@@ -1271,7 +1313,7 @@ export function ScreenView({
 
     const incompatibleSort = tab === "screen" && catalogQuery.isSuccess ? incompatibleScreenSort(draft.sort, draft.basis, catalog, asOf) : null;
 
-    const eligibleSortFields = catalog.filter(field => field.sortable && (!asOf || screenFieldHasHistory(field)));
+    const eligibleSortFields = catalog.filter(field => field.sortable && (!asOf || screenFieldHasHistory(field, asOf)));
 
     const sortFieldEntry = draft.sort.field === "cik" ? undefined : catalog.find(candidate => candidate.key === draft.sort.field);
 
@@ -1444,9 +1486,9 @@ export function ScreenView({
     };
 
     const defaultFilter = (): null | ScreenFilterDraft => {
-        const eligible = choices.filters.filter(field => !asOf || screenFieldHasHistory(field));
+        const eligible = choices.filters.filter(field => !asOf || screenFieldHasHistory(field, asOf));
 
-        const field = eligible.at(0) ?? catalog.find(candidate => !asOf || screenFieldHasHistory(candidate));
+        const field = eligible.at(0) ?? catalog.find(candidate => !asOf || screenFieldHasHistory(candidate, asOf));
 
         const operator = field?.operators.at(0);
 
@@ -1814,7 +1856,7 @@ export function ScreenView({
                                                         ? (
                                                                 <ScreenGroupEditor
                                                                     group={draft.where}
-                                                                    hasAvailableFields={catalog.some(field => !asOf || screenFieldHasHistory(field))}
+                                                                    hasAvailableFields={catalog.some(field => !asOf || screenFieldHasHistory(field, asOf))}
                                                                     onAddFilter={(groupId) => {
                                                                         const next = defaultFilter();
 
@@ -1921,7 +1963,7 @@ export function ScreenView({
                                                                     <div>
                                                                         <Button
                                                                             data-screen-simple-add=""
-                                                                            disabled={draft.filters.length >= SCREEN_LIMITS.maxLeaves || !catalog.some(field => !asOf || screenFieldHasHistory(field))}
+                                                                            disabled={draft.filters.length >= SCREEN_LIMITS.maxLeaves || !catalog.some(field => !asOf || screenFieldHasHistory(field, asOf))}
                                                                             onClick={() => {
                                                                                 const next = defaultFilter();
 
@@ -2215,7 +2257,7 @@ export function ScreenView({
                                                     {page.asOf && coverage && coverage.state !== "complete"
                                                         ? (
                                                                 <Notice title={coverage.state === "pending" ? "Historical coverage is pending" : "Historical coverage is incomplete"} tone="warn">
-                                                                    Some companies or periods are missing from the archived coverage.
+                                                                    {leftOutText(coverage.left_out) ?? "Some companies or periods are missing from the archived coverage."}
                                                                 </Notice>
                                                             )
                                                         : null}

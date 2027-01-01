@@ -4,7 +4,10 @@ import type { KeysetPager } from "../keyset-pager";
 import { asOfDay } from "../api/financial-history";
 import { firstPage, nextPage, pageCursor, pagerFor } from "../keyset-pager";
 
-export type ScreenField = components["schemas"]["ScreenFieldEntry"];
+export type ScreenField = components["schemas"]["ScreenFieldEntry"] & {
+    /** What a screen of a past day makes of the field here (Data API 22.3.0); absent from an older API. */
+    past_day?: { from: null | string; offered: boolean; reason: "no_history" | "not_offered" | null };
+};
 export type ScreenFilter = components["schemas"]["ScreenFilter"];
 export type ScreenWhere = components["schemas"]["ScreenWhere"];
 export type ScreenWhereGroup = components["schemas"]["ScreenWhereGroup"];
@@ -67,7 +70,14 @@ export function isScreenBasis(value: string): value is ScreenBasis {
  * Matches the Data API `hasHistory` rule: null/undefined or `financial_period` time_basis,
  * or the six archived `filed_disclosure` debt maturity keys. Never inferred from supported_bases or prose.
  */
-export function screenFieldHasHistory(field: Pick<ScreenField, "key" | "time_basis">): boolean {
+export function screenFieldHasHistory(field: Pick<ScreenField, "key" | "past_day" | "time_basis">, asOf?: string): boolean {
+    // The API's own statement decides; without it (an older API) only what every deployment answers is offered.
+    if (field.past_day) {
+        const { from, offered } = field.past_day;
+
+        return offered && (!from || !asOf || asOf >= from);
+    }
+
     const timeBasis = field.time_basis;
 
     if (timeBasis === null || timeBasis === undefined || timeBasis === "financial_period") return true;
@@ -474,7 +484,7 @@ export function resetToSimpleMode(
 
     const choices = screenFieldChoices(catalog, draft.basis);
 
-    const first = choices.filters.find(field => !draft.asOf || screenFieldHasHistory(field)) ?? choices.filters.at(0);
+    const first = choices.filters.find(field => !draft.asOf || screenFieldHasHistory(field, draft.asOf)) ?? choices.filters.at(0);
 
     const firstOperator = first?.operators.at(0);
 
@@ -626,7 +636,7 @@ function diagnoseFieldUse(
 
     if (field.kind !== "identity" && !field.supported_bases.includes(effectiveBasis(use, defaultBasis))) return "basis";
 
-    if (asOf && !screenFieldHasHistory(field)) return "history";
+    if (asOf && !screenFieldHasHistory(field, asOf)) return "history";
 
     return null;
 }
@@ -942,7 +952,7 @@ function compileFilterLeaf(
     if (problem) {
         return invalid({
             basis: `${label} is unavailable for basis ${effectiveBasis(draftFilter, defaultBasis)}.`,
-            history: `${label}: ${field.key} has no historical archive for as-of dates.`,
+            history: `${label}: ${field.key} has no value for this as-of date.`,
             identity_pin: `${label}: identity field ${field.key} does not accept a period override.`,
         }[problem]);
     }
@@ -1025,7 +1035,7 @@ function compileProjection(
     if (problem) {
         return invalid({
             basis: `${label} (${field.key}) is unavailable for basis ${effectiveBasis(item, defaultBasis)}.`,
-            history: `${label} (${field.key}) has no historical archive for as-of dates.`,
+            history: `${label} (${field.key}) has no value for this as-of date.`,
             identity_pin: `${label}: identity field ${field.key} does not accept a period override.`,
         }[problem]);
     }
@@ -1079,7 +1089,7 @@ export function buildScreenBody(draft: ScreenDraft, catalog: ReadonlyArray<Scree
         if (problem) {
             return invalid({
                 basis: `Sort field ${sortField.key} is unavailable for basis ${effectiveBasis(draft.sort, draft.basis)}.`,
-                history: `Sort field ${sortField.key} has no historical archive for as-of dates.`,
+                history: `Sort field ${sortField.key} has no value for this as-of date.`,
                 identity_pin: `Identity field ${sortField.key} does not accept a period override on sort.`,
             }[problem]);
         }

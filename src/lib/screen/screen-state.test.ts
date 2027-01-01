@@ -1210,3 +1210,21 @@ describe("mixed-period drafts, conflicts, history eligibility and pager identity
         });
     });
 });
+
+describe("past-day eligibility from the catalog", () => {
+    const entry = (past_day: ScreenField["past_day"]): ScreenField => ({ ...margin, past_day, time_basis: "latest_close" });
+
+    it("follows the API's statement, from the first day with a past value", () => {
+        const served = entry({ from: "2003-09-10", offered: true, reason: null });
+
+        expect(screenFieldHasHistory(served, "2024-06-30")).toBe(true);
+
+        expect(screenFieldHasHistory(served, "2003-09-09")).toBe(false);
+
+        expect(screenFieldHasHistory(entry({ from: null, offered: false, reason: "not_offered" }))).toBe(false);
+    });
+
+    it("offers only what every deployment answers when an older API says nothing", () => {
+        expect(screenFieldHasHistory(entry(undefined), "2024-06-30")).toBe(false);
+    });
+});
