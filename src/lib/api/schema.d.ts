@@ -4634,6 +4634,10 @@ export interface components {
             latest_processed_filing_date?: string | null;
             /** @description Past-day Screen and Matrix reads: companies the list does not hold or could not judge. With state complete there is only the no_value of a sort: those companies are in the list, at its end. */
             left_out?: {
+                /** @description Screen with `companies`: those of `companies` that are left out because they are delisted (`include_delisted` false) */
+                delisted?: string[];
+                /** @description Screen with `companies`: the named companies that are no row, whatever the conditions (no prepared values, or the history of the day is not ready) */
+                companies?: string[];
                 /** @description Still being processed */
                 pending: number;
                 /** @description A filed report is not processed */
@@ -25977,6 +25981,21 @@ export interface components {
              * @enum {string}
              */
             value_type: "number" | "text" | "boolean" | "date";
+            /** @description What a Screen or Matrix of a past day (as_of) makes of the field. Offer it for a date only when offered is true and the date is not before from. */
+            past_day?: {
+                /** @description A past-day request may name the field */
+                offered: boolean;
+                /**
+                 * Format: date
+                 * @description First day a past value can rest on; null where the company's own filings decide
+                 */
+                from: string | null;
+                /**
+                 * @description Why not offered: no past value exists, or this service does not serve it yet
+                 * @enum {string|null}
+                 */
+                reason: "no_history" | "not_offered" | null;
+            };
         };
         AlertSubjectResolution: {
             input: components["schemas"]["AlertSubjectIdentifier"];
@@ -37752,6 +37771,8 @@ export interface operations {
                  *     }
                  */
                 "application/json": {
+                    /** @description Screen only these companies (tickers or CIKs); meta.coverage.left_out.companies names those that are no row. */
+                    companies?: string[];
                     /**
                      * @default ttm
                      * @enum {string}
