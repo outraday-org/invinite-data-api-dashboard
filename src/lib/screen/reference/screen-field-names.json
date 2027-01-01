@@ -2869,12 +2869,12 @@
     "sourceHashes": {
       "scripts/reference-artifacts.ts": "0ef8e67cb5454a3f50f43de77b0be1aebb7897164ddf3f5288b58dc7d0f47255",
       "scripts/screen-field-names.ts": "5658c75fd4da2a346e6e3116c61b76e6aa64d11dd7d4f92d7ccee4c6dfee868c",
-      "src/files/screen_metrics.csv": "f676ada319eef7fa2a7b89040fb7cd3916fc8d19a71ccecc13de7c366b199b80",
+      "src/files/screen_metrics.csv": "84d015fa6a754fc02cf95d2b40e887e0f573e377014a18750abc98ac56b258e0",
       "src/routes/v2/catalog/sectionCsv.ts": "336b71600a8af884ffeb2d80476fd0e7125e8543db68a7da77031a6a1da9bbe4",
-      "src/routes/v2/screen/catalog.ts": "4be82ec5176247eca96b36e7f00e555e2b70d2bb2fd86a974bec974bbd9cbffb",
-      "src/routes/v2/screen/identity.ts": "2929f2024e08cec8581851dfd94c614d09586dc8c53764a9f172ef370cc7c564",
-      "src/routes/v2/screen/request.ts": "42b4ba48a49b954da3dc5b6c5a8ec3e4becbacba28478b2b80faf3d28e8d77ba"
+      "src/routes/v2/screen/catalog.ts": "9bc96daaaae5b367d304ddc1e3b88fce308e6724eb768fe26c73da2a5e1bc6d9",
+      "src/routes/v2/screen/identity.ts": "83d767a3cd9524bb3878a15c1262fc4363fb52a9d68b5239d5f48e9251ff67e5",
+      "src/routes/v2/screen/request.ts": "fe1b57a91b11049804dcecd96d01e2cc0efc6897ac5ef4478b3a8b8886bbb1cc"
     },
-    "fingerprint": "51cdf9a5a6248304b2f5307d9d8722c6cd5efa9df7f8826c7a0220ade465303d"
+    "fingerprint": "0014a2b718f8f270bade8fc89007a1885a7947ce3a6d0e1338aac0186eb32e1b"
   }
 }

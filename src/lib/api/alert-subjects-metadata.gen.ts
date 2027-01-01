@@ -3,7 +3,7 @@ import type { Operation } from "./operations.gen";
 
 export const ALERT_SUBJECT_RESOLVER = {
     cli: null,
-    contractSha256: "40bad5848fb86efd5b7680a2a7cea1ccf445aa7b1888e215d926ab53fedccb06",
+    contractSha256: "f0aa8ab567a88c805030c1e9cc5a342256b4a0272a593e545ec1a42c5b1f8463",
     credits: 1,
     docsUrl: "https://data.invinite.com/docs/post--_v1_alert-subjects:resolve",
     freeTrial: false,

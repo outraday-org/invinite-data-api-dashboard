@@ -228,10 +228,12 @@ describe("export form (SEC and metrics)", () => {
         expect(estimateMetricsCredits(0, 10)).toBeNull();
     });
 
-    it("excludes debt maturity keys from historical metrics exports", () => {
+    it("takes debt maturity keys into historical metrics exports and leaves price fields out unless the API offers them", () => {
         expect(metricsFieldSupportsHistory({ key: "is_total_revenue", time_basis: "financial_period" })).toBe(true);
 
-        expect(metricsFieldSupportsHistory({ key: "debt_maturing_within_1y", time_basis: "filed_disclosure" })).toBe(false);
+        expect(metricsFieldSupportsHistory({ key: "debt_maturing_within_1y", time_basis: "filed_disclosure" })).toBe(true);
+
+        expect(metricsFieldSupportsHistory({ key: "closing_price", past_day: { from: null, offered: true, reason: null }, time_basis: "latest_close" })).toBe(true);
 
         expect(metricsFieldSupportsHistory({ key: "closing_price", time_basis: "latest_close" })).toBe(false);
     });

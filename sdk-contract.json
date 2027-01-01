@@ -4572,6 +4572,7 @@
       "FilingKeywordFireDetails",
       "FilingNote",
       "FilingSearchCoverage",
+      "FilingSearchCoverageCompanies",
       "FilingSearchCoverageLexical",
       "FilingSearchCoverageMatches",
       "FilingSearchGroup",
@@ -4934,6 +4935,7 @@
       "MeCredits",
       "MeLimits",
       "MetaCoverage",
+      "MetaCoverageLeftOut",
       "MetaPeriod",
       "MetaPeriodPair",
       "MetaResolved",
@@ -5085,6 +5087,7 @@
       "ScreenCompanyRow",
       "ScreenCompanyRowPeriodEnds",
       "ScreenFieldEntry",
+      "ScreenFieldEntryPastDay",
       "ScreenFilter",
       "ScreenFilterValue",
       "ScreenSortSpec",
@@ -5555,6 +5558,7 @@
       "FilingKeywordFireDetails",
       "FilingNote",
       "FilingSearchCoverage",
+      "FilingSearchCoverageCompanies",
       "FilingSearchCoverageLexical",
       "FilingSearchCoverageMatches",
       "FilingSearchGroup",
@@ -5917,6 +5921,7 @@
       "MeCredits",
       "MeLimits",
       "MetaCoverage",
+      "MetaCoverageLeftOut",
       "MetaPeriod",
       "MetaPeriodPair",
       "MetaResolved",
@@ -6068,6 +6073,7 @@
       "ScreenCompanyRow",
       "ScreenCompanyRowPeriodEnds",
       "ScreenFieldEntry",
+      "ScreenFieldEntryPastDay",
       "ScreenFilter",
       "ScreenFilterValue",
       "ScreenSortSpec",
@@ -6216,9 +6222,9 @@
   "provenance": {
     "repository": "https://github.com/outraday-org/invinite-data-api",
     "version": "1.0.0",
-    "specSha256": "a6302dd537779da91be7f97288974faf4f9983e6f8c93c518bef9d8ad4ff8ebf",
+    "specSha256": "713152b534b168783435d137685f931270755d52e1b278c96acfee30be33b6b1",
     "sourceHashes": {
-      "openapi.json": "a6302dd537779da91be7f97288974faf4f9983e6f8c93c518bef9d8ad4ff8ebf",
+      "openapi.json": "713152b534b168783435d137685f931270755d52e1b278c96acfee30be33b6b1",
       "openapitools.json": "0350a3db0a0a0adf49a7c7cdefe7eff466964480780e911b197763d202db1390",
       "package.json": "332ff3a5d1cd613f3fc00daefbc43bbf02e5887fa54c1afc9b081381390d365b",
       "scripts/check-data-sdk-names.ts": "c9a457198b6002ee3050acae3a16c6411500347766e30df3b5768f19c3ca0d0f",
@@ -6250,7 +6256,7 @@
       "sdks/data/templates/typescript/pagination.mustache": "791dca34379f51b41544f3af56b50b404fa77e7ceaa1e38d8d3ebca9f1da7be2",
       "sdks/data/templates/typescript/webhooks.mustache": "ccac959040569b6b0077e4f0d2ea12faeba39059576588ddd6f0bffda21274da"
     },
-    "revision": "970e0919fa8b56fa18851643fda7f40f8624f854",
-    "fingerprint": "4e3c74a60f31cb9ee9d539172a6b895709ffbf6faded84622e9867871c905f94"
+    "revision": "7a33cba8eb7ea964e8e3a9f1376b63ac0469968c",
+    "fingerprint": "9c42d87bfe2d76b50aad2f9872f2995e92e18f8d6f867377a3c71c69c68b6288"
   }
 }

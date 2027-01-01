@@ -1595,7 +1595,7 @@ export interface paths {
          *
          *     Submit the same body with the next cursor in the query. Default consistency strict expires the cursor on row refreshes; consistency relaxed with omitted, cik or -cik sort continues past the last numeric CIK across rewrites (not a snapshot) and reports meta.consistency and meta.revision_changed.
          *
-         *     Set as_of to screen archived snapshots under current rules and split basis (strict only); market, profile, valuation and dividend fields are current TTM only, while debt maturity uses the latest prior table. Typed company fields return as row properties; unresolved archive gaps are omitted. A past day lists a company once across a change of its legal entity.
+         *     Set as_of to screen archived snapshots under current rules and split basis (strict only); a field without a past value is refused with the reason, and debt maturity uses the latest prior table. Typed company fields return as row properties; unresolved archive gaps are omitted. A past day lists a company once across a change of its legal entity.
          */
         post: operations["screenCompanies"];
         delete?: never;
@@ -1617,7 +1617,7 @@ export interface paths {
          *
          *     Append @annual, @quarterly or @ttm to a metric key in metrics to pin its period; unpinned keys inherit basis. Pinned keys return as field@basis in values and value_flags, with default_basis and period_ends on each row. A company with at least one requested period remains in the result; a data refresh expires the cursor.
          *
-         *     Growth and CAGR are percentage points, and typed fields may be named in metrics without a period pin. Set as_of to compare archived snapshots with today’s calculation rules and split basis. Debt maturity fields (TTM only) then use the newest maturity table filed before that date.
+         *     Growth and CAGR are percentage points, and typed fields may be named in metrics without a period pin. Set as_of to compare archived snapshots with today’s calculation rules and split basis. A field without a past value is refused with the reason; debt maturity uses the newest table filed before that date.
          *
          *     Companies with unresolved archive gaps at the cutoff are omitted. Coverage describes the retained roster, which may differ from the companies listed on that date; identity_as_of names the archived identity. With `as_of`, a ticker also reads an earlier legal entity.
          */
@@ -1789,7 +1789,7 @@ export interface paths {
          *
          *     Each hit cites a document version and source. For a search across issuers, check `meta.index.matches.cap` and the narrowing hint if the match set was capped. A search narrowed by `item` or `exhibit_type` is never capped: those filters bound the documents searched.
          *
-         *     An empty result with complete index coverage means no match. Check `meta.index` for partial coverage or forms outside the index. If `lexical` is null or `lexical.indexed` is zero and the page is empty, no document was searched.
+         *     An empty result with complete index coverage means no match. Check `meta.index` for partial coverage or forms outside the index. Under `meta.index.issuer_scope` `partial` only part of the market is searched. If `lexical` is null or `lexical.indexed` is zero and the page is empty, no document was searched.
          */
         get: operations["searchFilings"];
         put?: never;
@@ -1812,6 +1812,8 @@ export interface paths {
          * @description Search SEC filing passages grouped by accession with verified source locators, typed coverage gaps, and pagination.
          *
          *     Each row represents one distinct filing accession with its representative passage, total matched units, matched filenames, source target, and expansion query. Filter by `symbol`, `form`, `item`, `exhibit_type`, `filed_at`, or expand one filing with `accession` and optional `filename`.
+         *
+         *     `meta.index.issuer_scope` and `meta.index.companies` say which part of the market is searched; a search that covers none of the named companies is refused with 403 `excluded` at no charge.
          *
          *     Mixed lists combining a multi-series trust fund with non-series subjects are rejected rather than post-filtered. Cursors bind to the query, resolved scope, filters, and index snapshot. Narrowing hints use `symbol`, `form`, and `filed_at`.
          */
@@ -3001,7 +3003,7 @@ export interface paths {
          * Get an event's slides
          * @description Get the presentation slides of one earnings call or investor event.
          *
-         *     One request counts one issuance against the document budget (1,000 and 5 GB per UTC day, shared with PDFs and investor documents). Past it, `429 rate_limited` with `Retry-After`; `503 unavailable` if the budget cannot be checked. Neither is charged.
+         *     One request counts against the account's daily document budget, where it has one (shared with PDFs and investor documents). Past it, `429 rate_limited` with `Retry-After`; `503 unavailable` if the budget cannot be checked. Neither is charged.
          */
         get: operations["getSlides"];
         put?: never;
@@ -3023,7 +3025,7 @@ export interface paths {
          * Get an event's recording
          * @description Get the audio recording of one earnings call or investor event.
          *
-         *     An account gets 200 recording URLs and 10 GB of file size per UTC day; past either, `429 rate_limited` with `Retry-After`; `503 unavailable` if the budget cannot be checked. Neither is charged.
+         *     Past the account's daily recording budget, where it has one, `429 rate_limited` with `Retry-After`; `503 unavailable` if the budget cannot be checked. Neither is charged.
          */
         get: operations["getAudio"];
         put?: never;
@@ -3193,7 +3195,7 @@ export interface paths {
          *
          *     The newest text is served; the answer names its `version`. The raw layer supports `include=words`; the cleaned layer omits word timings, turn end times. In both, `paragraph_offsets` splits a long turn into paragraphs; it is generated structure, and `text` stays unchanged. A missing transcript or cleaned layer returns `404 not_found`.
          *
-         *     The call-relative `qa_start_ms` can begin when a host opens submitted questions, not when the host invites them. It is null on a live version, an untimed opening turn or a call with no detected Q&A. `pdf` counts against the daily document budget and is null past it or when no PDF exists.
+         *     The call-relative `qa_start_ms` can begin when a host opens submitted questions, not when the host invites them. It is null on a live version, an untimed opening turn or a call with no detected Q&A. `pdf` is null when no PDF exists or past the account's daily document budget, where it has one.
          *
          *     The base charge is 5 credits; with `include=words`, 1,001–2,000 turns cost 6. Matching conditional requests cost zero. A word-inclusive transcript over 2,000 turns or 8 MiB uncompressed returns `503 unavailable` with no partial turns or charge. Use transcript-text.
          */
@@ -3241,7 +3243,7 @@ export interface paths {
          * List an event's transcript versions
          * @description List the published versions of an event’s transcript, oldest first.
          *
-         *     Use the version number to retrieve that text or compare it with another version. An event without a published transcript returns an empty list. `pdf` counts against the daily document budget and is null past it or when no PDF exists.
+         *     Use the version number to retrieve that text or compare it with another version. An event without a published transcript returns an empty list. `pdf` is null when no PDF exists or past the account's daily document budget, where it has one.
          */
         get: operations["listTranscriptVersions"];
         put?: never;
@@ -3463,7 +3465,7 @@ export interface paths {
          *
          *     This collection covers company publications. SEC filing documents are available under Filings at `GET /v1/filings/{accession}/documents/{name}`.
          *
-         *     Issuer and SEC source citations are separate from mirrors. `url` and `pages_url` count against the daily document budget and are null past it; `source_url` links to the origin and its own terms.
+         *     Issuer and SEC source citations are separate from mirrors. `url` and `pages_url` are null past the account's daily document budget, where it has one; `source_url` links to the origin and its own terms.
          */
         get: operations["listInvestorDocuments"];
         put?: never;
@@ -3485,7 +3487,7 @@ export interface paths {
          * Get an investor document
          * @description Get investor-document metadata and a public issuer or SEC source citation.
          *
-         *     The linked upstream site serves its own bytes. `url` and `pages_url` count against the daily document budget and are null past it.
+         *     The linked upstream site serves its own bytes. `url` and `pages_url` are null past the account's daily document budget, where it has one.
          *
          *     Set `expand=pages` to include up to 2 MB of page text in the authenticated response for the normal read charge, not to issue a download. `pages` is null if missing, unavailable or too large. An unknown document returns `404 not_found`.
          */
@@ -3513,7 +3515,7 @@ export interface paths {
          *
          *     A search that stops before it has read everything is `partial` with `candidate_cap_reached`: `complete_since` says how far back it is whole, `undated_unread` that undated documents were left, and an empty one is not billed. Follow `next_cursor`, or narrow by company or kind, to read older documents.
          *
-         *     `source_url` cites the original issuer or SEC source, which serves its own bytes. The mirror `url` is null past the daily document budget. Search returns `503 unavailable` when switched off. A `company` named by ticker is searched with its earlier legal entities (`meta.history`); a CIK is exact.
+         *     `source_url` cites the original issuer or SEC source, which serves its own bytes. The mirror `url` is null past the account's daily document budget, where it has one. Search returns `503 unavailable` when switched off. A `company` named by ticker is searched with its earlier legal entities (`meta.history`); a CIK is exact.
          */
         get: operations["searchInvestorDocuments"];
         put?: never;
@@ -3539,7 +3541,7 @@ export interface paths {
          *
          *     Without `company` and `event`, the list starts six New York calendar days before today. Move the window with `published_at.*`; use `kind`, `topic` and `sort` to filter and order items. A published window wider than seven New York days returns `400 invalid_parameter`.
          *
-         *     The list covers issuer publications and public records. Follow the ID to `GET /v1/news/{id}/text` for the available Invinite summary. `pdf` counts against the daily document budget and is null past it or when no PDF exists.
+         *     The list covers issuer publications and public records. Follow the ID to `GET /v1/news/{id}/text` for the available Invinite summary. `pdf` is null when no PDF exists or past the account's daily document budget, where it has one.
          */
         get: operations["listNews"];
         put?: never;
@@ -3561,7 +3563,7 @@ export interface paths {
          * Get a news item
          * @description Get a news item with its headline and publisher attribution.
          *
-         *     Use the ID from `GET /v1/news`. Read the summary at `GET /v1/news/{id}/text`. `pdf` counts against the daily document budget and is null past it or when no PDF exists. An unknown item returns `404 not_found`.
+         *     Use the ID from `GET /v1/news`. Read the summary at `GET /v1/news/{id}/text`. `pdf` is null when no PDF exists or past the account's daily document budget, where it has one. An unknown item returns `404 not_found`.
          */
         get: operations["getNewsItem"];
         put?: never;
@@ -4630,6 +4632,23 @@ export interface components {
              * @description Latest filing date among the processed filings in the reported research coverage scope. This is not the reporting-period end or a guarantee of complete processing through that date. Research 13F coverage can be quarter-wide rather than security-specific.
              */
             latest_processed_filing_date?: string | null;
+            /** @description Past-day Screen and Matrix reads: companies the list does not hold or could not judge. With state complete there is only the no_value of a sort: those companies are in the list, at its end. */
+            left_out?: {
+                /** @description Screen with `companies`: those of `companies` that are left out because they are delisted (`include_delisted` false) */
+                delisted?: string[];
+                /** @description Screen with `companies`: the named companies that are no row, whatever the conditions (no prepared values, or the history of the day is not ready) */
+                companies?: string[];
+                /** @description Still being processed */
+                pending: number;
+                /** @description A filed report is not processed */
+                gaps: number;
+                /** @description No filing by that day */
+                uncovered: number;
+                /** @description Screen only, when a filter or the sort reads a price, dividend, market or listing field: companies without a value there, by reason. A filter leaves them out (state partial); a sort alone keeps them, last. */
+                no_value?: {
+                    [key: string]: number;
+                };
+            };
         };
         /**
          * MetaSource
@@ -8206,6 +8225,22 @@ export interface components {
          */
         FilingSearchCoverage: {
             /**
+             * @description Temporary, present only while the text search covers a part of the market (`companies` says how much); absent when it covers every issuer. It leaves the contract once the whole market is covered. The filings of every issuer can be listed and read either way
+             * @enum {string}
+             */
+            issuer_scope?: "partial";
+            /** @description Temporary, like `issuer_scope`. How many issuers (SEC filers, legal predecessors and fund trusts each count) are in the index. Without a company, sector or size filter: the whole index. With companies: those named, absent when all are covered. With `sector` / `size`: the group's */
+            companies?: {
+                /** @description Covered issuers, not counting those covered only for an open IPO */
+                indexed: number;
+                /** @description Issuers covered only because an IPO of theirs is open */
+                indexed_ipo_track: number;
+                /** @description Issuers asked for that are not searched; null = the rest of the market, not counted */
+                not_indexed: number | null;
+                /** @description Symbols (the CIK where there is none) of the named issuers that are not searched */
+                not_indexed_symbols: string[];
+            };
+            /**
              * @description complete = no hits is a genuine no-result; partial / unknown = the answer may be incomplete
              * @enum {string}
              */
@@ -8400,6 +8435,22 @@ export interface components {
          * @description Index readiness, match bounds, group counts, and registry vs documents access status for grouped filing search
          */
         GroupedFilingSearchCoverage: {
+            /**
+             * @description Temporary, present only while the text search covers a part of the market (`companies` says how much); absent when it covers every issuer. It leaves the contract once the whole market is covered. The filings of every issuer can be listed and read either way
+             * @enum {string}
+             */
+            issuer_scope?: "partial";
+            /** @description Temporary, like `issuer_scope`. How many issuers (SEC filers, legal predecessors and fund trusts each count) are in the index. Without a company, sector or size filter: the whole index. With companies: those named, absent when all are covered. With `sector` / `size`: the group's */
+            companies?: {
+                /** @description Covered issuers, not counting those covered only for an open IPO */
+                indexed: number;
+                /** @description Issuers covered only because an IPO of theirs is open */
+                indexed_ipo_track: number;
+                /** @description Issuers asked for that are not searched; null = the rest of the market, not counted */
+                not_indexed: number | null;
+                /** @description Symbols (the CIK where there is none) of the named issuers that are not searched */
+                not_indexed_symbols: string[];
+            };
             /** @enum {string} */
             completeness: "complete" | "partial" | "unknown";
             lexical: {
@@ -8998,7 +9049,7 @@ export interface components {
              */
             basis?: "ttm" | "annual" | "quarterly";
             /**
-             * @description Point-in-time New York filing day (YYYY-MM-DD): one row per company from the newest usable snapshot filed by that day; cannot be combined with `from` / `to`
+             * @description Point-in-time New York filing day (YYYY-MM-DD): one row per company from the newest usable snapshot filed by that day; cannot be combined with `from` / `to`; price-based fields have no value after today
              * @example 2026-03-31
              */
             as_of?: string;
@@ -9070,86 +9121,6 @@ export interface components {
              * @example 50
              */
             max_credits?: number;
-        };
-        /**
-         * DocumentVersion
-         * @description One immutable document version
-         */
-        DocumentVersion: {
-            /** @description The version: id, accession, filename, sha256, created_at */
-            version: {
-                [key: string]: unknown;
-            };
-            /** @description Original URL and content type */
-            source: {
-                [key: string]: unknown;
-            };
-            /** @description Whether printed page labels can be used for navigation */
-            quality: {
-                /** @description True only when printed page labels are trusted; null means unknown */
-                printed_labels_trusted: boolean | null;
-            };
-            /** @description What `blocks` / `pages` / `printed` / `neighbors` selected */
-            selection: {
-                [key: string]: unknown;
-            };
-            /** @description Table of contents */
-            toc: {
-                [key: string]: unknown;
-            }[];
-            /** @description Blocks */
-            blocks: {
-                [key: string]: unknown;
-            }[];
-            /** @description Pages */
-            pages: {
-                [key: string]: unknown;
-            }[];
-            /** @description Footnotes */
-            footnotes: {
-                [key: string]: unknown;
-            }[];
-        };
-        /** DocumentSection */
-        DocumentSection: {
-            /** @description Position in its outline */
-            ordinal?: number;
-            /** @description The section id of the legacy sections route (null for generic) */
-            legacy_section_key?: string | null;
-            /** @description Part heading */
-            part?: string | null;
-            /** @description Item number */
-            item_id?: string | null;
-            /** @description Heading */
-            title?: string;
-            /** @description `blocks` selectors of the section's spans */
-            blocks?: string[];
-            /** @description `{from, to}` block ids */
-            block_spans?: {
-                [key: string]: unknown;
-            }[];
-        } & {
-            [key: string]: unknown;
-        };
-        /**
-         * DocumentFigure
-         * @description One figure of a document version
-         */
-        DocumentFigure: {
-            /** @description Document version */
-            version_id: string;
-            /** @description The figure block */
-            figure: {
-                [key: string]: unknown;
-            };
-            /** @description Mirror reference; counts against the daily SEC mirror budget and is null past it. */
-            image: {
-                [key: string]: unknown;
-            } | null;
-            /** @description Where the figure sits in the document */
-            citation: {
-                [key: string]: unknown;
-            };
         };
         /**
          * FactPlace
@@ -12909,7 +12880,7 @@ export interface components {
             layer: "raw" | "cleaned";
             /**
              * PdfDocument
-             * @description Branded PDF reference; null past the daily document budget or when no PDF exists.
+             * @description Branded PDF reference; null when no PDF exists or past the account's daily document budget, where it has one.
              */
             pdf: {
                 /**
@@ -13021,7 +12992,7 @@ export interface components {
             change_note: string | null;
             /**
              * PdfDocument
-             * @description Branded PDF reference; null past the daily document budget or when no PDF exists.
+             * @description Branded PDF reference; null when no PDF exists or past the account's daily document budget, where it has one.
              */
             pdf: {
                 /**
@@ -13126,7 +13097,7 @@ export interface components {
             slide: {
                 /** @description 1-based page of the deck */
                 page: number;
-                /** @description Slide image reference; null past the daily document budget. */
+                /** @description Slide image reference; null past the account's daily document budget, where it has one. */
                 image_url: string | null;
             } | null;
         };
@@ -13986,9 +13957,9 @@ export interface components {
              * @enum {string|null}
              */
             link_status: "live" | "expired" | null;
-            /** @description Mirror download reference; null past the daily document budget. source_url cites the original. */
+            /** @description Mirror download reference; null past the account's daily document budget, where it has one. source_url cites the original. */
             url: string | null;
-            /** @description Mirror reference for per-page text; null past the daily document budget. */
+            /** @description Mirror reference for per-page text; null past the account's daily document budget, where it has one. */
             pages_url: string | null;
             /**
              * Format: date-time
@@ -14055,7 +14026,7 @@ export interface components {
             category: "earnings" | "events" | "reports" | "presentations" | "governance" | "esg" | "shareholder" | "other" | null;
             /** @description Original issuer or SEC source citation. The linked site serves its own bytes. */
             source_url?: string;
-            /** @description Mirror reference; null past the daily document budget. */
+            /** @description Mirror reference; null past the account's daily document budget, where it has one. */
             url: string | null;
         };
         /** NewsItem */
@@ -14208,7 +14179,7 @@ export interface components {
             };
             /**
              * PdfDocument
-             * @description Branded PDF reference; null past the daily document budget or when no PDF exists.
+             * @description Branded PDF reference; null when no PDF exists or past the account's daily document budget, where it has one.
              */
             pdf: {
                 /**
@@ -25771,7 +25742,7 @@ export interface components {
             list_date?: string | null;
             /**
              * Format: date
-             * @description Settlement date of the short-interest report behind the profile_short_interest_* values; null while no dated report is stored. Current screens only.
+             * @description Settlement date of the short-interest report behind the profile_short_interest_* values; null while no dated report is stored. On a past day, of the report public by then.
              */
             short_interest_as_of?: string | null;
             /** @description Four-digit SEC SIC code. Returned when requested in columns (or metrics). */
@@ -25786,6 +25757,22 @@ export interface components {
              */
             value_flags?: {
                 [key: string]: string[];
+            };
+            /**
+             * Format: date
+             * @description Past-day reads of price, dividend, market or listing fields only: the session whose close the values are of. Absent when none has a value.
+             * @example 2026-03-27
+             */
+            price_as_of?: string;
+            /**
+             * @description Beside price_as_of: public_knowledge = known on that day; reconstructed = at least one value is built from data stored later.
+             * @example public_knowledge
+             * @enum {string}
+             */
+            history_fidelity?: "public_knowledge" | "reconstructed";
+            /** @description Why a requested price, dividend, market or listing field has no value on the past day, by value key (for example no_history, not_prepared, negative_earnings). Absent when every one has a value. */
+            history_gaps?: {
+                [key: string]: string;
             };
         };
         /** ScreenFilter */
@@ -25920,7 +25907,7 @@ export interface components {
             list_date?: string | null;
             /**
              * Format: date
-             * @description Settlement date of the short-interest report behind the profile_short_interest_* values; null while no dated report is stored. Current screens only.
+             * @description Settlement date of the short-interest report behind the profile_short_interest_* values; null while no dated report is stored. On a past day, of the report public by then.
              */
             short_interest_as_of?: string | null;
             /** @description Four-digit SEC SIC code. Returned when requested in columns (or metrics). */
@@ -25935,6 +25922,22 @@ export interface components {
              */
             value_flags?: {
                 [key: string]: string[];
+            };
+            /**
+             * Format: date
+             * @description Past-day reads of price, dividend, market or listing fields only: the session whose close the values are of. Absent when none has a value.
+             * @example 2026-03-27
+             */
+            price_as_of?: string;
+            /**
+             * @description Beside price_as_of: public_knowledge = known on that day; reconstructed = at least one value is built from data stored later.
+             * @example public_knowledge
+             * @enum {string}
+             */
+            history_fidelity?: "public_knowledge" | "reconstructed";
+            /** @description Why a requested price, dividend, market or listing field has no value on the past day, by value key (for example no_history, not_prepared, negative_earnings). Absent when every one has a value. */
+            history_gaps?: {
+                [key: string]: string;
             };
         };
         /** ScreenFieldEntry */
@@ -25978,6 +25981,21 @@ export interface components {
              * @enum {string}
              */
             value_type: "number" | "text" | "boolean" | "date";
+            /** @description What a Screen or Matrix of a past day (as_of) makes of the field. Offer it for a date only when offered is true and the date is not before from. */
+            past_day?: {
+                /** @description A past-day request may name the field */
+                offered: boolean;
+                /**
+                 * Format: date
+                 * @description First day a past value can rest on; null where the company's own filings decide
+                 */
+                from: string | null;
+                /**
+                 * @description Why not offered: no past value exists, or this service does not serve it yet
+                 * @enum {string|null}
+                 */
+                reason: "no_history" | "not_offered" | null;
+            };
         };
         AlertSubjectResolution: {
             input: components["schemas"]["AlertSubjectIdentifier"];
@@ -26509,6 +26527,86 @@ export interface components {
             response_bytes: number;
             max_response_bytes: number;
             deadline_ms: number;
+        };
+        /**
+         * DocumentVersion
+         * @description One immutable document version
+         */
+        DocumentVersion: {
+            /** @description The version: id, accession, filename, sha256, created_at */
+            version: {
+                [key: string]: unknown;
+            };
+            /** @description Original URL and content type */
+            source: {
+                [key: string]: unknown;
+            };
+            /** @description Whether printed page labels can be used for navigation */
+            quality: {
+                /** @description True only when printed page labels are trusted; null means unknown */
+                printed_labels_trusted: boolean | null;
+            };
+            /** @description What `blocks` / `pages` / `printed` / `neighbors` selected */
+            selection: {
+                [key: string]: unknown;
+            };
+            /** @description Table of contents */
+            toc: {
+                [key: string]: unknown;
+            }[];
+            /** @description Blocks */
+            blocks: {
+                [key: string]: unknown;
+            }[];
+            /** @description Pages */
+            pages: {
+                [key: string]: unknown;
+            }[];
+            /** @description Footnotes */
+            footnotes: {
+                [key: string]: unknown;
+            }[];
+        };
+        /** DocumentSection */
+        DocumentSection: {
+            /** @description Position in its outline */
+            ordinal?: number;
+            /** @description The section id of the legacy sections route (null for generic) */
+            legacy_section_key?: string | null;
+            /** @description Part heading */
+            part?: string | null;
+            /** @description Item number */
+            item_id?: string | null;
+            /** @description Heading */
+            title?: string;
+            /** @description `blocks` selectors of the section's spans */
+            blocks?: string[];
+            /** @description `{from, to}` block ids */
+            block_spans?: {
+                [key: string]: unknown;
+            }[];
+        } & {
+            [key: string]: unknown;
+        };
+        /**
+         * DocumentFigure
+         * @description One figure of a document version
+         */
+        DocumentFigure: {
+            /** @description Document version */
+            version_id: string;
+            /** @description The figure block */
+            figure: {
+                [key: string]: unknown;
+            };
+            /** @description Mirror reference; counts against the daily SEC mirror budget and is null past it. */
+            image: {
+                [key: string]: unknown;
+            } | null;
+            /** @description Where the figure sits in the document */
+            citation: {
+                [key: string]: unknown;
+            };
         };
         WebSocketSubscribeMacro: {
             /** @enum {string} */
@@ -37673,6 +37771,8 @@ export interface operations {
                  *     }
                  */
                 "application/json": {
+                    /** @description Screen only these companies (tickers or CIKs); meta.coverage.left_out.companies names those that are no row. */
+                    companies?: string[];
                     /**
                      * @default ttm
                      * @enum {string}
@@ -37690,7 +37790,7 @@ export interface operations {
                     max_period_age_months?: number;
                     /**
                      * Format: date
-                     * @description Use the latest archived company snapshot filed through the end of this New York calendar day.
+                     * @description Use the latest archived company snapshot filed through the end of this New York calendar day. Price-based fields have no value after today.
                      */
                     as_of?: string;
                     /**
@@ -37836,7 +37936,7 @@ export interface operations {
                  */
                 cursor?: string;
                 /**
-                 * @description Use the latest archived company snapshot filed through the end of this New York calendar day.
+                 * @description Use the latest archived company snapshot filed through the end of this New York calendar day. Price-based fields have no value after today.
                  * @example 2025-01-31
                  */
                 as_of?: string;
@@ -42380,12 +42480,12 @@ export interface operations {
                  */
                 "filed_at.lte"?: string;
                 /**
-                 * @description `transaction_date` on or after this value (rows without a transaction date are excluded)
+                 * @description `transaction_date` on or after this value; a row without one counts by its filing's `period_of_report`
                  * @example 2025-01-01
                  */
                 "transaction_date.gte"?: string;
                 /**
-                 * @description `transaction_date` on or before this value (rows without a transaction date are excluded)
+                 * @description `transaction_date` on or before this value; a row without one counts by its filing's `period_of_report`
                  * @example 2025-01-01
                  */
                 "transaction_date.lte"?: string;
@@ -46030,7 +46130,7 @@ export interface operations {
                  */
                 fiscal_quarter?: number;
                 /**
-                 * @description Date certainty
+                 * @description Date certainty. Left out: confirmed and announced dates, and estimates a results filing backs. `any` or `estimated` also lists our own predicted date of a company's next earnings call (`date_status` `estimated`, not announced by the company).
                  * @example any
                  */
                 date_kind?: "confirmed" | "estimated" | "any";
