@@ -1,5 +1,5 @@
 /**
- * SEC family answers for tests only (`/v1/filings*`, `/v1/document-versions/*`, `/v1/filers`, `/v1/search/filings`,
+ * SEC family answers for tests only (`/v1/filings*`, `/v1/filings/{accession}/documents/*`, `/v1/filers`, `/v1/search/filings`,
  * holdings, insider trades, IPOs): the filings rows, the 10-K manifest and the document version are the API mappers'
  * output over their recorded door fixtures of 2026-11-09 (`invinite-data-api/src/lib/v1/sec/fixtures/`, trimmed); the
  * filer page and the search page are the pinned spec's captured examples (`openapi.json`, 2026-11-11; the listed
