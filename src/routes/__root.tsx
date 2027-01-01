@@ -145,10 +145,11 @@ function RootDocument({ children }: { children: React.ReactNode }) {
         // The no-flash script sets `.dark` before React hydrates: the class differs from the server's on purpose.
         <html lang="en" suppressHydrationWarning>
             <head>
-                <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
                 <HeadContent />
             </head>
             <body style={{ "--app-topbar-height": "56px", "--request-panel-width": "0px" } as React.CSSProperties}>
+                {/* Not in <head>: Netlify writes a line break and a comment there, and React then finds no script to hydrate. */}
+                <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
                 <QueryClientProvider client={queryClient}>
                     <SidebarProvider className="has-data-[variant=inset]:bg-background" defaultOpen>
                         {children}

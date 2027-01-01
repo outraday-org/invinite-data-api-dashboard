@@ -857,7 +857,7 @@ Declining is final and also withdraws an approval that was not applied yet. In n
 
 - **API Key**: Zustand store in `src/lib/stores/api-key-store.ts` persists to localStorage (`invinite-data-api-key`). Handles SSR hydration with `hasHydrated` flag
 - **Recents**: `src/lib/stores/ticker-store.ts` = the 8 recently opened subjects (instruments and filers, `invinite-recents`), written by `useRecordRecent` (`src/lib/recents.ts`) once a page has loaded its subject; read by the search's empty state and the landing page
-- **Theme**: `src/lib/theme.ts` (`invinite-theme`: system / light / dark, `useTheme`, `THEME_SCRIPT` = the inline no-flash script in `<head>`)
+- **Theme**: `src/lib/theme.ts` (`invinite-theme`: system / light / dark, `useTheme`, `THEME_SCRIPT` = the inline no-flash script, first in `<body>`: Netlify writes a line break and a comment into `<head>`, and a script there made React drop the server's HTML (error 418) on every page)
 - **Request panel**: `src/lib/stores/request-panel-store.ts` (`invinite-request-panel`, only `open` persisted; `skipHydration`: closed on the server and the first client render, `RequestPanelToggle` calls `persist.rehydrate()` after mount; below 1280 px (`DOCKED_PANEL_MIN_PX`) a stored "open" is ignored on load in `merge`)
 - **Sidebar groups**: `src/lib/stores/sidebar-groups-store.ts` (`invinite-sidebar-groups`, `open: Record<groupId, boolean>` persisted — a group not in it is at its `defaultOpen`; `skipHydration` as the request panel: `AppSidebar` calls `persist.rehydrate()` after mount, so the server and the first client render show the defaults)
 

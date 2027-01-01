@@ -11,7 +11,7 @@ export const THEME_STORAGE_KEY = "invinite-theme";
 const DARK_QUERY = "(prefers-color-scheme: dark)";
 
 /**
- * Runs in `<head>` before the body paints (inline in `__root.tsx`): sets `.dark` on `<html>` from the stored choice, so
+ * Runs first in `<body>`, before its content paints (inline in `__root.tsx`): sets `.dark` on `<html>` from the stored choice, so
  * a reload never flashes the other theme. Kept dependency-free and self-contained (it is stringified).
  */
 export const THEME_SCRIPT = `(function(){try{var t=localStorage.getItem(${JSON.stringify(THEME_STORAGE_KEY)});var d=t==="dark"||(t!=="light"&&window.matchMedia(${JSON.stringify(DARK_QUERY)}).matches);var e=document.documentElement;e.classList.toggle("dark",d);e.style.colorScheme=d?"dark":"light";}catch(_){}})();`;
