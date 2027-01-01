@@ -157,8 +157,8 @@ describe("SecSearchResults", () => {
 
         expect(onOpen).toHaveBeenCalledWith(expect.objectContaining({
             blockId: "b00136",
+            filename: "aapl-20250927.htm",
             kind: "citation",
-            versionId: "d7bbe5c0-8708-521f-a720-15ef6d1bd1fa",
         }));
     });
 

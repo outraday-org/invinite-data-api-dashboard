@@ -1168,7 +1168,7 @@ export const alertConditionChanged = (state: AlertFormState, saved: AlertFormSta
 /** Validate and replace changed sections only. Legacy condition/trigger values are not part of a settings PATCH. */
 export function toUpdateBody(
     state: AlertFormState,
-    saved: { state: AlertFormState; version: number },
+    saved: { state: AlertFormState },
     templates: ReadonlyArray<AlertTemplate> = [],
     now = Date.now(),
     scriptVersions: ReadonlyMap<string, ScriptVersion> = new Map(),
@@ -1189,7 +1189,6 @@ export function toUpdateBody(
         : undefined;
 
     const settings = {
-        version: saved.version,
         ...(state.clientReferenceId !== saved.state.clientReferenceId ? { client_reference_id: state.clientReferenceId || null } : {}),
         ...(state.externalUserId !== saved.state.externalUserId ? { external_user_id: state.externalUserId || null } : {}),
         ...(!sameDraftValue(state.metadata, saved.state.metadata) ? { metadata: readMetadata(state, errors) } : {}),
@@ -1654,7 +1653,7 @@ export function prefilledDiscoveryAlertForm(
 
 // ── API errors → fields ──────────────────────────────────────────────────────────────────────────────────────────
 
-// `type` and `version` have no editable field (fixed on edit, sent by the form): their problems go under `form`.
+// `type` has no editable field (fixed on edit, sent by the form): its problems go under `form`.
 const TOP_LEVEL_KEYS = new Set([
     "client_reference_id",
     "external_user_id",

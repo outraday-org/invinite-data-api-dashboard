@@ -65,7 +65,7 @@ export const FILING_HOLDINGS_13F: V2FilingHoldingsResponse = {
         holder: { cik: "0001067983", class_tickers: [], fund_key: null, issuer_file_as_of: null, name: null, registrant_name: null, series_id: null, symbols: [], type: "institution" },
         investment_discretion: "DFND",
         put_call: null,
-        security: { cik: null, cusip: "615369105", fund_key: null, isin: null, name: "MOODYS CORP", resolution: null, symbol: null },
+        security: { cik: null, cusip: "615369105", fund_key: null, isin: null, name: "MOODYS CORP", symbol: null },
         shares: 11973928,
         shares_type: "SH",
         source: "13f",
@@ -90,12 +90,13 @@ export const DOCUMENT_SECTIONS: V2DocumentSectionsResponse = {
 
 export const FACT_PLACES: V2FactPlacesResponse = {
     data: [{
+        accession: "0000320193-26-000020",
         block_id: "b00085",
         concept: "MarketableSecuritiesNoncurrent",
         document_version: "f735ba2e-582b-5682-a5c7-746c8cef1457",
         fact_id: null,
+        filename: "aapl-20260627.htm",
         html_tag_id: "f-492",
-        legacy_id: "f-492",
         page: null,
         pdf_box: [],
         rendition_url: "https://storage.invinite.com/filing_htmls/08ebddf35a565e5be3f0c5dd5da7a47c/320193_0000320193-26-000020_10-Q_2026-07-31.html",

@@ -9,9 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { Copyable } from "@/components/ui/copy-button";
 import { usePageHeadingLevel } from "@/components/ui/page-header";
 import { Stat, StatGrid } from "@/components/ui/stat";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { eventLabel, formatInstant, SESSION_LABELS } from "@/lib/earnings/format";
-import { callTimeSourceLabel } from "@/lib/earnings/labels";
+import { eventLabel, formatInstant, SESSION_LABELS, TIME_MAY_CHANGE, timeMayChange } from "@/lib/earnings/format";
 import { formatDay } from "@/lib/format";
 
 import { AvailabilityIcons } from "./availability-icons";
@@ -54,31 +52,23 @@ function FilingFact({
     );
 }
 
-/** Where the start time came from and how sure it is ("edgar · high confidence"); nothing for a date-only call. */
-function callTimeProvenance(event: Pick<V2Event, "call_time_confidence" | "call_time_source">) {
-    if (!event.call_time_source) return null;
-
-    return [callTimeSourceLabel(event.call_time_source), event.call_time_confidence ? `${event.call_time_confidence} confidence` : null].filter(Boolean).join(" · ");
-}
-
 /** The page title: "Q4 FY2026 earnings call"; another event by its title ("Investor Day 2026"). */
 export function callTitle(event: Pick<V2Event, "event_title" | "event_type" | "fiscal_quarter" | "fiscal_year">) {
     return event.event_type === "earnings_call" ? `${eventLabel(event)} earnings call` : eventLabel(event);
 }
 
 /** "Nov 2, 2026 · 11:00 PM CET" in the viewer's zone (a short zone name, F13); a date-only call: its day + "date only". */
-function callTimeText(event: Pick<V2Event, "call_time_source" | "scheduled_at" | "tz">) {
-    return event.call_time_source === null ? `${callTimeShort(event)} · date only` : callTimeShort(event);
+function callTimeText(event: Pick<V2Event, "scheduled_at" | "time_status" | "tz">) {
+    return event.time_status === "date_only" ? `${callTimeShort(event)} · date only` : callTimeShort(event);
 }
 
 /**
  * Call header (ui-redesign task 10): the title (`h2` under the ticker header) with the event-type and status badges
  * beside it and the page's `actions` (the alert entry point); ONE meta line — the call time in the viewer's zone, the
- * session, where the start time came from and how sure it is (a low confidence is an outlined badge: it may still
- * move); the materials as labelled icons; everything else in one "Details" disclosure (closed): results released,
- * started, ended, rescheduled, why an expired row expired, the results filing (8-K / 6-K) and the periodic report
+ * session, and an outlined badge while the start time is only expected (it may still move); the materials as labelled icons; everything else in one "Details" disclosure (closed): results released,
+ * started, ended, why an expired row expired, the results filing (8-K / 6-K) and the periodic report
  * (10-Q / 10-K) — each opens in the SEC documents panel, with its EDGAR index —, the IR webcast page, the event id
- * (with its copy button: every `/v1/events/{event_id}/…` request names it) and the API's call-time observations.
+ * (with its copy button: every `/v1/events/{event_id}/…` request names it).
  * `pageSymbol` = the URL's ticker: a call of another symbol (the event id is authoritative) names its company first.
  */
 export function CallHeader({ actions, event, live = false, pageSymbol }: { actions?: React.ReactNode; event: V2Event; live?: boolean; pageSymbol?: string }) {
@@ -90,8 +80,6 @@ export function CallHeader({ actions, event, live = false, pageSymbol }: { actio
 
     const Heading = usePageHeadingLevel() === 1 ? "h1" : "h2";
 
-    const provenance = callTimeProvenance(event);
-
     const resultsFiling = event.results_filing ?? null;
 
     const periodicReport = event.periodic_report ?? null;
@@ -99,8 +87,6 @@ export function CallHeader({ actions, event, live = false, pageSymbol }: { actio
     const otherCompany = pageSymbol !== undefined && pageSymbol.toUpperCase() !== event.symbol.toUpperCase();
 
     const DetailsIcon = showDetails ? ChevronDown : ChevronRight;
-
-    const observations = event.observations ?? [];
 
     return (
         <header className="flex flex-col gap-2">
@@ -127,13 +113,10 @@ export function CallHeader({ actions, event, live = false, pageSymbol }: { actio
                         <span>{SESSION_LABELS[event.session].toLowerCase()}</span>
                     </>
                 )}
-                {provenance && (
+                {timeMayChange(event) && (
                     <>
                         <span aria-hidden>·</span>
-                        {event.call_time_confidence === "low"
-                            // A low-confidence start time is marked: it may still move.
-                            ? <Badge title="The start time may still change" variant="outline">{provenance}</Badge>
-                            : <span>{provenance}</span>}
+                        <Badge title="The start time may still change" variant="outline">{`expected time · ${TIME_MAY_CHANGE}`}</Badge>
                     </>
                 )}
             </div>
@@ -164,7 +147,6 @@ export function CallHeader({ actions, event, live = false, pageSymbol }: { actio
                             {event.results_released_at && <Stat label="Results released" value={formatInstant(event.results_released_at)} />}
                             {event.started_at && <Stat label="Started" value={formatInstant(event.started_at)} />}
                             {event.ended_at && <Stat label="Ended" value={formatInstant(event.ended_at)} />}
-                            {event.reschedule_count > 0 && <Stat label="Rescheduled" value={`${event.reschedule_count}×`} />}
                             {resultsFiling && (
                                 <Stat
                                     label="Results filing"
@@ -211,36 +193,6 @@ export function CallHeader({ actions, event, live = false, pageSymbol }: { actio
                                 )}
                             />
                         </StatGrid>
-
-                        {observations.length > 0 && (
-                            <div className="flex flex-col gap-2">
-                                <span className="text-muted-foreground text-xs">{`Call-time observations (${observations.length})`}</span>
-                                <Table>
-                                    <TableHeader>
-                                        <TableRow>
-                                            <TableHead>Source</TableHead>
-                                            <TableHead>Observed</TableHead>
-                                            <TableHead>Starts at</TableHead>
-                                            <TableHead>Status hint</TableHead>
-                                            <TableHead>Announcement</TableHead>
-                                        </TableRow>
-                                    </TableHeader>
-                                    <TableBody>
-                                        {observations.map(observation => (
-                                            <TableRow key={`${observation.observed_source}:${observation.observed_at}:${observation.starts_at ?? ""}`}>
-                                                <TableCell>{observation.observed_source}</TableCell>
-                                                <TableCell className="tabular-nums">{formatInstant(observation.observed_at)}</TableCell>
-                                                <TableCell className="tabular-nums">
-                                                    {observation.starts_at ? formatInstant(observation.starts_at) : "date only"}
-                                                </TableCell>
-                                                <TableCell>{observation.status_hint ?? "—"}</TableCell>
-                                                <TableCell>{observation.announcement_kind ?? "—"}</TableCell>
-                                            </TableRow>
-                                        ))}
-                                    </TableBody>
-                                </Table>
-                            </div>
-                        )}
                     </div>
                 )}
             </div>

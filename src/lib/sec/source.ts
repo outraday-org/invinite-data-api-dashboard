@@ -1,5 +1,5 @@
 /**
- * View models of the SEC family answers (`/v1/filings/{accession}` documents, `/v1/document-versions/{id}` blocks,
+ * View models of the SEC family answers (`/v1/filings/{accession}` documents, `/v1/filings/{accession}/documents/{name}` blocks,
  * `/v1/search/filings` hits, `meta.source`). The spec types most nested objects as free JSON
  * (`additionalProperties`), so every field is read through a guard here — never cast — and a missing or
  * differently-typed field reads as absent, never as a made-up value. Shapes: the live answers of 2026-11-05 (backend
@@ -52,6 +52,9 @@ export function publicUrlOf(value: JsonValue | undefined): null | string {
 
     return url?.startsWith("https://") ? url : null;
 }
+
+/** One filed document, the address of its reader (the newest version is read). */
+export type SecDocumentRef = { accession: string; filename: string };
 
 export type SecPage = { ordinal: number; printed: null | string };
 
@@ -146,14 +149,14 @@ export function pageLabel(page: null | SecPage, trusted: boolean): null | string
     return `p. ${page.ordinal} (ordinal)`;
 }
 
-/** A citation as text: the immutable version + block (+ page), never a URL. */
+/** A citation as text: the version read + block (+ page), never a URL. */
 export function citationText(citation: SecCitation, trusted: boolean) {
     const page = citation.page === null ? null : pageLabel({ ordinal: citation.page, printed: citation.printed }, trusted);
 
     return [`version ${citation.versionId}`, `block ${citation.blockId}`, page].filter(Boolean).join(" · ");
 }
 
-/** The pinned version of a document answer (`version.id`; the older `version.version_id` spelling read too). */
+/** The version a document answer was read from (`version.id`; the older `version.version_id` spelling read too). */
 export function versionIdOf(version: JsonValue | undefined) {
     const record = recordOf(version);
 
@@ -174,7 +177,7 @@ export function secUrlOf(source: JsonValue | undefined) {
 
 /** One document of a filing (`GET /v1/filings/{accession}?expand=documents`). */
 export type V2FilingDocumentView = {
-    /** The document version serving its content (`GET /v1/document-versions/{id}`); null = not readable yet. */
+    /** The version serving its content; null = not readable yet (the document is read by accession and filename). */
     currentVersionId: null | string;
     description: null | string;
     filename: string;

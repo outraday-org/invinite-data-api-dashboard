@@ -204,11 +204,11 @@ export function factExplanationModel(data: V2FactResponse): FactExplanationModel
     };
 }
 
-/** One "Show in filing" target: a document version and the block holding the value. */
-export type FactPlaceTarget = { blockId: string; label: string; versionId: string };
+/** One "Show in filing" target: a filed document and the block holding the value. */
+export type FactPlaceTarget = { accession: string; blockId: string; filename: string; label: string };
 
 /**
- * The places a reader can open: `placed` rows with a block, one per document version × block, in the API's order
+ * The places a reader can open: `placed` rows with a block, one per document × block, in the API's order
  * ("Table row 7, column 4" when the cell is known).
  */
 export function factPlaceTargets(places: ReadonlyArray<V2FactPlace>): Array<FactPlaceTarget> {
@@ -219,7 +219,7 @@ export function factPlaceTargets(places: ReadonlyArray<V2FactPlace>): Array<Fact
     for (const place of places) {
         if (place.status !== "placed" || !place.block_id) continue;
 
-        const key = `${place.document_version}:${place.block_id}`;
+        const key = `${place.accession}:${place.filename}:${place.block_id}`;
 
         if (seen.has(key)) continue;
 
@@ -227,7 +227,7 @@ export function factPlaceTargets(places: ReadonlyArray<V2FactPlace>): Array<Fact
 
         const cell = place.table_row !== null && place.table_col !== null ? `Table row ${place.table_row + 1}, column ${place.table_col + 1}` : null;
 
-        targets.push({ blockId: place.block_id, label: cell ?? (place.page !== null ? `Page ${place.page}` : `Block ${place.block_id}`), versionId: place.document_version });
+        targets.push({ accession: place.accession, blockId: place.block_id, filename: place.filename, label: cell ?? (place.page !== null ? `Page ${place.page}` : `Block ${place.block_id}`) });
     }
 
     return targets;

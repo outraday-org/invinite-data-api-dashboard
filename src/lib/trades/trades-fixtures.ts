@@ -75,7 +75,6 @@ export const POLITICIAN_DETAIL_BY_NAME: V2PoliticianDetail = { ...POLITICIAN_DET
 export const POLITICIAN_TRADE: V2PoliticianTrade = {
     amount: { high: 500_000, label: "$250,001 - $500,000", low: 250_001 },
     asset: { company: { cik: "0001045810", name: "NVIDIA Corp", ticker: "NVDA" }, name: "NVIDIA Corporation - Common Stock", ticker: "NVDA", type: "stock" },
-    cap_gains_over_200: null,
     comment: null,
     description: null,
     filed_at: "2026-12-03",
@@ -125,6 +124,7 @@ export const INSIDER_TRADE: V2InsiderTrade = {
     id: "it-1",
     is_10b5_1: null,
     is_derivative: false,
+    kind: "sale",
     nature_of_ownership: null,
     owner_cik: "0001214156",
     period_of_report: "2026-12-01",
@@ -139,8 +139,6 @@ export const INSIDER_TRADE: V2InsiderTrade = {
     share_price: 254.12,
     shares: 129_963,
     shares_owned_following_transaction: 3_280_180,
-    side: "sell",
-    source: "edgar",
     total: 33_026_197.56,
     transaction_date: "2026-12-01",
     underlying_security_title: null,
@@ -148,7 +146,7 @@ export const INSIDER_TRADE: V2InsiderTrade = {
 };
 
 /** A grant (code A): no `returns_after`, the table shows "—". */
-export const INSIDER_GRANT: V2InsiderTrade = { ...INSIDER_TRADE, acquired_disposed: "A", coding_code: "A", id: "it-2", returns_after: null, side: "buy", transaction_date: "2026-11-15" };
+export const INSIDER_GRANT: V2InsiderTrade = { ...INSIDER_TRADE, acquired_disposed: "A", coding_code: "A", id: "it-2", kind: "grant", returns_after: null, transaction_date: "2026-11-15" };
 
 export const INSIDER_TRADES: V2InsiderTradesResponse = {
     data: [INSIDER_TRADE, INSIDER_GRANT],

@@ -112,7 +112,7 @@ function ChangeArrow({ change }: { change: null | number }) {
 }
 
 /** A lexicon level and its change vs the prior call; the lexicon may be licence-gated (null). */
-function LevelRow({ hint, label, value }: { hint?: string; label: string; value: V2EventComparisonResponse["hedging"] }) {
+function LevelRow({ hint, label, value }: { hint?: string; label: string; value: V2EventComparisonResponse["numeric_specificity"] }) {
     return (
         <div className="contents">
             <dt className="text-muted-foreground">
@@ -235,8 +235,6 @@ export function ComparisonView({
                         ? <Badge variant={data.tone_shift === "more_cautious" ? "destructive" : "secondary"}>{TONE_SHIFT_LABELS[data.tone_shift]}</Badge>
                         : <span className="text-muted-foreground">not available</span>}
                 </dd>
-                <LevelRow label="Hedging" value={data.hedging} />
-                <LevelRow label="Uncertainty" value={data.uncertainty} />
                 <LevelRow hint="numbers per 100 tokens" label="Numeric specificity" value={data.numeric_specificity} />
             </dl>
             {/* The API's caveat: levels are the better-supported signal, the change a weaker one. */}

@@ -132,7 +132,7 @@ describe("SecBlocksView", () => {
 
         expect(screen.getByText("figure body")).toBeInTheDocument();
 
-        expect(renderFigure).toHaveBeenCalledWith(expect.objectContaining({ id: "b00020" }), VERSION);
+        expect(renderFigure).toHaveBeenCalledWith(expect.objectContaining({ id: "b00020" }));
     });
 });
 

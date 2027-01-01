@@ -75,7 +75,7 @@ export function requestMemberValidator(type: AlertType, member: RequestMember) {
 
 /** A typed PATCH uses exactly the create schema's condition/trigger members, individually optional. */
 export function isTypedUpdate(
-    value: Pick<UpdateAlertRequest, "client_reference_id" | "external_user_id" | "metadata" | "version" | "webhook_ids"> & { type: AlertType; condition?: unknown; trigger?: unknown },
+    value: Pick<UpdateAlertRequest, "client_reference_id" | "external_user_id" | "metadata" | "webhook_ids"> & { type: AlertType; condition?: unknown; trigger?: unknown },
     onIssue: (member: "condition" | "trigger", issue: z.core.$ZodIssue) => void,
 ): value is Extract<UpdateAlertRequest, { type: AlertType }> {
     let valid = true;

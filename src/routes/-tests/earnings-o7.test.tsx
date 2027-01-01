@@ -14,7 +14,6 @@ import { CallHeader } from "@/routes/$ticker/earnings-calls/-components/call-hea
 import { DocumentTextView } from "@/routes/$ticker/earnings-calls/-components/tabs/documents-tab";
 import { KpiHistoryView } from "@/routes/$ticker/earnings-calls/-components/tabs/kpi-history-panel";
 import { ComparisonView, PriorPicker } from "@/routes/$ticker/earnings-calls/-components/tabs/metrics-diff-tab";
-import { SpeakerConfidenceBadge } from "@/routes/$ticker/earnings-calls/-components/tabs/transcript-turns";
 import { exactTooShort, TranscriptSearchHeader, TranscriptSearchView, windowText } from "@/routes/transcript-search";
 
 vi.mock("@tanstack/react-router", () => ({
@@ -210,7 +209,8 @@ describe("CallHeader (O7 group 5 facts)", () => {
     it("links the results filing and the periodic report", () => {
         render(<CallHeader event={AAPL_Q4_EVENT} />);
 
-        expect(screen.getByText("SEC filing · high confidence")).toBeInTheDocument();
+        // A confirmed time carries no mark.
+        expect(screen.queryByText(/may change/)).toBeNull();
 
         // The filings sit in the "Details" disclosure, closed by default (ui-redesign task 10).
         const details = screen.getByRole("button", { name: "Details" });
@@ -237,7 +237,7 @@ describe("CallHeader (O7 group 5 facts)", () => {
     it("keeps time certainty without exposing operational expiry reasons", () => {
         render(<CallHeader event={EXPIRED_ESTIMATE_EVENT} />);
 
-        expect(screen.getByText("Estimate · low confidence")).toHaveAttribute("title", "The start time may still change");
+        expect(screen.getByText("expected time · may change")).toHaveAttribute("title", "The start time may still change");
 
         fireEvent.click(screen.getByRole("button", { name: "Details" }));
 
@@ -246,26 +246,6 @@ describe("CallHeader (O7 group 5 facts)", () => {
         expect(screen.queryByText("Expired")).toBeNull();
 
         expect(screen.queryByText("Results filing")).toBeNull();
-    });
-});
-
-describe("SpeakerConfidenceBadge", () => {
-    it("marks a named turn below 0.8, never an unnamed or unstated one", () => {
-        const { rerender } = render(<SpeakerConfidenceBadge turn={{ name: "Jane Doe", speaker_confidence: 0.65 }} />);
-
-        expect(screen.getByText("Speaker uncertain")).toHaveAttribute("title", expect.stringContaining("0.65"));
-
-        rerender(<SpeakerConfidenceBadge turn={{ name: "Jane Doe", speaker_confidence: 0.9 }} />);
-
-        expect(screen.queryByText("Speaker uncertain")).toBeNull();
-
-        rerender(<SpeakerConfidenceBadge turn={{ name: null, speaker_confidence: 0.2 }} />);
-
-        expect(screen.queryByText("Speaker uncertain")).toBeNull();
-
-        rerender(<SpeakerConfidenceBadge turn={{ name: "Jane Doe", speaker_confidence: null }} />);
-
-        expect(screen.queryByText("Speaker uncertain")).toBeNull();
     });
 });
 

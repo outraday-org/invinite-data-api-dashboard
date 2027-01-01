@@ -59,6 +59,7 @@ type StageFilter = typeof ALL | V2IpoStage;
 export const IPO_STAGE_LABELS: Record<V2IpoStage, string> = {
     announced: "Announced",
     dormant: "Dormant",
+    draft: "Draft registration",
     effective: "Effective",
     exchange_approved: "Exchange approved",
     postponed: "Postponed",

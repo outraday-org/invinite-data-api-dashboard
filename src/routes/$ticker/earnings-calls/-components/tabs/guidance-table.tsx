@@ -18,8 +18,6 @@ import {
     guidanceHistoryMetric,
     guidanceMetricLabel,
     PERIOD_KIND_LABELS,
-    STATEMENT_KIND_HINTS,
-    statementKindLabel,
 } from "@/lib/earnings/labels";
 import { cn } from "@/lib/utils";
 
@@ -73,15 +71,6 @@ export function GuidanceValue({ item }: { item: V2GuidanceItem }) {
     );
 }
 
-/** What the statement is: an outlook, an intention, a declared dividend or an authorized repurchase; null stays unclassified. */
-export function StatementKindBadge({ kind }: { kind: V2GuidanceItem["statement_kind"] }) {
-    return (
-        <Badge className={kind ? undefined : "text-muted-foreground"} title={kind ? STATEMENT_KIND_HINTS[kind] : "The statement type is not resolved."} variant="outline">
-            {statementKindLabel(kind)}
-        </Badge>
-    );
-}
-
 function GuidanceSources({ item }: { item: V2GuidanceItem }) {
     const origins = [...new Set((item.sources ?? []).map(src => (src.origin === "press_release" ? "Release" : "Transcript")))];
 
@@ -111,7 +100,7 @@ function GuidanceSources({ item }: { item: V2GuidanceItem }) {
     );
 }
 
-function GuidanceRow({ item, onMetricClick, showBasis, showKind }: { item: V2GuidanceItem; onMetricClick: (item: V2GuidanceItem) => void; showBasis: boolean; showKind: boolean }) {
+function GuidanceRow({ item, onMetricClick, showBasis }: { item: V2GuidanceItem; onMetricClick: (item: V2GuidanceItem) => void; showBasis: boolean }) {
     const label = guidanceMetricLabel(item);
 
     const note = guidanceCanonicalNote(item);
@@ -134,7 +123,6 @@ function GuidanceRow({ item, onMetricClick, showBasis, showKind }: { item: V2Gui
                     : label}
                 {note && <div className="text-muted-foreground text-xs">{note}</div>}
             </TableCell>
-            {showKind && <TableCell><StatementKindBadge kind={item.statement_kind} /></TableCell>}
             <TableCell>
                 <div className="flex flex-col">
                     <span>{item.period_label}</span>
@@ -174,9 +162,6 @@ export function GuidanceTable({
 
     const showBasis = items.some(item => item.basis !== "unknown");
 
-    // A Type column only where it tells something: any statement besides a plain outlook.
-    const showKind = items.some(item => item.statement_kind !== "outlook");
-
     if (error) return <MediaState error={error} notFound={NO_TRANSCRIPT_TITLE} operationId="listGuidance" title="Failed to load guidance" />;
 
     return (
@@ -190,7 +175,6 @@ export function GuidanceTable({
                                 <TableHeader>
                                     <TableRow>
                                         <TableHead>Metric</TableHead>
-                                        {showKind && <TableHead>Type</TableHead>}
                                         <TableHead>Period</TableHead>
                                         <TableHead>Outlook</TableHead>
                                         {showBasis && <TableHead>Basis</TableHead>}
@@ -208,7 +192,7 @@ export function GuidanceTable({
                                                 key={rowKey}
                                                 onMetricClick={onMetricClick}
                                                 showBasis={showBasis}
-                                                showKind={showKind}
+
                                             />
                                         );
                                     })}

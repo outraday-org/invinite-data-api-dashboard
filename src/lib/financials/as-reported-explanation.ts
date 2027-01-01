@@ -1,8 +1,8 @@
 /**
  * "Explain this number" for an as-reported value on the canonical `20.0.0` proof contract.
  *
- * Reads `quality`, `source_kind`, `proof_status`, `reason_codes`, `source_cell`, and `formula` (`FormulaProof`) directly
- * without legacy `derived` booleans or string formula parsing, sharing `ProofModel` / `ProofOperandModel` with
+ * Reads `quality`, `source_cell` and `formula` (`FormulaProof`, which carries the source kind, proof status and reason
+ * codes) without legacy `derived` booleans or string formula parsing, sharing `ProofModel` / `ProofOperandModel` with
  * Standardized fact explanations.
  */
 import type {
@@ -10,9 +10,7 @@ import type {
     V2AsReportedDetailedMemberFact,
     V2AsReportedPresentationNode,
     V2FactQuality,
-    V2FactSourceKind,
     V2FormulaSourceCell,
-    V2ProofStatus,
     V2UnitKind,
 } from "@/lib/api/types";
 
@@ -48,12 +46,8 @@ export type AsReportedExplanationModel = {
     original: null | { accession: null | string; filedOn: null | string; label: null | string; value: null | number };
     /** Canonical v1 proof model; null for direct observations or unavailable proof. */
     proof: null | ProofModel;
-    proofStatus: V2ProofStatus;
     quality: V2FactQuality;
-    reasonCodes: Array<string>;
-    scale: null | number;
     sourceCell: V2FormulaSourceCell;
-    sourceKind: V2FactSourceKind;
     /** A per-share or share-count value on today's split basis: the filed figure and the factor applied. */
     split: null | { factor: number; filed: null | number };
     unit: null | string;
@@ -78,12 +72,6 @@ export function asReportedExplanation(concept: string, fact: AsReportedExplanati
 
     const quality: V2FactQuality = fact.quality ?? null;
 
-    const sourceKind: V2FactSourceKind = fact.source_kind ?? null;
-
-    const proofStatus: V2ProofStatus = fact.proof_status ?? "unavailable";
-
-    const reasonCodes = fact.reason_codes ? [...fact.reason_codes] : [];
-
     const unitKind: V2UnitKind = fact.unit_kind ?? "unknown";
 
     const sourceCell: V2FormulaSourceCell = "source_cell" in fact ? fact.source_cell ?? null : null;
@@ -103,12 +91,8 @@ export function asReportedExplanation(concept: string, fact: AsReportedExplanati
             ? { accession: fact.original_accession, filedOn: day(fact.original_filing_date), label: fact.original_label, value: fact.original_value }
             : null,
         proof,
-        proofStatus,
         quality,
-        reasonCodes,
-        scale: fact.scale ?? null,
         sourceCell,
-        sourceKind,
         split: "split_factor" in fact && fact.split_factor != null ? { factor: fact.split_factor, filed: fact.value_as_reported ?? null } : null,
         unit: fact.unit ?? null,
         unitKind,

@@ -8,7 +8,7 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useV2Prosody } from "@/lib/api/queries";
 import { formatMs } from "@/lib/earnings/format";
-import { formatDecimal, percent } from "@/lib/earnings/labels";
+import { formatDecimal } from "@/lib/earnings/labels";
 
 import type { CallTabProps } from "../call-tabs";
 
@@ -59,7 +59,6 @@ function SpeakerRow({ row, showAnswerTiming }: { row: V2ProsodySpeaker; showAnsw
                 {row.pause_count ?? "—"}
                 <span className="text-muted-foreground">{` · ${msOrDash(row.pause_mean_ms)} · ${msOrDash(row.pause_p95_ms)}`}</span>
             </TableCell>
-            <TableCell className="tabular-nums">{percent(row.filler_rate)}</TableCell>
             {showAnswerTiming && (
                 <TableCell className="tabular-nums">{`${msOrDash(row.time_to_answer_mean_ms)} · ${msOrDash(row.time_to_answer_p95_ms)}`}</TableCell>
             )}
@@ -121,7 +120,6 @@ export function ProsodyTab({ eventId }: CallTabProps) {
                                             <TableHead>Speaker</TableHead>
                                             <TableHead>Speech rate (wpm)</TableHead>
                                             <TableHead>Pauses (count · mean · p95)</TableHead>
-                                            <TableHead>Fillers</TableHead>
                                             {showAnswerTiming && <TableHead>Time to answer (mean · p95)</TableHead>}
                                             <TableHead>Pitch mean / SD</TableHead>
                                             <TableHead>Energy</TableHead>

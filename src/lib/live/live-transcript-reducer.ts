@@ -70,7 +70,7 @@ export type LiveSegment = {
 /**
  * One provisional name of a label over a seq range (`toSeq` null = open) — the camelCase of a
  * `speaker_names` frame's assignment (`toAssignments` in `ws-frames.ts`). `role` and `source`
- * are labels the pipeline owns; `confidence` is 0–1.
+ * is a label the pipeline owns.
  */
 export type LiveSpeakerAssignment = {
     readonly speakerLabel: string;
@@ -80,8 +80,6 @@ export type LiveSpeakerAssignment = {
     readonly role: string;
     readonly title: null | string;
     readonly firm: null | string;
-    readonly source: string;
-    readonly confidence: number;
 };
 
 /** A names snapshot: replaced as a whole by one with a higher `revision`. */
@@ -316,7 +314,7 @@ export function liveTranscriptReducer(state: LiveTranscriptState, action: LiveTr
 /** The provisional name a turn shows (live-call-quality task 8). */
 export type LiveTurnSpeaker = Pick<
     LiveSpeakerAssignment,
-    "confidence" | "firm" | "name" | "role" | "source" | "title"
+    "firm" | "name" | "role" | "title"
 >;
 
 /** One speaker turn of the live view — the call page's layout, built from finals. */
@@ -334,7 +332,7 @@ export type LiveTurn = {
 
 /**
  * The assignment of `label` covering `seq` (`[fromSeq, toSeq ?? ∞]`). Two active rows
- * covering one seq (a cue and an LLM row) → the higher confidence, then the later start.
+ * covering one seq → the later start.
  */
 export function assignmentAt(
     assignments: ReadonlyArray<LiveSpeakerAssignment>,
@@ -350,13 +348,7 @@ export function assignmentAt(
 
         if (assignment.toSeq !== null && seq > assignment.toSeq) continue;
 
-        if (
-            best === null
-            || assignment.confidence > best.confidence
-            || (assignment.confidence === best.confidence && assignment.fromSeq > best.fromSeq)
-        ) {
-            best = assignment;
-        }
+        if (best === null || assignment.fromSeq > best.fromSeq) best = assignment;
     }
 
     return best;
@@ -366,11 +358,9 @@ function toTurnSpeaker(assignment: LiveSpeakerAssignment | null): LiveTurnSpeake
     if (assignment === null) return null;
 
     return {
-        confidence: assignment.confidence,
         firm: assignment.firm,
         name: assignment.name,
         role: assignment.role,
-        source: assignment.source,
         title: assignment.title,
     };
 }

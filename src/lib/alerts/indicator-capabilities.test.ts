@@ -218,11 +218,11 @@ describe("producer-derived automatic zone authoring", () => {
 
         expect(toCreateBody(duplicate, [], 0, new Map(), catalog).body?.condition).toEqual(created.body?.condition);
 
-        expect(toUpdateBody({ ...saved, clientReferenceId: "my-label" }, { state: saved, version: 7 }, [], 0, new Map(), { complete: false, entries: [], fresh: false })).toEqual({ body: { client_reference_id: "my-label", version: 7 }, errors: {} });
+        expect(toUpdateBody({ ...saved, clientReferenceId: "my-label" }, { state: saved }, [], 0, new Map(), { complete: false, entries: [], fresh: false })).toEqual({ body: { client_reference_id: "my-label" }, errors: {} });
 
         const edited = { ...saved, condition: { ...saved.condition, condition: JSON.stringify(comparison(zone("resistance-8-band"))) } };
 
-        expect(toUpdateBody(edited, { state: saved, version: 7 }, [], 0, new Map(), catalog).body).toHaveProperty("condition.condition.rhs.series_key", "resistance-8-band");
+        expect(toUpdateBody(edited, { state: saved }, [], 0, new Map(), catalog).body).toHaveProperty("condition.condition.rhs.series_key", "resistance-8-band");
 
         expect(toCreateBody(stateFor(zone("unknown")), [], 0, new Map(), catalog).body).toBeNull();
     });

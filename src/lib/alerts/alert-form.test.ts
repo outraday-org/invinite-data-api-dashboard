@@ -106,7 +106,7 @@ describe("SEC filing draft scope", () => {
 
         const state = switchFilingScope(fromAlert(source), "all");
 
-        expect(toUpdateBody(state, { state: fromAlert(source), version: source.version })).toMatchObject({
+        expect(toUpdateBody(state, { state: fromAlert(source) })).toMatchObject({
             body: null,
             errors: { "condition.subjects": "To watch all companies, choose a form type, category or 8-K item." },
         });
@@ -352,8 +352,8 @@ describe("toUpdateBody", () => {
 
         const state = { ...saved, clientReferenceId: "", webhookIds: "" };
 
-        expect(toUpdateBody(state, { state: saved, version: 7 })).toEqual({
-            body: { client_reference_id: null, version: 7, webhook_ids: [] },
+        expect(toUpdateBody(state, { state: saved })).toEqual({
+            body: { client_reference_id: null, webhook_ids: [] },
             errors: {},
         });
     });
@@ -365,20 +365,20 @@ describe("toUpdateBody", () => {
             version: 7,
         }));
 
-        const baseline = { state: saved, version: 7 };
+        const baseline = { state: saved };
 
         const state = { ...saved, metadata: [{ key: "owner", value: "ops" }] };
 
-        expect(toUpdateBody(state, baseline)).toEqual({ body: { metadata: { owner: "ops" }, version: 7 }, errors: {} });
+        expect(toUpdateBody(state, baseline)).toEqual({ body: { metadata: { owner: "ops" } }, errors: {} });
 
         expect(toUpdateBody({ ...state, condition: { ...state.condition, stage: "detected" } }, baseline).errors).toHaveProperty(["condition.form_types"]);
 
         expect(toUpdateBody({ ...state, trigger: { cooldown_seconds: "10" } }, baseline)).toEqual({
-            body: { metadata: { owner: "ops" }, trigger: { cooldown_seconds: 10 }, type: "filing", version: 7 },
+            body: { metadata: { owner: "ops" }, trigger: { cooldown_seconds: 10 }, type: "filing" },
             errors: {},
         });
 
-        expect(toUpdateBody({ ...state, trigger: {} }, baseline).body).toEqual({ metadata: { owner: "ops" }, trigger: {}, type: "filing", version: 7 });
+        expect(toUpdateBody({ ...state, trigger: {} }, baseline).body).toEqual({ metadata: { owner: "ops" }, trigger: {}, type: "filing" });
     });
 });
 
@@ -736,10 +736,10 @@ it.each([
 
     const saved = fromAlert(alert);
 
-    const result = toUpdateBody({ ...saved, trigger: { ...saved.trigger, cooldown_seconds: "60" } }, { state: saved, version: 7 });
+    const result = toUpdateBody({ ...saved, trigger: { ...saved.trigger, cooldown_seconds: "60" } }, { state: saved });
 
     expect(result).toEqual({
-        body: { trigger: { ...alert.trigger, cooldown_seconds: 60 }, type, version: 7 },
+        body: { trigger: { ...alert.trigger, cooldown_seconds: 60 }, type },
         errors: {},
     });
 });
@@ -772,7 +772,7 @@ it("round-trips customer metadata keys and reference spacing without normalizati
         metadata: { " customer_id ": false },
     };
 
-    const saved = toUpdateBody(fromAlert(source), { state: emptyAlertForm("price"), version: source.version });
+    const saved = toUpdateBody(fromAlert(source), { state: emptyAlertForm("price") });
 
     expect(saved.errors).toEqual({});
 
@@ -810,12 +810,12 @@ describe("Filing condition projection", () => {
 
         const proposal = proposeFilingFilters(saved.condition, "form_types", "8-K12B");
 
-        const candidate = toUpdateBody({ ...saved, condition: proposal.condition }, { state: saved, version: 8 });
+        const candidate = toUpdateBody({ ...saved, condition: proposal.condition }, { state: saved });
 
         expect(proposal.removed).toEqual([{ axis: "form_categories", values: ["current_report"] }]);
 
         expect(candidate).toEqual({
-            body: { condition: { form_categories: ["other"], form_types: ["8-K12B"], include_amendments: false, items: ["2.02"], stage: "processed" }, type: "filing", version: 8 }, errors: {},
+            body: { condition: { form_categories: ["other"], form_types: ["8-K12B"], include_amendments: false, items: ["2.02"], stage: "processed" }, type: "filing" }, errors: {},
         });
 
         expect(removedAlertFilters(saved, { form_types: ["8-K12B"], stage: "processed" })).toEqual(["Filing categories", "8-K items", "Exclude amendments"]);
@@ -836,7 +836,7 @@ describe("Filing condition projection", () => {
 
         expect(switchAlertType(emptyAlertForm("macro"), "filing").condition.stage).toBe("processed");
 
-        expect(toUpdateBody({ ...saved, condition: { ...saved.condition, items: ["2.02"] } }, { state: saved, version: 1 }).body).toEqual({ condition: { form_types: ["8-K"], items: ["2.02"] }, type: "filing", version: 1 });
+        expect(toUpdateBody({ ...saved, condition: { ...saved.condition, items: ["2.02"] } }, { state: saved }).body).toEqual({ condition: { form_types: ["8-K"], items: ["2.02"] }, type: "filing" });
     });
 
     it("keeps resolved named entries across scope changes", () => {
@@ -1175,9 +1175,9 @@ describe("native market proposal", () => {
 
         expect(alertFormSummaryCard(state).frequency).toBe("Sunday at 00:00 (America/New_York, local time)");
 
-        expect(toUpdateBody({ ...state, clientReferenceId: "label" }, { state, version: 3 }).body).toEqual({ client_reference_id: "label", version: 3 });
+        expect(toUpdateBody({ ...state, clientReferenceId: "label" }, { state }).body).toEqual({ client_reference_id: "label" });
 
-        expect(toUpdateBody(edited, { state, version: 3 }).body).toEqual({ condition: { days: [0], frequency: "weekly", symbol: "AAPL", time_of_day_minutes: 510, timezone: "America/New_York" }, type: "price_reminder", version: 3 });
+        expect(toUpdateBody(edited, { state }).body).toEqual({ condition: { days: [0], frequency: "weekly", symbol: "AAPL", time_of_day_minutes: 510, timezone: "America/New_York" }, type: "price_reminder" });
 
         expect(toCreateBody(precedence).body?.condition).toEqual({ days: [1, 3], frequency: "weekly", symbol: "AAPL", time_of_day_minutes: 0, timezone: "America/New_York" });
 
@@ -1230,7 +1230,7 @@ describe("native market proposal", () => {
 
         const state = fromAlert(source);
 
-        const baseline = { state, version: 4 };
+        const baseline = { state };
 
         const once = { ...state, trigger: changeTriggerField(state, "mode", "once") };
 
@@ -1238,17 +1238,17 @@ describe("native market proposal", () => {
 
         const { activate_at, active_window, pause_until } = source.trigger;
 
-        expect(toUpdateBody(state, baseline).body).toEqual({ version: 4 });
+        expect(toUpdateBody(state, baseline).body).toEqual({});
 
-        expect(toUpdateBody(once, baseline).body).toEqual({ trigger: { activate_at, active_window, delete_on_expiry: false, mode: "once", pause_until }, type: "price", version: 4 });
+        expect(toUpdateBody(once, baseline).body).toEqual({ trigger: { activate_at, active_window, delete_on_expiry: false, mode: "once", pause_until }, type: "price" });
 
-        expect(toUpdateBody(auto, baseline).body).toEqual({ trigger: { activate_at, active_window, cooldown_seconds: 0, delete_on_expiry: false, max_fires: 2, pause_until, rearm: "auto" }, type: "price", version: 4 });
+        expect(toUpdateBody(auto, baseline).body).toEqual({ trigger: { activate_at, active_window, cooldown_seconds: 0, delete_on_expiry: false, max_fires: 2, pause_until, rearm: "auto" }, type: "price" });
 
         const expiring = { ...state, trigger: { ...state.trigger, delete_on_expiry: "true", expires_at: "2027-12-01T10:30" } };
 
         const cleared = { ...expiring, trigger: changeTriggerField(expiring, "expires_at", "") };
 
-        expect(toUpdateBody(cleared, { state: expiring, version: 5 }).body).toEqual({ trigger: { activate_at, active_window, cooldown_seconds: 0, max_fires: 2, pause_until, rearm: "cross_back", rearm_distance_pct: 0 }, type: "price", version: 5 });
+        expect(toUpdateBody(cleared, { state: expiring }).body).toEqual({ trigger: { activate_at, active_window, cooldown_seconds: 0, max_fires: 2, pause_until, rearm: "cross_back", rearm_distance_pct: 0 }, type: "price" });
     });
 
     it("keeps only re-arm modes honored by the evaluator and leaves a hidden legacy choice untouched during settings edits", () => {
@@ -1266,7 +1266,7 @@ describe("native market proposal", () => {
 
             expect(toCreateBody(state).body?.trigger).toEqual(supported ? { rearm: "cross_back", rearm_distance_pct: 0 } : undefined);
 
-            expect(toUpdateBody({ ...state, clientReferenceId: "label" }, { state, version: 1 }).body).toEqual({ client_reference_id: "label", version: 1 });
+            expect(toUpdateBody({ ...state, clientReferenceId: "label" }, { state }).body).toEqual({ client_reference_id: "label" });
         }
     });
 });
@@ -1287,8 +1287,8 @@ describe("Indicator shortcut and versioned Script wire", () => {
 
         expect(toCreateBody(reopened).body?.condition).toEqual(condition);
 
-        expect(toUpdateBody({ ...reopened, clientReferenceId: "ref" }, { state: reopened, version: 3 }).body)
-            .toEqual({ client_reference_id: "ref", version: 3 });
+        expect(toUpdateBody({ ...reopened, clientReferenceId: "ref" }, { state: reopened }).body)
+            .toEqual({ client_reference_id: "ref" });
 
         const filtered = { ...source.condition, filters: { children: [], op: "and" as const } };
 
@@ -1381,8 +1381,8 @@ describe("Indicator shortcut and versioned Script wire", () => {
 
         expect(serialize(stale).errors).toHaveProperty(["condition.series_inputs"]);
 
-        expect(toUpdateBody(stale, { state, version: 7 }, [], Date.now(), versions).body).toBeNull();
+        expect(toUpdateBody(stale, { state }, [], Date.now(), versions).body).toBeNull();
 
-        expect(toUpdateBody({ ...state, clientReferenceId: "keep" }, { state, version: 7 }).body).toEqual({ client_reference_id: "keep", version: 7 });
+        expect(toUpdateBody({ ...state, clientReferenceId: "keep" }, { state }).body).toEqual({ client_reference_id: "keep" });
     });
 });

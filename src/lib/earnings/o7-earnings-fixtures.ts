@@ -15,7 +15,7 @@ const kpi = (patch: Partial<V2KpiMention> & Pick<V2KpiMention, "conference_date"
     origin: "transcript",
     period_label: null,
     source_sentence: "Revenue was a record.",
-    speaker: { label: "B", name: "Colette Kress", title: "Executive Vice President and Chief Financial Officer" },
+    speaker: { name: "Colette Kress", title: "Executive Vice President and Chief Financial Officer" },
     start_ms: 120_000,
     unit: "usd",
     ...patch,
@@ -30,15 +30,12 @@ export const NVDA_REVENUE_HISTORY: Array<V2KpiMention> = [
         event_id: "cce56779-a8d5-43d5-9287-39d79b1e3d42",
         filing_link: {
             accession_number: "0001045810-26-000020",
-            candidate_count: 1,
             concept: "us-gaap:Revenues",
             document_url: "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000020/q4fy26pr.htm",
             edgar_index_url: "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000020/",
             fact_period: null,
             figure_kind: "money",
             form: "8-K",
-            match_kind: "rounded",
-            matched_by: "figures",
             matched_value: 68_127_000_000,
             snippet: "Revenue of $68.1 billion",
             target: "press_release",
@@ -57,8 +54,6 @@ export const NVDA_REVENUE_HISTORY: Array<V2KpiMention> = [
 /** AAPL's Q4 FY2026 call (published): the results 8-K and the 10-K, a high-confidence EDGAR start time. */
 export const AAPL_Q4_EVENT: V2Event = {
     ...CALENDAR_EVENT,
-    call_time_confidence: "high",
-    call_time_source: "edgar",
     cik: "0000320193",
     company_name: "Apple Inc.",
     event_id: "2463cda2-9968-411d-886c-e638d71f34b3",
@@ -80,17 +75,17 @@ export const AAPL_Q4_EVENT: V2Event = {
     },
     scheduled_at: "2026-11-02T22:00:00.000Z",
     symbol: "AAPL",
+    time_status: "confirmed",
     tz: "America/New_York",
 };
 
-/** An estimate that never became a call: low confidence, expired with its reason, no filings yet. */
+/** An estimate that never became a call: an expected time, expired with its reason, no filings yet. */
 export const EXPIRED_ESTIMATE_EVENT: V2Event = {
     ...AAPL_Q4_EVENT,
-    call_time_confidence: "low",
-    call_time_source: "estimate",
     event_id: "9d047f98-db37-433b-862f-bf02269b62d3",
     periodic_report: null,
     results_filing: null,
+    time_status: "expected",
 };
 
 const hit = (patch: Partial<V2TranscriptSearchHit> & Pick<V2TranscriptSearchHit, "event_id" | "symbol">): V2TranscriptSearchHit => ({
@@ -104,7 +99,7 @@ const hit = (patch: Partial<V2TranscriptSearchHit> & Pick<V2TranscriptSearchHit,
     match: { lexical_rank: 1, spans: [{ end: 12, start: 0 }], type: "lexical" },
     score: 0.4996,
     slide: { image_url: null, page: 7 },
-    speaker: { label: null, name: null, title: null },
+    speaker: { name: null, title: null },
     start_ms: null,
     text: "Gross margin expanded 120 basis points.",
     text_truncated: false,

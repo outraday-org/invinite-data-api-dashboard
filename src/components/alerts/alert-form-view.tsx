@@ -391,7 +391,7 @@ const ALERT_OPTION_LABELS: Readonly<Partial<Record<string, Readonly<Partial<Reco
     "condition.price_direction": { any: "Either way", down: "Only down bars", up: "Only up bars" },
     "condition.report_kinds": { final: "Final results", preliminary: "Preliminary results" },
     "condition.scope": { full: "Whole filing", headline: "Headline only", headline_and_description: "Headline + description", legal_proceedings: "Legal proceedings", mdna: "Management discussion", prepared: "Prepared remarks", qna: "Q&A only", risk_factors: "Risk factors" },
-    "condition.sides": { buy: "Acquired", sell: "Disposed" },
+    "condition.sides": { buy: "Purchase", sell: "Sale" },
     "condition.stage": { detected: "Detected (as the SEC publishes it)", processed: "Processed" },
 };
 

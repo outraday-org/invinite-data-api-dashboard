@@ -154,7 +154,6 @@ export function announcementRow(overrides: Partial<NewsDevelopment> = {}): NewsD
     return {
         announced_at: "2026-10-29T13:03:22.000Z",
         claim_status: "planned",
-        confidence: "high",
         counterparties: [{ cik: null, name: "Foxconn", resolution: "unresolved" }],
         date_precision: "quarter",
         derived: true,

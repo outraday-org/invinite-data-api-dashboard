@@ -370,10 +370,10 @@ describe("holders, holder changes and a manager's portfolio", () => {
 });
 
 describe("useV2InsiderTradesInfinite", () => {
-    it("sends side and the filed days AS DAYS (the spec's format: date; an instant was the 400 of [FU2994]); nothing unset", async () => {
+    it("sends the kind and the filed days AS DAYS (the spec's format: date; an instant was the 400 of [FU2994]); nothing unset", async () => {
         vi.mocked(getV2InsiderTrades).mockResolvedValue(V2_INSIDER_TRADES);
 
-        const { result } = renderHook(() => useV2InsiderTradesInfinite({ company: "AAPL", from: "2026-10-01", limit: 50, side: "sell", to: "2026-11-20" }), { wrapper });
+        const { result } = renderHook(() => useV2InsiderTradesInfinite({ company: "AAPL", from: "2026-10-01", kind: "sale", limit: 50, to: "2026-11-20" }), { wrapper });
 
         await waitFor(() => expect(result.current.data).not.toBeNull());
 
@@ -385,8 +385,8 @@ describe("useV2InsiderTradesInfinite", () => {
                 filedAtGte: "2026-10-01",
                 filedAtLte: "2026-11-20",
                 isDerivative: undefined,
+                kind: "sale",
                 limit: 50,
-                side: "sell",
                 sort: undefined,
                 transactionDateGte: undefined,
                 transactionDateLte: undefined,

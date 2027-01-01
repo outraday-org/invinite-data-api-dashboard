@@ -49,7 +49,7 @@ describe("/earnings-calendar (`/v1/events`, grouped by New York day)", () => {
     });
 
     it("a date-only event (UTC midnight = the evening before in New York) does not split the previous day's group", () => {
-        const dateOnly: V2Event = { ...CALENDAR_EVENT, call_time_source: null, event_id: "date-only", scheduled_at: "2026-11-05T00:00:00.000Z", symbol: "DATEONLY" };
+        const dateOnly: V2Event = { ...CALENDAR_EVENT, event_id: "date-only", scheduled_at: "2026-11-05T00:00:00.000Z", symbol: "DATEONLY", time_status: "date_only" };
 
         const late: V2Event = { ...CALENDAR_EVENT, event_id: "late", scheduled_at: "2026-11-05T01:00:00.000Z", symbol: "LATE" };
 
@@ -222,9 +222,9 @@ describe("/live-calls", () => {
 
     it("the next calls are in New York day order: tonight's timed call before tomorrow's date-only event", () => {
         // API order (`scheduled_at`): the date-only Nov 23 event's UTC midnight comes before 19:30 ET on Nov 22.
-        const dateOnly = { call_time_source: null, scheduled_at: "2026-11-23T00:00:00.000Z", symbol: "AYA" } as const;
+        const dateOnly = { scheduled_at: "2026-11-23T00:00:00.000Z", symbol: "AYA", time_status: "date_only" } as const;
 
-        const tonight = { call_time_source: "edgar", scheduled_at: "2026-11-23T00:30:00.000Z", symbol: "TUYA" } as const;
+        const tonight = { scheduled_at: "2026-11-23T00:30:00.000Z", symbol: "TUYA", time_status: "confirmed" } as const;
 
         expect(nextCallsOf([dateOnly, tonight]).map(event => event.symbol)).toEqual(["TUYA", "AYA"]);
 
@@ -265,7 +265,7 @@ describe("/ipo-calendar (`/v1/ipos`, `/v1/ipos/{ipo_id}`)", () => {
     it("Upcoming's undated tail: SEC registrations first (newest first_public_at), then the calendar announcements; dormant only by the Stage filter", () => {
         const [registrations, calendar] = upcomingUndatedRequests({}, "2026-11-21");
 
-        expect(registrations).toMatchObject({ listingDateGte: undefined, sort: "-first_public_at", stage: ["registered", "price_range", "exchange_approved", "effective", "priced"] });
+        expect(registrations).toMatchObject({ listingDateGte: undefined, sort: "-first_public_at", stage: ["draft", "registered", "price_range", "exchange_approved", "effective", "priced"] });
 
         expect(calendar).toMatchObject({ listingDateGte: undefined, sort: "listing_date", stage: ["announced", "postponed"] });
 

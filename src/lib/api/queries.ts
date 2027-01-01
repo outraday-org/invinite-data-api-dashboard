@@ -9,6 +9,7 @@ import type { PointInTime, PointInTimeSelection } from "@/lib/api/financial-hist
 import type { AssetGroupCategory } from "@/lib/earnings/documents";
 import type { ValueLookup } from "@/lib/financials/value-ref";
 import type { SecState } from "@/lib/sec/readiness";
+import type { SecDocumentRef } from "@/lib/sec/source";
 
 import { INSIDER_TRADES_CAP, MANAGERS_CAP, managersOfHolders, mergePeople, ownersOfTrades } from "@/lib/alerts/alert-person-options";
 import { exclusivePointInTime, filingAccession, matchesFactSelector, matchesIpoSelector, matchesPointInTime, requireHistoricalEcho } from "@/lib/api/financial-history";
@@ -28,7 +29,6 @@ import type {
     DiscoveryFilingGroupsInput,
     DiscoveryTranscriptGroupsInput,
 } from "./discovery";
-import type { GuidanceKindFilter } from "./guidance-contract";
 import type {
     Alert,
     AlertEvent,
@@ -148,8 +148,8 @@ import type {
     V2IndicatorCatalogResponse,
     V2InsiderHoldingsResponse,
     V2InsiderHoldingsSort,
+    V2InsiderKind,
     V2InsiderSaleNoticesResponse,
-    V2InsiderSide,
     V2InsiderTradeDetail,
     V2InsiderTradesResponse,
     V2InsiderTradesSort,
@@ -1150,7 +1150,7 @@ export function useV2Event(eventId: string, options?: {
             // An interval can already be queued when the deadline/visibility changes. Check before network work.
             if (!explicit && cached && options?.canAutoRefresh?.() === false) return cached;
 
-            return getV2Event({ data: { apiKey, eventId, expand: ["calendar", "observations"] } });
+            return getV2Event({ data: { apiKey, eventId, expand: ["calendar"] } });
         },
         queryKey: ["v2", "event", eventId],
         refetchInterval: query => query.state.data ? (options?.refetchInterval?.(query.state.data, query.state.error) ?? false) : false,
@@ -1172,20 +1172,20 @@ export function useV2Event(eventId: string, options?: {
     return { ...result, refetch };
 }
 
-type V2TranscriptInput = { eventId: string; layer?: V2TranscriptLayer; version?: number; words?: boolean };
+type V2TranscriptInput = { eventId: string; layer?: V2TranscriptLayer; words?: boolean };
 
-/** The turns of a version. Status-aware: a 404 is a state (no cleaned layer for this version, no transcript yet). */
+/** The turns of the newest version. Status-aware: a 404 is a state (no cleaned layer for this version, no transcript yet). */
 export function useV2Transcript(input: V2TranscriptInput) {
     return useEarningsQuery<V2TranscriptResponse>({
         enabled: input.eventId.length > 0,
         errorMessage: null,
         load: apiKey => getV2Transcript({ data: { ...input, apiKey } }),
-        queryKey: ["v2", "transcript", input.eventId, input.layer ?? "", input.version ?? "", input.words ?? false],
+        queryKey: ["v2", "transcript", input.eventId, input.layer ?? "", input.words ?? false],
         staleTime: EARNINGS_EVENT_STALE_MS,
     });
 }
 
-type V2TranscriptTextInput = { eventId: string; split?: V2TranscriptSplit; version?: number };
+type V2TranscriptTextInput = { eventId: string; split?: V2TranscriptSplit };
 
 /** The transcript as text blocks (`split: "sections"` = prepared remarks + Q&A). Status-aware like the turns. */
 export function useV2TranscriptText(input: V2TranscriptTextInput) {
@@ -1193,7 +1193,7 @@ export function useV2TranscriptText(input: V2TranscriptTextInput) {
         enabled: input.eventId.length > 0,
         errorMessage: null,
         load: apiKey => getV2TranscriptText({ data: { ...input, apiKey } }),
-        queryKey: ["v2", "transcript-text", input.eventId, input.split ?? "", input.version ?? ""],
+        queryKey: ["v2", "transcript-text", input.eventId, input.split ?? ""],
         staleTime: EARNINGS_EVENT_STALE_MS,
     });
 }
@@ -1210,12 +1210,13 @@ export function useV2TranscriptVersions(eventId: string) {
     });
 }
 
-export function useV2TranscriptDiff(input: { eventId: string; from: number; to: number }) {
+/** The newest version against the one before it. */
+export function useV2TranscriptDiff(input: { eventId: string }) {
     return useEarningsQuery<V2TranscriptDiffResponse>({
         enabled: input.eventId.length > 0,
         errorMessage: "Failed to compare transcript versions",
         load: apiKey => getV2TranscriptDiff({ data: { ...input, apiKey } }),
-        queryKey: ["v2", "transcript-diff", input.eventId, input.from, input.to],
+        queryKey: ["v2", "transcript-diff", input.eventId],
         staleTime: EARNINGS_EVENT_STALE_MS,
     });
 }
@@ -1264,8 +1265,6 @@ export type V2GuidanceInput = {
     metric?: string;
     periodKind?: V2GuidancePeriodKind;
     sort?: "-conference_date" | "conference_date";
-    /** The exact server-side kind; `unclassified` = a null `statement_kind`. Omitted = every kind. */
-    statementKind?: GuidanceKindFilter;
 };
 
 /** Drops (and cancels) the Guidance entries of any other contract stamp; other caches stay. */
@@ -1307,7 +1306,6 @@ export function useV2GuidanceInfinite(input: V2GuidanceInput) {
             input.metric ?? "",
             input.periodKind ?? "",
             input.basis ?? "",
-            input.statementKind ?? "",
             input.sort ?? "",
             input.limit,
         ],
@@ -1584,7 +1582,7 @@ export function useV2InvestorDocumentSearch(input: V2InvestorDocumentSearchInput
     });
 }
 
-// SEC family on v2 (`/v1/filings*`, `/v1/document-versions/*`, `/v1/holders`, `/v1/holder-changes`,
+// SEC family on v2 (`/v1/filings*`, `/v1/filings/{accession}/documents/*`, `/v1/holders`, `/v1/holder-changes`,
 // `/v1/insider-trades`, `/v1/ipos`, backend tasks/data-api-v2 task 6). Every hook is status-aware (`errorMessage:
 // null`): 403 `excluded` / 404 `not_covered` / 503 `unavailable` and the plan gate are page states
 // (`SecReadinessNotice`, `secErrorState`). A list whose first page says `meta.coverage.state: pending` (`data: []`)
@@ -1762,24 +1760,24 @@ export function useV2Filing(accession: null | string, expand: ReadonlyArray<V2Fi
 
 export type V2BlockSelection = { blocks?: string; footnotes?: boolean; neighbors?: number };
 
-/** The selected blocks of one document version; idle for a null version id. */
-export function useV2DocumentVersion(versionId: null | string, selection: V2BlockSelection) {
+/** The selected blocks of the newest version of one document; idle for a null document. */
+export function useV2DocumentVersion(document: null | SecDocumentRef, selection: V2BlockSelection) {
     return useEarningsQuery<V2DocumentVersionResponse>({
-        enabled: Boolean(versionId),
+        enabled: document !== null,
         errorMessage: null,
-        load: apiKey => getV2DocumentVersion({ data: { ...selection, apiKey, versionId: versionId ?? "" } }),
-        queryKey: ["v2", "document-version", versionId ?? "", selection.blocks ?? "", selection.footnotes ?? "", selection.neighbors ?? ""],
+        load: apiKey => getV2DocumentVersion({ data: { ...selection, accession: document?.accession ?? "", apiKey, filename: document?.filename ?? "" } }),
+        queryKey: ["v2", "document-version", document?.accession ?? "", document?.filename ?? "", selection.blocks ?? "", selection.footnotes ?? "", selection.neighbors ?? ""],
         staleTime: SEC_STALE_MS,
     });
 }
 
-/** A figure of a document version (`image.url` = its permanent public image, or null). */
-export function useV2DocumentFigure(target: null | { blockId: string; versionId: string }) {
+/** A figure of a document (`image.url` = its permanent public image, or null). */
+export function useV2DocumentFigure(target: null | (SecDocumentRef & { blockId: string })) {
     return useEarningsQuery<V2DocumentFigureResponse>({
         enabled: target !== null,
         errorMessage: null,
-        load: apiKey => getV2DocumentFigure({ data: { apiKey, blockId: target?.blockId ?? "", versionId: target?.versionId ?? "" } }),
-        queryKey: ["v2", "document-figure", target?.versionId ?? "", target?.blockId ?? ""],
+        load: apiKey => getV2DocumentFigure({ data: { accession: target?.accession ?? "", apiKey, blockId: target?.blockId ?? "", filename: target?.filename ?? "" } }),
+        queryKey: ["v2", "document-figure", target?.accession ?? "", target?.filename ?? "", target?.blockId ?? ""],
         staleTime: SEC_STALE_MS,
     });
 }
@@ -2001,7 +1999,7 @@ function retireOnPositionsFailure(error: unknown, signal: AbortSignal, retire: (
     throw revived ?? error;
 }
 
-type PositionsPageParam = { cursor: string; snapshot: string };
+type PositionsPageParam = { cursor: string };
 
 type PositionsPage = Pick<InsiderPositionsResponse, "has_more" | "next_cursor">;
 
@@ -2009,21 +2007,16 @@ function usePositionsPages<T extends PositionsPage>(options: {
     enabled: boolean;
     load: (page: null | PositionsPageParam, signal: AbortSignal) => Promise<T>;
     queryKey: ReadonlyArray<unknown>;
-    snapshotOf: (first: T) => string;
     retire: (error: ApiRequestError) => void;
     refetchInterval?: (query: { state: { data?: InfiniteData<T, null | PositionsPageParam>; error: Error | null } }) => false | number;
 }) {
     return useInfiniteQuery<T, Error, InfiniteData<T, null | PositionsPageParam>, ReadonlyArray<unknown>, null | PositionsPageParam>({
         enabled: options.enabled,
-        getNextPageParam: (last, pages, _lastParam, pageParams) => {
+        getNextPageParam: (last, _pages, _lastParam, pageParams) => {
             const cursor = last.next_cursor;
 
-            // Both the list and its drilldowns keep the originating pin. A renewed signature can differ.
-            const snapshot = options.snapshotOf(pages[0]);
-
-            if (last.has_more && cursor && snapshot && !pageParams.some(page => page?.cursor === cursor)) {
-                return { cursor, snapshot };
-            }
+            // The cursor carries the walk's pin.
+            if (last.has_more && cursor && !pageParams.some(page => page?.cursor === cursor)) return { cursor };
 
             return undefined;
         },
@@ -2040,20 +2033,21 @@ function usePositionsPages<T extends PositionsPage>(options: {
     });
 }
 
+/** A drilldown of the current list walk: the newest evidence, cached under that walk. */
 type PinnedPositionInput = {
     apiKey?: string;
     id: string;
     queryKey: ReadonlyArray<unknown>;
-    snapshot: null | string;
+    walkKey: null | string;
     retire: (error: ApiRequestError) => void;
 };
 
-function useInsiderPosition({ apiKey, id, queryKey, retire, snapshot }: PinnedPositionInput) {
+function useInsiderPosition({ apiKey, id, queryKey, retire, walkKey }: PinnedPositionInput) {
     return useQuery<InsiderPositionDetailResponse>({
-        enabled: Boolean(id && snapshot),
-        queryFn: ({ signal }) => getInsiderPosition({ data: { apiKey, id, snapshot: snapshot ?? undefined }, signal })
+        enabled: Boolean(id && walkKey),
+        queryFn: ({ signal }) => getInsiderPosition({ data: { apiKey, id }, signal })
             .catch(error => retireOnPositionsFailure(error, signal, retire)),
-        queryKey: [...queryKey, "detail", snapshot, id],
+        queryKey: [...queryKey, "detail", walkKey, id],
         refetchOnReconnect: false,
         refetchOnWindowFocus: false,
         retry: retryUnlessApiError,
@@ -2062,25 +2056,24 @@ function useInsiderPosition({ apiKey, id, queryKey, retire, snapshot }: PinnedPo
     });
 }
 
-function useInsiderPositionObservations({ apiKey, enabled, id, limit, queryKey, retire, snapshot }: PinnedPositionInput & {
+function useInsiderPositionObservations({ apiKey, enabled, id, limit, queryKey, retire, walkKey }: PinnedPositionInput & {
     enabled: boolean;
     limit?: number;
 }) {
     return usePositionsPages<InsiderPositionObservationsResponse>({
-        enabled: enabled && Boolean(id && snapshot),
+        enabled: enabled && Boolean(id && walkKey),
         load: (page, signal) => listInsiderPositionObservations({
-            data: { apiKey, cursor: page?.cursor, id, limit, snapshot: snapshot ?? undefined },
+            data: { apiKey, cursor: page?.cursor, id, limit },
             signal,
         }),
-        queryKey: [...queryKey, "observations", snapshot, id, limit ?? 25],
+        queryKey: [...queryKey, "observations", walkKey, id, limit ?? 25],
         retire,
-        snapshotOf: () => snapshot ?? "",
     });
 }
 
 const POSITIONS_QUERY_KEY = ["v2", "insider-positions"] as const;
 
-/** One active Positions walk, with the full-filter summary and every open drilldown on the same origin pin. */
+/** One active Positions walk, with the full-filter summary and every open drilldown of it. */
 export function useInsiderPositions(input: InsiderPositionsInput, selection?: InsiderPositionSelection | null) {
     const { apiKey, apiKeyUpdatedAt, hasHydrated } = useApiKey();
 
@@ -2123,20 +2116,21 @@ export function useInsiderPositions(input: InsiderPositionsInput, selection?: In
             return coverage?.kind === "readiness" && coverage.status === "pending" ? SEC_PENDING_REFETCH_MS : false;
         },
         retire,
-        snapshotOf: first => first.meta.snapshot,
     });
 
     const listExpired = isPositionsRestart(list.error) ? list.error : null;
 
     const first = active && !blocked && !listExpired ? list.data?.pages.at(0) : undefined;
 
-    const snapshot = first?.meta.snapshot ?? null;
+    // One walk = one first page: a new list answer (restart, refetch) closes the drilldowns of the old one.
+    // An older incomplete answer may miss `readiness` (see `positionsCoverage`).
+    const readiness: InsiderPositionsResponse["meta"]["readiness"] | undefined = first?.meta.readiness;
 
-    const walkKey = snapshot ? JSON.stringify([...queryKey, snapshot, restartVersion]) : null;
+    const walkKey = first ? JSON.stringify([...queryKey, first.meta.snapshot_expires_at, readiness?.published_at, restartVersion]) : null;
 
     const selected = selection?.walkKey === walkKey ? selection : null;
 
-    const resource = { apiKey: apiKey ?? undefined, id: selected?.id ?? "", queryKey, retire, snapshot };
+    const resource = { apiKey: apiKey ?? undefined, id: selected?.id ?? "", queryKey, retire, walkKey };
 
     const detail = useInsiderPosition(resource);
 
@@ -2214,7 +2208,8 @@ export type V2InsiderTradesInput = {
     owner?: string;
     /** true = no company and no owner: the newest trades of every covered company (Data API 19.7.0). */
     feed?: boolean;
-    side?: V2InsiderSide;
+    /** One `kind` of row; omitted = every row. */
+    kind?: V2InsiderKind;
     sort?: V2InsiderTradesSort;
     /** Day (`YYYY-MM-DD`), inclusive: `filed_at.lte`. */
     to?: string;
@@ -2238,9 +2233,9 @@ export function useV2InsiderTradesInfinite(input: V2InsiderTradesInput) {
                 filedAtGte: input.from,
                 filedAtLte: input.to,
                 isDerivative: input.isDerivative,
+                kind: input.kind,
                 limit: input.limit,
                 owner: input.owner,
-                side: input.side,
                 sort: input.sort,
                 transactionDateGte: input.tradedFrom,
                 transactionDateLte: input.tradedTo,
@@ -2251,7 +2246,7 @@ export function useV2InsiderTradesInfinite(input: V2InsiderTradesInput) {
             "insider-trades",
             input.company,
             input.owner ?? "",
-            input.side ?? "",
+            input.kind ?? "",
             input.from ?? "",
             input.to ?? "",
             input.limit ?? "",
@@ -3181,7 +3176,7 @@ export function useV2EventsById(eventIds: ReadonlyArray<string>) {
     return useQueries({
         queries: eventIds.map(eventId => ({
             enabled: hasHydrated && eventId.length > 0,
-            queryFn: () => getV2Event({ data: { apiKey: apiKey ?? undefined, eventId, expand: ["calendar", "observations"] } }).catch(rethrowApiError),
+            queryFn: () => getV2Event({ data: { apiKey: apiKey ?? undefined, eventId, expand: ["calendar"] } }).catch(rethrowApiError),
             queryKey: ["v2", "event", eventId, String(apiKeyUpdatedAt)],
             retry: retryUnlessApiError,
             staleTime: EARNINGS_EVENT_STALE_MS,
@@ -3307,7 +3302,7 @@ export function useV2AnnouncementsInfinite(input: AnnouncementsInput) {
 }
 
 // Filings depth (backend tasks/data-api-dashboard O7 group 3): the filing detail page's tabs (each asked only while its
-// tab is open: an empty accession / version id keeps the hook idle), a document version's sections and fact places,
+// tab is open: an empty accession / version id keeps the hook idle), a document's sections,
 // the SEC data sets.
 
 /** Rows per page of the filing detail's lists. */
@@ -3686,25 +3681,15 @@ export function useV2FilingHoldingsInfinite(accession: string) {
     });
 }
 
-/** The section outline of one document version by cursor (`outline`: generic headings by default). */
-export function useV2DocumentSectionsInfinite(versionId: string, outline?: V2SectionOutline) {
-    return useEarningsInfinite<V2DocumentSectionsResponse>({
-        enabled: versionId.length > 0,
-        errorMessage: null,
-        fetchPage: (cursor, apiKey) => getV2DocumentSections({ data: { apiKey, cursor: cursor ?? undefined, limit: FILING_TAB_PAGE, outline, versionId } }),
-        queryKey: ["v2", "document-sections", versionId, outline ?? ""],
-        refetchInterval: refetchWhileCoveragePending,
-        staleTime: SEC_STALE_MS,
-    });
-}
+/** The section outline of one document by cursor (`outline`: generic headings by default). */
+export function useV2DocumentSectionsInfinite(document: SecDocumentRef, outline?: V2SectionOutline) {
+    const { accession, filename } = document;
 
-/** Where facts sit in one document version by cursor. */
-export function useV2FactPlacesInfinite(versionId: string) {
-    return useEarningsInfinite<V2FactPlacesResponse>({
-        enabled: versionId.length > 0,
+    return useEarningsInfinite<V2DocumentSectionsResponse>({
+        enabled: accession.length > 0 && filename.length > 0,
         errorMessage: null,
-        fetchPage: (cursor, apiKey) => getV2FactPlaces({ data: { apiKey, cursor: cursor ?? undefined, documentVersion: versionId, limit: FILING_TAB_PAGE } }),
-        queryKey: ["v2", "fact-places", "version", versionId],
+        fetchPage: (cursor, apiKey) => getV2DocumentSections({ data: { accession, apiKey, cursor: cursor ?? undefined, filename, limit: FILING_TAB_PAGE, outline } }),
+        queryKey: ["v2", "document-sections", accession, filename, outline ?? ""],
         refetchInterval: refetchWhileCoveragePending,
         staleTime: SEC_STALE_MS,
     });

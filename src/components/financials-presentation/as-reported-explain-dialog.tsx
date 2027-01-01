@@ -64,7 +64,7 @@ export type AsReportedExplainTarget = {
 
 /**
  * "Explain this number" for an as-reported value (pure): the value up front with canonical quality (`Reported`,
- * `◇ Calculated`, `≈ Estimated`, or `? Unknown`), evidenced source kind, shared accessible `FormulaBreakdown` when
+ * `◇ Calculated`, `≈ Estimated`, or `? Unknown`), the proof's source kind, shared accessible `FormulaBreakdown` when
  * derived, restatement / split adjustments, and filing links. A reported value with a known period offers its
  * "Filed values" (`vintages`: every filing that stated it, on a click).
  */
@@ -99,7 +99,7 @@ export function AsReportedExplanationView({ cik, displayedText = null, formulaSt
         else onOpenFiling(accession);
     };
 
-    const allReasonCodes = [...new Set([...(model.proof?.reasonCodes ?? []), ...model.reasonCodes])];
+    const reasonCodes = model.proof?.reasonCodes ?? [];
 
     return (
         <div className="flex min-w-0 flex-col gap-5 [overflow-wrap:anywhere]" data-testid="as-reported-explanation">
@@ -119,7 +119,7 @@ export function AsReportedExplanationView({ cik, displayedText = null, formulaSt
                     <>
                         <Mono>{model.concept}</Mono>
                         {model.dimensions?.length ? <div>{dimensionsText(model.dimensions)}</div> : null}
-                        <div>{`${sourceKindLabel(model.sourceKind)} · ${proofStatusLabel(model.proofStatus)}`}</div>
+                        {model.proof && <div>{`${sourceKindLabel(model.proof.sourceKind)} · ${proofStatusLabel(model.proof.proofStatus)}`}</div>}
                     </>
                 )}
                 unit={model.currency ?? model.unit}
@@ -154,12 +154,7 @@ export function AsReportedExplanationView({ cik, displayedText = null, formulaSt
                                             )
                                         : (
                                                 <div className="flex flex-col gap-2">
-                                                    <p className="text-muted-foreground text-xs">
-                                                        {model.proofStatus === "unavailable"
-                                                            ? "Calculation proof is unavailable for this value."
-                                                            : "Formula breakdown was not returned for this value."}
-                                                    </p>
-                                                    <ReasonCodesNotice reasonCodes={allReasonCodes} />
+                                                    <p className="text-muted-foreground text-xs">Calculation proof is unavailable for this value.</p>
                                                 </div>
                                             )}
                         </ExplainSection>
@@ -167,11 +162,8 @@ export function AsReportedExplanationView({ cik, displayedText = null, formulaSt
                 : isReported
                     ? (
                             <ExplainSection title="Reported by the company">
-                                <p className="text-muted-foreground text-xs">
-                                    {`Directly observed from ${sourceKindLabel(model.sourceKind).toLowerCase()}.`}
-                                </p>
+                                <p className="text-muted-foreground text-xs">Directly observed in the filing.</p>
                                 <SourceCellDetails sourceCell={model.sourceCell} />
-                                <ReasonCodesNotice reasonCodes={allReasonCodes} />
                             </ExplainSection>
                         )
                     : (
@@ -179,7 +171,7 @@ export function AsReportedExplanationView({ cik, displayedText = null, formulaSt
                                 <p className="text-muted-foreground text-xs">
                                     Insufficient verified evidence to classify this value as reported or calculated.
                                 </p>
-                                <ReasonCodesNotice reasonCodes={allReasonCodes} />
+                                <ReasonCodesNotice reasonCodes={reasonCodes} />
                             </ExplainSection>
                         )}
 
@@ -218,10 +210,7 @@ export function AsReportedExplanationView({ cik, displayedText = null, formulaSt
                                         onOpen={() => openSource(model.accession!)}
                                     />
                                 </ExplainField>
-                                <ExplainField label="Source kind">{sourceKindLabel(model.sourceKind)}</ExplainField>
-                                {model.scale != null && (
-                                    <ExplainField label="Printed scale">{`10^${model.scale}`}</ExplainField>
-                                )}
+                                {model.proof && <ExplainField label="Source kind">{sourceKindLabel(model.proof.sourceKind)}</ExplainField>}
                             </ExplainFields>
                         )
                     : <span className="text-muted-foreground">No filing stated.</span>}

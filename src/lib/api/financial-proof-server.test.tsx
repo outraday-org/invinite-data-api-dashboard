@@ -261,14 +261,11 @@ describe("outgoing URLs and query parameters after server validation", () => {
             },
         })).rejects.toThrow(/as-of date or a filing accession/);
 
-        // Fact selectors must never leak onto a documentVersion place lookup.
+        // A place lookup names a fact; the API has no per-document listing.
         await expect(getV2FactPlaces({
-            data: {
-                apiKey: "fixture-key",
-                asOf: "2026-08-01",
-                documentVersion: "dv_1",
-            },
-        })).rejects.toThrow(/Fact selectors apply only/);
+            // @ts-expect-error `fact` is required
+            data: { apiKey: "fixture-key", asOf: "2026-08-01" },
+        })).rejects.toThrow();
 
         expect(fetchMock).toHaveBeenCalledTimes(2);
     });

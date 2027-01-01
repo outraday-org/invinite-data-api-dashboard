@@ -64,7 +64,7 @@ const columns = (topicLabel: (value: string) => string): Array<ColumnDef<NewsDev
     { cell: ({ row }) => <Badge variant="outline">{topicLabel(row.original.topic)}</Badge>, header: "Topic", id: "topic" },
     {
         cell: ({ row }) => (
-            <Badge title={`Extraction confidence: ${row.original.confidence}`} variant={row.original.claim_status === "planned" ? "default" : "secondary"}>
+            <Badge variant={row.original.claim_status === "planned" ? "default" : "secondary"}>
                 {CLAIM_STATUS_LABELS[row.original.claim_status]}
             </Badge>
         ),
@@ -101,7 +101,6 @@ const EXPORT_COLUMNS: ReadonlyArray<ExportColumn<NewsDevelopment>> = [
     { header: "summary", value: row => row.summary },
     { header: "topic", value: row => row.topic },
     { header: "claim_status", value: row => row.claim_status },
-    { header: "confidence", value: row => row.confidence },
     { header: "effective_from", value: row => row.effective_from },
     { header: "effective_to", value: row => row.effective_to },
     { header: "date_precision", value: row => row.date_precision },

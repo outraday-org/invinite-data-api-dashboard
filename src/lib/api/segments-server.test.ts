@@ -72,17 +72,14 @@ describe("segment fiscal quarter (Data API 19.1.0)", () => {
         expect(mocks.get).not.toHaveBeenCalled();
     });
 
-    it("reads the window's tightest bounds as the API does (gt + 1 = lt - 1 is one year)", () => {
-        expect(segmentsQuarterRule({ fiscalQuarter: 1, fiscalYearGt: 2025, fiscalYearLt: 2027, period: "ttm" })).toBe(true);
+    it("needs one fiscal year: both bounds, equal, and a period that is not annual", () => {
+        expect(segmentsQuarterRule({ fiscalQuarter: 1, fiscalYearGte: 2026, fiscalYearLte: 2026, period: "ttm" })).toBe(true);
 
-        expect(segmentsQuarterRule({ fiscalQuarter: 1, fiscalYearGte: 2026, fiscalYearLt: 2027, period: "ytd" })).toBe(true);
+        expect(segmentsQuarterRule({ fiscalQuarter: 1, fiscalYearGte: 2025, fiscalYearLte: 2026, period: "quarterly" })).toBe(false);
 
-        expect(segmentsQuarterRule({ fiscalQuarter: 1, fiscalYearGt: 2025, fiscalYearLte: 2027, period: "quarterly" })).toBe(false);
+        expect(segmentsQuarterRule({ fiscalQuarter: 1, fiscalYearGte: 2026, period: "ytd" })).toBe(false);
 
-        // Both bounds of one side: the tighter one counts (max of the lower, min of the upper bounds).
-        expect(segmentsQuarterRule({ fiscalQuarter: 1, fiscalYearGt: 2025, fiscalYearGte: 2025, fiscalYearLte: 2026, period: "quarterly" })).toBe(true);
-
-        expect(segmentsQuarterRule({ fiscalQuarter: 1, fiscalYearGt: 2026, fiscalYearGte: 2026, fiscalYearLte: 2026, period: "quarterly" })).toBe(false);
+        expect(segmentsQuarterRule({ fiscalQuarter: 1, fiscalYearGte: 2026, fiscalYearLte: 2026, period: "annual" })).toBe(false);
 
         expect(segmentsQuarterRule({ period: "annual" })).toBe(true);
     });

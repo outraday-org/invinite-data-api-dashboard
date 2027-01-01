@@ -1277,8 +1277,8 @@ describe("CreateAlertForm", () => {
 
         const revised = { ...baseline, condition: { ...baseline.condition, macro_events: ["macro.released"] } };
 
-        expect(toUpdateBody(revised, { state: baseline, version: saved.version })).toEqual({
-            body: { condition: { ...expected, macro_events: ["macro.released"] }, type: "macro", version: 3 },
+        expect(toUpdateBody(revised, { state: baseline })).toEqual({
+            body: { condition: { ...expected, macro_events: ["macro.released"] }, type: "macro" },
             errors: {},
         });
     });
@@ -1509,34 +1509,21 @@ describe("CreateAlertForm", () => {
 });
 
 describe("EditAlertForm", () => {
-    it("sends the version it was loaded at; a 409 conflict says changed elsewhere and offers a reload", async () => {
-        mutations.next.push(() =>
-            Promise.reject(
-                new ApiRequestError(409, {
-                    error: "conflict",
-                    message: "The alert is at version 2",
-                }),
-            ),
-        );
-
-        const onReload = vi.fn();
-
+    it("sends no version (the last write wins), also after a background refetch moved it", async () => {
         const { rerender } = render(
             <EditAlertForm
                 alert={ALERT_PRICE}
                 initial={fromAlert(ALERT_PRICE)}
                 onDone={vi.fn()}
-                onReload={onReload}
             />,
         );
 
-        // A background refetch moves the alert's version: the form still sends the one it was loaded at.
+        // A background refetch moves the alert's version: the form sends none.
         rerender(
             <EditAlertForm
                 alert={{ ...ALERT_PRICE, version: 2 }}
                 initial={fromAlert(ALERT_PRICE)}
                 onDone={vi.fn()}
-                onReload={onReload}
             />,
         );
 
@@ -1557,24 +1544,13 @@ describe("EditAlertForm", () => {
                 body: {
                     condition: { ...ALERT_PRICE.condition, level: 201 },
                     type: "price",
-                    version: 1,
                 },
                 id: ALERT_PRICE.id,
             },
             operation: "updateAlert",
         });
 
-        expect(
-            await screen.findByText(
-                "This alert changed elsewhere since you opened it",
-            ),
-        ).toBeInTheDocument();
-
-        fireEvent.click(
-            screen.getByRole("button", { name: "Reload the alert" }),
-        );
-
-        expect(onReload).toHaveBeenCalledTimes(1);
+        expect(mutations.calls[0].input).not.toHaveProperty("body.version");
     });
 });
 
@@ -1582,7 +1558,7 @@ describe("alert draft generations", () => {
     it("a named-to-wide edit replaces the submitted condition and keeps the loaded source", async () => {
         const source = fixtureAlert("filing", { condition: { ciks: ["0000320193"], form_types: ["8-K"] } });
 
-        render(<EditAlertForm alert={source} initial={fromAlert(source)} onDone={() => undefined} onReload={() => undefined} />);
+        render(<EditAlertForm alert={source} initial={fromAlert(source)} onDone={() => undefined} />);
 
         expect(screen.getByRole("radio", { name: "These companies" })).toBeChecked();
 
@@ -1599,7 +1575,7 @@ describe("alert draft generations", () => {
         await waitFor(() => expect(mutations.calls).toHaveLength(1));
 
         expect(mutations.calls[0]).toMatchObject({
-            input: { body: { type: "filing", version: source.version }, id: source.id },
+            input: { body: { type: "filing" }, id: source.id },
             operation: "updateAlert",
         });
 
@@ -1637,7 +1613,7 @@ describe("alert draft generations", () => {
             fail = reject;
         }));
 
-        render(<EditAlertForm alert={ALERT_PRICE} initial={fromAlert(ALERT_PRICE)} onDone={() => undefined} onReload={() => undefined} />);
+        render(<EditAlertForm alert={ALERT_PRICE} initial={fromAlert(ALERT_PRICE)} onDone={() => undefined} />);
 
         await waitFor(() => expect(screen.getByRole("button", { name: "Save changes" })).not.toBeDisabled());
 
@@ -1845,7 +1821,7 @@ describe("coupled Filing and Macro edits", () => {
 
         create.unmount();
 
-        const edit = render(<EditAlertForm alert={source} initial={fromAlert(source)} onDone={vi.fn()} onReload={vi.fn()} />);
+        const edit = render(<EditAlertForm alert={source} initial={fromAlert(source)} onDone={vi.fn()} />);
 
         const editControls = screen.getByRole("group", { name: "Filing filters" });
 
@@ -1945,7 +1921,7 @@ describe("coupled Filing and Macro edits", () => {
     it("keeps a legacy Filing conflict and absent Stage visible; settings need no rule rewrite", async () => {
         const source = fixtureAlert("filing", { condition: { form_categories: ["annual_report"], form_types: ["8-K"] }, trigger: { cooldown_seconds: -1 }, version: 9 });
 
-        render(<EditAlertForm alert={source} initial={fromAlert(source)} onDone={vi.fn()} onReload={vi.fn()} />);
+        render(<EditAlertForm alert={source} initial={fromAlert(source)} onDone={vi.fn()} />);
 
         expect(screen.getByRole("button", { name: "Stage" })).toHaveTextContent("Detected");
 
@@ -1959,13 +1935,13 @@ describe("coupled Filing and Macro edits", () => {
 
         fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
 
-        await waitFor(() => expect(mutations.calls).toEqual([{ input: { body: { client_reference_id: "relabel", version: 9 }, id: source.id }, operation: "updateAlert" }]));
+        await waitFor(() => expect(mutations.calls).toEqual([{ input: { body: { client_reference_id: "relabel" }, id: source.id }, operation: "updateAlert" }]));
     });
 
     it("does not dirty a saved condition when its named instrument resolves in the background", async () => {
         const source = fixtureAlert("price", { condition: { level: 200, operator: "crosses_above", symbol: "AAPL" } });
 
-        render(<EditAlertForm alert={source} initial={fromAlert(source)} onDone={vi.fn()} onReload={vi.fn()} />);
+        render(<EditAlertForm alert={source} initial={fromAlert(source)} onDone={vi.fn()} />);
 
         expect(screen.getByText("AAPL: checking…")).toBeInTheDocument();
 
@@ -1975,7 +1951,7 @@ describe("coupled Filing and Macro edits", () => {
 
         fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
 
-        await waitFor(() => expect(mutations.calls).toEqual([{ input: { body: { client_reference_id: "metadata only", version: source.version }, id: source.id }, operation: "updateAlert" }]));
+        await waitFor(() => expect(mutations.calls).toEqual([{ input: { body: { client_reference_id: "metadata only" }, id: source.id }, operation: "updateAlert" }]));
     });
 
     it("shows form catalog loading, failure and a settled empty intersection without clearing the draft", async () => {
@@ -2096,7 +2072,7 @@ describe("coupled Filing and Macro edits", () => {
 
         const onDone = vi.fn();
 
-        const mounted = render(<EditAlertForm alert={original} initial={fromAlert(original)} onDone={onDone} onReload={vi.fn()} />);
+        const mounted = render(<EditAlertForm alert={original} initial={fromAlert(original)} onDone={onDone} />);
 
         const save = screen.getByRole("button", { name: "Save changes" });
 
@@ -2120,7 +2096,7 @@ describe("coupled Filing and Macro edits", () => {
 
         await waitFor(() => expect(onDone).toHaveBeenCalledOnce());
 
-        expect(mutations.calls).toEqual([{ input: { body: { condition, type: "dividend", version: 4 }, id: original.id }, operation: "updateAlert" }]);
+        expect(mutations.calls).toEqual([{ input: { body: { condition, type: "dividend" }, id: original.id }, operation: "updateAlert" }]);
 
         mounted.unmount();
 
@@ -2131,7 +2107,7 @@ describe("coupled Filing and Macro edits", () => {
         expect(screen.getByRole("spinbutton", { name: "Yield (%)" })).toHaveValue(2);
     });
 
-    it("blocks an empty Macro intersection, confirms exact removal, preserves conflicts and reopens the saved condition", async () => {
+    it("blocks an empty Macro intersection, confirms exact removal, preserves refused writes and reopens the saved condition", async () => {
         const condition: Extract<Alert, { type: "macro" }>["condition"] = {
             macro_events: ["macro.released"], macro_series_ids: ["treasury_par_y10"],
             macro_threshold: { field: "value", operator: "gt", series_id: "treasury_par_y10", value: 4 },
@@ -2141,7 +2117,7 @@ describe("coupled Filing and Macro edits", () => {
 
         const onDone = vi.fn();
 
-        const { unmount } = render(<EditAlertForm alert={source} initial={fromAlert(source)} onDone={onDone} onReload={vi.fn()} />);
+        const { unmount } = render(<EditAlertForm alert={source} initial={fromAlert(source)} onDone={onDone} />);
 
         const save = screen.getByRole("button", { name: "Save changes" });
 
@@ -2185,13 +2161,13 @@ describe("coupled Filing and Macro edits", () => {
 
         expect(mutations.calls).toHaveLength(0);
 
-        mutations.next.push(() => Promise.reject(new ApiRequestError(409, { error: "conflict", message: "The alert is at version 7" })));
+        mutations.next.push(() => Promise.reject(new ApiRequestError(409, { error: "conflict", message: "The write was refused" })));
 
         fireEvent.click(save);
 
         fireEvent.click(await screen.findByRole("button", { name: "Remove filters and continue" }));
 
-        expect(await screen.findByText("This alert changed elsewhere since you opened it")).toBeVisible();
+        expect(await screen.findByText("The write was refused")).toBeVisible();
 
         expect(reference).toHaveValue("changed after confirmation opened");
 
@@ -2201,7 +2177,7 @@ describe("coupled Filing and Macro edits", () => {
 
         const revised: Extract<Alert, { type: "macro" }>["condition"] = { macro_events: ["macro.released"], macro_families: ["inflation"] };
 
-        const body = { client_reference_id: "changed after confirmation opened", condition: revised, type: "macro", version: 6 };
+        const body = { client_reference_id: "changed after confirmation opened", condition: revised, type: "macro" };
 
         expect(mutations.calls).toEqual([{ input: { body, id: source.id }, operation: "updateAlert" }]);
 
@@ -2209,7 +2185,7 @@ describe("coupled Filing and Macro edits", () => {
 
         unmount();
 
-        render(<EditAlertForm alert={reopened} initial={fromAlert(reopened)} onDone={vi.fn()} onReload={vi.fn()} />);
+        render(<EditAlertForm alert={reopened} initial={fromAlert(reopened)} onDone={vi.fn()} />);
 
         expect(screen.getByRole("button", { name: "Families" })).toHaveTextContent("Inflation");
 
@@ -2345,7 +2321,7 @@ describe("event condition editor round-trips", () => {
 
         const source = fixtureAlert("news_keyword", { condition });
 
-        render(<EditAlertForm alert={source} initial={fromAlert(source)} onDone={vi.fn()} onReload={vi.fn()} />);
+        render(<EditAlertForm alert={source} initial={fromAlert(source)} onDone={vi.fn()} />);
 
         expect(screen.getByRole("switch", { name: "Earnings news only" })).not.toBeChecked();
     });
@@ -2390,7 +2366,7 @@ describe("event condition editor round-trips", () => {
 
         const onDone = vi.fn();
 
-        const edit = render(<EditAlertForm alert={original} initial={fromAlert(original)} onDone={onDone} onReload={vi.fn()} />);
+        const edit = render(<EditAlertForm alert={original} initial={fromAlert(original)} onDone={onDone} />);
 
         fireEvent.click(screen.getByRole("switch", { name: "Earnings news only" }));
 
@@ -2400,11 +2376,11 @@ describe("event condition editor round-trips", () => {
 
         await waitFor(() => expect(onDone).toHaveBeenCalledOnce());
 
-        expect(mutations.calls[2].input.body).toEqual({ condition: edited.condition, type: "news_keyword", version: 7 });
+        expect(mutations.calls[2].input.body).toEqual({ condition: edited.condition, type: "news_keyword" });
 
         edit.unmount();
 
-        render(<EditAlertForm alert={edited} initial={fromAlert(edited)} onDone={vi.fn()} onReload={vi.fn()} />);
+        render(<EditAlertForm alert={edited} initial={fromAlert(edited)} onDone={vi.fn()} />);
 
         expect(screen.getByRole("button", { name: "Remove Costs, margins" })).toBeVisible();
 
@@ -2446,7 +2422,7 @@ describe("event condition editor round-trips", () => {
         }, trigger: original.trigger, type: "insider_sale_notice" }, validateOnly: true }, operation: "createAlert" }]);
     });
 
-    it("leaves a valid singleton minutes ladder untouched on settings edits, then versions the replacement and reopens after a conflict", async () => {
+    it("leaves a valid singleton minutes ladder untouched on settings edits, then versions the replacement and reopens after a refused write", async () => {
         const original = fixtureAlert("event_countdown", {
             condition: { days_before: 0, event: "earnings_call", minutes_before: 30, offsets_days: [0], symbol: "AAPL", time_of_day_minutes: 540, timezone: "America/New_York" },
             version: 7,
@@ -2456,7 +2432,7 @@ describe("event condition editor round-trips", () => {
 
         const done = vi.fn();
 
-        const open = () => render(<EditAlertForm alert={stored} initial={fromAlert(stored)} onDone={done} onReload={() => undefined} />);
+        const open = () => render(<EditAlertForm alert={stored} initial={fromAlert(stored)} onDone={done} />);
 
         const save = () => fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
 
@@ -2474,13 +2450,13 @@ describe("event condition editor round-trips", () => {
 
         await waitFor(() => expect(done).toHaveBeenCalledTimes(1));
 
-        expect(mutations.calls[0].input.body).toEqual({ client_reference_id: "countdown", version: 7 });
+        expect(mutations.calls[0].input.body).toEqual({ client_reference_id: "countdown" });
 
         stored = { ...stored, client_reference_id: "countdown", version: 8 };
 
         settings.unmount();
 
-        mutations.next.push(() => Promise.reject(new ApiRequestError(409, { error: "conflict", message: "The alert is at version 9" })));
+        mutations.next.push(() => Promise.reject(new ApiRequestError(409, { error: "conflict", message: "The write was refused" })));
 
         const edit = open();
 
@@ -2494,11 +2470,11 @@ describe("event condition editor round-trips", () => {
 
         save();
 
-        await screen.findByRole("button", { name: "Reload the alert" });
+        await screen.findByText("The write was refused");
 
         const replacement = { days_before: 0, event: "dividend_payment", offsets_days: [0], symbol: "AAPL", time_of_day_minutes: 540, timezone: "America/New_York" } satisfies typeof original.condition;
 
-        expect(mutations.calls[1].input.body).toEqual({ condition: replacement, type: "event_countdown", version: 8 });
+        expect(mutations.calls[1].input.body).toEqual({ condition: replacement, type: "event_countdown" });
 
         expect(screen.getByRole("button", { name: "Event" })).toHaveTextContent("Dividend payment");
 
@@ -2528,7 +2504,7 @@ describe("event condition editor round-trips", () => {
 
         await waitFor(() => expect(done).toHaveBeenCalledTimes(2));
 
-        expect(mutations.calls[2].input.body).toEqual({ condition: replacement, type: "event_countdown", version: 8 });
+        expect(mutations.calls[2].input.body).toEqual({ condition: replacement, type: "event_countdown" });
 
         reopened.unmount();
 
@@ -2582,7 +2558,7 @@ describe("the toast of a saved alert that waits for history", () => {
 
         render(mode === "create"
             ? <CreateAlertForm initial={fromAlert(ALERT_PRICE, { duplicate: true })} />
-            : <EditAlertForm alert={ALERT_PRICE} initial={fromAlert(ALERT_PRICE)} onDone={onDone} onReload={vi.fn()} />);
+            : <EditAlertForm alert={ALERT_PRICE} initial={fromAlert(ALERT_PRICE)} onDone={onDone} />);
 
         const name = mode === "create" ? "Create alert" : "Save changes";
 
@@ -2887,7 +2863,7 @@ describe("native market form submissions", () => {
 
         const saved = fixtureAlert("indicator", { condition: { ...request.condition, resolved } });
 
-        render(<EditAlertForm alert={saved} initial={fromAlert(saved)} onDone={vi.fn()} onReload={vi.fn()} />);
+        render(<EditAlertForm alert={saved} initial={fromAlert(saved)} onDone={vi.fn()} />);
 
         expect(screen.getByRole("button", { name: "Alert type" })).toHaveTextContent(label);
 
@@ -3212,7 +3188,7 @@ describe("native market form submissions", () => {
 
         const source = fixtureAlert("script", { client_reference_id: "before", condition: scriptWire, version: 8 });
 
-        render(<EditAlertForm alert={source} initial={fromAlert(source)} onDone={vi.fn()} onReload={vi.fn()} />);
+        render(<EditAlertForm alert={source} initial={fromAlert(source)} onDone={vi.fn()} />);
 
         expect(screen.getByText(/The scripts could not be loaded/u)).toBeInTheDocument();
 
@@ -3220,7 +3196,7 @@ describe("native market form submissions", () => {
 
         fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
 
-        await waitFor(() => expect(mutations.calls).toEqual([{ input: { body: { client_reference_id: "after", version: 8 }, id: source.id }, operation: "updateAlert" }]));
+        await waitFor(() => expect(mutations.calls).toEqual([{ input: { body: { client_reference_id: "after" }, id: source.id }, operation: "updateAlert" }]));
 
         await choose("Interval", "4h");
 
@@ -3238,7 +3214,7 @@ describe("native market form submissions", () => {
 
         const source = fixtureAlert("script", { condition: scriptWire, trigger: { cooldown_bars: 4, mode: "every_time" }, version: 8 });
 
-        const mounted = render(<EditAlertForm alert={source} initial={fromAlert(source)} onDone={vi.fn()} onReload={vi.fn()} />);
+        const mounted = render(<EditAlertForm alert={source} initial={fromAlert(source)} onDone={vi.fn()} />);
 
         await choose("Script version", `Version 3 · ${switchScriptVersion.id}`);
 
@@ -3266,7 +3242,7 @@ describe("native market form submissions", () => {
 
         const condition = { ...settings, inputs: { count: 0, enabled: false }, script_version_id: switchScriptVersion.id };
 
-        await waitFor(() => expect(mutations.calls).toEqual([{ input: { body: { condition, type: "script", version: 8 }, id: source.id }, operation: "updateAlert" }]));
+        await waitFor(() => expect(mutations.calls).toEqual([{ input: { body: { condition, type: "script" }, id: source.id }, operation: "updateAlert" }]));
 
         mounted.unmount();
 
@@ -3274,7 +3250,7 @@ describe("native market form submissions", () => {
 
         scriptCatalog.scripts = [{ ...SCRIPT_FIXTURE, latest_version: switchScriptVersion }];
 
-        render(<EditAlertForm alert={reopened} initial={fromAlert(reopened)} onDone={vi.fn()} onReload={vi.fn()} />);
+        render(<EditAlertForm alert={reopened} initial={fromAlert(reopened)} onDone={vi.fn()} />);
 
         expect(screen.getByRole("button", { name: "Script version" })).toHaveTextContent("Version 3");
 
@@ -3442,7 +3418,7 @@ describe("native market form submissions", () => {
 
         const done = vi.fn();
 
-        const mount = () => render(<EditAlertForm alert={saved} initial={fromAlert(saved)} onDone={done} onReload={vi.fn()} />);
+        const mount = () => render(<EditAlertForm alert={saved} initial={fromAlert(saved)} onDone={done} />);
 
         const initial = mount();
 
@@ -3467,7 +3443,7 @@ describe("native market form submissions", () => {
         await waitFor(() => expect(done).toHaveBeenCalledTimes(1));
 
         expect(mutations.calls).toEqual([{ input: {
-            body: { client_reference_id: "keep-session", version: saved.version }, id: saved.id,
+            body: { client_reference_id: "keep-session" }, id: saved.id,
         }, operation: "updateAlert" }]);
 
         reopened.unmount();
@@ -3489,7 +3465,7 @@ describe("native market form submissions", () => {
 
         const saved = fixtureAlert("volume_spike", { condition: { ...instrument, ...barCondition }, trigger: {}, version: 4 });
 
-        render(<EditAlertForm alert={saved} initial={fromAlert(saved)} onDone={vi.fn()} onReload={vi.fn()} />);
+        render(<EditAlertForm alert={saved} initial={fromAlert(saved)} onDone={vi.fn()} />);
 
         const field = barCondition.mode === "relative" ? "Multiple" : "Threshold";
 
@@ -3512,7 +3488,7 @@ describe("native market form submissions", () => {
         fireEvent.click(save);
 
         await waitFor(() => expect(mutations.calls).toEqual([{ input: {
-            body: { condition: { ...instrument, mode: "session", multiple: 3.25 }, type: "volume_spike", version: saved.version }, id: saved.id,
+            body: { condition: { ...instrument, mode: "session", multiple: 3.25 }, type: "volume_spike" }, id: saved.id,
         }, operation: "updateAlert" }]));
     });
 
@@ -3523,7 +3499,7 @@ describe("native market form submissions", () => {
 
         const done = vi.fn();
 
-        const mount = () => render(<EditAlertForm alert={saved} initial={fromAlert(saved)} onDone={done} onReload={vi.fn()} />);
+        const mount = () => render(<EditAlertForm alert={saved} initial={fromAlert(saved)} onDone={done} />);
 
         const initial = mount();
 
@@ -3540,7 +3516,7 @@ describe("native market form submissions", () => {
         await waitFor(() => expect(done).toHaveBeenCalledTimes(1));
 
         expect(mutations.calls[0]).toEqual({ input: {
-            body: { client_reference_id: "stale-session", version: saved.version }, id: saved.id,
+            body: { client_reference_id: "stale-session" }, id: saved.id,
         }, operation: "updateAlert" });
 
         initial.unmount();
@@ -3570,7 +3546,7 @@ describe("native market form submissions", () => {
         await waitFor(() => expect(mutations.calls[1]).toEqual({ input: {
             body: { condition: {
                 asset_class: "crypto", interval: "5m", lookback_bars: 20, mode: "relative", multiple: 2.75, symbol: "bitcoin",
-            }, type: "volume_spike", version: saved.version }, id: saved.id,
+            }, type: "volume_spike" }, id: saved.id,
         }, operation: "updateAlert" }));
     });
 
@@ -3675,7 +3651,7 @@ describe("native market form submissions", () => {
         }
     });
 
-    it("sends no no-op PATCH; replaces only dirty versioned sections, retains a refused draft and reopens from storage", async () => {
+    it("sends no no-op PATCH; replaces only dirty sections, retains a refused draft and reopens from storage", async () => {
         const source = fixtureAlert("price_move", {
             condition: { asset_class: "us_stock", baseline: "session_low", direction: "up", pct: 5, symbol: "AAPL", window_minutes: 1440 },
             trigger: { cooldown_seconds: 0, delete_on_expiry: false, max_fires: 3, mode: "every_time", pause_until: "2027-01-03T20:00:00Z", rearm: "cross_back", rearm_distance_pct: 0 },
@@ -3684,9 +3660,7 @@ describe("native market form submissions", () => {
 
         const onDone = vi.fn();
 
-        const onReload = vi.fn();
-
-        const mount = (alert: typeof source) => render(<EditAlertForm alert={alert} initial={fromAlert(alert)} onDone={onDone} onReload={onReload} />);
+        const mount = (alert: typeof source) => render(<EditAlertForm alert={alert} initial={fromAlert(alert)} onDone={onDone} />);
 
         const initial = mount(source);
 
@@ -3718,17 +3692,15 @@ describe("native market form submissions", () => {
 
         const trigger = { delete_on_expiry: false, mode: "once", pause_until: "2027-01-03T20:00:00Z" } as const;
 
-        const expected = { input: { body: { condition, trigger, type: "price_move", version: 4 }, id: source.id }, operation: "updateAlert" };
+        const expected = { input: { body: { condition, trigger, type: "price_move" }, id: source.id }, operation: "updateAlert" };
 
-        mutations.next.push(() => Promise.reject(new ApiRequestError(409, { error: "conflict", message: "The alert is at version 5" })));
+        mutations.next.push(() => Promise.reject(new ApiRequestError(409, { error: "conflict", message: "The write was refused" })));
 
         await waitFor(() => expect(screen.getByRole("button", { name: "Save changes" })).toBeEnabled());
 
         save();
 
-        fireEvent.click(await screen.findByRole("button", { name: "Reload the alert" }));
-
-        expect(onReload).toHaveBeenCalledTimes(1);
+        await screen.findByText("The write was refused");
 
         expect(mutations.calls).toEqual([expected]);
 
@@ -3754,7 +3726,7 @@ describe("native market form submissions", () => {
 
         await waitFor(() => expect(onDone).toHaveBeenCalledTimes(1));
 
-        expect(mutations.calls[1]).toEqual({ input: { body: { condition: { ...condition, baseline: "prior_close", window_minutes: 60 }, type: "price_move", version: 5 }, id: source.id }, operation: "updateAlert" });
+        expect(mutations.calls[1]).toEqual({ input: { body: { condition: { ...condition, baseline: "prior_close", window_minutes: 60 }, type: "price_move" }, id: source.id }, operation: "updateAlert" });
     });
 });
 

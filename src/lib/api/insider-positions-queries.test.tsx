@@ -54,14 +54,13 @@ const meta: InsiderPositionsResponse["meta"] = {
         status: "ready",
     },
     resolved_count: 0,
-    snapshot: "first.signature",
     snapshot_expires_at: "2026-12-01T00:00:00Z",
     summaries: [],
     unresolved_count: 1,
 };
 
-function page(cursor: null | string = null, snapshot = meta.snapshot): InsiderPositionsResponse {
-    return { data: [issue], has_more: cursor !== null, meta: { ...meta, snapshot }, next_cursor: cursor };
+function page(cursor: null | string = null, expiresAt = meta.snapshot_expires_at): InsiderPositionsResponse {
+    return { data: [issue], has_more: cursor !== null, meta: { ...meta, snapshot_expires_at: expiresAt }, next_cursor: cursor };
 }
 
 const observation: InsiderPositionObservationsResponse["data"][number] = {
@@ -77,8 +76,8 @@ const observation: InsiderPositionObservationsResponse["data"][number] = {
     quantity_basis: "target",
     report_date: null,
     source: {
-        accepted_at: null, accession: "0000018230-26-000001", checksum: "checksum", document_url: null, evidence: [],
-        filed_at: null, locator: null, report_date: null,
+        accepted_at: null, accession: "0000018230-26-000001", document_url: null,
+        filed_at: null, report_date: null,
     },
     supersedes_observation_ids: [],
     underlying_quantity: "9007199254740993.125",
@@ -152,7 +151,7 @@ describe("Positions pin and readiness", () => {
 
         expect(positionList.mock.lastCall?.[0].data).toEqual({
             apiKey: "fixture-key", company: "CAT", cursor: "next.signature", includeUnresolved: true,
-            isDerivative: false, limit: 1, owner: "123456", securityClass: "common", snapshot: "first.signature", state: "all",
+            isDerivative: false, limit: 1, owner: "123456", securityClass: "common", state: "all",
         });
 
         hook.rerender({ enabled: true, selection: { id: "issue-1", walkKey } });
@@ -161,7 +160,7 @@ describe("Positions pin and readiness", () => {
 
         expect(observations).not.toHaveBeenCalled();
 
-        expect(positionDetail.mock.lastCall?.[0].data).toEqual({ apiKey: "fixture-key", id: "issue-1", snapshot: "first.signature" });
+        expect(positionDetail.mock.lastCall?.[0].data).toEqual({ apiKey: "fixture-key", id: "issue-1" });
 
         hook.rerender({ enabled: true, selection: { id: "issue-1", observationsEnabled: true, walkKey } });
 
@@ -169,7 +168,7 @@ describe("Positions pin and readiness", () => {
 
         await act(() => hook.result.current.observations.fetchNextPage());
 
-        expect(observations.mock.lastCall?.[0].data).toMatchObject({ cursor: "obs.signature", id: "issue-1", snapshot: "first.signature" });
+        expect(observations.mock.lastCall?.[0].data).toMatchObject({ cursor: "obs.signature", id: "issue-1" });
 
         act(() => useApiKeyStore.setState({ apiKey: "new-key", apiKeyUpdatedAt: 124 }));
 
@@ -238,7 +237,7 @@ describe("Positions pin and readiness", () => {
 
         act(() => hook.result.current.restart());
 
-        await waitFor(() => expect(hook.result.current.meta?.snapshot).toBe(meta.snapshot));
+        await waitFor(() => expect(hook.result.current.meta?.snapshot_expires_at).toBe(meta.snapshot_expires_at));
 
         expect(hook.result.current.walkKey).not.toBe(walkKey);
 
@@ -328,11 +327,11 @@ describe("Positions pin and readiness", () => {
 
         expect(positionList).toHaveBeenCalledTimes(which === "list" ? 2 : 1);
 
-        positionList.mockResolvedValueOnce(page(null, "fresh.signature"));
+        positionList.mockResolvedValueOnce(page(null, "2026-12-02T00:00:00Z"));
 
         act(() => hook.result.current.restart());
 
-        await waitFor(() => expect(hook.result.current.meta?.snapshot).toBe("fresh.signature"));
+        await waitFor(() => expect(hook.result.current.meta?.snapshot_expires_at).toBe("2026-12-02T00:00:00Z"));
 
         expect(positionList.mock.lastCall?.[0].data).not.toHaveProperty("cursor");
 

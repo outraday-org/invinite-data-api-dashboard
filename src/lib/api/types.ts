@@ -146,15 +146,15 @@ export type V2FilerExpand = "former_names" | "former_tickers" | "fund" | "lifecy
 /** A ticker the registrant used before (`expand=former_tickers` of a company or filer; Data API 11.2). */
 export type V2FormerTicker = NonNullable<V2CompanyResponse["former_tickers"]>[number];
 
-// Data API v2 SEC family (`/v1/filings*`, `/v1/document-versions/*`, `/v1/holders`, `/v1/holder-changes`,
+// Data API v2 SEC family (`/v1/filings*`, `/v1/filings/{accession}/documents/*`, `/v1/holders`, `/v1/holder-changes`,
 // `/v1/insider-trades*`, `/v1/ipos*`, backend tasks/data-api-v2 task 6). Readiness is `meta.coverage.state` on a 200
 // (`data: []` while pending); 403 `excluded` / 404 `not_covered` / 503 `unavailable` are problems.
 export type V2FilingsResponse = ApiResponse<"/v1/filings", "get">;
 /** `parties` / `relations` are free JSON in the spec: narrowed to `JsonValue`. */
 export type V2FilingDetailResponse = SecJson<ApiResponse<"/v1/filings/{accession}", "get">>;
 /** The canonical document content (blocks / pages / footnotes / toc / quality) is free JSON: narrowed to `JsonValue`. */
-export type V2DocumentVersionResponse = SecJson<ApiResponse<"/v1/document-versions/{version_id}", "get">>;
-export type V2DocumentFigureResponse = SecJson<ApiResponse<"/v1/document-versions/{version_id}/figures/{block_id}", "get">>;
+export type V2DocumentVersionResponse = SecJson<ApiResponse<"/v1/filings/{accession}/documents/{name}", "get">>;
+export type V2DocumentFigureResponse = SecJson<ApiResponse<"/v1/filings/{accession}/documents/{name}/figures/{block_id}", "get">>;
 export type V2InsiderTradesResponse = ApiResponse<"/v1/insider-trades", "get">;
 /** Holding lines of Forms 3 / 4 / 5 (a security held without a transaction; Data API 11.2). */
 export type V2InsiderHoldingsResponse = ApiResponse<"/v1/insider-holdings", "get">;
@@ -168,7 +168,7 @@ export type InsiderResolvedPosition = Extract<InsiderPositionRecord, { resolutio
 export type InsiderUnresolvedPosition = Extract<InsiderPositionRecord, { resolution_status: "unresolved" }>;
 export type InsiderPositionObservation = InsiderPositionObservationsResponse["data"][number];
 export type InsiderPositionSummary = InsiderPositionsResponse["meta"]["summaries"][number];
-export type InsiderPositionListFilters = Omit<ApiQuery<"/v1/insider-positions">, "cursor" | "snapshot">;
+export type InsiderPositionListFilters = Omit<ApiQuery<"/v1/insider-positions">, "cursor">;
 export type InsiderPositionStateFilter = NonNullable<InsiderPositionListFilters["state"]>;
 
 export type V2IposResponse = ApiResponse<"/v1/ipos", "get">;
@@ -184,7 +184,7 @@ export type V2FilingsSort = Extract<NonNullable<ApiQuery<"/v1/filings">["sort"]>
 /** `GET /v1/filings/{accession}?expand=` values. */
 export type V2FilingExpand = "documents" | "parties" | "relations";
 export type V2InsiderTrade = V2InsiderTradesResponse["data"][number];
-export type V2InsiderSide = V2InsiderTrade["side"];
+export type V2InsiderKind = V2InsiderTrade["kind"];
 export type V2InsiderHolding = V2InsiderHoldingsResponse["data"][number];
 export type V2InsiderHoldingsSort = NonNullable<ApiQuery<"/v1/insider-holdings">["sort"]>;
 export type V2Ipo = V2IposResponse["data"][number];
@@ -247,7 +247,7 @@ export type V2EventStatus = "ended" | "live" | "upcoming";
 export type V2DateKind = NonNullable<ApiQuery<"/v1/events">["date_kind"]>;
 export type V2EventsSort = NonNullable<ApiQuery<"/v1/events">["sort"]>;
 /** `GET /v1/events/{event_id}?expand=` values. */
-export type V2EventExpand = "calendar" | "observations";
+export type V2EventExpand = "calendar";
 export type V2QaPair = V2QaResponse["data"][number];
 export type V2Participation = V2ParticipantsResponse["data"][number];
 export type V2TranscriptTurn = V2TranscriptResponse["turns"][number];
@@ -327,9 +327,10 @@ export type V2StatementPeriod = V2StatementsResponse["data"][number];
 /** The response key of a statement (`statement=cash-flow` → `cash_flow`). */
 export type V2StatementKey = keyof V2StandardizedResponse["data"][number]["statements"];
 export type V2FilingSource = V2StandardizedResponse["data"][number]["source"];
+/** Statement values state `quality` only (null = unproven); `getFact` and `formula` carry the proofs. */
 export type V2FactQuality = components["schemas"]["StandardizedFact"]["quality"];
-export type V2FactSourceKind = components["schemas"]["StandardizedFact"]["source_kind"];
-export type V2ProofStatus = components["schemas"]["StandardizedFact"]["proof_status"];
+export type V2FactSourceKind = NonNullable<components["schemas"]["FormulaProof"]>["source_kind"];
+export type V2ProofStatus = NonNullable<components["schemas"]["FormulaProof"]>["proof_status"];
 export type V2UnitKind = components["schemas"]["StandardizedFact"]["unit_kind"];
 export type V2FormulaSourceCell = components["schemas"]["FormulaSourceCell"];
 export type V2FormulaPeriod = components["schemas"]["FormulaPeriod"];
@@ -427,7 +428,7 @@ export type V2FactPlace = V2FactPlacesResponse["data"][number];
 export type V2FactPlaceStatus = V2FactPlace["status"];
 
 // Filings depth (backend tasks/data-api-dashboard O7 group 3): a filing's facts, notes, review chain and reported
-// holdings, a document version's sections and fact places, the SEC data sets. The review chain's nodes / edges are free
+// holdings, a document's sections, the SEC data sets. The review chain's nodes / edges are free
 // JSON in the spec: narrowed to `JsonValue` (`SecJson`) and read through guards.
 export type V2FilingFactsResponse = ApiResponse<"/v1/filings/{accession}/facts", "get">;
 export type V2FilingFact = V2FilingFactsResponse["data"][number];
@@ -458,9 +459,9 @@ export type V2ReviewDirection = NonNullable<ApiQuery<"/v1/filings/{accession}/re
 export type V2FilingHoldingsResponse = ApiResponse<"/v1/filings/{accession}/holdings", "get">;
 export type V2FiledHolding = V2FilingHoldingsResponse["data"][number];
 /** `block_spans` is free JSON in the spec. */
-export type V2DocumentSectionsResponse = SecJson<ApiResponse<"/v1/document-versions/{version_id}/sections", "get">>;
+export type V2DocumentSectionsResponse = SecJson<ApiResponse<"/v1/filings/{accession}/documents/{name}/sections", "get">>;
 export type V2DocumentSection = V2DocumentSectionsResponse["data"][number];
-export type V2SectionOutline = NonNullable<ApiQuery<"/v1/document-versions/{version_id}/sections">["outline"]>;
+export type V2SectionOutline = NonNullable<ApiQuery<"/v1/filings/{accession}/documents/{name}/sections">["outline"]>;
 export type V2DatasetsResponse = ApiResponse<"/v1/datasets", "get">;
 export type V2SecDataset = V2DatasetsResponse["data"][number];
 /** `meta.index.matches` of a search without a company filter (null when the search names one). */

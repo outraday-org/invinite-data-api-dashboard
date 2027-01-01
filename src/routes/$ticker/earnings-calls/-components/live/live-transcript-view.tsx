@@ -2,7 +2,7 @@ import * as React from "react";
 
 import type { PlaybackSegment } from "@/lib/earnings/follow-along";
 import type { KeywordHighlight } from "@/lib/live/live-highlights";
-import type { LiveTurn, LiveTurnSpeaker } from "@/lib/live/live-transcript-reducer";
+import type { LiveTurn } from "@/lib/live/live-transcript-reducer";
 
 import { Badge } from "@/components/ui/badge";
 import { useV2Participants } from "@/lib/api/queries";
@@ -26,8 +26,8 @@ import { PlaybackTurnBlock, PlaybackTurns } from "../transcript/playback-turns";
  * heard turn is marked and what follows is faded; at the edge the newest turn is the heard one, so the page follows the
  * text as it arrives (Follow on). In Synced mode each word, partials too, shows once the audio reaches it.
  *
- * Provisional names: the name, "title, firm", and a "live" badge whose tooltip says where the name came from
- * ("provisional — from question cue, confidence 0.90"); no name → "Speaker N". Images by name from
+ * Provisional names: the name, "title, firm", and a "live" badge (its tooltip: the name is provisional); no name →
+ * "Speaker N". Images by name from
  * `/v1/participants?event=` when it already has one. Keyword hits (`useLiveCall().transcript.highlights`) are marked in
  * the turn that holds them. The final transcript replaces all of it once `has_transcript` is true (`call-tabs.tsx`).
  */
@@ -39,9 +39,7 @@ export function liveSpeakerName(label: null | string): string {
     return /^spk\d+$/i.test(label) ? `Speaker ${Number(label.slice(3)) + 1}` : `Speaker ${label}`;
 }
 
-function speakerSourceText(speaker: LiveTurnSpeaker): string {
-    return `provisional — from ${speaker.source.replaceAll("_", " ")}, confidence ${speaker.confidence.toFixed(2)}`;
-}
+const PROVISIONAL_NAME_TEXT = "provisional name, it may still change";
 
 /** A live turn's speaker for `TurnBlock` (an unnamed label reads "Speaker N" through `speakerName`). */
 function liveTurnSpeaker(turn: LiveTurn, images: SpeakerImages): TurnSpeaker {
@@ -60,15 +58,15 @@ function liveTurnSpeaker(turn: LiveTurn, images: SpeakerImages): TurnSpeaker {
     };
 }
 
-/** The "live" badge of a provisional name; an `llm` name is lighter. */
-function ProvisionalBadge({ speaker }: { speaker: LiveTurnSpeaker }) {
+/** The "live" badge of a provisional name. */
+function ProvisionalBadge() {
     return (
-        <Badge className={speaker.source === "llm" ? "opacity-70" : undefined} title={speakerSourceText(speaker)} variant="outline">
+        <Badge title={PROVISIONAL_NAME_TEXT} variant="outline">
             live
             <span className="sr-only">
                 {" "}
                 (
-                {speakerSourceText(speaker)}
+                {PROVISIONAL_NAME_TEXT}
                 )
             </span>
         </Badge>
@@ -167,7 +165,7 @@ export function LiveTranscript({ eventId }: { eventId: string }) {
                         <PlaybackTurns className={cn("flex flex-col gap-3", READING_COLUMN_CLASS)} segments={segments}>
                             {turns.map((turn, index) => (
                                 <PlaybackTurnBlock
-                                    badge={turn.speaker === null ? undefined : <ProvisionalBadge speaker={turn.speaker} />}
+                                    badge={turn.speaker === null ? undefined : <ProvisionalBadge />}
                                     index={index}
                                     key={turn.key}
                                     marks={marksByTurn.get(index) ?? NO_MARKS}

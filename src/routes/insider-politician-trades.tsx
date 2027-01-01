@@ -28,7 +28,7 @@ import { joinCompanyList, parseCompanyList } from "@/lib/company-list";
 import { DASH, formatDay, formatMoney, formatShares } from "@/lib/format";
 import { titleHead, WRAPPING_TABS_LIST_CLASS } from "@/lib/layout";
 import { liveOn, liveParam, useLiveDefault } from "@/lib/live/live-default";
-import { insiderCodeText } from "@/lib/sec/ownership";
+import { INSIDER_KIND_LABELS, insiderCodeText } from "@/lib/sec/ownership";
 import { feedKey } from "@/lib/trades/feed";
 import { feedTabOf, sideOptionsFor, tradesFeedSearchSchema } from "@/lib/trades/feed-search";
 import { useTradesFeed } from "@/lib/trades/use-trades-feed";
@@ -43,8 +43,6 @@ export const Route = createFileRoute("/insider-politician-trades")({
 const LIVE_TRADES_PLAN_NOTE = `The live trades feed needs the ${TIER_BADGE_LABELS[STREAM_TIER]} plan; the list below still works.`;
 
 const CHAMBER_OPTIONS = [{ label: "Both chambers", value: "all" }, { label: "House", value: "house" }, { label: "Senate", value: "senate" }] as const;
-
-const INSIDER_SIDE_LABELS: Record<V2InsiderTrade["side"], string> = { buy: "Buy", sell: "Sell" };
 
 function insiderRole(trade: V2InsiderTrade) {
     return [
@@ -127,7 +125,7 @@ export const FEED_COLUMNS: Array<ColumnDef<FeedTrade>> = [
             return trade.kind === "insider"
                 ? (
                         <div className="flex items-center gap-1.5">
-                            <Badge variant={trade.row.side === "buy" ? "secondary" : "outline"}>{INSIDER_SIDE_LABELS[trade.row.side]}</Badge>
+                            <Badge variant={trade.row.kind === "purchase" ? "secondary" : "outline"}>{INSIDER_KIND_LABELS[trade.row.kind]}</Badge>
                             <span className="text-muted-foreground text-xs" title={insiderCodeText(trade.row.coding_code) ?? undefined}>{trade.row.coding_code}</span>
                         </div>
                     )

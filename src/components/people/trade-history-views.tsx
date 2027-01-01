@@ -13,7 +13,7 @@ import { DataTable } from "@/components/ui/data-table";
 import { Notice } from "@/components/ui/notice";
 import { SegmentedButtons } from "@/components/ui/segmented-buttons";
 import { DASH, formatDay, formatMoney, formatShares } from "@/lib/format";
-import { insiderCodeText } from "@/lib/sec/ownership";
+import { INSIDER_KIND_LABELS, insiderCodeText } from "@/lib/sec/ownership";
 import { DEFAULT_RETURN_HORIZON, HORIZON_WORDS, insiderStance, politicianStance, RETURN_HORIZONS, SALE_READING_TEXT } from "@/lib/trades/returns";
 
 export const POLITICIAN_SIDE_LABELS: Record<V2PoliticianTrade["side"], string> = { exchange: "Exchange", purchase: "Purchase", sale: "Sale", sale_partial: "Partial sale" };
@@ -113,8 +113,6 @@ export function PoliticianTradeHistory({ scope, state, subject = "asset" }: { sc
     );
 }
 
-const INSIDER_SIDE_LABELS: Record<V2InsiderTrade["side"], string> = { buy: "Buy", sell: "Sell" };
-
 function insiderColumns(horizon: V2ReturnHorizon): Array<ColumnDef<V2InsiderTrade>> {
     return [
         { cell: ({ row }) => formatDay(row.original.transaction_date), header: "Traded", id: "transaction_date" },
@@ -131,13 +129,13 @@ function insiderColumns(horizon: V2ReturnHorizon): Array<ColumnDef<V2InsiderTrad
         {
             cell: ({ row }) => (
                 <div className="flex items-center gap-1.5">
-                    <Badge variant={row.original.side === "buy" ? "secondary" : "outline"}>{INSIDER_SIDE_LABELS[row.original.side]}</Badge>
+                    <Badge variant={row.original.kind === "purchase" ? "secondary" : "outline"}>{INSIDER_KIND_LABELS[row.original.kind]}</Badge>
                     <span className="text-muted-foreground text-xs" title={insiderCodeText(row.original.coding_code) ?? undefined}>{row.original.coding_code}</span>
                     {row.original.is_derivative && <Badge title="A derivative security (option, RSU, warrant)" variant="outline">Deriv.</Badge>}
                 </div>
             ),
-            header: "Side",
-            id: "side",
+            header: "Transaction",
+            id: "kind",
         },
         { cell: ({ row }) => <div className="text-right tabular-nums">{formatShares(row.original.shares)}</div>, header: () => <div className="text-right">Shares</div>, id: "shares" },
         { cell: ({ row }) => <div className="text-right tabular-nums">{row.original.share_price === null ? DASH : formatMoney(row.original.share_price)}</div>, header: () => <div className="text-right">Price</div>, id: "price" },

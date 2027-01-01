@@ -25,25 +25,19 @@ import { AsReportedExplainDialog } from "./as-reported-explain-dialog";
 import { FactExplainDialog } from "./fact-explain-dialog";
 import { FiledValuesDialog, filedValuesTarget } from "./filed-values";
 import {
-    proofStatusLabel,
     QualityCellMarker,
     qualityLabel,
     QualityLegend,
-    reasonCodeText,
-    sourceKindLabel,
 } from "./formula-breakdown";
 import { PeriodHeadLabel } from "./period-head";
 import { formatFlatCellValue, resolveReportedUnitKind } from "./reported-format";
 
 const formatterOf = (id: string) => (id === "is_effective_tax_rate" ? formatPercentCompact : formatNumberEnCompact);
 
-/** A cell's tooltip: canonical quality, source kind, proof availability, reason codes, unit and filing. */
+/** A cell's tooltip: canonical quality, unit and filing. */
 function cellTitle(cell: NonNullable<StatementLine["values"][number]>, isSummaryWithoutExplain: boolean) {
     const parts = [
         qualityLabel(cell.quality),
-        sourceKindLabel(cell.sourceKind),
-        cell.proofStatus !== "complete" ? proofStatusLabel(cell.proofStatus) : null,
-        cell.reasonCodes.length > 0 ? cell.reasonCodes.map(reasonCodeText).join("; ") : null,
         cell.unit ? `Unit: ${cell.unit}` : null,
         cell.accession ? `Filing ${cell.accession}` : null,
         isSummaryWithoutExplain ? "Switch to Detailed view for full formula proof" : null,

@@ -150,11 +150,7 @@ const stdNode = (metric_id: string, value: null | number, children?: Array<V2Sta
     ...(children ? { children } : {}),
     currency: "USD",
     metric_id,
-    proof_status: "complete",
     quality: "reported",
-    reason_codes: [],
-    scale: 6,
-    source_kind: "xbrl",
     unit: "usd",
     unit_kind: "money",
     value,
@@ -1409,10 +1405,10 @@ describe("Explain this number (`/v1/facts/{fact_id}`, `/v1/fact-places`)", () =>
         expect(view).toHaveTextContent("91 days");
     });
 
-    it("places: placed spots only, one per version × block, the table cell 1-based", () => {
+    it("places: placed spots only, one per document × block, the table cell 1-based", () => {
         expect(factPlaceTargets(V2_FACT_PLACES.data)).toEqual([
-            { blockId: "b00407", label: "Table row 7, column 4", versionId: "8be0b759-1a9d-5f89-8308-bd86185f5e1f" },
-            { blockId: "b00475", label: "Table row 8, column 4", versionId: "8be0b759-1a9d-5f89-8308-bd86185f5e1f" },
+            { accession: "0000320193-26-000071", blockId: "b00407", filename: "aapl-20260627.htm", label: "Table row 7, column 4" },
+            { accession: "0000320193-26-000071", blockId: "b00475", filename: "aapl-20260627.htm", label: "Table row 8, column 4" },
         ]);
     });
 
@@ -1439,7 +1435,7 @@ describe("Explain this number (`/v1/facts/{fact_id}`, `/v1/fact-places`)", () =>
 
         fireEvent.click(screen.getByRole("button", { name: "Table row 7, column 4" }));
 
-        expect(onOpenPlace).toHaveBeenCalledWith({ blockId: "b00407", label: "Table row 7, column 4", versionId: "8be0b759-1a9d-5f89-8308-bd86185f5e1f" });
+        expect(onOpenPlace).toHaveBeenCalledWith({ accession: "0000320193-26-000071", blockId: "b00407", filename: "aapl-20260627.htm", label: "Table row 7, column 4" });
     });
 
     it("a derived value shows its canonical formula proof; the places' plan gate is a notice beside the explanation", () => {
@@ -2760,10 +2756,7 @@ describe("Task 44 canonical FormulaBreakdown and quality indicators across both 
 
         summaryWithUnknown.data[0].statements.income_statement!.facts.is_total_revenue = {
             ...summaryWithUnknown.data[0].statements.income_statement!.facts.is_total_revenue,
-            proof_status: "unavailable",
             quality: null,
-            reason_codes: ["insufficient_evidence"],
-            source_kind: null,
         };
 
         render(

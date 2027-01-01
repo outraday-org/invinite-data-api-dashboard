@@ -28,7 +28,7 @@ describe("InsiderTradeHistory", () => {
     it("keeps person colors and both selections stable across loading/filter transitions, with controls below the description", () => {
         const rows = [
             trade({ owner_cik: "0000000001", reporting_person_name: "Person one", shares: 10 }),
-            trade({ owner_cik: "0000000002", reporting_person_name: "Person two", shares: 20, side: "buy" }),
+            trade({ kind: "purchase", owner_cik: "0000000002", reporting_person_name: "Person two", shares: 20 }),
         ];
 
         const { container, rerender } = render(<InsiderTradeHistory rows={rows} />);
@@ -72,9 +72,9 @@ describe("InsiderTradeHistory", () => {
 
     it("independently switches daily buys and negative sells between line and bar, with daily tooltips and loaded updates", async () => {
         const rows = [
-            trade({ owner_cik: "1", reporting_person_name: "Buyer Jane", shares: 20, side: "buy" }),
-            trade({ owner_cik: "2", reporting_person_name: "Seller Sam", shares: 10, side: "sell" }),
-            trade({ owner_cik: "3", reporting_person_name: "Earlier", shares: 5, side: "buy", transaction_date: "2026-11-01" }),
+            trade({ kind: "purchase", owner_cik: "1", reporting_person_name: "Buyer Jane", shares: 20 }),
+            trade({ kind: "sale", owner_cik: "2", reporting_person_name: "Seller Sam", shares: 10 }),
+            trade({ kind: "purchase", owner_cik: "3", reporting_person_name: "Earlier", shares: 5, transaction_date: "2026-11-01" }),
         ];
 
         const { container, rerender } = render(<InsiderTradeHistory rows={rows} />);
@@ -89,9 +89,9 @@ describe("InsiderTradeHistory", () => {
 
         expect(container.querySelectorAll(".recharts-line")).toHaveLength(2);
 
-        expect(screen.getByText("Buys / acquired", { selector: ".recharts-legend-item-text" })).toBeInTheDocument();
+        expect(screen.getByText("Bought", { selector: ".recharts-legend-item-text" })).toBeInTheDocument();
 
-        expect(screen.getByText("Sells / disposed", { selector: ".recharts-legend-item-text" })).toBeInTheDocument();
+        expect(screen.getByText("Sold", { selector: ".recharts-legend-item-text" })).toBeInTheDocument();
 
         expect(screen.getByText("-10", { selector: "tspan" })).toBeInTheDocument();
 
@@ -119,7 +119,7 @@ describe("InsiderTradeHistory", () => {
 
         expect(screen.getByRole("button", { name: "Daily" })).toHaveAttribute("aria-pressed", "true");
 
-        rerender(<InsiderTradeHistory rows={[...rows, trade({ shares: 50, side: "sell", transaction_date: "2026-10-01" })]} />);
+        rerender(<InsiderTradeHistory rows={[...rows, trade({ kind: "sale", shares: 50, transaction_date: "2026-10-01" })]} />);
 
         expect(screen.getByText("4 loaded rows · 4 plotted")).toBeInTheDocument();
 
@@ -139,7 +139,7 @@ describe("InsiderTradeHistory", () => {
     });
 
     it("switches between line and bar without changing the loaded scope", () => {
-        const { container } = render(<InsiderTradeHistory rows={[trade({ shares: 25, side: "sell" })]} />);
+        const { container } = render(<InsiderTradeHistory rows={[trade({ kind: "sale", shares: 25 })]} />);
 
         expect(screen.getByRole("button", { name: "Line" })).toHaveAttribute("aria-pressed", "true");
 
@@ -171,7 +171,7 @@ describe("InsiderTradeHistory", () => {
 
         expect(screen.getByText("Start", { selector: "tspan" })).toBeInTheDocument();
 
-        rerender(<InsiderTradeHistory rows={[...rows, trade({ is_derivative: true, shares: 30, side: "buy", transaction_date: "2026-10-01" })]} />);
+        rerender(<InsiderTradeHistory rows={[...rows, trade({ is_derivative: true, kind: "purchase", shares: 30, transaction_date: "2026-10-01" })]} />);
 
         expect(screen.getByText("3 loaded rows · 2 plotted")).toBeInTheDocument();
 
@@ -185,7 +185,7 @@ describe("InsiderTradeHistory", () => {
     });
 
     it("exposes the day's sellers and full quantities via the actual chart keyboard tooltip", async () => {
-        render(<InsiderTradeHistory rows={[trade({ reporting_person_name: "Seller Jane", shares: 12500, side: "sell" })]} />);
+        render(<InsiderTradeHistory rows={[trade({ kind: "sale", reporting_person_name: "Seller Jane", shares: 12500 })]} />);
 
         const chart = screen.getByRole("application");
 
@@ -203,9 +203,9 @@ describe("InsiderTradeHistory", () => {
     });
 
     it("lists every contributor with both sides rather than hiding offsetting trades or truncating owners", () => {
-        const rows = Array.from({ length: 20 }, (_, index) => trade({ owner_cik: String(index), reporting_person_name: `Insider ${index}`, shares: 10, side: "sell" }));
+        const rows = Array.from({ length: 20 }, (_, index) => trade({ kind: "sale", owner_cik: String(index), reporting_person_name: `Insider ${index}`, shares: 10 }));
 
-        rows.push(trade({ owner_cik: "0", reporting_person_name: "Insider 0", shares: 4, side: "buy" }));
+        rows.push(trade({ kind: "purchase", owner_cik: "0", reporting_person_name: "Insider 0", shares: 4 }));
 
         const point = insiderTradeHistory(rows).points[1];
 
@@ -227,7 +227,7 @@ describe("InsiderTradeHistory", () => {
 
         expect(screen.getByText("1 loaded row · 0 plotted")).toBeInTheDocument();
 
-        expect(screen.getByText(/No loaded transactions have/)).toBeInTheDocument();
+        expect(screen.getByText(/No loaded open-market purchase or sale has/)).toBeInTheDocument();
 
         expect(screen.queryByRole("application")).not.toBeInTheDocument();
 

@@ -60,14 +60,14 @@ describe("/ownership-filings · 13D / 13G (`GET /v1/beneficial-ownership`)", () 
         expect(screen.getByRole("button", { name: /export/i })).toBeInTheDocument();
     });
 
-    it("a 13D without a ticker links the filer page; no structured cover page says so", () => {
+    it("a 13D without a ticker links the filer page; a row without cover-page holders says so", () => {
         render(<BeneficialOwnershipList {...list} error={null} pages={[V2_BENEFICIAL_OWNERSHIP]} />);
 
         const row = screen.getByText("13D · activist").closest("tr")!;
 
         expect(within(row).getByRole("link", { name: "CIK 1234567" })).toHaveAttribute("href", "/sec/1234567");
 
-        expect(within(row).getByText("No structured form filed: open it on EDGAR")).toBeInTheDocument();
+        expect(within(row).getByText("No reporting person stated")).toBeInTheDocument();
     });
 
     it("a refused request (400) is a state, never an empty table", () => {

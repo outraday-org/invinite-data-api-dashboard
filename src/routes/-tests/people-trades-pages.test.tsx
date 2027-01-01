@@ -366,11 +366,11 @@ describe("trade history", () => {
     it("an insider's trades show returns for P / S only; other codes show — and a company is named by its CIK", () => {
         render(<InsiderTradeHistory scope="1007844" state={{ ...state, pages: [INSIDER_TRADES] }} />);
 
-        const sale = screen.getByText("Sell").closest("tr")!;
+        const sale = screen.getByText("Sale").closest("tr")!;
 
         expect(within(sale).getByText("−5.0%")).toHaveClass("text-emerald-600");
 
-        const grant = screen.getByText("Buy").closest("tr")!;
+        const grant = screen.getByText("Grant").closest("tr")!;
 
         expect(within(grant).getAllByText("—").length).toBeGreaterThanOrEqual(3);
 

@@ -19,18 +19,16 @@ import { callBadgeStatus } from "@/routes/$ticker/earnings-calls/-components/cal
 afterEach(cleanup);
 
 const REPORT_ONLY_CALENDAR: V2EventCalendar = {
-    call: { at: null, date: null, date_basis: "none", source: null, status: "no_call", time_quality: "none" },
-    fiscal_period_quality: "stated",
+    call: { at: null, date: null, status: "no_call" },
     report: { date: "2026-11-05", quality: "filing_acceptance", source: { accepted_at: "2026-11-05T11:01:59.000Z", accession: "0001193125-26-448358", form: "6-K" }, time_kind: "bmo" },
     status: "reported",
-    warnings: [],
 };
 
 const REPORT_ONLY: V2Event = { ...CALENDAR_EVENT, calendar: REPORT_ONLY_CALENDAR };
 
 describe("calendar semantics", () => {
-    it("a timed call: day and time apart, the time in the viewer's zone with its quality and source (no company zone)", () => {
-        render(
+    it("a timed call: day and time apart, the time in the viewer's zone (no company zone); only an expected time is marked", () => {
+        const { rerender } = render(
             <>
                 <CalendarDayCell event={CALENDAR_EVENT} />
                 <CalendarTimeCell event={CALENDAR_EVENT} />
@@ -38,17 +36,19 @@ describe("calendar semantics", () => {
             </>,
         );
 
-        expect(screen.getByText("first-party time · via wire")).toBeInTheDocument();
-
         expect(screen.queryByText(/America\/New_York/)).toBeNull();
 
+        expect(screen.queryByText(/may change/)).toBeNull();
+
         expect(screen.getByText("Reported")).toBeInTheDocument();
-    });
 
-    it("the meta line wraps at a fixed width (a nowrap table cell made the calendar wider than its column: no sticky day headings)", () => {
-        render(<CalendarTimeCell event={CALENDAR_EVENT} />);
+        rerender(<CalendarTimeCell event={{ ...CALENDAR_EVENT, time_status: "expected" }} />);
 
-        expect(screen.getByText("first-party time · via wire")).toHaveClass("whitespace-normal", "max-w-52");
+        expect(screen.getByText(/may change/)).toBeInTheDocument();
+
+        rerender(<CalendarTimeCell event={{ ...CALENDAR_EVENT, time_status: "date_only" }} />);
+
+        expect(screen.getByText("Time TBA")).toBeInTheDocument();
     });
 
     it("a report without a call renders 'No call' (no time taken from the release)", () => {
@@ -122,9 +122,9 @@ describe("validateCalendarSearch", () => {
 
 describe("public calendar and transcript availability", () => {
     it.each(lifecycle.fixtures)("old/candidate $name share public outcomes without capture details", (fixture) => {
-        const candidate = fixture.candidate as V2Event;
+        const candidate = fixture.candidate as unknown as V2Event;
 
-        const current = fixture.current as V2Event;
+        const current = fixture.current as unknown as V2Event;
 
         expect(callBadgeStatus(candidate, fixture.authoritative_live_member)).toBe(callBadgeStatus(current, fixture.authoritative_live_member));
 

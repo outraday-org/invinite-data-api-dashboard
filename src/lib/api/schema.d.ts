@@ -1689,7 +1689,7 @@ export interface paths {
          * Get a filing
          * @description Get one SEC filing and its available document versions.
          *
-         *     Use the accession from `GET /v1/filings`. With `expand=documents`, each document's `current_version_id` identifies the immutable version to read at `GET /v1/document-versions/{version_id}`. Add `parties` or `relations` to the expansion when needed.
+         *     Use the accession from `GET /v1/filings`. With `expand=documents`, read a document by its `filename` at `GET /v1/filings/{accession}/documents/{name}` (and `/sections`); `current_version_id` names the version that is served. Add `parties` or `relations` to the expansion when needed.
          */
         get: operations["getFiling"];
         put?: never;
@@ -1809,9 +1809,9 @@ export interface paths {
         };
         /**
          * Search filings grouped by accession
-         * @description Search SEC filing passages grouped by accession with verified pin locators, typed coverage gaps, and pagination.
+         * @description Search SEC filing passages grouped by accession with verified source locators, typed coverage gaps, and pagination.
          *
-         *     Each row represents one distinct filing accession with its representative passage, total matched units, matched filenames, source target, and expansion query. Filter by `symbol`, `form`, `item`, `exhibit_type`, `filed_at`, or expand one filing with `accession` and optional `filename` or `version_id`.
+         *     Each row represents one distinct filing accession with its representative passage, total matched units, matched filenames, source target, and expansion query. Filter by `symbol`, `form`, `item`, `exhibit_type`, `filed_at`, or expand one filing with `accession` and optional `filename`.
          *
          *     Mixed lists combining a multi-series trust fund with non-series subjects are rejected rather than post-filtered. Cursors bind to the query, resolved scope, filters, and index snapshot. Narrowing hints use `symbol`, `form`, and `filed_at`.
          */
@@ -2008,7 +2008,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/v1/document-versions/{version_id}": {
+    "/v1/filings/{accession}/documents/{name}": {
         parameters: {
             query?: never;
             header?: never;
@@ -2016,10 +2016,10 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Get a document version
-         * @description Get the content of one immutable SEC filing document.
+         * Get a filing document
+         * @description Get the content of one SEC filing document.
          *
-         *     Take `current_version_id` from `GET /v1/filings/{accession}` with `expand=documents`. Select content by block ID, page number or printed page label. Add `neighbors` or `footnotes` for context around the selected blocks.
+         *     `name` is the document's `filename` from `GET /v1/filings/{accession}` with `expand=documents`. The newest version of the document is served; the answer names it as `version_id`. Select content by block ID, page number or printed page label. Add `neighbors` or `footnotes` for context around the selected blocks.
          *
          *     If the selection is truncated, `selection.next_block` identifies the next block.
          */
@@ -2032,7 +2032,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/v1/document-versions/{version_id}/sections": {
+    "/v1/filings/{accession}/documents/{name}/sections": {
         parameters: {
             query?: never;
             header?: never;
@@ -2040,10 +2040,10 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * List a document version's sections
+         * List a document's sections
          * @description List the section outline of an SEC filing document.
          *
-         *     Use a `current_version_id` from `GET /v1/filings/{accession}` with `expand=documents`. The default uses generic headings when available and otherwise uses the filing's item outline. Each section identifies the blocks to read in the same version.
+         *     `name` is the document's `filename` from `GET /v1/filings/{accession}` with `expand=documents`; its newest version is read. The default uses generic headings when available and otherwise uses the filing's item outline. Each section identifies the blocks to read in the document.
          *
          *     With sections-only projection enabled, derived primary 10-K/10-Q/8-K filings and amendments can receive item outlines without legacy processing; not-yet-projected versions answer pending.
          *
@@ -2058,7 +2058,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/v1/document-versions/{version_id}/figures/{block_id}": {
+    "/v1/filings/{accession}/documents/{name}/figures/{block_id}": {
         parameters: {
             query?: never;
             header?: never;
@@ -2067,9 +2067,9 @@ export interface paths {
         };
         /**
          * Get a figure
-         * @description Get a figure from a specific SEC filing document version.
+         * @description Get a figure from a SEC filing document.
          *
-         *     Take `current_version_id` from `GET /v1/filings/{accession}` with `expand=documents` and the figure's `block_id` from that document version. The figure comes with its citation and an image when available.
+         *     Take `block_id` from the document at `GET /v1/filings/{accession}/documents/{name}`. The figure comes with its citation and an image when available.
          */
         get: operations["getDocumentFigure"];
         put?: never;
@@ -2091,7 +2091,7 @@ export interface paths {
          * List where facts appear in a document
          * @description List the locations of financial facts in filing documents.
          *
-         *     Use `document_version` to find facts in a filing document, or `fact` to locate the source facts behind a standardized value. Supply both to restrict that fact's locations to one version. Unresolved source locations can give a fact partial coverage.
+         *     Use `fact` to locate the source facts behind a standardized value, and `filing` to restrict them to one filing. Each location names its filing (`accession`, `filename`) and the document version it was read in. Unresolved source locations can give a fact partial coverage.
          *
          *     Use `status` to narrow the locations. A filtered page can hold fewer rows than `limit` while `has_more` is true. Continue with `next_cursor`.
          */
@@ -2378,6 +2378,8 @@ export interface paths {
          *     Use `company` for an issuer's insiders or `owner` for one insider's transactions across every issuer (an insider's CIK or name); with neither, the newest transactions across every covered company are listed. Results run from newest filing to oldest and include Form 4 transactions and any transaction lines supplied for Forms 3 and 5.
          *
          *     Both derivative and non-derivative transactions appear. Use `is_derivative=false` for non-derivative transactions alone.
+         *
+         *     Every row names what it is in `kind` (filter `kind=`): only `purchase` and `sale` are market trades. `acquired_disposed` says which way the holding moved.
          */
         get: operations["listInsiderTrades"];
         put?: never;
@@ -2445,7 +2447,7 @@ export interface paths {
          *
          *     Supply company, owner, or both to intersect the two filters. These positions reflect the latest reported evidence and can lag later changes. A filter spanning more than 20 summary scopes must be narrowed.
          *
-         *     Use the returned snapshot for drilldown. If the pin expires, start again without a cursor or snapshot.
+         *     Page with `next_cursor`; a cursor that has expired answers that the list must be read again from the first page.
          */
         get: operations["listInsiderPositions"];
         put?: never;
@@ -2467,7 +2469,7 @@ export interface paths {
          * Get a reported position or unresolved issue
          * @description Get one latest reported insider position or unresolved issue.
          *
-         *     Pass the snapshot from the list to select the same reported evidence and membership. If the pin expires, start the list again without a cursor or snapshot.
+         *     The newest reported evidence is served.
          */
         get: operations["getInsiderPosition"];
         put?: never;
@@ -2489,7 +2491,7 @@ export interface paths {
          * List retained position observations
          * @description List the retained source observations for a position or unresolved issue.
          *
-         *     Pass the snapshot from the list to keep detail and observations on the same publication. If the pin expires, start the list again without a cursor or snapshot.
+         *     The newest reported evidence is served.
          */
         get: operations["listInsiderPositionObservations"];
         put?: never;
@@ -2833,7 +2835,7 @@ export interface paths {
          *
          *     Select `basis=as_reported` (default) or offering-scoped `basis=standardized`, and use `filing` for one retained accession or `as_of` for a New York cutoff date (mutually exclusive). Periods are stated by date, not by fiscal label, and never appear in `/v1/financials/*` or Screen. One IPO id serves its main registration's statements, else another's; an older id still answers.
          *
-         *     Each cell carries canonical proof and unit metadata (`quality`, `source_kind`, `proof_status`, `reason_codes`, `unit_kind`, `currency`, `scale`, `source_cell` and optional `formula` when `with_formula=true`) independently from period `source.kind`. Values stay exact signed decimal strings in the statement's reporting currency.
+         *     Each cell carries its quality and unit (`quality`, `unit_kind`, `currency`, `source_cell` and optional `formula` when `with_formula=true`) independently from period `source.kind`. Values stay exact signed decimal strings in the statement's reporting currency.
          *
          *     Coverage is limited to admissible S-1, S-1/A, F-1 and F-1/A filings; unsupported forms or missing statements return `not_covered`. Unresolved publications return pending or partial coverage with `meta.coverage.reason` where it is known, and historical cutoffs never fall back to current.
          */
@@ -2925,9 +2927,9 @@ export interface paths {
         };
         /**
          * Get an event
-         * @description Get one company event and its scheduling history.
+         * @description Get one company event, an earnings call by default, by its ID.
          *
-         *     Use the event ID from `GET /v1/events`. Request `expand=calendar` for the calendar entry or `expand=observations` for the dated observations behind its schedule.
+         *     Use the event ID from `GET /v1/events`. Request `expand=calendar` for the calendar entry.
          *
          *     Expired events remain available by ID. An unknown or unavailable event returns `404 not_found`.
          */
@@ -3189,11 +3191,11 @@ export interface paths {
          * Get an event's transcript
          * @description Get a call transcript as a sequence of speaker turns.
          *
-         *     Read the current version or choose `version`. The raw layer supports `include=words`; the cleaned layer omits word timings, turn end times and speaker confidence. In both, `paragraph_offsets` splits a long turn into paragraphs; it is generated structure, and `text` stays unchanged. A missing transcript, version or cleaned layer returns `404 not_found`.
+         *     The newest text is served; the answer names its `version`. The raw layer supports `include=words`; the cleaned layer omits word timings, turn end times. In both, `paragraph_offsets` splits a long turn into paragraphs; it is generated structure, and `text` stays unchanged. A missing transcript or cleaned layer returns `404 not_found`.
          *
          *     The call-relative `qa_start_ms` can begin when a host opens submitted questions, not when the host invites them. It is null on a live version, an untimed opening turn or a call with no detected Q&A. `pdf` counts against the daily document budget and is null past it or when no PDF exists.
          *
-         *     The base charge is 5 credits; with `include=words`, 1,001–2,000 turns cost 6. Matching conditional requests cost zero. A word-inclusive transcript over 2,000 turns or 8 MiB uncompressed returns `503 unavailable` with no partial turns or charge. Try another version or transcript-text.
+         *     The base charge is 5 credits; with `include=words`, 1,001–2,000 turns cost 6. Matching conditional requests cost zero. A word-inclusive transcript over 2,000 turns or 8 MiB uncompressed returns `503 unavailable` with no partial turns or charge. Use transcript-text.
          */
         get: operations["getTranscript"];
         put?: never;
@@ -3215,7 +3217,7 @@ export interface paths {
          * Get an event's transcript as text
          * @description Get the text of a call in one block or by section.
          *
-         *     Use `split=sections` for prepared remarks and questions and answers in the selected `version`. If neither section is available, the response supplies one `full` block.
+         *     Use `split=sections` for prepared remarks and questions and answers of the newest text. If neither section is available, the response supplies one `full` block.
          *
          *     The call-relative `qa_start_ms` is null for a live version or when there is no timed Q&A boundary.
          */
@@ -3258,12 +3260,12 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Diff two transcript versions
-         * @description Compare two published transcript versions word by word.
+         * Diff the newest transcript with the one before
+         * @description Compare the newest published transcript of a call with the version before it, word by word.
          *
-         *     Pass version numbers from `GET /v1/events/{event_id}/transcript-versions` in `from` and `to`. The comparison uses cleaned text when both versions have it.
+         *     The answer names both versions. The comparison uses cleaned text when both have it.
          *
-         *     An unknown or unpublished version returns `404 not_found`. A `400 invalid_parameter` for `from` means the changes exceed the comparison limit. Choose closer versions.
+         *     A call with one published version returns `404 not_found`.
          */
         get: operations["getTranscriptDiff"];
         put?: never;
@@ -3361,7 +3363,7 @@ export interface paths {
          *
          *     Select a `company` or `event`. Guidance comes from call transcripts and results releases. Where available, citations point to the source and `change_vs_prior` compares the figures with the earlier forecast for the same metric, period, basis, kind, unit and currency.
          *
-         *     The newest calls appear first. A point target is served as `midpoint` with `low` and `high` null. Guidance without a number keeps its statement (`statement_text`, `qualifier`); `qualitative` selects numeric or numberless items and `statement_kind` selects outlook, capital-allocation, dividend-declaration or repurchase-authorization statements.
+         *     The newest calls appear first. A point target is served as `midpoint` with `low` and `high` null. Guidance without a number keeps its statement (`statement_text`, `qualifier`); `qualitative` selects numeric or numberless items.
          *
          *     `metric` takes canonical keys only; the retired generic `other` answers 400. A cursor from before this major's cutover answers 400 `cursor_mismatch`: start again from the first page.
          */
@@ -3459,7 +3461,7 @@ export interface paths {
          *
          *     Select a `company` or `event` for materials from its investor relations library and calls, including presentations. Use kinds from `GET /v1/catalog/document-kinds` to narrow the list.
          *
-         *     This collection covers company publications. SEC filing documents are available under Filings at `GET /v1/document-versions/{version_id}`.
+         *     This collection covers company publications. SEC filing documents are available under Filings at `GET /v1/filings/{accession}/documents/{name}`.
          *
          *     Issuer and SEC source citations are separate from mirrors. `url` and `pages_url` count against the daily document budget and are null past it; `source_url` links to the origin and its own terms.
          */
@@ -3715,7 +3717,7 @@ export interface paths {
          * Get an alert
          * @description Get the current rule and state of one alert.
          *
-         *     Read the alert’s `version` before editing it. The fire count and most recent fire time show whether the rule has fired. Returns `503` when the alerts platform is switched off.
+         *     The fire count and most recent fire time show whether the rule has fired. Returns `503` when the alerts platform is switched off.
          */
         get: operations["getAlert"];
         put?: never;
@@ -3737,7 +3739,7 @@ export interface paths {
          *
          *     Needs a paid Data plan; Free receives `403 plan_required`.
          *
-         *     A supplied `condition`, `trigger` or `webhook_ids` replaces that part of the rule. The alert keeps its type. Send the `version` from your last read to reject a concurrent edit with `409`. Returns `503` when the alerts platform is switched off.
+         *     A supplied `condition`, `trigger` or `webhook_ids` replaces that part of the rule. The alert keeps its type. The last write wins. Returns `503` when the alerts platform is switched off.
          *
          *     Send type with condition. An alert's type cannot change; create a new alert of another type. Settings-only changes may omit type; trigger-only edits are validated against the stored type.
          */
@@ -5077,8 +5079,6 @@ export interface components {
                 isin?: string | null;
                 /** @description SEDOL (issuer files only) */
                 sedol?: string | null;
-                /** @description How `cik` was found: cusip_cache, isin, ticker, not_equity or unresolved */
-                resolution?: string | null;
                 holding_instrument_id?: components["schemas"]["InstrumentId"] | null;
             };
             /** @description equity, fixed_income, cash, derivative, fund, commodity, crypto or other */
@@ -5519,8 +5519,6 @@ export interface components {
             firm: string | null;
             /** @description operator, executive, analyst, ir_host or unknown; null = unresolved label */
             role: string | null;
-            /** @description Naming confidence 0..1 */
-            confidence: number | null;
             /** @description Quotes the name was resolved from */
             evidence: {
                 /** @description Verbatim quote */
@@ -6087,7 +6085,7 @@ export interface components {
             filed_at: string;
             /** @description true when a later filing restated this period (point-in-time reads only) */
             restated: boolean;
-            /** @description true while the period's values are preliminary, for one of two reasons: they are the figures of an earnings release (8-K) published before the quarterly or annual report states them (`source_kind` `press_release`), or the key numbers of a new 10-Q / 10-K whose full calculation still runs (`source_kind` `xbrl`, reason code `preliminary_calculation_pending`, for a few minutes). The finished report's rendering replaces both (false) */
+            /** @description true while the period's values are preliminary, for one of two reasons: they are the figures of an earnings release (8-K) published before the quarterly or annual report states them, or the key numbers of a new 10-Q / 10-K whose full calculation still runs (for a few minutes). The finished report's rendering replaces both (false) */
             is_preliminary: boolean;
         };
         /**
@@ -6110,18 +6108,6 @@ export interface components {
              */
             quality: "reported" | "calculated" | "estimated" | null;
             /**
-             * @description Evidenced origin of the value (xbrl, html, press_release, calculation) or null when unresolved
-             * @enum {string|null}
-             */
-            source_kind: "xbrl" | "html" | "press_release" | "calculation" | null;
-            /**
-             * @description Availability of proof for this value (complete, partial, unavailable)
-             * @enum {string}
-             */
-            proof_status: "complete" | "partial" | "unavailable";
-            /** @description Machine-readable reason codes explaining partial, estimated, or unavailable proof (empty when complete) */
-            reason_codes: string[];
-            /**
              * @description Normalized display unit kind derived from metric and verified source evidence
              * @enum {string}
              */
@@ -6130,8 +6116,6 @@ export interface components {
             unit: string | null;
             /** @description ISO-4217 currency code for monetary and per-share values when proved, else null */
             currency: string | null;
-            /** @description Original printed table multiplier scale when proved (never a second adjustment to value), else null */
-            scale: number | null;
         };
         /**
          * StandardizedDetailedPeriod
@@ -6211,18 +6195,6 @@ export interface components {
              */
             quality: "reported" | "calculated" | "estimated" | null;
             /**
-             * @description Evidenced origin of the value (xbrl, html, press_release, calculation) or null when unresolved
-             * @enum {string|null}
-             */
-            source_kind: "xbrl" | "html" | "press_release" | "calculation" | null;
-            /**
-             * @description Availability of proof for this value (complete, partial, unavailable)
-             * @enum {string}
-             */
-            proof_status: "complete" | "partial" | "unavailable";
-            /** @description Machine-readable reason codes explaining partial, estimated, or unavailable proof (empty when complete) */
-            reason_codes: string[];
-            /**
              * @description Normalized display unit kind derived from metric and verified source evidence
              * @enum {string}
              */
@@ -6231,8 +6203,6 @@ export interface components {
             unit: string | null;
             /** @description ISO-4217 currency code for monetary and per-share values when proved, else null */
             currency: string | null;
-            /** @description Original printed table multiplier scale when proved (never a second adjustment to value), else null */
-            scale: number | null;
             source_cell: components["schemas"]["FormulaSourceCell"];
             /**
              * @description Id of this standardized fact (`GET /v1/facts/{fact_id}` explains it)
@@ -6527,18 +6497,6 @@ export interface components {
              */
             quality: "reported" | "calculated" | "estimated" | null;
             /**
-             * @description Evidenced origin of the value (xbrl, html, press_release, calculation) or null when unresolved
-             * @enum {string|null}
-             */
-            source_kind: "xbrl" | "html" | "press_release" | "calculation" | null;
-            /**
-             * @description Availability of proof for this value (complete, partial, unavailable)
-             * @enum {string}
-             */
-            proof_status: "complete" | "partial" | "unavailable";
-            /** @description Machine-readable reason codes explaining partial, estimated, or unavailable proof (empty when complete) */
-            reason_codes: string[];
-            /**
              * @description Normalized display unit kind derived from metric and verified source evidence
              * @enum {string}
              */
@@ -6547,8 +6505,6 @@ export interface components {
             unit: string | null;
             /** @description ISO-4217 currency code for monetary and per-share values when proved, else null */
             currency: string | null;
-            /** @description Original printed table multiplier scale when proved (never a second adjustment to value), else null */
-            scale: number | null;
             /** @description The catalog metrics that make up this metric, with the weights the standardized calculation uses when it builds a missing total from them. A total the filer reported can differ from Σ `weight` × the terms' values (a term the filer does not state, or a part the catalog does not classify): treat the difference as a remainder. A term may name a metric that is not in this response (`metrics`, or no value this period). Absent when the metric has none or the rendering predates the field */
             calculation?: components["schemas"]["StandardizedCalculationTerm"][];
             /** @description Nested child facts (only present if there are children) */
@@ -6635,18 +6591,6 @@ export interface components {
              */
             quality: "reported" | "calculated" | "estimated" | null;
             /**
-             * @description Evidenced origin of the value (xbrl, html, press_release, calculation) or null when unresolved
-             * @enum {string|null}
-             */
-            source_kind: "xbrl" | "html" | "press_release" | "calculation" | null;
-            /**
-             * @description Availability of proof for this value (complete, partial, unavailable)
-             * @enum {string}
-             */
-            proof_status: "complete" | "partial" | "unavailable";
-            /** @description Machine-readable reason codes explaining partial, estimated, or unavailable proof (empty when complete) */
-            reason_codes: string[];
-            /**
              * @description Normalized display unit kind derived from metric and verified source evidence
              * @enum {string}
              */
@@ -6655,8 +6599,6 @@ export interface components {
             unit: string | null;
             /** @description ISO-4217 currency code for monetary and per-share values when proved, else null */
             currency: string | null;
-            /** @description Original printed table multiplier scale when proved (never a second adjustment to value), else null */
-            scale: number | null;
         };
         /**
          * AsReportedMemberFact
@@ -6676,18 +6618,6 @@ export interface components {
              */
             quality: "reported" | "calculated" | "estimated" | null;
             /**
-             * @description Evidenced origin of the value (xbrl, html, press_release, calculation) or null when unresolved
-             * @enum {string|null}
-             */
-            source_kind: "xbrl" | "html" | "press_release" | "calculation" | null;
-            /**
-             * @description Availability of proof for this value (complete, partial, unavailable)
-             * @enum {string}
-             */
-            proof_status: "complete" | "partial" | "unavailable";
-            /** @description Machine-readable reason codes explaining partial, estimated, or unavailable proof (empty when complete) */
-            reason_codes: string[];
-            /**
              * @description Normalized display unit kind derived from metric and verified source evidence
              * @enum {string}
              */
@@ -6696,8 +6626,6 @@ export interface components {
             unit: string | null;
             /** @description ISO-4217 currency code for monetary and per-share values when proved, else null */
             currency: string | null;
-            /** @description Original printed table multiplier scale when proved (never a second adjustment to value), else null */
-            scale: number | null;
             /** @description Taxonomy label of the concept. */
             label: string;
             /** @description The member caption printed on the statement row. */
@@ -6804,18 +6732,6 @@ export interface components {
              */
             quality: "reported" | "calculated" | "estimated" | null;
             /**
-             * @description Evidenced origin of the value (xbrl, html, press_release, calculation) or null when unresolved
-             * @enum {string|null}
-             */
-            source_kind: "xbrl" | "html" | "press_release" | "calculation" | null;
-            /**
-             * @description Availability of proof for this value (complete, partial, unavailable)
-             * @enum {string}
-             */
-            proof_status: "complete" | "partial" | "unavailable";
-            /** @description Machine-readable reason codes explaining partial, estimated, or unavailable proof (empty when complete) */
-            reason_codes: string[];
-            /**
              * @description Normalized display unit kind derived from metric and verified source evidence
              * @enum {string}
              */
@@ -6824,8 +6740,6 @@ export interface components {
             unit: string | null;
             /** @description ISO-4217 currency code for monetary and per-share values when proved, else null */
             currency: string | null;
-            /** @description Original printed table multiplier scale when proved (never a second adjustment to value), else null */
-            scale: number | null;
             source_cell: components["schemas"]["FormulaSourceCell"];
             /** @description The concept's taxonomy label */
             label: string | null;
@@ -6890,18 +6804,6 @@ export interface components {
              */
             quality: "reported" | "calculated" | "estimated" | null;
             /**
-             * @description Evidenced origin of the value (xbrl, html, press_release, calculation) or null when unresolved
-             * @enum {string|null}
-             */
-            source_kind: "xbrl" | "html" | "press_release" | "calculation" | null;
-            /**
-             * @description Availability of proof for this value (complete, partial, unavailable)
-             * @enum {string}
-             */
-            proof_status: "complete" | "partial" | "unavailable";
-            /** @description Machine-readable reason codes explaining partial, estimated, or unavailable proof (empty when complete) */
-            reason_codes: string[];
-            /**
              * @description Normalized display unit kind derived from metric and verified source evidence
              * @enum {string}
              */
@@ -6910,8 +6812,6 @@ export interface components {
             unit: string | null;
             /** @description ISO-4217 currency code for monetary and per-share values when proved, else null */
             currency: string | null;
-            /** @description Original printed table multiplier scale when proved (never a second adjustment to value), else null */
-            scale: number | null;
             source_cell: components["schemas"]["FormulaSourceCell"];
             /** @description Taxonomy label of the concept. */
             label: string;
@@ -7004,18 +6904,6 @@ export interface components {
              */
             quality?: "reported" | "calculated" | "estimated" | null;
             /**
-             * @description Evidenced origin of the value (xbrl, html, press_release, calculation) or null when unresolved
-             * @enum {string|null}
-             */
-            source_kind?: "xbrl" | "html" | "press_release" | "calculation" | null;
-            /**
-             * @description Availability of proof for this value (complete, partial, unavailable)
-             * @enum {string}
-             */
-            proof_status?: "complete" | "partial" | "unavailable";
-            /** @description Machine-readable reason codes explaining partial, estimated, or unavailable proof (empty when complete) */
-            reason_codes?: string[];
-            /**
              * @description Normalized display unit kind derived from metric and verified source evidence
              * @enum {string}
              */
@@ -7024,8 +6912,6 @@ export interface components {
             unit?: string | null;
             /** @description ISO-4217 currency code for monetary and per-share values when proved, else null */
             currency?: string | null;
-            /** @description Original printed table multiplier scale when proved (never a second adjustment to value), else null */
-            scale?: number | null;
             /** @description Set with `value`: the company's own caption of the line item (null when not extracted) */
             company_label?: string | null;
             /** @description Set with `value`: the lines the filer's calculation linkbase sums into this line, as filed: `value` = Σ `weight` × the term's `value` when every term has a value this period, as the filer states it (an inconsistent linkbase or a restated term can leave a difference). Weights follow `display_sign`. A term may name a line that is not in this response (`metrics`, `reported_only`, or no value this period). Absent when the filer states no calculation for the line or the rendering predates the field */
@@ -8031,10 +7917,15 @@ export interface components {
             type: string | null;
             /** @description Description */
             description: string | null;
-            /** @description The document version serving its content (`GET /v1/document-versions/{id}`) */
+            /** @description The document version serving its content (`GET /v1/filings/{accession}/documents/{name}`) */
             current_version_id: string | null;
-            /** @description Mirror reference; counts against the daily SEC mirror budget and is null past it. */
+            /** @description Mirror reference; counts against the daily SEC mirror budget. null when `source_url_withheld` says why, or when the file is not stored. */
             source_url: string | null;
+            /**
+             * @description Why `source_url` is null: `helper_file` = a page of the XBRL viewer or an XBRL file, which has no storage link (the filing's XBRL zip has one, and EDGAR at `edgar_index_url` serves every file); `daily_limit` = the daily SEC mirror budget is used up; `budget_unavailable` = the budget could not be checked, so retry. null = nothing was withheld. Treat an unknown value as withheld.
+             * @enum {string|null}
+             */
+            source_url_withheld: "helper_file" | "daily_limit" | "budget_unavailable" | null;
             /** @description Size of the original file in bytes; null = unknown */
             bytes: number | null;
         };
@@ -8087,8 +7978,6 @@ export interface components {
                 isin?: string | null;
                 /** @description A fund held as a security: its fund key; null otherwise */
                 fund_key?: string | null;
-                /** @description N-PORT: how the issuer was found (cusip_cache, isin, ticker, not_equity, unresolved); null otherwise */
-                resolution?: string | null;
             };
             /**
              * @description 13f = a manager's quarterly 13F report, nport = a fund's public N-PORT report, issuer_file = an ETF's own daily / monthly holdings file
@@ -8449,10 +8338,6 @@ export interface components {
                 printed: string | null;
             };
             section: {
-                /** @enum {string} */
-                status: "verified" | "unavailable";
-                /** @enum {string|null} */
-                source: "legacy_outline" | "block_section_path" | null;
                 key: string | null;
                 part: string | null;
                 item: string | null;
@@ -8474,12 +8359,6 @@ export interface components {
          * @description Independently usable pinned source target or honest fallback for the group
          */
         FilingGroupTarget: {
-            /** @enum {string} */
-            status: "pinned" | "fallback" | "unavailable";
-            reason: string | null;
-            /** @enum {string} */
-            pin_state: "current" | "superseded" | "unavailable";
-            is_head: boolean;
             /** Format: uuid */
             version_id: string;
             accession: string;
@@ -8499,9 +8378,6 @@ export interface components {
             path: string;
             accession: string;
             filename: string | null;
-            /** Format: uuid */
-            version_id: string | null;
-            exact_legacy: boolean;
         };
         /**
          * GroupedSearchWindow
@@ -9236,11 +9112,6 @@ export interface components {
         };
         /** DocumentSection */
         DocumentSection: {
-            /**
-             * @description legacy = the existing section ids; generic = other headings
-             * @enum {string}
-             */
-            outline?: "legacy" | "generic";
             /** @description Position in its outline */
             ordinal?: number;
             /** @description The section id of the legacy sections route (null for generic) */
@@ -9314,10 +9185,12 @@ export interface components {
             pdf_box: number[] | null;
             /** @description SHA-256 of the source document */
             source_sha256: string | null;
-            /** @description Annotated-rendition alias */
-            legacy_id: string | null;
             /** @description Mirror reference; counts against the daily SEC mirror budget and is null past it. */
             rendition_url: string | null;
+            /** @description Accession number of the filing */
+            accession: string;
+            /** @description Document name within the filing */
+            filename: string;
         };
         Holder: components["schemas"]["HolderPosition"] | components["schemas"]["BeneficialHolder"];
         /**
@@ -9371,8 +9244,6 @@ export interface components {
                 isin?: string | null;
                 /** @description A fund held as a security: its fund key; null otherwise */
                 fund_key?: string | null;
-                /** @description N-PORT: how the issuer was found (cusip_cache, isin, ticker, not_equity, unresolved); null otherwise */
-                resolution?: string | null;
                 /** @description Permanent canonical instrument ID of the held security class; null when unresolved or issuer-only. */
                 holding_instrument_id?: components["schemas"]["InstrumentId"] | null;
             };
@@ -9566,8 +9437,6 @@ export interface components {
                 isin?: string | null;
                 /** @description A fund held as a security: its fund key; null otherwise */
                 fund_key?: string | null;
-                /** @description N-PORT: how the issuer was found (cusip_cache, isin, ticker, not_equity, unresolved); null otherwise */
-                resolution?: string | null;
                 holding_instrument_id?: components["schemas"]["InstrumentId"] | null;
             };
             /**
@@ -9710,10 +9579,10 @@ export interface components {
             /** @description Shares held before the transaction */
             shares_owned_before_transaction?: number | null;
             /**
-             * @description buy = acquired (A), sell = disposed (D)
+             * @description What the row is, from `coding_code`: `purchase` (P) and `sale` (S) are market trades; `grant` (A), `exercise` (M, X), `conversion` (C), `tax_withholding` (F), `gift` (G), `other` (every other code) are not.
              * @enum {string}
              */
-            side: "buy" | "sell";
+            kind: "purchase" | "sale" | "grant" | "exercise" | "conversion" | "tax_withholding" | "gift" | "other";
             /**
              * Format: date
              * @description Date of the transaction (YYYY-MM-DD); older sec_api rows may leave it null, while newer sec_api, edgar (the realtime feed built from the filing's own XML) and f345 rows fill it
@@ -9763,12 +9632,6 @@ export interface components {
             footnotes: components["schemas"]["InsiderTradeFootnote"][] | null;
             /** @description true = the filer marked the transaction as made under a Rule 10b5-1 trading plan; sec_api rows leave it null, while edgar (the realtime feed built from the filing's own XML) and f345 rows fill it */
             is_10b5_1: boolean | null;
-            /**
-             * @description Origin of the row: sec_api = the earlier realtime Form 4 feed (leaves footnotes and is_10b5_1 null; older sec_api rows may also leave transaction_date, direct_indirect, nature_of_ownership and derivative fields null); edgar = the realtime feed built from the SEC filing's own XML (Forms 3, 4, 5), one row per reporting owner, which fills them; f345 = the SEC insider transactions dataset (Forms 3, 4, 5), whose rows carry the fields above
-             * @example sec_api
-             * @enum {string}
-             */
-            source: "sec_api" | "f345" | "edgar";
             returns_after?: components["schemas"]["ReturnsAfter"] | null;
         };
         /**
@@ -10158,12 +10021,6 @@ export interface components {
             underlying_shares: number | null;
             /** @description The filing's footnotes referenced by this line */
             footnotes: components["schemas"]["InsiderTradeFootnote"][] | null;
-            /**
-             * @description f345 = the SEC Form 3/4/5 data set (quarterly, the record); sec_api = the earlier realtime feed; edgar = the realtime feed built from the SEC filing's own XML
-             * @example f345
-             * @enum {string}
-             */
-            source: "f345" | "sec_api" | "edgar";
         };
         InsiderPositionList: {
             data: components["schemas"]["InsiderPositionRecord"][];
@@ -10212,7 +10069,6 @@ export interface components {
             id: string;
             title: string;
             underlying_class_id: string | null;
-            share_basis: string | null;
         };
         InsiderOwnershipAccount: {
             id: string;
@@ -10267,26 +10123,14 @@ export interface components {
         InsiderPositionReason: "ambiguous_grant" | "missing_source_history" | "same_day_order_unknown" | "missing_conversion" | "unsupported_exposure" | "unproven_security_class" | "unproven_split_basis" | "ownership_overlap" | "legacy_field_attachment_unknown" | "source_incomplete" | "expired_instrument" | "conflicting_correction";
         InsiderPositionSource: {
             accession: string;
-            checksum: string;
             /** Format: uri */
             document_url: string | null;
-            locator: string | null;
             /** Format: date */
             report_date: string | null;
             /** Format: date-time */
             filed_at: string | null;
             /** Format: date-time */
             accepted_at: string | null;
-            evidence: components["schemas"]["InsiderFieldEvidence"][];
-        };
-        InsiderFieldEvidence: {
-            /** @enum {string} */
-            attachment: "field" | "row";
-            field_path: string | null;
-            footnote_id: string | null;
-            text: string | null;
-            source_row_key: string | null;
-            document_ordinal: number | null;
         };
         InsiderUnresolvedPosition: {
             id: string;
@@ -10307,7 +10151,6 @@ export interface components {
             sources: components["schemas"]["InsiderPositionSource"][];
         };
         InsiderPositionMeta: {
-            snapshot: string;
             /** Format: date-time */
             snapshot_expires_at: string;
             readiness: components["schemas"]["InsiderPositionReadiness"];
@@ -10490,12 +10333,6 @@ export interface components {
              */
             purpose: string | null;
             /**
-             * @description parsed = the structured XML was read; no_structured_document = the filing has no XML form (its values are null); failed = the XML could not be read (its values are null)
-             * @example parsed
-             * @enum {string}
-             */
-            parse_state: "parsed" | "no_structured_document" | "failed";
-            /**
              * @description The filing's EDGAR index page
              * @example https://www.sec.gov/Archives/edgar/data/320193/000010290925000123/0000102909-25-000123-index.htm
              */
@@ -10652,20 +10489,8 @@ export interface components {
             acquisitions: components["schemas"]["InsiderSaleNoticeAcquisition"][];
             /** @description The seller's sales of the issuer's securities in the past three months */
             sales_past_3_months: components["schemas"]["InsiderSaleNoticeSale"][];
-            /** @description The Form 4 open-market sales that match the notice (see `executed_trades_match`): the seller's non-derivative sales of the issuer's securities with a transaction date from the notice date (else the filing date) to 90 days after, oldest first, at most 20; [] without a seller CIK or a match. A hint, not a link the filer states */
+            /** @description The Form 4 open-market sales that match the notice: the seller's non-derivative sales of the issuer's securities with a transaction date from the notice date (else the filing date) to 90 days after, oldest first, at most 20; [] without a seller CIK or a match. A hint, not a link the filer states */
             executed_trades: components["schemas"]["InsiderSaleNoticeTrade"][];
-            /**
-             * @description How `executed_trades` were matched: issuer_owner_window = same issuer, the seller is the Form 4 reporting owner, transaction date within 90 days of the notice
-             * @example issuer_owner_window
-             * @enum {string}
-             */
-            executed_trades_match: "issuer_owner_window";
-            /**
-             * @description parsed = the structured XML was read; no_structured_document = the filing has no XML form (its values are null); failed = the XML could not be read (its values are null)
-             * @example parsed
-             * @enum {string}
-             */
-            parse_state: "parsed" | "no_structured_document" | "failed";
             /**
              * @description The notice's EDGAR index page
              * @example https://www.sec.gov/Archives/edgar/data/320193/000195917325006421/0001959173-25-006421-index.htm
@@ -11549,8 +11374,6 @@ export interface components {
                  */
                 label: string;
             };
-            /** @description Capital gains over $200 marked on the filing */
-            cap_gains_over_200: boolean | null;
             /** @description Free-text description as filed */
             description: string | null;
             /** @description Free-text comment as filed */
@@ -11668,20 +11491,19 @@ export interface components {
          * @description One offering
          */
         Ipo: {
-            classificationReview?: components["schemas"]["IpoClassificationReview"];
             /**
              * @description Offering id, one per IPO. An id handed out earlier keeps answering with this one
-             * @example ipo_0001234567_s1_1
+             * @example r-0002137779-333-299912
              */
             ipo_id: string;
             company: components["schemas"]["CompanyRef"] | null;
             /** @description Issuer */
             issuer_name: string;
             /**
-             * @description One vocabulary for registration stages and the calendar status; `dormant` = a calendar announcement over a year old with no registration and no listing
+             * @description One vocabulary for registration stages and the calendar status; `dormant` = a calendar announcement over a year old with no registration and no listing; `draft` = a confidential draft registration the SEC has published, no public registration yet
              * @enum {string}
              */
-            stage: "registered" | "price_range" | "exchange_approved" | "effective" | "priced" | "trading" | "withdrawn" | "announced" | "postponed" | "dormant";
+            stage: "draft" | "registered" | "price_range" | "exchange_approved" | "effective" | "priced" | "trading" | "withdrawn" | "announced" | "postponed" | "dormant";
             /** @description Blank-check company (SPAC): the registration track's flag (SIC 6770 or a blank-check prospectus cover), the registrant's, or for a calendar-only offering Massive's SPAC unit (a unit of a share and a warrant / right) */
             is_spac: boolean;
             /**
@@ -11719,21 +11541,8 @@ export interface components {
             /** @description True when structured financial statements are available for this offering, false for a listing-only offering or proven absence, and null when availability is not established (including pending publication or a read failure). */
             has_financials?: boolean | null;
         };
-        /**
-         * IpoClassificationReview
-         * @description Current review of this exact registration track; null means no explicit review. A non-IPO classification removes the registration from the offerings (its ids answer 404), not its retained filings, stage or statements. Private review proof is never exposed.
-         */
-        IpoClassificationReview: {
-            reviewId: string;
-            /** @enum {string} */
-            classification: "ipo" | "non_ipo";
-            purpose: string;
-            /** Format: date-time */
-            reviewedAt: string;
-        } | null;
         /** IpoRegistration */
         IpoRegistration: {
-            classificationReview?: components["schemas"]["IpoClassificationReview"];
             /** @description 10-digit CIK of the issuer */
             cik: string;
             /** @description Issuer name (SEC) */
@@ -11746,10 +11555,10 @@ export interface components {
              */
             form_family: "S-1" | "F-1" | "S-11" | "10-12" | "S-4" | "1-A";
             /**
-             * @description registered → price_range (an amendment states the range) → exchange_approved (8-A12B / exchange certification) → effective (SEC EFFECT) → priced (final prospectus 424B4 / 424B1) → trading (a listing appeared); withdrawn (RW) ends a track
+             * @description draft (a published confidential draft registration) → registered → price_range (an amendment states the range) → exchange_approved (8-A12B / exchange certification) → effective (SEC EFFECT) → priced (final prospectus 424B4 / 424B1) → trading (a listing appeared); withdrawn (RW) ends a track
              * @enum {string}
              */
-            stage: "registered" | "price_range" | "exchange_approved" | "effective" | "priced" | "trading" | "withdrawn";
+            stage: "draft" | "registered" | "price_range" | "exchange_approved" | "effective" | "priced" | "trading" | "withdrawn";
             /** @description Blank-check company ("blank check company" on the cover or SIC 6770) */
             is_spac: boolean | null;
             /** @description Tickers the registration statement proposes (S-1, S-1/A, F-1, F-1/A only). null = not a registration form (or not read), [] = none found */
@@ -11826,8 +11635,6 @@ export interface components {
             ipo_pending?: {
                 /** @description open (the issuer is still pre-IPO on this track) or closed */
                 status: string;
-                /** @description What opened the entry: exchange_approval (8-A12B / exchange certification) or ipo_calendar_match */
-                open_reason: string;
                 /**
                  * Format: date-time
                  * @description When the entry opened (ISO 8601 UTC)
@@ -11838,8 +11645,6 @@ export interface components {
                  * @description When the entry closed (ISO 8601 UTC)
                  */
                 closed_at: string | null;
-                /** @description Why the entry closed (listed, withdrawn, …) */
-                close_reason: string | null;
                 /** @description Exchange the entry names, as an ISO 10383 MIC; null when none is named or the name has no MIC mapping */
                 exchange: string | null;
             } | null;
@@ -11866,16 +11671,6 @@ export interface components {
             ipo_status: string;
             /** @description ISIN identifier; null when Massive has no value */
             isin: string | null;
-            /**
-             * Format: date
-             * @description Issue end date (YYYY-MM-DD); null when Massive has no value
-             */
-            issue_end_date: string | null;
-            /**
-             * Format: date
-             * @description Issue start date (YYYY-MM-DD); null when Massive has no value
-             */
-            issue_start_date: string | null;
             /** @description Issuer name */
             issuer_name: string;
             /**
@@ -11915,7 +11710,6 @@ export interface components {
             periods: components["schemas"]["IpoFinancialPeriod"][];
             /** @description Coverage and selector of the requested offering, basis, filing or cutoff, and statement filter. */
             meta: {
-                classificationReview?: components["schemas"]["IpoClassificationReview"];
                 selector: components["schemas"]["IpoFinancialSelector"];
                 coverage: {
                     /** @enum {string} */
@@ -12005,14 +11799,14 @@ export interface components {
              */
             filed_at: string;
             /**
-             * @description Structured source adapter. Independent from cell-level source_kind; `html` cites prospectus HTML.
+             * @description Structured source adapter. `html` cites prospectus HTML.
              * @enum {string}
              */
             kind: "fsn" | "inline_xbrl" | "arelle" | "html";
         };
         /**
          * IpoFinancialFact
-         * @description One offering statement cell in source order, with canonical proof, unit metadata and optional locator/formula.
+         * @description One offering statement cell in source order, with quality, unit metadata and optional locator/formula.
          */
         IpoFinancialFact: {
             /** @description Source concept name or standardized metric identifier. */
@@ -12047,48 +11841,19 @@ export interface components {
              */
             quality: "reported" | "calculated" | "estimated" | null;
             /**
-             * @description Evidenced origin of this cell, independent from period source.kind; null when unresolved.
-             * @enum {string|null}
-             */
-            source_kind: "xbrl" | "html" | "press_release" | "calculation" | null;
-            /**
-             * @description Completeness of the proof for this cell.
-             * @enum {string}
-             */
-            proof_status: "complete" | "partial" | "unavailable";
-            /** @description Machine-readable reasons for estimates, partial proof or missing evidence. */
-            reason_codes: string[];
-            /**
              * @description Normalized unit class from verified evidence, never inferred from caption.
              * @enum {string}
              */
             unit_kind: "money" | "shares" | "per_share" | "ratio" | "percent" | "unknown";
             /** @description Validated ISO 4217 currency code for monetary or per-share cells; null when unproved or non-monetary. */
             currency: string | null;
-            /** @description Original source scale multiplier (power of 10), never a second adjustment to value; null when unproved. */
-            scale: number | null;
             source_cell: components["schemas"]["FormulaSourceCell"] | null;
             formula: components["schemas"]["FormulaProof"] | null;
-            /**
-             * @description Evidenced accounting regime when available.
-             * @enum {string|null}
-             */
-            accounting_standard?: "us_gaap" | "ifrs" | "unknown" | null;
-            /**
-             * @description Explicitly evidenced audit status; never inferred.
-             * @enum {string|null}
-             */
-            audit_status?: "audited" | "unaudited" | "unknown" | null;
             /**
              * @description Evidenced period basis when available.
              * @enum {string|null}
              */
             period_basis?: "annual" | "interim" | "inception" | "unknown" | null;
-            /**
-             * @description Entity attribution when evidenced.
-             * @enum {string|null}
-             */
-            parent_attribution?: "parent" | "consolidated" | "noncontrolling" | "unknown" | null;
             /** @description Share class qualifier when evidenced. */
             share_class?: string | null;
             /** @description Cash boundary qualifier when evidenced. */
@@ -12131,26 +11896,12 @@ export interface components {
              */
             quality: "reported" | "calculated" | "estimated" | null;
             /**
-             * @description Evidenced origin of this cell, independent from period source.kind; null when unresolved.
-             * @enum {string|null}
-             */
-            source_kind: "xbrl" | "html" | "press_release" | "calculation" | null;
-            /**
-             * @description Completeness of the proof for this cell.
-             * @enum {string}
-             */
-            proof_status: "complete" | "partial" | "unavailable";
-            /** @description Machine-readable reasons for partial or missing evidence. */
-            reason_codes: string[];
-            /**
              * @description Normalized unit class from verified evidence.
              * @enum {string}
              */
             unit_kind: "money" | "shares" | "per_share" | "ratio" | "percent" | "unknown";
             /** @description Validated ISO 4217 currency code for monetary cells; null when unproved. */
             currency: string | null;
-            /** @description Original source scale multiplier (power of 10), null when unproved. */
-            scale: number | null;
             source_cell: components["schemas"]["FormulaSourceCell"] | null;
         };
         /**
@@ -12356,11 +12107,6 @@ export interface components {
              * @description Stable event identifier
              */
             event_id: string;
-            /**
-             * @description Always `us`
-             * @enum {string}
-             */
-            source: "us";
             /** @description 10-digit CIK */
             cik: string;
             /** @description Ticker symbol */
@@ -12382,7 +12128,7 @@ export interface components {
             fiscal_quarter: number | null;
             /**
              * Format: date-time
-             * @description Scheduled start (ISO 8601 UTC). A date-only event (call_time_source null) is stored at 00:00:00Z of its calendar date: read its UTC date; do not convert it to tz.
+             * @description Scheduled start (ISO 8601 UTC). A date-only event (`time_status` `date_only`) is stored at 00:00:00Z of its calendar date: read its UTC date; do not convert it to tz.
              */
             scheduled_at: string;
             /** @description Company timezone (IANA) */
@@ -12392,10 +12138,11 @@ export interface components {
              * @enum {string}
              */
             date_status: "estimated" | "unconfirmed" | "confirmed" | "postponed" | "cancelled";
-            /** @description Source of the start time (wire, edgar, ir_feed, human, provisional, vendor, estimate); null = date only */
-            call_time_source: string | null;
-            /** @description Confidence of the start time (high, low) */
-            call_time_confidence: string | null;
+            /**
+             * @description How firm the call time is: `date_only` = the date is known, no time of day (`scheduled_at` is midnight of that day); `expected` = a time that can still change; `confirmed` = a reliable time.
+             * @enum {string}
+             */
+            time_status: "date_only" | "expected" | "confirmed";
             /**
              * @description Market session
              * @enum {string|null}
@@ -12403,31 +12150,19 @@ export interface components {
             session: "bmo" | "amc" | "intraday" | null;
             /**
              * Format: date-time
-             * @description When the call started: the first spoken words of a live capture, or the announced start of a call not captured live (see started_at_source); null when neither is known
+             * @description When the call started: the first spoken words of a live capture, or the announced start of a call not captured live; null when neither is known (approximate)
              */
             started_at: string | null;
             /**
-             * @description Where started_at comes from: `measured` = the live capture's first spoken words; `scheduled` = the announced start and the recording's length (a call not captured live; approximate). Null when started_at is null
-             * @enum {string|null}
-             */
-            started_at_source?: "measured" | "scheduled" | null;
-            /**
              * Format: date-time
-             * @description When the call ended: the last spoken words of a live capture, or the announced start plus the recording's length (see ended_at_source)
+             * @description When the call ended: the last spoken words of a live capture, or the announced start plus the recording's length (see ended_at_source) (approximate)
              */
             ended_at: string | null;
-            /**
-             * @description Where ended_at comes from: `measured` = the live capture; `scheduled` = the announced start and the recording's length. Null when ended_at is null
-             * @enum {string|null}
-             */
-            ended_at_source?: "measured" | "scheduled" | null;
             /**
              * Format: date-time
              * @description When the results press release was filed
              */
             results_released_at: string | null;
-            /** @description How often the call was rescheduled */
-            reschedule_count: number;
             /** @description A transcript is available */
             has_transcript: boolean;
             /** @description Audio is available */
@@ -12495,27 +12230,6 @@ export interface components {
                 /** @description The filing's EDGAR index page; null when the CIK is unknown */
                 edgar_index_url: string | null;
             } | null;
-            /** @description Date / time observations, oldest first (at most 50) */
-            observations?: {
-                /** @description Source class of the observation */
-                observed_source: string;
-                /**
-                 * Format: date-time
-                 * @description When we observed it (ISO 8601 UTC)
-                 */
-                observed_at: string;
-                /**
-                 * Format: date-time
-                 * @description Start time it announced
-                 */
-                starts_at: string | null;
-                /** @description Timezone it stated */
-                tz: string | null;
-                /** @description scheduled, postponed or cancelled */
-                status_hint: string | null;
-                /** @description Kind of announcement */
-                announcement_kind: string | null;
-            }[] | null;
             /** @description The calendar semantics of the event (appended 2026-11): the report (results release) and the call kept apart, the event status beside `date_status`, citations and coverage warnings — as the customer view computes them. A report date can exist without a call; a call time is never inferred from the release or the filing acceptance. */
             calendar?: {
                 /**
@@ -12540,32 +12254,6 @@ export interface components {
                      * @description Call start (ISO 8601 UTC); null for a date-only call or a filing-time stand-in
                      */
                     at: string | null;
-                    /**
-                     * @description How good `at` is
-                     * @enum {string|null}
-                     */
-                    time_quality: "first_party" | "first_party_low" | "vendor" | "provisional" | "estimate" | "date_only" | "none" | null;
-                    /**
-                     * @description Where the call date comes from
-                     * @enum {string|null}
-                     */
-                    date_basis: "first_party" | "provisional" | "vendor" | "estimate" | "none" | null;
-                    /** @description The observation that states the date / time */
-                    source: {
-                        /** @description Source type (wire, edgar, ir_feed, ir_page, vendor, …) */
-                        type: string | null;
-                        /** @description A citable URL or accession; null for a vendor row */
-                        ref: string | null;
-                        /**
-                         * Format: date-time
-                         * @description When it was observed
-                         */
-                        observed_at: string | null;
-                        /** @description The zone the time was stated in */
-                        tz: string | null;
-                        /** @description true = the zone was inferred, not stated */
-                        tz_inferred: boolean | null;
-                    } | null;
                 };
                 /** @description The results release */
                 report: {
@@ -12597,13 +12285,6 @@ export interface components {
                         accepted_at: string | null;
                     } | null;
                 };
-                /**
-                 * @description stated / inferred / unknown fiscal year and quarter
-                 * @enum {string|null}
-                 */
-                fiscal_period_quality: "stated" | "inferred" | "unknown" | null;
-                /** @description Coverage warnings, in a fixed order */
-                warnings: ("date_only_call" | "call_time_filing_stand_in" | "call_time_low_confidence" | "call_time_provisional" | "call_time_vendor" | "call_suppressed_non_call_issuer" | "estimate_expired" | "report_time_from_filing_acceptance" | "fiscal_period_inferred" | "fiscal_period_unknown")[];
             } | null;
         };
         /** EventStats */
@@ -12702,20 +12383,6 @@ export interface components {
                 /** @description Where the evidence was spoken (ms) */
                 start_ms: number | null;
             }[] | null;
-            /** @description Hedging language (Loughran-McDonald) */
-            hedging: {
-                /** @description Rate on this call */
-                level: number | null;
-                /** @description Change versus the prior call */
-                change: number | null;
-            };
-            /** @description Uncertainty language (Loughran-McDonald) */
-            uncertainty: {
-                /** @description Rate on this call */
-                level: number | null;
-                /** @description Change versus the prior call */
-                change: number | null;
-            };
             /** @description Share of sentences with concrete numbers */
             numeric_specificity: {
                 /** @description Rate on this call */
@@ -12795,8 +12462,6 @@ export interface components {
             turn_position: number | null;
             /** @description Who speaks when the topic starts */
             speaker: {
-                /** @description Speaker label */
-                speaker_label: string;
                 /**
                  * Format: uuid
                  * @description Cross-call person identifier; null = unresolved
@@ -12825,8 +12490,6 @@ export interface components {
             is_follow_up: boolean;
             /** @description Who asks */
             analyst: {
-                /** @description Speaker label */
-                speaker_label: string;
                 /**
                  * Format: uuid
                  * @description Cross-call person identifier; null = unresolved
@@ -12883,8 +12546,6 @@ export interface components {
             /** @description Position in the Q&A session (1-based) */
             seq: number;
             analyst: {
-                /** @description Speaker label */
-                speaker_label: string;
                 /**
                  * Format: uuid
                  * @description Cross-call person identifier; null = unresolved
@@ -12905,8 +12566,6 @@ export interface components {
             question_end_ms: number | null;
             /** @description Executives who answered */
             answers: {
-                /** @description Speaker label */
-                speaker_label: string;
                 /**
                  * Format: uuid
                  * @description Cross-call person identifier; null = unresolved
@@ -13116,8 +12775,6 @@ export interface components {
                 pause_mean_ms: number | null;
                 /** @description 95th-percentile pause length */
                 pause_p95_ms: number | null;
-                /** @description Filler words per word */
-                filler_rate: number | null;
                 /** @description Mean time from question end to answer start */
                 time_to_answer_mean_ms: number | null;
                 /** @description 95th-percentile time to answer */
@@ -13201,8 +12858,6 @@ export interface components {
                 utterance_refs: {
                     /** @description Utterance start, ms from the start of the recording */
                     start_ms: number;
-                    /** @description Transcript speaker label */
-                    speaker_label: string;
                     /** @description What was said */
                     text: string;
                 }[];
@@ -13220,8 +12875,6 @@ export interface components {
                 utterance_refs: {
                     /** @description Utterance start, ms from the start of the recording */
                     start_ms: number;
-                    /** @description Transcript speaker label */
-                    speaker_label: string;
                     /** @description What was said */
                     text: string;
                 }[];
@@ -13300,8 +12953,6 @@ export interface components {
             start_ms: number | null;
             /** @description Call-relative end; null on the cleaned layer */
             end_ms: number | null;
-            /** @description Speaker attribution confidence; null on the cleaned layer */
-            speaker_confidence: number | null;
             /** @description Text of the turn */
             text: string;
             /**
@@ -13451,8 +13102,6 @@ export interface components {
              */
             type: "transcript" | "qa" | "prepared" | "presentation";
             speaker: {
-                /** @description Speaker label of the transcript (A, B, …); null for slide text */
-                label: string | null;
                 /** @description Speaker name */
                 name: string | null;
                 /** @description Speaker title */
@@ -13806,7 +13455,6 @@ export interface components {
              */
             section: "prepared" | "qa" | null;
             speaker: {
-                label: string | null;
                 name: string | null;
                 title: string | null;
             };
@@ -13955,10 +13603,6 @@ export interface components {
              * @description The prior call's item
              */
             prior_item_id: string | null;
-            /** @description Calibrated confidence 0..1 (not a probability) */
-            confidence: number;
-            /** @description Call and press release agree */
-            cross_validated: boolean | null;
             /** @description Citations */
             sources: {
                 /**
@@ -13971,8 +13615,6 @@ export interface components {
                 /** @description Where it was spoken (ms into the call) */
                 start_ms: number | null;
                 speaker: {
-                    /** @description Speaker label of the transcript (A, B, …); null for press-release text */
-                    label: string | null;
                     /** @description Speaker name (participants route) */
                     name: string | null;
                     /** @description Speaker title */
@@ -14009,11 +13651,6 @@ export interface components {
              * @enum {string|null}
              */
             qualifier?: "directional" | "withdrawn" | "reaffirmed" | "range_unspecified" | null;
-            /**
-             * @description What the statement is: `outlook` (a forecast), `capital_allocation_intent` (an intention, not a declaration), `dividend_declared` (a declared dividend, not a payment), `repurchase_authorized` (an authorized buyback, not its execution); null = not resolved
-             * @enum {string|null}
-             */
-            statement_kind: "outlook" | "capital_allocation_intent" | "dividend_declared" | "repurchase_authorized" | null;
             /** @description The results release the item was read from; null for an item from the call only (cited by `sources`) */
             source_url?: string | null;
             /** @description SEC accession number of that release */
@@ -14051,8 +13688,6 @@ export interface components {
             /** @description Where it was spoken (ms into the call) */
             start_ms: number | null;
             speaker: {
-                /** @description Speaker label of the transcript (A, B, …); null for press-release text */
-                label: string | null;
                 /** @description Speaker name (participants route) */
                 name: string | null;
                 /** @description Speaker title */
@@ -14088,18 +13723,6 @@ export interface components {
                 figure_kind: "money" | "per_share" | "percent";
                 /** @description The filing's value, base units */
                 matched_value: number;
-                /**
-                 * @description exact or rounded
-                 * @enum {string}
-                 */
-                match_kind: "exact" | "rounded";
-                /**
-                 * @description figures (text) or xbrl
-                 * @enum {string}
-                 */
-                matched_by: "figures" | "xbrl";
-                /** @description Candidates with the same key (1 = unambiguous) */
-                candidate_count: number;
                 /** @description ±120 chars around the figure (press_release only) */
                 snippet: string | null;
                 /** @description XBRL concept, e.g. us-gaap:Revenues (xbrl only) */
@@ -14193,8 +13816,6 @@ export interface components {
             reconciled: boolean | null;
             /** @description Reported figure − (GAAP figure + adjustments), base units; null when not computable */
             reconciliation_gap: number | null;
-            /** @description Calibrated confidence 0..1 of the metric assignment (not a probability) */
-            confidence: number;
             /** @description Where the figure was read */
             source: {
                 /** @description The results release (SEC or company website) */
@@ -14268,8 +13889,6 @@ export interface components {
              * @enum {string}
              */
             xbrl_check: "matched" | "differs" | "none";
-            /** @description Calibrated confidence 0..1 (not a probability) */
-            confidence: number;
             /** @description Where the value was read */
             source: {
                 /** @description The results release; null for a value from the call */
@@ -14354,13 +13973,6 @@ export interface components {
             source_url: string;
             /** @description The IR page that listed the document; null on a call document */
             page_url: string | null;
-            /** @description company = a transcript the issuer published itself; null = not assessed */
-            producer: string | null;
-            /**
-             * @description Classification confidence
-             * @enum {string}
-             */
-            confidence: "low" | "medium" | "high";
             /** @description MIME type of the stored file */
             content_type: string | null;
             /** @description File size */
@@ -14945,11 +14557,6 @@ export interface components {
              * @enum {string}
              */
             claim_status: "announced" | "planned" | "available" | "completed" | "cancelled" | "unknown";
-            /**
-             * @description Extraction confidence
-             * @enum {string}
-             */
-            confidence: "medium" | "high";
             /** @description false = the publisher reserved text and data mining of its original publication (a machine-readable reservation read at fetch time). Informational: every text this API serves — lede, summary, developments — is Invinite's own wording; the headline is the publisher's */
             model_processing_allowed: boolean;
             /** @description The news item the development cites */
@@ -17725,6 +17332,7 @@ export interface components {
             ciks?: string[];
             /** @description Companies by ticker; a US ETF ticker for the types that take ETFs. */
             symbols?: string[];
+            /** @description `buy` = open-market or private purchases (code P), `sell` = sales (code S). Grants, exercises, tax withholding and gifts match neither: name their codes in `codes`. */
             sides?: ("buy" | "sell")[];
             /** @description Form 4 transaction codes (codes of GET /v1/catalog/form4-transaction-codes). */
             codes?: string[];
@@ -20236,7 +19844,7 @@ export interface components {
              */
             interval: "1m" | "5m" | "15m" | "30m" | "1h" | "4h" | "1d" | "1w" | "1mo";
             /** @description A built-in template and its inputs. */
-            template?: components["schemas"]["IndicatorTemplateRef"];
+            template?: components["schemas"]["IndicatorTemplateRefInput"];
             /** @description A structured trigger comparison. */
             condition?: components["schemas"]["IndicatorConditionInput"];
             /** @description State comparisons that must hold when the trigger fires. */
@@ -20249,6 +19857,18 @@ export interface components {
             frequency?: "once" | "once_per_bar" | "once_per_bar_close" | "every_time";
             /** @description Evaluate at bar close or before the session close. */
             evaluation?: components["schemas"]["ScriptEvaluationInput"];
+        };
+        /**
+         * IndicatorTemplateRefInput
+         * @description A built-in template (`GET /v1/alert-templates`) and its inputs.
+         */
+        IndicatorTemplateRefInput: {
+            /** @description The template key (`rsi-cross`, `macd-signal-cross`, `price-sma-cross`, `ema-cross`, `range-high-low`, `bb-squeeze`, `atr-move`; `GET /v1/alert-templates`) */
+            key: string;
+            /** @description Values for the template inputs; at most 100; absent selects defaults. */
+            inputs?: {
+                [key: string]: unknown;
+            };
         };
         /**
          * IndicatorConditionInput
@@ -20782,6 +20402,7 @@ export interface components {
             ciks?: string[];
             /** @description Companies by ticker; a US ETF ticker for the types that take ETFs. */
             symbols?: string[];
+            /** @description `buy` = open-market or private purchases (code P), `sell` = sales (code S). Grants, exercises, tax withholding and gifts match neither: name their codes in `codes`. */
             sides?: ("buy" | "sell")[];
             /** @description Form 4 transaction codes (codes of GET /v1/catalog/form4-transaction-codes). */
             codes?: ("P" | "S" | "V" | "A" | "D" | "F" | "I" | "M" | "C" | "E" | "H" | "O" | "X" | "G" | "L" | "W" | "Z" | "J" | "K" | "U")[];
@@ -21399,8 +21020,6 @@ export interface components {
             client_reference_id?: components["schemas"]["AlertClientReferenceId"] | null;
             external_user_id?: components["schemas"]["AlertExternalUserId"] | null;
             metadata?: components["schemas"]["AlertMetadata"];
-            /** @description Apply only to this version (409 conflict otherwise) */
-            version?: number;
         };
         UpdateFilingKeywordAlertRequest: {
             /** @enum {string} */
@@ -21411,8 +21030,6 @@ export interface components {
             client_reference_id?: components["schemas"]["AlertClientReferenceId"] | null;
             external_user_id?: components["schemas"]["AlertExternalUserId"] | null;
             metadata?: components["schemas"]["AlertMetadata"];
-            /** @description Apply only to this version (409 conflict otherwise) */
-            version?: number;
         };
         UpdateNewsAlertRequest: {
             /** @enum {string} */
@@ -21423,8 +21040,6 @@ export interface components {
             client_reference_id?: components["schemas"]["AlertClientReferenceId"] | null;
             external_user_id?: components["schemas"]["AlertExternalUserId"] | null;
             metadata?: components["schemas"]["AlertMetadata"];
-            /** @description Apply only to this version (409 conflict otherwise) */
-            version?: number;
         };
         UpdateNewsKeywordAlertRequest: {
             /** @enum {string} */
@@ -21435,8 +21050,6 @@ export interface components {
             client_reference_id?: components["schemas"]["AlertClientReferenceId"] | null;
             external_user_id?: components["schemas"]["AlertExternalUserId"] | null;
             metadata?: components["schemas"]["AlertMetadata"];
-            /** @description Apply only to this version (409 conflict otherwise) */
-            version?: number;
         };
         UpdateEarningsCallAlertRequest: {
             /** @enum {string} */
@@ -21447,8 +21060,6 @@ export interface components {
             client_reference_id?: components["schemas"]["AlertClientReferenceId"] | null;
             external_user_id?: components["schemas"]["AlertExternalUserId"] | null;
             metadata?: components["schemas"]["AlertMetadata"];
-            /** @description Apply only to this version (409 conflict otherwise) */
-            version?: number;
         };
         UpdateEarningsCallKeywordAlertRequest: {
             /** @enum {string} */
@@ -21459,8 +21070,6 @@ export interface components {
             client_reference_id?: components["schemas"]["AlertClientReferenceId"] | null;
             external_user_id?: components["schemas"]["AlertExternalUserId"] | null;
             metadata?: components["schemas"]["AlertMetadata"];
-            /** @description Apply only to this version (409 conflict otherwise) */
-            version?: number;
         };
         UpdateDividendAlertRequest: {
             /** @enum {string} */
@@ -21471,8 +21080,6 @@ export interface components {
             client_reference_id?: components["schemas"]["AlertClientReferenceId"] | null;
             external_user_id?: components["schemas"]["AlertExternalUserId"] | null;
             metadata?: components["schemas"]["AlertMetadata"];
-            /** @description Apply only to this version (409 conflict otherwise) */
-            version?: number;
         };
         UpdateHaltAlertRequest: {
             /** @enum {string} */
@@ -21483,8 +21090,6 @@ export interface components {
             client_reference_id?: components["schemas"]["AlertClientReferenceId"] | null;
             external_user_id?: components["schemas"]["AlertExternalUserId"] | null;
             metadata?: components["schemas"]["AlertMetadata"];
-            /** @description Apply only to this version (409 conflict otherwise) */
-            version?: number;
         };
         UpdateFundamentalMetricAlertRequest: {
             /** @enum {string} */
@@ -21495,8 +21100,6 @@ export interface components {
             client_reference_id?: components["schemas"]["AlertClientReferenceId"] | null;
             external_user_id?: components["schemas"]["AlertExternalUserId"] | null;
             metadata?: components["schemas"]["AlertMetadata"];
-            /** @description Apply only to this version (409 conflict otherwise) */
-            version?: number;
         };
         UpdateEarningsResultsAlertRequest: {
             /** @enum {string} */
@@ -21507,8 +21110,6 @@ export interface components {
             client_reference_id?: components["schemas"]["AlertClientReferenceId"] | null;
             external_user_id?: components["schemas"]["AlertExternalUserId"] | null;
             metadata?: components["schemas"]["AlertMetadata"];
-            /** @description Apply only to this version (409 conflict otherwise) */
-            version?: number;
         };
         UpdateEventCountdownAlertRequest: {
             /** @enum {string} */
@@ -21519,8 +21120,6 @@ export interface components {
             client_reference_id?: components["schemas"]["AlertClientReferenceId"] | null;
             external_user_id?: components["schemas"]["AlertExternalUserId"] | null;
             metadata?: components["schemas"]["AlertMetadata"];
-            /** @description Apply only to this version (409 conflict otherwise) */
-            version?: number;
         };
         UpdatePriceAlertRequest: {
             /** @enum {string} */
@@ -21531,8 +21130,6 @@ export interface components {
             client_reference_id?: components["schemas"]["AlertClientReferenceId"] | null;
             external_user_id?: components["schemas"]["AlertExternalUserId"] | null;
             metadata?: components["schemas"]["AlertMetadata"];
-            /** @description Apply only to this version (409 conflict otherwise) */
-            version?: number;
         };
         UpdatePriceMoveAlertRequest: {
             /** @enum {string} */
@@ -21543,8 +21140,6 @@ export interface components {
             client_reference_id?: components["schemas"]["AlertClientReferenceId"] | null;
             external_user_id?: components["schemas"]["AlertExternalUserId"] | null;
             metadata?: components["schemas"]["AlertMetadata"];
-            /** @description Apply only to this version (409 conflict otherwise) */
-            version?: number;
         };
         UpdateVolumeSpikeAlertRequest: {
             /** @enum {string} */
@@ -21555,8 +21150,6 @@ export interface components {
             client_reference_id?: components["schemas"]["AlertClientReferenceId"] | null;
             external_user_id?: components["schemas"]["AlertExternalUserId"] | null;
             metadata?: components["schemas"]["AlertMetadata"];
-            /** @description Apply only to this version (409 conflict otherwise) */
-            version?: number;
         };
         UpdatePriceReminderAlertRequest: {
             /** @enum {string} */
@@ -21567,8 +21160,6 @@ export interface components {
             client_reference_id?: components["schemas"]["AlertClientReferenceId"] | null;
             external_user_id?: components["schemas"]["AlertExternalUserId"] | null;
             metadata?: components["schemas"]["AlertMetadata"];
-            /** @description Apply only to this version (409 conflict otherwise) */
-            version?: number;
         };
         UpdateIndicatorAlertRequest: {
             /** @enum {string} */
@@ -21579,8 +21170,6 @@ export interface components {
             client_reference_id?: components["schemas"]["AlertClientReferenceId"] | null;
             external_user_id?: components["schemas"]["AlertExternalUserId"] | null;
             metadata?: components["schemas"]["AlertMetadata"];
-            /** @description Apply only to this version (409 conflict otherwise) */
-            version?: number;
         };
         UpdateScriptAlertRequest: {
             /** @enum {string} */
@@ -21591,8 +21180,6 @@ export interface components {
             client_reference_id?: components["schemas"]["AlertClientReferenceId"] | null;
             external_user_id?: components["schemas"]["AlertExternalUserId"] | null;
             metadata?: components["schemas"]["AlertMetadata"];
-            /** @description Apply only to this version (409 conflict otherwise) */
-            version?: number;
         };
         UpdateMacroAlertRequest: {
             /** @enum {string} */
@@ -21603,8 +21190,6 @@ export interface components {
             client_reference_id?: components["schemas"]["AlertClientReferenceId"] | null;
             external_user_id?: components["schemas"]["AlertExternalUserId"] | null;
             metadata?: components["schemas"]["AlertMetadata"];
-            /** @description Apply only to this version (409 conflict otherwise) */
-            version?: number;
         };
         UpdateInsiderTradeAlertRequest: {
             /** @enum {string} */
@@ -21615,8 +21200,6 @@ export interface components {
             client_reference_id?: components["schemas"]["AlertClientReferenceId"] | null;
             external_user_id?: components["schemas"]["AlertExternalUserId"] | null;
             metadata?: components["schemas"]["AlertMetadata"];
-            /** @description Apply only to this version (409 conflict otherwise) */
-            version?: number;
         };
         UpdateHolderChangeAlertRequest: {
             /** @enum {string} */
@@ -21627,8 +21210,6 @@ export interface components {
             client_reference_id?: components["schemas"]["AlertClientReferenceId"] | null;
             external_user_id?: components["schemas"]["AlertExternalUserId"] | null;
             metadata?: components["schemas"]["AlertMetadata"];
-            /** @description Apply only to this version (409 conflict otherwise) */
-            version?: number;
         };
         UpdateIpoStageAlertRequest: {
             /** @enum {string} */
@@ -21639,8 +21220,6 @@ export interface components {
             client_reference_id?: components["schemas"]["AlertClientReferenceId"] | null;
             external_user_id?: components["schemas"]["AlertExternalUserId"] | null;
             metadata?: components["schemas"]["AlertMetadata"];
-            /** @description Apply only to this version (409 conflict otherwise) */
-            version?: number;
         };
         UpdateBeneficialOwnershipAlertRequest: {
             /** @enum {string} */
@@ -21651,8 +21230,6 @@ export interface components {
             client_reference_id?: components["schemas"]["AlertClientReferenceId"] | null;
             external_user_id?: components["schemas"]["AlertExternalUserId"] | null;
             metadata?: components["schemas"]["AlertMetadata"];
-            /** @description Apply only to this version (409 conflict otherwise) */
-            version?: number;
         };
         UpdateInsiderSaleNoticeAlertRequest: {
             /** @enum {string} */
@@ -21663,8 +21240,6 @@ export interface components {
             client_reference_id?: components["schemas"]["AlertClientReferenceId"] | null;
             external_user_id?: components["schemas"]["AlertExternalUserId"] | null;
             metadata?: components["schemas"]["AlertMetadata"];
-            /** @description Apply only to this version (409 conflict otherwise) */
-            version?: number;
         };
         UpdatePoliticianTradeAlertRequest: {
             /** @enum {string} */
@@ -21675,12 +21250,8 @@ export interface components {
             client_reference_id?: components["schemas"]["AlertClientReferenceId"] | null;
             external_user_id?: components["schemas"]["AlertExternalUserId"] | null;
             metadata?: components["schemas"]["AlertMetadata"];
-            /** @description Apply only to this version (409 conflict otherwise) */
-            version?: number;
         };
         AlertSettingsUpdateRequest: {
-            /** @description Apply only to this version (409 conflict otherwise) */
-            version?: number;
             trigger?: components["schemas"]["AlertTriggerUpdateInput"];
             webhook_ids?: components["schemas"]["AlertWebhookIds"];
             client_reference_id?: components["schemas"]["AlertClientReferenceId"] | null;
@@ -21785,8 +21356,6 @@ export interface components {
             client_reference_id?: components["schemas"]["AlertClientReferenceId"];
             external_user_id?: components["schemas"]["AlertExternalUserId"];
             metadata?: components["schemas"]["AlertMetadata"];
-            /** @description Apply only to this version (409 conflict otherwise) */
-            version?: number;
         };
         FilingKeywordAlertBatchWriteItem: {
             /** @enum {string} */
@@ -21799,8 +21368,6 @@ export interface components {
             client_reference_id?: components["schemas"]["AlertClientReferenceId"];
             external_user_id?: components["schemas"]["AlertExternalUserId"];
             metadata?: components["schemas"]["AlertMetadata"];
-            /** @description Apply only to this version (409 conflict otherwise) */
-            version?: number;
         };
         NewsAlertBatchWriteItem: {
             /** @enum {string} */
@@ -21813,8 +21380,6 @@ export interface components {
             client_reference_id?: components["schemas"]["AlertClientReferenceId"];
             external_user_id?: components["schemas"]["AlertExternalUserId"];
             metadata?: components["schemas"]["AlertMetadata"];
-            /** @description Apply only to this version (409 conflict otherwise) */
-            version?: number;
         };
         NewsKeywordAlertBatchWriteItem: {
             /** @enum {string} */
@@ -21827,8 +21392,6 @@ export interface components {
             client_reference_id?: components["schemas"]["AlertClientReferenceId"];
             external_user_id?: components["schemas"]["AlertExternalUserId"];
             metadata?: components["schemas"]["AlertMetadata"];
-            /** @description Apply only to this version (409 conflict otherwise) */
-            version?: number;
         };
         EarningsCallAlertBatchWriteItem: {
             /** @enum {string} */
@@ -21841,8 +21404,6 @@ export interface components {
             client_reference_id?: components["schemas"]["AlertClientReferenceId"];
             external_user_id?: components["schemas"]["AlertExternalUserId"];
             metadata?: components["schemas"]["AlertMetadata"];
-            /** @description Apply only to this version (409 conflict otherwise) */
-            version?: number;
         };
         EarningsCallKeywordAlertBatchWriteItem: {
             /** @enum {string} */
@@ -21855,8 +21416,6 @@ export interface components {
             client_reference_id?: components["schemas"]["AlertClientReferenceId"];
             external_user_id?: components["schemas"]["AlertExternalUserId"];
             metadata?: components["schemas"]["AlertMetadata"];
-            /** @description Apply only to this version (409 conflict otherwise) */
-            version?: number;
         };
         DividendAlertBatchWriteItem: {
             /** @enum {string} */
@@ -21869,8 +21428,6 @@ export interface components {
             client_reference_id?: components["schemas"]["AlertClientReferenceId"];
             external_user_id?: components["schemas"]["AlertExternalUserId"];
             metadata?: components["schemas"]["AlertMetadata"];
-            /** @description Apply only to this version (409 conflict otherwise) */
-            version?: number;
         };
         HaltAlertBatchWriteItem: {
             /** @enum {string} */
@@ -21883,8 +21440,6 @@ export interface components {
             client_reference_id?: components["schemas"]["AlertClientReferenceId"];
             external_user_id?: components["schemas"]["AlertExternalUserId"];
             metadata?: components["schemas"]["AlertMetadata"];
-            /** @description Apply only to this version (409 conflict otherwise) */
-            version?: number;
         };
         FundamentalMetricAlertBatchWriteItem: {
             /** @enum {string} */
@@ -21897,8 +21452,6 @@ export interface components {
             client_reference_id?: components["schemas"]["AlertClientReferenceId"];
             external_user_id?: components["schemas"]["AlertExternalUserId"];
             metadata?: components["schemas"]["AlertMetadata"];
-            /** @description Apply only to this version (409 conflict otherwise) */
-            version?: number;
         };
         EarningsResultsAlertBatchWriteItem: {
             /** @enum {string} */
@@ -21911,8 +21464,6 @@ export interface components {
             client_reference_id?: components["schemas"]["AlertClientReferenceId"];
             external_user_id?: components["schemas"]["AlertExternalUserId"];
             metadata?: components["schemas"]["AlertMetadata"];
-            /** @description Apply only to this version (409 conflict otherwise) */
-            version?: number;
         };
         EventCountdownAlertBatchWriteItem: {
             /** @enum {string} */
@@ -21925,8 +21476,6 @@ export interface components {
             client_reference_id?: components["schemas"]["AlertClientReferenceId"];
             external_user_id?: components["schemas"]["AlertExternalUserId"];
             metadata?: components["schemas"]["AlertMetadata"];
-            /** @description Apply only to this version (409 conflict otherwise) */
-            version?: number;
         };
         PriceAlertBatchWriteItem: {
             /** @enum {string} */
@@ -21939,8 +21488,6 @@ export interface components {
             client_reference_id?: components["schemas"]["AlertClientReferenceId"];
             external_user_id?: components["schemas"]["AlertExternalUserId"];
             metadata?: components["schemas"]["AlertMetadata"];
-            /** @description Apply only to this version (409 conflict otherwise) */
-            version?: number;
         };
         PriceMoveAlertBatchWriteItem: {
             /** @enum {string} */
@@ -21953,8 +21500,6 @@ export interface components {
             client_reference_id?: components["schemas"]["AlertClientReferenceId"];
             external_user_id?: components["schemas"]["AlertExternalUserId"];
             metadata?: components["schemas"]["AlertMetadata"];
-            /** @description Apply only to this version (409 conflict otherwise) */
-            version?: number;
         };
         VolumeSpikeAlertBatchWriteItem: {
             /** @enum {string} */
@@ -21967,8 +21512,6 @@ export interface components {
             client_reference_id?: components["schemas"]["AlertClientReferenceId"];
             external_user_id?: components["schemas"]["AlertExternalUserId"];
             metadata?: components["schemas"]["AlertMetadata"];
-            /** @description Apply only to this version (409 conflict otherwise) */
-            version?: number;
         };
         PriceReminderAlertBatchWriteItem: {
             /** @enum {string} */
@@ -21981,8 +21524,6 @@ export interface components {
             client_reference_id?: components["schemas"]["AlertClientReferenceId"];
             external_user_id?: components["schemas"]["AlertExternalUserId"];
             metadata?: components["schemas"]["AlertMetadata"];
-            /** @description Apply only to this version (409 conflict otherwise) */
-            version?: number;
         };
         IndicatorAlertBatchWriteItem: {
             /** @enum {string} */
@@ -21995,8 +21536,6 @@ export interface components {
             client_reference_id?: components["schemas"]["AlertClientReferenceId"];
             external_user_id?: components["schemas"]["AlertExternalUserId"];
             metadata?: components["schemas"]["AlertMetadata"];
-            /** @description Apply only to this version (409 conflict otherwise) */
-            version?: number;
         };
         ScriptAlertBatchWriteItem: {
             /** @enum {string} */
@@ -22009,8 +21548,6 @@ export interface components {
             client_reference_id?: components["schemas"]["AlertClientReferenceId"];
             external_user_id?: components["schemas"]["AlertExternalUserId"];
             metadata?: components["schemas"]["AlertMetadata"];
-            /** @description Apply only to this version (409 conflict otherwise) */
-            version?: number;
         };
         MacroAlertBatchWriteItem: {
             /** @enum {string} */
@@ -22023,8 +21560,6 @@ export interface components {
             client_reference_id?: components["schemas"]["AlertClientReferenceId"];
             external_user_id?: components["schemas"]["AlertExternalUserId"];
             metadata?: components["schemas"]["AlertMetadata"];
-            /** @description Apply only to this version (409 conflict otherwise) */
-            version?: number;
         };
         InsiderTradeAlertBatchWriteItem: {
             /** @enum {string} */
@@ -22037,8 +21572,6 @@ export interface components {
             client_reference_id?: components["schemas"]["AlertClientReferenceId"];
             external_user_id?: components["schemas"]["AlertExternalUserId"];
             metadata?: components["schemas"]["AlertMetadata"];
-            /** @description Apply only to this version (409 conflict otherwise) */
-            version?: number;
         };
         HolderChangeAlertBatchWriteItem: {
             /** @enum {string} */
@@ -22051,8 +21584,6 @@ export interface components {
             client_reference_id?: components["schemas"]["AlertClientReferenceId"];
             external_user_id?: components["schemas"]["AlertExternalUserId"];
             metadata?: components["schemas"]["AlertMetadata"];
-            /** @description Apply only to this version (409 conflict otherwise) */
-            version?: number;
         };
         IpoStageAlertBatchWriteItem: {
             /** @enum {string} */
@@ -22065,8 +21596,6 @@ export interface components {
             client_reference_id?: components["schemas"]["AlertClientReferenceId"];
             external_user_id?: components["schemas"]["AlertExternalUserId"];
             metadata?: components["schemas"]["AlertMetadata"];
-            /** @description Apply only to this version (409 conflict otherwise) */
-            version?: number;
         };
         BeneficialOwnershipAlertBatchWriteItem: {
             /** @enum {string} */
@@ -22079,8 +21608,6 @@ export interface components {
             client_reference_id?: components["schemas"]["AlertClientReferenceId"];
             external_user_id?: components["schemas"]["AlertExternalUserId"];
             metadata?: components["schemas"]["AlertMetadata"];
-            /** @description Apply only to this version (409 conflict otherwise) */
-            version?: number;
         };
         InsiderSaleNoticeAlertBatchWriteItem: {
             /** @enum {string} */
@@ -22093,8 +21620,6 @@ export interface components {
             client_reference_id?: components["schemas"]["AlertClientReferenceId"];
             external_user_id?: components["schemas"]["AlertExternalUserId"];
             metadata?: components["schemas"]["AlertMetadata"];
-            /** @description Apply only to this version (409 conflict otherwise) */
-            version?: number;
         };
         PoliticianTradeAlertBatchWriteItem: {
             /** @enum {string} */
@@ -22107,8 +21632,6 @@ export interface components {
             client_reference_id?: components["schemas"]["AlertClientReferenceId"];
             external_user_id?: components["schemas"]["AlertExternalUserId"];
             metadata?: components["schemas"]["AlertMetadata"];
-            /** @description Apply only to this version (409 conflict otherwise) */
-            version?: number;
         };
         AlertBatchActionItem: {
             /** @enum {string} */
@@ -22249,8 +21772,6 @@ export interface components {
              * @description Reported period on the detected filing.
              */
             period_of_report?: string | null;
-            /** @description Detected filing source. */
-            detected_by?: string;
             /**
              * Format: date
              * @description Processed filing period end.
@@ -22368,8 +21889,6 @@ export interface components {
             url: string | null;
             /** @description Bounded matching filing snippet. */
             snippet: string | null;
-            /** @description Versioned SHA-256 digest of the scoped source texts evaluated for this fire. */
-            keyword_source_digest?: string;
             /** @description Keywords matched by the scanner. */
             matched_keywords: string[];
             /** @description Subscribed terms independently checked and absent in the stated scope; absence outside this list is unknown. */
@@ -22593,8 +22112,6 @@ export interface components {
             match: string;
             /** @description The part of the document or article scanned. */
             scope: string;
-            /** @description Versioned SHA-256 digest of the scoped source texts evaluated for this fire. */
-            keyword_source_digest?: string;
             /** @description Bounded article summary; absent on older fires. */
             description?: string | null;
             /** @description Symbols named by the news item; absent on older fires. */
@@ -22747,8 +22264,8 @@ export interface components {
                 revision: number;
                 /** @description Printed metric. */
                 metric: string;
-                /** @description Normalized metric. */
-                metric_normalized: string;
+                /** @description Normalized metric; null = outside the dictionary. */
+                metric_normalized: string | null;
                 /** @description Guidance period. */
                 period_label: string;
                 /** @description Range low. */
@@ -22871,8 +22388,6 @@ export interface components {
             fiscal_year: number | null;
             /** @description Call fiscal quarter. */
             fiscal_quarter: number | null;
-            /** @description Versioned SHA-256 digest of the scoped source texts evaluated for this fire. */
-            keyword_source_digest?: string;
             /** @description Keywords matched by the scanner. */
             matched_keywords: string[];
             /** @description Subscribed terms independently checked and absent in the stated scope; absence outside this list is unknown. */
@@ -24163,6 +23678,7 @@ export interface components {
          *             "isOfficer": true,
          *             "isTenPercentOwner": false,
          *             "code": "P",
+         *             "kind": "purchase",
          *             "acquiredDisposed": "A",
          *             "shares": "100",
          *             "price": "12.5",
@@ -24231,6 +23747,11 @@ export interface components {
                 price: string | null;
                 value?: string | null;
                 isDerivative: boolean;
+                /**
+                 * @description What the transaction is; `purchase` and `sale` alone are market trades.
+                 * @enum {string}
+                 */
+                kind?: "purchase" | "sale" | "grant" | "exercise" | "conversion" | "tax_withholding" | "gift" | "other";
             };
         };
         /**
@@ -24252,8 +23773,6 @@ export interface components {
          *           "manager_name": "MANAGER 1004",
          *           "period_end": "2026-06-30",
          *           "prior_period_end": "2026-03-31",
-         *           "current_snapshot_id": "11111111-1111-5111-8111-111111111111",
-         *           "prior_snapshot_id": "22222222-2222-5222-8222-222222222222",
          *           "position": {
          *             "positionKey": "037833100|position|SH",
          *             "cusip": "037833100",
@@ -24325,8 +23844,6 @@ export interface components {
              * @description Current holding period end.
              */
             prior_period_end: string;
-            current_snapshot_id: string;
-            prior_snapshot_id: string | null;
             position: {
                 positionKey: string;
                 cusip: string | null;
@@ -24649,7 +24166,6 @@ export interface components {
          *             "strike": null,
          *             "expiry": null,
          *             "contracts": null,
-         *             "capGainsOver200": null,
          *             "description": null,
          *             "comment": null
          *           }
@@ -24734,7 +24250,6 @@ export interface components {
                 strike: string | null;
                 expiry: string | null;
                 contracts: number | null;
-                capGainsOver200: boolean | null;
                 description: string | null;
                 comment: string | null;
             };
@@ -27275,8 +26790,6 @@ export interface components {
              * @enum {string}
              */
             layer: "live" | "final";
-            /** @description live only: relay time inside the API process minus the segment's own end time, so it includes the transcript's release hold of about 8 s (excludes the client's network); null when the call's clock is unknown */
-            latency_ms: number | null;
         };
         /** @description A forward-looking guidance number extracted from the live transcript seconds after it was spoken (one frame per metric / period; a restatement repeats it with a higher revision). Sent to every subscription of the call and to all_live subscriptions whose events include guidance_flash. Provisional: the structured guidance of GET /v1/guidance replaces it after the call */
         WebSocketGuidanceFlashEvent: {
@@ -27297,8 +26810,8 @@ export interface components {
             revision: number;
             /** @description The metric as spoken */
             metric: string;
-            /** @description revenue, eps_gaap, revenue_growth, segment:<slug>, segment_growth:<slug> … */
-            metric_normalized: string;
+            /** @description revenue, eps_gaap, revenue_growth, segment:<slug>, segment_growth:<slug> …; null = outside the dictionary */
+            metric_normalized: string | null;
             /** @description Q4 FY2026, FY2026 … */
             period_label: string;
             /** @description Lower bound of the range (absolute units) */
@@ -27409,8 +26922,6 @@ export interface components {
                 role: string;
                 title: string | null;
                 firm: string | null;
-                source: string;
-                confidence: number;
             }[];
         };
         /** @description A phase of the call: call_started, call_ended, transcript_provisional, transcript_ready or rescheduled. transcript_ready and rescheduled end the subscription (an unsubscribed frame follows; after rescheduled, subscribe again with the same event_id) */
@@ -27795,11 +27306,8 @@ export interface components {
             company?: string[];
             /** @description Reporting-owner CIKs or names: an id or a name; case, spaces, - and _ do not matter. A name that fits several people is refused with `ambiguous_name` and the candidates */
             owner?: string[];
-            /**
-             * @description buy = acquired, sell = disposed
-             * @enum {string}
-             */
-            side?: "buy" | "sell";
+            /** @description Only these kinds of rows; `purchase` and `sale` are the market trades */
+            kind?: ("purchase" | "sale" | "grant" | "exercise" | "conversion" | "tax_withholding" | "gift" | "other")[];
         };
         /** @description Client frame: stop following insider trades */
         StreamUnsubscribeInsiderTrades: {
@@ -27825,8 +27333,7 @@ export interface components {
                     id: string;
                     name: string;
                 }[];
-                side: string | null;
-                chamber: string | null;
+                kind: ("purchase" | "sale" | "grant" | "exercise" | "conversion" | "tax_withholding" | "gift" | "other")[];
             };
         };
         /** @description The insider trades subscription ended (on request) */
@@ -28129,7 +27636,7 @@ export interface components {
             };
             content?: never;
         };
-        /** @description Snapshot expired or no longer retained. Start list without cursor or snapshot. */
+        /** @description The cursor expired. Start the list again without a cursor. */
         PositionsRestartRequired: {
             headers: {
                 [name: string]: unknown;
@@ -29154,8 +28661,7 @@ export interface operations {
                      *             "cik": "0000320193",
                      *             "cusip": "037833100",
                      *             "isin": null,
-                     *             "sedol": "2046251",
-                     *             "resolution": "cusip_cache"
+                     *             "sedol": "2046251"
                      *           },
                      *           "asset_class": "equity",
                      *           "shares": 173910036,
@@ -30136,7 +29642,6 @@ export interface operations {
                      *           "title": null,
                      *           "firm": null,
                      *           "role": "operator",
-                     *           "confidence": 1,
                      *           "evidence": [
                      *             {
                      *               "quote": "At this time, all participants are in a listen-only mode.",
@@ -30324,20 +29829,10 @@ export interface operations {
                  */
                 "ex_date.gte"?: string;
                 /**
-                 * @description `ex_date` after this value
-                 * @example 2025-01-01
-                 */
-                "ex_date.gt"?: string;
-                /**
                  * @description `ex_date` on or before this value
                  * @example 2025-01-01
                  */
                 "ex_date.lte"?: string;
-                /**
-                 * @description `ex_date` before this value
-                 * @example 2025-01-01
-                 */
-                "ex_date.lt"?: string;
                 /**
                  * @description Sort field (`-` = descending); the id tiebreaker is always appended. Default `-ex_date`
                  * @example -ex_date
@@ -30630,20 +30125,10 @@ export interface operations {
                  */
                 "date.gte"?: string;
                 /**
-                 * @description `date` after this value
-                 * @example 2026-01-01
-                 */
-                "date.gt"?: string;
-                /**
                  * @description `date` on or before this value
                  * @example 2026-01-01
                  */
                 "date.lte"?: string;
-                /**
-                 * @description `date` before this value
-                 * @example 2026-01-01
-                 */
-                "date.lt"?: string;
                 /**
                  * @description Sort field (`-` = descending); the id tiebreaker is always appended. Default `date`
                  * @example date
@@ -32496,20 +31981,10 @@ export interface operations {
                  */
                 "reference_date.gte"?: string;
                 /**
-                 * @description `reference_date` after this value
-                 * @example 2026-01-01
-                 */
-                "reference_date.gt"?: string;
-                /**
                  * @description `reference_date` on or before this value
                  * @example 2026-01-01
                  */
                 "reference_date.lte"?: string;
-                /**
-                 * @description `reference_date` before this value
-                 * @example 2026-01-01
-                 */
-                "reference_date.lt"?: string;
                 /**
                  * @description Sort by reference_date; prefix with a minus sign for descending order.
                  * @example -reference_date
@@ -32759,20 +32234,10 @@ export interface operations {
                  */
                 "reference_date.gte"?: string;
                 /**
-                 * @description `reference_date` after this value
-                 * @example 2026-01-01
-                 */
-                "reference_date.gt"?: string;
-                /**
                  * @description `reference_date` on or before this value
                  * @example 2026-01-01
                  */
                 "reference_date.lte"?: string;
-                /**
-                 * @description `reference_date` before this value
-                 * @example 2026-01-01
-                 */
-                "reference_date.lt"?: string;
                 /**
                  * @description Sort by reference_date; prefix with a minus sign for descending order.
                  * @example -reference_date
@@ -33024,20 +32489,10 @@ export interface operations {
                  */
                 "reference_date.gte"?: string;
                 /**
-                 * @description `reference_date` after this value
-                 * @example 2026-01-01
-                 */
-                "reference_date.gt"?: string;
-                /**
                  * @description `reference_date` on or before this value
                  * @example 2026-01-01
                  */
                 "reference_date.lte"?: string;
-                /**
-                 * @description `reference_date` before this value
-                 * @example 2026-01-01
-                 */
-                "reference_date.lt"?: string;
                 /**
                  * @description Sort by reference_date; prefix with a minus sign for descending order.
                  * @example -reference_date
@@ -33288,20 +32743,10 @@ export interface operations {
                  */
                 "date.gte"?: string;
                 /**
-                 * @description `date` after this value
-                 * @example 2026-01-01
-                 */
-                "date.gt"?: string;
-                /**
                  * @description `date` on or before this value
                  * @example 2026-01-01
                  */
                 "date.lte"?: string;
-                /**
-                 * @description `date` before this value
-                 * @example 2026-01-01
-                 */
-                "date.lt"?: string;
                 /**
                  * @description Sort by date; prefix with a minus sign for descending order.
                  * @example -date
@@ -33966,20 +33411,10 @@ export interface operations {
                  */
                 "fiscal_year.gte"?: number;
                 /**
-                 * @description `fiscal_year` after this value
-                 * @example 2020
-                 */
-                "fiscal_year.gt"?: number;
-                /**
                  * @description `fiscal_year` on or before this value
                  * @example 2020
                  */
                 "fiscal_year.lte"?: number;
-                /**
-                 * @description `fiscal_year` before this value
-                 * @example 2020
-                 */
-                "fiscal_year.lt"?: number;
                 /**
                  * @description Point in time: the newest rendering of each period filed on or before this day
                  * @example 2025-01-31
@@ -34075,134 +33510,86 @@ export interface operations {
                      *                 "is_total_revenue": {
                      *                   "value": 478834000000,
                      *                   "quality": "reported",
-                     *                   "source_kind": "xbrl",
-                     *                   "proof_status": "complete",
-                     *                   "reason_codes": [],
                      *                   "unit_kind": "money",
                      *                   "unit": "USD",
-                     *                   "currency": "USD",
-                     *                   "scale": 6
+                     *                   "currency": "USD"
                      *                 },
                      *                 "is_revenue_from_contract_with_customer": {
                      *                   "value": 478834000000,
                      *                   "quality": "reported",
-                     *                   "source_kind": "xbrl",
-                     *                   "proof_status": "complete",
-                     *                   "reason_codes": [],
                      *                   "unit_kind": "money",
                      *                   "unit": "USD",
-                     *                   "currency": "USD",
-                     *                   "scale": 6
+                     *                   "currency": "USD"
                      *                 },
                      *                 "is_cost_of_revenue": {
                      *                   "value": 245232000000,
                      *                   "quality": "reported",
-                     *                   "source_kind": "xbrl",
-                     *                   "proof_status": "complete",
-                     *                   "reason_codes": [],
                      *                   "unit_kind": "money",
                      *                   "unit": "USD",
-                     *                   "currency": "USD",
-                     *                   "scale": 6
+                     *                   "currency": "USD"
                      *                 },
                      *                 "is_cost_of_product_and_service_sold": {
                      *                   "value": 245232000000,
                      *                   "quality": "reported",
-                     *                   "source_kind": "xbrl",
-                     *                   "proof_status": "complete",
-                     *                   "reason_codes": [],
                      *                   "unit_kind": "money",
                      *                   "unit": "USD",
-                     *                   "currency": "USD",
-                     *                   "scale": 6
+                     *                   "currency": "USD"
                      *                 },
                      *                 "is_gross_profit": {
                      *                   "value": 233602000000,
                      *                   "quality": "reported",
-                     *                   "source_kind": "xbrl",
-                     *                   "proof_status": "complete",
-                     *                   "reason_codes": [],
                      *                   "unit_kind": "money",
                      *                   "unit": "USD",
-                     *                   "currency": "USD",
-                     *                   "scale": 6
+                     *                   "currency": "USD"
                      *                 },
                      *                 "is_operating_expenses": {
                      *                   "value": 75539000000,
                      *                   "quality": "reported",
-                     *                   "source_kind": "xbrl",
-                     *                   "proof_status": "complete",
-                     *                   "reason_codes": [],
                      *                   "unit_kind": "money",
                      *                   "unit": "USD",
-                     *                   "currency": "USD",
-                     *                   "scale": 6
+                     *                   "currency": "USD"
                      *                 },
                      *                 "is_operating_costs_and_expenses": {
                      *                   "value": 45765000000,
                      *                   "quality": "reported",
-                     *                   "source_kind": "xbrl",
-                     *                   "proof_status": "complete",
-                     *                   "reason_codes": [],
                      *                   "unit_kind": "money",
                      *                   "unit": "USD",
-                     *                   "currency": "USD",
-                     *                   "scale": 6
+                     *                   "currency": "USD"
                      *                 },
                      *                 "is_research_and_development_expenses": {
                      *                   "value": 45765000000,
                      *                   "quality": "reported",
-                     *                   "source_kind": "xbrl",
-                     *                   "proof_status": "complete",
-                     *                   "reason_codes": [],
                      *                   "unit_kind": "money",
                      *                   "unit": "USD",
-                     *                   "currency": "USD",
-                     *                   "scale": 6
+                     *                   "currency": "USD"
                      *                 },
                      *                 "is_selling_general_and_administrative_expenses": {
                      *                   "value": 29774000000,
                      *                   "quality": "reported",
-                     *                   "source_kind": "xbrl",
-                     *                   "proof_status": "complete",
-                     *                   "reason_codes": [],
                      *                   "unit_kind": "money",
                      *                   "unit": "USD",
-                     *                   "currency": "USD",
-                     *                   "scale": 6
+                     *                   "currency": "USD"
                      *                 },
                      *                 "is_selling_and_marketing_expenses": {
                      *                   "value": 21134000000,
                      *                   "quality": "reported",
-                     *                   "source_kind": "xbrl",
-                     *                   "proof_status": "complete",
-                     *                   "reason_codes": [],
                      *                   "unit_kind": "money",
                      *                   "unit": "USD",
-                     *                   "currency": "USD",
-                     *                   "scale": 6
+                     *                   "currency": "USD"
                      *                 },
                      *                 "is_general_and_administrative_expenses": {
                      *                   "value": 8640000000,
                      *                   "quality": "reported",
-                     *                   "source_kind": "xbrl",
-                     *                   "proof_status": "complete",
-                     *                   "reason_codes": [],
                      *                   "unit_kind": "money",
                      *                   "unit": "USD",
-                     *                   "currency": "USD",
-                     *                   "scale": 6
+                     *                   "currency": "USD"
                      *                 },
                      *                 "is_other_operating_expenses": {
                      *                   "value": 0,
                      *                   "quality": "reported",
-                     *                   "source_kind": "xbrl",
-                     *                   "proof_status": "complete",
-                     *                   "reason_codes": [],
                      *                   "unit_kind": "money",
                      *                   "unit": "USD",
-                     *                   "currency": "USD",
-                     *                   "scale": 6
+                     *                   "currency": "USD"
                      *                 }
                      *               }
                      *             },
@@ -34211,134 +33598,86 @@ export interface operations {
                      *                 "bs_total_assets": {
                      *                   "value": 404548000000,
                      *                   "quality": "reported",
-                     *                   "source_kind": "xbrl",
-                     *                   "proof_status": "complete",
-                     *                   "reason_codes": [],
                      *                   "unit_kind": "money",
                      *                   "unit": "USD",
-                     *                   "currency": "USD",
-                     *                   "scale": 6
+                     *                   "currency": "USD"
                      *                 },
                      *                 "bs_total_current_assets": {
                      *                   "value": 173857000000,
                      *                   "quality": "reported",
-                     *                   "source_kind": "xbrl",
-                     *                   "proof_status": "complete",
-                     *                   "reason_codes": [],
                      *                   "unit_kind": "money",
                      *                   "unit": "USD",
-                     *                   "currency": "USD",
-                     *                   "scale": 6
+                     *                   "currency": "USD"
                      *                 },
                      *                 "bs_cash_and_cash_equivalents_and_st_investments": {
                      *                   "value": 56722000000,
                      *                   "quality": "reported",
-                     *                   "source_kind": "xbrl",
-                     *                   "proof_status": "complete",
-                     *                   "reason_codes": [],
                      *                   "unit_kind": "money",
                      *                   "unit": "USD",
-                     *                   "currency": "USD",
-                     *                   "scale": 6
+                     *                   "currency": "USD"
                      *                 },
                      *                 "bs_cash_and_cash_equivalents": {
                      *                   "value": 36305000000,
                      *                   "quality": "reported",
-                     *                   "source_kind": "xbrl",
-                     *                   "proof_status": "complete",
-                     *                   "reason_codes": [],
                      *                   "unit_kind": "money",
                      *                   "unit": "USD",
-                     *                   "currency": "USD",
-                     *                   "scale": 6
+                     *                   "currency": "USD"
                      *                 },
                      *                 "bs_short_term_investments": {
                      *                   "value": 20417000000,
                      *                   "quality": "reported",
-                     *                   "source_kind": "xbrl",
-                     *                   "proof_status": "complete",
-                     *                   "reason_codes": [],
                      *                   "unit_kind": "money",
                      *                   "unit": "USD",
-                     *                   "currency": "USD",
-                     *                   "scale": 6
+                     *                   "currency": "USD"
                      *                 },
                      *                 "bs_total_receivables_current": {
                      *                   "value": 83713000000,
                      *                   "quality": "reported",
-                     *                   "source_kind": "xbrl",
-                     *                   "proof_status": "complete",
-                     *                   "reason_codes": [],
                      *                   "unit_kind": "money",
                      *                   "unit": "USD",
-                     *                   "currency": "USD",
-                     *                   "scale": 6
+                     *                   "currency": "USD"
                      *                 },
                      *                 "bs_accounts_and_financing_receivable_current": {
                      *                   "value": 43817000000,
                      *                   "quality": "reported",
-                     *                   "source_kind": "xbrl",
-                     *                   "proof_status": "complete",
-                     *                   "reason_codes": [],
                      *                   "unit_kind": "money",
                      *                   "unit": "USD",
-                     *                   "currency": "USD",
-                     *                   "scale": 6
+                     *                   "currency": "USD"
                      *                 },
                      *                 "bs_accounts_receivable_current": {
                      *                   "value": 43817000000,
                      *                   "quality": "reported",
-                     *                   "source_kind": "xbrl",
-                     *                   "proof_status": "complete",
-                     *                   "reason_codes": [],
                      *                   "unit_kind": "money",
                      *                   "unit": "USD",
-                     *                   "currency": "USD",
-                     *                   "scale": 6
+                     *                   "currency": "USD"
                      *                 },
                      *                 "bs_nontrade_receivables_current": {
                      *                   "value": 39896000000,
                      *                   "quality": "reported",
-                     *                   "source_kind": "xbrl",
-                     *                   "proof_status": "complete",
-                     *                   "reason_codes": [],
                      *                   "unit_kind": "money",
                      *                   "unit": "USD",
-                     *                   "currency": "USD",
-                     *                   "scale": 6
+                     *                   "currency": "USD"
                      *                 },
                      *                 "bs_inventory_current": {
                      *                   "value": 14541000000,
                      *                   "quality": "reported",
-                     *                   "source_kind": "xbrl",
-                     *                   "proof_status": "complete",
-                     *                   "reason_codes": [],
                      *                   "unit_kind": "money",
                      *                   "unit": "USD",
-                     *                   "currency": "USD",
-                     *                   "scale": 6
+                     *                   "currency": "USD"
                      *                 },
                      *                 "bs_other_current_assets": {
                      *                   "value": 18881000000,
                      *                   "quality": "reported",
-                     *                   "source_kind": "xbrl",
-                     *                   "proof_status": "complete",
-                     *                   "reason_codes": [],
                      *                   "unit_kind": "money",
                      *                   "unit": "USD",
-                     *                   "currency": "USD",
-                     *                   "scale": 6
+                     *                   "currency": "USD"
                      *                 },
                      *                 "bs_total_noncurrent_assets": {
                      *                   "value": 230691000000,
                      *                   "quality": "reported",
-                     *                   "source_kind": "xbrl",
-                     *                   "proof_status": "complete",
-                     *                   "reason_codes": [],
                      *                   "unit_kind": "money",
                      *                   "unit": "USD",
-                     *                   "currency": "USD",
-                     *                   "scale": 6
+                     *                   "currency": "USD"
                      *                 }
                      *               }
                      *             },
@@ -34347,134 +33686,86 @@ export interface operations {
                      *                 "cfs_cash_from_operating_activities": {
                      *                   "value": 145097000000,
                      *                   "quality": "reported",
-                     *                   "source_kind": "xbrl",
-                     *                   "proof_status": "complete",
-                     *                   "reason_codes": [],
                      *                   "unit_kind": "money",
                      *                   "unit": "USD",
-                     *                   "currency": "USD",
-                     *                   "scale": 6
+                     *                   "currency": "USD"
                      *                 },
                      *                 "cfs_income_incl_noncontrolling_interest": {
                      *                   "value": 132175000000,
                      *                   "quality": "reported",
-                     *                   "source_kind": "xbrl",
-                     *                   "proof_status": "complete",
-                     *                   "reason_codes": [],
                      *                   "unit_kind": "money",
                      *                   "unit": "USD",
-                     *                   "currency": "USD",
-                     *                   "scale": 6
+                     *                   "currency": "USD"
                      *                 },
                      *                 "cfs_adjustments_to_reconcile_net_income_to_cash": {
                      *                   "value": 27780000000,
                      *                   "quality": "reported",
-                     *                   "source_kind": "xbrl",
-                     *                   "proof_status": "complete",
-                     *                   "reason_codes": [],
                      *                   "unit_kind": "money",
                      *                   "unit": "USD",
-                     *                   "currency": "USD",
-                     *                   "scale": 6
+                     *                   "currency": "USD"
                      *                 },
                      *                 "cfs_depreciation_depletion_and_amortization": {
                      *                   "value": 13423000000,
                      *                   "quality": "reported",
-                     *                   "source_kind": "xbrl",
-                     *                   "proof_status": "complete",
-                     *                   "reason_codes": [],
                      *                   "unit_kind": "money",
                      *                   "unit": "USD",
-                     *                   "currency": "USD",
-                     *                   "scale": 6
+                     *                   "currency": "USD"
                      *                 },
                      *                 "cfs_depreciation": {
                      *                   "value": 8700000000,
                      *                   "quality": "reported",
-                     *                   "source_kind": "xbrl",
-                     *                   "proof_status": "complete",
-                     *                   "reason_codes": [],
                      *                   "unit_kind": "money",
                      *                   "unit": "USD",
-                     *                   "currency": "USD",
-                     *                   "scale": 6
+                     *                   "currency": "USD"
                      *                 },
                      *                 "cfs_amortization_of_intangible_assets": {
                      *                   "value": 4900000000,
                      *                   "quality": "reported",
-                     *                   "source_kind": "xbrl",
-                     *                   "proof_status": "complete",
-                     *                   "reason_codes": [],
                      *                   "unit_kind": "money",
                      *                   "unit": "USD",
-                     *                   "currency": "USD",
-                     *                   "scale": 6
+                     *                   "currency": "USD"
                      *                 },
                      *                 "cfs_employee_benefit_and_share_based_compensation": {
                      *                   "value": 13789000000,
                      *                   "quality": "reported",
-                     *                   "source_kind": "xbrl",
-                     *                   "proof_status": "complete",
-                     *                   "reason_codes": [],
                      *                   "unit_kind": "money",
                      *                   "unit": "USD",
-                     *                   "currency": "USD",
-                     *                   "scale": 6
+                     *                   "currency": "USD"
                      *                 },
                      *                 "cfs_shared_based_compensation": {
                      *                   "value": 13789000000,
                      *                   "quality": "reported",
-                     *                   "source_kind": "xbrl",
-                     *                   "proof_status": "complete",
-                     *                   "reason_codes": [],
                      *                   "unit_kind": "money",
                      *                   "unit": "USD",
-                     *                   "currency": "USD",
-                     *                   "scale": 6
+                     *                   "currency": "USD"
                      *                 },
                      *                 "cfs_other_noncash_income_expense": {
                      *                   "value": 568000000,
                      *                   "quality": "reported",
-                     *                   "source_kind": "xbrl",
-                     *                   "proof_status": "complete",
-                     *                   "reason_codes": [],
                      *                   "unit_kind": "money",
                      *                   "unit": "USD",
-                     *                   "currency": "USD",
-                     *                   "scale": 6
+                     *                   "currency": "USD"
                      *                 },
                      *                 "cfs_changes_in_operating_capital": {
                      *                   "value": -728000000,
                      *                   "quality": "reported",
-                     *                   "source_kind": "xbrl",
-                     *                   "proof_status": "complete",
-                     *                   "reason_codes": [],
                      *                   "unit_kind": "money",
                      *                   "unit": "USD",
-                     *                   "currency": "USD",
-                     *                   "scale": 6
+                     *                   "currency": "USD"
                      *                 },
                      *                 "cfs_changes_in_operating_assets": {
                      *                   "value": -12899000000,
                      *                   "quality": "reported",
-                     *                   "source_kind": "xbrl",
-                     *                   "proof_status": "complete",
-                     *                   "reason_codes": [],
                      *                   "unit_kind": "money",
                      *                   "unit": "USD",
-                     *                   "currency": "USD",
-                     *                   "scale": 6
+                     *                   "currency": "USD"
                      *                 },
                      *                 "cfs_changes_in_receivables": {
                      *                   "value": -3994000000,
                      *                   "quality": "reported",
-                     *                   "source_kind": "xbrl",
-                     *                   "proof_status": "complete",
-                     *                   "reason_codes": [],
                      *                   "unit_kind": "money",
                      *                   "unit": "USD",
-                     *                   "currency": "USD",
-                     *                   "scale": 6
+                     *                   "currency": "USD"
                      *                 }
                      *               }
                      *             }
@@ -34578,20 +33869,10 @@ export interface operations {
                  */
                 "fiscal_year.gte"?: number;
                 /**
-                 * @description `fiscal_year` after this value
-                 * @example 2020
-                 */
-                "fiscal_year.gt"?: number;
-                /**
                  * @description `fiscal_year` on or before this value
                  * @example 2020
                  */
                 "fiscal_year.lte"?: number;
-                /**
-                 * @description `fiscal_year` before this value
-                 * @example 2020
-                 */
-                "fiscal_year.lt"?: number;
                 /**
                  * @description Point in time: the newest rendering of each period filed on or before this day
                  * @example 2025-01-31
@@ -34701,12 +33982,8 @@ export interface operations {
                      *                   "value_as_reported": null,
                      *                   "split_factor": null,
                      *                   "quality": "reported",
-                     *                   "source_kind": "xbrl",
-                     *                   "proof_status": "complete",
-                     *                   "reason_codes": [],
                      *                   "unit_kind": "money",
                      *                   "currency": "USD",
-                     *                   "scale": 6,
                      *                   "source_cell": null
                      *                 },
                      *                 "is_revenue_from_contract_with_customer": {
@@ -34726,12 +34003,8 @@ export interface operations {
                      *                     }
                      *                   ],
                      *                   "quality": "reported",
-                     *                   "source_kind": "xbrl",
-                     *                   "proof_status": "complete",
-                     *                   "reason_codes": [],
                      *                   "unit_kind": "money",
                      *                   "currency": "USD",
-                     *                   "scale": 6,
                      *                   "source_cell": null
                      *                 },
                      *                 "is_cost_of_revenue": {
@@ -34751,14 +34024,8 @@ export interface operations {
                      *                   "value_as_reported": null,
                      *                   "split_factor": null,
                      *                   "quality": null,
-                     *                   "source_kind": "calculation",
-                     *                   "proof_status": "partial",
-                     *                   "reason_codes": [
-                     *                     "legacy_formula_unproved"
-                     *                   ],
                      *                   "unit_kind": "money",
                      *                   "currency": "USD",
-                     *                   "scale": 6,
                      *                   "source_cell": null
                      *                 },
                      *                 "is_cost_of_product_and_service_sold": {
@@ -34778,12 +34045,8 @@ export interface operations {
                      *                   "value_as_reported": null,
                      *                   "split_factor": null,
                      *                   "quality": "reported",
-                     *                   "source_kind": "xbrl",
-                     *                   "proof_status": "complete",
-                     *                   "reason_codes": [],
                      *                   "unit_kind": "money",
                      *                   "currency": "USD",
-                     *                   "scale": 6,
                      *                   "source_cell": null
                      *                 },
                      *                 "is_gross_profit": {
@@ -34803,12 +34066,8 @@ export interface operations {
                      *                   "value_as_reported": null,
                      *                   "split_factor": null,
                      *                   "quality": "reported",
-                     *                   "source_kind": "xbrl",
-                     *                   "proof_status": "complete",
-                     *                   "reason_codes": [],
                      *                   "unit_kind": "money",
                      *                   "currency": "USD",
-                     *                   "scale": 6,
                      *                   "source_cell": null
                      *                 },
                      *                 "is_operating_expenses": {
@@ -34828,12 +34087,8 @@ export interface operations {
                      *                   "value_as_reported": null,
                      *                   "split_factor": null,
                      *                   "quality": "reported",
-                     *                   "source_kind": "xbrl",
-                     *                   "proof_status": "complete",
-                     *                   "reason_codes": [],
                      *                   "unit_kind": "money",
                      *                   "currency": "USD",
-                     *                   "scale": 6,
                      *                   "source_cell": null
                      *                 },
                      *                 "is_operating_costs_and_expenses": {
@@ -34853,14 +34108,8 @@ export interface operations {
                      *                   "value_as_reported": null,
                      *                   "split_factor": null,
                      *                   "quality": null,
-                     *                   "source_kind": "calculation",
-                     *                   "proof_status": "partial",
-                     *                   "reason_codes": [
-                     *                     "legacy_formula_unproved"
-                     *                   ],
                      *                   "unit_kind": "money",
                      *                   "currency": "USD",
-                     *                   "scale": 6,
                      *                   "source_cell": null
                      *                 },
                      *                 "is_research_and_development_expenses": {
@@ -34880,12 +34129,8 @@ export interface operations {
                      *                     }
                      *                   ],
                      *                   "quality": "reported",
-                     *                   "source_kind": "xbrl",
-                     *                   "proof_status": "complete",
-                     *                   "reason_codes": [],
                      *                   "unit_kind": "money",
                      *                   "currency": "USD",
-                     *                   "scale": 6,
                      *                   "source_cell": null
                      *                 },
                      *                 "is_selling_general_and_administrative_expenses": {
@@ -34905,12 +34150,8 @@ export interface operations {
                      *                   "value_as_reported": null,
                      *                   "split_factor": null,
                      *                   "quality": "reported",
-                     *                   "source_kind": "xbrl",
-                     *                   "proof_status": "complete",
-                     *                   "reason_codes": [],
                      *                   "unit_kind": "money",
                      *                   "currency": "USD",
-                     *                   "scale": 6,
                      *                   "source_cell": null
                      *                 },
                      *                 "is_selling_and_marketing_expenses": {
@@ -34930,12 +34171,8 @@ export interface operations {
                      *                     }
                      *                   ],
                      *                   "quality": "reported",
-                     *                   "source_kind": "xbrl",
-                     *                   "proof_status": "complete",
-                     *                   "reason_codes": [],
                      *                   "unit_kind": "money",
                      *                   "currency": "USD",
-                     *                   "scale": 6,
                      *                   "source_cell": null
                      *                 },
                      *                 "is_general_and_administrative_expenses": {
@@ -34955,12 +34192,8 @@ export interface operations {
                      *                     }
                      *                   ],
                      *                   "quality": "reported",
-                     *                   "source_kind": "xbrl",
-                     *                   "proof_status": "complete",
-                     *                   "reason_codes": [],
                      *                   "unit_kind": "money",
                      *                   "currency": "USD",
-                     *                   "scale": 6,
                      *                   "source_cell": null
                      *                 },
                      *                 "is_other_operating_expenses": {
@@ -34980,14 +34213,8 @@ export interface operations {
                      *                     }
                      *                   ],
                      *                   "quality": null,
-                     *                   "source_kind": "calculation",
-                     *                   "proof_status": "partial",
-                     *                   "reason_codes": [
-                     *                     "legacy_formula_unproved"
-                     *                   ],
                      *                   "unit_kind": "money",
                      *                   "currency": "USD",
-                     *                   "scale": 6,
                      *                   "source_cell": null
                      *                 }
                      *               }
@@ -35011,12 +34238,8 @@ export interface operations {
                      *                   "value_as_reported": null,
                      *                   "split_factor": null,
                      *                   "quality": "reported",
-                     *                   "source_kind": "xbrl",
-                     *                   "proof_status": "complete",
-                     *                   "reason_codes": [],
                      *                   "unit_kind": "money",
                      *                   "currency": "USD",
-                     *                   "scale": 6,
                      *                   "source_cell": null
                      *                 },
                      *                 "bs_total_current_assets": {
@@ -35036,12 +34259,8 @@ export interface operations {
                      *                   "value_as_reported": null,
                      *                   "split_factor": null,
                      *                   "quality": "reported",
-                     *                   "source_kind": "xbrl",
-                     *                   "proof_status": "complete",
-                     *                   "reason_codes": [],
                      *                   "unit_kind": "money",
                      *                   "currency": "USD",
-                     *                   "scale": 6,
                      *                   "source_cell": null
                      *                 },
                      *                 "bs_cash_and_cash_equivalents_and_st_investments": {
@@ -35156,12 +34375,8 @@ export interface operations {
                      *                   "value_as_reported": null,
                      *                   "split_factor": null,
                      *                   "quality": "calculated",
-                     *                   "source_kind": "calculation",
-                     *                   "proof_status": "complete",
-                     *                   "reason_codes": [],
                      *                   "unit_kind": "money",
                      *                   "currency": "USD",
-                     *                   "scale": 6,
                      *                   "source_cell": null
                      *                 },
                      *                 "bs_cash_and_cash_equivalents": {
@@ -35181,12 +34396,8 @@ export interface operations {
                      *                   "value_as_reported": null,
                      *                   "split_factor": null,
                      *                   "quality": "reported",
-                     *                   "source_kind": "xbrl",
-                     *                   "proof_status": "complete",
-                     *                   "reason_codes": [],
                      *                   "unit_kind": "money",
                      *                   "currency": "USD",
-                     *                   "scale": 6,
                      *                   "source_cell": null
                      *                 },
                      *                 "bs_short_term_investments": {
@@ -35206,12 +34417,8 @@ export interface operations {
                      *                     }
                      *                   ],
                      *                   "quality": "reported",
-                     *                   "source_kind": "xbrl",
-                     *                   "proof_status": "complete",
-                     *                   "reason_codes": [],
                      *                   "unit_kind": "money",
                      *                   "currency": "USD",
-                     *                   "scale": 6,
                      *                   "source_cell": null
                      *                 },
                      *                 "bs_total_receivables_current": {
@@ -35231,14 +34438,8 @@ export interface operations {
                      *                   "value_as_reported": null,
                      *                   "split_factor": null,
                      *                   "quality": null,
-                     *                   "source_kind": "calculation",
-                     *                   "proof_status": "partial",
-                     *                   "reason_codes": [
-                     *                     "legacy_formula_unproved"
-                     *                   ],
                      *                   "unit_kind": "money",
                      *                   "currency": "USD",
-                     *                   "scale": 6,
                      *                   "source_cell": null
                      *                 },
                      *                 "bs_accounts_and_financing_receivable_current": {
@@ -35258,14 +34459,8 @@ export interface operations {
                      *                   "value_as_reported": null,
                      *                   "split_factor": null,
                      *                   "quality": null,
-                     *                   "source_kind": "calculation",
-                     *                   "proof_status": "partial",
-                     *                   "reason_codes": [
-                     *                     "legacy_formula_unproved"
-                     *                   ],
                      *                   "unit_kind": "money",
                      *                   "currency": "USD",
-                     *                   "scale": 6,
                      *                   "source_cell": null
                      *                 },
                      *                 "bs_accounts_receivable_current": {
@@ -35285,12 +34480,8 @@ export interface operations {
                      *                     }
                      *                   ],
                      *                   "quality": "reported",
-                     *                   "source_kind": "xbrl",
-                     *                   "proof_status": "complete",
-                     *                   "reason_codes": [],
                      *                   "unit_kind": "money",
                      *                   "currency": "USD",
-                     *                   "scale": 6,
                      *                   "source_cell": null
                      *                 },
                      *                 "bs_nontrade_receivables_current": {
@@ -35310,12 +34501,8 @@ export interface operations {
                      *                     }
                      *                   ],
                      *                   "quality": "reported",
-                     *                   "source_kind": "xbrl",
-                     *                   "proof_status": "complete",
-                     *                   "reason_codes": [],
                      *                   "unit_kind": "money",
                      *                   "currency": "USD",
-                     *                   "scale": 6,
                      *                   "source_cell": null
                      *                 },
                      *                 "bs_inventory_current": {
@@ -35335,12 +34522,8 @@ export interface operations {
                      *                     }
                      *                   ],
                      *                   "quality": "reported",
-                     *                   "source_kind": "xbrl",
-                     *                   "proof_status": "complete",
-                     *                   "reason_codes": [],
                      *                   "unit_kind": "money",
                      *                   "currency": "USD",
-                     *                   "scale": 6,
                      *                   "source_cell": null
                      *                 },
                      *                 "bs_other_current_assets": {
@@ -35360,14 +34543,8 @@ export interface operations {
                      *                     }
                      *                   ],
                      *                   "quality": null,
-                     *                   "source_kind": "calculation",
-                     *                   "proof_status": "partial",
-                     *                   "reason_codes": [
-                     *                     "legacy_formula_unproved"
-                     *                   ],
                      *                   "unit_kind": "money",
                      *                   "currency": "USD",
-                     *                   "scale": 6,
                      *                   "source_cell": null
                      *                 },
                      *                 "bs_total_noncurrent_assets": {
@@ -35387,12 +34564,8 @@ export interface operations {
                      *                   "value_as_reported": null,
                      *                   "split_factor": null,
                      *                   "quality": "reported",
-                     *                   "source_kind": "xbrl",
-                     *                   "proof_status": "complete",
-                     *                   "reason_codes": [],
                      *                   "unit_kind": "money",
                      *                   "currency": "USD",
-                     *                   "scale": 6,
                      *                   "source_cell": null
                      *                 }
                      *               }
@@ -35416,12 +34589,8 @@ export interface operations {
                      *                   "value_as_reported": null,
                      *                   "split_factor": null,
                      *                   "quality": "reported",
-                     *                   "source_kind": "xbrl",
-                     *                   "proof_status": "complete",
-                     *                   "reason_codes": [],
                      *                   "unit_kind": "money",
                      *                   "currency": "USD",
-                     *                   "scale": 6,
                      *                   "source_cell": null
                      *                 },
                      *                 "cfs_income_incl_noncontrolling_interest": {
@@ -35441,14 +34610,8 @@ export interface operations {
                      *                     }
                      *                   ],
                      *                   "quality": null,
-                     *                   "source_kind": "calculation",
-                     *                   "proof_status": "partial",
-                     *                   "reason_codes": [
-                     *                     "legacy_formula_unproved"
-                     *                   ],
                      *                   "unit_kind": "money",
                      *                   "currency": "USD",
-                     *                   "scale": 6,
                      *                   "source_cell": null
                      *                 },
                      *                 "cfs_adjustments_to_reconcile_net_income_to_cash": {
@@ -35468,14 +34631,8 @@ export interface operations {
                      *                   "value_as_reported": null,
                      *                   "split_factor": null,
                      *                   "quality": null,
-                     *                   "source_kind": "calculation",
-                     *                   "proof_status": "partial",
-                     *                   "reason_codes": [
-                     *                     "legacy_formula_unproved"
-                     *                   ],
                      *                   "unit_kind": "money",
                      *                   "currency": "USD",
-                     *                   "scale": 6,
                      *                   "source_cell": null
                      *                 },
                      *                 "cfs_depreciation_depletion_and_amortization": {
@@ -35495,12 +34652,8 @@ export interface operations {
                      *                   "value_as_reported": null,
                      *                   "split_factor": null,
                      *                   "quality": "reported",
-                     *                   "source_kind": "xbrl",
-                     *                   "proof_status": "complete",
-                     *                   "reason_codes": [],
                      *                   "unit_kind": "money",
                      *                   "currency": "USD",
-                     *                   "scale": 6,
                      *                   "source_cell": null
                      *                 },
                      *                 "cfs_depreciation": {
@@ -35520,12 +34673,8 @@ export interface operations {
                      *                     }
                      *                   ],
                      *                   "quality": "reported",
-                     *                   "source_kind": "xbrl",
-                     *                   "proof_status": "complete",
-                     *                   "reason_codes": [],
                      *                   "unit_kind": "money",
                      *                   "currency": "USD",
-                     *                   "scale": 6,
                      *                   "source_cell": null
                      *                 },
                      *                 "cfs_amortization_of_intangible_assets": {
@@ -35545,12 +34694,8 @@ export interface operations {
                      *                     }
                      *                   ],
                      *                   "quality": "reported",
-                     *                   "source_kind": "xbrl",
-                     *                   "proof_status": "complete",
-                     *                   "reason_codes": [],
                      *                   "unit_kind": "money",
                      *                   "currency": "USD",
-                     *                   "scale": 6,
                      *                   "source_cell": null
                      *                 },
                      *                 "cfs_employee_benefit_and_share_based_compensation": {
@@ -35570,14 +34715,8 @@ export interface operations {
                      *                   "value_as_reported": null,
                      *                   "split_factor": null,
                      *                   "quality": null,
-                     *                   "source_kind": "calculation",
-                     *                   "proof_status": "partial",
-                     *                   "reason_codes": [
-                     *                     "legacy_formula_unproved"
-                     *                   ],
                      *                   "unit_kind": "money",
                      *                   "currency": "USD",
-                     *                   "scale": 6,
                      *                   "source_cell": null
                      *                 },
                      *                 "cfs_shared_based_compensation": {
@@ -35597,12 +34736,8 @@ export interface operations {
                      *                     }
                      *                   ],
                      *                   "quality": "reported",
-                     *                   "source_kind": "xbrl",
-                     *                   "proof_status": "complete",
-                     *                   "reason_codes": [],
                      *                   "unit_kind": "money",
                      *                   "currency": "USD",
-                     *                   "scale": 6,
                      *                   "source_cell": null
                      *                 },
                      *                 "cfs_other_noncash_income_expense": {
@@ -35622,12 +34757,8 @@ export interface operations {
                      *                   "value_as_reported": null,
                      *                   "split_factor": null,
                      *                   "quality": "reported",
-                     *                   "source_kind": "xbrl",
-                     *                   "proof_status": "complete",
-                     *                   "reason_codes": [],
                      *                   "unit_kind": "money",
                      *                   "currency": "USD",
-                     *                   "scale": 6,
                      *                   "source_cell": null
                      *                 },
                      *                 "cfs_changes_in_operating_capital": {
@@ -35647,14 +34778,8 @@ export interface operations {
                      *                   "value_as_reported": null,
                      *                   "split_factor": null,
                      *                   "quality": null,
-                     *                   "source_kind": "calculation",
-                     *                   "proof_status": "partial",
-                     *                   "reason_codes": [
-                     *                     "legacy_formula_unproved"
-                     *                   ],
                      *                   "unit_kind": "money",
                      *                   "currency": "USD",
-                     *                   "scale": 6,
                      *                   "source_cell": null
                      *                 },
                      *                 "cfs_changes_in_operating_assets": {
@@ -35674,14 +34799,8 @@ export interface operations {
                      *                   "value_as_reported": null,
                      *                   "split_factor": null,
                      *                   "quality": null,
-                     *                   "source_kind": "calculation",
-                     *                   "proof_status": "partial",
-                     *                   "reason_codes": [
-                     *                     "legacy_formula_unproved"
-                     *                   ],
                      *                   "unit_kind": "money",
                      *                   "currency": "USD",
-                     *                   "scale": 6,
                      *                   "source_cell": null
                      *                 },
                      *                 "cfs_changes_in_receivables": {
@@ -35701,12 +34820,8 @@ export interface operations {
                      *                     }
                      *                   ],
                      *                   "quality": "reported",
-                     *                   "source_kind": "xbrl",
-                     *                   "proof_status": "complete",
-                     *                   "reason_codes": [],
                      *                   "unit_kind": "money",
                      *                   "currency": "USD",
-                     *                   "scale": 6,
                      *                   "source_cell": null
                      *                 }
                      *               }
@@ -35811,20 +34926,10 @@ export interface operations {
                  */
                 "fiscal_year.gte"?: number;
                 /**
-                 * @description `fiscal_year` after this value
-                 * @example 2020
-                 */
-                "fiscal_year.gt"?: number;
-                /**
                  * @description `fiscal_year` on or before this value
                  * @example 2020
                  */
                 "fiscal_year.lte"?: number;
-                /**
-                 * @description `fiscal_year` before this value
-                 * @example 2020
-                 */
-                "fiscal_year.lt"?: number;
                 /**
                  * @description Point in time: the newest rendering of each period filed on or before this day
                  * @example 2025-01-31
@@ -35938,23 +35043,15 @@ export interface operations {
                      *                       ],
                      *                       "children": [],
                      *                       "quality": "reported",
-                     *                       "source_kind": "xbrl",
-                     *                       "proof_status": "complete",
-                     *                       "reason_codes": [],
                      *                       "unit_kind": "money",
                      *                       "unit": "USD",
-                     *                       "currency": "USD",
-                     *                       "scale": 6
+                     *                       "currency": "USD"
                      *                     }
                      *                   ],
                      *                   "quality": "reported",
-                     *                   "source_kind": "xbrl",
-                     *                   "proof_status": "complete",
-                     *                   "reason_codes": [],
                      *                   "unit_kind": "money",
                      *                   "unit": "USD",
-                     *                   "currency": "USD",
-                     *                   "scale": 6
+                     *                   "currency": "USD"
                      *                 }
                      *               ]
                      *             },
@@ -36001,43 +35098,27 @@ export interface operations {
                      *                               ],
                      *                               "children": [],
                      *                               "quality": "reported",
-                     *                               "source_kind": "xbrl",
-                     *                               "proof_status": "complete",
-                     *                               "reason_codes": [],
                      *                               "unit_kind": "money",
                      *                               "unit": "USD",
-                     *                               "currency": "USD",
-                     *                               "scale": 6
+                     *                               "currency": "USD"
                      *                             }
                      *                           ],
                      *                           "quality": "reported",
-                     *                           "source_kind": "xbrl",
-                     *                           "proof_status": "complete",
-                     *                           "reason_codes": [],
                      *                           "unit_kind": "money",
                      *                           "unit": "USD",
-                     *                           "currency": "USD",
-                     *                           "scale": 6
+                     *                           "currency": "USD"
                      *                         }
                      *                       ],
                      *                       "quality": "reported",
-                     *                       "source_kind": "xbrl",
-                     *                       "proof_status": "complete",
-                     *                       "reason_codes": [],
                      *                       "unit_kind": "money",
                      *                       "unit": "USD",
-                     *                       "currency": "USD",
-                     *                       "scale": 6
+                     *                       "currency": "USD"
                      *                     }
                      *                   ],
                      *                   "quality": "reported",
-                     *                   "source_kind": "xbrl",
-                     *                   "proof_status": "complete",
-                     *                   "reason_codes": [],
                      *                   "unit_kind": "money",
                      *                   "unit": "USD",
-                     *                   "currency": "USD",
-                     *                   "scale": 6
+                     *                   "currency": "USD"
                      *                 }
                      *               ]
                      *             },
@@ -36064,23 +35145,15 @@ export interface operations {
                      *                       ],
                      *                       "children": [],
                      *                       "quality": "reported",
-                     *                       "source_kind": "xbrl",
-                     *                       "proof_status": "complete",
-                     *                       "reason_codes": [],
                      *                       "unit_kind": "money",
                      *                       "unit": "USD",
-                     *                       "currency": "USD",
-                     *                       "scale": 6
+                     *                       "currency": "USD"
                      *                     }
                      *                   ],
                      *                   "quality": "reported",
-                     *                   "source_kind": "xbrl",
-                     *                   "proof_status": "complete",
-                     *                   "reason_codes": [],
                      *                   "unit_kind": "money",
                      *                   "unit": "USD",
-                     *                   "currency": "USD",
-                     *                   "scale": 6
+                     *                   "currency": "USD"
                      *                 }
                      *               ]
                      *             }
@@ -36184,20 +35257,10 @@ export interface operations {
                  */
                 "fiscal_year.gte"?: number;
                 /**
-                 * @description `fiscal_year` after this value
-                 * @example 2020
-                 */
-                "fiscal_year.gt"?: number;
-                /**
                  * @description `fiscal_year` on or before this value
                  * @example 2020
                  */
                 "fiscal_year.lte"?: number;
-                /**
-                 * @description `fiscal_year` before this value
-                 * @example 2020
-                 */
-                "fiscal_year.lt"?: number;
                 /**
                  * @description Point in time: the newest rendering of each period filed on or before this day
                  * @example 2025-01-31
@@ -36298,13 +35361,9 @@ export interface operations {
                      *                 "NetIncomeLoss": {
                      *                   "value": -211499,
                      *                   "quality": "reported",
-                     *                   "source_kind": "xbrl",
-                     *                   "proof_status": "complete",
-                     *                   "reason_codes": [],
                      *                   "unit_kind": "money",
                      *                   "unit": "USD",
-                     *                   "currency": "USD",
-                     *                   "scale": 6
+                     *                   "currency": "USD"
                      *                 }
                      *               },
                      *               "member_facts": [
@@ -36321,13 +35380,9 @@ export interface operations {
                      *                   "label": "Basic net income (loss) per share (in Dollars per share)",
                      *                   "company_label": "Basic net income (loss) per share, Class A ordinary shares subject to possible redemption",
                      *                   "quality": "reported",
-                     *                   "source_kind": "xbrl",
-                     *                   "proof_status": "complete",
-                     *                   "reason_codes": [],
                      *                   "unit_kind": "per_share",
                      *                   "unit": "USD/shares",
-                     *                   "currency": "USD",
-                     *                   "scale": 0
+                     *                   "currency": "USD"
                      *                 },
                      *                 {
                      *                   "key": "EarningsPerShareBasic|us-gaap:StatementClassOfStockAxis=fvav:ClassAAndBOrdinarySharesNotSubjectToRedemptionMember",
@@ -36342,13 +35397,9 @@ export interface operations {
                      *                   "label": "Basic net income (loss) per share (in Dollars per share)",
                      *                   "company_label": "Basic net income (loss) per share, Class A and B ordinary shares not subject to redemption",
                      *                   "quality": "reported",
-                     *                   "source_kind": "xbrl",
-                     *                   "proof_status": "complete",
-                     *                   "reason_codes": [],
                      *                   "unit_kind": "per_share",
                      *                   "unit": "USD/shares",
-                     *                   "currency": "USD",
-                     *                   "scale": 0
+                     *                   "currency": "USD"
                      *                 }
                      *               ]
                      *             }
@@ -36443,20 +35494,10 @@ export interface operations {
                  */
                 "fiscal_year.gte"?: number;
                 /**
-                 * @description `fiscal_year` after this value
-                 * @example 2020
-                 */
-                "fiscal_year.gt"?: number;
-                /**
                  * @description `fiscal_year` on or before this value
                  * @example 2020
                  */
                 "fiscal_year.lte"?: number;
-                /**
-                 * @description `fiscal_year` before this value
-                 * @example 2020
-                 */
-                "fiscal_year.lt"?: number;
                 /**
                  * @description Point in time: the newest rendering of each period filed on or before this day
                  * @example 2025-01-31
@@ -36579,13 +35620,9 @@ export interface operations {
                      *                   "original_filing_date": null,
                      *                   "original_accession": null,
                      *                   "quality": "reported",
-                     *                   "source_kind": "xbrl",
-                     *                   "proof_status": "complete",
-                     *                   "reason_codes": [],
                      *                   "unit_kind": "money",
                      *                   "unit": "USD",
                      *                   "currency": "USD",
-                     *                   "scale": 6,
                      *                   "source_cell": null
                      *                 }
                      *               },
@@ -36607,13 +35644,9 @@ export interface operations {
                      *                   "accession": "0001213900-26-114377",
                      *                   "html_tag_id": "ixv-4219",
                      *                   "quality": "reported",
-                     *                   "source_kind": "xbrl",
-                     *                   "proof_status": "complete",
-                     *                   "reason_codes": [],
                      *                   "unit_kind": "per_share",
                      *                   "unit": "USD/shares",
                      *                   "currency": "USD",
-                     *                   "scale": 0,
                      *                   "source_cell": null
                      *                 },
                      *                 {
@@ -36633,13 +35666,9 @@ export interface operations {
                      *                   "accession": "0001213900-26-114377",
                      *                   "html_tag_id": "ixv-4223",
                      *                   "quality": "reported",
-                     *                   "source_kind": "xbrl",
-                     *                   "proof_status": "complete",
-                     *                   "reason_codes": [],
                      *                   "unit_kind": "per_share",
                      *                   "unit": "USD/shares",
                      *                   "currency": "USD",
-                     *                   "scale": 0,
                      *                   "source_cell": null
                      *                 }
                      *               ]
@@ -36735,20 +35764,10 @@ export interface operations {
                  */
                 "fiscal_year.gte"?: number;
                 /**
-                 * @description `fiscal_year` after this value
-                 * @example 2020
-                 */
-                "fiscal_year.gt"?: number;
-                /**
                  * @description `fiscal_year` on or before this value
                  * @example 2020
                  */
                 "fiscal_year.lte"?: number;
-                /**
-                 * @description `fiscal_year` before this value
-                 * @example 2020
-                 */
-                "fiscal_year.lt"?: number;
                 /**
                  * @description Point in time: the newest rendering of each period filed on or before this day
                  * @example 2025-01-31
@@ -36868,13 +35887,9 @@ export interface operations {
                      *                       "html_tag_id": "ixv-4219",
                      *                       "depth": 1,
                      *                       "quality": "reported",
-                     *                       "source_kind": "xbrl",
-                     *                       "proof_status": "complete",
-                     *                       "reason_codes": [],
                      *                       "unit_kind": "per_share",
                      *                       "unit": "USD/shares",
-                     *                       "currency": "USD",
-                     *                       "scale": 0
+                     *                       "currency": "USD"
                      *                     },
                      *                     {
                      *                       "key": "EarningsPerShareBasic|us-gaap:StatementClassOfStockAxis=fvav:ClassAAndBOrdinarySharesNotSubjectToRedemptionMember",
@@ -36892,13 +35907,9 @@ export interface operations {
                      *                       "html_tag_id": "ixv-4223",
                      *                       "depth": 1,
                      *                       "quality": "reported",
-                     *                       "source_kind": "xbrl",
-                     *                       "proof_status": "complete",
-                     *                       "reason_codes": [],
                      *                       "unit_kind": "per_share",
                      *                       "unit": "USD/shares",
-                     *                       "currency": "USD",
-                     *                       "scale": 0
+                     *                       "currency": "USD"
                      *                     }
                      *                   ]
                      *                 }
@@ -37381,20 +36392,10 @@ export interface operations {
                  */
                 "fiscal_year.gte"?: number;
                 /**
-                 * @description `fiscal_year` after this value
-                 * @example 2020
-                 */
-                "fiscal_year.gt"?: number;
-                /**
                  * @description `fiscal_year` on or before this value
                  * @example 2020
                  */
                 "fiscal_year.lte"?: number;
-                /**
-                 * @description `fiscal_year` before this value
-                 * @example 2020
-                 */
-                "fiscal_year.lt"?: number;
                 /**
                  * @description Sort field (`-` = descending); the id tiebreaker is always appended. Default `-period_end`
                  * @example -period_end
@@ -37660,20 +36661,10 @@ export interface operations {
                  */
                 "fiscal_year.gte"?: number;
                 /**
-                 * @description `fiscal_year` after this value
-                 * @example 2020
-                 */
-                "fiscal_year.gt"?: number;
-                /**
                  * @description `fiscal_year` on or before this value
                  * @example 2020
                  */
                 "fiscal_year.lte"?: number;
-                /**
-                 * @description `fiscal_year` before this value
-                 * @example 2020
-                 */
-                "fiscal_year.lt"?: number;
                 /**
                  * @description Sort field (`-` = descending); the id tiebreaker is always appended. Default `-period_end`
                  * @example -period_end
@@ -37881,20 +36872,10 @@ export interface operations {
                  */
                 "fiscal_year.gte"?: number;
                 /**
-                 * @description `fiscal_year` after this value
-                 * @example 2020
-                 */
-                "fiscal_year.gt"?: number;
-                /**
                  * @description `fiscal_year` on or before this value
                  * @example 2020
                  */
                 "fiscal_year.lte"?: number;
-                /**
-                 * @description `fiscal_year` before this value
-                 * @example 2020
-                 */
-                "fiscal_year.lt"?: number;
                 /**
                  * @description Sort field (`-` = descending); the id tiebreaker is always appended. Default `-period_end`
                  * @example -period_end
@@ -38119,20 +37100,10 @@ export interface operations {
                  */
                 "fiscal_year.gte"?: number;
                 /**
-                 * @description `fiscal_year` after this value
-                 * @example 2020
-                 */
-                "fiscal_year.gt"?: number;
-                /**
                  * @description `fiscal_year` on or before this value
                  * @example 2020
                  */
                 "fiscal_year.lte"?: number;
-                /**
-                 * @description `fiscal_year` before this value
-                 * @example 2020
-                 */
-                "fiscal_year.lt"?: number;
                 /**
                  * @description Fiscal quarter (1-4) of ONE fiscal year: send `fiscal_year.gte` and `fiscal_year.lte` with the same year, and `period` `quarterly`, `ytd` or `ttm`. Without a single year, or with `period=annual`, it is a 400 `invalid_parameter`.
                  * @example 4
@@ -38323,20 +37294,10 @@ export interface operations {
                  */
                 "fiscal_year.gte"?: number;
                 /**
-                 * @description `fiscal_year` after this value
-                 * @example 2020
-                 */
-                "fiscal_year.gt"?: number;
-                /**
                  * @description `fiscal_year` on or before this value
                  * @example 2020
                  */
                 "fiscal_year.lte"?: number;
-                /**
-                 * @description `fiscal_year` before this value
-                 * @example 2020
-                 */
-                "fiscal_year.lt"?: number;
                 /**
                  * @description Fiscal quarter (1-4) of ONE fiscal year: send `fiscal_year.gte` and `fiscal_year.lte` with the same year, and `period` `quarterly`, `ytd` or `ttm`. Without a single year, or with `period=annual`, it is a 400 `invalid_parameter`.
                  * @example 4
@@ -39116,20 +38077,10 @@ export interface operations {
                  */
                 "filed_at.gte"?: string;
                 /**
-                 * @description `filed_at` after this value
-                 * @example 2025-01-01
-                 */
-                "filed_at.gt"?: string;
-                /**
                  * @description `filed_at` on or before this value
                  * @example 2025-01-01
                  */
                 "filed_at.lte"?: string;
-                /**
-                 * @description `filed_at` before this value
-                 * @example 2025-01-01
-                 */
-                "filed_at.lt"?: string;
                 /**
                  * @description Sort field (`-` = descending): `filed_at` only; the id tiebreaker is always appended. Default `-filed_at`
                  * @example -filed_at
@@ -39354,6 +38305,7 @@ export interface operations {
                      *           "description": "10-K",
                      *           "current_version_id": "8be0b759-1a9d-5f89-8308-bd86185f5e1f",
                      *           "source_url": "https://storage.example.com/REDACTED",
+                     *           "source_url_withheld": null,
                      *           "bytes": 1532047
                      *         }
                      *       ],
@@ -39814,20 +38766,10 @@ export interface operations {
                  */
                 "filed_at.gte"?: string;
                 /**
-                 * @description `filed_at` after this value
-                 * @example 2025-01-01
-                 */
-                "filed_at.gt"?: string;
-                /**
                  * @description `filed_at` on or before this value
                  * @example 2025-01-01
                  */
                 "filed_at.lte"?: string;
-                /**
-                 * @description `filed_at` before this value
-                 * @example 2025-01-01
-                 */
-                "filed_at.lt"?: string;
                 /**
                  * @description Rows per page (default 25, max 200)
                  * @example 25
@@ -40036,11 +38978,6 @@ export interface operations {
                  */
                 filename?: string;
                 /**
-                 * @description Published document version UUIDs within a single expanded accession, comma list of up to 20 (requires a single accession)
-                 * @example 11111111-2222-5333-8444-555555555555
-                 */
-                version_id?: string;
-                /**
                  * @description Forms, comma list of up to 20
                  * @example 10-K
                  */
@@ -40061,20 +38998,10 @@ export interface operations {
                  */
                 "filed_at.gte"?: string;
                 /**
-                 * @description `filed_at` after this value
-                 * @example 2025-01-01
-                 */
-                "filed_at.gt"?: string;
-                /**
                  * @description `filed_at` on or before this value
                  * @example 2025-01-01
                  */
                 "filed_at.lte"?: string;
-                /**
-                 * @description `filed_at` before this value
-                 * @example 2025-01-01
-                 */
-                "filed_at.lt"?: string;
                 /**
                  * @description Rows per page (default 25, max 200)
                  * @example 25
@@ -40192,8 +39119,6 @@ export interface operations {
                      *               "printed": null
                      *             },
                      *             "section": {
-                     *               "status": "verified",
-                     *               "source": "block_section_path",
                      *               "key": null,
                      *               "part": null,
                      *               "item": null,
@@ -40265,8 +39190,6 @@ export interface operations {
                      *                 "printed": null
                      *               },
                      *               "section": {
-                     *                 "status": "verified",
-                     *                 "source": "block_section_path",
                      *                 "key": null,
                      *                 "part": null,
                      *                 "item": null,
@@ -40286,10 +39209,6 @@ export interface operations {
                      *             }
                      *           ],
                      *           "target": {
-                     *             "status": "pinned",
-                     *             "reason": null,
-                     *             "pin_state": "current",
-                     *             "is_head": true,
                      *             "version_id": "079ef01e-be2a-5232-876e-bed6f7069a6b",
                      *             "accession": "0001308179-26-000008",
                      *             "filename": "aapl014016-def14a.htm",
@@ -40303,7 +39222,7 @@ export interface operations {
                      *               "b00897",
                      *               "b00898"
                      *             ],
-                     *             "document_path": "/v1/document-versions/079ef01e-be2a-5232-876e-bed6f7069a6b?blocks=b00882%2Cb00886%2Cb00887%2Cb00891%2Cb00895%2Cb00896%2Cb00897%2Cb00898",
+                     *             "document_path": "/v1/filings/0001308179-26-000008/documents/aapl014016-def14a.htm?blocks=b00882%2Cb00886%2Cb00887%2Cb00891%2Cb00895%2Cb00896%2Cb00897%2Cb00898",
                      *             "filing_path": "/v1/filings/0001308179-26-000008",
                      *             "source_url": "https://storage.example.com/REDACTED"
                      *           },
@@ -40311,9 +39230,7 @@ export interface operations {
                      *             "operation": "searchFilingGroups",
                      *             "path": "/v1/search/filings/grouped?q=supply+chain+risk&symbol=AAPL&accession=0001308179-26-000008",
                      *             "accession": "0001308179-26-000008",
-                     *             "filename": null,
-                     *             "version_id": null,
-                     *             "exact_legacy": false
+                     *             "filename": null
                      *           }
                      *         }
                      *       ],
@@ -40605,8 +39522,7 @@ export interface operations {
                      *             "cik": null,
                      *             "cusip": "00287Y109",
                      *             "isin": null,
-                     *             "fund_key": null,
-                     *             "resolution": null
+                     *             "fund_key": null
                      *           },
                      *           "source": "13f",
                      *           "as_of": "2026-06-30",
@@ -41437,10 +40353,15 @@ export interface operations {
             header?: never;
             path: {
                 /**
-                 * @description Document version id
-                 * @example dv_01JCA8XK
+                 * @description Accession number of the filing
+                 * @example 0001045810-26-000021
                  */
-                version_id: string;
+                accession: string;
+                /**
+                 * @description Document name: `filename` of `GET /v1/filings/{accession}` with `expand=documents`
+                 * @example nvda-20260125.htm
+                 */
+                name: string;
             };
             cookie?: never;
         };
@@ -41504,11 +40425,7 @@ export interface operations {
                      *       "toc": [
                      *         {
                      *           "block_id": "b00046",
-                     *           "check": "no_page_in_toc",
-                     *           "observed_printed": "1",
                      *           "page": null,
-                     *           "resolved_by": "anchor",
-                     *           "target_id": "ie59c230427654e04baa2d272b23a8a12_10",
                      *           "title": "Part I"
                      *         }
                      *       ],
@@ -41639,10 +40556,15 @@ export interface operations {
             header?: never;
             path: {
                 /**
-                 * @description Document version id
-                 * @example dv_01JCA8XK
+                 * @description Accession number of the filing
+                 * @example 0001045810-26-000021
                  */
-                version_id: string;
+                accession: string;
+                /**
+                 * @description Document name: `filename` of `GET /v1/filings/{accession}` with `expand=documents`
+                 * @example nvda-20260125.htm
+                 */
+                name: string;
             };
             cookie?: never;
         };
@@ -41699,10 +40621,15 @@ export interface operations {
             header?: never;
             path: {
                 /**
-                 * @description Document version id
-                 * @example dv_01JCA8XK
+                 * @description Accession number of the filing
+                 * @example 0001045810-26-000021
                  */
-                version_id: string;
+                accession: string;
+                /**
+                 * @description Document name: `filename` of `GET /v1/filings/{accession}` with `expand=documents`
+                 * @example nvda-20260125.htm
+                 */
+                name: string;
                 /**
                  * @description Figure block id
                  * @example b57
@@ -41776,17 +40703,12 @@ export interface operations {
     };
     listFactPlaces: {
         parameters: {
-            query?: {
-                /**
-                 * @description Document version id
-                 * @example dv_01JCA8XK
-                 */
-                document_version?: string;
+            query: {
                 /**
                  * @description Standardized fact id
                  * @example 0000320193|is_total_revenue|annual|2026|4
                  */
-                fact?: string;
+                fact: string;
                 /**
                  * @description Placement status — any of `placed`, `hidden`, `not_in_document`, `derived`, `unmatched`, comma-separated
                  * @example placed
@@ -41865,8 +40787,9 @@ export interface operations {
                      *           "page": null,
                      *           "pdf_box": null,
                      *           "source_sha256": "bc6e71908b83b5260b23271176e4b8b709094670cb0f3bd8a9a44a9c91df8cbb",
-                     *           "legacy_id": "f-1124",
-                     *           "rendition_url": null
+                     *           "rendition_url": null,
+                     *           "accession": "0000320193-25-000079",
+                     *           "filename": "aapl-20250927.htm"
                      *         }
                      *       ],
                      *       "has_more": true,
@@ -42812,8 +41735,7 @@ export interface operations {
                      *             "cik": "0001045810",
                      *             "cusip": "67066G104",
                      *             "isin": null,
-                     *             "fund_key": null,
-                     *             "resolution": null
+                     *             "fund_key": null
                      *           },
                      *           "type": "new",
                      *           "as_of": "2026-09-30",
@@ -42978,8 +41900,7 @@ export interface operations {
                      *             "cik": "0001045810",
                      *             "cusip": "67066G104",
                      *             "isin": null,
-                     *             "fund_key": null,
-                     *             "resolution": null
+                     *             "fund_key": null
                      *           },
                      *           "source": "13f",
                      *           "as_of": "2026-09-30",
@@ -43155,8 +42076,7 @@ export interface operations {
                      *             "cik": "0002105139",
                      *             "cusip": "001026103",
                      *             "isin": null,
-                     *             "fund_key": null,
-                     *             "resolution": null
+                     *             "fund_key": null
                      *           },
                      *           "type": "new",
                      *           "as_of": "2026-09-30",
@@ -43440,30 +42360,25 @@ export interface operations {
                  */
                 owner?: string;
                 /**
-                 * @description buy = acquired, sell = disposed
-                 * @example buy
+                 * @description Kinds of rows, comma list: `purchase` (P) and `sale` (S) are market trades; `grant` (A), `exercise` (M, X), `conversion` (C), `tax_withholding` (F), `gift` (G), `other` (every other code) are not.
+                 * @example sale
                  */
-                side?: "buy" | "sell";
+                kind?: string;
+                /**
+                 * @description Form 4 transaction codes, comma list (codes of `GET /v1/catalog/form4-transaction-codes`): `P` = open-market purchase, `S` = open-market sale.
+                 * @example S
+                 */
+                coding_code?: string;
                 /**
                  * @description `filed_at` on or after this value
                  * @example 2025-01-01
                  */
                 "filed_at.gte"?: string;
                 /**
-                 * @description `filed_at` after this value
-                 * @example 2025-01-01
-                 */
-                "filed_at.gt"?: string;
-                /**
                  * @description `filed_at` on or before this value
                  * @example 2025-01-01
                  */
                 "filed_at.lte"?: string;
-                /**
-                 * @description `filed_at` before this value
-                 * @example 2025-01-01
-                 */
-                "filed_at.lt"?: string;
                 /**
                  * @description `transaction_date` on or after this value (rows without a transaction date are excluded)
                  * @example 2025-01-01
@@ -43549,7 +42464,7 @@ export interface operations {
                      *           "total": 842913,
                      *           "shares_owned_following_transaction": 27598,
                      *           "shares_owned_before_transaction": 29997,
-                     *           "side": "sell",
+                     *           "kind": "sale",
                      *           "transaction_date": null,
                      *           "deemed_execution_date": null,
                      *           "owner_cik": null,
@@ -43562,8 +42477,7 @@ export interface operations {
                      *           "underlying_security_title": null,
                      *           "underlying_shares": null,
                      *           "footnotes": null,
-                     *           "is_10b5_1": null,
-                     *           "source": "sec_api"
+                     *           "is_10b5_1": null
                      *         }
                      *       ],
                      *       "has_more": true,
@@ -43675,7 +42589,7 @@ export interface operations {
                      *       "total": 842913,
                      *       "shares_owned_following_transaction": 27598,
                      *       "shares_owned_before_transaction": 29997,
-                     *       "side": "sell",
+                     *       "kind": "sale",
                      *       "transaction_date": null,
                      *       "deemed_execution_date": null,
                      *       "owner_cik": null,
@@ -43688,8 +42602,7 @@ export interface operations {
                      *       "underlying_security_title": null,
                      *       "underlying_shares": null,
                      *       "footnotes": null,
-                     *       "is_10b5_1": null,
-                     *       "source": "sec_api"
+                     *       "is_10b5_1": null
                      *     }
                      */
                     "application/json": components["schemas"]["InsiderTrade"];
@@ -43725,20 +42638,10 @@ export interface operations {
                  */
                 "as_of.gte"?: string;
                 /**
-                 * @description `as_of` after this value (rows without a reported date are excluded)
-                 * @example 2025-01-01
-                 */
-                "as_of.gt"?: string;
-                /**
                  * @description `as_of` on or before this value (rows without a reported date are excluded)
                  * @example 2025-01-01
                  */
                 "as_of.lte"?: string;
-                /**
-                 * @description `as_of` before this value (rows without a reported date are excluded)
-                 * @example 2025-01-01
-                 */
-                "as_of.lt"?: string;
                 /**
                  * @description Omitted = derivative and non-derivative holdings; true = only derivative securities (options, RSUs, warrants); false = only non-derivative holdings
                  * @example false
@@ -43819,8 +42722,7 @@ export interface operations {
                      *           "expiration_date": null,
                      *           "underlying_security_title": null,
                      *           "underlying_shares": null,
-                     *           "footnotes": null,
-                     *           "source": "sec_api"
+                     *           "footnotes": null
                      *         }
                      *       ],
                      *       "has_more": true,
@@ -43879,7 +42781,7 @@ export interface operations {
                  */
                 company?: string;
                 /**
-                 * @description Reporting owner's CIK. Separate up to 50 reporting owners with commas. When company is omitted, the API checks every issuer in the selected snapshot. It returns 403 if any is ineligible. Supply company, owner, or both. Each value may be the CIK or the person's name. Case, spaces, `-` and `_` do not matter; a name that fits several people answers 409 `ambiguous_name` with the candidates.
+                 * @description Reporting owner's CIK. Separate up to 50 reporting owners with commas. When company is omitted, the API checks every issuer it holds positions of. It returns 403 if any is ineligible. Supply company, owner, or both. Each value may be the CIK or the person's name. Case, spaces, `-` and `_` do not matter; a name that fits several people answers 409 `ambiguous_name` with the candidates.
                  * @example 0001214156
                  */
                 owner?: string;
@@ -43909,15 +42811,10 @@ export interface operations {
                  */
                 limit?: number;
                 /**
-                 * @description Authenticated Positions continuation, bound to filters and snapshot.
+                 * @description Authenticated Positions continuation, bound to filters.
                  * @example opaque-signed-cursor
                  */
                 cursor?: string;
-                /**
-                 * @description Retained snapshot; expired pins require restarting.
-                 * @example opaque-signed-snapshot
-                 */
-                snapshot?: string;
             };
             header?: never;
             path?: never;
@@ -43961,13 +42858,10 @@ export interface operations {
                      *           "sources": [
                      *             {
                      *               "accession": "0000018230-21-000254",
-                     *               "checksum": "c3b4ceb6a0935a2882a2b716da7479a56245c9e64081cf2cd389c7961327c030",
                      *               "document_url": null,
-                     *               "locator": "f345:0000018230-21-000254:nonderiv_trans:25228b8ff240dc3bd8b4:0:1739859:closing_balance",
                      *               "report_date": "2021-11-01",
                      *               "filed_at": null,
-                     *               "accepted_at": null,
-                     *               "evidence": []
+                     *               "accepted_at": null
                      *             }
                      *           ],
                      *           "position_id": "9a65a51b-e5da-481a-b627-54517ecac676",
@@ -43983,8 +42877,7 @@ export interface operations {
                      *           "security_class": {
                      *             "id": "common",
                      *             "title": "Common Stock",
-                     *             "underlying_class_id": "common",
-                     *             "share_basis": "reported:18230:common:2021-11-01"
+                     *             "underlying_class_id": "common"
                      *           },
                      *           "account": {
                      *             "id": "direct",
@@ -44002,20 +42895,16 @@ export interface operations {
                      *             "security_class": {
                      *               "id": "common",
                      *               "title": "common",
-                     *               "underlying_class_id": "common",
-                     *               "share_basis": "reported:18230:common:2021-11-01"
+                     *               "underlying_class_id": "common"
                      *             },
                      *             "reasons": [],
                      *             "sources": [
                      *               {
                      *                 "accession": "0000018230-21-000254",
-                     *                 "checksum": "c3b4ceb6a0935a2882a2b716da7479a56245c9e64081cf2cd389c7961327c030",
                      *                 "document_url": null,
-                     *                 "locator": "f345:0000018230-21-000254:nonderiv_trans:25228b8ff240dc3bd8b4:0:1739859:closing_balance",
                      *                 "report_date": "2021-11-01",
                      *                 "filed_at": null,
-                     *                 "accepted_at": null,
-                     *                 "evidence": []
+                     *                 "accepted_at": null
                      *               }
                      *             ]
                      *           }
@@ -44035,277 +42924,45 @@ export interface operations {
                      *           "sources": [
                      *             {
                      *               "accession": "0000018230-21-000247",
-                     *               "checksum": "4dd391798275179037441e7aee77e8efd4b2f7da7c27d1003d4869a4a99b4f66",
                      *               "document_url": null,
-                     *               "locator": "f345:0000018230-21-000247:deriv_trans:ada455293446bf87d0ac:0:1739859:movement",
                      *               "report_date": "2021-10-26",
                      *               "filed_at": null,
-                     *               "accepted_at": null,
-                     *               "evidence": [
-                     *                 {
-                     *                   "attachment": "row",
-                     *                   "document_ordinal": null,
-                     *                   "field_path": null,
-                     *                   "footnote_id": "F1",
-                     *                   "source_row_key": "f345:0000018230-21-000247:deriv_trans:ada455293446bf87d0ac:0:1739859:movement",
-                     *                   "text": "Each phantom stock unit under the company's non-qualified deferred compensation plans as reported is generally the economic equivalent of one share of Caterpillar Inc. common stock."
-                     *                 },
-                     *                 {
-                     *                   "attachment": "row",
-                     *                   "document_ordinal": null,
-                     *                   "field_path": null,
-                     *                   "footnote_id": "F2",
-                     *                   "source_row_key": "f345:0000018230-21-000247:deriv_trans:ada455293446bf87d0ac:0:1739859:movement",
-                     *                   "text": "\"This total includes 17 shares that were credited to the reporting person's account under the Supplemental Deferred Compensation Plan (the \"\"Plan\"\") at a price per share of $199.64 and 16 shares that were contributed to the reporting person's account pursuant to the terms of the Plan for no consideration.\""
-                     *                 },
-                     *                 {
-                     *                   "attachment": "row",
-                     *                   "document_ordinal": null,
-                     *                   "field_path": null,
-                     *                   "footnote_id": "F3",
-                     *                   "source_row_key": "f345:0000018230-21-000247:deriv_trans:ada455293446bf87d0ac:0:1739859:movement",
-                     *                   "text": "The phantom stock units are to be settled 100% in cash upon the reporting person's retirement or separation from service."
-                     *                 },
-                     *                 {
-                     *                   "attachment": "row",
-                     *                   "document_ordinal": null,
-                     *                   "field_path": null,
-                     *                   "footnote_id": "F4",
-                     *                   "source_row_key": "f345:0000018230-21-000247:deriv_trans:ada455293446bf87d0ac:0:1739859:movement",
-                     *                   "text": "Includes dividends accrued. Moreover, phantom stock units represent interests in an unfunded unitized company stock fund comprised of stock and cash, and therefore the number of phantom stock units the reporting person is deemed to own may change between any given dates due to differences in the percentages of cash and stock in the unitized fund on those dates."
-                     *                 }
-                     *               ]
+                     *               "accepted_at": null
                      *             },
                      *             {
                      *               "accession": "0000018230-21-000247",
-                     *               "checksum": "4dd391798275179037441e7aee77e8efd4b2f7da7c27d1003d4869a4a99b4f66",
                      *               "document_url": null,
-                     *               "locator": "f345:0000018230-21-000247:deriv_trans:ada455293446bf87d0ac:0:1739859:closing_balance",
                      *               "report_date": "2021-10-26",
                      *               "filed_at": null,
-                     *               "accepted_at": null,
-                     *               "evidence": [
-                     *                 {
-                     *                   "attachment": "row",
-                     *                   "document_ordinal": null,
-                     *                   "field_path": null,
-                     *                   "footnote_id": "F1",
-                     *                   "source_row_key": "f345:0000018230-21-000247:deriv_trans:ada455293446bf87d0ac:0:1739859:closing_balance",
-                     *                   "text": "Each phantom stock unit under the company's non-qualified deferred compensation plans as reported is generally the economic equivalent of one share of Caterpillar Inc. common stock."
-                     *                 },
-                     *                 {
-                     *                   "attachment": "row",
-                     *                   "document_ordinal": null,
-                     *                   "field_path": null,
-                     *                   "footnote_id": "F2",
-                     *                   "source_row_key": "f345:0000018230-21-000247:deriv_trans:ada455293446bf87d0ac:0:1739859:closing_balance",
-                     *                   "text": "\"This total includes 17 shares that were credited to the reporting person's account under the Supplemental Deferred Compensation Plan (the \"\"Plan\"\") at a price per share of $199.64 and 16 shares that were contributed to the reporting person's account pursuant to the terms of the Plan for no consideration.\""
-                     *                 },
-                     *                 {
-                     *                   "attachment": "row",
-                     *                   "document_ordinal": null,
-                     *                   "field_path": null,
-                     *                   "footnote_id": "F3",
-                     *                   "source_row_key": "f345:0000018230-21-000247:deriv_trans:ada455293446bf87d0ac:0:1739859:closing_balance",
-                     *                   "text": "The phantom stock units are to be settled 100% in cash upon the reporting person's retirement or separation from service."
-                     *                 },
-                     *                 {
-                     *                   "attachment": "row",
-                     *                   "document_ordinal": null,
-                     *                   "field_path": null,
-                     *                   "footnote_id": "F4",
-                     *                   "source_row_key": "f345:0000018230-21-000247:deriv_trans:ada455293446bf87d0ac:0:1739859:closing_balance",
-                     *                   "text": "Includes dividends accrued. Moreover, phantom stock units represent interests in an unfunded unitized company stock fund comprised of stock and cash, and therefore the number of phantom stock units the reporting person is deemed to own may change between any given dates due to differences in the percentages of cash and stock in the unitized fund on those dates."
-                     *                 }
-                     *               ]
+                     *               "accepted_at": null
                      *             },
                      *             {
                      *               "accession": "0000018230-21-000263",
-                     *               "checksum": "746794d756739a639106d5dd9c4779d2049037b561aabec389d9990c88386f43",
                      *               "document_url": null,
-                     *               "locator": "f345:0000018230-21-000263:deriv_trans:cc34b4e5db3555f1d531:0:1739859:movement",
                      *               "report_date": "2021-11-26",
                      *               "filed_at": null,
-                     *               "accepted_at": null,
-                     *               "evidence": [
-                     *                 {
-                     *                   "attachment": "row",
-                     *                   "document_ordinal": null,
-                     *                   "field_path": null,
-                     *                   "footnote_id": "F1",
-                     *                   "source_row_key": "f345:0000018230-21-000263:deriv_trans:cc34b4e5db3555f1d531:0:1739859:movement",
-                     *                   "text": "Each phantom stock unit under the company's non-qualified deferred compensation plans as reported is generally the economic equivalent of one share of Caterpillar Inc. common stock."
-                     *                 },
-                     *                 {
-                     *                   "attachment": "row",
-                     *                   "document_ordinal": null,
-                     *                   "field_path": null,
-                     *                   "footnote_id": "F2",
-                     *                   "source_row_key": "f345:0000018230-21-000263:deriv_trans:cc34b4e5db3555f1d531:0:1739859:movement",
-                     *                   "text": "\"This total includes 17 shares that were credited to the reporting person's account under the Supplemental Deferred Compensation Plan (the \"\"Plan\"\") at a price per share of $198.73 and 16 shares that were contributed to the reporting person's account pursuant to the terms of the Plan for no consideration.\""
-                     *                 },
-                     *                 {
-                     *                   "attachment": "row",
-                     *                   "document_ordinal": null,
-                     *                   "field_path": null,
-                     *                   "footnote_id": "F3",
-                     *                   "source_row_key": "f345:0000018230-21-000263:deriv_trans:cc34b4e5db3555f1d531:0:1739859:movement",
-                     *                   "text": "The phantom stock units are to be settled 100% in cash upon the reporting person's retirement or separation from service."
-                     *                 },
-                     *                 {
-                     *                   "attachment": "row",
-                     *                   "document_ordinal": null,
-                     *                   "field_path": null,
-                     *                   "footnote_id": "F4",
-                     *                   "source_row_key": "f345:0000018230-21-000263:deriv_trans:cc34b4e5db3555f1d531:0:1739859:movement",
-                     *                   "text": "Includes dividends accrued. Moreover, phantom stock units represent interests in an unfunded unitized company stock fund comprised of stock and cash, and therefore the number of phantom stock units the reporting person is deemed to own may change between any given dates due to differences in the percentages of cash and stock in the unitized fund on those dates."
-                     *                 }
-                     *               ]
+                     *               "accepted_at": null
                      *             },
                      *             {
                      *               "accession": "0000018230-21-000263",
-                     *               "checksum": "746794d756739a639106d5dd9c4779d2049037b561aabec389d9990c88386f43",
                      *               "document_url": null,
-                     *               "locator": "f345:0000018230-21-000263:deriv_trans:cc34b4e5db3555f1d531:0:1739859:closing_balance",
                      *               "report_date": "2021-11-26",
                      *               "filed_at": null,
-                     *               "accepted_at": null,
-                     *               "evidence": [
-                     *                 {
-                     *                   "attachment": "row",
-                     *                   "document_ordinal": null,
-                     *                   "field_path": null,
-                     *                   "footnote_id": "F1",
-                     *                   "source_row_key": "f345:0000018230-21-000263:deriv_trans:cc34b4e5db3555f1d531:0:1739859:closing_balance",
-                     *                   "text": "Each phantom stock unit under the company's non-qualified deferred compensation plans as reported is generally the economic equivalent of one share of Caterpillar Inc. common stock."
-                     *                 },
-                     *                 {
-                     *                   "attachment": "row",
-                     *                   "document_ordinal": null,
-                     *                   "field_path": null,
-                     *                   "footnote_id": "F2",
-                     *                   "source_row_key": "f345:0000018230-21-000263:deriv_trans:cc34b4e5db3555f1d531:0:1739859:closing_balance",
-                     *                   "text": "\"This total includes 17 shares that were credited to the reporting person's account under the Supplemental Deferred Compensation Plan (the \"\"Plan\"\") at a price per share of $198.73 and 16 shares that were contributed to the reporting person's account pursuant to the terms of the Plan for no consideration.\""
-                     *                 },
-                     *                 {
-                     *                   "attachment": "row",
-                     *                   "document_ordinal": null,
-                     *                   "field_path": null,
-                     *                   "footnote_id": "F3",
-                     *                   "source_row_key": "f345:0000018230-21-000263:deriv_trans:cc34b4e5db3555f1d531:0:1739859:closing_balance",
-                     *                   "text": "The phantom stock units are to be settled 100% in cash upon the reporting person's retirement or separation from service."
-                     *                 },
-                     *                 {
-                     *                   "attachment": "row",
-                     *                   "document_ordinal": null,
-                     *                   "field_path": null,
-                     *                   "footnote_id": "F4",
-                     *                   "source_row_key": "f345:0000018230-21-000263:deriv_trans:cc34b4e5db3555f1d531:0:1739859:closing_balance",
-                     *                   "text": "Includes dividends accrued. Moreover, phantom stock units represent interests in an unfunded unitized company stock fund comprised of stock and cash, and therefore the number of phantom stock units the reporting person is deemed to own may change between any given dates due to differences in the percentages of cash and stock in the unitized fund on those dates."
-                     *                 }
-                     *               ]
+                     *               "accepted_at": null
                      *             },
                      *             {
                      *               "accession": "0001104659-26-132718",
-                     *               "checksum": "53a8b42c9d3bbe0968a6ef825edb49685bda57330e0e7cd38d593b4988c8c776",
                      *               "document_url": null,
-                     *               "locator": "deriv_trans:source-occurrence:1:1739859:movement",
                      *               "report_date": "2026-11-25",
                      *               "filed_at": "2026-11-30T17:53:44Z",
-                     *               "accepted_at": "2026-11-30T17:53:44Z",
-                     *               "evidence": [
-                     *                 {
-                     *                   "attachment": "field",
-                     *                   "document_ordinal": 1,
-                     *                   "field_path": "/ownershipDocument/derivativeTable/derivativeTransaction/conversionOrExercisePrice",
-                     *                   "footnote_id": "F1",
-                     *                   "source_row_key": "deriv_trans:source-occurrence:1:1739859:movement",
-                     *                   "text": "Each phantom stock unit under the company's non-qualified deferred compensation plan as reported is generally the economic equivalent of one share of Caterpillar Inc. common stock."
-                     *                 },
-                     *                 {
-                     *                   "attachment": "field",
-                     *                   "document_ordinal": 1,
-                     *                   "field_path": "/ownershipDocument/derivativeTable/derivativeTransaction/transactionAmounts/transactionShares",
-                     *                   "footnote_id": "F2",
-                     *                   "source_row_key": "deriv_trans:source-occurrence:1:1739859:movement",
-                     *                   "text": "This total includes 15 shares that were credited to the reporting person's account under the Supplemental Deferred Compensation Plan (\"the Plan\") at a price per share of $543.69 and 14 shares that were contributed to the reporting person's account pursuant to the terms of the Plan for no consideration."
-                     *                 },
-                     *                 {
-                     *                   "attachment": "field",
-                     *                   "document_ordinal": 1,
-                     *                   "field_path": "/ownershipDocument/derivativeTable/derivativeTransaction/exerciseDate",
-                     *                   "footnote_id": "F3",
-                     *                   "source_row_key": "deriv_trans:source-occurrence:1:1739859:movement",
-                     *                   "text": "The phantom stock units are to be settled for 100% in cash upon the reporting person's retirement or separation from service."
-                     *                 },
-                     *                 {
-                     *                   "attachment": "field",
-                     *                   "document_ordinal": 1,
-                     *                   "field_path": "/ownershipDocument/derivativeTable/derivativeTransaction/expirationDate",
-                     *                   "footnote_id": "F3",
-                     *                   "source_row_key": "deriv_trans:source-occurrence:1:1739859:movement",
-                     *                   "text": "The phantom stock units are to be settled for 100% in cash upon the reporting person's retirement or separation from service."
-                     *                 },
-                     *                 {
-                     *                   "attachment": "field",
-                     *                   "document_ordinal": 1,
-                     *                   "field_path": "/ownershipDocument/derivativeTable/derivativeTransaction/postTransactionAmounts/sharesOwnedFollowingTransaction",
-                     *                   "footnote_id": "F4",
-                     *                   "source_row_key": "deriv_trans:source-occurrence:1:1739859:movement",
-                     *                   "text": "Includes adjustments for dividends accrued. Moreover, phantom stock units represent interests in an unfunded unitized company stock fund comprised of stock and cash, and therefore the number of phantom stock units the reporting person is deemed to own may change between any given dates due to differences in the percentages of cash and stock in the unitized fund on those dates."
-                     *                 }
-                     *               ]
+                     *               "accepted_at": "2026-11-30T17:53:44Z"
                      *             },
                      *             {
                      *               "accession": "0001104659-26-132718",
-                     *               "checksum": "53a8b42c9d3bbe0968a6ef825edb49685bda57330e0e7cd38d593b4988c8c776",
                      *               "document_url": null,
-                     *               "locator": "deriv_trans:source-occurrence:1:1739859:closing_balance",
                      *               "report_date": "2026-11-25",
                      *               "filed_at": "2026-11-30T17:53:44Z",
-                     *               "accepted_at": "2026-11-30T17:53:44Z",
-                     *               "evidence": [
-                     *                 {
-                     *                   "attachment": "field",
-                     *                   "document_ordinal": 1,
-                     *                   "field_path": "/ownershipDocument/derivativeTable/derivativeTransaction/conversionOrExercisePrice",
-                     *                   "footnote_id": "F1",
-                     *                   "source_row_key": "deriv_trans:source-occurrence:1:1739859:closing_balance",
-                     *                   "text": "Each phantom stock unit under the company's non-qualified deferred compensation plan as reported is generally the economic equivalent of one share of Caterpillar Inc. common stock."
-                     *                 },
-                     *                 {
-                     *                   "attachment": "field",
-                     *                   "document_ordinal": 1,
-                     *                   "field_path": "/ownershipDocument/derivativeTable/derivativeTransaction/transactionAmounts/transactionShares",
-                     *                   "footnote_id": "F2",
-                     *                   "source_row_key": "deriv_trans:source-occurrence:1:1739859:closing_balance",
-                     *                   "text": "This total includes 15 shares that were credited to the reporting person's account under the Supplemental Deferred Compensation Plan (\"the Plan\") at a price per share of $543.69 and 14 shares that were contributed to the reporting person's account pursuant to the terms of the Plan for no consideration."
-                     *                 },
-                     *                 {
-                     *                   "attachment": "field",
-                     *                   "document_ordinal": 1,
-                     *                   "field_path": "/ownershipDocument/derivativeTable/derivativeTransaction/exerciseDate",
-                     *                   "footnote_id": "F3",
-                     *                   "source_row_key": "deriv_trans:source-occurrence:1:1739859:closing_balance",
-                     *                   "text": "The phantom stock units are to be settled for 100% in cash upon the reporting person's retirement or separation from service."
-                     *                 },
-                     *                 {
-                     *                   "attachment": "field",
-                     *                   "document_ordinal": 1,
-                     *                   "field_path": "/ownershipDocument/derivativeTable/derivativeTransaction/expirationDate",
-                     *                   "footnote_id": "F3",
-                     *                   "source_row_key": "deriv_trans:source-occurrence:1:1739859:closing_balance",
-                     *                   "text": "The phantom stock units are to be settled for 100% in cash upon the reporting person's retirement or separation from service."
-                     *                 },
-                     *                 {
-                     *                   "attachment": "field",
-                     *                   "document_ordinal": 1,
-                     *                   "field_path": "/ownershipDocument/derivativeTable/derivativeTransaction/postTransactionAmounts/sharesOwnedFollowingTransaction",
-                     *                   "footnote_id": "F4",
-                     *                   "source_row_key": "deriv_trans:source-occurrence:1:1739859:closing_balance",
-                     *                   "text": "Includes adjustments for dividends accrued. Moreover, phantom stock units represent interests in an unfunded unitized company stock fund comprised of stock and cash, and therefore the number of phantom stock units the reporting person is deemed to own may change between any given dates due to differences in the percentages of cash and stock in the unitized fund on those dates."
-                     *                 }
-                     *               ]
+                     *               "accepted_at": "2026-11-30T17:53:44Z"
                      *             }
                      *           ],
                      *           "position_id": null,
@@ -44352,8 +43009,7 @@ export interface operations {
                      *             "security_class": {
                      *               "id": "common",
                      *               "title": "common",
-                     *               "underlying_class_id": "common",
-                     *               "share_basis": "reported:18230:common:2021-11-01"
+                     *               "underlying_class_id": "common"
                      *             },
                      *             "totals": {
                      *               "stock": "0",
@@ -44376,7 +43032,6 @@ export interface operations {
                      *           }
                      *         ],
                      *         "exclusions": [],
-                     *         "snapshot": "opaque-signed-snapshot",
                      *         "snapshot_expires_at": "2026-12-02T20:13:16.000Z"
                      *       }
                      *     }
@@ -44397,13 +43052,7 @@ export interface operations {
     };
     getInsiderPosition: {
         parameters: {
-            query?: {
-                /**
-                 * @description Same pin as originating list.
-                 * @example opaque-signed-snapshot
-                 */
-                snapshot?: string;
-            };
+            query?: never;
             header?: never;
             path: {
                 /** @example opaque-position-id */
@@ -44447,13 +43096,10 @@ export interface operations {
                      *         "sources": [
                      *           {
                      *             "accession": "0000018230-21-000254",
-                     *             "checksum": "c3b4ceb6a0935a2882a2b716da7479a56245c9e64081cf2cd389c7961327c030",
                      *             "document_url": null,
-                     *             "locator": "f345:0000018230-21-000254:nonderiv_trans:25228b8ff240dc3bd8b4:0:1739859:closing_balance",
                      *             "report_date": "2021-11-01",
                      *             "filed_at": null,
-                     *             "accepted_at": null,
-                     *             "evidence": []
+                     *             "accepted_at": null
                      *           }
                      *         ],
                      *         "position_id": "9a65a51b-e5da-481a-b627-54517ecac676",
@@ -44469,8 +43115,7 @@ export interface operations {
                      *         "security_class": {
                      *           "id": "common",
                      *           "title": "Common Stock",
-                     *           "underlying_class_id": "common",
-                     *           "share_basis": "reported:18230:common:2021-11-01"
+                     *           "underlying_class_id": "common"
                      *         },
                      *         "account": {
                      *           "id": "direct",
@@ -44488,20 +43133,16 @@ export interface operations {
                      *           "security_class": {
                      *             "id": "common",
                      *             "title": "common",
-                     *             "underlying_class_id": "common",
-                     *             "share_basis": "reported:18230:common:2021-11-01"
+                     *             "underlying_class_id": "common"
                      *           },
                      *           "reasons": [],
                      *           "sources": [
                      *             {
                      *               "accession": "0000018230-21-000254",
-                     *               "checksum": "c3b4ceb6a0935a2882a2b716da7479a56245c9e64081cf2cd389c7961327c030",
                      *               "document_url": null,
-                     *               "locator": "f345:0000018230-21-000254:nonderiv_trans:25228b8ff240dc3bd8b4:0:1739859:closing_balance",
                      *               "report_date": "2021-11-01",
                      *               "filed_at": null,
-                     *               "accepted_at": null,
-                     *               "evidence": []
+                     *               "accepted_at": null
                      *             }
                      *           ]
                      *         }
@@ -44529,8 +43170,7 @@ export interface operations {
                      *             "security_class": {
                      *               "id": "common",
                      *               "title": "common",
-                     *               "underlying_class_id": "common",
-                     *               "share_basis": "reported:18230:common:2021-11-01"
+                     *               "underlying_class_id": "common"
                      *             },
                      *             "totals": {
                      *               "stock": "0",
@@ -44553,7 +43193,6 @@ export interface operations {
                      *           }
                      *         ],
                      *         "exclusions": [],
-                     *         "snapshot": "opaque-signed-snapshot",
                      *         "snapshot_expires_at": "2026-12-02T20:13:16.000Z"
                      *       }
                      *     }
@@ -44575,11 +43214,6 @@ export interface operations {
     listInsiderPositionObservations: {
         parameters: {
             query?: {
-                /**
-                 * @description Same pin as originating list.
-                 * @example opaque-signed-snapshot
-                 */
-                snapshot?: string;
                 /**
                  * @description Rows per page (default 25, max 200)
                  * @example 25
@@ -44647,13 +43281,10 @@ export interface operations {
                      *           "supersedes_observation_ids": [],
                      *           "source": {
                      *             "accession": "0000018230-21-000254",
-                     *             "checksum": "c3b4ceb6a0935a2882a2b716da7479a56245c9e64081cf2cd389c7961327c030",
                      *             "document_url": null,
-                     *             "locator": "f345:0000018230-21-000254:nonderiv_trans:25228b8ff240dc3bd8b4:0:1739859:closing_balance",
                      *             "report_date": "2021-11-01",
                      *             "filed_at": null,
-                     *             "accepted_at": null,
-                     *             "evidence": []
+                     *             "accepted_at": null
                      *           }
                      *         },
                      *         {
@@ -44682,13 +43313,10 @@ export interface operations {
                      *           "supersedes_observation_ids": [],
                      *           "source": {
                      *             "accession": "0000018230-21-000254",
-                     *             "checksum": "c3b4ceb6a0935a2882a2b716da7479a56245c9e64081cf2cd389c7961327c030",
                      *             "document_url": null,
-                     *             "locator": "f345:0000018230-21-000254:nonderiv_trans:25228b8ff240dc3bd8b4:0:1739859:movement",
                      *             "report_date": "2021-11-01",
                      *             "filed_at": null,
-                     *             "accepted_at": null,
-                     *             "evidence": []
+                     *             "accepted_at": null
                      *           }
                      *         }
                      *       ],
@@ -44716,8 +43344,7 @@ export interface operations {
                      *             "security_class": {
                      *               "id": "common",
                      *               "title": "common",
-                     *               "underlying_class_id": "common",
-                     *               "share_basis": "reported:18230:common:2021-11-01"
+                     *               "underlying_class_id": "common"
                      *             },
                      *             "totals": {
                      *               "stock": "0",
@@ -44740,7 +43367,6 @@ export interface operations {
                      *           }
                      *         ],
                      *         "exclusions": [],
-                     *         "snapshot": "opaque-signed-snapshot",
                      *         "snapshot_expires_at": "2026-12-02T20:13:16.000Z"
                      *       }
                      *     }
@@ -45371,12 +43997,12 @@ export interface operations {
                  * @description First day of the series (default the start of the index)
                  * @example 2024-01-01
                  */
-                from?: string;
+                "date.gte"?: string;
                 /**
                  * @description Last day of the series (default the latest)
                  * @example 2025-12-31
                  */
-                to?: string;
+                "date.lte"?: string;
                 /**
                  * @description Comma list of root-level fields to keep (R7)
                  * @example fiscal_year,period_end
@@ -45976,7 +44602,6 @@ export interface operations {
                      *             "high": 250000,
                      *             "label": "$100,001 - $250,000"
                      *           },
-                     *           "cap_gains_over_200": null,
                      *           "description": null,
                      *           "comment": null,
                      *           "filing": {
@@ -46148,12 +44773,12 @@ export interface operations {
                  * @description First day of the series (default the start of the index)
                  * @example 2024-01-01
                  */
-                from?: string;
+                "date.gte"?: string;
                 /**
                  * @description Last day of the series (default the latest)
                  * @example 2025-12-31
                  */
-                to?: string;
+                "date.lte"?: string;
                 /**
                  * @description Comma list of root-level fields to keep (R7)
                  * @example fiscal_year,period_end
@@ -46258,20 +44883,10 @@ export interface operations {
                  */
                 "filed_at.gte"?: string;
                 /**
-                 * @description `filed_at` after this date (the filing date)
-                 * @example 2025-01-01
-                 */
-                "filed_at.gt"?: string;
-                /**
                  * @description `filed_at` on or before this date (the filing date). Without a company and a person: the window's last day (default open, today)
                  * @example 2025-01-01
                  */
                 "filed_at.lte"?: string;
-                /**
-                 * @description `filed_at` before this date (the filing date)
-                 * @example 2025-01-01
-                 */
-                "filed_at.lt"?: string;
                 /**
                  * @description Sort field: `-filed_at` (newest filing first, the only order served); the accession tiebreaker is always appended
                  * @example -filed_at
@@ -46358,7 +44973,6 @@ export interface operations {
                      *             }
                      *           ],
                      *           "purpose": null,
-                     *           "parse_state": "parsed",
                      *           "filing_url": "https://www.sec.gov/Archives/edgar/data/1632127/000116755726000270/0001167557-26-000270-index.htm",
                      *           "source_url": null
                      *         }
@@ -46430,20 +45044,10 @@ export interface operations {
                  */
                 "filed_at.gte"?: string;
                 /**
-                 * @description `filed_at` after this date (the filing date)
-                 * @example 2025-01-01
-                 */
-                "filed_at.gt"?: string;
-                /**
                  * @description `filed_at` on or before this date (the filing date). Without a company and a person: the window's last day (default open, today)
                  * @example 2025-01-01
                  */
                 "filed_at.lte"?: string;
-                /**
-                 * @description `filed_at` before this date (the filing date)
-                 * @example 2025-01-01
-                 */
-                "filed_at.lt"?: string;
                 /**
                  * @description Sort field: `-filed_at` (newest filing first, the only order served); the accession tiebreaker is always appended
                  * @example -filed_at
@@ -46561,8 +45165,6 @@ export interface operations {
                      *               "value": 379058
                      *             }
                      *           ],
-                     *           "executed_trades_match": "issuer_owner_window",
-                     *           "parse_state": "parsed",
                      *           "filing_url": "https://www.sec.gov/Archives/edgar/data/80424/000008042426000274/0000080424-26-000274-index.htm",
                      *           "source_url": null
                      *         }
@@ -46620,7 +45222,7 @@ export interface operations {
         parameters: {
             query?: {
                 /**
-                 * @description Stages — any of `registered`, `price_range`, `exchange_approved`, `effective`, `priced`, `trading`, `withdrawn`, `announced`, `postponed`, `dormant`, comma-separated
+                 * @description Stages — any of `draft`, `registered`, `price_range`, `exchange_approved`, `effective`, `priced`, `trading`, `withdrawn`, `announced`, `postponed`, `dormant`, comma-separated
                  * @example priced
                  */
                 stage?: string;
@@ -46635,20 +45237,10 @@ export interface operations {
                  */
                 "listing_date.gte"?: string;
                 /**
-                 * @description `listing_date` after this value
-                 * @example 2026-01-01
-                 */
-                "listing_date.gt"?: string;
-                /**
                  * @description `listing_date` on or before this value
                  * @example 2026-01-01
                  */
                 "listing_date.lte"?: string;
-                /**
-                 * @description `listing_date` before this value
-                 * @example 2026-01-01
-                 */
-                "listing_date.lt"?: string;
                 /**
                  * @description Ticker (`AAPL`) or CIK of a company (all digits, any padding), the CIK of any other SEC filer (a pre-IPO registrant without a listing) or the proposed ticker of an open IPO registration; a comma list of 1–50 reads several in one request (R2). A filer's offerings are its registrations and the calendar rows that name its CIK. A fund is not a company (GET /v1/funds): an ETF or ETN answers one 404 `not_covered` naming what is served for it (`datasets` of GET /v1/instruments/{symbol}); a closed-end fund is served. In a mixed list the served subjects answer. Omit it to list every offering.
                  * @example AAPL
@@ -46704,14 +45296,17 @@ export interface operations {
                      * @example {
                      *       "data": [
                      *         {
-                     *           "ipo_id": "l-EUEV",
-                     *           "company": null,
-                     *           "issuer_name": "Aiways Automobile Europe GmbH",
-                     *           "stage": "announced",
+                     *           "ipo_id": "r-0002057930-333-300516",
+                     *           "company": {
+                     *             "cik": "0002057930",
+                     *             "ticker": null
+                     *           },
+                     *           "issuer_name": "CITYLIFE CREATOR Ltd",
+                     *           "stage": "effective",
                      *           "is_spac": false,
                      *           "exchange": null,
                      *           "proposed_symbols": [
-                     *             "EUEV"
+                     *             "SLZH"
                      *           ],
                      *           "price_range_low": null,
                      *           "price_range_high": null,
@@ -46719,21 +45314,59 @@ export interface operations {
                      *           "shares_offered": null,
                      *           "total_offer_size": null,
                      *           "currency": "USD",
-                     *           "listing_date": "2026-11-24",
+                     *           "listing_date": "2026-12-31",
                      *           "sources": {
-                     *             "registration": null,
+                     *             "registration": {
+                     *               "cik": "0002057930",
+                     *               "company_name": "CITYLIFE CREATOR Ltd",
+                     *               "track_key": "333-300516",
+                     *               "form_family": "F-1",
+                     *               "stage": "effective",
+                     *               "is_spac": false,
+                     *               "proposed_symbols": [
+                     *                 {
+                     *                   "symbol": "SLZH",
+                     *                   "exchange": "XNAS",
+                     *                   "security_class": "common",
+                     *                   "source": "regex",
+                     *                   "ipo_calendar_match": false
+                     *                 }
+                     *               ],
+                     *               "exchange": null,
+                     *               "price_range_low": null,
+                     *               "price_range_high": null,
+                     *               "shares_offered": null,
+                     *               "final_offer_price": null,
+                     *               "final_shares_offered": null,
+                     *               "first_public_at": "2025-03-07T18:21:13.000Z",
+                     *               "price_range_at": null,
+                     *               "exchange_approved_at": null,
+                     *               "effective_at": "2026-12-30T21:00:00.000Z",
+                     *               "priced_at": null,
+                     *               "withdrawn_at": null,
+                     *               "first_trade_date": null,
+                     *               "filings": [
+                     *                 {
+                     *                   "accession_number": "0001683168-26-009399",
+                     *                   "form_type": "F-1",
+                     *                   "signal": "registration",
+                     *                   "filed_at": "2026-12-10T14:24:29.000Z",
+                     *                   "filing_date": "2026-12-10",
+                     *                   "html_url": null
+                     *                 }
+                     *               ],
+                     *               "ipo_pending": null
+                     *             },
                      *             "listing": {
-                     *               "listing_date": "2026-11-24",
-                     *               "announced_date": "2026-11-10",
+                     *               "listing_date": "2026-12-31",
+                     *               "announced_date": "2025-03-07",
                      *               "currency_code": "USD",
                      *               "final_issue_price": null,
                      *               "highest_offer_price": null,
                      *               "ipo_status": "pending",
                      *               "isin": null,
-                     *               "issue_end_date": null,
-                     *               "issue_start_date": null,
-                     *               "issuer_name": "Aiways Automobile Europe GmbH",
-                     *               "last_updated": "2026-11-24T11:06:00.896Z",
+                     *               "issuer_name": "CITYLIFE CREATOR Ltd",
+                     *               "last_updated": "2026-12-31T11:04:51.683Z",
                      *               "lot_size": null,
                      *               "lowest_offer_price": null,
                      *               "max_shares_offered": null,
@@ -46742,28 +45375,33 @@ export interface operations {
                      *               "security_description": null,
                      *               "security_type": null,
                      *               "shares_outstanding": null,
-                     *               "ticker": "EUEV",
+                     *               "ticker": "SLZH",
                      *               "total_offer_size": null,
                      *               "us_code": null
                      *             }
-                     *           }
+                     *           },
+                     *           "has_financials": null
                      *         }
                      *       ],
                      *       "has_more": true,
-                     *       "next_cursor": "eyJ2IjoyLCJhZnRlciI6WyIyMDI2LTEwLTE0Iiwici0wMDAyMTUzNTk4LTMzMy0yOTkxMDEiXSwiZiI6IjEzMDM3ZDA0YTgxMzRhN2QifQ",
+                     *       "next_cursor": "eyJ2IjoyLCJhZnRlciI6WyIyMDI2LTEwLTMwIiwici0wMDAyMDQ0OTUwLTMzMy0yOTk0MDUiXSwiZiI6IjEzMDM3ZDA0YTgxMzRhN2QifQ",
                      *       "meta": {
                      *         "coverage": {
-                     *           "state": "complete",
-                     *           "through": null,
-                     *           "retry_after_s": null,
-                     *           "reason": "period_not_computed"
+                     *           "state": "complete"
                      *         },
                      *         "source": {
                      *           "dataset_release": null,
                      *           "version_id": null,
                      *           "accession": null,
                      *           "fetched_at": null
-                     *         }
+                     *         },
+                     *         "history": [
+                     *           {
+                     *             "cik": "0000096021",
+                     *             "name": null,
+                     *             "before": "2026-11-12"
+                     *           }
+                     *         ]
                      *       }
                      *     }
                      */
@@ -46807,7 +45445,7 @@ export interface operations {
             path: {
                 /**
                  * @description The `ipo_id` of `GET /v1/ipos`, current or handed out earlier
-                 * @example ipo_0001234567_s1_1
+                 * @example r-0002137779-333-299912
                  */
                 ipo_id: string;
             };
@@ -46835,99 +45473,91 @@ export interface operations {
                 content: {
                     /**
                      * @example {
-                     *       "ipo_id": "r-0002130357-333-299633",
+                     *       "ipo_id": "r-0002057930-333-300516",
                      *       "company": {
-                     *         "cik": "0002130357",
+                     *         "cik": "0002057930",
                      *         "ticker": null
                      *       },
-                     *       "issuer_name": "Anthropic, PBC",
-                     *       "stage": "price_range",
+                     *       "issuer_name": "CITYLIFE CREATOR Ltd",
+                     *       "stage": "effective",
                      *       "is_spac": false,
-                     *       "exchange": "XNAS",
+                     *       "exchange": null,
                      *       "proposed_symbols": [
-                     *         "ANT"
+                     *         "SLZH"
                      *       ],
-                     *       "price_range_low": 70,
-                     *       "price_range_high": 78,
+                     *       "price_range_low": null,
+                     *       "price_range_high": null,
                      *       "final_price": null,
-                     *       "shares_offered": 825000000,
-                     *       "total_offer_size": 66000000000,
+                     *       "shares_offered": null,
+                     *       "total_offer_size": null,
                      *       "currency": "USD",
-                     *       "listing_date": "2026-11-19",
+                     *       "listing_date": "2026-12-31",
                      *       "sources": {
                      *         "registration": {
-                     *           "cik": "0002130357",
-                     *           "company_name": "Anthropic, PBC",
-                     *           "track_key": "333-299633",
-                     *           "form_family": "S-1",
-                     *           "stage": "price_range",
+                     *           "cik": "0002057930",
+                     *           "company_name": "CITYLIFE CREATOR Ltd",
+                     *           "track_key": "333-300516",
+                     *           "form_family": "F-1",
+                     *           "stage": "effective",
                      *           "is_spac": false,
                      *           "proposed_symbols": [
                      *             {
-                     *               "symbol": "ANT",
+                     *               "symbol": "SLZH",
                      *               "exchange": "XNAS",
                      *               "security_class": "common",
                      *               "source": "regex",
-                     *               "ipo_calendar_match": true
+                     *               "ipo_calendar_match": false
                      *             }
                      *           ],
                      *           "exchange": null,
-                     *           "price_range_low": "70.0000",
-                     *           "price_range_high": "78.0000",
-                     *           "shares_offered": 825000000,
+                     *           "price_range_low": null,
+                     *           "price_range_high": null,
+                     *           "shares_offered": null,
                      *           "final_offer_price": null,
                      *           "final_shares_offered": null,
-                     *           "first_public_at": "2026-10-26T13:00:11.000Z",
-                     *           "price_range_at": "2026-11-10T11:29:24.000Z",
+                     *           "first_public_at": "2025-03-07T18:21:13.000Z",
+                     *           "price_range_at": null,
                      *           "exchange_approved_at": null,
-                     *           "effective_at": null,
+                     *           "effective_at": "2026-12-30T21:00:00.000Z",
                      *           "priced_at": null,
                      *           "withdrawn_at": null,
                      *           "first_trade_date": null,
                      *           "filings": [
                      *             {
-                     *               "accession_number": "0001628280-26-067168",
-                     *               "form_type": "S-1",
+                     *               "accession_number": "0001683168-26-009399",
+                     *               "form_type": "F-1",
                      *               "signal": "registration",
-                     *               "filed_at": "2026-10-26T13:00:11.000Z",
-                     *               "filing_date": "2026-10-26",
+                     *               "filed_at": "2026-12-10T14:24:29.000Z",
+                     *               "filing_date": "2026-12-10",
                      *               "html_url": null
                      *             }
                      *           ],
-                     *           "ipo_pending": {
-                     *             "status": "open",
-                     *             "open_reason": "ipo_calendar_match",
-                     *             "opened_at": "2026-11-03T20:36:57.566Z",
-                     *             "closed_at": null,
-                     *             "close_reason": null,
-                     *             "exchange": null
-                     *           }
+                     *           "ipo_pending": null
                      *         },
                      *         "listing": {
-                     *           "listing_date": "2026-11-19",
-                     *           "announced_date": "2026-10-26",
+                     *           "listing_date": "2026-12-31",
+                     *           "announced_date": "2025-03-07",
                      *           "currency_code": "USD",
                      *           "final_issue_price": null,
-                     *           "highest_offer_price": 80,
+                     *           "highest_offer_price": null,
                      *           "ipo_status": "pending",
-                     *           "isin": "US03703U1079",
-                     *           "issue_end_date": null,
-                     *           "issue_start_date": null,
-                     *           "issuer_name": "Anthropic PBC",
-                     *           "last_updated": "2026-11-12T00:00:00.000Z",
-                     *           "lot_size": 100,
-                     *           "lowest_offer_price": 70,
-                     *           "max_shares_offered": 825000000,
+                     *           "isin": null,
+                     *           "issuer_name": "CITYLIFE CREATOR Ltd",
+                     *           "last_updated": "2026-12-31T11:04:51.683Z",
+                     *           "lot_size": null,
+                     *           "lowest_offer_price": null,
+                     *           "max_shares_offered": null,
                      *           "min_shares_offered": null,
-                     *           "primary_exchange": "XNAS",
-                     *           "security_description": "Ordinary Shares - Class A",
-                     *           "security_type": "CS",
-                     *           "shares_outstanding": 7427991791,
-                     *           "ticker": "ANT",
-                     *           "total_offer_size": 66000000000,
-                     *           "us_code": "03703U107"
+                     *           "primary_exchange": null,
+                     *           "security_description": null,
+                     *           "security_type": null,
+                     *           "shares_outstanding": null,
+                     *           "ticker": "SLZH",
+                     *           "total_offer_size": null,
+                     *           "us_code": null
                      *         }
-                     *       }
+                     *       },
+                     *       "has_financials": null
                      *     }
                      */
                     "application/json": components["schemas"]["Ipo"];
@@ -47016,58 +45646,11 @@ export interface operations {
                 content: {
                     /**
                      * @example {
-                     *       "periods": [
-                     *         {
-                     *           "basis": "as_reported",
-                     *           "statement": "income",
-                     *           "period_kind": "duration",
-                     *           "period_start": "2025-01-01",
-                     *           "period_end": "2025-12-31",
-                     *           "duration_months": 12,
-                     *           "currency": "USD",
-                     *           "is_synthetic_period": false,
-                     *           "derived_period_kind": null,
-                     *           "contributing_accessions": [
-                     *             "0001193125-26-010203"
-                     *           ],
-                     *           "source": {
-                     *             "accession": "0001193125-26-010203",
-                     *             "form": "S-1/A",
-                     *             "filed_at": "2026-02-14T21:15:00Z",
-                     *             "kind": "inline_xbrl"
-                     *           },
-                     *           "facts": [
-                     *             {
-                     *               "concept": "us-gaap:Revenues",
-                     *               "label": "Total revenue",
-                     *               "value": "412500000",
-                     *               "unit": "USD",
-                     *               "metric_id": "is_total_revenue",
-                     *               "native_start": "2025-01-01",
-                     *               "native_end": "2025-12-31",
-                     *               "quality": "reported",
-                     *               "source_kind": "xbrl",
-                     *               "proof_status": "complete",
-                     *               "reason_codes": [],
-                     *               "unit_kind": "money",
-                     *               "currency": "USD",
-                     *               "scale": 3,
-                     *               "source_cell": {
-                     *                 "version_ref": "0001193125-26-010203:primary",
-                     *                 "table": "1",
-                     *                 "row": "2",
-                     *                 "column": "1",
-                     *                 "printed_text": "412,500",
-                     *                 "scale": 3
-                     *               },
-                     *               "formula": null
-                     *             }
-                     *           ]
-                     *         }
-                     *       ],
+                     *       "periods": [],
                      *       "meta": {
                      *         "coverage": {
-                     *           "state": "complete"
+                     *           "state": "pending",
+                     *           "reason": "registration_publication_failed"
                      *         },
                      *         "selector": {
                      *           "mode": "current",
@@ -47077,7 +45660,23 @@ export interface operations {
                      *           "reported_only": false,
                      *           "with_formula": false
                      *         }
-                     *       }
+                     *       },
+                     *       "coverage_gaps": [
+                     *         {
+                     *           "accession": "0001520138-26-000519",
+                     *           "code": "missing_comparable_balance",
+                     *           "statement": "income",
+                     *           "window": {
+                     *             "statement": "income",
+                     *             "period_kind": "instant",
+                     *             "period_start": null,
+                     *             "period_end": "2026-11-12",
+                     *             "duration_months": null,
+                     *             "balance_basis": "annual"
+                     *           },
+                     *           "fact_order": 0
+                     *         }
+                     *       ]
                      *     }
                      */
                     "application/json": components["schemas"]["IpoFinancials"];
@@ -47416,20 +46015,10 @@ export interface operations {
                  */
                 "scheduled_at.gte"?: string;
                 /**
-                 * @description `scheduled_at` after this value
-                 * @example 2026-11-01
-                 */
-                "scheduled_at.gt"?: string;
-                /**
                  * @description `scheduled_at` on or before this value
                  * @example 2026-11-01
                  */
                 "scheduled_at.lte"?: string;
-                /**
-                 * @description `scheduled_at` before this value
-                 * @example 2026-11-01
-                 */
-                "scheduled_at.lt"?: string;
                 /**
                  * @description Fiscal year
                  * @example 2026
@@ -47541,7 +46130,6 @@ export interface operations {
                      *       "data": [
                      *         {
                      *           "event_id": "2463cda2-9968-411d-886c-e638d71f34b3",
-                     *           "source": "us",
                      *           "cik": "0000320193",
                      *           "symbol": "AAPL",
                      *           "company_name": "Apple Inc.",
@@ -47553,15 +46141,10 @@ export interface operations {
                      *           "scheduled_at": "2026-11-02T22:00:00.000Z",
                      *           "tz": "America/Los_Angeles",
                      *           "date_status": "confirmed",
-                     *           "call_time_source": "edgar",
-                     *           "call_time_confidence": "high",
                      *           "session": "amc",
                      *           "started_at": "2026-11-02T22:06:00.034Z",
                      *           "ended_at": "2026-11-02T22:59:26.325Z",
-                     *           "started_at_source": "measured",
-                     *           "ended_at_source": "measured",
                      *           "results_released_at": "2026-11-02T21:30:23.000Z",
-                     *           "reschedule_count": 0,
                      *           "has_transcript": true,
                      *           "has_audio": true,
                      *           "has_slides": false,
@@ -47588,16 +46171,7 @@ export interface operations {
                      *             "call": {
                      *               "status": "held",
                      *               "date": "2026-11-02",
-                     *               "at": "2026-11-02T22:00:00.000Z",
-                     *               "time_quality": "first_party",
-                     *               "date_basis": "first_party",
-                     *               "source": {
-                     *                 "type": "edgar",
-                     *                 "ref": "0000320193-26-000024",
-                     *                 "observed_at": "2026-11-02T21:30:23.000Z",
-                     *                 "tz": "America/Los_Angeles",
-                     *                 "tz_inferred": false
-                     *               }
+                     *               "at": "2026-11-02T22:00:00.000Z"
                      *             },
                      *             "report": {
                      *               "date": "2026-11-02",
@@ -47608,13 +46182,9 @@ export interface operations {
                      *                 "form": "8-K",
                      *                 "accepted_at": "2026-11-02T21:30:23.000Z"
                      *               }
-                     *             },
-                     *             "fiscal_period_quality": "stated",
-                     *             "warnings": [
-                     *               "report_time_from_filing_acceptance"
-                     *             ]
+                     *             }
                      *           },
-                     *           "observations": null
+                     *           "time_status": "confirmed"
                      *         }
                      *       ],
                      *       "has_more": true,
@@ -47672,7 +46242,7 @@ export interface operations {
         parameters: {
             query?: {
                 /**
-                 * @description Optional objects to include: `calendar`, `observations` (comma list)
+                 * @description Optional objects to include: `calendar`
                  * @example calendar
                  */
                 expand?: string;
@@ -47715,7 +46285,6 @@ export interface operations {
                     /**
                      * @example {
                      *       "event_id": "cfbcf4f8-6d4d-41ef-9197-1c91ff2aef8c",
-                     *       "source": "us",
                      *       "cik": "0000789019",
                      *       "symbol": "MSFT",
                      *       "company_name": "Microsoft Corp",
@@ -47727,15 +46296,10 @@ export interface operations {
                      *       "scheduled_at": "2026-07-29T00:00:00.000Z",
                      *       "tz": "America/Los_Angeles",
                      *       "date_status": "confirmed",
-                     *       "call_time_source": null,
-                     *       "call_time_confidence": null,
                      *       "session": null,
                      *       "started_at": null,
                      *       "ended_at": null,
-                     *       "started_at_source": null,
-                     *       "ended_at_source": null,
                      *       "results_released_at": "2026-07-29T20:04:53.000Z",
-                     *       "reschedule_count": 0,
                      *       "has_transcript": true,
                      *       "has_audio": true,
                      *       "has_slides": true,
@@ -47762,16 +46326,7 @@ export interface operations {
                      *         "call": {
                      *           "status": "announced",
                      *           "date": "2026-07-29",
-                     *           "at": null,
-                     *           "time_quality": "date_only",
-                     *           "date_basis": "first_party",
-                     *           "source": {
-                     *             "type": "edgar",
-                     *             "ref": "0001193125-26-323632",
-                     *             "observed_at": "2026-07-29T20:04:53.000Z",
-                     *             "tz": "America/Los_Angeles",
-                     *             "tz_inferred": false
-                     *           }
+                     *           "at": null
                      *         },
                      *         "report": {
                      *           "date": "2026-07-29",
@@ -47782,23 +46337,9 @@ export interface operations {
                      *             "form": "8-K",
                      *             "accepted_at": "2026-07-29T20:04:53.000Z"
                      *           }
-                     *         },
-                     *         "fiscal_period_quality": "stated",
-                     *         "warnings": [
-                     *           "date_only_call",
-                     *           "report_time_from_filing_acceptance"
-                     *         ]
-                     *       },
-                     *       "observations": [
-                     *         {
-                     *           "observed_source": "edgar",
-                     *           "observed_at": "2026-07-29T20:04:53.000Z",
-                     *           "starts_at": "2026-07-29T21:30:00.000Z",
-                     *           "tz": "America/Los_Angeles",
-                     *           "status_hint": "scheduled",
-                     *           "announcement_kind": "results_with_call_details"
                      *         }
-                     *       ]
+                     *       },
+                     *       "time_status": "confirmed"
                      *     }
                      */
                     "application/json": components["schemas"]["Event"];
@@ -47937,7 +46478,6 @@ export interface operations {
                      *         {
                      *           "seq": 1,
                      *           "analyst": {
-                     *             "speaker_label": "spk04",
                      *             "person_id": "97d8017c-09de-4cb8-89bb-11afa918da65",
                      *             "name": "Michael Ng",
                      *             "firm": "Goldman Sachs"
@@ -47948,7 +46488,6 @@ export interface operations {
                      *           "question_end_ms": 1388167,
                      *           "answers": [
                      *             {
-                     *               "speaker_label": "spk00",
                      *               "person_id": "f4176e76-8327-4297-9a74-9d5b43638686",
                      *               "name": "John Ternus",
                      *               "title": "CEO, Apple"
@@ -48360,14 +46899,6 @@ export interface operations {
                      *           "start_ms": 186794
                      *         }
                      *       ],
-                     *       "hedging": {
-                     *         "level": null,
-                     *         "change": null
-                     *       },
-                     *       "uncertainty": {
-                     *         "level": null,
-                     *         "change": null
-                     *       },
                      *       "numeric_specificity": {
                      *         "level": 4.02979,
                      *         "change": -0.67415
@@ -48449,7 +46980,6 @@ export interface operations {
                      *           "turn_index": 0,
                      *           "turn_position": 0,
                      *           "speaker": {
-                     *             "speaker_label": "spk00",
                      *             "person_id": "f4176e76-8327-4297-9a74-9d5b43638686",
                      *             "name": "John Ternus",
                      *             "title": "CEO, Apple"
@@ -48464,7 +46994,6 @@ export interface operations {
                      *           "turn_index": 5,
                      *           "is_follow_up": false,
                      *           "analyst": {
-                     *             "speaker_label": "spk04",
                      *             "person_id": "97d8017c-09de-4cb8-89bb-11afa918da65",
                      *             "name": "Michael Ng",
                      *             "firm": "Goldman Sachs"
@@ -48548,7 +47077,6 @@ export interface operations {
                      *           "pause_count": 12,
                      *           "pause_mean_ms": 1024,
                      *           "pause_p95_ms": 2743,
-                     *           "filler_rate": null,
                      *           "time_to_answer_mean_ms": null,
                      *           "time_to_answer_p95_ms": null,
                      *           "pitch_mean_hz": 141.4,
@@ -48661,11 +47189,6 @@ export interface operations {
         parameters: {
             query?: {
                 /**
-                 * @description Version (default current)
-                 * @example 2
-                 */
-                version?: number;
-                /**
                  * @description Layer
                  * @example raw
                  */
@@ -48730,7 +47253,6 @@ export interface operations {
                      *           "person_id": "1695c8d2-ce64-4c91-8de4-d9ec847e655e",
                      *           "start_ms": 800,
                      *           "end_ms": 24977,
-                     *           "speaker_confidence": 1,
                      *           "text": "At this time, all participants are in a listen-only mode. A question and answer session will follow the formal presentation. If anyone should require operator assistance, please press star zero on your telephone keypad. As a reminder, this …",
                      *           "words": [
                      *             {
@@ -48761,11 +47283,6 @@ export interface operations {
     getTranscriptText: {
         parameters: {
             query?: {
-                /**
-                 * @description Version (default current)
-                 * @example 2
-                 */
-                version?: number;
                 /**
                  * @description none = one block; sections = two
                  * @example none
@@ -48937,18 +47454,7 @@ export interface operations {
     };
     getTranscriptDiff: {
         parameters: {
-            query: {
-                /**
-                 * @description Older version
-                 * @example 1
-                 */
-                from: number;
-                /**
-                 * @description Newer version
-                 * @example 2
-                 */
-                to: number;
-            };
+            query?: never;
             header?: never;
             path: {
                 /**
@@ -49046,20 +47552,10 @@ export interface operations {
                  */
                 "conference_date.gte"?: string;
                 /**
-                 * @description `conference_date` after this value
-                 * @example 2026-01-01
-                 */
-                "conference_date.gt"?: string;
-                /**
                  * @description `conference_date` on or before this value
                  * @example 2026-01-01
                  */
                 "conference_date.lte"?: string;
-                /**
-                 * @description `conference_date` before this value
-                 * @example 2026-01-01
-                 */
-                "conference_date.lt"?: string;
                 /**
                  * @description At most 8 hits are returned whatever the value (schema kept for compatibility).
                  * @example 25
@@ -49108,7 +47604,6 @@ export interface operations {
                      *           "fiscal_quarter": 4,
                      *           "type": "qa",
                      *           "speaker": {
-                     *             "label": "spk01",
                      *             "name": "Kevin",
                      *             "title": null
                      *           },
@@ -49254,20 +47749,10 @@ export interface operations {
                  */
                 "conference_date.gte"?: string;
                 /**
-                 * @description `conference_date` after this value
-                 * @example 2026-01-01
-                 */
-                "conference_date.gt"?: string;
-                /**
                  * @description `conference_date` on or before this value
                  * @example 2026-01-01
                  */
                 "conference_date.lte"?: string;
-                /**
-                 * @description `conference_date` before this value
-                 * @example 2026-01-01
-                 */
-                "conference_date.lt"?: string;
                 /**
                  * @description Maximum passages returned per event group (1–20; default 1). When `event` is set, `limit` controls how many passages are returned on the page.
                  * @example 1
@@ -49339,7 +47824,6 @@ export interface operations {
                      *             "source": "spoken",
                      *             "section": "qa",
                      *             "speaker": {
-                     *               "label": "spk01",
                      *               "name": "Kevan Parekh",
                      *               "title": "Senior Vice President, CFO, Apple"
                      *             },
@@ -49370,7 +47854,6 @@ export interface operations {
                      *               "source": "spoken",
                      *               "section": "qa",
                      *               "speaker": {
-                     *                 "label": "spk01",
                      *                 "name": "Kevan Parekh",
                      *                 "title": "Senior Vice President, CFO, Apple"
                      *               },
@@ -49544,22 +48027,12 @@ export interface operations {
                  */
                 chunk_index?: number;
                 /**
-                 * @description Published transcript version bound to event_id.
-                 * @example 1
-                 */
-                transcript_version?: number;
-                /**
                  * @description SEC filing exhibit or primary filename bound to accession.
                  * @example nvda-20251119xex992.htm
                  */
                 filename?: string;
                 /**
-                 * @description Pinned SEC document version UUID bound to accession.
-                 * @example 11111111-2222-5333-8444-555555555555
-                 */
-                version_id?: string;
-                /**
-                 * @description Pinned SEC document block identifier bound to accession and version_id.
+                 * @description Pinned SEC document block identifier bound to the accession.
                  * @example b00012
                  */
                 block_id?: string;
@@ -49856,11 +48329,6 @@ export interface operations {
                  */
                 qualitative?: boolean;
                 /**
-                 * @description Statement kinds, comma list: `outlook`, `capital_allocation_intent`, `dividend_declared`, `repurchase_authorized`, or `unclassified` for items whose kind is not resolved (`statement_kind` null); default all kinds. Any other value answers 400 `invalid_parameter`
-                 * @example outlook,unclassified
-                 */
-                statement_kind?: string;
-                /**
                  * @description Sort field (`-` = descending); the id tiebreaker is always appended. Default `-conference_date`
                  * @example -conference_date
                  */
@@ -49927,15 +48395,12 @@ export interface operations {
                      *           "basis": "unknown",
                      *           "direction": "new",
                      *           "prior_item_id": null,
-                     *           "confidence": 0.5,
-                     *           "cross_validated": false,
                      *           "sources": [
                      *             {
                      *               "origin": "transcript",
                      *               "sentence": "We expect OINE to be around $300 million, excluding any potential impact from the mark-to-market of minority investments, and our tax rate to be around 17%.",
                      *               "start_ms": 751705,
                      *               "speaker": {
-                     *                 "label": "spk01",
                      *                 "name": "Kevin",
                      *                 "title": null
                      *               }
@@ -49943,7 +48408,6 @@ export interface operations {
                      *           ],
                      *           "statement_text": null,
                      *           "qualifier": null,
-                     *           "statement_kind": null,
                      *           "source_url": null,
                      *           "source_accession": null,
                      *           "event_id": "2463cda2-9968-411d-886c-e638d71f34b3",
@@ -50080,7 +48544,6 @@ export interface operations {
                      *           "source_sentence": "And taking a step back, Greater China was up 28% for the full year.",
                      *           "start_ms": 3028839,
                      *           "speaker": {
-                     *             "label": "spk00",
                      *             "name": "John Ternus",
                      *             "title": "CEO, Apple"
                      *           },
@@ -50162,20 +48625,10 @@ export interface operations {
                  */
                 "period_end.gte"?: string;
                 /**
-                 * @description Period ending after this day
-                 * @example 2025-01-01
-                 */
-                "period_end.gt"?: string;
-                /**
                  * @description Period ending on or before this day
                  * @example 2025-01-01
                  */
                 "period_end.lte"?: string;
-                /**
-                 * @description Period ending before this day
-                 * @example 2025-01-01
-                 */
-                "period_end.lt"?: string;
                 /**
                  * @description Sort field (`-` = descending); the id tiebreaker is always appended. Default `-period_end`
                  * @example -period_end
@@ -50274,20 +48727,10 @@ export interface operations {
                  */
                 "period_end.gte"?: string;
                 /**
-                 * @description Period ending after this day
-                 * @example 2025-01-01
-                 */
-                "period_end.gt"?: string;
-                /**
                  * @description Period ending on or before this day
                  * @example 2025-01-01
                  */
                 "period_end.lte"?: string;
-                /**
-                 * @description Period ending before this day
-                 * @example 2025-01-01
-                 */
-                "period_end.lt"?: string;
                 /**
                  * @description Segments as reported, comma list; `consolidated` selects the company-wide values. Default: every segment and the company-wide values
                  * @example consolidated
@@ -50462,8 +48905,6 @@ export interface operations {
                      *           "source_label": "pdf (FWP filing, , Nov 06, 2026,",
                      *           "source_url": "https://d18rn0p25nwr6d.cloudfront.net/CIK-0000320193/ab147e3a-3afc-421f-af4c-04fbe210e795.pdf",
                      *           "page_url": "https://investor.apple.com/sec-filings/default.aspx",
-                     *           "producer": null,
-                     *           "confidence": "medium",
                      *           "content_type": "application/pdf",
                      *           "bytes": 154706,
                      *           "pages": null,
@@ -50580,8 +49021,6 @@ export interface operations {
                      *       "source_label": "Press Release & Webcast",
                      *       "source_url": "https://microsoft.com/en-us/investor/earnings/fy-2026-q1/press-release-webcast",
                      *       "page_url": "https://www.microsoft.com/en-us/Investor/earnings/FY-2026-Q1/press-release-webcast",
-                     *       "producer": null,
-                     *       "confidence": "high",
                      *       "content_type": null,
                      *       "bytes": null,
                      *       "pages": null,
@@ -51791,8 +50230,7 @@ export interface operations {
                  *           "2.02"
                  *         ],
                  *         "stage": "processed"
-                 *       },
-                 *       "version": 1
+                 *       }
                  *     }
                  */
                 "application/json": components["schemas"]["UpdateFilingAlertRequest"] | components["schemas"]["UpdateFilingKeywordAlertRequest"] | components["schemas"]["UpdateNewsAlertRequest"] | components["schemas"]["UpdateNewsKeywordAlertRequest"] | components["schemas"]["UpdateEarningsCallAlertRequest"] | components["schemas"]["UpdateEarningsCallKeywordAlertRequest"] | components["schemas"]["UpdateDividendAlertRequest"] | components["schemas"]["UpdateHaltAlertRequest"] | components["schemas"]["UpdateFundamentalMetricAlertRequest"] | components["schemas"]["UpdateEarningsResultsAlertRequest"] | components["schemas"]["UpdateEventCountdownAlertRequest"] | components["schemas"]["UpdatePriceAlertRequest"] | components["schemas"]["UpdatePriceMoveAlertRequest"] | components["schemas"]["UpdateVolumeSpikeAlertRequest"] | components["schemas"]["UpdatePriceReminderAlertRequest"] | components["schemas"]["UpdateIndicatorAlertRequest"] | components["schemas"]["UpdateScriptAlertRequest"] | components["schemas"]["UpdateMacroAlertRequest"] | components["schemas"]["UpdateInsiderTradeAlertRequest"] | components["schemas"]["UpdateHolderChangeAlertRequest"] | components["schemas"]["UpdateIpoStageAlertRequest"] | components["schemas"]["UpdateBeneficialOwnershipAlertRequest"] | components["schemas"]["UpdateInsiderSaleNoticeAlertRequest"] | components["schemas"]["UpdatePoliticianTradeAlertRequest"] | components["schemas"]["AlertSettingsUpdateRequest"];
@@ -52066,7 +50504,6 @@ export interface operations {
                      *                 "stage": "detected",
                      *                 "filed_at": "2026-11-13T23:09:36Z",
                      *                 "form_type": "13F-HR",
-                     *                 "detected_by": "socket",
                      *                 "company_name": "Example filer",
                      *                 "accession_number": "0000320193-26-000123",
                      *                 "period_of_report": "2026-09-30",
@@ -52197,7 +50634,6 @@ export interface operations {
                      *             "stage": "detected",
                      *             "filed_at": "2026-11-13T23:09:36Z",
                      *             "form_type": "13F-HR",
-                     *             "detected_by": "socket",
                      *             "company_name": "Example filer",
                      *             "accession_number": "0000320193-26-000123",
                      *             "period_of_report": "2026-09-30",
@@ -52316,7 +50752,6 @@ export interface operations {
                      *                 "stage": "detected",
                      *                 "filed_at": "2026-11-13T23:09:36Z",
                      *                 "form_type": "13F-HR",
-                     *                 "detected_by": "socket",
                      *                 "company_name": "Example filer",
                      *                 "accession_number": "0000320193-26-000123",
                      *                 "period_of_report": "2026-09-30",

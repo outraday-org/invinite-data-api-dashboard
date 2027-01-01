@@ -20,7 +20,7 @@
     "news.sources": "Choose which publishers can match. Leave this empty to include all news sources available to this alert.",
     "halt.statuses": "A **halt** pauses trading. A **resumption** marks its restart. Leave this empty to receive both events.",
     "halt.reason_codes": "Filter by the exchange’s published reason for a trading halt, such as pending news. Leave this empty to include all reasons.",
-    "insider_trade.sides": "Use the direction reported on Form 4. **Acquired** means the insider gained shares. **Disposed** means the insider gave up shares. Use transaction codes to distinguish purchases and sales from grants or other transfers.",
+    "insider_trade.sides": "**Purchase** matches open-market purchases (Form 4 code P) only, **Sale** open-market sales (code S) only. Grants, exercises, tax withholding and gifts are not matched: pick them with **transaction codes**.",
     "insider_trade.codes": "Use Form 4 transaction codes such as **P** for a purchase, **S** for a sale, **A** for a grant, or **M** for an option exercise.\n\nIf you also select a trade side, the **same transaction** must match both filters.",
     "insider_trade.roles": "Require one of these roles, such as director or officer, on the same matching Form 4 transaction.",
     "insider_trade.min_value_usd": "Use the absolute number of shares multiplied by the reported price per share on the **same transaction**.\n\nA transaction without a known price cannot meet the minimum.",

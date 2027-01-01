@@ -367,7 +367,6 @@ function GroupedEventCard({
                             relatedLinkKind: group.filings.results_filing ? "results_filing" : group.filings.periodic_report ? "periodic_report" : undefined,
                             symbol: group.event.symbol,
                             title,
-                            transcriptVersion: group.event.transcript_version,
                         })}
                         size="xs"
                         type="button"

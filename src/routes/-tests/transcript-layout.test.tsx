@@ -512,11 +512,11 @@ describe("useFollowScroll", () => {
 });
 
 const PAIR: V2QaPair = {
-    analyst: { firm: "Acme Securities", name: "Bo Chan", person_id: "6f1c2d3e-0000-4000-8000-000000000001", speaker_label: "B" },
+    analyst: { firm: "Acme Securities", name: "Bo Chan", person_id: "6f1c2d3e-0000-4000-8000-000000000001" },
     answer: "We are confident.",
     answer_end_ms: 30_000,
     answer_start_ms: 20_000,
-    answers: [{ name: "Ann Lee", person_id: null, speaker_label: "A", title: "CEO" }],
+    answers: [{ name: "Ann Lee", person_id: null, title: "CEO" }],
     is_follow_up: false,
     question: "What about margins?",
     question_end_ms: 19_000,

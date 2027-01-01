@@ -54,7 +54,7 @@ const HIT: V2TranscriptSearchHit = {
     match: { lexical_rank: 1, spans: [{ end: 12, start: 6 }], type: "lexical" },
     score: 0.032_522,
     slide: null,
-    speaker: { label: null, name: "Jane Doe", title: "CFO" },
+    speaker: { name: "Jane Doe", title: "CFO" },
     start_ms: 60_000,
     symbol: "ACME",
     text: "📈 Our margins expanded.",

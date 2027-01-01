@@ -198,7 +198,7 @@ describe("public live reads and bounded detail polling", () => {
 
         expect(getV2Event).toHaveBeenCalledTimes(priorCalls + 1);
 
-        expect(getV2Event).toHaveBeenLastCalledWith({ data: { apiKey: "second-fixture-key", eventId: EVENT_ID, expand: ["calendar", "observations"] } });
+        expect(getV2Event).toHaveBeenLastCalledWith({ data: { apiKey: "second-fixture-key", eventId: EVENT_ID, expand: ["calendar"] } });
 
         expect(result.current.query.data?.event_id).toBe(EVENT_ID);
 
@@ -392,7 +392,7 @@ describe("useV2EventsInfinite", () => {
 });
 
 describe("per-event hooks", () => {
-    it("asks the event by id with its calendar and observations; an empty id stays idle", async () => {
+    it("asks the event by id with its calendar; an empty id stays idle", async () => {
         vi.mocked(getV2Event).mockResolvedValue({ event_id: EVENT_ID } as never);
 
         const idle = renderHook(() => useV2Event(""), { wrapper });
@@ -405,7 +405,7 @@ describe("per-event hooks", () => {
 
         expect(getV2Event).toHaveBeenCalledTimes(1);
 
-        expect(getV2Event).toHaveBeenLastCalledWith({ data: { apiKey: "test-key", eventId: EVENT_ID, expand: ["calendar", "observations"] } });
+        expect(getV2Event).toHaveBeenLastCalledWith({ data: { apiKey: "test-key", eventId: EVENT_ID, expand: ["calendar"] } });
 
         idle.unmount();
 
@@ -511,25 +511,25 @@ describe("per-event hooks", () => {
         };
     }
 
-    it("asks the exact statement kind, null as unclassified, and keeps kinds in separate cache entries", async () => {
+    it("keeps metrics in separate cache entries", async () => {
         const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 
         vi.mocked(getV2Guidance).mockResolvedValue({ data: [], has_more: false, meta: {}, next_cursor: null });
 
         const { rerender, result, unmount } = renderHook(
-            ({ statementKind }: { statementKind: "dividend_declared" | "unclassified" }) => useV2GuidanceInfinite({ company: "AAPL", limit: 200, metric: "dividend_per_share", statementKind }),
-            { initialProps: { statementKind: "unclassified" as const }, wrapper: withClient(client) },
+            ({ metric }: { metric: string }) => useV2GuidanceInfinite({ company: "AAPL", limit: 200, metric }),
+            { initialProps: { metric: "revenue" }, wrapper: withClient(client) },
         );
 
         await waitFor(() => expect(result.current.data).not.toBeNull());
 
-        expect(vi.mocked(getV2Guidance).mock.lastCall?.[0].data.statementKind).toBe("unclassified");
+        expect(vi.mocked(getV2Guidance).mock.lastCall?.[0].data.metric).toBe("revenue");
 
-        rerender({ statementKind: "dividend_declared" as never });
+        rerender({ metric: "dividend_per_share" });
 
         await waitFor(() => expect(getV2Guidance).toHaveBeenCalledTimes(2));
 
-        expect(vi.mocked(getV2Guidance).mock.lastCall?.[0].data).toMatchObject({ cursor: undefined, statementKind: "dividend_declared" });
+        expect(vi.mocked(getV2Guidance).mock.lastCall?.[0].data).toMatchObject({ cursor: undefined, metric: "dividend_per_share" });
 
         const keys = client.getQueryCache().findAll({ queryKey: ["v2", "guidance"] }).map(query => query.queryKey);
 
@@ -540,7 +540,7 @@ describe("per-event hooks", () => {
         unmount();
     });
 
-    it("cancels a pending page of a stale kind instead of appending it to the next kind", async () => {
+    it("cancels a pending page of a stale metric instead of appending it to the next one", async () => {
         const next = { data: [], has_more: false, meta: {}, next_cursor: null };
 
         const first = { data: [], has_more: true, meta: {}, next_cursor: "page-2" };
@@ -551,8 +551,8 @@ describe("per-event hooks", () => {
             .mockResolvedValueOnce(next);
 
         const { rerender, result, unmount } = renderHook(
-            ({ statementKind }: { statementKind: "outlook" | "unclassified" }) => useV2GuidanceInfinite({ company: "AAPL", limit: 200, metric: "revenue", statementKind }),
-            { initialProps: { statementKind: "unclassified" as const }, wrapper },
+            ({ metric }: { metric: string }) => useV2GuidanceInfinite({ company: "AAPL", limit: 200, metric }),
+            { initialProps: { metric: "revenue" }, wrapper },
         );
 
         await waitFor(() => expect(result.current.hasNextPage).toBe(true));
@@ -565,13 +565,13 @@ describe("per-event hooks", () => {
 
         expect(stale?.data.cursor).toBe("page-2");
 
-        rerender({ statementKind: "outlook" as never });
+        rerender({ metric: "eps_gaap" });
 
         await waitFor(() => expect(result.current.data?.pages).toEqual([next]));
 
         expect(stale?.signal?.aborted).toBe(true);
 
-        expect(vi.mocked(getV2Guidance).mock.lastCall?.[0].data).toMatchObject({ cursor: undefined, statementKind: "outlook" });
+        expect(vi.mocked(getV2Guidance).mock.lastCall?.[0].data).toMatchObject({ cursor: undefined, metric: "eps_gaap" });
 
         unmount();
     });

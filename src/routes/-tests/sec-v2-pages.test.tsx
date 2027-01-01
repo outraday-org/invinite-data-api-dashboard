@@ -476,12 +476,12 @@ describe("13F changes (`/v1/holder-changes`)", () => {
 });
 
 describe("Insider trades (`/v1/insider-trades`)", () => {
-    it("side as Buy / Sell, the officer title, no empty line for a filled page", () => {
+    it("the kind in words, the officer title, no empty line for a filled page", () => {
         render(<InsiderTradesView {...list} error={null} pages={[V2_INSIDER_TRADES]} />);
 
         const row = within(screen.getByRole("table")).getByText("Cook Timothy D").closest("tr")!;
 
-        expect(within(row).getByText("Sell")).toBeInTheDocument();
+        expect(within(row).getByText("Sale")).toBeInTheDocument();
 
         expect(within(row).getByText("Officer (Chief Executive Officer)")).toBeInTheDocument();
 
@@ -557,8 +557,6 @@ describe("Insider trades (`/v1/insider-trades`)", () => {
         expect(within(detail).queryByText("10b5-1 plan")).toBeNull();
 
         expect(within(detail).queryByText("Ownership")).toBeNull();
-
-        expect(within(detail).getByText("Source").nextSibling).toHaveTextContent("Realtime Form 4 feed");
     });
 
     it("roles: every flag in words, 'Other' text kept, none = dash", () => {
@@ -584,7 +582,7 @@ describe("Insider trades (`/v1/insider-trades`)", () => {
             tradedTo: "2026-11-20",
         });
 
-        expect(insiderTradesRequest("AAPL", { from: "2026-10-01", kind: "derivative", side: "sell" })).toMatchObject({ from: "2026-10-01", isDerivative: true, side: "sell", to: undefined });
+        expect(insiderTradesRequest("AAPL", { from: "2026-10-01", kind: "derivative", txn: "sale" })).toMatchObject({ from: "2026-10-01", isDerivative: true, kind: "sale", to: undefined });
     });
 
     it("404 not_covered: the not-covered state, no table", () => {

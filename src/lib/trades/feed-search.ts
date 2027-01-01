@@ -35,7 +35,8 @@ export const sideOptionsFor = (tab: FeedTab): ReadonlyArray<{ label: string; val
     ...(tab === "politicians" ? [{ label: "Partial sale", value: "sale_partial" as const }, { label: "Exchange", value: "exchange" as const }] : []),
 ];
 
-const INSIDER_SIDE: Record<FeedSide, "buy" | "sell" | undefined> = { buy: "buy", exchange: undefined, sale_partial: undefined, sell: "sell" };
+/** "Buy" means an open-market purchase and "Sell" an open-market sale: no grant, exercise or gift. */
+const INSIDER_KIND: Record<FeedSide, "purchase" | "sale" | undefined> = { buy: "purchase", exchange: undefined, sale_partial: undefined, sell: "sale" };
 
 const POLITICIAN_SIDE: Record<FeedSide, "exchange" | "purchase" | "sale" | "sale_partial"> = { buy: "purchase", exchange: "exchange", sale_partial: "sale_partial", sell: "sale" };
 
@@ -46,7 +47,7 @@ export function feedRequests(search: TradesFeedSearch) {
     const company = joinCompanyList(parseCompanyList(search.company));
 
     return {
-        insiders: { company, enabled: tab !== "politicians" && !(search.side && INSIDER_SIDE[search.side] === undefined), side: search.side ? INSIDER_SIDE[search.side] : undefined },
+        insiders: { company, enabled: tab !== "politicians" && !(search.side && INSIDER_KIND[search.side] === undefined), kind: search.side ? INSIDER_KIND[search.side] : undefined },
         politicians: { chamber: search.chamber, company, enabled: tab !== "insiders", side: search.side ? POLITICIAN_SIDE[search.side] : undefined },
     };
 }
@@ -58,7 +59,7 @@ export function liveSubscriptions(search: TradesFeedSearch): { insiders: Insider
     const company = parseCompanyList(search.company);
 
     return {
-        insiders: requests.insiders.enabled ? { company, side: requests.insiders.side } : null,
+        insiders: requests.insiders.enabled ? { company, kind: requests.insiders.kind ? [requests.insiders.kind] : undefined } : null,
         politicians: requests.politicians.enabled ? { chamber: search.chamber, company, side: requests.politicians.side } : null,
     };
 }

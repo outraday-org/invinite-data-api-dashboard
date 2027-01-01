@@ -273,7 +273,7 @@ export function DocumentsTab({ event, eventId, onSearchChange, onTabChange, sear
                                             </TableCell>
                                             <TableCell className="max-w-xs truncate">{doc.title ?? "Untitled"}</TableCell>
                                             <TableCell className="text-muted-foreground">
-                                                {[doc.producer, doc.source_label].filter(Boolean).join(" · ") || (doc.source === "company" ? "Company document" : "Call document")}
+                                                {doc.source_label || (doc.source === "company" ? "Company document" : "Call document")}
                                             </TableCell>
                                             <TableCell className="text-muted-foreground">{doc.content_type ?? "—"}</TableCell>
                                             <TableCell className="text-right tabular-nums">{formatBytes(doc.bytes)}</TableCell>

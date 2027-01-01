@@ -1,9 +1,24 @@
-import type { V2HolderChangeType } from "@/lib/api/types";
+import type { V2HolderChangeType, V2InsiderKind } from "@/lib/api/types";
 
 /**
  * View helpers of the ownership and offerings pages (backend tasks/data-api-dashboard O7 group 6): insider transaction
  * codes, the 13F change-type filter as URL text, Form D offering ids.
  */
+
+/** The kinds a Form 4 row can have, market trades first. */
+export const INSIDER_TRADE_KINDS = ["purchase", "sale", "grant", "exercise", "conversion", "tax_withholding", "gift", "other"] as const satisfies ReadonlyArray<V2InsiderKind>;
+
+/** A Form 4 row's `kind` in plain words; `purchase` and `sale` are the market trades. */
+export const INSIDER_KIND_LABELS: Record<V2InsiderKind, string> = {
+    conversion: "Conversion",
+    exercise: "Option exercise",
+    gift: "Gift",
+    grant: "Grant",
+    other: "Other",
+    purchase: "Purchase",
+    sale: "Sale",
+    tax_withholding: "Tax withholding",
+};
 
 /** An offering id: a Form D file number (`021-599503`) or the first accession number of an offering without one. */
 export const OFFERING_ID_PATTERN = /^(\d{3}-\d{1,8}|\d{10}-\d{2}-\d{6})$/;

@@ -141,7 +141,6 @@ export type TreeDocument = {
 /** The events-list fields a call row needs. */
 export type CallEvent = Pick<
     V2Event,
-    | "call_time_source"
     | "event_id"
     | "event_title"
     | "event_type"
@@ -154,6 +153,7 @@ export type CallEvent = Pick<
     | "has_transcript"
     | "scheduled_at"
     | "symbol"
+    | "time_status"
 >;
 
 /** One call row of the tree: a call with a press release, slides or documents, at its folder (`callPlacement`). */

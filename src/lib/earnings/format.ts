@@ -3,13 +3,13 @@ import type { V2Event } from "@/lib/api/types";
 import { formatDay } from "@/lib/format";
 import { orderedWindow } from "@/lib/url-state";
 
-type CallTimeFields = Pick<V2Event, "call_time_source" | "scheduled_at" | "tz">;
+type CallTimeFields = Pick<V2Event, "scheduled_at" | "time_status" | "tz">;
 
 type FiscalFields = Pick<V2Event, "fiscal_quarter" | "fiscal_year">;
 
 /**
  * "Oct 29, 2026 · 4:30 PM ET" in the viewer's timezone (`timeZone`, default = the browser's), never the
- * company's `tz`; only the date ("Oct 29, 2026") when the start time is unknown (`call_time_source === null`:
+ * company's `tz`; only the date ("Oct 29, 2026") when the start time is unknown (`time_status === "date_only"`:
  * a date-only event's `scheduled_at` is midnight UTC of its calendar date — read it in UTC).
  */
 export function formatCallTime(event: CallTimeFields, timeZone?: string) {
@@ -20,11 +20,11 @@ export function formatCallTime(event: CallTimeFields, timeZone?: string) {
     const date = new Intl.DateTimeFormat("en-US", {
         day: "numeric",
         month: "short",
-        timeZone: event.call_time_source === null ? "UTC" : timeZone,
+        timeZone: event.time_status === "date_only" ? "UTC" : timeZone,
         year: "numeric",
     }).format(at);
 
-    if (event.call_time_source === null) return date;
+    if (event.time_status === "date_only") return date;
 
     const time = new Intl.DateTimeFormat("en-US", {
         hour: "numeric",
@@ -54,6 +54,11 @@ export function eventLabel(event: FiscalFields & Pick<V2Event, "event_title" | "
 
     return event.event_title?.trim() || formatFiscalPeriod(event);
 }
+
+/** An `expected` call time can still change: every place that shows such a time says so. */
+export const TIME_MAY_CHANGE = "may change";
+
+export const timeMayChange = (event: Pick<V2Event, "time_status">) => event.time_status === "expected";
 
 /** `m:ss` or `h:mm:ss` of a millisecond position (same output as the admin console's `formatClock`). */
 export function formatMs(ms: number) {
@@ -102,10 +107,10 @@ export function addDays(date: string, days: number) {
  * `scheduled_at` is midnight UTC of its calendar date — read it in UTC, never in `tz`; a timed
  * call's date in `tz`.
  */
-export function callCalendarDate(event: Pick<V2Event, "call_time_source" | "scheduled_at">, tz: string) {
+export function callCalendarDate(event: Pick<V2Event, "scheduled_at" | "time_status">, tz: string) {
     const at = new Date(event.scheduled_at);
 
-    return event.call_time_source === null ? zonedDate(at, "UTC") : zonedDate(at, tz);
+    return event.time_status === "date_only" ? zonedDate(at, "UTC") : zonedDate(at, tz);
 }
 
 /** The day of a call as the viewer sees it ("Nov 19, 2026"); a date-only call is its stated day everywhere. */
@@ -123,10 +128,10 @@ export function formatConferenceDay(conferenceDate: null | string) {
 
 /**
  * A call that has not happened yet: a timed call starts after `now`; a date-only call
- * (`call_time_source === null`) is on or after today in `tz` (`callCalendarDate`).
+ * (`time_status === "date_only"`) is on or after today in `tz` (`callCalendarDate`).
  */
 export function isUpcoming(event: CallTimeFields, now: Date) {
-    if (event.call_time_source === null) return callCalendarDate(event, event.tz) >= zonedDate(now, event.tz);
+    if (event.time_status === "date_only") return callCalendarDate(event, event.tz) >= zonedDate(now, event.tz);
 
     return new Date(event.scheduled_at).getTime() > now.getTime();
 }

@@ -2,7 +2,7 @@ import { ChevronLeft, ChevronRight, ExternalLink, FileText, ImageIcon } from "lu
 import * as React from "react";
 
 import type { V2DocumentFigureResponse, V2DocumentVersionResponse, V2FilingDetailResponse } from "@/lib/api/types";
-import type { SecBlock, V2FilingDocumentView } from "@/lib/sec/source";
+import type { SecBlock, SecDocumentRef, V2FilingDocumentView } from "@/lib/sec/source";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -42,7 +42,7 @@ const linkClass = "inline-flex items-center gap-1 underline-offset-4 hover:under
 /** "No public copy yet" for a null `source` — never a fabricated link, never a sec.gov download. */
 export const NO_PUBLIC_COPY = "No public copy yet";
 
-/** A figure (`/v1/document-versions/…/figures/…`): its permanent public image, or "no public copy yet". */
+/** A figure (`/v1/filings/{accession}/documents/{name}/figures/…`): its permanent public image, or "no public copy yet". */
 export function SecFigureView({ data, error, isLoading }: { data: null | V2DocumentFigureResponse; error: unknown; isLoading: boolean }) {
     if (error) return <SecReadinessNotice error={error} title="Failed to load the figure" />;
 
@@ -134,7 +134,7 @@ function BlockRow({
                 </div>
             )}
             {block.citation && (
-                <div className="text-muted-foreground text-[0.625rem]" title="Citation: immutable version + block">
+                <div className="text-muted-foreground text-[0.625rem]" title="Citation: version + block">
                     {citationText(block.citation, trusted)}
                 </div>
             )}
@@ -143,8 +143,8 @@ function BlockRow({
 }
 
 /**
- * The selected blocks of one pinned version (pure): printed label (only when trusted) or the ordinal, footnotes,
- * figures, the citation of every block, and paging inside the same version (`onSelect` takes a `blocks` selector).
+ * The selected blocks of a document's newest version (pure): printed label (only when trusted) or the ordinal,
+ * footnotes, figures, the citation of every block, and paging (`onSelect` takes a `blocks` selector).
  */
 export function SecBlocksView({
     data,
@@ -159,7 +159,7 @@ export function SecBlocksView({
     focusBlockId?: string;
     isLoading: boolean;
     onSelect: (blocks: string) => void;
-    renderFigure: (block: SecBlock, versionId: string) => React.ReactNode;
+    renderFigure: (block: SecBlock) => React.ReactNode;
 }) {
     if (error) return <SecReadinessNotice error={error} title="Failed to load the document" />;
 
@@ -210,7 +210,7 @@ export function SecBlocksView({
                                     footnotes={footnotes}
                                     key={block.id}
                                     onGoTo={blockId => onSelect(blocksFrom(blockId))}
-                                    renderFigure={figureBlock => (versionId ? renderFigure(figureBlock, versionId) : null)}
+                                    renderFigure={renderFigure}
                                     trusted={trusted}
                                 />
                             ))}
@@ -238,7 +238,7 @@ export function SecBlocksView({
 
 /**
  * A filing's documents (pure): filename, EDGAR type, description, public copy, "Read" for a readable version (+ the
- * filing page's `extraActions` of a readable version: its sections and fact places).
+ * filing page's `extraActions` of a readable document: its sections).
  */
 export function V2FilingDocumentsView({
     data,
@@ -338,20 +338,20 @@ export function V2FilingDocumentsView({
     );
 }
 
-function V2FigureLoader({ blockId, versionId }: { blockId: string; versionId: string }) {
-    const { data, error, isLoading } = useV2DocumentFigure({ blockId, versionId });
+function V2FigureLoader({ accession, blockId, filename }: SecDocumentRef & { blockId: string }) {
+    const { data, error, isLoading } = useV2DocumentFigure({ accession, blockId, filename });
 
     return <SecFigureView data={data} error={error} isLoading={isLoading} />;
 }
 
 /**
- * The reader over `/v1/document-versions/{id}`: one immutable version, paged by block ranges inside it. A citation
- * (`focusBlockId`) opens at its block with a little context before it.
+ * The reader over `/v1/filings/{accession}/documents/{name}`: the newest version of one document, paged by block
+ * ranges. A citation (`focusBlockId`) opens at its block with a little context before it.
  */
-export function V2DocumentReader({ focusBlockId, versionId }: { focusBlockId?: string; versionId: string }) {
+export function V2DocumentReader({ accession, filename, focusBlockId }: SecDocumentRef & { focusBlockId?: string }) {
     const [blocks, setBlocks] = React.useState(() => (focusBlockId ? blocksLeadingTo(focusBlockId, 3) : undefined));
 
-    const { data, error, isLoading } = useV2DocumentVersion(versionId, { blocks, footnotes: true });
+    const { data, error, isLoading } = useV2DocumentVersion({ accession, filename }, { blocks, footnotes: true });
 
     return (
         <SecBlocksView
@@ -360,12 +360,12 @@ export function V2DocumentReader({ focusBlockId, versionId }: { focusBlockId?: s
             focusBlockId={focusBlockId}
             isLoading={isLoading}
             onSelect={setBlocks}
-            renderFigure={(block, figureVersionId) => <V2FigureLoader blockId={block.id} versionId={figureVersionId} />}
+            renderFigure={block => <V2FigureLoader accession={accession} blockId={block.id} filename={filename} />}
         />
     );
 }
 
-/** A filing: its documents, then the reader of the chosen document's current version. */
+/** A filing: its documents, then the reader of the chosen document. */
 function V2FilingPanel({ accession }: { accession: string }) {
     const [reading, setReading] = React.useState<null | V2FilingDocumentView>(null);
 
@@ -380,24 +380,24 @@ function V2FilingPanel({ accession }: { accession: string }) {
                 onRead={setReading}
                 selectedFilename={reading?.filename ?? null}
             />
-            {reading?.currentVersionId && <V2DocumentReader key={reading.currentVersionId} versionId={reading.currentVersionId} />}
+            {reading && <V2DocumentReader accession={accession} filename={reading.filename} key={`${accession}:${reading.filename}`} />}
         </div>
     );
 }
 
 /**
- * What the panel opens: a filing (`/v1/filings/{accession}?expand=documents`, then a document's current version) or a
- * citation (one version `/v1/document-versions/{id}`, at one block).
+ * What the panel opens: a filing (`/v1/filings/{accession}?expand=documents`, then one of its documents) or a citation
+ * (one document `/v1/filings/{accession}/documents/{name}`, at one block).
  */
 export type SecPanelTarget
-    = | { accession: string; kind: "filing"; title?: string }
-        | { blockId: string; kind: "citation"; title?: string; versionId: string };
+    = | (SecDocumentRef & { blockId: string; kind: "citation"; title?: string })
+        | { accession: string; kind: "filing"; title?: string };
 
-/** The reusable source / citation panel: a filing's documents → document reader, or a cited version at its block. */
+/** The reusable source / citation panel: a filing's documents → document reader, or a cited document at its block. */
 export function SecSourcePanel({ target }: { target: SecPanelTarget }) {
     if (target.kind === "filing") return <V2FilingPanel accession={target.accession} />;
 
-    return <V2DocumentReader focusBlockId={target.blockId} key={`${target.versionId}:${target.blockId}`} versionId={target.versionId} />;
+    return <V2DocumentReader accession={target.accession} filename={target.filename} focusBlockId={target.blockId} key={`${target.accession}:${target.filename}:${target.blockId}`} />;
 }
 
 /** The panel in a dialog (filings list, search hits, the CIK page); null target = closed. */
@@ -411,7 +411,7 @@ export function SecSourceDialog({ onClose, target }: { onClose: () => void; targ
                     <DialogHeader className="p-4 pb-2">
                         <DialogTitle>{title}</DialogTitle>
                         <DialogDescription>
-                            Invinite&apos;s SEC document store: documents as filed, cited by version and block.
+                            Invinite&apos;s SEC document store: documents as filed, cited by document and block.
                         </DialogDescription>
                     </DialogHeader>
                     <ScrollArea className="h-0 grow px-4 pb-4">

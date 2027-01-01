@@ -72,7 +72,7 @@ export async function createAlertRequest(
     return data as Alert;
 }
 
-/** `PATCH /v1/alerts/{id}`; `body.version` = the version the form was loaded at (409 `conflict` when it moved). */
+/** `PATCH /v1/alerts/{id}`: the last write wins. */
 export async function updateAlertRequest(client: ApiClient, id: string, body: UpdateAlertRequest): Promise<Alert> {
     const { data, error, response } = await client.PATCH("/v1/alerts/{id}", { body, params: { path: { id } } });
 

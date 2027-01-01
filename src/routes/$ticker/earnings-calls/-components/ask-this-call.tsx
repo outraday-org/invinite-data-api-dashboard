@@ -136,11 +136,11 @@ function useHitPlay(hit: V2TranscriptSearchHit, onJumpToTranscript: JumpToTransc
 
 /** The hit's speaker for `TurnHeader` (a slide hit has none); the image matched by name, else initials. */
 function hitSpeaker(hit: V2TranscriptSearchHit, imagesByName: SpeakerImages): null | TurnSpeaker {
-    const { label, name, title } = hit.speaker;
+    const { name, title } = hit.speaker;
 
-    if (!name && !label) return null;
+    if (!name) return null;
 
-    return { detail: title, imageUrl: name ? imagesByName.get(name) : null, label: label ?? "", name };
+    return { detail: title, imageUrl: imagesByName.get(name), label: "", name };
 }
 
 type HitCardProps = {

@@ -174,7 +174,7 @@ describe("/people/$personId", () => {
 describe("Participants tab", () => {
     const event: V2Event = { ...CALENDAR_EVENT, event_id: EVENT_IDS.aapl, symbol: "AAPL" };
 
-    it.each(["official", "legacy"] as const)("keeps naming confidence and evidence without resolver diagnostics (%s)", (shape) => {
+    it.each(["official", "legacy"] as const)("keeps the naming evidence without confidence or resolver diagnostics (%s)", (shape) => {
         const official = PERSON_PARTICIPATIONS.data[0];
 
         // Explicit legacy extra-key response; the official participant type has no resolver diagnostics.
@@ -186,15 +186,15 @@ describe("Participants tab", () => {
 
         render(<ParticipantsTab {...props} />);
 
-        expect(screen.getAllByRole("columnheader").map(header => header.textContent)).toEqual(["Name", "Title", "Firm", "Speaker", "Confidence", "Evidence"]);
+        expect(screen.getAllByRole("columnheader").map(header => header.textContent)).toEqual(["Name", "Title", "Firm", "Speaker", "Evidence"]);
 
         expect(screen.getByRole("link", { name: "Richard Kramer" })).toHaveAttribute("href", `/people/${PERSON_ANALYST.person_id}`);
 
-        expect(screen.getByText("100%")).toBeInTheDocument();
+        expect(screen.queryByText("100%")).toBeNull();
 
         expect(screen.getByText(/Our next question comes from Richard Kramer/)).toBeInTheDocument();
 
-        expect(screen.getByRole("cell", { name: /Analysts/ })).toHaveAttribute("colspan", "6");
+        expect(screen.getByRole("cell", { name: /Analysts/ })).toHaveAttribute("colspan", "5");
 
         expect(screen.queryByText("llm")).toBeNull();
 

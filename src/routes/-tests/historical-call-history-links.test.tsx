@@ -58,7 +58,7 @@ vi.mock("recharts", async importOriginal => ({
 afterEach(cleanup);
 
 it("guidance history keeps the inactive parent ticker instead of the stored event ticker", () => {
-    const target = { basis: QUALITATIVE_GUIDANCE.basis, currency: null, label: "Revenue", metric: "revenue", periodKind: QUALITATIVE_GUIDANCE.period_kind, periodLabel: "Q1 FY2027", statementKind: "outlook" as const, unit: null };
+    const target = { basis: QUALITATIVE_GUIDANCE.basis, currency: null, label: "Revenue", metric: "revenue", periodKind: QUALITATIVE_GUIDANCE.period_kind, periodLabel: "Q1 FY2027", unit: null };
 
     vi.mocked(useV2GuidanceInfinite).mockReturnValue({
         data: { pages: [{ data: [{ ...QUALITATIVE_GUIDANCE, company: { ...QUALITATIVE_GUIDANCE.company, ticker: "REUSED" } }] }] },
@@ -87,7 +87,7 @@ it.each([
         data: { pages: [{ data: [{ ...item, metric_normalized: metric }] }] },
     } as unknown as ReturnType<typeof useV2GuidanceInfinite>);
 
-    render(<GuidanceHistoryPanel company="0001739445" onClose={vi.fn()} target={{ basis: item.basis, currency: item.currency, label: item.metric ?? metric, metric, periodKind: item.period_kind, periodLabel: item.period_label, statementKind: item.statement_kind, unit: item.unit }} />);
+    render(<GuidanceHistoryPanel company="0001739445" onClose={vi.fn()} target={{ basis: item.basis, currency: item.currency, label: item.metric ?? metric, metric, periodKind: item.period_kind, periodLabel: item.period_label, unit: item.unit }} />);
 
     const table = within(screen.getByRole("table"));
 
@@ -102,7 +102,6 @@ it.each([
         metric,
         periodKind: item.period_kind,
         sort: "-conference_date",
-        statementKind: item.statement_kind ?? "unclassified",
     });
 });
 
@@ -118,7 +117,7 @@ it("plots the selected target period and unit, with gaps for incomparable and no
 
     const { basis, currency, metric: label, metric_normalized: metric, period_kind: periodKind, period_label: periodLabel, unit } = selected;
 
-    const target = { basis, currency, label, metric, periodKind, periodLabel, statementKind: selected.statement_kind, unit };
+    const target = { basis, currency, label, metric, periodKind, periodLabel, unit };
 
     const rows = [
         { ...selected, currency: "EUR", id: "eu", midpoint: 700e6 },
@@ -163,20 +162,18 @@ it("plots the selected target period and unit, with gaps for incomparable and no
     expect(chart.line).toHaveBeenLastCalledWith(expect.objectContaining({ connectNulls: false }));
 });
 
-it("asks the clicked item's exact kind, null as unclassified, and keeps same-period custom metrics apart", () => {
+it("keeps same-period custom metrics apart", () => {
     const custom = {
         ...GUIDANCE_POINT_VALUES[0],
         metric: "Greater China mix",
         metric_normalized: "other:greater-china-mix",
         midpoint: 19,
-        statement_kind: null,
         unit: "pct",
     };
 
     const rows = [
         { ...custom, conference_date: "2026-10-30T21:00:00Z", id: "a" },
         { ...custom, id: "b-other-metric", metric_normalized: "other:greater-china-mix--0123456789abcdef01234567", midpoint: 99 },
-        { ...custom, id: "c-known-kind", midpoint: 77, statement_kind: "outlook" as const },
         { ...custom, conference_date: "2026-07-30T21:00:00Z", id: "d", midpoint: 18 },
         { ...custom, conference_date: "2026-07-30T21:00:00Z", id: "e", midpoint: 18 },
     ];
@@ -191,46 +188,22 @@ it("asks the clicked item's exact kind, null as unclassified, and keeps same-per
         <GuidanceHistoryPanel
             company="0000320193"
             onClose={vi.fn()}
-            target={{ basis: custom.basis, currency: null, label: "Greater China mix", metric: custom.metric_normalized, periodKind: custom.period_kind, periodLabel: custom.period_label, statementKind: null, unit: "pct" }}
+            target={{ basis: custom.basis, currency: null, label: "Greater China mix", metric: custom.metric_normalized, periodKind: custom.period_kind, periodLabel: custom.period_label, unit: "pct" }}
         />,
     );
 
-    expect(useV2GuidanceInfinite).toHaveBeenLastCalledWith(expect.objectContaining({ metric: "other:greater-china-mix", statementKind: "unclassified" }));
+    expect(useV2GuidanceInfinite).toHaveBeenLastCalledWith(expect.objectContaining({ metric: "other:greater-china-mix" }));
 
-    expect(screen.getByText(/Unclassified · /)).toBeInTheDocument();
-
-    // Different metric key and a known kind are gaps on the line, never plotted into this series; no duplicate row keys.
-    expect(chart.data.mock.lastCall?.[0].map((point: { midpoint: null | number }) => point.midpoint)).toEqual([18, 18, null, null, 19]);
+    // A different metric key is a gap on the line, never plotted into this series; no duplicate row keys.
+    expect(chart.data.mock.lastCall?.[0].map((point: { midpoint: null | number }) => point.midpoint)).toEqual([18, 18, null, 19]);
 
     expect(errors).not.toHaveBeenCalledWith(expect.stringContaining("same key"), expect.anything(), expect.anything());
 
     errors.mockRestore();
 });
 
-it("describes a declared dividend as a declaration, never a payment, and plots only its own kind", () => {
-    const dividend = GUIDANCE_POINT_VALUES[1];
-
-    vi.mocked(useV2GuidanceInfinite).mockReturnValue({
-        data: { pages: [{ data: [dividend, { ...dividend, id: "intent", midpoint: 0.3, statement_kind: "capital_allocation_intent" as const }] }] },
-    } as unknown as ReturnType<typeof useV2GuidanceInfinite>);
-
-    render(
-        <GuidanceHistoryPanel
-            company="0000320193"
-            onClose={vi.fn()}
-            target={{ basis: dividend.basis, currency: "USD", label: "Dividend per share", metric: "dividend_per_share", periodKind: dividend.period_kind, periodLabel: dividend.period_label, statementKind: "dividend_declared", unit: "usd" }}
-        />,
-    );
-
-    expect(screen.getByText(/Declared dividend · .*A declared dividend, not a payment\./)).toBeInTheDocument();
-
-    expect(useV2GuidanceInfinite).toHaveBeenLastCalledWith(expect.objectContaining({ statementKind: "dividend_declared" }));
-
-    expect(chart.data.mock.lastCall?.[0].map((point: { midpoint: null | number }) => point.midpoint)).toEqual([null, 0.27]);
-});
-
 it("gives a withdrawal and a numberless statement a break in the line", () => {
-    const base = { ...GUIDANCE_POINT_VALUES[0], statement_kind: "outlook" as const };
+    const base = GUIDANCE_POINT_VALUES[0];
 
     vi.mocked(useV2GuidanceInfinite).mockReturnValue({
         data: { pages: [{ data: [
@@ -245,7 +218,7 @@ it("gives a withdrawal and a numberless statement a break in the line", () => {
         <GuidanceHistoryPanel
             company="0000320193"
             onClose={vi.fn()}
-            target={{ basis: base.basis, currency: null, label: "Tax rate", metric: "tax_rate", periodKind: base.period_kind, periodLabel: base.period_label, statementKind: "outlook", unit: "pct" }}
+            target={{ basis: base.basis, currency: null, label: "Tax rate", metric: "tax_rate", periodKind: base.period_kind, periodLabel: base.period_label, unit: "pct" }}
         />,
     );
 
@@ -278,7 +251,6 @@ it("retains loaded rows when a history page fails and retries the failed page on
                 metric: "tax_rate",
                 periodKind: item.period_kind,
                 periodLabel: item.period_label,
-                statementKind: item.statement_kind,
                 unit: item.unit,
             }}
         />,
@@ -313,7 +285,6 @@ it("keeps an explicit continuation after the automatic history page limit", () =
                 metric: "tax_rate",
                 periodKind: "quarter",
                 periodLabel: "Q1 FY2027",
-                statementKind: "outlook",
                 unit: "pct",
             }}
         />,
@@ -346,7 +317,6 @@ it("the prior-call comparison link retains inactive scope without changing its l
     const data: React.ComponentProps<typeof ComparisonView>["data"] = {
         dropped_topics: [],
         event: { cik: "0001739445", conference_date: "2026-10-30T21:00:00Z", event_id: "11111111-1111-4111-8111-111111111111", symbol: "REUSED" },
-        hedging: { change: null, level: null },
         new_topics: [],
         numeric_specificity: { change: null, level: null },
         prior_event: { conference_date: "2026-07-30T21:00:00Z", event_id: "22222222-2222-4222-8222-222222222222" },
@@ -354,7 +324,6 @@ it("the prior-call comparison link retains inactive scope without changing its l
         slide_diff: null,
         summary: null,
         tone_shift: null,
-        uncertainty: { change: null, level: null },
     };
 
     const { rerender } = render(<ComparisonView data={data} error={null} historicalTicker="OLDCO" isLoading={false} symbol="REUSED" />);

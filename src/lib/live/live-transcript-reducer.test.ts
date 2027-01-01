@@ -338,12 +338,10 @@ describe("provisional live speaker names (live-call-quality task 8)", () => {
         overrides: Partial<LiveSpeakerAssignment> = {},
     ): LiveSpeakerAssignment {
         return {
-            confidence: 0.9,
             firm: null,
             fromSeq,
             name,
             role: "executive",
-            source: "question_cue",
             speakerLabel,
             title: null,
             toSeq,
@@ -351,7 +349,7 @@ describe("provisional live speaker names (live-call-quality task 8)", () => {
         };
     }
 
-    const OPERATOR = named("spk00", 0, null, "Operator", { confidence: 0.95, role: "operator", source: "operator" });
+    const OPERATOR = named("spk00", 0, null, "Operator", { role: "operator" });
 
     const ANALYST = named("spk03", 0, null, "Lauren Lieberman", { firm: "Barclays", role: "analyst" });
 
@@ -435,9 +433,9 @@ describe("provisional live speaker names (live-call-quality task 8)", () => {
         ];
 
         const assignments = [
-            named("spk03", 10, 11, "Steve Smith", { source: "hand_off", title: "CFO" }),
-            named("spk03", 12, 12, "Operator", { role: "operator", source: "operator" }),
-            named("spk03", 13, null, "Lauren Lieberman", { firm: "Barclays", role: "analyst", source: "llm" }),
+            named("spk03", 10, 11, "Steve Smith", { title: "CFO" }),
+            named("spk03", 12, 12, "Operator", { role: "operator" }),
+            named("spk03", 13, null, "Lauren Lieberman", { firm: "Barclays", role: "analyst" }),
         ];
 
         const turns = liveTurns({ finals, partials: [] }, assignments);
@@ -449,11 +447,9 @@ describe("provisional live speaker names (live-call-quality task 8)", () => {
         ]);
 
         expect(turns[2].speaker).toStrictEqual({
-            confidence: 0.9,
             firm: "Barclays",
             name: "Lauren Lieberman",
             role: "analyst",
-            source: "llm",
             title: null,
         });
     });
@@ -461,7 +457,7 @@ describe("provisional live speaker names (live-call-quality task 8)", () => {
     it("a label-less final continues the turn; a partial of a new range starts its own named turn", () => {
         const assignments = [
             named("spk01", 0, 1, "Steve Smith", { title: "CFO" }),
-            named("spk01", 2, null, "Operator", { role: "operator", source: "operator" }),
+            named("spk01", 2, null, "Operator", { role: "operator" }),
         ];
 
         const turns = liveTurns(
@@ -477,8 +473,8 @@ describe("provisional live speaker names (live-call-quality task 8)", () => {
 
     it("prefers the stronger of two rows covering one seq", () => {
         const assignments = [
-            named("spk02", 0, null, "Guess Name", { confidence: 0.6, source: "llm" }),
-            named("spk02", 5, null, "Steve Smith", { confidence: 0.95, source: "self_introduction" }),
+            named("spk02", 0, null, "Guess Name", {}),
+            named("spk02", 5, null, "Steve Smith", {}),
         ];
 
         expect(assignmentAt(assignments, "spk02", 6)?.name).toBe("Steve Smith");

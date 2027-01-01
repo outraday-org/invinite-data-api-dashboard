@@ -200,7 +200,7 @@ export function noticeChainMarkers(notice: Pick<V2InsiderSaleNotice, "replaced_b
     return markers;
 }
 
-/** The tooltip of every executed-trade list: how the Form 4 sales were matched (`executed_trades_match`). */
+/** The tooltip of every executed-trade list: how the Form 4 sales were matched. */
 export const EXECUTED_TRADES_MATCH_TEXT = "Form 4 open-market sales by the seller of this issuer's securities, dated from the notice to 90 days after: a match, not a link the filer states.";
 
 /** One executed sale: "Nov 10, 2026 · 2,399 sh @ $351.36 ($842,913)"; unstated parts left out. */
@@ -215,10 +215,3 @@ export function executedTradeText(trade: V2InsiderSaleNoticeTrade): string {
 
     return [formatDay(trade.transaction_date), amount || null].filter(Boolean).join(" · ");
 }
-
-/** The note on a row whose values are null because no structured document was read (`parse_state`). */
-export const PARSE_STATE_NOTES: Record<V2BeneficialOwnershipFiling["parse_state"], null | string> = {
-    failed: "The filing's form could not be read: open it on EDGAR",
-    no_structured_document: "No structured form filed: open it on EDGAR",
-    parsed: null,
-};

@@ -21,8 +21,8 @@ import {
 describe("formatCallTime", () => {
     it("shows date, time and the generic zone of a timed call", () => {
         const value = formatCallTime({
-            call_time_source: "wire",
             scheduled_at: "2026-10-29T20:30:00.000Z",
+            time_status: "confirmed" as const,
             tz: "America/New_York",
         }, "America/New_York");
 
@@ -31,8 +31,8 @@ describe("formatCallTime", () => {
 
     it("shows a timed call in the viewer's zone, not the company's tz", () => {
         const value = formatCallTime({
-            call_time_source: "wire",
             scheduled_at: "2026-11-11T12:00:00.000Z",
+            time_status: "confirmed" as const,
             tz: "Asia/Taipei",
         }, "Europe/Berlin");
 
@@ -41,8 +41,8 @@ describe("formatCallTime", () => {
 
     it("shows a date-only event's UTC calendar date, never the previous day in tz", () => {
         const value = formatCallTime({
-            call_time_source: null,
             scheduled_at: "2026-10-21T00:00:00Z",
+            time_status: "date_only" as const,
             tz: "America/Los_Angeles",
         });
 
@@ -78,7 +78,7 @@ describe("isUpcoming", () => {
     const now = new Date("2026-10-10T18:00:00.000Z"); // 2:00 PM New York
 
     it("compares a timed call's start with now", () => {
-        const base = { call_time_source: "wire", tz: "America/New_York" };
+        const base = { time_status: "confirmed" as const, tz: "America/New_York" };
 
         expect(isUpcoming({ ...base, scheduled_at: "2026-10-10T20:30:00.000Z" }, now)).toBe(true);
 
@@ -87,7 +87,7 @@ describe("isUpcoming", () => {
 
     it("reads a date-only row (00:00Z of its date) on its UTC date, compared with today in tz", () => {
         // 2026-10-10T00:00Z = the Oct 10 event, which is today in New York: still upcoming.
-        const dateOnly = { call_time_source: null, scheduled_at: "2026-10-10T00:00:00.000Z", tz: "America/New_York" };
+        const dateOnly = { scheduled_at: "2026-10-10T00:00:00.000Z", time_status: "date_only" as const, tz: "America/New_York" };
 
         expect(isUpcoming(dateOnly, now)).toBe(true);
 
@@ -104,7 +104,7 @@ describe("isCallToday", () => {
 
     it("is true for a date-only event on its UTC date in every US zone", () => {
         for (const tz of ["America/New_York", "America/Chicago", "America/Denver", "America/Los_Angeles", "Pacific/Honolulu"]) {
-            const dateOnly = { call_time_source: null, scheduled_at: "2026-10-21T00:00:00Z", tz };
+            const dateOnly = { scheduled_at: "2026-10-21T00:00:00Z", time_status: "date_only" as const, tz };
 
             expect(isCallToday(dateOnly, now)).toBe(true);
 
@@ -114,7 +114,7 @@ describe("isCallToday", () => {
 
     it("reads a timed call's date in tz", () => {
         // 2026-10-22T05:00Z = 10:00 PM Oct 21 in Los Angeles, 1:00 AM Oct 22 in New York.
-        const timed = { call_time_source: "wire", scheduled_at: "2026-10-22T05:00:00.000Z", tz: "America/Los_Angeles" };
+        const timed = { scheduled_at: "2026-10-22T05:00:00.000Z", time_status: "confirmed" as const, tz: "America/Los_Angeles" };
 
         expect(isCallToday(timed, now)).toBe(true);
 

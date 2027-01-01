@@ -18,15 +18,15 @@ import { formatDay, formatInstant } from "@/lib/format";
 
 type PositionSource = InsiderPositionRecord["sources"][number];
 
-const sourceKey = (source: PositionSource) => JSON.stringify([source.accession, source.locator, source.checksum, source.document_url]);
+const sourceKey = (source: PositionSource) => JSON.stringify([source.accession, source.document_url, source.report_date, source.filed_at]);
 
 function Sources({ sources }: { sources: ReadonlyArray<PositionSource> }) {
     if (sources.length === 0) return <p className="text-muted-foreground text-xs">No filing references were supplied.</p>;
 
     return (
         <ul className="space-y-2">
-            {sources.map(source => (
-                <li className="space-y-2 rounded-md border p-3" key={sourceKey(source)}>
+            {sources.map((source, index) => (
+                <li className="space-y-2 rounded-md border p-3" key={`${sourceKey(source)}:${index}`}>
                     <div className="flex flex-wrap items-center justify-between gap-2 text-sm font-medium">
                         <span className="break-all">{source.accession}</span>
                         <FilingLink url={source.document_url} />
@@ -36,22 +36,9 @@ function Sources({ sources }: { sources: ReadonlyArray<PositionSource> }) {
                             ["Report date", source.report_date && formatDay(source.report_date)],
                             ["Filed", source.filed_at && formatInstant(source.filed_at)],
                             ["Accepted", source.accepted_at && formatInstant(source.accepted_at)],
-                            ["Source location", source.locator],
                         ]}
                         />
                     </div>
-                    {source.evidence.length > 0 && (
-                        <ul className="text-muted-foreground space-y-1 border-t pt-2 text-xs">
-                            {source.evidence.map(evidence => (
-                                <li className="wrap-break-word" key={JSON.stringify(evidence)}>
-                                    <span className="text-foreground font-medium">
-                                        {[evidence.field_path ?? "Filed row", evidence.footnote_id, evidence.document_ordinal !== null ? `Line ${evidence.document_ordinal}` : null].filter(Boolean).join(" · ")}
-                                    </span>
-                                    {evidence.text && <p>{evidence.text}</p>}
-                                </li>
-                            ))}
-                        </ul>
-                    )}
                 </li>
             ))}
         </ul>
@@ -98,7 +85,7 @@ const LINEAGE_RELATION = {
     split_into: "Split into",
 } satisfies Record<InsiderPositionDetailResponse["lineage"][number]["relationship"], string>;
 
-function PinnedDetail({ detail }: { detail: InsiderPositionDetailResponse }) {
+function PositionDetail({ detail }: { detail: InsiderPositionDetailResponse }) {
     const record = detail.data;
 
     return (
@@ -177,11 +164,11 @@ export function InsiderPositionSourceDialog({
             <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto motion-reduce:animate-none sm:max-w-2xl">
                 <DialogHeader className="pr-10">
                     <DialogTitle>Position sources</DialogTitle>
-                    <DialogDescription>Filing evidence from the selected position snapshot.</DialogDescription>
+                    <DialogDescription>The filings behind the selected position: the newest reported evidence.</DialogDescription>
                 </DialogHeader>
                 {detail.isLoading && <p role="status">Loading filing evidence…</p>}
                 {detail.errorState && <PositionRequestProblem error={detail.error} onRestart={onRestart} operationId="getInsiderPosition" state={detail.errorState} title="Could not load position sources" />}
-                {detail.data && <PinnedDetail detail={detail.data} />}
+                {detail.data && <PositionDetail detail={detail.data} />}
                 {detail.data && !observationsEnabled && (
                     <div>
                         <CreditHint operationId="listInsiderPositionObservations" render={<Button onClick={onEnableObservations} size="sm" type="button" variant="outline" />}>
@@ -202,7 +189,7 @@ export function InsiderPositionSourceDialog({
                             />
                         )}
                         {observationRows.hasData && observationRows.rows.length === 0 && !observationRows.errorState && (
-                            <p className="text-muted-foreground text-xs">This snapshot has no observations for the selected record.</p>
+                            <p className="text-muted-foreground text-xs">No observations for the selected record.</p>
                         )}
                         <ol className="space-y-3">
                             {observationRows.rows.map(observation => (

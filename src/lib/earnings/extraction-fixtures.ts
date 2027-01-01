@@ -15,7 +15,6 @@ export const NON_GAAP_RECONCILED: V2NonGaapMetric = {
     ],
     company: COMPANY,
     conference_date: "2026-10-30T21:00:00Z",
-    confidence: 0.94,
     currency: "USD",
     event_id: EVENT_ID,
     gaap: { metric: "Diluted EPS", value: 1.55 },
@@ -63,7 +62,6 @@ export const NON_GAAP_UNCHECKED: V2NonGaapMetric = {
 function point(overrides: Partial<V2KpiSeriesPoint> & Pick<V2KpiSeriesPoint, "id" | "period_end" | "value">): V2KpiSeriesPoint {
     return {
         company: COMPANY,
-        confidence: 0.9,
         event_id: EVENT_ID,
         kpi_key: "load_factor",
         label: "Load factor",
@@ -105,8 +103,6 @@ export const QUALITATIVE_GUIDANCE: V2GuidanceItem = {
     change_vs_prior: null,
     company: COMPANY,
     conference_date: "2026-10-30T21:00:00Z",
-    confidence: 0.81,
-    cross_validated: false,
     currency: null,
     direction: "maintained",
     event_id: EVENT_ID,
@@ -124,8 +120,7 @@ export const QUALITATIVE_GUIDANCE: V2GuidanceItem = {
     qualifier: "directional",
     source_accession: "0000320193-26-000070",
     source_url: RELEASE_URL,
-    sources: [{ origin: "transcript", sentence: "Hidden source evidence remains accessible.", speaker: { label: "A", name: "Example speaker", title: "CEO" }, start_ms: 120000 }],
-    statement_kind: "outlook",
+    sources: [{ origin: "transcript", sentence: "Hidden source evidence remains accessible.", speaker: { name: "Example speaker", title: "CEO" }, start_ms: 120000 }],
     statement_text: "We expect revenue to grow year over year in the December quarter.",
     unit: null,
 };
@@ -143,7 +138,7 @@ const GUIDANCE_WITHOUT_VALUE: V2GuidanceItem = {
 /** Current-contract points, including the Apple values reported as midpoint alone. */
 const GUIDANCE_POINT_FIELDS = [
     { currency: null, id: "tax-rate", metric: "tax rate", metric_normalized: "tax_rate", midpoint: 17, unit: "pct" },
-    { currency: "USD", id: "dividend", metric: "cash dividend per share", metric_normalized: "dividend_per_share", midpoint: 0.27, period_kind: "fiscal_year", period_label: "FY2026", statement_kind: "dividend_declared", unit: "usd" },
+    { currency: "USD", id: "dividend", metric: "cash dividend per share", metric_normalized: "dividend_per_share", midpoint: 0.27, period_kind: "fiscal_year", period_label: "FY2026", unit: "usd" },
     { currency: "USD", id: "oine", metric: "OINE", metric_normalized: "other_income_expense_net", midpoint: 300_000_000, unit: "usd" },
     { currency: "USD", id: "negative", metric: "Inventory adjustment", metric_normalized: "other:inventory-adjustment", midpoint: -300_000_000, unit: "usd" },
     { currency: "USD", id: "zero", metric: "Working capital change", metric_normalized: "other:working-capital-change", midpoint: 0, unit: "usd" },

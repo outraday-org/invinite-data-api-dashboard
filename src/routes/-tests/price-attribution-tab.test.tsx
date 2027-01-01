@@ -13,7 +13,6 @@ import {
     PRICE_ATTRIBUTION_LIVE_BANNER,
     PRICE_ATTRIBUTION_UNAVAILABLE,
     PriceAttributionView,
-    speakerNamesOf,
 } from "@/routes/$ticker/earnings-calls/-components/tabs/price-attribution-tab";
 
 // jsdom has no layout: give recharts a fixed-size box instead of a ResponsiveContainer.
@@ -116,16 +115,10 @@ describe("PriceAttributionView", () => {
         expect(screen.queryByRole("table")).not.toBeInTheDocument();
     });
 
-    it("names an utterance's speaker from the call's participants, else \"Speaker <label>\" (UI walk F066)", () => {
-        const names = speakerNamesOf({ data: [{ name: "Colette Kress", speaker_label: "B" }, { name: null, speaker_label: "A" }] } as never);
+    it("shows what was said without a speaker (the API names none for a price move)", () => {
+        render(<PriceAttributionView data={ATTRIBUTION} error={null} isLoading={false} />);
 
-        render(<PriceAttributionView data={ATTRIBUTION} error={null} isLoading={false} speakerNames={names} />);
-
-        expect(screen.getAllByText("Colette Kress").length).toBeGreaterThan(0);
-
-        expect(screen.getAllByText("Speaker A").length).toBeGreaterThan(0);
-
-        expect(screen.queryByText("Speaker B")).toBeNull();
+        expect(screen.queryByText(/^Speaker /)).toBeNull();
     });
 
     it("renders the anchor facts, the top minute and the bucket table without a price column", () => {
@@ -205,7 +198,7 @@ describe("PriceAttributionView", () => {
             buckets: [
                 {
                     ...ATTRIBUTION.buckets[1],
-                    utterance_refs: [{ speaker_label: "A", start_ms: 65_000, text: longText }],
+                    utterance_refs: [{ start_ms: 65_000, text: longText }],
                 },
             ],
             top_minutes: [],

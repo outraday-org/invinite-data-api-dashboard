@@ -322,7 +322,7 @@ describe("qualified member lineage", () => {
 
         expect(model.quality).toBe("calculated");
 
-        expect(model.sourceKind).toBe("calculation");
+        expect(model.proof?.sourceKind).toBe("calculation");
 
         expect(model.proof?.result).toBe("70");
 

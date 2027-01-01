@@ -52,7 +52,6 @@ export const V2_PEOPLE: V2PeopleResponse = {
 };
 
 const participation = (eventId: string, title: null | string, firm: null | string): V2Participation => ({
-    confidence: 1,
     event_id: eventId,
     evidence: [{ quote: "Our next question comes from Richard Kramer with Arete Research.", start_ms: 1_854_000 }],
     firm,

@@ -22,13 +22,10 @@ import { AsReportedExplainDialog } from "./as-reported-explain-dialog";
 import { ExpandCollapseButtons } from "./expand-collapse-buttons";
 import { filedValuesTarget } from "./filed-values";
 import {
-    proofStatusLabel,
     QualityCellMarker,
     qualityDescription,
     qualityLabel,
     QualityLegend,
-    reasonCodeText,
-    sourceKindLabel,
 } from "./formula-breakdown";
 import { PeriodHeadLabel } from "./period-head";
 import {
@@ -51,9 +48,6 @@ function standardizedNodeTitle(node: undefined | V2StandardizedPresentationNode)
 
     const parts = [
         qualityLabel(node.quality),
-        sourceKindLabel(node.source_kind),
-        node.proof_status !== "complete" ? proofStatusLabel(node.proof_status) : null,
-        node.reason_codes.length > 0 ? node.reason_codes.map(reasonCodeText).join("; ") : null,
         "Switch to Detailed view for full formula proof",
     ].filter(Boolean);
 
@@ -233,8 +227,7 @@ export function FinancialsPresentationTable({
 
         const cik = period.company.cik;
 
-        const needsDetailedProof = (node.quality === "calculated" || node.quality === "estimated")
-            && node.proof_status !== "unavailable";
+        const needsDetailedProof = node.quality === "calculated" || node.quality === "estimated";
 
         const selectedPeriod = needsDetailedProof
             ? {

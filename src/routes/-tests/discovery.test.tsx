@@ -29,7 +29,6 @@ import {
     NVDA_RESULTS_VERSION_ID,
     NVDA_TRANSCRIPT_GROUPS_FIXTURE,
     SUPERSEDED_FILING_ACCESSION,
-    SUPERSEDED_VERSION_ID,
     TEXT_ONLY_EVENT_ID,
     TIMESTAMP_ZERO_VS_MISSING_GROUPS_FIXTURE,
     ZERO_TIMESTAMP_EVENT_ID,
@@ -396,7 +395,7 @@ describe("TranscriptSearchWorkspace (grouped transcript discovery)", () => {
 });
 
 describe("SecFilingSearch (grouped accession discovery)", () => {
-    it("submits grouped filing search without calling legacy flat search, preserves EX-99.2 and superseded historical version/block deep links, and supports Task 13-14 callbacks", () => {
+    it("submits grouped filing search without calling legacy flat search, deep-links EX-99.2 and a second filing by document name and block, and supports Task 13-14 callbacks", () => {
         const onOpen = vi.fn();
 
         const controllerRef = React.createRef<null | SecFilingSearchController>();
@@ -447,11 +446,11 @@ describe("SecFilingSearch (grouped accession discovery)", () => {
 
         expect(JSON.parse(exhibitLink.getAttribute("data-search") ?? "{}")).toEqual({
             block: "b00012",
-            version: NVDA_RESULTS_VERSION_ID,
+            document: "ex99-2.htm",
         });
 
-        // Superseded historical version pin preserves historical version + block deep link.
-        expect(screen.getByText("Historical version (superseded)")).toBeInTheDocument();
+        // Every group deep-links its document by name (the newest version is read; no pins).
+        expect(screen.queryByText("Historical version (superseded)")).toBeNull();
 
         const historicalLink = screen.getByRole("link", { name: /Open aapl-20250927\.htm \(b00136\)/ });
 
@@ -459,16 +458,17 @@ describe("SecFilingSearch (grouped accession discovery)", () => {
 
         expect(JSON.parse(historicalLink.getAttribute("data-search") ?? "{}")).toEqual({
             block: "b00136",
-            version: SUPERSEDED_VERSION_ID,
+            document: "aapl-20250927.htm",
         });
 
         // Clicking "Open cited passage" opens SecSourceDialog citation target.
         fireEvent.click(screen.getAllByRole("button", { name: /Open cited passage/ })[0]);
 
         expect(onOpen).toHaveBeenCalledWith(expect.objectContaining({
+            accession: NVDA_RESULTS_ACCESSION,
             blockId: "b00012",
+            filename: "ex99-2.htm",
             kind: "citation",
-            versionId: NVDA_RESULTS_VERSION_ID,
         }));
 
         expect(submittedStates.at(-1)).toMatchObject({ query: "Blackwell Ultra", view: "grouped" });
@@ -507,7 +507,7 @@ describe("DiscoveryEvidencePreview (NVDA, H20, cost preview, zero auto-dispatch,
 
         expect(link).toHaveAttribute("href", `/filings/${prior.accession}`);
 
-        expect(JSON.parse(link.getAttribute("data-search") ?? "{}")).toEqual({ block: "b00444", version: prior.version_id });
+        expect(JSON.parse(link.getAttribute("data-search") ?? "{}")).toEqual({ block: "b00444", document: prior.filename });
 
         expect(screen.getByText(/0 USD → 9007199254740993.01 USD/)).toBeInTheDocument();
     });
@@ -531,7 +531,6 @@ describe("DiscoveryEvidencePreview (NVDA, H20, cost preview, zero auto-dispatch,
                     relatedLinkKind: "results_filing",
                     symbol: "NVDA",
                     title: "NVDA · Nov 19, 2025 · Q3 FY2026",
-                    transcriptVersion: 2,
                 }}
             />,
         );
@@ -567,7 +566,7 @@ describe("DiscoveryEvidencePreview (NVDA, H20, cost preview, zero auto-dispatch,
 
         expect(JSON.parse(exhibitLink.getAttribute("data-search") ?? "{}")).toEqual({
             block: "b00012",
-            version: NVDA_RESULTS_VERSION_ID,
+            document: "ex99-2.htm",
         });
     });
 
@@ -586,7 +585,6 @@ describe("DiscoveryEvidencePreview (NVDA, H20, cost preview, zero auto-dispatch,
                     filename: "nvda-20250427.htm",
                     q: "H20",
                     title: `10-Q · ${NVDA_H20_10Q_ACCESSION}`,
-                    versionId: NVDA_H20_10Q_VERSION_ID,
                 }}
             />,
         );
@@ -599,7 +597,7 @@ describe("DiscoveryEvidencePreview (NVDA, H20, cost preview, zero auto-dispatch,
 
         expect(JSON.parse(filingLink.getAttribute("data-search") ?? "{}")).toEqual({
             block: "b00301",
-            version: NVDA_H20_10Q_VERSION_ID,
+            document: "nvda-20250427.htm",
         });
 
         expect(screen.getByText("H20", { selector: "mark" })).toBeInTheDocument();
@@ -671,8 +669,7 @@ describe("GuidanceTable, MetricsDiffTab, and CalendarFilters extensions (zero ex
             period_label: "Q4 FY2026",
             prior_item_id: "g-0",
             source_accession: NVDA_RESULTS_ACCESSION,
-            sources: [{ origin: "transcript", sentence: "Revenue is expected to be $37.5B.", speaker: { label: "S1", name: "Colette Kress", title: "CFO" }, start_ms: 905_000 }],
-            statement_kind: "outlook",
+            sources: [{ origin: "transcript", sentence: "Revenue is expected to be $37.5B.", speaker: { name: "Colette Kress", title: "CFO" }, start_ms: 905_000 }],
             unit: "usd",
         } as V2GuidanceItem;
 
@@ -1033,7 +1030,7 @@ describe("Task 13: Saved discovery filters & explicit alert opt-in", () => {
 
         fireEvent.click(screen.getByRole("button", { name: "Create alert" }));
 
-        await screen.findByText("This alert changed elsewhere since you opened it");
+        await screen.findByText("Alert changed elsewhere");
 
         fireEvent.click(screen.getByRole("button", { name: "Create alert" }));
 

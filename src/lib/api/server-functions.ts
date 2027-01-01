@@ -2,6 +2,8 @@ import { createServerFn } from "@tanstack/react-start";
 import { getRequest } from "@tanstack/react-start/server";
 import { z } from "zod";
 
+import { INSIDER_TRADE_KINDS } from "@/lib/sec/ownership";
+
 import type {
     CompanyFiscalPeriod,
     FinancialFilingsResponse,
@@ -88,7 +90,6 @@ import type {
     V2InsiderHoldingsResponse,
     V2InsiderHoldingsSort,
     V2InsiderSaleNoticesResponse,
-    V2InsiderSide,
     V2InsiderTradeDetail,
     V2InsiderTradesResponse,
     V2InsiderTradesSort,
@@ -185,7 +186,6 @@ import {
 } from "./discovery";
 import { throwApiError } from "./errors";
 import { asOfDay, exclusivePointInTime, filingAccession, pointInTimeValidation } from "./financial-history";
-import { GUIDANCE_KIND_FILTERS } from "./guidance-contract";
 import { isIndicatorCatalogCursor } from "./indicator-catalog-pagination";
 import { apiKeySchema, cursorSchema, pageLimitSchema } from "./server-schemas";
 import {
@@ -496,8 +496,6 @@ const cikSchema = z.string().trim().regex(/^\d{1,10}$/);
 const searchModeSchema = z.enum(SEARCH_MODES);
 
 const accessionSchema = z.string().trim().regex(/^(\d{10}-\d{2}-\d{6}|\d{18})$/);
-
-const versionIdSchema = z.uuid();
 
 /**
  * The filer registry (`GET /v1/filers`, 1 credit a page): by name or ticker (`q`), by `phase` (`manager` = the 13F
@@ -944,20 +942,17 @@ export const getV2PriceAttribution = createServerFn({ method: "POST" })
         return res;
     });
 
-const transcriptVersionSchema = z.number().int().min(1).optional();
-
-/** The turns of one version (`layer` raw | cleaned; `words` adds each turn's timed words). */
+/** The turns of the newest version (`layer` raw | cleaned; `words` adds each turn's timed words). */
 export const getV2Transcript = createServerFn({ method: "POST" })
     .inputValidator(eventInputSchema.extend({
         layer: z.enum(["raw", "cleaned"] as const satisfies ReadonlyArray<V2TranscriptLayer>).optional(),
-        version: transcriptVersionSchema,
         words: z.boolean().optional(),
     }))
     .handler(async ({ data }): Promise<V2TranscriptResponse> => {
-        const { apiKey, eventId, layer, version, words } = data;
+        const { apiKey, eventId, layer, words } = data;
 
         const { data: res, error, response } = await createApiClient(apiKey).GET("/v1/events/{event_id}/transcript", {
-            params: { path: { event_id: eventId }, query: v2Query({ include: words ? "words" as const : undefined, layer, version }) },
+            params: { path: { event_id: eventId }, query: v2Query({ include: words ? "words" as const : undefined, layer }) },
         });
 
         if (error) throwApiError(error, response);
@@ -969,13 +964,12 @@ export const getV2Transcript = createServerFn({ method: "POST" })
 export const getV2TranscriptText = createServerFn({ method: "POST" })
     .inputValidator(eventInputSchema.extend({
         split: z.enum(["none", "sections"] as const satisfies ReadonlyArray<V2TranscriptSplit>).optional(),
-        version: transcriptVersionSchema,
     }))
     .handler(async ({ data }): Promise<V2TranscriptTextResponse> => {
-        const { apiKey, eventId, split, version } = data;
+        const { apiKey, eventId, split } = data;
 
         const { data: res, error, response } = await createApiClient(apiKey).GET("/v1/events/{event_id}/transcript-text", {
-            params: { path: { event_id: eventId }, query: v2Query({ split, version }) },
+            params: { path: { event_id: eventId }, query: v2Query({ split }) },
         });
 
         if (error) throwApiError(error, response);
@@ -997,13 +991,14 @@ export const getV2TranscriptVersions = createServerFn({ method: "POST" })
         return res;
     });
 
+/** What changed between the newest transcript version and the one before it (the answer names both). */
 export const getV2TranscriptDiff = createServerFn({ method: "POST" })
-    .inputValidator(eventInputSchema.extend({ from: z.number().int().min(1), to: z.number().int().min(1) }))
+    .inputValidator(eventInputSchema)
     .handler(async ({ data }): Promise<V2TranscriptDiffResponse> => {
-        const { apiKey, eventId, from, to } = data;
+        const { apiKey, eventId } = data;
 
         const { data: res, error, response } = await createApiClient(apiKey).GET("/v1/events/{event_id}/transcript-diff", {
-            params: { path: { event_id: eventId }, query: { from, to } },
+            params: { path: { event_id: eventId } },
         });
 
         if (error) throwApiError(error, response);
@@ -1061,17 +1056,16 @@ const v2GuidanceSchema = z.object({
     metric: z.string().trim().min(1).optional(),
     periodKind: z.enum(["quarter", "fiscal_year", "half", "other"] as const satisfies ReadonlyArray<V2GuidancePeriodKind>).optional(),
     sort: z.enum(["conference_date", "-conference_date"]).optional(),
-    statementKind: z.enum(GUIDANCE_KIND_FILTERS).optional(),
 });
 
 /** `GET /v1/guidance` (`company` or `event`), using the API default served population. */
 export const getV2Guidance = createServerFn({ method: "POST" })
     .inputValidator(v2GuidanceSchema)
     .handler(async ({ data }): Promise<V2GuidanceResponse> => {
-        const { apiKey, basis, company, cursor, event, limit, metric, periodKind, sort, statementKind } = data;
+        const { apiKey, basis, company, cursor, event, limit, metric, periodKind, sort } = data;
 
         const { data: res, error, response } = await createApiClient(apiKey).GET("/v1/guidance", {
-            params: { query: v2Query({ basis, company, cursor, event, limit, metric, period_kind: periodKind, sort, statement_kind: statementKind }) },
+            params: { query: v2Query({ basis, company, cursor, event, limit, metric, period_kind: periodKind, sort }) },
             signal: getRequest().signal,
         });
 
@@ -1235,7 +1229,7 @@ export const getV2InvestorDocumentSearch = createServerFn({ method: "POST" })
         return res;
     });
 
-// SEC family (`/v1/filings*`, `/v1/document-versions/*`, `/v1/holders`, `/v1/holder-changes`, `/v1/insider-trades`,
+// SEC family (`/v1/filings*`, `/v1/filings/{accession}/documents/*`, `/v1/holders`, `/v1/holder-changes`, `/v1/insider-trades`,
 // `/v1/ipos`, backend tasks/data-api-v2 task 6). Readiness is `meta.coverage.state` on a 200 (`data: []` while
 // pending); 403 `excluded`, 404 `not_covered` and 503 `unavailable` are problems (page states, `secErrorState`).
 
@@ -1300,20 +1294,24 @@ export const getV2Filing = createServerFn({ method: "POST" })
         return res as V2FilingDetailResponse;
     });
 
-/** One immutable document version: a block range (`b00107-b00244`), with its footnotes / neighbours. */
+/** A document name of `?expand=documents` (`filename`): one path segment. */
+const documentNameSchema = z.string().min(1).max(255).regex(/^[^/\\]+$/).refine(name => name !== "." && name !== "..");
+
+/** The newest version of one filed document: a block range (`b00107-b00244`), with its footnotes / neighbours. */
 export const getV2DocumentVersion = createServerFn({ method: "POST" })
     .inputValidator(z.object({
+        accession: accessionSchema,
         apiKey: apiKeySchema,
         blocks: z.string().regex(/^b\d+(-b\d+)?$/).optional(),
+        filename: documentNameSchema,
         footnotes: z.boolean().optional(),
         neighbors: z.number().int().min(0).max(20).optional(),
-        versionId: versionIdSchema,
     }))
     .handler(async ({ data }): Promise<V2DocumentVersionResponse> => {
-        const { apiKey, blocks, footnotes, neighbors, versionId } = data;
+        const { accession, apiKey, blocks, filename, footnotes, neighbors } = data;
 
-        const { data: res, error, response } = await createApiClient(apiKey).GET("/v1/document-versions/{version_id}", {
-            params: { path: { version_id: versionId }, query: v2Query({ blocks, footnotes, neighbors }) },
+        const { data: res, error, response } = await createApiClient(apiKey).GET("/v1/filings/{accession}/documents/{name}", {
+            params: { path: { accession, name: filename }, query: v2Query({ blocks, footnotes, neighbors }) },
         });
 
         if (error) throwApiError(error, response);
@@ -1321,12 +1319,12 @@ export const getV2DocumentVersion = createServerFn({ method: "POST" })
         return res as V2DocumentVersionResponse;
     });
 
-/** A figure of a document version (`image.url` = its permanent public image, or `image: null`). */
+/** A figure of a document (`image.url` = its permanent public image, or `image: null`). */
 export const getV2DocumentFigure = createServerFn({ method: "POST" })
-    .inputValidator(z.object({ apiKey: apiKeySchema, blockId: z.string().regex(/^b\d+$/), versionId: versionIdSchema }))
+    .inputValidator(z.object({ accession: accessionSchema, apiKey: apiKeySchema, blockId: z.string().regex(/^b\d+$/), filename: documentNameSchema }))
     .handler(async ({ data }): Promise<V2DocumentFigureResponse> => {
-        const { data: res, error, response } = await createApiClient(data.apiKey).GET("/v1/document-versions/{version_id}/figures/{block_id}", {
-            params: { path: { block_id: data.blockId, version_id: data.versionId } },
+        const { data: res, error, response } = await createApiClient(data.apiKey).GET("/v1/filings/{accession}/documents/{name}/figures/{block_id}", {
+            params: { path: { accession: data.accession, block_id: data.blockId, name: data.filename } },
         });
 
         if (error) throwApiError(error, response);
@@ -1554,22 +1552,22 @@ const v2InsiderTradesSchema = z.object({
     filedAtLte: z.iso.date().optional(),
     /** true = derivative-security lines only, false = non-derivative only; omitted = both. */
     isDerivative: z.boolean().optional(),
+    kind: z.enum(INSIDER_TRADE_KINDS).optional(),
     limit: pageLimitSchema,
     owner: ownerOrNameSchema,
-    side: z.enum(["buy", "sell"] as const satisfies ReadonlyArray<V2InsiderSide>).optional(),
     sort: z.enum(["filed_at", "-filed_at"] as const satisfies ReadonlyArray<V2InsiderTradesSort>).optional(),
     transactionDateGte: z.iso.date().optional(),
     transactionDateLte: z.iso.date().optional(),
 });
 
 /**
- * Insider trades, newest filed first (`side` buy = acquired, sell = disposed): a company's, a reporting owner's (CIK or
+ * Insider trades, newest filed first (`kind` = what the row is; only `purchase` and `sale` are market trades): a company's, a reporting owner's (CIK or
  * name) or, without either, every covered company's (Data API 19.7.0).
  */
 export const getV2InsiderTrades = createServerFn({ method: "POST" })
     .inputValidator(v2InsiderTradesSchema)
     .handler(async ({ data }): Promise<V2InsiderTradesResponse> => {
-        const { apiKey, company, cursor, filedAtGte, filedAtLte, isDerivative, limit, owner, side, sort, transactionDateGte, transactionDateLte } = data;
+        const { apiKey, company, cursor, filedAtGte, filedAtLte, isDerivative, kind, limit, owner, sort, transactionDateGte, transactionDateLte } = data;
 
         const { data: res, error, response } = await createApiClient(apiKey).GET("/v1/insider-trades", {
             params: {
@@ -1579,9 +1577,9 @@ export const getV2InsiderTrades = createServerFn({ method: "POST" })
                     "filed_at.gte": filedAtGte,
                     "filed_at.lte": filedAtLte,
                     "is_derivative": isDerivative,
+                    kind,
                     limit,
                     owner,
-                    side,
                     sort,
                     "transaction_date.gte": transactionDateGte,
                     "transaction_date.lte": transactionDateLte,
@@ -1620,14 +1618,12 @@ export const getV2InsiderHoldings = createServerFn({ method: "POST" })
 
 const positionIdentifier = z.string().regex(/^[A-Za-z0-9._:-]{1,128}$/);
 
-const positionToken = z.string().max(4096).regex(/^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/);
-
-const positionCursor = cursorSchema.pipe(positionToken.optional());
+/** A Positions continuation is opaque and carries the walk's pin. */
+const positionCursor = z.string().min(1).max(4096).optional();
 
 const positionResourceInput = z.strictObject({
     apiKey: apiKeySchema,
     id: positionIdentifier.refine(id => id !== "." && id !== "..", "Invalid Positions resource ID"),
-    snapshot: positionToken.optional(),
 });
 
 export const listInsiderPositions = createServerFn({ method: "POST" })
@@ -1644,16 +1640,15 @@ export const listInsiderPositions = createServerFn({ method: "POST" })
         limit: pageLimitSchema,
         owner: ownerSchema.refine(owner => !owner?.split(",").some(cik => /^0+$/.test(cik)), "Use a positive SEC reporting-owner CIK"),
         securityClass: positionIdentifier.optional(),
-        snapshot: positionToken.optional(),
         state: z.enum(["open", "closed", "all"] as const satisfies ReadonlyArray<InsiderPositionStateFilter>).optional(),
     }).refine(companyOrOwner, "company or owner is required"))
     .handler(async ({ data }): Promise<InsiderPositionsResponse> => {
-        const { apiKey, company, cursor, includeUnresolved, isDerivative, limit, owner, securityClass, snapshot, state } = data;
+        const { apiKey, company, cursor, includeUnresolved, isDerivative, limit, owner, securityClass, state } = data;
 
         const { data: res, error, response } = await createApiClient(apiKey).GET("/v1/insider-positions", {
             params: { query: v2Query({
                 company, cursor, include_unresolved: includeUnresolved, is_derivative: isDerivative,
-                limit, owner, security_class: securityClass, snapshot, state,
+                limit, owner, security_class: securityClass, state,
             }) },
             signal: getRequest().signal,
         });
@@ -1666,10 +1661,10 @@ export const listInsiderPositions = createServerFn({ method: "POST" })
 export const getInsiderPosition = createServerFn({ method: "POST" })
     .inputValidator(positionResourceInput)
     .handler(async ({ data }): Promise<InsiderPositionDetailResponse> => {
-        const { apiKey, id, snapshot } = data;
+        const { apiKey, id } = data;
 
         const { data: res, error, response } = await createApiClient(apiKey).GET("/v1/insider-positions/{id}", {
-            params: { path: { id }, query: v2Query({ snapshot }) },
+            params: { path: { id } },
             signal: getRequest().signal,
         });
 
@@ -1681,10 +1676,10 @@ export const getInsiderPosition = createServerFn({ method: "POST" })
 export const listInsiderPositionObservations = createServerFn({ method: "POST" })
     .inputValidator(positionResourceInput.extend({ cursor: positionCursor, limit: pageLimitSchema }))
     .handler(async ({ data }): Promise<InsiderPositionObservationsResponse> => {
-        const { apiKey, cursor, id, limit, snapshot } = data;
+        const { apiKey, cursor, id, limit } = data;
 
         const { data: res, error, response } = await createApiClient(apiKey).GET("/v1/insider-positions/{id}/observations", {
-            params: { path: { id }, query: v2Query({ cursor, limit, snapshot }) },
+            params: { path: { id }, query: v2Query({ cursor, limit }) },
             signal: getRequest().signal,
         });
 
@@ -1791,9 +1786,7 @@ const v2PeriodListSchema = z.object({
     company: z.string().trim().min(1),
     cursor: cursorSchema,
     filing: filingAccession.optional(),
-    fiscalYearGt: fiscalYearSchema,
     fiscalYearGte: fiscalYearSchema,
-    fiscalYearLt: fiscalYearSchema,
     fiscalYearLte: fiscalYearSchema,
     limit: pageLimitSchema,
     period: periodTypeSchema,
@@ -1808,9 +1801,7 @@ const periodListQuery = (data: V2PeriodListInput) => ({
     "company": data.company,
     "cursor": data.cursor,
     "filing": data.filing,
-    "fiscal_year.gt": data.fiscalYearGt,
     "fiscal_year.gte": data.fiscalYearGte,
-    "fiscal_year.lt": data.fiscalYearLt,
     "fiscal_year.lte": data.fiscalYearLte,
     "limit": data.limit,
     "period": data.period,
@@ -2010,17 +2001,13 @@ const v2SegmentsSchema = v2PeriodListSchema.extend({
 
 /**
  * The Data API's `fiscal_quarter` rule of `/v1/segments*` (its `singleFiscalYear`), checked before the request (the API
- * answers 400 otherwise): the window names one fiscal year (the tightest lower bound, max of `gte` and `gt + 1`, equals
- * the tightest upper bound, min of `lte` and `lt - 1`) and the period is not annual.
+ * answers 400 otherwise): the window names one fiscal year (`fiscalYearGte` equals
+ * `fiscalYearLte`) and the period is not annual.
  */
-export function segmentsQuarterRule(data: Pick<V2SegmentsInput, "fiscalQuarter" | "fiscalYearGt" | "fiscalYearGte" | "fiscalYearLt" | "fiscalYearLte" | "period">): boolean {
+export function segmentsQuarterRule(data: Pick<V2SegmentsInput, "fiscalQuarter" | "fiscalYearGte" | "fiscalYearLte" | "period">): boolean {
     if (data.fiscalQuarter === undefined) return true;
 
-    const lower = [data.fiscalYearGte, data.fiscalYearGt === undefined ? undefined : data.fiscalYearGt + 1].filter(bound => bound !== undefined);
-
-    const upper = [data.fiscalYearLte, data.fiscalYearLt === undefined ? undefined : data.fiscalYearLt - 1].filter(bound => bound !== undefined);
-
-    return data.period !== "annual" && lower.length > 0 && upper.length > 0 && Math.max(...lower) === Math.min(...upper);
+    return data.period !== "annual" && data.fiscalYearGte !== undefined && data.fiscalYearGte === data.fiscalYearLte;
 }
 
 const segmentsQuarterValidation = { message: "A fiscal quarter needs one fiscal year and a quarterly, YTD or TTM period.", path: ["fiscalQuarter"] };
@@ -2302,8 +2289,7 @@ const v2FactPlacesInputSchema = z.object({
     apiKey: apiKeySchema,
     asOf: asOfDay.optional(),
     cursor: cursorSchema,
-    documentVersion: z.string().trim().min(1).max(200).optional(),
-    fact: z.string().trim().min(1).max(200).optional(),
+    fact: z.string().trim().min(1).max(200),
     filing: filingAccession.optional(),
     limit: pageLimitSchema,
     maxDepth: z.number().int().min(1).max(6).optional(),
@@ -2311,14 +2297,9 @@ const v2FactPlacesInputSchema = z.object({
     status: z.array(z.enum(FACT_PLACE_STATUSES)).optional(),
 })
     .strict()
-    .refine(data => Boolean(data.fact) !== Boolean(data.documentVersion), "Exactly one of fact / documentVersion")
-    .refine(exclusivePointInTime, pointInTimeValidation)
-    .refine(data => !data.documentVersion || (!data.asOf && !data.filing && data.maxDepth === undefined && data.maxMembers === undefined), {
-        message: "Fact selectors apply only to fact place lookups.",
-        path: ["documentVersion"],
-    });
+    .refine(exclusivePointInTime, pointInTimeValidation);
 
-/** Where facts sit in a document version: by `fact` (with optional historical selectors) or `documentVersion`. */
+/** Where one fact sits in the filed documents (with optional historical selectors); each place names its accession and filename. */
 export const getV2FactPlaces = createServerFn({ method: "POST" })
     .inputValidator(v2FactPlacesInputSchema)
     .handler(async ({ data }): Promise<V2FactPlacesResponse> => {
@@ -2327,7 +2308,6 @@ export const getV2FactPlaces = createServerFn({ method: "POST" })
                 query: v2Query({
                     as_of: data.asOf,
                     cursor: data.cursor,
-                    document_version: data.documentVersion,
                     fact: data.fact,
                     filing: data.filing,
                     limit: data.limit,
@@ -2420,8 +2400,8 @@ export const getV2AnnouncementsList = createServerFn({ method: "POST" })
         return res;
     });
 
-// Filings depth (backend tasks/data-api-dashboard O7 group 3): the filing detail page's tabs, a document version's
-// sections and fact places, the SEC data sets. Each list pages by `cursor` with the same filters.
+// Filings depth (backend tasks/data-api-dashboard O7 group 3): the filing detail page's tabs, a document's
+// sections, the SEC data sets. Each list pages by `cursor` with the same filters.
 
 const filingFilterFields = {
     accession: accessionSchema,
@@ -2725,17 +2705,18 @@ export const getV2FilingHoldings = createServerFn({ method: "POST" })
 /** The section outline of a document version (`generic` headings by default, `legacy` = the old section ids). */
 export const getV2DocumentSections = createServerFn({ method: "POST" })
     .inputValidator(z.object({
+        accession: accessionSchema,
         apiKey: apiKeySchema,
         cursor: cursorSchema,
+        filename: documentNameSchema,
         limit: pageLimitSchema,
         outline: z.enum(["legacy", "generic"] as const satisfies ReadonlyArray<V2SectionOutline>).optional(),
-        versionId: versionIdSchema,
     }))
     .handler(async ({ data }): Promise<V2DocumentSectionsResponse> => {
-        const { apiKey, cursor, limit, outline, versionId } = data;
+        const { accession, apiKey, cursor, filename, limit, outline } = data;
 
-        const { data: res, error, response } = await createApiClient(apiKey).GET("/v1/document-versions/{version_id}/sections", {
-            params: { path: { version_id: versionId }, query: v2Query({ cursor, limit, outline }) },
+        const { data: res, error, response } = await createApiClient(apiKey).GET("/v1/filings/{accession}/documents/{name}/sections", {
+            params: { path: { accession, name: filename }, query: v2Query({ cursor, limit, outline }) },
         });
 
         if (error) throwApiError(error, response);
@@ -3183,9 +3164,7 @@ export const getV2TranscriptGroups = createServerFn({ method: "POST" })
         const {
             apiKey,
             company,
-            conferenceDateGt,
             conferenceDateGte,
-            conferenceDateLt,
             conferenceDateLte,
             cursor,
             event,
@@ -3205,9 +3184,7 @@ export const getV2TranscriptGroups = createServerFn({ method: "POST" })
             params: {
                 query: v2Query({
                     company,
-                    "conference_date.gt": conferenceDateGt,
                     "conference_date.gte": conferenceDateGte,
-                    "conference_date.lt": conferenceDateLt,
                     "conference_date.lte": conferenceDateLte,
                     cursor,
                     event,
@@ -3244,8 +3221,6 @@ export const getV2FilingGroups = createServerFn({ method: "POST" })
             cursor,
             exhibitType,
             filedFrom,
-            filedGt,
-            filedLt,
             filedTo,
             filename,
             form,
@@ -3254,7 +3229,6 @@ export const getV2FilingGroups = createServerFn({ method: "POST" })
             mode,
             q,
             symbol,
-            versionId,
         } = data;
 
         const { data: res, error, response } = await createApiClient(apiKey).GET("/v1/search/filings/grouped", {
@@ -3264,9 +3238,7 @@ export const getV2FilingGroups = createServerFn({ method: "POST" })
                     "case_sensitive": mode === "literal" ? caseSensitive : undefined,
                     cursor,
                     "exhibit_type": exhibitType,
-                    "filed_at.gt": filedGt,
                     "filed_at.gte": filedFrom,
-                    "filed_at.lt": filedLt,
                     "filed_at.lte": filedTo,
                     filename,
                     form,
@@ -3275,7 +3247,6 @@ export const getV2FilingGroups = createServerFn({ method: "POST" })
                     mode,
                     q,
                     symbol,
-                    "version_id": versionId,
                 }),
             },
             signal: getRequest().signal,
@@ -3308,8 +3279,6 @@ export const getV2DiscoveryEvidence = createServerFn({ method: "POST" })
             sourceType,
             spanEnd,
             spanStart,
-            transcriptVersion,
-            versionId,
         } = data;
 
         const { data: res, error, response } = await createApiClient(apiKey).GET("/v1/discovery/evidence", {
@@ -3329,8 +3298,6 @@ export const getV2DiscoveryEvidence = createServerFn({ method: "POST" })
                     source_type: sourceType,
                     span_end: spanEnd,
                     span_start: spanStart,
-                    transcript_version: transcriptVersion,
-                    version_id: versionId,
                 }),
             },
             signal: getRequest().signal,

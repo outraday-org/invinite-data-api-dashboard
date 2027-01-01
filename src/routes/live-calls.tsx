@@ -37,7 +37,7 @@ const NEXT_CALLS_PAGE = 50;
  * day's UTC midnight — the evening before in New York — so tomorrow's date-only conferences came before tonight's
  * timed calls.
  */
-export function nextCallsOf<T extends Pick<V2Event, "call_time_source" | "scheduled_at">>(events: ReadonlyArray<T>, count = NEXT_CALLS): Array<T> {
+export function nextCallsOf<T extends Pick<V2Event, "scheduled_at" | "time_status">>(events: ReadonlyArray<T>, count = NEXT_CALLS): Array<T> {
     return groupEventsByNewYorkDay(events).flatMap(group => group.events).slice(0, count);
 }
 

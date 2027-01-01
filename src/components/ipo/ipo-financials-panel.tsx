@@ -23,9 +23,7 @@ import {
     QualityCellMarker,
     qualityDescription,
     QualityLegend,
-    ReasonCodesNotice,
     SourceCellDetails,
-    sourceKindLabel,
 } from "@/components/financials-presentation/formula-breakdown";
 import { FilingDocumentDialog } from "@/components/sec/filing-document-dialog";
 import { SecReadinessNotice } from "@/components/sec/sec-readiness-notice";
@@ -83,18 +81,6 @@ const GAP_LABELS = {
 } satisfies Record<Gap["code"], string>;
 
 const BALANCE_BASIS_LABELS = { annual: "Annual balance", interim: "Interim balance" } as const;
-
-const ACCOUNTING_STANDARD_LABELS: Record<string, string> = {
-    ifrs: "IFRS",
-    unknown: "Accounting standard not established",
-    us_gaap: "US GAAP",
-};
-
-const AUDIT_STATUS_LABELS: Record<string, string> = {
-    audited: "Audited",
-    unaudited: "Unaudited",
-    unknown: "Audit status not established",
-};
 
 const PERIOD_BASIS_LABELS: Record<string, string> = {
     annual: "Annual",
@@ -180,9 +166,6 @@ function UndatedPositions({
                             <div className="flex flex-wrap items-center gap-1.5">
                                 <span className="font-medium tabular-nums">{`${label}: ${cell.value} ${cell.unit}`}</span>
                                 <QualityBadge quality={cell.quality} />
-                                {cell.proof_status !== "complete" && (
-                                    <Badge variant="outline">{proofStatusLabel(cell.proof_status)}</Badge>
-                                )}
                             </div>
                             <div className="text-xs text-muted-foreground">
                                 {"Opening date not stated · "}
@@ -202,7 +185,6 @@ function UndatedPositions({
                                 )}
                             </div>
                             {cell.source_cell && <SourceCellDetails sourceCell={cell.source_cell} />}
-                            {cell.reason_codes.length > 0 && <ReasonCodesNotice reasonCodes={cell.reason_codes} />}
                         </li>
                     );
                 })}
@@ -254,7 +236,7 @@ function CellProofDrawer({
                     <div className="flex flex-wrap items-center gap-2">
                         <h3 className="text-sm font-semibold break-words">{label}</h3>
                         <QualityBadge quality={fact.quality} />
-                        <Badge variant="outline">{proofStatusLabel(fact.proof_status)}</Badge>
+                        {fact.formula && <Badge variant="outline">{proofStatusLabel(fact.formula.proof_status)}</Badge>}
                     </div>
                     <p className="text-muted-foreground text-xs">
                         {`${period.source.form} · ${windowText(period)}`}
@@ -280,15 +262,11 @@ function CellProofDrawer({
                         {fact.source_cell?.printed_text
                             ? `"${fact.source_cell.printed_text}"`
                             : `${fact.value}${fact.unit ? ` ${fact.unit}` : ""}`}
-                        {fact.scale != null && <span className="text-muted-foreground ml-1.5">{`(table scale 10^${fact.scale})`}</span>}
+                        {fact.source_cell?.scale != null && <span className="text-muted-foreground ml-1.5">{`(table scale 10^${fact.source_cell.scale})`}</span>}
                         {fact.sign_adjustment != null && fact.sign_adjustment !== 1 && (
                             <span className="text-muted-foreground ml-1.5">{`(sign × ${fact.sign_adjustment})`}</span>
                         )}
                     </dd>
-                </div>
-                <div>
-                    <dt className="text-muted-foreground">Evidenced origin</dt>
-                    <dd>{sourceKindLabel(fact.source_kind)}</dd>
                 </div>
                 <div>
                     <dt className="text-muted-foreground">Source adapter & filing</dt>
@@ -313,15 +291,12 @@ function CellProofDrawer({
                         {` · ${fact.unit_kind} (${fact.currency ?? fact.unit})`}
                     </dd>
                 </div>
-                {(fact.accounting_standard || fact.audit_status || fact.period_basis || fact.parent_attribution || fact.share_class || fact.cash_boundary) && (
+                {(fact.period_basis || fact.share_class || fact.cash_boundary) && (
                     <div>
                         <dt className="text-muted-foreground">Filing qualifiers</dt>
                         <dd>
                             {[
-                                fact.accounting_standard ? ACCOUNTING_STANDARD_LABELS[fact.accounting_standard] ?? fact.accounting_standard : null,
-                                fact.audit_status ? AUDIT_STATUS_LABELS[fact.audit_status] ?? fact.audit_status : null,
                                 fact.period_basis ? PERIOD_BASIS_LABELS[fact.period_basis] ?? fact.period_basis : null,
-                                fact.parent_attribution ? `Entity: ${fact.parent_attribution}` : null,
                                 fact.share_class ? `Share class: ${fact.share_class}` : null,
                                 fact.cash_boundary ? `Cash boundary: ${fact.cash_boundary}` : null,
                             ].filter(Boolean).join(" · ")}
@@ -332,11 +307,9 @@ function CellProofDrawer({
 
             {fact.source_cell
                 ? <SourceCellDetails sourceCell={fact.source_cell} />
-                : fact.source_kind === "html"
+                : period.source.kind === "html"
                     ? <p className="text-muted-foreground text-xs" data-testid="ipo-missing-source-cell">Exact HTML cell coordinates unavailable; no cell anchor fabricated.</p>
                     : null}
-
-            {fact.reason_codes.length > 0 && <ReasonCodesNotice reasonCodes={fact.reason_codes} />}
 
             {fact.formula && proofModel && (
                 <div className="border-t pt-3">

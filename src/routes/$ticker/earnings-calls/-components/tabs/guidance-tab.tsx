@@ -57,7 +57,6 @@ export function GuidanceTab({ event, eventId, historicalTicker }: CallTabProps) 
                                     metric: guidanceHistoryMetric(item) ?? "",
                                     periodKind: item.period_kind,
                                     periodLabel: item.period_label,
-                                    statementKind: item.statement_kind,
                                     unit: item.unit,
                                 },
                             })}

@@ -222,12 +222,10 @@ describe("frame conversions", () => {
         if (parsed.kind !== "frame" || parsed.frame.type !== "speaker_names") throw new Error("not names");
 
         const expected = {
-            confidence: 0.9,
             firm: null,
             fromSeq: 3,
             name: "Jane Doe",
             role: "executive",
-            source: "self_introduction",
             speakerLabel: "spk0",
             title: "CFO",
             toSeq: null,
@@ -462,7 +460,7 @@ describe("trades frames (mirrors the spec's Stream*Trade* schemas)", () => {
     it("subscribe frames leave an empty filter out", () => {
         expect(insiderTradesSubscribeFrame()).toEqual({ channel: INSIDER_TRADES_LIVE_CHANNEL, type: "subscribe" });
 
-        expect(insiderTradesSubscribeFrame({ company: ["AAPL"], owner: ["steven-jobs"], side: "sell" })).toEqual({ channel: INSIDER_TRADES_LIVE_CHANNEL, company: ["AAPL"], owner: ["steven-jobs"], side: "sell", type: "subscribe" });
+        expect(insiderTradesSubscribeFrame({ company: ["AAPL"], kind: ["sale"], owner: ["steven-jobs"] })).toEqual({ channel: INSIDER_TRADES_LIVE_CHANNEL, company: ["AAPL"], kind: ["sale"], owner: ["steven-jobs"], type: "subscribe" });
 
         expect(politicianTradesSubscribeFrame({ chamber: "senate", company: [], politician: ["P000197"], side: "purchase" })).toEqual({ chamber: "senate", channel: POLITICIAN_TRADES_LIVE_CHANNEL, politician: ["P000197"], side: "purchase", type: "subscribe" });
     });

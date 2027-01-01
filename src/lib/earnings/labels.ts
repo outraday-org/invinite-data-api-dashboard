@@ -32,26 +32,12 @@ function sentenceCase(value: string) {
     return words.length === 0 ? words : words[0].toUpperCase() + words.slice(1);
 }
 
-/** Where a call's start time came from (`call_time_source`, as the contract's description lists them). */
-const CALL_TIME_SOURCE_LABELS: Record<string, string> = {
-    edgar: "SEC filing",
-    estimate: "Estimate",
-    human: "Set by a person",
-    ir_feed: "Company IR feed",
-    provisional: "Provisional",
-    vendor: "Data vendor",
-    wire: "Newswire",
-};
-
 /** Where a press release was found (`PressRelease.origin`). */
 const PRESS_RELEASE_ORIGIN_LABELS: Record<string, string> = {
     edgar: "8-K exhibit",
     ir_page: "Company IR site",
     wire: "Newswire",
 };
-
-/** "Company IR feed" for `ir_feed`; an unknown source is sentence-cased. */
-export const callTimeSourceLabel = (source: string) => CALL_TIME_SOURCE_LABELS[source] ?? sentenceCase(source);
 
 /** "8-K exhibit" for `edgar`; an unknown origin is sentence-cased. */
 export const pressReleaseOriginLabel = (origin: string) => PRESS_RELEASE_ORIGIN_LABELS[origin] ?? sentenceCase(origin);
@@ -174,26 +160,6 @@ export const guidanceHistoryMetric = (item: Pick<V2GuidanceItem, "metric_normali
     item.metric_normalized && !UNRESOLVED_METRIC.test(item.metric_normalized) && item.metric_normalized !== "other"
         ? item.metric_normalized
         : null;
-
-/** What a statement is. A declaration is not a payment; null = not resolved (never assumed outlook or intention). */
-export const STATEMENT_KIND_LABELS: Record<NonNullable<V2GuidanceItem["statement_kind"]>, string> = {
-    capital_allocation_intent: "Capital allocation intention",
-    dividend_declared: "Declared dividend",
-    outlook: "Outlook",
-    repurchase_authorized: "Authorized repurchase",
-};
-
-export const STATEMENT_KIND_HINTS: Record<NonNullable<V2GuidanceItem["statement_kind"]>, string> = {
-    capital_allocation_intent: "An intention stated by the company, not a declaration or a commitment.",
-    dividend_declared: "A declared dividend, not a payment.",
-    outlook: "A forecast.",
-    repurchase_authorized: "An authorized buyback, not its execution.",
-};
-
-export const UNCLASSIFIED_KIND_LABEL = "Unclassified";
-
-export const statementKindLabel = (kind: V2GuidanceItem["statement_kind"]) =>
-    kind ? STATEMENT_KIND_LABELS[kind] : UNCLASSIFIED_KIND_LABEL;
 
 /** Units a KPI's stated value shows by a symbol ("$8.2 billion", "42%"), and the unit's words when it does not. */
 const UNIT_SYMBOLS: Partial<Record<string, { symbol: string; words: string }>> = { pct: { symbol: "%", words: "%" }, usd: { symbol: "$", words: "USD" } };
@@ -494,13 +460,3 @@ export const MATCH_TYPE_LABELS: Record<HitMatch["type"], string> = {
 export function versionKindText(version: Pick<V2TranscriptVersion, "version_kind">): string {
     return sentenceCase(version.version_kind);
 }
-
-/**
- * Below this `speaker_confidence` a named turn is marked "speaker uncertain". The pipeline only accepts a name from
- * 0.6 (`MIN_ASSIGNMENT_CONFIDENCE`), so the band 0.6–0.8 is the accepted-but-weak attribution.
- */
-export const LOW_SPEAKER_CONFIDENCE = 0.8;
-
-/** A named turn whose attribution is weak (`speaker_confidence` below `LOW_SPEAKER_CONFIDENCE`; null = not stated). */
-export const isLowSpeakerConfidence = (name: null | string, confidence: null | number | undefined) =>
-    name !== null && confidence !== null && confidence !== undefined && confidence < LOW_SPEAKER_CONFIDENCE;

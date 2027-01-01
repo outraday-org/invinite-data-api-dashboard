@@ -6,7 +6,7 @@ import * as React from "react";
 import { z } from "zod";
 
 import type { DetailFact } from "@/components/sec/ownership-views";
-import type { InsiderPositionRecord, InsiderPositionStateFilter, V2InsiderHolding, V2InsiderHoldingsResponse, V2InsiderSide, V2InsiderTrade, V2InsiderTradeDetail, V2InsiderTradesResponse } from "@/lib/api/types";
+import type { InsiderPositionRecord, InsiderPositionStateFilter, V2InsiderHolding, V2InsiderHoldingsResponse, V2InsiderKind, V2InsiderTrade, V2InsiderTradeDetail, V2InsiderTradesResponse } from "@/lib/api/types";
 
 import { AlertEntryPoints, ENTRY_TYPES } from "@/components/alerts/create-alert-button";
 import { InsiderTradeHistory } from "@/components/charts/insider-trade-history";
@@ -35,7 +35,7 @@ import { useInsiderPositions, useInsiderTrade, useInstrument, useV2InsiderHoldin
 import { formatDay, formatInstant, formatMoney, formatShares } from "@/lib/format";
 import { datasetGateText, instrumentSubject } from "@/lib/instruments";
 import { tickerHead, WRAPPING_TABS_LIST_CLASS } from "@/lib/layout";
-import { ignoredCikTokens, insiderCodeLegend, insiderCodeText, parseCikList, yesNoText as yesNo } from "@/lib/sec/ownership";
+import { ignoredCikTokens, INSIDER_KIND_LABELS, INSIDER_TRADE_KINDS, insiderCodeLegend, insiderCodeText, parseCikList, yesNoText as yesNo } from "@/lib/sec/ownership";
 import { insiderShareEquivalent } from "@/lib/sec/ownership-distribution";
 import { isV2GenuineEmpty } from "@/lib/sec/readiness";
 import { IN_PLACE, optionalDay, optionalEnum, optionalText, orderedWindow } from "@/lib/url-state";
@@ -57,9 +57,9 @@ const POSITION_STATE_OPTIONS = [
 type Tab = (typeof TABS)[number];
 
 /**
- * `?tab=positions|holdings` (default trades). `owner` and `kind` apply on all tabs. `positionClass` and
+ * `?tab=positions|holdings` (default trades). `owner` and `kind` (derivative / non-derivative lines) apply on all tabs. `positionClass` and
  * `positionState` apply only to Positions. `sort=oldest` applies only to the historical tabs. Trade-only search
- * includes `side`, `from`/`to` (filed), `tfrom`/`tto` (traded), and `trade` (open trade detail).
+ * includes `txn` (the row's `kind`), `from`/`to` (filed), `tfrom`/`tto` (traded), and `trade` (open trade detail).
  */
 const insiderSearchSchema = z.object({
     from: optionalDay(),
@@ -67,13 +67,13 @@ const insiderSearchSchema = z.object({
     owner: optionalText(600),
     positionClass: optionalText(128).refine(value => !value || /^[A-Za-z0-9._:-]+$/.test(value)).catch(undefined),
     positionState: optionalEnum(POSITION_STATES),
-    side: optionalEnum(["buy", "sell"] as const satisfies ReadonlyArray<V2InsiderSide>),
     sort: optionalEnum(["oldest"]),
     tab: optionalEnum(TABS),
     tfrom: optionalDay(),
     to: optionalDay(),
     trade: optionalText(200),
     tto: optionalDay(),
+    txn: optionalEnum(INSIDER_TRADE_KINDS),
 });
 
 type InsiderSearch = z.infer<typeof insiderSearchSchema>;
@@ -89,12 +89,11 @@ const INSIDER_PAGE = 50;
 
 const ALL = "all";
 
-type SideFilter = typeof ALL | V2InsiderSide;
+type TransactionFilter = typeof ALL | V2InsiderKind;
 
-const SIDE_OPTIONS: Array<{ label: string; value: SideFilter }> = [
-    { label: "Buys and sells", value: ALL },
-    { label: "Buys (acquired)", value: "buy" },
-    { label: "Sells (disposed)", value: "sell" },
+const TRANSACTION_OPTIONS: Array<{ label: string; value: TransactionFilter }> = [
+    { label: "All transactions", value: ALL },
+    ...INSIDER_TRADE_KINDS.map(value => ({ label: INSIDER_KIND_LABELS[value], value })),
 ];
 
 const KIND_OPTIONS: Array<{ label: string; value: Kind | typeof ALL }> = [
@@ -115,8 +114,6 @@ const SORT_OPTIONS: Record<Exclude<Tab, "positions">, Array<{ label: string; val
         { label: "Oldest filed first", value: "oldest" },
     ],
 };
-
-const SIDE_LABELS: Record<V2InsiderSide, string> = { buy: "Buy", sell: "Sell" };
 
 const money = (value: null | number) => formatMoney(value);
 
@@ -192,11 +189,11 @@ export function insiderColumns(onOpen?: (trade: V2InsiderTrade) => void): Array<
             header: "Security",
         },
         {
-            accessorKey: "side",
+            accessorKey: "kind",
             cell: ({ row }) => (
-                <Badge variant={row.original.side === "buy" ? "secondary" : "outline"}>{SIDE_LABELS[row.original.side]}</Badge>
+                <Badge variant={row.original.kind === "purchase" ? "secondary" : "outline"}>{INSIDER_KIND_LABELS[row.original.kind]}</Badge>
             ),
-            header: "Side",
+            header: "Transaction",
         },
         {
             accessorKey: "coding_code",
@@ -478,12 +475,6 @@ export function InsiderHoldingsView({
     );
 }
 
-const SOURCE_LABELS: Record<V2InsiderTradeDetail["source"], string> = {
-    edgar: "Realtime SEC filing feed",
-    f345: "SEC Form 3/4/5 data set",
-    sec_api: "Realtime Form 4 feed",
-};
-
 /**
  * One insider transaction line in full (pure, `GET /v1/insider-trades/{id}`): the trade as a stat grid (side, code,
  * shares, price, total, holdings before / after), then sections for the insider (role, owner CIK, 10b5-1 plan,
@@ -501,7 +492,7 @@ export function InsiderTradeDetailView({ docsLink, trade }: { docsLink?: React.R
     );
 
     const tradeFacts = statedFacts([
-        ["Side", `${SIDE_LABELS[trade.side]} (${trade.acquired_disposed === "A" ? "acquired" : "disposed"})`],
+        ["Transaction", `${INSIDER_KIND_LABELS[trade.kind]} (${trade.acquired_disposed === "A" ? "acquired" : "disposed"})`],
         ["Code", insiderCodeText(trade.coding_code)],
         ["Traded", trade.transaction_date ? formatDay(trade.transaction_date) : null],
         ["Shares", count(trade.shares)],
@@ -533,7 +524,6 @@ export function InsiderTradeDetailView({ docsLink, trade }: { docsLink?: React.R
         ["Period of report", trade.period_of_report ? formatDay(trade.period_of_report) : null],
         ["Filed", formatInstant(trade.filed_at)],
         ["Accession", accession],
-        ["Source", SOURCE_LABELS[trade.source]],
     ];
 
     const derivativeShown = trade.is_derivative === true || statedFacts(derivativeFacts.slice(1)).length > 0;
@@ -617,9 +607,9 @@ export function insiderTradesRequest(ticker: string, search: InsiderSearch) {
         company: ticker,
         from,
         isDerivative: search.kind ? search.kind === "derivative" : undefined,
+        kind: search.txn,
         limit: INSIDER_PAGE,
         owner: ownerParam(search.owner),
-        side: search.side,
         sort: search.sort === "oldest" ? ("filed_at" as const) : undefined,
         to,
         tradedFrom: traded.from,
@@ -666,7 +656,7 @@ function InsiderTradesPage() {
 
     const search = Route.useSearch();
 
-    const { from = "", side = ALL, tfrom = "", to = "", tto = "" } = search;
+    const { from = "", tfrom = "", to = "", tto = "", txn = ALL } = search;
 
     const kind = search.kind ?? ALL;
 
@@ -749,13 +739,13 @@ function InsiderTradesPage() {
 
     const historyOrder = { sort: undefined };
 
-    const tradeFilters = { from: undefined, side: undefined, tfrom: undefined, to: undefined, tto: undefined };
+    const tradeFilters = { from: undefined, tfrom: undefined, to: undefined, tto: undefined, txn: undefined };
 
     const activeCount = [
         search.owner,
         search.kind,
         ...(positionsTab ? [search.positionClass, search.positionState && search.positionState !== "open"] : [search.sort]),
-        ...(tradesTab ? [search.side, from || to, tfrom || tto] : []),
+        ...(tradesTab ? [search.txn, from || to, tfrom || tto] : []),
     ].filter(Boolean).length;
 
     const onReset = () => onChange({
@@ -802,8 +792,8 @@ function InsiderTradesPage() {
                         )}
                     </FilterField>
                     {tradesTab && (
-                        <FilterField label="Side">
-                            {id => <FilterSelect aria-label="Side" className="w-full" id={id} onValueChange={(value: SideFilter) => onChange({ side: value === ALL ? undefined : value })} options={SIDE_OPTIONS} value={side} />}
+                        <FilterField label="Transaction">
+                            {id => <FilterSelect aria-label="Transaction" className="w-full" id={id} onValueChange={(value: TransactionFilter) => onChange({ txn: value === ALL ? undefined : value })} options={TRANSACTION_OPTIONS} value={txn} />}
                         </FilterField>
                     )}
                     {tradesTab && (

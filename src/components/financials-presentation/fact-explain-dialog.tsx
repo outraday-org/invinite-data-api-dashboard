@@ -91,7 +91,7 @@ function PlacesBlock({ onOpenPlace, places }: { onOpenPlace: (target: FactPlaceT
     return (
         <div className="flex flex-wrap gap-2">
             {targets.map(target => (
-                <Button key={`${target.versionId}:${target.blockId}`} onClick={() => onOpenPlace(target)} size="sm" variant="outline">
+                <Button key={`${target.accession}:${target.filename}:${target.blockId}`} onClick={() => onOpenPlace(target)} size="sm" variant="outline">
                     {target.label}
                 </Button>
             ))}
@@ -316,7 +316,7 @@ export function FactExplainDialog({ onClose, rows = [], scope, target }: {
                                         : null}
                                     formula={target.formula ?? null}
                                     onOpenFiling={(accession, sourceCell) => setDocument({ accession, elementId: null, sourceCell, title: target.period })}
-                                    onOpenPlace={place => setSource({ blockId: place.blockId, kind: "citation", title: `${target.period} in the filing · ${place.label.toLowerCase()}`, versionId: place.versionId })}
+                                    onOpenPlace={place => setSource({ accession: place.accession, blockId: place.blockId, filename: place.filename, kind: "citation", title: `${target.period} in the filing · ${place.label.toLowerCase()}` })}
                                     onOpenSource={(accession, elementId) => setDocument({ accession, elementId, title: target.period })}
                                     onOpenValue={(ref, title) => setValue({ ref, title })}
                                     places={placesAllowed === false ? null : { data: places.data, error: places.error, isLoading: places.isLoading }}

@@ -70,12 +70,8 @@ const makeFact = (overrides: Partial<V2IpoFinancialFact> = {}): V2IpoFinancialFa
     metric_id: null,
     native_end: "2025-11-30",
     native_start: null,
-    proof_status: "complete",
     quality: "reported",
-    reason_codes: [],
-    scale: 0,
     source_cell: null,
-    source_kind: "xbrl",
     unit: "USD",
     unit_kind: "money",
     value: "-1234567890123456789.1200",
@@ -169,7 +165,6 @@ describe("IPO Financials", () => {
             ...thisYear,
             currency: "CNY",
             facts: [makeFact({
-                accounting_standard: "ifrs",
                 concept: "ifrs-full:ProfitLoss",
                 currency: "CNY",
                 label: "Loss for the year",
@@ -199,7 +194,7 @@ describe("IPO Financials", () => {
         const prospectus: V2IpoFinancialPeriod = {
             ...thisYear,
             currency: null,
-            facts: [makeFact({ currency: null, source_kind: "html", unit: "$" })],
+            facts: [makeFact({ currency: null, unit: "$" })],
             source: { ...thisYear.source, kind: "html" },
         };
 
@@ -221,12 +216,12 @@ describe("IPO Financials", () => {
             ...thisYear,
             currency: null,
             duration_months: 3,
-            facts: [makeFact({ currency: null, native_end: null, source_kind: "html", unit: "$", value: "-3" })],
+            facts: [makeFact({ currency: null, native_end: null, unit: "$", value: "-3" })],
             period_start: null,
             source: { ...thisYear.source, kind: "html" },
         };
 
-        const sixMonths: V2IpoFinancialPeriod = { ...prospectus, duration_months: 6, facts: [makeFact({ currency: null, native_end: null, source_kind: "html", unit: "$", value: "-6" })] };
+        const sixMonths: V2IpoFinancialPeriod = { ...prospectus, duration_months: 6, facts: [makeFact({ currency: null, native_end: null, unit: "$", value: "-6" })] };
 
         const instant: V2IpoFinancialPeriod = { ...prospectus, duration_months: null, period_kind: "instant", statement: "balance" };
 
@@ -282,12 +277,8 @@ describe("IPO Financials", () => {
                 metric_id: null,
                 native_context: "opening_cash_unknown_date",
                 order: 31,
-                proof_status: "partial",
                 quality: "reported",
-                reason_codes: ["unknown_opening_cash_date"],
-                scale: null,
                 source_cell: null,
-                source_kind: "html",
                 unit: "$",
                 unit_kind: "money",
                 value: "190.02500",
@@ -415,12 +406,10 @@ describe("IPO Financials", () => {
 
         expect(within(epsProof).getByTestId("nested-proof-q4_weighted_shares")).toHaveTextContent("92");
 
-        // Inspect unknown-source cell: shows unknown quality and explicit reason codes.
+        // Inspect unknown-source cell: shows unknown quality.
         fireEvent.click(screen.getByRole("button", { name: /Other supplemental measure, Dec 31, 2025/ }));
 
         const unknownProof = screen.getByTestId("ipo-cell-proof");
-
-        expect(within(unknownProof).getByTestId("reason-codes")).toBeInTheDocument();
 
         expect(within(unknownProof).getByTestId("ipo-no-formula-note")).toHaveTextContent("Quality is unknown");
     });

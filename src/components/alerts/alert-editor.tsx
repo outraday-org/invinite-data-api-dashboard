@@ -10,7 +10,6 @@ import { AlertFormView } from "@/components/alerts/alert-form-view";
 import { LimitNotice } from "@/components/alerts/alert-parts";
 import { useAlertUserOptions } from "@/components/alerts/alert-user-picker";
 import { useMacroAccess } from "@/components/macro/macro-availability";
-import { Button } from "@/components/ui/button";
 import { ConfirmAction } from "@/components/ui/confirm-action";
 import { ErrorState } from "@/components/ui/error-state";
 import { Notice } from "@/components/ui/notice";
@@ -116,13 +115,13 @@ function useFilterConfirmation(state: AlertFormState) {
     };
 }
 
-/** What a refused write shows: field errors for a 400, else one outcome (a conflict, a limit, any other error). */
+/** What a refused write shows: field errors for a 400, else one outcome (a limit, any other error). */
 export type WriteOutcome
     = | null
-        | { error: unknown; kind: "conflict" | "error" }
+        | { error: unknown; kind: "error" }
         | { kind: "valid" };
 
-/** A refused write on the form: a 400's problems under their fields, a 409 `conflict` as its own notice, else an outcome. */
+/** A refused write on the form: a 400's problems under their fields, else an outcome. */
 export function outcomeOf(error: unknown): {
     errors: FieldErrors;
     outcome: WriteOutcome;
@@ -131,13 +130,6 @@ export function outcomeOf(error: unknown): {
         || ((error.status === 404 || error.status === 503)
             && (error.body.param?.startsWith("condition.") || error.body.errors?.some(problem => problem.param?.startsWith("condition."))))))
         return { errors: fieldErrorsOf(error), outcome: null };
-
-    if (
-        error instanceof ApiRequestError
-        && error.status === 409
-        && error.code === "conflict"
-    )
-        return { errors: {}, outcome: { error, kind: "conflict" } };
 
     return { errors: {}, outcome: { error, kind: "error" } };
 }
@@ -168,14 +160,8 @@ function LimitWithQuota({ error }: { error: unknown }) {
     );
 }
 
-/** The outcome above the form's buttons: valid (Check), a conflict with Reload, a limit, else the error card. */
-function WriteOutcomeNotice({
-    onReload,
-    outcome,
-}: {
-    onReload?: () => void;
-    outcome: WriteOutcome;
-}) {
+/** The outcome above the form's buttons: valid (Check), a limit, else the error card. */
+function WriteOutcomeNotice({ outcome }: { outcome: WriteOutcome }) {
     if (!outcome) return null;
 
     if (outcome.kind === "valid")
@@ -184,31 +170,6 @@ function WriteOutcomeNotice({
                 Nothing was created: Check runs every test of a create (body, plan, coverage, webhooks, quotas, end user) without writing.
             </Notice>
         );
-
-    if (outcome.kind === "conflict") {
-        return (
-            <Notice
-                badge="Conflict"
-                title="This alert changed elsewhere since you opened it"
-            >
-                <p>
-                    Your changes were not saved. Reload to edit the current
-                    version (your edits here are dropped).
-                </p>
-                {onReload && (
-                    <Button
-                        className="mt-2"
-                        onClick={onReload}
-                        size="sm"
-                        type="button"
-                        variant="outline"
-                    >
-                        Reload the alert
-                    </Button>
-                )}
-            </Notice>
-        );
-    }
 
     if (isLimit(outcome.error)) return <LimitWithQuota error={outcome.error} />;
 
@@ -484,14 +445,12 @@ function CreateAlertFormBody({
 }
 
 /**
- * `/alerts/$id?edit=true`: the form of the stored alert; Save replaces dirty sections only with the
- * `version` the form was loaded at — a 409 `conflict` says "changed elsewhere" and offers a reload, never a blind retry.
+ * `/alerts/$id?edit=true`: the form of the stored alert; Save replaces dirty sections only (the last write wins).
  */
 export function EditAlertForm(props: {
     alert: Alert;
     initial: AlertFormState;
     onDone: () => void;
-    onReload: () => void;
 }) {
     const scope = useApiKeyStore(store => store.apiKeyUpdatedAt);
 
@@ -502,13 +461,11 @@ function EditAlertFormBody({
     alert,
     initial,
     onDone,
-    onReload,
     scope,
 }: {
     alert: Alert;
     initial: AlertFormState;
     onDone: () => void;
-    onReload: () => void;
     scope: number;
 }) {
     const macroAccess = useMacroAccess();
@@ -522,8 +479,8 @@ function EditAlertFormBody({
         createAlertSubjectLookup(useApiKeyStore.getState().apiKey ?? undefined),
     );
 
-    // The version the form was loaded at: a background refetch of the alert must not move it (the conflict check).
-    const [saved] = React.useState(() => ({ state, version: alert.version }));
+    // What the form was loaded with: a background refetch of the alert must not move what counts as changed.
+    const [saved] = React.useState(() => ({ state }));
 
     const confirmation = useFilterConfirmation(state);
 
@@ -592,7 +549,7 @@ function EditAlertFormBody({
 
         setOutcome(null);
 
-        if (!body || Object.keys(local).length > 0 || Object.keys(body).length === 1) return;
+        if (!body || Object.keys(local).length > 0 || Object.keys(body).length === 0) return;
 
         const removed = removedAlertFilters(saved.state, "condition" in body ? body.condition : undefined);
 
@@ -644,7 +601,7 @@ function EditAlertFormBody({
                 macroAccess={macroAccess}
                 mode="edit"
                 notice={
-                    <WriteOutcomeNotice onReload={onReload} outcome={outcome} />
+                    <WriteOutcomeNotice outcome={outcome} />
                 }
                 onCancel={onDone}
                 onChange={(next) => {

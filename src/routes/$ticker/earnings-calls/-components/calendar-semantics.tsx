@@ -6,8 +6,8 @@ import { callBadgeStatus, callStatusDetail, CallStatusTag } from "./call-status-
 import { CallClock, CallDay } from "./call-time";
 
 /**
- * The per-event `calendar` (2026-11) on the calendar rows: the call's day and time (viewer's timezone) with the time's
- * quality and source, plus the event status. A report can exist without a call; a call time is never inferred from the
+ * The per-event `calendar` (2026-11) on the calendar rows: the call's day and time (viewer's timezone), marked when the
+ * time may still change (`time_status`), plus the event status. A report can exist without a call; a call time is never inferred from the
  * release (the report itself is not a column since 2026-11-25).
  */
 
@@ -19,24 +19,6 @@ export const CALENDAR_STATUS_LABELS: Record<V2CalendarStatus, string> = {
     postponed: "Postponed",
     reported: "Reported",
 };
-
-type CallTimeQuality = NonNullable<V2EventCalendar["call"]["time_quality"]>;
-
-export const CALL_TIME_QUALITY_LABELS: Record<CallTimeQuality, string> = {
-    date_only: "date only",
-    estimate: "estimated time",
-    first_party: "first-party time",
-    first_party_low: "first-party time (low confidence)",
-    none: "no time",
-    provisional: "provisional time",
-    vendor: "vendor time",
-};
-
-/**
- * The small meta line under a call time (quality · source): it wraps at a fixed width, since a table cell does not
- * (`whitespace-nowrap`) — unwrapped it made the calendar wider than its column, so its day headings never stuck.
- */
-const CELL_META_CLASS = "text-muted-foreground block max-w-52 min-w-36 text-xs whitespace-normal";
 
 const NO_CALL_STATUSES = new Set(["no_call", "not_expected"]);
 
@@ -69,9 +51,8 @@ export function CalendarDayCell({ event }: { event: V2Event }) {
 }
 
 /**
- * The call's start time in the viewer's timezone with its time quality and source type ("first-party time · via wire"),
- * or "No call" for a report-only event (never a time taken from the release). The company's own zone is not shown:
- * every time on the page is the viewer's.
+ * The call's start time in the viewer's timezone (an expected one is marked), or "No call" for a report-only event
+ * (never a time taken from the release). The company's own zone is not shown: every time on the page is the viewer's.
  */
 export function CalendarTimeCell({ event }: { event: V2Event }) {
     const { calendar } = event;
@@ -85,17 +66,5 @@ export function CalendarTimeCell({ event }: { event: V2Event }) {
         );
     }
 
-    const call = calendar?.call;
-
-    // A date-only call already reads "Time TBA": "date only" would repeat it.
-    const quality = call?.time_quality && call.time_quality !== "date_only" ? CALL_TIME_QUALITY_LABELS[call.time_quality] : null;
-
-    const meta = [quality, call?.source?.type ? `via ${call.source.type}` : null].filter(Boolean).join(" · ");
-
-    return (
-        <div className="flex flex-col">
-            <CallClock event={event} />
-            {meta && <span className={CELL_META_CLASS}>{meta}</span>}
-        </div>
-    );
+    return <CallClock event={event} />;
 }

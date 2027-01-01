@@ -36,8 +36,6 @@ export type DiscoveryEvidenceSelection = {
     relatedLinkKind?: V2DiscoveryEvidenceLinkKind;
     symbol?: string;
     title: string;
-    transcriptVersion?: number;
-    versionId?: string;
 };
 
 const EVENT_PARTS: ReadonlyArray<{ label: string; part: V2DiscoveryEvidencePart }> = [
@@ -217,13 +215,14 @@ function EvidenceSideCard({
                                         </Link>
                                     )}
 
-                                    {side.kind === "filing" && passage.version && passage.block_id && onOpenCitation && (
+                                    {side.kind === "filing" && passage.filename && passage.block_id && onOpenCitation && (
                                         <Button
                                             onClick={() => onOpenCitation({
+                                                accession: side.id,
                                                 blockId: passage.block_id ?? "",
+                                                filename: passage.filename ?? "",
                                                 kind: "citation",
                                                 title: [side.form, passage.filename].filter(Boolean).join(" · "),
-                                                versionId: passage.version ?? "",
                                             })}
                                             size="xs"
                                             type="button"
@@ -234,15 +233,15 @@ function EvidenceSideCard({
                                         </Button>
                                     )}
 
-                                    {side.kind === "filing" && passage.version && passage.block_id && (
+                                    {side.kind === "filing" && passage.filename && passage.block_id && (
                                         <Link
                                             className={linkClass}
                                             params={{ accession: side.id }}
-                                            search={{ block: passage.block_id, version: passage.version }}
+                                            search={{ block: passage.block_id, document: passage.filename }}
                                             to="/filings/$accession"
                                         >
                                             <ExternalLink className="size-3" />
-                                            {`Open ${passage.filename ?? side.id} (${passage.block_id})`}
+                                            {`Open ${passage.filename} (${passage.block_id})`}
                                         </Link>
                                     )}
                                 </div>
@@ -273,11 +272,9 @@ function EvidenceSideCard({
                     <Link
                         className={linkClass}
                         params={{ accession: side.id }}
-                        search={target.version_id && target.block_id
-                            ? { block: target.block_id, version: target.version_id }
-                            : target.version_id
-                                ? { version: target.version_id }
-                                : {}}
+                        search={target.filename
+                            ? { block: target.block_id ?? undefined, document: target.filename }
+                            : {}}
                         to="/filings/$accession"
                     >
                         <ExternalLink className="size-3" />
@@ -320,7 +317,6 @@ function comparisonBlocks(comparison: null | Record<string, unknown>): Array<unk
                 excerpt: block.text,
                 filename: pin?.filename,
                 spans: change?.[`${side}_spans`],
-                version_id: pin?.version_id,
             }];
         });
     });
@@ -385,8 +381,6 @@ function FilingDiffSection({
 
                         const accession = nested ? asString(block.accession) : filingAccession;
 
-                        const versionId = asString(block.version_id) ?? (nested ? null : currentVersion);
-
                         const filename = asString(block.filename);
 
                         const excerpt = typeof block.excerpt === "string" ? block.excerpt : "";
@@ -402,7 +396,7 @@ function FilingDiffSection({
                             : [];
 
                         return (
-                            <li className="flex flex-col gap-1 rounded border p-2" key={`${versionId ?? ""}:${blockId ?? index}`}>
+                            <li className="flex flex-col gap-1 rounded border p-2" key={`${accession ?? ""}:${filename ?? ""}:${blockId ?? index}`}>
                                 <div className="flex flex-wrap items-center gap-1.5">
                                     {changeType && <Badge variant="secondary">{changeType}</Badge>}
                                     {filename && <span className="font-mono">{filename}</span>}
@@ -410,9 +404,9 @@ function FilingDiffSection({
                                 </div>
                                 {excerpt && <SpanHighlightedText spans={spans} text={excerpt} />}
                                 <div className="flex flex-wrap items-center gap-2">
-                                    {versionId && blockId && onOpenCitation && (
+                                    {accession && filename && blockId && onOpenCitation && (
                                         <Button
-                                            onClick={() => onOpenCitation({ blockId, kind: "citation", title: filename ?? "Changed block", versionId })}
+                                            onClick={() => onOpenCitation({ accession, blockId, filename, kind: "citation", title: filename })}
                                             size="xs"
                                             type="button"
                                             variant="outline"
@@ -420,11 +414,11 @@ function FilingDiffSection({
                                             Open block
                                         </Button>
                                     )}
-                                    {accession && versionId && blockId && (
+                                    {accession && filename && blockId && (
                                         <Link
                                             className={linkClass}
                                             params={{ accession }}
-                                            search={{ block: blockId, version: versionId }}
+                                            search={{ block: blockId, document: filename }}
                                             to="/filings/$accession"
                                         >
                                             Open in filing
@@ -501,8 +495,6 @@ export function DiscoveryEvidencePreview({
         maxCredits: requested?.maxCredits,
         q: selection.q,
         relatedLinkKind: requested?.relatedLinkKind,
-        transcriptVersion: selection.transcriptVersion,
-        versionId: selection.versionId,
     });
 
     React.useEffect(() => {

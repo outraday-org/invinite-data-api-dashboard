@@ -11,7 +11,6 @@ import { mergeLatest } from "@/lib/live/live-filings";
 import {
     DATASETS,
     DOCUMENT_SECTIONS,
-    FACT_PLACES,
     FILING_FACTS,
     FILING_FACTS_PENDING,
     FILING_HOLDINGS_13F,
@@ -27,7 +26,6 @@ import { V2_FILING_PRE_IPO, V2_FILINGS, V2_LATEST_FILINGS } from "@/lib/sec/v2-f
 import {
     DocumentSectionsView,
     factPeriodText,
-    FactPlacesView,
     FilingFactsView,
     FilingHoldingsView,
     FilingNotesView,
@@ -240,30 +238,6 @@ describe("filing page tabs", () => {
         expect(itemText("1A")).toBe("Item 1A");
 
         expect(itemText(null)).toBeNull();
-    });
-
-    it("Fact places: a place opens its block in the reader and links the annotated rendition", () => {
-        const onOpenBlock = vi.fn();
-
-        render(<FactPlacesView onOpenBlock={onOpenBlock} state={state([FACT_PLACES])} versionId="f735ba2e-582b-5682-a5c7-746c8cef1457" />);
-
-        expect(screen.getByText("Placed")).toBeInTheDocument();
-
-        expect(screen.getByText("row 14, col 39")).toBeInTheDocument();
-
-        fireEvent.click(screen.getByRole("button", { name: "Block b00085" }));
-
-        expect(onOpenBlock).toHaveBeenCalledWith("b00085");
-
-        expect(screen.getByRole("link", { name: /Annotated/ })).toHaveAttribute("href", FACT_PLACES.data[0].rendition_url);
-    });
-
-    it("Fact places on a plan below PRO is the plan state, not an empty list", () => {
-        const error = new ApiRequestError(403, { error: "plan_required", message: "This route needs the PRO plan.", requestId: "req_2" });
-
-        render(<FactPlacesView onOpenBlock={() => undefined} state={state([], { error })} versionId="f735ba2e-582b-5682-a5c7-746c8cef1457" />);
-
-        expect(screen.queryByText("No fact is placed in this document.")).toBeNull();
     });
 
     it("Review chain: a filing alone says so; letters list their filings (each opens its page) and what was cut", () => {

@@ -19,7 +19,6 @@ function hit(overrides: Partial<KeywordHitFrame> = {}): KeywordHitFrame {
         context_before: null,
         end_ms: 640_000,
         keyword: "tariffs",
-        latency_ms: 8_000,
         layer: "live",
         seq: 41,
         speaker_label: "spk0",

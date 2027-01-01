@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { kpiHistoryCallCount, kpiHistorySeries } from "./kpi-history";
-import { isLowSpeakerConfidence, versionKindText } from "./labels";
+import { versionKindText } from "./labels";
 import { NVDA_REVENUE_HISTORY } from "./o7-earnings-fixtures";
 
 describe("kpiHistorySeries", () => {
@@ -29,15 +29,5 @@ describe("call header + transcript labels", () => {
         expect(versionKindText({ version_kind: "final" })).toBe("Final");
 
         expect(versionKindText({ version_kind: "corrected" })).toBe("Corrected");
-    });
-
-    it("marks only a named turn below 0.8", () => {
-        expect(isLowSpeakerConfidence("Jane Doe", 0.6)).toBe(true);
-
-        expect(isLowSpeakerConfidence("Jane Doe", 0.8)).toBe(false);
-
-        expect(isLowSpeakerConfidence(null, 0.1)).toBe(false);
-
-        expect(isLowSpeakerConfidence("Jane Doe", undefined)).toBe(false);
     });
 });

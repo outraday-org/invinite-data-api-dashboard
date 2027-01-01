@@ -240,7 +240,6 @@ describe("NewsFilters", () => {
 const DEVELOPMENT: Omit<NewsDevelopment, "item_id"> = {
     announced_at: "2026-10-29T13:03:22.000Z",
     claim_status: "planned",
-    confidence: "high",
     counterparties: [],
     date_precision: "quarter",
     derived: true,

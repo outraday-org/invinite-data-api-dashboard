@@ -153,7 +153,7 @@ describe("pinned reference bundle and shared proof fixtures", () => {
 
         expect(filingFormSelection.provenance.specSha256).toBe(specSha256);
 
-        expect(FINANCIAL_CONTRACT_PIN).toBe(`21.0.0:${specSha256.slice(0, 16)}`);
+        expect(FINANCIAL_CONTRACT_PIN).toBe(`22.0.0:${specSha256.slice(0, 16)}`);
 
         expect(OPERATIONS.getStandardizedFinancials.sdk.params).toHaveProperty("reported_only");
 
@@ -229,10 +229,6 @@ describe("pinned reference bundle and shared proof fixtures", () => {
 
         expect(stdFacts?.is_other_operating_income.quality).toBeNull();
 
-        expect(stdFacts?.is_other_operating_income.source_kind).toBeNull();
-
-        expect(stdFacts?.is_other_operating_income.proof_status).toBe("unavailable");
-
         expect(V2_CAGR_CALCULATIONS.data[0].quality.legacy).toBeNull();
 
         expect(V2_GROWTH.data[2].quality.is_total_revenue).toBeNull();
@@ -274,19 +270,15 @@ describe("pinned reference bundle and shared proof fixtures", () => {
         const [revenue, eps, unknown] = period.facts;
 
         expect(revenue).toMatchObject({
-            accounting_standard: "ifrs",
             currency: "EUR",
             quality: "reported",
-            scale: 6,
             source_cell: { printed_text: "€125.4", scale: 6, table: "f1_income_statement_0" },
-            source_kind: "html",
             unit: "EUR",
             unit_kind: "money",
         });
 
         expect(eps).toMatchObject({
             quality: "estimated",
-            reason_codes: ["inherited_estimate"],
             unit_kind: "per_share",
             value: "0.45",
         });
@@ -305,12 +297,8 @@ describe("pinned reference bundle and shared proof fixtures", () => {
         expect(unknown).toMatchObject({
             currency: null,
             formula: null,
-            proof_status: "unavailable",
             quality: null,
-            reason_codes: ["source_unresolved"],
-            scale: null,
             source_cell: null,
-            source_kind: null,
             unit_kind: "unknown",
         });
     });
@@ -414,7 +402,6 @@ describe("Task 43 per-column Standardized node maps, summary zero cells, and num
                             currency: "USD",
                             proof_status: "complete" as const,
                             quality: "estimated" as const,
-                            reason_codes: ["inherited_estimate"],
                             scale: 6,
                             source_kind: "calculation" as const,
                             unit: "usd",
@@ -431,9 +418,7 @@ describe("Task 43 per-column Standardized node maps, summary zero cells, and num
         const zeroLine = stdLines.find(line => line.id === "is_other_operating_income");
 
         expect(zeroLine?.values[0]).toMatchObject({
-            proofStatus: "complete",
             quality: "reported",
-            sourceKind: "html",
             unitKind: "money",
             value: 0,
         });
@@ -446,12 +431,7 @@ describe("Task 43 per-column Standardized node maps, summary zero cells, and num
 
         const memberLines = statementLines(SYNTHETIC_MEMBER_QUALITY_STATES.data, "income-statement", false);
 
-        expect(memberLines.map(line => [line.values[0]?.quality, line.values[0]?.sourceKind])).toEqual([
-            ["reported", "xbrl"],
-            ["calculated", "calculation"],
-            ["estimated", "calculation"],
-            [null, null],
-        ]);
+        expect(memberLines.map(line => [line.values[0]?.quality])).toEqual([["reported"], ["calculated"], ["estimated"], [null]]);
     });
 });
 

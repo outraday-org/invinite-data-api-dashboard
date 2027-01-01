@@ -27,7 +27,7 @@ import { useCallAudio } from "../audio-context";
 import { MediaState, NO_TRANSCRIPT_TITLE, Notice } from "../media-state";
 import { PlaybackTurnBlock, PlaybackTurns } from "../transcript/playback-turns";
 import { OutlineLayout } from "./call-outline";
-import { useSpeakerImages } from "./transcript-turns";
+import { useSpeakerImagesByName } from "./transcript-turns";
 
 const QA_PAGE_LIMIT = 50;
 
@@ -103,15 +103,15 @@ export function QaScoreBadges({ scores }: { scores: null | QaScores | undefined 
 function analystSpeaker(pair: V2QaPair, images: SpeakerImages): TurnSpeaker {
     const { analyst } = pair;
 
-    return { detail: analyst.firm, imageUrl: images.get(analyst.speaker_label), label: analyst.speaker_label, name: analyst.name, personId: analyst.person_id, role: "analyst" };
+    return { detail: analyst.firm, imageUrl: analyst.name ? images.get(analyst.name) : null, label: "", name: analyst.name, personId: analyst.person_id, role: "analyst" };
 }
 
-/** The answering executives by speaker label. */
+/** The answering executives, in the order of `answers`. */
 function answerSpeakers(pair: V2QaPair, images: SpeakerImages): Array<TurnSpeaker> {
     return pair.answers.map<TurnSpeaker>(answer => ({
         detail: answer.title,
-        imageUrl: images.get(answer.speaker_label),
-        label: answer.speaker_label,
+        imageUrl: answer.name ? images.get(answer.name) : null,
+        label: "",
         name: answer.name,
         personId: answer.person_id,
     }));
@@ -161,7 +161,7 @@ const QaCard = React.memo(function QaCard({
                         index={index + 1 + at}
                         // Parts of one answer: their order is stable, a speaker may return.
                         key={at}
-                        speaker={speakers.find(speaker => speaker.label === part.speakerLabel) ?? UNKNOWN_SPEAKER}
+                        speaker={speakers[part.answerIndex] ?? UNKNOWN_SPEAKER}
                         startMs={part.startMs}
                         text={part.text}
                         words={segments[index + 1 + at]?.words ?? null}
@@ -196,7 +196,7 @@ export function qaSegments(blocks: ReadonlyArray<QaBlock>, words: ReadonlyArray<
 }
 
 /**
- * Q&A tab: each analyst question and its answer on `TurnBlock` (round images by speaker label, else initials), the
+ * Q&A tab: each analyst question and its answer on `TurnBlock` (round images by speaker name, else initials), the
  * pair being heard highlighted word by word once a recording is loaded (the provider's words transcript, cut by
  * `question_start_ms` … `question_end_ms` / `answer_start_ms` … `answer_end_ms`; plain text before), and the pair's
  * scores (`include=scores`) as badges with their evidence. An answer given by several executives is one block per speaker:
@@ -215,7 +215,7 @@ export function QaTab({ eventId }: CallTabProps) {
 
     const participants = useV2Participants(eventId);
 
-    const images = useSpeakerImages(participants.data);
+    const images = useSpeakerImagesByName(participants.data);
 
     const { wordTurns } = useCallAudio();
 

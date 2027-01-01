@@ -1,7 +1,7 @@
 import type { ColumnDef } from "@tanstack/react-table";
 
 import { Link } from "@tanstack/react-router";
-import { ChartLine, ExternalLink } from "lucide-react";
+import { ChartLine } from "lucide-react";
 import * as React from "react";
 
 import type { ListState } from "@/lib/api/list-state";
@@ -9,8 +9,6 @@ import type {
     JsonValue,
     V2DocumentSection,
     V2DocumentSectionsResponse,
-    V2FactPlace,
-    V2FactPlacesResponse,
     V2FiledHolding,
     V2FilingDetailResponse,
     V2FilingFact,
@@ -43,9 +41,8 @@ export { factDurationBadge };
 /**
  * The tabs of the filing page `/filings/$accession` (backend tasks/data-api-dashboard O7 group 3), pure: state in,
  * markup out. Facts / notes (`/facts`, `/notes`), the review chain (`/review-chain`), the reported holdings of a 13F-HR
- * / NPORT-P (`/holdings`), parties & relations (`expand=parties,relations`), a document version's sections
- * (`/sections`) and fact places (`/v1/fact-places`). Every list states its coverage; a pending / partial answer
- * is never "nothing".
+ * / NPORT-P (`/holdings`), parties & relations (`expand=parties,relations`), a document's sections (`/sections`).
+ * Every list states its coverage; a pending / partial answer is never "nothing".
  */
 
 const linkClass = "text-primary inline-flex items-center gap-1 underline-offset-4 hover:underline";
@@ -292,7 +289,7 @@ export function FilingHoldingsView({ accession, state }: { accession: string; st
     );
 }
 
-// ── Sections and fact places of a document version ───────────────────────────────────────────────────────────────
+// ── Sections of a filed document ────────────────────────────────────────────────────────────────────────────────
 
 /** "Item 1A" from an item id: the generic outline states `1A`, the legacy one `Item 1A.` already (F042). */
 export function itemText(itemId: null | string | undefined): null | string {
@@ -301,7 +298,7 @@ export function itemText(itemId: null | string | undefined): null | string {
     return /^item\b/iu.test(itemId.trim()) ? itemId.trim() : `Item ${itemId}`;
 }
 
-/** A document version's section outline (`generic` headings or the `legacy` section ids); a row opens its first block. */
+/** A document's section outline (`generic` headings or the `legacy` section ids); a row opens its first block. */
 export function DocumentSectionsView({ onOpenBlock, state }: { onOpenBlock: (blockId: string) => void; state: ListState<V2DocumentSectionsResponse> }) {
     const coverage = state.pages.at(0)?.meta.coverage;
 
@@ -334,68 +331,6 @@ export function DocumentSectionsView({ onOpenBlock, state }: { onOpenBlock: (blo
                 ? <Notice title="Document available; no item outline">This version is known to the store, but no item outline is available. You can still read its contents.</Notice>
                 : undefined}
             operationId="listDocumentSections"
-            state={state}
-        />
-    );
-}
-
-const PLACE_STATUS_LABELS: Record<V2FactPlace["status"], string> = {
-    derived: "Derived",
-    hidden: "Hidden",
-    not_in_document: "Not in document",
-    placed: "Placed",
-    unmatched: "Unmatched",
-};
-
-/** Where facts sit in one document version: concept, status, the block (opens the reader), table cell, page, the annotated rendition. */
-export function FactPlacesView({ onOpenBlock, state, versionId }: { onOpenBlock: (blockId: string) => void; state: ListState<V2FactPlacesResponse>; versionId: string }) {
-    const columns: Array<ColumnDef<V2FactPlace>> = [
-        { cell: ({ row }) => <span className="font-medium break-all">{row.original.concept}</span>, header: "Concept", id: "concept" },
-        { cell: ({ row }) => <Badge variant={row.original.status === "placed" ? "secondary" : "outline"}>{PLACE_STATUS_LABELS[row.original.status]}</Badge>, header: "Status", id: "status" },
-        {
-            cell: ({ row }) => {
-                const block = row.original.block_id;
-
-                return block
-                    ? <button className="text-primary cursor-pointer hover:underline" onClick={() => onOpenBlock(block)} type="button">{`Block ${block}`}</button>
-                    : DASH;
-            },
-            header: "Block",
-            id: "block",
-        },
-        {
-            cell: ({ row }) => {
-                const { page, table_col: col, table_row: tableRow } = row.original;
-
-                const cell = tableRow !== null && col !== null ? `row ${tableRow}, col ${col}` : null;
-
-                return <span className="text-muted-foreground text-xs">{[page !== null ? `p. ${page}` : null, cell].filter(Boolean).join(" · ") || DASH}</span>;
-            },
-            header: "Page · table cell",
-            id: "place",
-        },
-        { cell: ({ row }) => <span className="text-muted-foreground text-xs break-all">{row.original.html_tag_id ?? DASH}</span>, header: "Element id", id: "html_tag_id" },
-        {
-            cell: ({ row }) => (row.original.rendition_url?.startsWith("https://")
-                ? (
-                        <a className={linkClass} href={row.original.rendition_url} rel="noopener noreferrer" target="_blank">
-                            <ExternalLink className="size-3" />
-                            Annotated
-                        </a>
-                    )
-                : DASH),
-            header: "Rendition",
-            id: "rendition",
-        },
-    ];
-
-    return (
-        <SecListFrame<V2FactPlace>
-            columns={columns}
-            emptyText="No fact is placed in this document."
-            errorTitle="Failed to load the fact places"
-            exportConfig={{ dataset: "fact-places", scope: versionId }}
-            operationId="listFactPlaces"
             state={state}
         />
     );

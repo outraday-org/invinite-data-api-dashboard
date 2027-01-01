@@ -19,7 +19,6 @@ import { Stat, StatGrid } from "@/components/ui/stat";
 import { isNotFound } from "@/lib/api/errors";
 import { useV2EventsById, useV2Person, useV2PersonParticipationsInfinite } from "@/lib/api/queries";
 import { eventLabel, formatCallDay } from "@/lib/earnings/format";
-import { percent } from "@/lib/earnings/labels";
 import { formatDay, formatNumber } from "@/lib/format";
 import { titleHead } from "@/lib/layout";
 import { hasRoleObservation, PERSON_ANCHORS, PERSON_ID_PATTERN, personCalls, personDetail, personRoleLabel, roleHistory } from "@/lib/people";
@@ -106,11 +105,6 @@ function callColumns(failed: ReadonlySet<string>): Array<ColumnDef<PersonCall>> 
             id: "title",
         },
         { cell: ({ row }) => row.original.participation.firm ?? "—", header: "Firm", id: "firm" },
-        {
-            cell: ({ row }) => <span className="tabular-nums">{percent(row.original.participation.confidence, 0)}</span>,
-            header: "Naming confidence",
-            id: "confidence",
-        },
     ];
 }
 

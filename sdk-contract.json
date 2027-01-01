@@ -270,17 +270,9 @@
       "tsName": "asOf",
       "pyName": "as_of"
     },
-    "as_of.gt": {
-      "tsName": "asOfGt",
-      "pyName": "as_of_gt"
-    },
     "as_of.gte": {
       "tsName": "asOfGte",
       "pyName": "as_of_gte"
-    },
-    "as_of.lt": {
-      "tsName": "asOfLt",
-      "pyName": "as_of_lt"
     },
     "as_of.lte": {
       "tsName": "asOfLte",
@@ -350,6 +342,10 @@
       "tsName": "clientReferenceId",
       "pyName": "client_reference_id"
     },
+    "coding_code": {
+      "tsName": "codingCode",
+      "pyName": "coding_code"
+    },
     "company": {
       "tsName": "company",
       "pyName": "company"
@@ -362,17 +358,9 @@
       "tsName": "concept",
       "pyName": "concept"
     },
-    "conference_date.gt": {
-      "tsName": "conferenceDateGt",
-      "pyName": "conference_date_gt"
-    },
     "conference_date.gte": {
       "tsName": "conferenceDateGte",
       "pyName": "conference_date_gte"
-    },
-    "conference_date.lt": {
-      "tsName": "conferenceDateLt",
-      "pyName": "conference_date_lt"
     },
     "conference_date.lte": {
       "tsName": "conferenceDateLte",
@@ -394,17 +382,9 @@
       "tsName": "dataset",
       "pyName": "dataset"
     },
-    "date.gt": {
-      "tsName": "dateGt",
-      "pyName": "date_gt"
-    },
     "date.gte": {
       "tsName": "dateGte",
       "pyName": "date_gte"
-    },
-    "date.lt": {
-      "tsName": "dateLt",
-      "pyName": "date_lt"
     },
     "date.lte": {
       "tsName": "dateLte",
@@ -438,10 +418,6 @@
       "tsName": "documentId",
       "pyName": "document_id"
     },
-    "document_version": {
-      "tsName": "documentVersion",
-      "pyName": "document_version"
-    },
     "duration": {
       "tsName": "duration",
       "pyName": "duration"
@@ -466,17 +442,9 @@
       "tsName": "eventId",
       "pyName": "event_id"
     },
-    "ex_date.gt": {
-      "tsName": "exDateGt",
-      "pyName": "ex_date_gt"
-    },
     "ex_date.gte": {
       "tsName": "exDateGte",
       "pyName": "ex_date_gte"
-    },
-    "ex_date.lt": {
-      "tsName": "exDateLt",
-      "pyName": "ex_date_lt"
     },
     "ex_date.lte": {
       "tsName": "exDateLte",
@@ -530,17 +498,9 @@
       "tsName": "fileId",
       "pyName": "file_id"
     },
-    "filed_at.gt": {
-      "tsName": "filedAtGt",
-      "pyName": "filed_at_gt"
-    },
     "filed_at.gte": {
       "tsName": "filedAtGte",
       "pyName": "filed_at_gte"
-    },
-    "filed_at.lt": {
-      "tsName": "filedAtLt",
-      "pyName": "filed_at_lt"
     },
     "filed_at.lte": {
       "tsName": "filedAtLte",
@@ -574,17 +534,9 @@
       "tsName": "fiscalYear",
       "pyName": "fiscal_year"
     },
-    "fiscal_year.gt": {
-      "tsName": "fiscalYearGt",
-      "pyName": "fiscal_year_gt"
-    },
     "fiscal_year.gte": {
       "tsName": "fiscalYearGte",
       "pyName": "fiscal_year_gte"
-    },
-    "fiscal_year.lt": {
-      "tsName": "fiscalYearLt",
-      "pyName": "fiscal_year_lt"
     },
     "fiscal_year.lte": {
       "tsName": "fiscalYearLte",
@@ -605,10 +557,6 @@
     "format": {
       "tsName": "format",
       "pyName": "format"
-    },
-    "from": {
-      "tsName": "from",
-      "pyName": "var_from"
     },
     "fund": {
       "tsName": "fund",
@@ -722,17 +670,9 @@
       "tsName": "listed",
       "pyName": "listed"
     },
-    "listing_date.gt": {
-      "tsName": "listingDateGt",
-      "pyName": "listing_date_gt"
-    },
     "listing_date.gte": {
       "tsName": "listingDateGte",
       "pyName": "listing_date_gte"
-    },
-    "listing_date.lt": {
-      "tsName": "listingDateLt",
-      "pyName": "listing_date_lt"
     },
     "listing_date.lte": {
       "tsName": "listingDateLte",
@@ -786,6 +726,10 @@
       "tsName": "mode",
       "pyName": "mode"
     },
+    "name": {
+      "tsName": "name",
+      "pyName": "name"
+    },
     "neighbors": {
       "tsName": "neighbors",
       "pyName": "neighbors"
@@ -822,17 +766,9 @@
       "tsName": "periodEnd",
       "pyName": "period_end"
     },
-    "period_end.gt": {
-      "tsName": "periodEndGt",
-      "pyName": "period_end_gt"
-    },
     "period_end.gte": {
       "tsName": "periodEndGte",
       "pyName": "period_end_gte"
-    },
-    "period_end.lt": {
-      "tsName": "periodEndLt",
-      "pyName": "period_end_lt"
     },
     "period_end.lte": {
       "tsName": "periodEndLte",
@@ -902,17 +838,9 @@
       "tsName": "qualitative",
       "pyName": "qualitative"
     },
-    "reference_date.gt": {
-      "tsName": "referenceDateGt",
-      "pyName": "reference_date_gt"
-    },
     "reference_date.gte": {
       "tsName": "referenceDateGte",
       "pyName": "reference_date_gte"
-    },
-    "reference_date.lt": {
-      "tsName": "referenceDateLt",
-      "pyName": "reference_date_lt"
     },
     "reference_date.lte": {
       "tsName": "referenceDateLte",
@@ -938,17 +866,9 @@
       "tsName": "role",
       "pyName": "role"
     },
-    "scheduled_at.gt": {
-      "tsName": "scheduledAtGt",
-      "pyName": "scheduled_at_gt"
-    },
     "scheduled_at.gte": {
       "tsName": "scheduledAtGte",
       "pyName": "scheduled_at_gte"
-    },
-    "scheduled_at.lt": {
-      "tsName": "scheduledAtLt",
-      "pyName": "scheduled_at_lt"
     },
     "scheduled_at.lte": {
       "tsName": "scheduledAtLte",
@@ -990,10 +910,6 @@
       "tsName": "side",
       "pyName": "side"
     },
-    "snapshot": {
-      "tsName": "snapshot",
-      "pyName": "snapshot"
-    },
     "sort": {
       "tsName": "sort",
       "pyName": "sort"
@@ -1034,10 +950,6 @@
       "tsName": "statement",
       "pyName": "statement"
     },
-    "statement_kind": {
-      "tsName": "statementKind",
-      "pyName": "statement_kind"
-    },
     "status": {
       "tsName": "status",
       "pyName": "status"
@@ -1053,10 +965,6 @@
     "tag": {
       "tsName": "tag",
       "pyName": "tag"
-    },
-    "to": {
-      "tsName": "to",
-      "pyName": "to"
     },
     "topic": {
       "tsName": "topic",
@@ -1090,10 +998,6 @@
       "tsName": "transcriptPublishedAtLte",
       "pyName": "transcript_published_at_lte"
     },
-    "transcript_version": {
-      "tsName": "transcriptVersion",
-      "pyName": "transcript_version"
-    },
     "type": {
       "tsName": "type",
       "pyName": "type"
@@ -1105,14 +1009,6 @@
     "validate_only": {
       "tsName": "validateOnly",
       "pyName": "validate_only"
-    },
-    "version": {
-      "tsName": "version",
-      "pyName": "version"
-    },
-    "version_id": {
-      "tsName": "versionId",
-      "pyName": "version_id"
     },
     "webhook_id": {
       "tsName": "webhookId",
@@ -1366,9 +1262,7 @@
       "params": [
         "symbol",
         "ex_date.gte",
-        "ex_date.gt",
         "ex_date.lte",
-        "ex_date.lt",
         "sort",
         "fields",
         "limit",
@@ -1417,9 +1311,7 @@
       "tag": "Calendar",
       "params": [
         "date.gte",
-        "date.gt",
         "date.lte",
-        "date.lt",
         "sort",
         "fields",
         "limit",
@@ -1683,9 +1575,7 @@
       "params": [
         "series",
         "reference_date.gte",
-        "reference_date.gt",
         "reference_date.lte",
-        "reference_date.lt",
         "sort",
         "fields",
         "limit",
@@ -1718,9 +1608,7 @@
       "params": [
         "series",
         "reference_date.gte",
-        "reference_date.gt",
         "reference_date.lte",
-        "reference_date.lt",
         "sort",
         "fields",
         "limit",
@@ -1753,9 +1641,7 @@
       "params": [
         "series",
         "reference_date.gte",
-        "reference_date.gt",
         "reference_date.lte",
-        "reference_date.lt",
         "sort",
         "fields",
         "limit",
@@ -1787,9 +1673,7 @@
       "tag": "Macro",
       "params": [
         "date.gte",
-        "date.gt",
         "date.lte",
-        "date.lt",
         "sort",
         "fields",
         "limit",
@@ -1916,9 +1800,7 @@
         "fiscal_year",
         "fiscal_quarter",
         "fiscal_year.gte",
-        "fiscal_year.gt",
         "fiscal_year.lte",
-        "fiscal_year.lt",
         "as_of",
         "filing",
         "sort",
@@ -1944,9 +1826,7 @@
         "fiscal_year",
         "fiscal_quarter",
         "fiscal_year.gte",
-        "fiscal_year.gt",
         "fiscal_year.lte",
-        "fiscal_year.lt",
         "as_of",
         "filing",
         "sort",
@@ -1972,9 +1852,7 @@
         "fiscal_year",
         "fiscal_quarter",
         "fiscal_year.gte",
-        "fiscal_year.gt",
         "fiscal_year.lte",
-        "fiscal_year.lt",
         "as_of",
         "filing",
         "sort",
@@ -2000,9 +1878,7 @@
         "fiscal_year",
         "fiscal_quarter",
         "fiscal_year.gte",
-        "fiscal_year.gt",
         "fiscal_year.lte",
-        "fiscal_year.lt",
         "as_of",
         "filing",
         "sort",
@@ -2029,9 +1905,7 @@
         "fiscal_year",
         "fiscal_quarter",
         "fiscal_year.gte",
-        "fiscal_year.gt",
         "fiscal_year.lte",
-        "fiscal_year.lt",
         "as_of",
         "filing",
         "sort",
@@ -2058,9 +1932,7 @@
         "fiscal_year",
         "fiscal_quarter",
         "fiscal_year.gte",
-        "fiscal_year.gt",
         "fiscal_year.lte",
-        "fiscal_year.lt",
         "as_of",
         "filing",
         "sort",
@@ -2142,9 +2014,7 @@
         "period",
         "category",
         "fiscal_year.gte",
-        "fiscal_year.gt",
         "fiscal_year.lte",
-        "fiscal_year.lt",
         "sort",
         "fields",
         "limit",
@@ -2166,9 +2036,7 @@
         "period",
         "basis",
         "fiscal_year.gte",
-        "fiscal_year.gt",
         "fiscal_year.lte",
-        "fiscal_year.lt",
         "sort",
         "fields",
         "limit",
@@ -2190,9 +2058,7 @@
         "period",
         "horizon",
         "fiscal_year.gte",
-        "fiscal_year.gt",
         "fiscal_year.lte",
-        "fiscal_year.lt",
         "sort",
         "fields",
         "limit",
@@ -2218,9 +2084,7 @@
         "axis",
         "period",
         "fiscal_year.gte",
-        "fiscal_year.gt",
         "fiscal_year.lte",
-        "fiscal_year.lt",
         "fiscal_quarter",
         "sort",
         "fields",
@@ -2246,9 +2110,7 @@
         "axis",
         "period",
         "fiscal_year.gte",
-        "fiscal_year.gt",
         "fiscal_year.lte",
-        "fiscal_year.lt",
         "fiscal_quarter",
         "sort",
         "fields",
@@ -2338,9 +2200,7 @@
         "form",
         "items",
         "filed_at.gte",
-        "filed_at.gt",
         "filed_at.lte",
-        "filed_at.lt",
         "sort",
         "merge",
         "fields",
@@ -2439,9 +2299,7 @@
         "item",
         "exhibit_type",
         "filed_at.gte",
-        "filed_at.gt",
         "filed_at.lte",
-        "filed_at.lt",
         "limit",
         "cursor"
       ],
@@ -2461,14 +2319,11 @@
         "symbol",
         "accession",
         "filename",
-        "version_id",
         "form",
         "item",
         "exhibit_type",
         "filed_at.gte",
-        "filed_at.gt",
         "filed_at.lte",
-        "filed_at.lt",
         "limit",
         "cursor"
       ],
@@ -2619,7 +2474,7 @@
       "pyMethod": "list_note_topic_catalog"
     },
     "getDocumentVersion": {
-      "label": "GET /v1/document-versions/{version_id}",
+      "label": "GET /v1/filings/{accession}/documents/{name}",
       "operationId": "getDocumentVersion",
       "tag": "Filings",
       "params": [
@@ -2628,7 +2483,8 @@
         "printed",
         "neighbors",
         "footnotes",
-        "version_id"
+        "accession",
+        "name"
       ],
       "hasBody": false,
       "className": "FilingsApi",
@@ -2636,14 +2492,15 @@
       "pyMethod": "get_document_version"
     },
     "listDocumentSections": {
-      "label": "GET /v1/document-versions/{version_id}/sections",
+      "label": "GET /v1/filings/{accession}/documents/{name}/sections",
       "operationId": "listDocumentSections",
       "tag": "Filings",
       "params": [
         "outline",
         "limit",
         "cursor",
-        "version_id"
+        "accession",
+        "name"
       ],
       "hasBody": false,
       "className": "FilingsApi",
@@ -2651,11 +2508,12 @@
       "pyMethod": "list_document_sections"
     },
     "getDocumentFigure": {
-      "label": "GET /v1/document-versions/{version_id}/figures/{block_id}",
+      "label": "GET /v1/filings/{accession}/documents/{name}/figures/{block_id}",
       "operationId": "getDocumentFigure",
       "tag": "Filings",
       "params": [
-        "version_id",
+        "accession",
+        "name",
         "block_id"
       ],
       "hasBody": false,
@@ -2668,7 +2526,6 @@
       "operationId": "listFactPlaces",
       "tag": "Filings",
       "params": [
-        "document_version",
         "fact",
         "status",
         "as_of",
@@ -2880,11 +2737,10 @@
       "params": [
         "company",
         "owner",
-        "side",
+        "kind",
+        "coding_code",
         "filed_at.gte",
-        "filed_at.gt",
         "filed_at.lte",
-        "filed_at.lt",
         "transaction_date.gte",
         "transaction_date.lte",
         "is_derivative",
@@ -2919,9 +2775,7 @@
         "company",
         "owner",
         "as_of.gte",
-        "as_of.gt",
         "as_of.lte",
-        "as_of.lt",
         "is_derivative",
         "sort",
         "fields",
@@ -2945,8 +2799,7 @@
         "state",
         "include_unresolved",
         "limit",
-        "cursor",
-        "snapshot"
+        "cursor"
       ],
       "hasBody": false,
       "className": "InsiderTradesApi",
@@ -2958,7 +2811,6 @@
       "operationId": "getInsiderPosition",
       "tag": "Insider trades",
       "params": [
-        "snapshot",
         "id"
       ],
       "hasBody": false,
@@ -2971,7 +2823,6 @@
       "operationId": "listInsiderPositionObservations",
       "tag": "Insider trades",
       "params": [
-        "snapshot",
         "limit",
         "cursor",
         "id"
@@ -3054,8 +2905,8 @@
       "operationId": "getInsiderPerformance",
       "tag": "Insider trades",
       "params": [
-        "from",
-        "to",
+        "date.gte",
+        "date.lte",
         "fields",
         "owner"
       ],
@@ -3146,8 +2997,8 @@
       "operationId": "getPoliticianPerformance",
       "tag": "Politicians",
       "params": [
-        "from",
-        "to",
+        "date.gte",
+        "date.lte",
         "fields",
         "politician"
       ],
@@ -3166,9 +3017,7 @@
         "type",
         "current",
         "filed_at.gte",
-        "filed_at.gt",
         "filed_at.lte",
-        "filed_at.lt",
         "sort",
         "fields",
         "limit",
@@ -3187,9 +3036,7 @@
         "company",
         "owner",
         "filed_at.gte",
-        "filed_at.gt",
         "filed_at.lte",
-        "filed_at.lt",
         "sort",
         "fields",
         "limit",
@@ -3208,9 +3055,7 @@
         "stage",
         "is_spac",
         "listing_date.gte",
-        "listing_date.gt",
         "listing_date.lte",
-        "listing_date.lt",
         "company",
         "sort",
         "fields",
@@ -3298,9 +3143,7 @@
         "type",
         "status",
         "scheduled_at.gte",
-        "scheduled_at.gt",
         "scheduled_at.lte",
-        "scheduled_at.lt",
         "fiscal_year",
         "fiscal_quarter",
         "date_kind",
@@ -3469,7 +3312,6 @@
       "operationId": "getTranscript",
       "tag": "Transcripts",
       "params": [
-        "version",
         "layer",
         "include",
         "event_id"
@@ -3484,7 +3326,6 @@
       "operationId": "getTranscriptText",
       "tag": "Transcripts",
       "params": [
-        "version",
         "split",
         "event_id"
       ],
@@ -3512,8 +3353,6 @@
       "operationId": "getTranscriptDiff",
       "tag": "Transcripts",
       "params": [
-        "from",
-        "to",
         "event_id"
       ],
       "hasBody": false,
@@ -3532,9 +3371,7 @@
         "type",
         "mode",
         "conference_date.gte",
-        "conference_date.gt",
         "conference_date.lte",
-        "conference_date.lt",
         "limit",
         "cursor"
       ],
@@ -3558,9 +3395,7 @@
         "fiscal_quarter",
         "mode",
         "conference_date.gte",
-        "conference_date.gt",
         "conference_date.lte",
-        "conference_date.lt",
         "hits_per_group",
         "fields",
         "limit",
@@ -3583,9 +3418,7 @@
         "q",
         "source_type",
         "chunk_index",
-        "transcript_version",
         "filename",
-        "version_id",
         "block_id",
         "section_key",
         "fingerprint",
@@ -3609,7 +3442,6 @@
         "period_kind",
         "basis",
         "qualitative",
-        "statement_kind",
         "sort",
         "fields",
         "limit",
@@ -3648,9 +3480,7 @@
         "metric",
         "period_kind",
         "period_end.gte",
-        "period_end.gt",
         "period_end.lte",
-        "period_end.lt",
         "sort",
         "fields",
         "limit",
@@ -3670,9 +3500,7 @@
         "kpi",
         "period_kind",
         "period_end.gte",
-        "period_end.gt",
         "period_end.lte",
-        "period_end.lt",
         "segment",
         "sort",
         "fields",
@@ -4665,12 +4493,11 @@
       "Event",
       "EventCalendar",
       "EventCalendarCall",
-      "EventCalendarCallSource",
       "EventCalendarReport",
       "EventCalendarReportSource",
       "EventComparison",
-      "EventComparisonHedging",
       "EventComparisonNewTopicsInner",
+      "EventComparisonNumericSpecificity",
       "EventComparisonPriorEvent",
       "EventComparisonSlideDiff",
       "EventCountdownAlert",
@@ -4682,7 +4509,6 @@
       "EventCountdownAlertTrigger",
       "EventCountdownAlertTriggerInput",
       "EventCountdownFireDetails",
-      "EventObservationsInner",
       "EventOutline",
       "EventPeriodicReport",
       "EventRef",
@@ -4859,11 +4685,11 @@
       "IndicatorResolved",
       "IndicatorResolvedThreshold",
       "IndicatorTemplateRef",
+      "IndicatorTemplateRefInput",
       "Insider",
       "InsiderDerivativeTerms",
       "InsiderDetail",
       "InsiderDetailMeta",
-      "InsiderFieldEvidence",
       "InsiderHolding",
       "InsiderOwnerContribution",
       "InsiderOwnershipAccount",
@@ -4934,7 +4760,6 @@
       "InvestorDocument",
       "InvestorDocumentSearchHit",
       "Ipo",
-      "IpoClassificationReview",
       "IpoFinancialCoverageGap",
       "IpoFinancialCoverageWindow",
       "IpoFinancialFact",
@@ -5651,12 +5476,11 @@
       "Event",
       "EventCalendar",
       "EventCalendarCall",
-      "EventCalendarCallSource",
       "EventCalendarReport",
       "EventCalendarReportSource",
       "EventComparison",
-      "EventComparisonHedging",
       "EventComparisonNewTopicsInner",
+      "EventComparisonNumericSpecificity",
       "EventComparisonPriorEvent",
       "EventComparisonSlideDiff",
       "EventCountdownAlert",
@@ -5668,7 +5492,6 @@
       "EventCountdownAlertTrigger",
       "EventCountdownAlertTriggerInput",
       "EventCountdownFireDetails",
-      "EventObservationsInner",
       "EventOutline",
       "EventPeriodicReport",
       "EventRef",
@@ -5845,11 +5668,11 @@
       "IndicatorResolved",
       "IndicatorResolvedThreshold",
       "IndicatorTemplateRef",
+      "IndicatorTemplateRefInput",
       "Insider",
       "InsiderDerivativeTerms",
       "InsiderDetail",
       "InsiderDetailMeta",
-      "InsiderFieldEvidence",
       "InsiderHolding",
       "InsiderOwnerContribution",
       "InsiderOwnershipAccount",
@@ -5920,7 +5743,6 @@
       "InvestorDocument",
       "InvestorDocumentSearchHit",
       "Ipo",
-      "IpoClassificationReview",
       "IpoFinancialCoverageGap",
       "IpoFinancialCoverageWindow",
       "IpoFinancialFact",
@@ -6394,9 +6216,9 @@
   "provenance": {
     "repository": "https://github.com/outraday-org/invinite-data-api",
     "version": "1.0.0",
-    "specSha256": "a77f7372054f1ac9dfc65aeb82a12d9f6946e68a1f8be9f7567654fe4fd2a168",
+    "specSha256": "a6302dd537779da91be7f97288974faf4f9983e6f8c93c518bef9d8ad4ff8ebf",
     "sourceHashes": {
-      "openapi.json": "a77f7372054f1ac9dfc65aeb82a12d9f6946e68a1f8be9f7567654fe4fd2a168",
+      "openapi.json": "a6302dd537779da91be7f97288974faf4f9983e6f8c93c518bef9d8ad4ff8ebf",
       "openapitools.json": "0350a3db0a0a0adf49a7c7cdefe7eff466964480780e911b197763d202db1390",
       "package.json": "332ff3a5d1cd613f3fc00daefbc43bbf02e5887fa54c1afc9b081381390d365b",
       "scripts/check-data-sdk-names.ts": "c9a457198b6002ee3050acae3a16c6411500347766e30df3b5768f19c3ca0d0f",
@@ -6404,8 +6226,8 @@
       "scripts/reference-artifacts.ts": "0ef8e67cb5454a3f50f43de77b0be1aebb7897164ddf3f5288b58dc7d0f47255",
       "sdks/data/config/python.json": "68c0ccd86b45cee1ba843200768b09b3de28d6aa6fd86173d8d7cd686c421e12",
       "sdks/data/config/typescript.json": "588d098d33cca3238b7e24f2506d8786db515e6d48a318d9720e8bd304a5016d",
-      "sdks/data/readme/python.md": "895ef5eca69d230aec2f507b79f47a2a25f67c183290bec94f83a7211c417f80",
-      "sdks/data/readme/typescript.md": "20312516d05fdf79efeadd994d6eef3e286254d9901a763b391c7910e9b9338c",
+      "sdks/data/readme/python.md": "004d88c8193c34b61aceb6be6a35ff1a0b7b78707c6b76951179d90d41b66afc",
+      "sdks/data/readme/typescript.md": "07a5a35175820c27e5f6e9c813981755865b77af568ad541e5d81510329d1af0",
       "sdks/data/sdk-naming.ts": "76bcc0b4c1e5a35d5bf6098f7ab0fa0aea4e56a2bcca5f2be68a911d8d90b6eb",
       "sdks/data/templates/python/api_client.mustache": "01bcd9692e2fbf87dddeb9624fd8938bd112a4784883103bfea55f431960bec9",
       "sdks/data/templates/python/bulk_load.mustache": "cdd263f6f82faafc8e91b34c734a227c1166ade60a18a2bf1cfb1c527edbb399",
@@ -6428,7 +6250,7 @@
       "sdks/data/templates/typescript/pagination.mustache": "791dca34379f51b41544f3af56b50b404fa77e7ceaa1e38d8d3ebca9f1da7be2",
       "sdks/data/templates/typescript/webhooks.mustache": "ccac959040569b6b0077e4f0d2ea12faeba39059576588ddd6f0bffda21274da"
     },
-    "revision": "1a167b0f8c2996135b4354ffbd06e19a61281814",
-    "fingerprint": "5ab0a6cd70b03c015d877782218e94bdb3d70f20ad76bc83523fa1f6356b87ef"
+    "revision": "970e0919fa8b56fa18851643fda7f40f8624f854",
+    "fingerprint": "4e3c74a60f31cb9ee9d539172a6b895709ffbf6faded84622e9867871c905f94"
   }
 }

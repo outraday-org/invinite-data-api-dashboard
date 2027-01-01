@@ -25,8 +25,8 @@ const OUTLINE: V2EventOutlineResponse = {
         { analyst: { ...analyst, firm: null, name: null }, is_follow_up: true, seq: 5, start_ms: 150_000, title: null, turn_index: null },
     ],
     topics: [
-        { seq: 1, speaker: { name: "Ann Lee", person_id: null, speaker_label: "A", title: "CEO" }, start_ms: 40_000, title: "Services growth", turn_index: 0, turn_position: 0.4 },
-        { seq: 2, speaker: { name: "Ann Lee", person_id: null, speaker_label: "A", title: "CEO" }, start_ms: 60_000, title: "Margins", turn_index: 0, turn_position: null },
+        { seq: 1, speaker: { name: "Ann Lee", person_id: null, title: "CEO" }, start_ms: 40_000, title: "Services growth", turn_index: 0, turn_position: 0.4 },
+        { seq: 2, speaker: { name: "Ann Lee", person_id: null, title: "CEO" }, start_ms: 60_000, title: "Margins", turn_index: 0, turn_position: null },
     ],
     transcript_version: 3,
 };

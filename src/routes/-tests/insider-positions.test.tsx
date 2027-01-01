@@ -99,7 +99,7 @@ beforeEach(() => {
 afterEach(cleanup);
 
 it("defaults to Trades, visits Positions and Holdings lazily and keeps unrelated search state on tab navigation", () => {
-    mocks.search = { from: "2026-01-01", kind: "derivative", owner: "0000123456", side: "buy", sort: "oldest", unrelated: "preserved" };
+    mocks.search = { from: "2026-01-01", kind: "derivative", owner: "0000123456", sort: "oldest", txn: "purchase", unrelated: "preserved" };
 
     const { rerender } = render(<Page />);
 
@@ -109,7 +109,7 @@ it("defaults to Trades, visits Positions and Holdings lazily and keeps unrelated
 
     expect(mocks.positions).toHaveBeenLastCalledWith(expect.objectContaining({ enabled: false }), null);
 
-    expect(mocks.trades).toHaveBeenLastCalledWith(expect.objectContaining({ company: "AAPL", side: "buy", sort: "filed_at" }));
+    expect(mocks.trades).toHaveBeenLastCalledWith(expect.objectContaining({ company: "AAPL", kind: "purchase", sort: "filed_at" }));
 
     expect(mocks.holdings).toHaveBeenLastCalledWith(expect.objectContaining({ company: "", owner: undefined }));
 
@@ -117,7 +117,7 @@ it("defaults to Trades, visits Positions and Holdings lazily and keeps unrelated
 
     expect(mocks.navigate).toHaveBeenCalledWith(expect.objectContaining({ replace: false }));
 
-    expect(mocks.search).toMatchObject({ side: "buy", sort: "oldest", tab: "positions", unrelated: "preserved" });
+    expect(mocks.search).toMatchObject({ sort: "oldest", tab: "positions", txn: "purchase", unrelated: "preserved" });
 
     rerender(<Page />);
 
@@ -128,7 +128,7 @@ it("defaults to Trades, visits Positions and Holdings lazily and keeps unrelated
 
     expect(screen.queryByRole("button", { name: "Order" })).toBeNull();
 
-    expect(screen.queryByRole("button", { name: "Side" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Transaction" })).toBeNull();
 
     expect(mocks.trades).toHaveBeenLastCalledWith(expect.objectContaining({ company: "", owner: undefined }));
 
@@ -306,8 +306,6 @@ it("loads pinned evidence on demand and closes it on scope change or restart", (
     expect(mocks.positions).toHaveBeenLastCalledWith(expect.anything(), { id: targetGrant.id, walkKey: "fixture-walk" });
 
     const dialog = screen.getByRole("dialog", { name: "Position sources" });
-
-    expect(within(dialog).getByText("The units vest on the stated anniversary.")).toBeInTheDocument();
 
     expect(within(dialog).getByRole("link", { name: "EDGAR" })).toHaveAttribute("href", targetGrant.sources[0].document_url);
 

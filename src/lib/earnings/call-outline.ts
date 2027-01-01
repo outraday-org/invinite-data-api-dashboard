@@ -26,7 +26,7 @@ export type OutlineEntry = {
     who: null | string;
 };
 
-type PlacedTurn = Pick<TranscriptTurn, "speaker_label" | "start_ms">;
+type PlacedTurn = Pick<TranscriptTurn, "name" | "start_ms">;
 
 type Question = Pick<V2QaPair, "analyst" | "is_follow_up" | "seq">;
 
@@ -44,8 +44,8 @@ function questionEntry({ analyst, is_follow_up: isFollowUp, seq }: Question, tit
 }
 
 /** The shown turn a moment of the call is in: the speaker's own that starts then, else the last one begun; -1 = none. */
-function turnAt(ms: number, speakerLabel: string, turns: ReadonlyArray<PlacedTurn>) {
-    const own = turns.findIndex(turn => turn.start_ms === ms && turn.speaker_label === speakerLabel);
+function turnAt(ms: number, name: null | string, turns: ReadonlyArray<PlacedTurn>) {
+    const own = turns.findIndex(turn => turn.start_ms === ms && name !== null && turn.name === name);
 
     return own === -1 ? turns.reduce((last, turn, index) => (turn.start_ms !== null && turn.start_ms <= ms ? index : last), -1) : own;
 }
@@ -88,7 +88,7 @@ export function outlineEntries({ outline, served, turns }: {
 
         const named = servedIndex === null ? -1 : shownTurnIndex(served, servedIndex);
 
-        const turnIndex = named === -1 && ms !== null ? turnAt(ms, analyst.speaker_label, turns) : named;
+        const turnIndex = named === -1 && ms !== null ? turnAt(ms, analyst.name, turns) : named;
 
         return questionEntry(question, title, ms, turnIndex === -1 ? null : { ms, position: shareOfTurn(ms, turnIndex, turns), turnIndex });
     });

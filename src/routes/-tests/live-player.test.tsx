@@ -643,7 +643,7 @@ describe("the live transcript on TurnBlock", () => {
 
         expect(within(transcript).getByText("Speaker 2")).toBeDefined();
 
-        expect(within(transcript).getByText("live").closest("[title]")?.getAttribute("title")).toBe("provisional — from question cue, confidence 0.90");
+        expect(within(transcript).getByText("live").closest("[title]")?.getAttribute("title")).toBe("provisional name, it may still change");
 
         expect(within(transcript).getByText("and the rest").className).toContain("italic");
 

@@ -10,7 +10,7 @@ import { INSIDERS_SORTS, isRankingSort, POLITICIANS_SORTS, rankingColumnLabel } 
 
 const spec = JSON.parse(readFileSync(new URL("../../../openapi.json", import.meta.url), "utf8")) as { paths: Record<string, { get: { parameters: unknown } }> };
 
-const insider = (id: string, filedAt: string): V2InsiderTrade => ({ coding_code: "P", filed_at: filedAt, id, side: "buy" }) as V2InsiderTrade;
+const insider = (id: string, filedAt: string): V2InsiderTrade => ({ coding_code: "P", filed_at: filedAt, id, kind: "purchase" }) as V2InsiderTrade;
 
 const politician = (id: string, filedAt: string): V2PoliticianTrade => ({ filed_at: filedAt, id, side: "purchase" }) as V2PoliticianTrade;
 
@@ -57,7 +57,7 @@ describe("the Trades feed's requests and live subscriptions", () => {
         const search = tradesFeedSearchSchema.parse({ company: "aapl,msft", side: "buy" });
 
         expect(feedRequests(search)).toEqual({
-            insiders: { company: "AAPL,MSFT", enabled: true, side: "buy" },
+            insiders: { company: "AAPL,MSFT", enabled: true, kind: "purchase" },
             politicians: { chamber: undefined, company: "AAPL,MSFT", enabled: true, side: "purchase" },
         });
 

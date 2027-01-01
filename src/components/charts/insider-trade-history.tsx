@@ -39,9 +39,9 @@ export function InsiderHistoryTooltip({ cumulative = true, point }: { cumulative
         <div className="bg-popover text-popover-foreground w-80 max-w-[calc(100vw-2rem)] rounded-lg border p-3 text-xs shadow-lg">
             <div className="mb-2 font-medium">{point.day ? formatDay(point.day) : "Start · 0"}</div>
             <dl className="grid grid-cols-[1fr_auto] gap-x-5 gap-y-1 tabular-nums">
-                <dt>Buys / acquired</dt>
+                <dt>Bought</dt>
                 <dd className="text-right">{formatShares(point.bought)}</dd>
-                <dt>Sells / disposed</dt>
+                <dt>Sold</dt>
                 <dd className="text-right">{formatShares(point.sold)}</dd>
                 <dt className="font-medium">{cumulative ? "Cumulative net quantity" : "Daily net quantity"}</dt>
                 <dd className="text-right font-medium">{formatShares(cumulative ? point.cumulative : point.bought - point.sold)}</dd>
@@ -82,10 +82,11 @@ export function InsiderTradeHistory({ rows }: { rows: ReadonlyArray<V2InsiderTra
     const description = (
         <>
             <span className="tabular-nums">{`${formatShares(rows.length)} loaded ${rows.length === 1 ? "row" : "rows"} · ${formatShares(history.plottedCount)} plotted`}</span>
+            {history.otherCount > 0 && <span>{` · ${formatShares(history.otherCount)} not an open-market purchase or sale`}</span>}
             {history.skippedCount > 0 && <span>{` · ${formatShares(history.skippedCount)} excluded: transaction date or valid quantity unavailable`}</span>}
             <span className="mt-1 block">
                 {mode === "cumulative" ? "Cumulative shares bought minus sold from 0" : "Daily shares bought (positive) and sold (negative)"}
-                , by traded day, for the table’s current filters. Includes acquisitions/dispositions such as awards and gifts; not an ownership balance.
+                , by traded day, for the table’s current filters. Open-market purchases and sales only: grants, exercises, tax withholding and gifts are not counted; not an ownership balance.
             </span>
             {chartType === "bar" && <span className="block">{mode === "cumulative" ? "Bars show each insider’s cumulative net quantity; the line shows the total net." : "Bars are colored by insider; buys stack above 0 and sells below 0."}</span>}
             {history.derivativeCount > 0 && <span className="block">Includes reported derivative units alongside shares.</span>}
@@ -97,7 +98,7 @@ export function InsiderTradeHistory({ rows }: { rows: ReadonlyArray<V2InsiderTra
             <div className="space-y-1 py-3">
                 <div className="text-sm font-medium">Insider trading history</div>
                 <p className="text-muted-foreground text-xs">{description}</p>
-                <p className="text-muted-foreground text-xs">No loaded transactions have a valid traded date and quantity to plot.</p>
+                <p className="text-muted-foreground text-xs">No loaded open-market purchase or sale has a valid traded date and quantity to plot.</p>
             </div>
         );
     }
@@ -167,8 +168,8 @@ export function InsiderTradeHistory({ rows }: { rows: ReadonlyArray<V2InsiderTra
                             : (
                                     <>
                                         <Legend wrapperStyle={{ fontSize: 12 }} />
-                                        <Line dataKey="bought" dot={points.length < 32} isAnimationActive={false} name="Buys / acquired" stroke="var(--series-3)" strokeWidth={2} type="linear" />
-                                        <Line dataKey="disposed" dot={points.length < 32} isAnimationActive={false} name="Sells / disposed" stroke="var(--series-2)" strokeWidth={2} type="linear" />
+                                        <Line dataKey="bought" dot={points.length < 32} isAnimationActive={false} name="Bought" stroke="var(--series-3)" strokeWidth={2} type="linear" />
+                                        <Line dataKey="disposed" dot={points.length < 32} isAnimationActive={false} name="Sold" stroke="var(--series-2)" strokeWidth={2} type="linear" />
                                     </>
                                 )}
                 </Chart>

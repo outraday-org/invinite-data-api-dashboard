@@ -215,8 +215,6 @@ describe("GuidanceTable financial presentation", () => {
 
         expect(onMetricClick).toHaveBeenCalledWith(item);
 
-        expect(item.confidence).toBe(0.81);
-
         expect(item.source_url).toContain("sec.gov");
 
         expect(item.sources?.[0].sentence).toBe("Hidden source evidence remains accessible.");
@@ -224,7 +222,7 @@ describe("GuidanceTable financial presentation", () => {
         expect(screen.queryByText("Hidden source evidence remains accessible.")).toBeNull();
     });
 
-    it("shows the mixed Apple sample under specific names, kinds and honest comparisons", () => {
+    it("shows the mixed Apple sample under specific names, no statement type and honest comparisons", () => {
         const base = { ...GUIDANCE_POINT_VALUES[0], direction: "new" as const };
 
         const rows = [
@@ -253,21 +251,13 @@ describe("GuidanceTable financial presentation", () => {
 
         render(<GuidanceTable eventId="aapl-call" onMetricClick={onMetricClick} />);
 
-        expect(screen.getAllByRole("columnheader").map(header => header.textContent)).toEqual(["Metric", "Type", "Period", "Outlook", "Comparison"]);
+        expect(screen.getAllByRole("columnheader").map(header => header.textContent)).toEqual(["Metric", "Period", "Outlook", "Comparison"]);
 
         for (const value of ["17%", "$0.27", "$300M", "8% – 9%", "7% – 10%", "$110B"]) {
             expect(screen.getByText(value)).toBeInTheDocument();
         }
 
         expect(screen.getByText("Other income and expense, net")).toBeInTheDocument();
-
-        expect(screen.getByText("Declared dividend")).toHaveAttribute("title", "A declared dividend, not a payment.");
-
-        expect(screen.getByText("Authorized repurchase")).toBeInTheDocument();
-
-        expect(screen.getByText("Capital allocation intention")).toBeInTheDocument();
-
-        expect(screen.getAllByText("Unclassified")).toHaveLength(1);
 
         expect(screen.queryByText(/^Other$/)).toBeNull();
 
@@ -287,31 +277,6 @@ describe("GuidanceTable financial presentation", () => {
         fireEvent.click(second);
 
         expect(onMetricClick.mock.calls.map(([item]) => item.metric_normalized)).toEqual(["other:greater-china-mix", "other:greater-china-mix--0123456789abcdef01234567"]);
-    });
-
-    it("omits the Type column for plain outlooks and shows a lone unclassified row as unclassified", () => {
-        const answer = (data: Array<unknown>) => vi.mocked(useV2GuidanceInfinite).mockReturnValue({
-            data: { pages: [{ data }] },
-            error: null,
-            fetchNextPage: vi.fn(),
-            hasNextPage: false,
-            isFetchingNextPage: false,
-            isLoading: false,
-        } as unknown as ReturnType<typeof useV2GuidanceInfinite>);
-
-        answer([QUALITATIVE_GUIDANCE]);
-
-        const { rerender } = render(<GuidanceTable eventId="e" onMetricClick={vi.fn()} />);
-
-        expect(screen.queryByRole("columnheader", { name: "Type" })).toBeNull();
-
-        answer([{ ...QUALITATIVE_GUIDANCE, statement_kind: null }]);
-
-        rerender(<GuidanceTable eventId="e" onMetricClick={vi.fn()} />);
-
-        expect(screen.getByText("Unclassified")).toBeInTheDocument();
-
-        expect(screen.queryByText("Outlook", { selector: "span" })).toBeNull();
     });
 
     it("renders all point values across pages under their source labels", () => {

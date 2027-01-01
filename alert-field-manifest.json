@@ -1982,21 +1982,6 @@
     },
     {
       "type": "indicator",
-      "path": "template.version",
-      "cardinality": "one",
-      "max": null,
-      "required": false,
-      "kind": "number",
-      "source": null,
-      "unit": "version",
-      "bounds": {
-        "minimum": 1,
-        "maximum": 9007199254740991,
-        "integer": true
-      }
-    },
-    {
-      "type": "indicator",
       "path": "template.inputs",
       "kind": "structure",
       "cardinality": "one",
@@ -3871,13 +3856,13 @@
   "provenance": {
     "repository": "https://github.com/outraday-org/invinite-data-api",
     "version": "1.0.0",
-    "specSha256": "a77f7372054f1ac9dfc65aeb82a12d9f6946e68a1f8be9f7567654fe4fd2a168",
+    "specSha256": "a6302dd537779da91be7f97288974faf4f9983e6f8c93c518bef9d8ad4ff8ebf",
     "sourceHashes": {
-      "openapi.json": "a77f7372054f1ac9dfc65aeb82a12d9f6946e68a1f8be9f7567654fe4fd2a168",
+      "openapi.json": "a6302dd537779da91be7f97288974faf4f9983e6f8c93c518bef9d8ad4ff8ebf",
       "package.json": "332ff3a5d1cd613f3fc00daefbc43bbf02e5887fa54c1afc9b081381390d365b",
       "scripts/alert-field-manifest.ts": "23f995e46cd9fb1c39e8a4c1459721038e6e8e752f5e8b0ff9585be9f41bba25",
       "scripts/export-reference.ts": "09bdb603983b5b6e8b98ffdfca67c1d452f78dabaee1e0d48b67b19aa8ebe0b2",
-      "scripts/generate-alert-contract.ts": "c40b85d3e34cddcaff89f60b33285d0553801330dfa59ccff07455304ffa8d37",
+      "scripts/generate-alert-contract.ts": "8fb6fe11ea72087e7c7d36a750e1271fd7a5e57fb7ac0f795ca4a86e7e100cb6",
       "scripts/reference-artifacts.ts": "0ef8e67cb5454a3f50f43de77b0be1aebb7897164ddf3f5288b58dc7d0f47255",
       "src/alerts/catalogs/dividendTypes.ts": "1876a4d15c7d4111c567be333bee3f5c34ad0293326168a326c240c1b3d8a6cb",
       "src/alerts/catalogs/eightKItems.ts": "fe3093cd08561d44f4713d0a793fbf600effed9b8251f8c286b6e75762317410",
@@ -3893,7 +3878,7 @@
       "src/alerts/conditions/evaluation.ts": "ec9b5ec219865492781ab2e9a8fa0b6b099f4913f9a9afb94167c584d81dfb2f",
       "src/alerts/conditions/eventCountdown.ts": "7d48a7aaa7ca09635e916833d45c8aa4a438988632658ceaa6ebcc6ead3d825c",
       "src/alerts/conditions/filing.ts": "3d481e9e62c6d84133a0504d80e56eccb4a22a133997daa210bf8edfa55cb301",
-      "src/alerts/conditions/filingEvents.ts": "9ffbe4a010891abe33323de479a5dce6d70fd9eab362a0ec4543c264e61a19b7",
+      "src/alerts/conditions/filingEvents.ts": "367ea19ea7ee52400ca2c1ecde82d6eab41ce66de3e46f726540ac4f50d35a89",
       "src/alerts/conditions/filingKeyword.ts": "56ca6a2f8168517c396601f2fd98ebeb28d4881c5612b0f423ce225dd6bf8b12",
       "src/alerts/conditions/fundamentalMetric.ts": "eab35d9851b37195bcc8311c70340b11242ef0f12d5ce2b4560d6e4f1e170413",
       "src/alerts/conditions/halt.ts": "544339e6577b9be103433282a5a983ea03ab8523b62081429ce8e2c1b54b79b4",
@@ -3904,14 +3889,14 @@
       "src/alerts/conditions/newsKeyword.ts": "4ba3657885987308041c1fd483bab0ce7ece5075d05cba29fd5ec035ebec8303",
       "src/alerts/conditions/price.ts": "6535c6d2216c00057ace9e5b7327d475fbf7c1481b9f0ee814481f27f76b9e34",
       "src/alerts/conditions/script.ts": "bef0fb4bfd28277d92290e48f28f0a2e1184581e5f32c57a37ebf2891be5f2fc",
-      "src/alerts/fieldManifestFacts.ts": "0083b346126cf05fbda47138f663ffd9a55a4eea0d8a50aa523fc91878d6e1be",
+      "src/alerts/fieldManifestFacts.ts": "ade284c6783813cae1dc9af6ec0b050bdf15ab5efea127a2d0034ab4445319a6",
       "src/alerts/rules/filingFormRules.ts": "0bcd38826c2806530fdd84e385555ffdaef3818aa2f4a7e6135fefafe28f3af7",
       "src/alerts/rules/filingFormSelection.ts": "9f5181d391e4ccca6610b5991010844ee020b7e82dd1c819df91da38bdd9e074",
       "src/alerts/types.ts": "31e3c9fe9c17f99391641d15ab81233af3ec2f697fc34e119081c6b9b092a134",
       "src/lib/macro/catalog.ts": "2130d3a030bd3d5f1fc5bc6099a2fc35942f68033ad98058620d30177f7e9be8",
       "src/lib/news/constants.ts": "f071269c4d6e3a97f2247dd2694d26227dc4a571d3933938bc79af18022ef7f3"
     },
-    "revision": "1a167b0f8c2996135b4354ffbd06e19a61281814",
-    "fingerprint": "6276ea2582b9ae934671e2be58ac39e84afb5918b2eb1883ddf85bbfbbf3e3e3"
+    "revision": "970e0919fa8b56fa18851643fda7f40f8624f854",
+    "fingerprint": "26999e070a24fdbd816bf2f9c4c298409dcb2f01abbeddaf10fdc9b278af0d7f"
   }
 }

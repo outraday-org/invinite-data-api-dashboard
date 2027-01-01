@@ -39,7 +39,6 @@ const doc = (id: string, category: null | string, group: null | string, section:
 });
 
 const event = (overrides: Partial<CallEvent> = {}): CallEvent => ({
-    call_time_source: "wire",
     event_id: "e1",
     event_title: null,
     event_type: "earnings_call",
@@ -53,6 +52,7 @@ const event = (overrides: Partial<CallEvent> = {}): CallEvent => ({
     // 2026-08-27 00:30 UTC = Aug 26, 8:30 PM in New York.
     scheduled_at: "2026-08-27T00:30:00.000Z",
     symbol: "ACME",
+    time_status: "confirmed",
     ...overrides,
 });
 
@@ -309,7 +309,7 @@ describe("callPlacement / callEntries", () => {
     });
 
     it("places a date-only call on its UTC date, never the previous New York day", () => {
-        const dateOnly = event({ call_time_source: null, fiscal_quarter: null, fiscal_year: null, scheduled_at: "2027-01-01T00:00:00.000Z" });
+        const dateOnly = event({ fiscal_quarter: null, fiscal_year: null, scheduled_at: "2027-01-01T00:00:00.000Z", time_status: "date_only" });
 
         expect(callPlacement(dateOnly, new Map())).toBe("earnings/cy2027/01-01");
 

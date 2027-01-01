@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { calendarPresetWindow, dayHeading, groupEventsByNewYorkDay, isoWeekNumber, presetOf, weekDaysOf } from "./calendar-groups";
 
-const at = (scheduled_at: string, timed = true) => ({ call_time_source: timed ? "wire" as const : null, id: scheduled_at, scheduled_at });
+const at = (scheduled_at: string, timed = true) => ({ id: scheduled_at, scheduled_at, time_status: timed ? "confirmed" as const : "date_only" as const });
 
 describe("groupEventsByNewYorkDay", () => {
     it("groups by the New York day across the DST change (2026-11-01, EDT → EST)", () => {

@@ -60,34 +60,34 @@ describe("Insider Positions server functions", () => {
     it.each([undefined, false, true])("sends only the deliberate include_unresolved value (%s)", async (includeUnresolved) => {
         await listInsiderPositions({ data: {
             apiKey: "fixture-key", company: "CAT,123", cursor: "cursor.signature", includeUnresolved,
-            isDerivative: false, limit: 200, owner: "0000123456,987", securityClass: "common:A", snapshot: "pin.signature", state: "all",
+            isDerivative: false, limit: 200, owner: "0000123456,987", securityClass: "common:A", state: "all",
         } });
 
         const params = new URL(calledRequest().url).searchParams;
 
         expect(Object.fromEntries(params)).toEqual({
             company: "CAT,123", cursor: "cursor.signature", is_derivative: "false",
-            limit: "200", owner: "0000123456,987", security_class: "common:A", snapshot: "pin.signature", state: "all",
+            limit: "200", owner: "0000123456,987", security_class: "common:A", state: "all",
             ...(includeUnresolved === undefined ? {} : { include_unresolved: String(includeUnresolved) }),
         });
     });
 
-    it("accepts owner scope and keeps a pinned issue detail and its pages on their own GET routes", async () => {
+    it("accepts owner scope and keeps an issue detail and its pages on their own GET routes", async () => {
         await listInsiderPositions({ data: { apiKey: "fixture-key", owner: "123" } });
 
         expect(calledRequest().url).toBe("https://api.example.test/v1/insider-positions?owner=123");
 
-        await getInsiderPosition({ data: { apiKey: "fixture-key", id: "issue-1", snapshot: "pin.signature" } });
+        await getInsiderPosition({ data: { apiKey: "fixture-key", id: "issue-1" } });
 
-        expect(calledRequest().url).toBe("https://api.example.test/v1/insider-positions/issue-1?snapshot=pin.signature");
+        expect(calledRequest().url).toBe("https://api.example.test/v1/insider-positions/issue-1");
 
         await listInsiderPositionObservations({ data: {
-            apiKey: "fixture-key", cursor: "observation.signature", id: "issue-1", limit: 5, snapshot: "pin.signature",
+            apiKey: "fixture-key", cursor: "observation.signature", id: "issue-1", limit: 5,
         } });
 
         expect(new URL(calledRequest().url)).toMatchObject({
             pathname: "/v1/insider-positions/issue-1/observations",
-            search: "?cursor=observation.signature&limit=5&snapshot=pin.signature",
+            search: "?cursor=observation.signature&limit=5",
         });
     });
 
@@ -100,9 +100,9 @@ describe("Insider Positions server functions", () => {
         { owner: "CAT" },
         { company: "CAT", limit: 201 },
         { company: "CAT", limit: 0 },
-        { company: "CAT", cursor: "invalid-token" },
         { company: "CAT", securityClass: "a".repeat(129) },
-        { company: "CAT", snapshot: `${"a".repeat(4095)}.b` },
+        { company: "CAT", cursor: "a".repeat(4097) },
+        { company: "CAT", snapshot: "pin.signature" },
     ])("refuses an invalid list request before fetch: %j", async (params) => {
         await expect(listInsiderPositions({ data: { apiKey: "fixture-key", ...params } })).rejects.toThrow();
 
@@ -110,7 +110,7 @@ describe("Insider Positions server functions", () => {
     });
 
     it.each(["bad/id", "..", "", "a".repeat(129)])("rejects malformed drilldown id %s before fetch", async (id) => {
-        await expect(getInsiderPosition({ data: { apiKey: "fixture-key", id, snapshot: "pin.signature" } })).rejects.toThrow();
+        await expect(getInsiderPosition({ data: { apiKey: "fixture-key", id } })).rejects.toThrow();
 
         expect(mocks.fetch).not.toHaveBeenCalled();
     });
@@ -120,7 +120,7 @@ describe("Insider Positions server functions", () => {
 
         mocks.getRequest.mockReturnValue(new Request("https://dashboard.example.test/_serverFn", { signal: controller.signal }));
 
-        await getInsiderPosition({ data: { apiKey: "fixture-key", id: "issue-1", snapshot: "pin.signature" } });
+        await getInsiderPosition({ data: { apiKey: "fixture-key", id: "issue-1" } });
 
         const request = calledRequest();
 
@@ -133,11 +133,11 @@ describe("Insider Positions server functions", () => {
 
     it("retains the upstream typed restart problem", async () => {
         mocks.fetch.mockResolvedValueOnce(Response.json({
-            code: "restart_required", detail: "Read a fresh snapshot.", request_id: "req_test", status: 409,
+            code: "restart_required", detail: "Read the list again from the first page.", request_id: "req_test", status: 409,
             title: "Snapshot expired", type: "about:blank",
         }, { status: 409 }));
 
-        await expect(getInsiderPosition({ data: { apiKey: "fixture-key", id: "issue-1", snapshot: "pin.signature" } }))
+        await expect(getInsiderPosition({ data: { apiKey: "fixture-key", id: "issue-1" } }))
             .rejects.toMatchObject({ code: "restart_required", requestId: "req_test", status: 409 });
     });
 });

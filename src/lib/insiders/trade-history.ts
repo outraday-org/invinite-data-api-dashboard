@@ -66,7 +66,10 @@ function validDay(day: null | string): day is string {
     return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === day;
 }
 
-/** The loaded table's acquired/disposed quantities, ordered by actual transaction day rather than filing day. */
+/**
+ * The loaded rows' open-market purchases (`bought`) and sales (`sold`), ordered by actual transaction day rather than
+ * filing day. Grants, exercises, gifts and the other kinds are not trades: counted in `otherCount`, never plotted.
+ */
 export function insiderTradeHistory(rows: ReadonlyArray<V2InsiderTrade>) {
     const days = new Map<string, Map<string, InsiderDayActivity>>();
 
@@ -74,7 +77,15 @@ export function insiderTradeHistory(rows: ReadonlyArray<V2InsiderTrade>) {
 
     let derivativeCount = 0;
 
+    let otherCount = 0;
+
     for (const row of rows) {
+        if (row.kind !== "purchase" && row.kind !== "sale") {
+            otherCount++;
+
+            continue;
+        }
+
         if (!validDay(row.transaction_date) || !Number.isFinite(row.shares) || row.shares < 0) continue;
 
         const owners = days.get(row.transaction_date) ?? new Map<string, InsiderDayActivity>();
@@ -83,7 +94,7 @@ export function insiderTradeHistory(rows: ReadonlyArray<V2InsiderTrade>) {
 
         const owner = owners.get(id) ?? { bought: 0, id, name: row.reporting_person_name || "Unnamed insider", sold: 0 };
 
-        if (row.side === "buy") owner.bought += row.shares;
+        if (row.kind === "purchase") owner.bought += row.shares;
         else owner.sold += row.shares;
 
         owners.set(id, owner);
@@ -113,5 +124,5 @@ export function insiderTradeHistory(rows: ReadonlyArray<V2InsiderTrade>) {
         points.push({ bought, cumulative, day, insiders, sold });
     }
 
-    return { derivativeCount, plottedCount, points, skippedCount: rows.length - plottedCount };
+    return { derivativeCount, otherCount, plottedCount, points, skippedCount: rows.length - plottedCount - otherCount };
 }

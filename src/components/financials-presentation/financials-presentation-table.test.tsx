@@ -67,11 +67,7 @@ const fact = (
     children,
     currency: "USD",
     metric_id: id,
-    proof_status: "complete",
     quality: "reported",
-    reason_codes: [],
-    scale: 6,
-    source_kind: "xbrl",
     unit: "usd",
     unit_kind: "money",
     value,
@@ -82,10 +78,7 @@ const periods: Array<PresentationPeriod> = [
     {
         facts: [
             fact("bs_cash_and_cash_equivalents", 53, undefined, {
-                proof_status: "complete",
                 quality: "estimated",
-                reason_codes: ["estimated_residual_average_shares"],
-                source_kind: "calculation",
             }),
         ],
         label: "Q3 2027",
@@ -96,9 +89,7 @@ const periods: Array<PresentationPeriod> = [
             fact("bs_total_assets", 200, [
                 fact("bs_cash_and_cash_equivalents", 99),
                 fact("bs_inventory_current", 31, undefined, {
-                    proof_status: "complete",
                     quality: "calculated",
-                    source_kind: "calculation",
                 }),
             ]),
         ],
@@ -108,10 +99,7 @@ const periods: Array<PresentationPeriod> = [
         facts: [
             fact("bs_total_assets", 180, [
                 fact("bs_inventory_current", 25, undefined, {
-                    proof_status: "unavailable",
                     quality: null,
-                    reason_codes: ["insufficient_evidence"],
-                    source_kind: null,
                 }),
                 fact("bs_goodwill", 8),
             ]),
@@ -240,9 +228,7 @@ describe("Presentation across statement periods", () => {
                     dimensions: [{ axis: "srt:ProductOrServiceAxis", member: "us-gaap:ProductMember" }],
                     key: "RevenueFromContractWithCustomerExcludingAssessedTax|srt:ProductOrServiceAxis=us-gaap:ProductMember",
                     label: "Net sales",
-                    proof_status: "complete",
                     quality: "calculated",
-                    source_kind: "calculation",
                     value: 82_904_000_000,
                 },
                 {
@@ -252,9 +238,7 @@ describe("Presentation across statement periods", () => {
                     dimensions: [{ axis: "srt:ProductOrServiceAxis", member: "us-gaap:ServiceMember" }],
                     key: "RevenueFromContractWithCustomerExcludingAssessedTax|srt:ProductOrServiceAxis=us-gaap:ServiceMember",
                     label: "Net sales",
-                    proof_status: "complete",
                     quality: "reported",
-                    source_kind: "xbrl",
                     value: 31_573_000_000,
                 },
                 {
@@ -264,9 +248,7 @@ describe("Presentation across statement periods", () => {
                     is_total: true,
                     key: "RevenueFromContractWithCustomerExcludingAssessedTax",
                     label: "Net sales",
-                    proof_status: "complete",
                     quality: "reported",
-                    source_kind: "xbrl",
                     value: 114_477_000_000,
                 },
             ],
@@ -282,9 +264,7 @@ describe("Presentation across statement periods", () => {
             depth: 0,
             key: "SellingGeneralAndAdministrativeExpense",
             label: "Selling, General and Administrative Expense",
-            proof_status: "complete",
             quality: "calculated",
-            source_kind: "calculation",
             value: 0,
         };
 
@@ -294,9 +274,7 @@ describe("Presentation across statement periods", () => {
             depth: 0,
             key: "WeightedAverageNumberOfSharesOutstandingBasic",
             label: "Weighted Average Number of Shares Outstanding, Basic",
-            proof_status: "complete",
             quality: "estimated",
-            source_kind: "calculation",
             value: 1_771_358_696,
         };
 
@@ -306,10 +284,7 @@ describe("Presentation across statement periods", () => {
             depth: 0,
             key: "OtherOperatingIncomeExpenseNet",
             label: "Other Operating Income (Expense), Net",
-            proof_status: "unavailable",
             quality: null,
-            reason_codes: ["insufficient_evidence"],
-            source_kind: null,
             value: 500_000_000,
         };
 
@@ -319,9 +294,7 @@ describe("Presentation across statement periods", () => {
             depth: 0,
             key: "EarningsPerShareBasic",
             label: "Earnings Per Share, Basic",
-            proof_status: "complete",
             quality: "reported",
-            source_kind: "xbrl",
             value: -0.001,
         };
 
@@ -331,9 +304,7 @@ describe("Presentation across statement periods", () => {
             depth: 0,
             key: "acme:EarningsPerShareBasic",
             label: "Custom EPS",
-            proof_status: "complete",
             quality: "reported",
-            source_kind: "xbrl",
             value: 12_345,
         };
 
@@ -412,7 +383,7 @@ describe("Presentation across statement periods", () => {
         expect(explainDialogSpy.mock.calls.at(-1)?.[0]).toMatchObject({
             target: {
                 detailedPeriod: undefined,
-                fact: { proof_status: "unavailable", quality: null, value: 500_000_000 },
+                fact: { quality: null, value: 500_000_000 },
             },
         });
 
@@ -495,9 +466,7 @@ describe("Presentation across statement periods", () => {
                                 dimensions: [{ axis: "srt:ProductOrServiceAxis", member: "us-gaap:ProductMember" }],
                                 key: "RevenueFromContractWithCustomerExcludingAssessedTax|srt:ProductOrServiceAxis=us-gaap:ProductMember",
                                 label: "Net sales",
-                                proof_status: "complete",
                                 quality: "calculated",
-                                source_kind: "calculation",
                                 value: 500_000_000,
                             },
                         ],
@@ -535,9 +504,7 @@ describe("Presentation across statement periods", () => {
                         depth: 1,
                         key: "html:earnings_per_share_basic",
                         label: "Basic",
-                        proof_status: "complete",
                         quality: "reported",
-                        source_kind: "html",
                         unit: "eur/shares",
                         unit_kind: "per_share",
                         value: values.epsBasic,
@@ -549,9 +516,7 @@ describe("Presentation across statement periods", () => {
                         depth: 1,
                         key: "html:earnings_per_share_diluted",
                         label: "Diluted",
-                        proof_status: "complete",
                         quality: "reported",
-                        source_kind: "html",
                         unit: "eur/shares",
                         unit_kind: "per_share",
                         value: values.epsDiluted,
@@ -572,9 +537,7 @@ describe("Presentation across statement periods", () => {
                         depth: 1,
                         key: "html:weighted_average_ordinary_shares_basic",
                         label: "Basic",
-                        proof_status: "complete",
                         quality: "reported",
-                        source_kind: "html",
                         unit: "shares",
                         unit_kind: "shares",
                         value: values.sharesBasic,
@@ -585,9 +548,7 @@ describe("Presentation across statement periods", () => {
                         depth: 1,
                         key: "html:weighted_average_ordinary_shares_diluted",
                         label: "Diluted",
-                        proof_status: "complete",
                         quality: "reported",
-                        source_kind: "html",
                         unit: "shares",
                         unit_kind: "shares",
                         value: values.sharesDiluted,

@@ -11,14 +11,8 @@ const sourceUrl = "https://www.sec.gov/Archives/edgar/data/320193/00003201932600
 const source: InsiderResolvedPosition["sources"][number] = {
     accepted_at: null,
     accession: "0000320193-26-000001",
-    checksum: "checksum",
     document_url: sourceUrl,
-    evidence: [{
-        attachment: "field", document_ordinal: 2, field_path: "vesting", footnote_id: "F3",
-        source_row_key: "row-2", text: "The units vest on the stated anniversary.",
-    }],
     filed_at: "2026-11-12T14:00:00Z",
-    locator: "Table II, row 2",
     report_date: "2026-11-10",
 };
 
@@ -116,7 +110,6 @@ export const meta: InsiderPositionsResponse["meta"] = {
         status: "partial",
     },
     resolved_count: 10,
-    snapshot: "first.signature",
     snapshot_expires_at: "2026-12-01T00:00:00Z",
     summaries: [summary],
     unresolved_count: 1,

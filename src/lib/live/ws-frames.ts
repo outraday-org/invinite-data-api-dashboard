@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import type { V2InsiderKind } from "@/lib/api/types";
+
 import type { components } from "../api/schema";
 import type { LivePriceTick } from "./live-prices-reducer";
 import type { LiveSegment, LiveSpeakerAssignment, LiveSpeakerNames } from "./live-transcript-reducer";
@@ -73,12 +75,10 @@ export const transcriptSegmentFrameSchema = z.object({
 });
 
 export const speakerNameAssignmentSchema = z.object({
-    confidence: z.number(),
     firm: z.string().nullable(),
     from_seq: z.number().int(),
     name: z.string(),
     role: z.string(),
-    source: z.string(),
     speaker_label: z.string(),
     title: z.string().nullable(),
     to_seq: z.number().int().nullable(),
@@ -189,7 +189,6 @@ export const keywordHitFrameSchema = z.object({
     context_before: z.string().nullable(),
     end_ms: z.number().nullable(),
     keyword: z.string(),
-    latency_ms: z.number().nullable(),
     layer: z.enum(KEYWORD_HIT_LAYERS),
     seq: z.number().int().nullable(),
     speaker_label: z.string().nullable(),
@@ -213,7 +212,7 @@ export const guidanceFlashFrameSchema = z.object({
     high: z.number().nullable(),
     low: z.number().nullable(),
     metric: z.string(),
-    metric_normalized: z.string(),
+    metric_normalized: z.string().nullable(),
     period_label: z.string(),
     point: z.number().nullable(),
     revision: z.number().int(),
@@ -324,12 +323,10 @@ export function toLiveSegment(frame: TranscriptSegmentFrame): LiveSegment {
 /** A `speaker_names` frame's assignments → the reducer's (snake → camel). */
 export function toAssignments(frame: SpeakerNamesFrame): Array<LiveSpeakerAssignment> {
     return frame.assignments.map(assignment => ({
-        confidence: assignment.confidence,
         firm: assignment.firm,
         fromSeq: assignment.from_seq,
         name: assignment.name,
         role: assignment.role,
-        source: assignment.source,
         speakerLabel: assignment.speaker_label,
         title: assignment.title,
         toSeq: assignment.to_seq,
@@ -526,18 +523,17 @@ export type TradesChannel = typeof INSIDER_TRADES_LIVE_CHANNEL | typeof POLITICI
 
 export const TRADES_WS_ERROR_CODES = ["bad_message", "forbidden_tier", "channel_unavailable", "unavailable", "not_found", "ambiguous_name"] as const;
 
-const tradesChannelFrames = <TChannel extends TradesChannel, TType extends "insider_trade" | "politician_trade">(channel: TChannel, itemType: TType) => {
+const tradesChannelFrames = <TChannel extends TradesChannel, TType extends "insider_trade" | "politician_trade", TFilters extends z.ZodRawShape>(channel: TChannel, itemType: TType, filters: TFilters) => {
     const literal = z.literal(channel);
 
     return z.discriminatedUnion("type", [
         z.object({
             channel: literal,
             filters: z.object({
-                chamber: z.string().nullable(),
                 company: z.array(z.string()),
                 people: z.array(z.string()),
                 resolved: z.array(z.object({ id: z.string(), input: z.string(), name: z.string() })),
-                side: z.string().nullable(),
+                ...filters,
             }),
             type: z.literal("subscribed"),
         }),
@@ -557,9 +553,9 @@ const tradesChannelFrames = <TChannel extends TradesChannel, TType extends "insi
     ]);
 };
 
-export const insiderTradesFrameSchema = tradesChannelFrames(INSIDER_TRADES_LIVE_CHANNEL, "insider_trade");
+export const insiderTradesFrameSchema = tradesChannelFrames(INSIDER_TRADES_LIVE_CHANNEL, "insider_trade", { kind: z.array(z.string()) });
 
-export const politicianTradesFrameSchema = tradesChannelFrames(POLITICIAN_TRADES_LIVE_CHANNEL, "politician_trade");
+export const politicianTradesFrameSchema = tradesChannelFrames(POLITICIAN_TRADES_LIVE_CHANNEL, "politician_trade", { chamber: z.string().nullable(), side: z.string().nullable() });
 
 export type InsiderTradesServerFrame = z.infer<typeof insiderTradesFrameSchema>;
 
@@ -599,7 +595,7 @@ export const parseInsiderTradesFrame = (data: unknown) =>
 export const parsePoliticianTradesFrame = (data: unknown) =>
     parseChannelFrame<PoliticianTradesServerFrame>(data, POLITICIAN_TRADES_LIVE_CHANNEL, "politician_trade", value => politicianTradesFrameSchema.safeParse(value));
 
-export type InsiderTradesSubscribeOptions = { company?: ReadonlyArray<string>; owner?: ReadonlyArray<string>; side?: "buy" | "sell" };
+export type InsiderTradesSubscribeOptions = { company?: ReadonlyArray<string>; kind?: ReadonlyArray<V2InsiderKind>; owner?: ReadonlyArray<string> };
 
 export type PoliticianTradesSubscribeOptions = {
     chamber?: "house" | "senate";
@@ -609,13 +605,13 @@ export type PoliticianTradesSubscribeOptions = {
 };
 
 /** The `insider-trades.live` subscribe frame; an empty filter is left out (no filter = every new trade). */
-export function insiderTradesSubscribeFrame({ company, owner, side }: InsiderTradesSubscribeOptions = {}) {
+export function insiderTradesSubscribeFrame({ company, kind, owner }: InsiderTradesSubscribeOptions = {}) {
     return {
         channel: INSIDER_TRADES_LIVE_CHANNEL,
         type: "subscribe",
         ...(company?.length ? { company: [...company] } : {}),
         ...(owner?.length ? { owner: [...owner] } : {}),
-        ...(side ? { side } : {}),
+        ...(kind?.length ? { kind: [...kind] } : {}),
     } as const;
 }
 

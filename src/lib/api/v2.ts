@@ -24,7 +24,7 @@ export const V2_COMPANY_EXPANDS = ["coverage", "former_tickers"] as const satisf
 
 export const V2_FUND_EXPANDS = ["coverage"] as const satisfies ReadonlyArray<V2FundExpand>;
 
-export const V2_EVENT_EXPANDS = ["calendar", "observations"] as const satisfies ReadonlyArray<V2EventExpand>;
+export const V2_EVENT_EXPANDS = ["calendar"] as const satisfies ReadonlyArray<V2EventExpand>;
 
 /** `GET /v1/events/{event_id}/slides?include=` (the timeline is opt-in in v2). */
 export const V2_SLIDES_INCLUDES = ["markdown", "timeline"] as const satisfies ReadonlyArray<V2SlidesInclude>;
@@ -45,6 +45,7 @@ export const V2_FILING_EXPANDS = ["documents", "parties", "relations"] as const 
 /** The offering stages of `GET /v1/ipos` (`stage=`), in lifecycle order; compile-time exhaustive over the contract enum. */
 export const V2_IPO_STAGES = [
     "announced",
+    "draft",
     "registered",
     "price_range",
     "exchange_approved",
@@ -60,7 +61,7 @@ export const V2_IPO_STAGES = [
  * The stages of an SEC registration track (an offering with `sources.registration`); the others (`announced`,
  * `postponed`, `dormant`, `withdrawn` without a track) are listing-calendar rows.
  */
-export const V2_IPO_REGISTRATION_STAGES = ["registered", "price_range", "exchange_approved", "effective", "priced"] as const satisfies ReadonlyArray<V2IpoStage>;
+export const V2_IPO_REGISTRATION_STAGES = ["draft", "registered", "price_range", "exchange_approved", "effective", "priced"] as const satisfies ReadonlyArray<V2IpoStage>;
 
 type MissingIpoStage = Exclude<V2IpoStage, (typeof V2_IPO_STAGES)[number]>;
 

@@ -1,7 +1,6 @@
 import type { ComponentProps } from "react";
 
 import { createFileRoute, notFound } from "@tanstack/react-router";
-import * as React from "react";
 import { z } from "zod";
 
 import { AlertDetailView } from "@/components/alerts/alert-detail-view";
@@ -31,15 +30,15 @@ export const Route = createFileRoute("/alerts/$id")({
 
 /**
  * One alert (`GET /v1/alerts/{id}`): summary, status/actions, labelled configuration and a filtered event-log link;
- * "Duplicate"; `?edit=true` = the form in place (`updateAlert` with `version`).
+ * "Duplicate"; `?edit=true` = the form in place (`updateAlert`: the last write wins).
  */
 function AlertPage() {
     const scope = useApiKeyStore(store => store.apiKeyUpdatedAt);
 
-    return <AlertPageContent key={scope} scope={scope} />;
+    return <AlertPageContent key={scope} />;
 }
 
-function AlertPageContent({ scope }: { scope: number }) {
+function AlertPageContent() {
     const { id } = Route.useParams();
 
     const { edit } = Route.useSearch();
@@ -52,9 +51,7 @@ function AlertPageContent({ scope }: { scope: number }) {
         onDeleted: () => void navigate({ to: "/alerts" }),
     });
 
-    // The form starts from the alert as loaded when Edit opened; Reload (after a conflict) starts it again.
-    const [formGeneration, setFormGeneration] = React.useState(0);
-
+    // The form starts from the alert as loaded when Edit opened.
     const setEdit = (on: boolean) => void navigate({ ...IN_PLACE, search: { edit: on || undefined } });
 
     const title = alert.data ? `${alertTypeLabel(alert.data.type)} alert` : "Alert";
@@ -78,12 +75,8 @@ function AlertPageContent({ scope }: { scope: number }) {
                         <EditAlertForm
                             alert={loaded}
                             initial={fromAlert(loaded)}
-                            key={`${loaded.id}:${formGeneration}`}
+                            key={loaded.id}
                             onDone={() => setEdit(false)}
-                            onReload={() =>
-                                void alert.refetch().then(() => {
-                                    if (useApiKeyStore.getState().apiKeyUpdatedAt === scope) setFormGeneration(current => current + 1);
-                                })}
                         />
                     )
                 : (

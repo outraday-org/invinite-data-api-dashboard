@@ -8,13 +8,13 @@ const NEW_YORK = "America/New_York";
 export type EventDayGroup<T> = { day: string; events: Array<T> };
 
 /** The New York calendar day an event is grouped under (a date-only event: its stated UTC date). */
-export const newYorkCallDay = (event: Pick<V2Event, "call_time_source" | "scheduled_at">) => callCalendarDate(event, NEW_YORK);
+export const newYorkCallDay = (event: Pick<V2Event, "scheduled_at" | "time_status">) => callCalendarDate(event, NEW_YORK);
 
 /** The viewer's IANA timezone (the browser's; the server's during a server render). */
 export const viewerTimeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
 
 /** The calendar day of an event in `timeZone` (a date-only event: its stated UTC date, never shifted). */
-export const callDayIn = (event: Pick<V2Event, "call_time_source" | "scheduled_at">, timeZone: string) => callCalendarDate(event, timeZone);
+export const callDayIn = (event: Pick<V2Event, "scheduled_at" | "time_status">, timeZone: string) => callCalendarDate(event, timeZone);
 
 /** Today's calendar day in `timeZone`. */
 export const todayIn = (now: Date, timeZone: string) => zonedDate(now, timeZone);
@@ -24,12 +24,12 @@ export const todayIn = (now: Date, timeZone: string) => zonedDate(now, timeZone)
  * New York, a date-only event's stated UTC date — never shifted by a zone), days ascending, the events of a day in the
  * order they came (the API's `scheduled_at` order).
  */
-export function groupEventsByNewYorkDay<T extends Pick<V2Event, "call_time_source" | "scheduled_at">>(events: ReadonlyArray<T>): Array<EventDayGroup<T>> {
+export function groupEventsByNewYorkDay<T extends Pick<V2Event, "scheduled_at" | "time_status">>(events: ReadonlyArray<T>): Array<EventDayGroup<T>> {
     return groupEventsByDay(events, NEW_YORK);
 }
 
 /** `groupEventsByNewYorkDay` in any timezone (the calendar: the viewer's). */
-export function groupEventsByDay<T extends Pick<V2Event, "call_time_source" | "scheduled_at">>(events: ReadonlyArray<T>, timeZone: string): Array<EventDayGroup<T>> {
+export function groupEventsByDay<T extends Pick<V2Event, "scheduled_at" | "time_status">>(events: ReadonlyArray<T>, timeZone: string): Array<EventDayGroup<T>> {
     const byDay = new Map<string, Array<T>>();
 
     for (const event of events) {

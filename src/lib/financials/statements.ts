@@ -10,11 +10,9 @@ import type {
     V2AsReportedFacts,
     V2AsReportedMemberFact,
     V2FactQuality,
-    V2FactSourceKind,
     V2FilingSource,
     V2FormulaProof,
     V2FormulaSourceCell,
-    V2ProofStatus,
     V2Segment,
     V2StandardizedDetailedFact,
     V2StandardizedPresentationNode,
@@ -175,7 +173,7 @@ export function filingSourceText(source: V2FilingSource) {
     ].filter(Boolean).join(" · ");
 }
 
-/** One cell of a flat statement table, preserving canonical quality, source, unit, and proof metadata. */
+/** One cell of a flat statement table, preserving canonical quality, unit, and proof metadata. */
 export type StatementCell = {
     accession?: null | string;
     currency?: null | string;
@@ -184,14 +182,10 @@ export type StatementCell = {
     formula?: V2FormulaProof;
     /** The value's inline-XBRL element in its filing (the detailed views; null = a computed value or none stated). */
     htmlTagId?: null | string;
-    proofStatus: V2ProofStatus;
     quality: V2FactQuality;
-    reasonCodes: ReadonlyArray<string>;
     /** The as-reported detailed fact (its own proof, filing and element): "Explain this number" reads it, no request. */
     reported?: NumericDetailedFact;
-    scale?: null | number;
     sourceCell?: V2FormulaSourceCell;
-    sourceKind: V2FactSourceKind;
     unit?: null | string;
     unitKind: V2UnitKind;
     value: number;
@@ -246,11 +240,7 @@ const isFlatFact = (fact: unknown): fact is FlatFact =>
 function toCell(fact: FlatFact): StatementCell {
     const base = {
         currency: fact.currency ?? null,
-        proofStatus: fact.proof_status,
         quality: fact.quality,
-        reasonCodes: fact.reason_codes,
-        scale: fact.scale ?? null,
-        sourceKind: fact.source_kind,
         unit: fact.unit ?? null,
         unitKind: fact.unit_kind,
         value: fact.value,

@@ -168,16 +168,16 @@ describe("createAlert", () => {
 });
 
 describe("updateAlert / deleteAlert / events / templates", () => {
-    it("PATCH with the version; a moved version is a 409 conflict", async () => {
-        const sent = mockFetch(problem(409, "conflict", "The alert is at version 3"));
+    it("PATCHes the changed sections without a version; a refused write is a problem", async () => {
+        const sent = mockFetch(problem(400, "invalid_parameter", "The condition is empty"));
 
-        const error = await requests.updateAlertRequest(createApiClient("k"), "alt_1", { condition: {}, version: 2 }).catch((caught: unknown) => caught);
+        const error = await requests.updateAlertRequest(createApiClient("k"), "alt_1", { client_reference_id: "relabel", type: "price" }).catch((caught: unknown) => caught);
 
         expect(sent[0]).toMatchObject({ method: "PATCH", url: "https://api.test/v1/alerts/alt_1" });
 
-        expect(JSON.parse(sent[0].body)).toMatchObject({ version: 2 });
+        expect(JSON.parse(sent[0].body)).toEqual({ client_reference_id: "relabel", type: "price" });
 
-        expect(error).toMatchObject({ code: "conflict", status: 409 });
+        expect(error).toMatchObject({ code: "invalid_parameter", status: 400 });
     });
 
     it("DELETE answers an object (204 has no body)", async () => {

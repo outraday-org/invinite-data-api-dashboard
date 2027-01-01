@@ -51,7 +51,7 @@ const GROUPED_SEARCH_LIMIT = 20;
 const ACCESSION_RE = /^\d{10}-\d{2}-\d{6}$/u;
 
 /** The lead of every SEC answer: cited passages, never facts or a prose answer. */
-export const SEC_SEARCH_LEAD = "Passages from SEC filings as filed, cited by document version and block — not verified facts.";
+export const SEC_SEARCH_LEAD = "Passages from SEC filings as filed, cited by document and block — not verified facts.";
 
 /** 503 `unavailable`: search is off (or down) until the index is built. */
 export const SEC_SEARCH_OFF = "SEC filing search is not switched on yet";
@@ -143,7 +143,7 @@ function SecHitCard({ hit, mode, onOpen, query, renderFilingLink }: {
     mode: SecSearchMode;
     onOpen: (target: SecPanelTarget) => void;
     query: string;
-    renderFilingLink?: (accession: string, pin?: { blockId?: string; versionId?: string }) => React.ReactNode;
+    renderFilingLink?: (accession: string, pin?: { blockId: string; filename: string }) => React.ReactNode;
 }) {
     const view = toSecHitView(hit);
 
@@ -156,7 +156,9 @@ function SecHitCard({ hit, mode, onOpen, query, renderFilingLink }: {
     // The relevance goes into the badge's tooltip, as on every other search (no visible score).
     const relevance = mode === "lexical" && typeof hit.score === "number" ? ` · relevance ${hit.score.toFixed(4)}` : "";
 
-    const { blockId, versionId } = view;
+    const { accession, blockId, filename } = view;
+
+    const cited = accession && filename && blockId ? { accession, blockId, filename } : null;
 
     return (
         <li className="flex flex-col gap-1.5 rounded-md border p-3">
@@ -166,9 +168,9 @@ function SecHitCard({ hit, mode, onOpen, query, renderFilingLink }: {
             </div>
             {spans.length > 0 ? <SpanHighlightedText spans={spans} text={text} /> : <HighlightedText query={query} text={text} />}
             <div className="flex flex-wrap items-center gap-3">
-                {versionId && blockId && (
+                {cited && (
                     <Button
-                        onClick={() => onOpen({ blockId, kind: "citation", title: source, versionId })}
+                        onClick={() => onOpen({ ...cited, kind: "citation", title: source })}
                         size="xs"
                         type="button"
                         variant="outline"
@@ -185,9 +187,9 @@ function SecHitCard({ hit, mode, onOpen, query, renderFilingLink }: {
                             </a>
                         )
                     : <span className="text-muted-foreground text-xs">No public copy yet</span>}
-                {renderFilingLink && view.accession && renderFilingLink(view.accession, versionId && blockId ? { blockId, versionId } : undefined)}
-                {versionId && blockId && (
-                    <span className="text-muted-foreground text-[0.625rem]">{`version ${versionId} · block ${blockId}`}</span>
+                {renderFilingLink && accession && renderFilingLink(accession, cited ? { blockId: cited.blockId, filename: cited.filename } : undefined)}
+                {cited && (
+                    <span className="text-muted-foreground text-[0.625rem]">{`${cited.filename} · block ${cited.blockId}`}</span>
                 )}
             </div>
         </li>
@@ -227,7 +229,7 @@ export function SecSearchResults({
     pages: ReadonlyArray<V2FilingSearchResponse>;
     query: string;
     /** A hit's link to its filing (the market-wide search: a hit names no company). */
-    renderFilingLink?: (accession: string, pin?: { blockId?: string; versionId?: string }) => React.ReactNode;
+    renderFilingLink?: (accession: string, pin?: { blockId: string; filename: string }) => React.ReactNode;
     /** False = a search without a company (the timeout advice differs). */
     scoped?: boolean;
 }) {
@@ -303,7 +305,7 @@ function GroupedFilingCard({
     onExpandAll: (accession: string) => void;
     onOpen: (target: SecPanelTarget) => void;
     onOpenEvidence: (selection: DiscoveryEvidenceSelection) => void;
-    renderFilingLink?: (accession: string, pin?: { blockId?: string; versionId?: string }) => React.ReactNode;
+    renderFilingLink?: (accession: string, pin?: { blockId: string; filename: string }) => React.ReactNode;
     selected: boolean;
 }) {
     const [showExtra, setShowExtra] = React.useState(false);
@@ -314,17 +316,14 @@ function GroupedFilingCard({
 
     const primaryBlock = group.target.block_ids[0] ?? best.block_ids[0];
 
-    const pinned = group.target.status === "pinned" && Boolean(group.target.version_id && primaryBlock);
+    // `document_path` is null when the group has no usable source document.
+    const cited = group.target.document_path && primaryBlock
+        ? { accession: group.target.accession, blockId: primaryBlock, filename: group.target.filename }
+        : null;
 
     const filerLabel = group.filer?.name ?? (group.filer?.cik ? `CIK ${group.filer.cik}` : null);
 
     const title = [group.form, filerLabel, group.filing_date && formatDay(group.filing_date)].filter(Boolean).join(" · ");
-
-    const pinLabel = group.target.pin_state === "superseded"
-        ? "Historical version (superseded)"
-        : group.target.pin_state === "unavailable"
-            ? "Pin unavailable"
-            : null;
 
     return (
         <li
@@ -335,25 +334,19 @@ function GroupedFilingCard({
                 <span className="font-semibold">{title || group.accession}</span>
                 <Badge variant="outline">{`${group.matched_units} ${group.matched_units === 1 ? "passage" : "passages"}`}</Badge>
                 {best.exhibit_type && <Badge variant="secondary">{best.exhibit_type}</Badge>}
-                {best.section.status === "verified" && (best.section.title || best.section.item) && (
+                {(best.section.title || best.section.item) && (
                     <Badge variant="outline">{best.section.title ?? `Item ${best.section.item}`}</Badge>
                 )}
                 <Badge variant="secondary">{MATCH_TYPE_LABELS[best.match.type]}</Badge>
-                {pinLabel && <Badge variant="outline">{pinLabel}</Badge>}
                 <span className="text-muted-foreground font-mono text-xs">{best.filename}</span>
             </div>
 
             <SpanHighlightedText spans={best.match.spans} text={best.text} />
 
             <div className="flex flex-wrap items-center gap-3 text-xs">
-                {pinned && (
+                {cited && (
                     <Button
-                        onClick={() => onOpen({
-                            blockId: primaryBlock,
-                            kind: "citation",
-                            title: [group.form, best.filename].filter(Boolean).join(" · "),
-                            versionId: group.target.version_id,
-                        })}
+                        onClick={() => onOpen({ ...cited, kind: "citation", title: [group.form, best.filename].filter(Boolean).join(" · ") })}
                         size="xs"
                         type="button"
                         variant="outline"
@@ -363,23 +356,19 @@ function GroupedFilingCard({
                     </Button>
                 )}
 
-                {pinned
+                {cited
                     ? (
                             <Link
                                 className={cn("text-primary", linkClass)}
                                 params={{ accession: group.accession }}
-                                search={{ block: primaryBlock, version: group.target.version_id }}
+                                search={{ block: cited.blockId, document: cited.filename }}
                                 to="/filings/$accession"
                             >
                                 <ExternalLink className="size-3" />
-                                {`Open ${best.filename} (${primaryBlock})`}
+                                {`Open ${best.filename} (${cited.blockId})`}
                             </Link>
                         )
-                    : (
-                            <span className="text-muted-foreground">
-                                {group.target.reason ? `Fallback (${group.target.reason.replaceAll("_", " ")})` : "Fallback to filing"}
-                            </span>
-                        )}
+                    : <span className="text-muted-foreground">Fallback to filing</span>}
 
                 {group.target.source_url
                     ? (
@@ -390,7 +379,7 @@ function GroupedFilingCard({
                         )
                     : <span className="text-muted-foreground">No public copy yet</span>}
 
-                {renderFilingLink && renderFilingLink(group.accession, pinned ? { blockId: primaryBlock, versionId: group.target.version_id } : undefined)}
+                {renderFilingLink && renderFilingLink(group.accession, cited ? { blockId: cited.blockId, filename: cited.filename } : undefined)}
 
                 {extraHits.length > 0 && (
                     <Button onClick={() => setShowExtra(value => !value)} size="xs" type="button" variant="ghost">
@@ -418,7 +407,6 @@ function GroupedFilingCard({
                             blockId: primaryBlock,
                             filename: best.filename,
                             title: title || group.accession,
-                            versionId: group.target.version_id,
                         })}
                         size="xs"
                         type="button"
@@ -446,7 +434,7 @@ function GroupedFilingCard({
                                 {hitBlock && (
                                     <div className="flex flex-wrap items-center gap-2">
                                         <Button
-                                            onClick={() => onOpen({ blockId: hitBlock, kind: "citation", title: hit.filename, versionId: hit.version_id })}
+                                            onClick={() => onOpen({ accession: group.accession, blockId: hitBlock, filename: hit.filename, kind: "citation", title: hit.filename })}
                                             size="xs"
                                             type="button"
                                             variant="ghost"
@@ -456,7 +444,7 @@ function GroupedFilingCard({
                                         <Link
                                             className={cn("text-primary", linkClass)}
                                             params={{ accession: group.accession }}
-                                            search={{ block: hitBlock, version: hit.version_id }}
+                                            search={{ block: hitBlock, document: hit.filename }}
                                             to="/filings/$accession"
                                         >
                                             {`Open ${hit.filename} (${hitBlock})`}
@@ -496,7 +484,7 @@ function GroupedSecSearchResults({
     onOpen: (target: SecPanelTarget) => void;
     onOpenEvidence: (selection: DiscoveryEvidenceSelection) => void;
     pages: ReadonlyArray<V2FilingGroupSearchResponse>;
-    renderFilingLink?: (accession: string, pin?: { blockId?: string; versionId?: string }) => React.ReactNode;
+    renderFilingLink?: (accession: string, pin?: { blockId: string; filename: string }) => React.ReactNode;
     selectedAccession: null | string;
 }) {
     if (error && pages.length === 0) {
@@ -596,7 +584,7 @@ export function SecFilingSearch({
     onOpen: (target: SecPanelTarget) => void;
     onOpenAlertEditor?: React.ComponentProps<typeof DiscoveryPresetBar>["onOpenAlertEditor"];
     onSubmittedChange?: (submitted: null | SecSearchSubmittedState) => void;
-    renderFilingLink?: (accession: string, pin?: { blockId?: string; versionId?: string }) => React.ReactNode;
+    renderFilingLink?: (accession: string, pin?: { blockId: string; filename: string }) => React.ReactNode;
     symbol: string;
 }) {
     const queryClient = React.useContext(QueryClientContext);

@@ -34,7 +34,7 @@ import { useLiveFilingsFeed } from "./-components/use-live-filings-feed";
 /**
  * `?form=` (one form type of the facet), `?items=` (8-K items, comma list), `?from=&to=` (filed days, inclusive),
  * `?sort=asc` (oldest filed first; default newest), `?live=false` / `?live=true` (new filings over the stream on top; on by default when the key's plan reaches the stream, `useLiveDefault`), `?search=true`
- * (the SEC filing search box; `?source=<version id>&block=<block id>` = a cited passage), `?filing=<accession>` (the
+ * (the SEC filing search box; `?source=<accession>&file=<filename>&block=<block id>` = a cited passage), `?filing=<accession>` (the
  * HTML view of a loaded row; a filing outside the loaded pages opens its documents instead), `?docs=<accession>` (the
  * SEC source panel of that accession).
  */
@@ -47,6 +47,7 @@ const itemsParam = z.preprocess(value => (typeof value === "number" ? value.toFi
 const filingsSearchSchema = z.object({
     block: z.string().regex(/^b\d+$/).optional().catch(undefined),
     docs: optionalAccession(),
+    file: optionalText(255),
     filing: optionalAccession(),
     form: optionalText(20),
     from: optionalDay(),
@@ -54,7 +55,7 @@ const filingsSearchSchema = z.object({
     live: optionalFlag(),
     search: optionalFlag(),
     sort: optionalEnum(["asc"]),
-    source: z.uuid().optional().catch(undefined),
+    source: z.string().regex(/^\d{10}-\d{2}-\d{6}$/).optional().catch(undefined),
     to: optionalDay(),
 });
 
@@ -184,10 +185,10 @@ function FilingsPage() {
     let secTarget: null | SecPanelTarget = null;
 
     if (docsAccession) secTarget = { accession: docsAccession, kind: "filing", title: [ticker, docsRow?.formType, docsAccession].filter(Boolean).join(" · ") };
-    else if (search.source && search.block) secTarget = { blockId: search.block, kind: "citation", title: `${ticker} · SEC filing`, versionId: search.source };
+    else if (search.source && search.file && search.block) secTarget = { accession: search.source, blockId: search.block, filename: search.file, kind: "citation", title: `${ticker} · SEC filing` };
 
     const onOpenCitation = (target: SecPanelTarget) => {
-        if (target.kind === "citation") onChange({ block: target.blockId, docs: undefined, source: target.versionId });
+        if (target.kind === "citation") onChange({ block: target.blockId, docs: undefined, file: target.filename, source: target.accession });
         else onChange({ docs: target.accession });
     };
 
@@ -234,7 +235,7 @@ function FilingsPage() {
                 ticker={ticker}
             />
 
-            <SecSourceDialog onClose={() => onChange({ block: undefined, docs: undefined, filing: undefined, source: undefined })} target={secTarget} />
+            <SecSourceDialog onClose={() => onChange({ block: undefined, docs: undefined, file: undefined, filing: undefined, source: undefined })} target={secTarget} />
 
             <FilingsHeader
                 actions={(
@@ -300,7 +301,7 @@ function FilingsPage() {
                         <Link
                             className="text-primary text-xs hover:underline"
                             params={{ accession }}
-                            search={pin?.versionId && pin.blockId ? { block: pin.blockId, version: pin.versionId } : {}}
+                            search={pin ? { block: pin.blockId, document: pin.filename } : {}}
                             to="/filings/$accession"
                         >
                             Filing details

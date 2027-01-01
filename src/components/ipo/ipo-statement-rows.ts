@@ -412,7 +412,6 @@ function provenFactIdentity(fact: V2IpoFinancialFact, basis: V2IpoFinancialPerio
         primary,
         fact.unit_kind,
         unitScope,
-        fact.parent_attribution ?? null,
         fact.share_class ?? null,
         fact.cash_boundary ?? null,
     ]);
@@ -423,7 +422,7 @@ function provenFactIdentity(fact: V2IpoFinancialFact, basis: V2IpoFinancialPerio
  * never inferred from caption text like "Total revenue".
  */
 function isProvedTotal(fact: V2IpoFinancialFact): boolean {
-    if (!fact.formula || fact.proof_status !== "complete") return false;
+    if (!fact.formula || fact.formula.proof_status !== "complete") return false;
 
     const method = fact.formula.method;
 

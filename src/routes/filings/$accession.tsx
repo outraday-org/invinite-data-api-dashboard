@@ -10,7 +10,6 @@ import { V2DocumentReader, V2FilingDocumentsView } from "@/components/sec/sec-so
 import { filerCikParam } from "@/components/sec/security-link";
 import { Button } from "@/components/ui/button";
 import { Copyable } from "@/components/ui/copy-button";
-import { PlanBadge } from "@/components/ui/credit-hint";
 import { FilterBar, FilterField } from "@/components/ui/filter-bar";
 import { FilterSelect } from "@/components/ui/filter-select";
 import { Notice } from "@/components/ui/notice";
@@ -23,7 +22,6 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { listState } from "@/lib/api/list-state";
 import {
     useV2DocumentSectionsInfinite,
-    useV2FactPlacesInfinite,
     useV2Filing,
     useV2FilingFactsInfinite,
     useV2FilingHoldingsInfinite,
@@ -37,7 +35,6 @@ import { IN_PLACE, optionalEnum, optionalInt, optionalText } from "@/lib/url-sta
 
 import {
     DocumentSectionsView,
-    FactPlacesView,
     FilingFactsView,
     FilingHoldingsView,
     FilingNotesView,
@@ -59,8 +56,8 @@ const CUSTOM_OPTIONS: Array<{ label: string; value: "all" | CustomFilterValue }>
 ];
 
 /**
- * `?tab=` (Documents by default), `?version=<uuid>` (a document version opened below the documents) with `?panel=`
- * (`sections` | `places`; the reader by default), `?block=` (the reader's focus) and `?outline=legacy`;
+ * `?tab=` (Documents by default), `?document=<filename>` (a document opened below the list; the newest version is read)
+ * with `?panel=sections` (the reader by default), `?block=` (the reader's focus) and `?outline=legacy`;
  * facts filters `?tag=`, `?axis=`, `?member=`, `?isCustom=`;
  * notes filters `?noteTag=`, `?noteAxis=`, `?noteMember=`, `?noteIsCustom=`;
  * `?depth=` (review-chain hops, 1 by default) and `?direction=`.
@@ -70,6 +67,7 @@ const filingSearchSchema = z.object({
     block: z.string().regex(/^b\d+$/).optional().catch(undefined),
     depth: optionalInt(2, 6),
     direction: optionalEnum(["up", "down"]),
+    document: optionalText(255),
     isCustom: optionalEnum(["custom", "standard"]),
     member: optionalText(300),
     noteAxis: optionalText(300),
@@ -77,10 +75,9 @@ const filingSearchSchema = z.object({
     noteMember: optionalText(300),
     noteTag: optionalText(500),
     outline: optionalEnum(["legacy"]),
-    panel: optionalEnum(["sections", "places"]),
+    panel: optionalEnum(["sections"]),
     tab: optionalEnum(TABS),
     tag: optionalText(500),
-    version: z.uuid().optional().catch(undefined),
 });
 
 type FilingSearch = z.infer<typeof filingSearchSchema>;
@@ -94,8 +91,8 @@ export const Route = createFileRoute("/filings/$accession")({
 const linkClass = "text-primary inline-flex items-center gap-1 underline-offset-4 hover:underline";
 
 /**
- * One SEC filing (`/v1/filings/{accession}?expand=documents`): its documents (+ a version's reader, sections and fact
- * places), facts, notes, review chain, reported holdings (13F-HR / NPORT-P only) and parties & relations. Each tab asks
+ * One SEC filing (`/v1/filings/{accession}?expand=documents`): its documents (+ a document's reader and sections),
+ * facts, notes, review chain, reported holdings (13F-HR / NPORT-P only) and parties & relations. Each tab asks
  * its operation only while open.
  */
 function FilingPage() {
@@ -227,21 +224,21 @@ function FilingPage() {
     );
 }
 
-/** The open version (its reader, sections or fact places) above the documents (the header's request, cached). */
+/** The open document (its reader or sections) above the documents (the header's request, cached). */
 function DocumentsTab({ accession, onChange, search }: { accession: string; onChange: (patch: FilingSearch) => void; search: FilingSearch }) {
     const filing = useV2Filing(accession, ["documents"]);
 
     const documents = toV2FilingDocuments(filing.data?.documents);
 
-    const open = search.version ? documents.find(doc => doc.currentVersionId === search.version) : undefined;
+    const open = search.document ? documents.find(doc => doc.filename === search.document) : undefined;
 
-    const openVersion = (version: string, panel?: FilingSearch["panel"]) => onChange({ block: undefined, outline: undefined, panel, version });
+    const openDocument = (document: string, panel?: FilingSearch["panel"]) => onChange({ block: undefined, document, outline: undefined, panel });
 
     const onOpenBlock = (block: string) => onChange({ block, panel: undefined });
 
     return (
         <div className="flex flex-col gap-4">
-            {search.version && (
+            {search.document && (
                 <Section
                     actions={(
                         <>
@@ -251,43 +248,36 @@ function DocumentsTab({ accession, onChange, search }: { accession: string; onCh
                                 options={[
                                     { label: "Text", value: "read" },
                                     { label: "Sections", value: "sections" },
-                                    { badge: <PlanBadge operationId="listFactPlaces" />, label: "Fact places", value: "places" },
                                 ]}
                                 value={search.panel ?? "read"}
                             />
-                            <Button onClick={() => onChange({ block: undefined, outline: undefined, panel: undefined, version: undefined })} size="sm" type="button" variant="ghost">
+                            <Button onClick={() => onChange({ block: undefined, document: undefined, outline: undefined, panel: undefined })} size="sm" type="button" variant="ghost">
                                 <X />
                                 Close
                             </Button>
                         </>
                     )}
-                    title={<span className="font-mono text-sm break-all">{open?.filename ?? `Version ${search.version}`}</span>}
+                    title={<span className="font-mono text-sm break-all">{search.document}</span>}
                 >
-                    {search.panel === "sections" && (
-                        <SectionsPanel
-                            onOpenBlock={onOpenBlock}
-                            onOutline={outline => onChange({ outline: outline === "generic" ? undefined : outline })}
-                            outline={search.outline ?? "generic"}
-                            versionId={search.version}
-                        />
-                    )}
-                    {search.panel === "places" && <FactPlacesPanel onOpenBlock={onOpenBlock} versionId={search.version} />}
-                    {!search.panel && <V2DocumentReader focusBlockId={search.block} key={`${search.version}:${search.block ?? ""}`} versionId={search.version} />}
+                    {search.panel === "sections"
+                        ? (
+                                <SectionsPanel
+                                    accession={accession}
+                                    filename={search.document}
+                                    onOpenBlock={onOpenBlock}
+                                    onOutline={outline => onChange({ outline: outline === "generic" ? undefined : outline })}
+                                    outline={search.outline ?? "generic"}
+                                />
+                            )
+                        : <V2DocumentReader accession={accession} filename={search.document} focusBlockId={search.block} key={`${accession}:${search.document}:${search.block ?? ""}`} />}
                 </Section>
             )}
             <V2FilingDocumentsView
                 data={filing.data}
                 error={filing.error}
-                extraActions={doc => (
-                    <>
-                        <Button onClick={() => openVersion(doc.currentVersionId, "sections")} size="sm" type="button" variant="ghost">Sections</Button>
-                        <Button onClick={() => openVersion(doc.currentVersionId, "places")} size="sm" title="Where the XBRL facts sit in this document" type="button" variant="ghost">
-                            Fact places
-                        </Button>
-                    </>
-                )}
+                extraActions={doc => <Button onClick={() => openDocument(doc.filename, "sections")} size="sm" type="button" variant="ghost">Sections</Button>}
                 isLoading={filing.isLoading}
-                onRead={doc => doc.currentVersionId && openVersion(doc.currentVersionId)}
+                onRead={doc => openDocument(doc.filename)}
                 selectedFilename={open?.filename ?? null}
                 summary={false}
             />
@@ -300,13 +290,14 @@ const OUTLINE_OPTIONS: Array<{ label: string; value: V2SectionOutline }> = [
     { label: "Section ids (legacy)", value: "legacy" },
 ];
 
-function SectionsPanel({ onOpenBlock, onOutline, outline, versionId }: {
+function SectionsPanel({ accession, filename, onOpenBlock, onOutline, outline }: {
+    accession: string;
+    filename: string;
     onOpenBlock: (block: string) => void;
     onOutline: (outline: V2SectionOutline) => void;
     outline: V2SectionOutline;
-    versionId: string;
 }) {
-    const sections = useV2DocumentSectionsInfinite(versionId, outline === "generic" ? undefined : outline);
+    const sections = useV2DocumentSectionsInfinite({ accession, filename }, outline === "generic" ? undefined : outline);
 
     return (
         <div className="flex flex-col gap-2">
@@ -318,12 +309,6 @@ function SectionsPanel({ onOpenBlock, onOutline, outline, versionId }: {
             <DocumentSectionsView onOpenBlock={onOpenBlock} state={listState(sections)} />
         </div>
     );
-}
-
-function FactPlacesPanel({ onOpenBlock, versionId }: { onOpenBlock: (block: string) => void; versionId: string }) {
-    const places = useV2FactPlacesInfinite(versionId);
-
-    return <FactPlacesView onOpenBlock={onOpenBlock} state={listState(places)} versionId={versionId} />;
 }
 
 function toIsCustomBoolean(value: CustomFilterValue | undefined): boolean | undefined {

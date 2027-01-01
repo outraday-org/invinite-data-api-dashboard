@@ -381,7 +381,7 @@ export const API_FAMILIES: ReadonlyArray<ApiFamily> = [
         id: "filings",
         label: "Filings",
         link: { to: "/filings" },
-        prefixes: ["/v1/filings", "/v1/filers", "/v1/document-versions", "/v1/search/filings", "/v1/datasets", "/v1/bulk", "/v1/offerings", "/v1/xbrl", "/v1/notes"],
+        prefixes: ["/v1/filings", "/v1/filers", "/v1/search/filings", "/v1/datasets", "/v1/bulk", "/v1/offerings", "/v1/xbrl", "/v1/notes"],
     },
     {
         description: "Standardized and as-reported statements, ratios, growth, segments, facts with their source (e.g. AAPL).",

@@ -131,7 +131,7 @@ export const getPoliticianPerformance = createServerFn({ method: "POST" })
     .inputValidator(z.object({ apiKey: apiKeySchema, from: z.iso.date().optional(), politician: personSchema, to: z.iso.date().optional() }))
     .handler(async ({ data }): Promise<V2PoliticianPerformance> => {
         const { data: res, error, response } = await createApiClient(data.apiKey).GET("/v1/politicians/{politician}/performance", {
-            params: { path: { politician: data.politician }, query: v2Query({ from: data.from, to: data.to }) },
+            params: { path: { politician: data.politician }, query: v2Query({ "date.gte": data.from, "date.lte": data.to }) },
         });
 
         if (error) throwApiError(error, response);
@@ -216,7 +216,7 @@ export const getInsiderPerformance = createServerFn({ method: "POST" })
     .inputValidator(z.object({ apiKey: apiKeySchema, from: z.iso.date().optional(), owner: personSchema, to: z.iso.date().optional() }))
     .handler(async ({ data }): Promise<V2InsiderPerformance> => {
         const { data: res, error, response } = await createApiClient(data.apiKey).GET("/v1/insiders/{owner}/performance", {
-            params: { path: { owner: data.owner }, query: v2Query({ from: data.from, to: data.to }) },
+            params: { path: { owner: data.owner }, query: v2Query({ "date.gte": data.from, "date.lte": data.to }) },
         });
 
         if (error) throwApiError(error, response);

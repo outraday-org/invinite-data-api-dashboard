@@ -24,8 +24,8 @@ export function useTradesFeed({ live, onLiveStop, search }: { live: boolean; onL
     const insiders = useV2InsiderTradesInfinite({
         company: requests.insiders.enabled ? requests.insiders.company ?? "" : "",
         feed: requests.insiders.enabled && !requests.insiders.company,
+        kind: requests.insiders.kind,
         limit: FEED_PAGE_SIZE,
-        side: requests.insiders.side,
         sort: "-filed_at",
     });
 

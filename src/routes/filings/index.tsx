@@ -35,13 +35,14 @@ import { useLiveFilingsFeed } from "@/routes/$ticker/filings/-components/use-liv
  * `?live=true` switches it on otherwise; the old `?paused=true` still reads as off), `?form=` (the list's forms, comma
  * list: sent to `/v1/filings` as `form` and applied to the live frames in the browser), the market-wide search's filters
  * `?searchForm=&searchItem=&searchExhibit=&filedFrom=&filedTo=` (applied on Search) and
- * `?source=<version id>&block=<block id>` (a hit's cited passage).
+ * `?source=<accession>&file=<filename>&block=<block id>` (a hit's cited passage).
  */
 /** `?searchItem=7`: the router reads a bare number as a number (JSON search values); a section id is text. */
 const sectionItemsParam = z.preprocess(value => (typeof value === "number" ? String(value) : value), z.string().trim().min(1).max(200)).optional().catch(undefined);
 
 const filingsSearchSchema = z.object({
     block: z.string().regex(/^b\d+$/).optional().catch(undefined),
+    file: optionalText(255),
     filedFrom: optionalDay(),
     filedTo: optionalDay(),
     form: optionalText(60),
@@ -51,7 +52,7 @@ const filingsSearchSchema = z.object({
     searchExhibit: optionalText(200),
     searchForm: optionalText(20),
     searchItem: sectionItemsParam,
-    source: z.uuid().optional().catch(undefined),
+    source: z.string().regex(/^\d{10}-\d{2}-\d{6}$/).optional().catch(undefined),
 });
 
 export const Route = createFileRoute("/filings/")({
@@ -219,13 +220,13 @@ function FilingsPage() {
 
     const nextCursor = list.data?.next_cursor ?? null;
 
-    const secTarget: null | SecPanelTarget = search.source && search.block
-        ? { blockId: search.block, kind: "citation", title: "SEC filing", versionId: search.source }
+    const secTarget: null | SecPanelTarget = search.source && search.file && search.block
+        ? { accession: search.source, blockId: search.block, filename: search.file, kind: "citation", title: "SEC filing" }
         : null;
 
     return (
         <PageContainer>
-            <SecSourceDialog onClose={() => onChange({ block: undefined, source: undefined })} target={secTarget} />
+            <SecSourceDialog onClose={() => onChange({ block: undefined, file: undefined, source: undefined })} target={secTarget} />
 
             <PageHeader
                 actions={(
@@ -301,13 +302,13 @@ function FilingsPage() {
                     marketWide
                     onFiltersChange={filters => onChange({ filedFrom: filters.from, filedTo: filters.to, searchExhibit: filters.exhibitType, searchForm: filters.form, searchItem: filters.item })}
                     onOpen={(target) => {
-                        if (target.kind === "citation") onChange({ block: target.blockId, source: target.versionId });
+                        if (target.kind === "citation") onChange({ block: target.blockId, file: target.filename, source: target.accession });
                     }}
                     renderFilingLink={(accession, pin) => (
                         <Link
                             className="text-primary text-xs hover:underline"
                             params={{ accession }}
-                            search={pin?.versionId && pin.blockId ? { block: pin.blockId, version: pin.versionId } : {}}
+                            search={pin ? { block: pin.blockId, document: pin.filename } : {}}
                             to="/filings/$accession"
                         >
                             {`Filing ${accession}`}

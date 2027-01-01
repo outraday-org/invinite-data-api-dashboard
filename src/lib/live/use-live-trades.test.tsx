@@ -53,7 +53,7 @@ class FakeSocket {
     }
 }
 
-const FILTERS = { chamber: null, company: [], people: [], resolved: [], side: null };
+const FILTERS = { chamber: null, company: [], kind: [], people: [], resolved: [], side: null };
 
 const subscribed = (channel: string) => ({ channel, filters: FILTERS, type: "subscribed" });
 

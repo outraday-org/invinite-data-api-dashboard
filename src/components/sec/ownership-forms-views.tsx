@@ -12,7 +12,7 @@ import { V2MetaLine } from "@/components/sec/v2-meta-line";
 import { Badge } from "@/components/ui/badge";
 import { DataTable } from "@/components/ui/data-table";
 import { formatDay, formatInstant, formatMoney, formatShares } from "@/lib/format";
-import { chainStatus, EXECUTED_TRADES_MATCH_TEXT, executedTradeText, noticeChainMarkers, PARSE_STATE_NOTES, percentOfClassText, SCHEDULE_LABELS } from "@/lib/sec/ownership-forms";
+import { chainStatus, EXECUTED_TRADES_MATCH_TEXT, executedTradeText, noticeChainMarkers, percentOfClassText, SCHEDULE_LABELS } from "@/lib/sec/ownership-forms";
 import { isV2GenuineEmpty } from "@/lib/sec/readiness";
 
 type CompanyFields = { company: { cik: string; ticker?: null | string }; company_name?: null | string };
@@ -63,9 +63,7 @@ function FiledCell({ acceptedAt, filedAt }: { acceptedAt: null | string | undefi
 
 /** Every reporting person of the cover pages: name (filer page), shares beneficially owned and percent of class. */
 function HoldersCell({ filing }: { filing: V2BeneficialOwnershipFiling }) {
-    const note = PARSE_STATE_NOTES[filing.parse_state];
-
-    if (filing.holders.length === 0) return <span className="text-muted-foreground text-xs">{note ?? "No reporting person stated"}</span>;
+    if (filing.holders.length === 0) return <span className="text-muted-foreground text-xs">No reporting person stated</span>;
 
     return (
         <ul className="flex flex-col gap-0.5" data-testid="beneficial-holders">

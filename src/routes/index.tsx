@@ -12,7 +12,7 @@ import { Section } from "@/components/ui/section";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useV2EventsInfinite, useV2IposInfinite, useV2LiveEvents, useV2MarketHolidaysInfinite } from "@/lib/api/queries";
 import { calendarPresetWindow, viewerTimeZone } from "@/lib/earnings/calendar-groups";
-import { callCalendarDate, eventLabel, formatStartedAgo, zonedDate } from "@/lib/earnings/format";
+import { callCalendarDate, eventLabel, formatStartedAgo, TIME_MAY_CHANGE, timeMayChange, zonedDate } from "@/lib/earnings/format";
 import { formatDay, formatInstantShort } from "@/lib/format";
 import { titleHead } from "@/lib/layout";
 import { API_FAMILIES, API_FAMILY_OPERATIONS } from "@/lib/navigation";
@@ -85,7 +85,9 @@ const WEEKDAY_UTC = new Intl.DateTimeFormat("en-US", { timeZone: "UTC", weekday:
 
 /** "1:00 PM EST" in the viewer's zone; a date-only call (midnight UTC of its day) has no time yet. */
 function callTimeShort(event: V2Event) {
-    return event.call_time_source === null ? "Time TBA" : formatInstantShort(event.scheduled_at);
+    if (event.time_status === "date_only") return "Time TBA";
+
+    return timeMayChange(event) ? `${formatInstantShort(event.scheduled_at)} · ${TIME_MAY_CHANGE}` : formatInstantShort(event.scheduled_at);
 }
 
 /** "Thu · 1:00 PM EST" (the weekday in the viewer's zone); a date-only call names its calendar day only ("Thu"). */
@@ -94,9 +96,11 @@ function callDayTimeShort(event: V2Event) {
 
     if (Number.isNaN(at.getTime())) return event.scheduled_at;
 
-    if (event.call_time_source === null) return WEEKDAY_UTC.format(at);
+    if (event.time_status === "date_only") return WEEKDAY_UTC.format(at);
 
-    return `${WEEKDAY.format(at)} · ${formatInstantShort(event.scheduled_at)}`;
+    const text = `${WEEKDAY.format(at)} · ${formatInstantShort(event.scheduled_at)}`;
+
+    return timeMayChange(event) ? `${text} · ${TIME_MAY_CHANGE}` : text;
 }
 
 /**

@@ -17,10 +17,9 @@ import { ErrorState } from "@/components/ui/error-state";
 import { LoadMoreButton } from "@/components/ui/load-more-button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { guidanceKindFilter } from "@/lib/api/guidance-contract";
 import { useV2GuidanceInfinite } from "@/lib/api/queries";
 import { FILL_PAGES_MAX, useAutoLoadPages } from "@/lib/api/use-auto-load-pages";
-import { BASIS_LABELS, formatGuidanceValue, PERIOD_KIND_LABELS, STATEMENT_KIND_HINTS, statementKindLabel } from "@/lib/earnings/labels";
+import { BASIS_LABELS, formatGuidanceValue, PERIOD_KIND_LABELS } from "@/lib/earnings/labels";
 import { formatDay } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
@@ -35,8 +34,6 @@ export type GuidanceHistoryTarget = {
     metric: string;
     periodKind: V2GuidanceItem["period_kind"];
     periodLabel: V2GuidanceItem["period_label"];
-    /** The clicked item's kind; null = unclassified (asked as the `unclassified` selector). */
-    statementKind: V2GuidanceItem["statement_kind"];
     unit: V2GuidanceItem["unit"];
 };
 
@@ -60,7 +57,6 @@ function HistoryBody({ company, historicalTicker, target }: { company: string; h
         metric: target.metric,
         periodKind: target.periodKind,
         sort: "-conference_date",
-        statementKind: guidanceKindFilter(target.statementKind),
     });
 
     const { data, error, fetchNextPage, hasNextPage, invalidCursor, isFetching, isFetchNextPageError, refetch } = query;
@@ -79,7 +75,6 @@ function HistoryBody({ company, historicalTicker, target }: { company: string; h
         const comparable = comparablePeriod && entry.metric_normalized === target.metric
             && entry.period_kind === target.periodKind
             && entry.basis === target.basis
-            && entry.statement_kind === target.statementKind
             && entry.unit === target.unit
             && entry.currency === target.currency
             && entry.direction !== "withdrawn";
@@ -173,7 +168,7 @@ function HistoryBody({ company, historicalTicker, target }: { company: string; h
                 <TableBody>
                     {series.map((entry, index) => (
                         // A call can guide several periods: event id + period label + order.
-                        <TableRow key={`${entry.event_id ?? ""}:${entry.period_label}:${entry.statement_kind ?? "unclassified"}:${index}`}>
+                        <TableRow key={`${entry.event_id ?? ""}:${entry.period_label}:${index}`}>
                             <TableCell>
                                 {entry.event_id
                                     ? (
@@ -226,8 +221,7 @@ export function GuidanceHistoryPanel({
                         <DialogHeader>
                             <DialogTitle>{`${target.label} guidance history`}</DialogTitle>
                             <DialogDescription>
-                                {`${statementKindLabel(target.statementKind)} · ${PERIOD_KIND_LABELS[target.periodKind]} guidance · ${target.basis === "unknown" ? "basis unknown" : BASIS_LABELS[target.basis]} · newest call first in the table`}
-                                {target.statementKind ? ` · ${STATEMENT_KIND_HINTS[target.statementKind]}` : ""}
+                                {`${PERIOD_KIND_LABELS[target.periodKind]} guidance · ${target.basis === "unknown" ? "basis unknown" : BASIS_LABELS[target.basis]} · newest call first in the table`}
                             </DialogDescription>
                         </DialogHeader>
                         <HistoryBody company={company} historicalTicker={historicalTicker} target={target} />

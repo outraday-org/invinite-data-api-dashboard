@@ -208,9 +208,7 @@ const dateRangeInverted = (from?: string, to?: string) => Boolean(from && to && 
 export const discoveryTranscriptGroupsSchema = z.object({
     apiKey: apiKeySchema,
     company: explicitNonEmptyListSchema({ itemMaxLength: 64, maxItems: 50 }).optional(),
-    conferenceDateGt: z.iso.date().optional(),
     conferenceDateGte: z.iso.date().optional(),
-    conferenceDateLt: z.iso.date().optional(),
     conferenceDateLte: z.iso.date().optional(),
     cursor: cursorSchema,
     event: z.string().trim().regex(UUID_RE, "event must be a valid UUID").optional(),
@@ -228,10 +226,6 @@ export const discoveryTranscriptGroupsSchema = z.object({
     if (dateRangeInverted(data.conferenceDateGte, data.conferenceDateLte)) {
         ctx.addIssue({ code: "custom", message: "conferenceDateGte must be on or before conferenceDateLte", path: ["conferenceDateGte"] });
     }
-
-    if (dateRangeInverted(data.conferenceDateGt, data.conferenceDateLt)) {
-        ctx.addIssue({ code: "custom", message: "conferenceDateGt must be before conferenceDateLt", path: ["conferenceDateGt"] });
-    }
 });
 
 export const discoveryFilingGroupsSchema = z.object({
@@ -241,8 +235,6 @@ export const discoveryFilingGroupsSchema = z.object({
     cursor: cursorSchema,
     exhibitType: explicitNonEmptyListSchema({ itemMaxLength: 30, itemPattern: EXHIBIT_TOKEN_RE, maxItems: 20 }).optional(),
     filedFrom: z.iso.date().optional(),
-    filedGt: z.iso.date().optional(),
-    filedLt: z.iso.date().optional(),
     filedTo: z.iso.date().optional(),
     filename: z.string().trim().min(1).max(255).optional(),
     form: explicitNonEmptyListSchema({ itemMaxLength: 40, maxItems: 50 }).optional(),
@@ -251,14 +243,9 @@ export const discoveryFilingGroupsSchema = z.object({
     mode: searchModeSchema.optional(),
     q: z.string().trim().min(1).max(1000),
     symbol: explicitNonEmptyListSchema({ itemMaxLength: 64, maxItems: 50 }).optional(),
-    versionId: z.string().trim().regex(UUID_RE, "versionId must be a valid UUID").optional(),
 }).strict().superRefine((data, ctx) => {
     if (dateRangeInverted(data.filedFrom, data.filedTo)) {
         ctx.addIssue({ code: "custom", message: "filedFrom must be on or before filedTo", path: ["filedFrom"] });
-    }
-
-    if (dateRangeInverted(data.filedGt, data.filedLt)) {
-        ctx.addIssue({ code: "custom", message: "filedGt must be before filedLt", path: ["filedGt"] });
     }
 });
 
@@ -278,8 +265,6 @@ export const discoveryEvidenceSchema = z.object({
     sourceType: evidenceSourceTypeSchema.optional(),
     spanEnd: z.number().int().min(1).optional(),
     spanStart: z.number().int().min(0).optional(),
-    transcriptVersion: z.number().int().min(1).optional(),
-    versionId: z.string().trim().regex(UUID_RE, "versionId must be a valid UUID").optional(),
 }).strict().superRefine((data, ctx) => {
     const hasEvent = data.eventId !== undefined;
 
@@ -311,24 +296,24 @@ export const discoveryEvidenceSchema = z.object({
     }
 
     // Refuse mismatched owner selectors before any upstream API request.
-    if (hasAccession && (data.chunkIndex !== undefined || data.transcriptVersion !== undefined || data.sourceType !== undefined)) {
-        const offending = data.chunkIndex !== undefined ? "chunkIndex" : data.transcriptVersion !== undefined ? "transcriptVersion" : "sourceType";
+    if (hasAccession && (data.chunkIndex !== undefined || data.sourceType !== undefined)) {
+        const offending = data.chunkIndex !== undefined ? "chunkIndex" : "sourceType";
 
         ctx.addIssue({
             code: "custom",
-            message: "Call passage selectors (chunkIndex, transcriptVersion, sourceType) require eventId",
+            message: "Call passage selectors (chunkIndex, sourceType) require eventId",
             path: [offending],
         });
     }
 
     const includesRelatedFiling = data.include?.includes("related_filing") === true;
 
-    if (hasEvent && !includesRelatedFiling && (data.filename !== undefined || data.versionId !== undefined || data.blockId !== undefined)) {
-        const offending = data.blockId !== undefined ? "blockId" : data.versionId !== undefined ? "versionId" : "filename";
+    if (hasEvent && !includesRelatedFiling && (data.filename !== undefined || data.blockId !== undefined)) {
+        const offending = data.blockId !== undefined ? "blockId" : "filename";
 
         ctx.addIssue({
             code: "custom",
-            message: "Filing passage selectors (filename, versionId, blockId) require accession or include=related_filing",
+            message: "Filing passage selectors (filename, blockId) require accession or include=related_filing",
             path: [offending],
         });
     }
@@ -380,9 +365,7 @@ export function discoveryTranscriptGroupsQueryKey(
         input.fiscalYear ?? "",
         input.fiscalQuarter ?? "",
         input.conferenceDateGte ?? "",
-        input.conferenceDateGt ?? "",
         input.conferenceDateLte ?? "",
-        input.conferenceDateLt ?? "",
         input.hitsPerGroup ?? "",
         canonicalListKey(input.fields),
         input.limit ?? "",
@@ -405,14 +388,11 @@ export function discoveryFilingGroupsQueryKey(
         canonicalListKey(input.symbol),
         input.accession?.trim() ?? "",
         input.filename?.trim() ?? "",
-        input.versionId?.trim().toLowerCase() ?? "",
         canonicalListKey(input.form),
         canonicalListKey(input.item),
         canonicalListKey(input.exhibitType),
         input.filedFrom ?? "",
-        input.filedGt ?? "",
         input.filedTo ?? "",
-        input.filedLt ?? "",
         input.limit ?? "",
         String(accountRevision),
     ];
@@ -434,9 +414,7 @@ export function discoveryEvidenceQueryKey(
         input.q?.trim() ?? "",
         input.sourceType ?? "",
         input.chunkIndex ?? "",
-        input.transcriptVersion ?? "",
         input.filename?.trim() ?? "",
-        input.versionId?.trim().toLowerCase() ?? "",
         input.blockId?.trim() ?? "",
         input.sectionKey?.trim() ?? "",
         input.fingerprint?.trim() ?? "",

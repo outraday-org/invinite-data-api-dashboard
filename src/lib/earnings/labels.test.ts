@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 
 import {
-    callTimeSourceLabel,
     DIRECTION_STYLES,
     formatGuidanceRange,
     formatGuidanceValue,
@@ -20,8 +19,6 @@ import {
     percent,
     pressReleaseOriginLabel,
     roleGroup,
-    STATEMENT_KIND_HINTS,
-    statementKindLabel,
 } from "./labels";
 
 describe("highlightTerms", () => {
@@ -194,11 +191,7 @@ describe("labels", () => {
 });
 
 describe("source codes in words (UI walk F062)", () => {
-    it("labels retained call-time sources and press release origins; an unknown code is sentence-cased", () => {
-        expect(callTimeSourceLabel("ir_feed")).toBe("Company IR feed");
-
-        expect(callTimeSourceLabel("edgar")).toBe("SEC filing");
-
+    it("labels press release origins; an unknown code is sentence-cased", () => {
         expect(pressReleaseOriginLabel("edgar")).toBe("8-K exhibit");
 
         expect(originCodeLabel("q4_reports")).toBe("Q4 reports");
@@ -260,20 +253,6 @@ describe("Guidance names and kinds (Data API 16)", () => {
         expect(guidanceHistoryMetric({ metric_normalized: "other:unresolved:0123456789abcdef0123456789abcdef" })).toBeNull();
 
         expect(guidanceHistoryMetric({ metric_normalized: null })).toBeNull();
-    });
-
-    it("labels the four kinds, keeps a null kind unclassified and a declaration apart from a payment", () => {
-        expect(statementKindLabel("outlook")).toBe("Outlook");
-
-        expect(statementKindLabel("capital_allocation_intent")).toBe("Capital allocation intention");
-
-        expect(statementKindLabel("dividend_declared")).toBe("Declared dividend");
-
-        expect(statementKindLabel("repurchase_authorized")).toBe("Authorized repurchase");
-
-        expect(statementKindLabel(null)).toBe("Unclassified");
-
-        expect(STATEMENT_KIND_HINTS.dividend_declared).toMatch(/not a payment/);
     });
 
     it("never reads a missing comparison as New and does not colour a lowered figure as bad", () => {

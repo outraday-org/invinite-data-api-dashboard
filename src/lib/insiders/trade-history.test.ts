@@ -10,10 +10,10 @@ const trade = (patch: Partial<V2InsiderTrade>): V2InsiderTrade => ({ ...V2_INSID
 describe("insiderTradeHistory", () => {
     it("keeps per-owner daily buy/sell stacks separate and cumulative contributions equal to the total net", () => {
         const history = insiderTradeHistory([
-            trade({ owner_cik: "1", reporting_person_name: "Buyer", shares: 20, side: "buy" }),
-            trade({ owner_cik: "1", reporting_person_name: "Buyer", shares: 5, side: "sell" }),
-            trade({ owner_cik: "2", reporting_person_name: "Seller", shares: 10, side: "sell" }),
-            trade({ owner_cik: "2", reporting_person_name: "Seller", shares: 3, side: "buy", transaction_date: "2026-11-03" }),
+            trade({ kind: "purchase", owner_cik: "1", reporting_person_name: "Buyer", shares: 20 }),
+            trade({ kind: "sale", owner_cik: "1", reporting_person_name: "Buyer", shares: 5 }),
+            trade({ kind: "sale", owner_cik: "2", reporting_person_name: "Seller", shares: 10 }),
+            trade({ kind: "purchase", owner_cik: "2", reporting_person_name: "Seller", shares: 3, transaction_date: "2026-11-03" }),
         ]);
 
         const bars = insiderBarHistory(history.points);
@@ -29,9 +29,9 @@ describe("insiderTradeHistory", () => {
 
     it("starts at zero and adds daily buys minus sells in traded-day order regardless of filing order", () => {
         const rows = [
-            trade({ reporting_person_name: "Later", shares: 3, side: "buy", transaction_date: "2026-11-03" }),
-            trade({ reporting_person_name: "Seller", shares: 10, side: "sell" }),
-            trade({ reporting_person_name: "Buyer", shares: 4, side: "buy" }),
+            trade({ kind: "purchase", reporting_person_name: "Later", shares: 3, transaction_date: "2026-11-03" }),
+            trade({ kind: "sale", reporting_person_name: "Seller", shares: 10 }),
+            trade({ kind: "purchase", reporting_person_name: "Buyer", shares: 4 }),
         ];
 
         const history = insiderTradeHistory(rows);
@@ -49,10 +49,10 @@ describe("insiderTradeHistory", () => {
 
     it("keeps both sides for each insider, uses CIK identities, and includes gifts and reported derivative quantities", () => {
         const rows = [
-            trade({ coding_code: "G", owner_cik: "1", reporting_person_name: "Same name", shares: 20, side: "sell" }),
-            trade({ owner_cik: "1", reporting_person_name: "Same name", shares: 5, side: "buy" }),
-            trade({ owner_cik: "1", reporting_person_name: "Same name", shares: 2, side: "buy" }),
-            trade({ is_derivative: true, owner_cik: "2", reporting_person_name: "Same name", shares: 50, side: "buy", underlying_shares: 500 }),
+            trade({ coding_code: "G", kind: "sale", owner_cik: "1", reporting_person_name: "Same name", shares: 20 }),
+            trade({ kind: "purchase", owner_cik: "1", reporting_person_name: "Same name", shares: 5 }),
+            trade({ kind: "purchase", owner_cik: "1", reporting_person_name: "Same name", shares: 2 }),
+            trade({ is_derivative: true, kind: "purchase", owner_cik: "2", reporting_person_name: "Same name", shares: 50, underlying_shares: 500 }),
         ];
 
         const history = insiderTradeHistory(rows);
@@ -74,7 +74,7 @@ describe("insiderTradeHistory", () => {
             trade({ shares: Number.NaN }),
             trade({ shares: -5 }),
             trade({ shares: Number.POSITIVE_INFINITY }),
-            trade({ shares: 0, side: "buy" }),
+            trade({ kind: "purchase", shares: 0 }),
         ];
 
         const history = insiderTradeHistory(rows);
@@ -91,9 +91,9 @@ describe("insiderTradeHistory", () => {
     });
 
     it("recalculates from zero when more history is loaded or a filter replaces the rows", () => {
-        const current = trade({ shares: 10, side: "sell" });
+        const current = trade({ kind: "sale", shares: 10 });
 
-        const previous = trade({ shares: 20, side: "buy", transaction_date: "2026-10-01" });
+        const previous = trade({ kind: "purchase", shares: 20, transaction_date: "2026-10-01" });
 
         expect(insiderTradeHistory([current]).points.at(-1)?.cumulative).toBe(-10);
 
