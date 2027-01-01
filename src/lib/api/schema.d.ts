@@ -2338,6 +2338,32 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/insider-trades/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get insider trades summed
+         * @description Get the insider transactions of a period summed per person and transaction code.
+         *
+         *     One answer however long the period is: who bought and sold how much, grants, gifts, tax withholding and every other kind.
+         *
+         *     `company` or `owner` is required. Without `transaction_date.gte` the period is the 12 months before `transaction_date.lte`, else before today. `meta.held_from` is the first filing day held; nothing older is counted.
+         *
+         *     Only `purchase` (code P) and `sale` (code S) are market trades. A row belongs to its transaction date, else to its filing's period of report. The persons come chief executive first, then finance chief, then those with market trades.
+         */
+        get: operations["getInsiderTradeSummary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/insider-trades": {
         parameters: {
             query?: never;
@@ -2757,7 +2783,7 @@ export interface paths {
          * List offerings
          * @description List initial public offerings from registration to listing.
          *
-         *     Each IPO is one entry, also when the company filed several SEC registrations for it (a confidential draft and an F-1, an S-1 and an S-4); its `filings` list the filings of all of them. An `ipo_id` handed out earlier keeps answering with the current one.
+         *     Each IPO is one entry, also when the company filed several SEC registrations for it (a confidential draft and an F-1, an S-1 and an S-4); its `filings` list the filings of all of them. An `ipo_id` handed out earlier keeps answering with the current one. A registration proven to be a resale by a company that was already listed is not an IPO and is not listed; its `ipo_id` still answers.
          *
          *     Use `stage` to follow a phase of the offering, or `is_spac` to narrow the list to SPACs or other issuers. A calendar announcement over a year old without a registration or a listing reads `dormant`. The default order is newest listing date first. Sort on `first_public_at` to follow registrations instead.
          */
@@ -3972,6 +3998,8 @@ export interface paths {
          *     Needs a paid Data plan; Free receives `403 plan_required`.
          *
          *     The current script versions run from a cold state using stored one-minute US stock candles in an isolated worker. This is not a reconstruction of past live state. Secondary feeds and pre-close evaluation are unsupported. No live state, gates, delivery or actions are changed.
+         *
+         *     A US stock reads New York time and the regular session; half days and holidays count as regular sessions here. The history is sized from the script and the alert's inputs, up to 1,995 bars; a longer need is `unsupported` with `unsupported_reason`.
          */
         post: operations["backtestScriptAlert"];
         delete?: never;
@@ -9813,6 +9841,220 @@ export interface components {
             name: string;
         };
         /**
+         * InsiderTradeSummary
+         * @description The insider transactions of a period, summed per person and transaction code
+         */
+        InsiderTradeSummary: {
+            /** @description The trade days counted */
+            period: {
+                /**
+                 * Format: date
+                 * @description First day
+                 * @example 2025-01-01
+                 */
+                from: string;
+                /**
+                 * Format: date
+                 * @description Last day; null = up to today
+                 * @example 2025-12-31
+                 */
+                to: string | null;
+            };
+            /**
+             * Format: date
+             * @description First filing day any insider row is held from. A period that starts earlier is counted only from here
+             * @example 2021-10-01
+             */
+            held_from: string | null;
+            /**
+             * @description Transaction lines summed: every held line of the period
+             * @example 752
+             */
+            rows_counted: number;
+            largest_sale: components["schemas"]["InsiderTradeSummaryLargestSale"] | null;
+            /** @description One row per person and company, never paged */
+            persons: components["schemas"]["InsiderTradeSummaryPerson"][];
+            /** @description The `owner` names that were read as a reporting owner */
+            resolved?: Record<string, never>[];
+            /** @description Only when rows of an earlier legal entity of a requested company (asked by ticker or instrument_id) can be in the answer; an `as_of` day before the link between the two was confirmed includes them too. A request by CIK reads that legal entity only; financials, metrics and insider trades of a CIK that is no longer listed stay refused. A change of the links between two pages answers 400 cursor_mismatch; it can take up to 5 minutes to show. */
+            history?: components["schemas"]["CompanyPredecessor"][];
+        };
+        /**
+         * InsiderTradeSummaryLargestSale
+         * @description The largest single market sale (code S, not derivative, with a price) of the period
+         */
+        InsiderTradeSummaryLargestSale: {
+            /**
+             * @description Who sold
+             * @example COOK TIMOTHY D
+             */
+            reporting_person_name: string;
+            /**
+             * Format: date
+             * @description Day of the sale
+             * @example 2026-04-02
+             */
+            transaction_date: string;
+            /**
+             * @description Shares sold
+             * @example 100000
+             */
+            shares: number;
+            /**
+             * @description Price per share
+             * @example 205.1
+             */
+            share_price: number;
+            /**
+             * @description Shares times price
+             * @example 20510000
+             */
+            value: number;
+            /**
+             * @description Accession of the filing
+             * @example 0000320193-26-000001
+             */
+            accession_number: string;
+        };
+        /**
+         * InsiderTradeSummaryPerson
+         * @description One insider's transactions at one company in the period, summed
+         */
+        InsiderTradeSummaryPerson: {
+            /**
+             * @description Issuer CIK (10 digits)
+             * @example 0000320193
+             */
+            cik: string;
+            /**
+             * @description CIK of the reporting owner (10 digits); null where no filing of the person in the period names one
+             * @example 0001214156
+             */
+            owner_cik: string | null;
+            /**
+             * @description Reporting owner, as in the newest filing of the period
+             * @example COOK TIMOTHY D
+             */
+            reporting_person_name: string;
+            /**
+             * @description Officer title in that filing
+             * @example Chief Executive Officer
+             */
+            reporting_person_officer_title: string | null;
+            /** @description Text of an `other` relationship in that filing */
+            reporting_person_other_text: string | null;
+            /**
+             * @description Officer in that filing
+             * @example true
+             */
+            reporting_person_is_officer: boolean;
+            /**
+             * @description Director in that filing
+             * @example true
+             */
+            reporting_person_is_director: boolean;
+            /**
+             * @description Holder of more than 10 % in that filing
+             * @example false
+             */
+            reporting_person_is_ten_percent_owner: boolean;
+            /**
+             * @description Other relationship in that filing
+             * @example false
+             */
+            reporting_person_is_other: boolean;
+            /**
+             * Format: date-time
+             * @description When that filing was accepted by EDGAR
+             */
+            as_filed_at: string;
+            /** @description The sums per transaction code. Share gifts are in `gifts` instead */
+            activity: components["schemas"]["InsiderTradeSummaryActivity"][];
+            gifts: components["schemas"]["InsiderTradeSummaryGifts"] | null;
+            /** @description Up to 4 distinct filed footnotes (200 characters each) of the person's rows whose code is none of P, S, G, A, F, M, X, C: they say what happened */
+            footnotes: string[];
+        };
+        /**
+         * InsiderTradeSummaryActivity
+         * @description One person's rows of one transaction code, summed over the period
+         */
+        InsiderTradeSummaryActivity: {
+            /**
+             * @description What the code says the rows are; only `purchase` (P) and `sale` (S) are market trades
+             * @example sale
+             * @enum {string}
+             */
+            kind: "purchase" | "sale" | "grant" | "exercise" | "conversion" | "tax_withholding" | "gift" | "other";
+            /**
+             * @description SEC Form 4 transaction code, as filed; empty where the filing names none
+             * @example S
+             */
+            coding_code: string;
+            /**
+             * @description true = lines of derivative securities (options, RSUs, warrants)
+             * @example false
+             */
+            is_derivative: boolean;
+            /**
+             * @description Transaction lines summed
+             * @example 12
+             */
+            rows: number;
+            /**
+             * @description Sum of the shares or units
+             * @example 250000
+             */
+            shares: number;
+            /**
+             * @description Sum of shares times price over the lines with a price above 0; null where none has one
+             * @example 51250000
+             */
+            value: number | null;
+            /**
+             * @description Lines without a price above 0; they count in `shares`, not in `value`
+             * @example 0
+             */
+            unpriced_rows: number;
+            /**
+             * @description Shares of `shares` filed as made under a Rule 10b5-1 plan
+             * @example 250000
+             */
+            rule_10b5_1_shares: number;
+            /**
+             * Format: date
+             * @description Earliest day of the lines
+             * @example 2026-02-02
+             */
+            first_date: string;
+            /**
+             * Format: date
+             * @description Latest day of the lines
+             * @example 2026-11-30
+             */
+            last_date: string;
+        };
+        /**
+         * InsiderTradeSummaryGifts
+         * @description Share gifts (code G, not derivative) of one person. A gift out and a gift in of the same shares on one day, one side held indirectly, is a move between the person's own holdings and counts in neither
+         */
+        InsiderTradeSummaryGifts: {
+            /**
+             * @description Shares given away
+             * @example 1000
+             */
+            given_shares: number;
+            /**
+             * @description Shares received as a gift
+             * @example 0
+             */
+            received_shares: number;
+            /**
+             * @description Shares moved between the person's own holdings (a trust, a family entity)
+             * @example 5000
+             */
+            moved_between_own_holdings_shares: number;
+        };
+        /**
          * InsiderHolding
          * @description One holding line of an SEC Form 3, 4 or 5 (a security the reporting owner holds without a transaction on the filing): one row per reporting owner
          */
@@ -14763,6 +15005,8 @@ export interface components {
             status: "active" | "paused" | "scheduled" | "triggered" | "expired" | "disabled";
             /** @description Why the platform disabled the alert (`script_error`: its script aborted on 3 bars in a row); null otherwise */
             disabled_reason: string | null;
+            /** @description Why an active alert is not evaluated yet, as far as it is known; null otherwise. After a create or a changed condition, null can also mean that the history is not checked yet: the next bar close decides. Today only an `indicator` alert on automatic support / resistance zones can have one. */
+            hold: components["schemas"]["AlertHold"] | null;
             condition: components["schemas"]["FilingAlertCondition"];
             trigger: components["schemas"]["FilingAlertTrigger"];
             /** @description Webhooks the fires are delivered to (empty = pull feed and WebSocket only) */
@@ -14789,6 +15033,32 @@ export interface components {
             created_at: string;
             /** Format: date-time */
             updated_at: string;
+        };
+        /**
+         * AlertHold
+         * @description Why an active alert is not evaluated yet, as of the last check. It is current only while `status` is `active`; on any other status it can be old. The alert stays active and starts by itself, nothing has to be changed.
+         * @example {
+         *       "reason": "insufficient_history",
+         *       "required_bars": 277,
+         *       "available_bars": 20,
+         *       "checked_at": "2026-12-31T21:00:05.000Z"
+         *     }
+         */
+        AlertHold: {
+            /**
+             * @description `insufficient_history`: the instrument has fewer closed bars than the condition needs. More reasons can follow.
+             * @enum {string}
+             */
+            reason: "insufficient_history";
+            /** @description Closed bars of the condition's interval needed before the first evaluated bar */
+            required_bars: number;
+            /** @description Closed bars that existed at `checked_at` */
+            available_bars: number;
+            /**
+             * Format: date-time
+             * @description Time of the last check
+             */
+            checked_at: string;
         };
         /**
          * FilingAlertCondition
@@ -14889,6 +15159,8 @@ export interface components {
             status: "active" | "paused" | "scheduled" | "triggered" | "expired" | "disabled";
             /** @description Why the platform disabled the alert (`script_error`: its script aborted on 3 bars in a row); null otherwise */
             disabled_reason: string | null;
+            /** @description Why an active alert is not evaluated yet, as far as it is known; null otherwise. After a create or a changed condition, null can also mean that the history is not checked yet: the next bar close decides. Today only an `indicator` alert on automatic support / resistance zones can have one. */
+            hold: components["schemas"]["AlertHold"] | null;
             condition: components["schemas"]["FilingKeywordAlertCondition"];
             trigger: components["schemas"]["FilingKeywordAlertTrigger"];
             /** @description Webhooks the fires are delivered to (empty = pull feed and WebSocket only) */
@@ -15018,6 +15290,8 @@ export interface components {
             status: "active" | "paused" | "scheduled" | "triggered" | "expired" | "disabled";
             /** @description Why the platform disabled the alert (`script_error`: its script aborted on 3 bars in a row); null otherwise */
             disabled_reason: string | null;
+            /** @description Why an active alert is not evaluated yet, as far as it is known; null otherwise. After a create or a changed condition, null can also mean that the history is not checked yet: the next bar close decides. Today only an `indicator` alert on automatic support / resistance zones can have one. */
+            hold: components["schemas"]["AlertHold"] | null;
             condition: components["schemas"]["NewsAlertCondition"];
             trigger: components["schemas"]["NewsAlertTrigger"];
             /** @description Webhooks the fires are delivered to (empty = pull feed and WebSocket only) */
@@ -15137,6 +15411,8 @@ export interface components {
             status: "active" | "paused" | "scheduled" | "triggered" | "expired" | "disabled";
             /** @description Why the platform disabled the alert (`script_error`: its script aborted on 3 bars in a row); null otherwise */
             disabled_reason: string | null;
+            /** @description Why an active alert is not evaluated yet, as far as it is known; null otherwise. After a create or a changed condition, null can also mean that the history is not checked yet: the next bar close decides. Today only an `indicator` alert on automatic support / resistance zones can have one. */
+            hold: components["schemas"]["AlertHold"] | null;
             condition: components["schemas"]["NewsKeywordAlertCondition"];
             trigger: components["schemas"]["NewsKeywordAlertTrigger"];
             /** @description Webhooks the fires are delivered to (empty = pull feed and WebSocket only) */
@@ -15271,6 +15547,8 @@ export interface components {
             status: "active" | "paused" | "scheduled" | "triggered" | "expired" | "disabled";
             /** @description Why the platform disabled the alert (`script_error`: its script aborted on 3 bars in a row); null otherwise */
             disabled_reason: string | null;
+            /** @description Why an active alert is not evaluated yet, as far as it is known; null otherwise. After a create or a changed condition, null can also mean that the history is not checked yet: the next bar close decides. Today only an `indicator` alert on automatic support / resistance zones can have one. */
+            hold: components["schemas"]["AlertHold"] | null;
             condition: components["schemas"]["EarningsCallAlertCondition"];
             trigger: components["schemas"]["EarningsCallAlertTrigger"];
             /** @description Webhooks the fires are delivered to (empty = pull feed and WebSocket only) */
@@ -15388,6 +15666,8 @@ export interface components {
             status: "active" | "paused" | "scheduled" | "triggered" | "expired" | "disabled";
             /** @description Why the platform disabled the alert (`script_error`: its script aborted on 3 bars in a row); null otherwise */
             disabled_reason: string | null;
+            /** @description Why an active alert is not evaluated yet, as far as it is known; null otherwise. After a create or a changed condition, null can also mean that the history is not checked yet: the next bar close decides. Today only an `indicator` alert on automatic support / resistance zones can have one. */
+            hold: components["schemas"]["AlertHold"] | null;
             condition: components["schemas"]["EarningsCallKeywordAlertCondition"];
             trigger: components["schemas"]["EarningsCallKeywordAlertTrigger"];
             /** @description Webhooks the fires are delivered to (empty = pull feed and WebSocket only) */
@@ -15529,6 +15809,8 @@ export interface components {
             status: "active" | "paused" | "scheduled" | "triggered" | "expired" | "disabled";
             /** @description Why the platform disabled the alert (`script_error`: its script aborted on 3 bars in a row); null otherwise */
             disabled_reason: string | null;
+            /** @description Why an active alert is not evaluated yet, as far as it is known; null otherwise. After a create or a changed condition, null can also mean that the history is not checked yet: the next bar close decides. Today only an `indicator` alert on automatic support / resistance zones can have one. */
+            hold: components["schemas"]["AlertHold"] | null;
             condition: components["schemas"]["DividendAlertCondition"];
             trigger: components["schemas"]["DividendAlertTrigger"];
             /** @description Webhooks the fires are delivered to (empty = pull feed and WebSocket only) */
@@ -15666,6 +15948,8 @@ export interface components {
             status: "active" | "paused" | "scheduled" | "triggered" | "expired" | "disabled";
             /** @description Why the platform disabled the alert (`script_error`: its script aborted on 3 bars in a row); null otherwise */
             disabled_reason: string | null;
+            /** @description Why an active alert is not evaluated yet, as far as it is known; null otherwise. After a create or a changed condition, null can also mean that the history is not checked yet: the next bar close decides. Today only an `indicator` alert on automatic support / resistance zones can have one. */
+            hold: components["schemas"]["AlertHold"] | null;
             condition: components["schemas"]["HaltAlertCondition"];
             trigger: components["schemas"]["HaltAlertTrigger"];
             /** @description Webhooks the fires are delivered to (empty = pull feed and WebSocket only) */
@@ -15783,6 +16067,8 @@ export interface components {
             status: "active" | "paused" | "scheduled" | "triggered" | "expired" | "disabled";
             /** @description Why the platform disabled the alert (`script_error`: its script aborted on 3 bars in a row); null otherwise */
             disabled_reason: string | null;
+            /** @description Why an active alert is not evaluated yet, as far as it is known; null otherwise. After a create or a changed condition, null can also mean that the history is not checked yet: the next bar close decides. Today only an `indicator` alert on automatic support / resistance zones can have one. */
+            hold: components["schemas"]["AlertHold"] | null;
             condition: components["schemas"]["FundamentalMetricAlertCondition"];
             trigger: components["schemas"]["FundamentalMetricAlertTrigger"];
             /** @description Webhooks the fires are delivered to (empty = pull feed and WebSocket only) */
@@ -15918,6 +16204,8 @@ export interface components {
             status: "active" | "paused" | "scheduled" | "triggered" | "expired" | "disabled";
             /** @description Why the platform disabled the alert (`script_error`: its script aborted on 3 bars in a row); null otherwise */
             disabled_reason: string | null;
+            /** @description Why an active alert is not evaluated yet, as far as it is known; null otherwise. After a create or a changed condition, null can also mean that the history is not checked yet: the next bar close decides. Today only an `indicator` alert on automatic support / resistance zones can have one. */
+            hold: components["schemas"]["AlertHold"] | null;
             condition: components["schemas"]["EarningsResultsAlertCondition"];
             trigger: components["schemas"]["EarningsResultsAlertTrigger"];
             /** @description Webhooks the fires are delivered to (empty = pull feed and WebSocket only) */
@@ -16053,6 +16341,8 @@ export interface components {
             status: "active" | "paused" | "scheduled" | "triggered" | "expired" | "disabled";
             /** @description Why the platform disabled the alert (`script_error`: its script aborted on 3 bars in a row); null otherwise */
             disabled_reason: string | null;
+            /** @description Why an active alert is not evaluated yet, as far as it is known; null otherwise. After a create or a changed condition, null can also mean that the history is not checked yet: the next bar close decides. Today only an `indicator` alert on automatic support / resistance zones can have one. */
+            hold: components["schemas"]["AlertHold"] | null;
             condition: components["schemas"]["EventCountdownAlertCondition"];
             trigger: components["schemas"]["EventCountdownAlertTrigger"];
             /** @description Webhooks the fires are delivered to (empty = pull feed and WebSocket only) */
@@ -16189,6 +16479,8 @@ export interface components {
             status: "active" | "paused" | "scheduled" | "triggered" | "expired" | "disabled";
             /** @description Why the platform disabled the alert (`script_error`: its script aborted on 3 bars in a row); null otherwise */
             disabled_reason: string | null;
+            /** @description Why an active alert is not evaluated yet, as far as it is known; null otherwise. After a create or a changed condition, null can also mean that the history is not checked yet: the next bar close decides. Today only an `indicator` alert on automatic support / resistance zones can have one. */
+            hold: components["schemas"]["AlertHold"] | null;
             condition: components["schemas"]["PriceAlertCondition"];
             trigger: components["schemas"]["PriceAlertTrigger"];
             /** @description Webhooks the fires are delivered to (empty = pull feed and WebSocket only) */
@@ -16319,6 +16611,8 @@ export interface components {
             status: "active" | "paused" | "scheduled" | "triggered" | "expired" | "disabled";
             /** @description Why the platform disabled the alert (`script_error`: its script aborted on 3 bars in a row); null otherwise */
             disabled_reason: string | null;
+            /** @description Why an active alert is not evaluated yet, as far as it is known; null otherwise. After a create or a changed condition, null can also mean that the history is not checked yet: the next bar close decides. Today only an `indicator` alert on automatic support / resistance zones can have one. */
+            hold: components["schemas"]["AlertHold"] | null;
             condition: components["schemas"]["PriceMoveAlertCondition"];
             trigger: components["schemas"]["PriceMoveAlertTrigger"];
             /** @description Webhooks the fires are delivered to (empty = pull feed and WebSocket only) */
@@ -16456,6 +16750,8 @@ export interface components {
             status: "active" | "paused" | "scheduled" | "triggered" | "expired" | "disabled";
             /** @description Why the platform disabled the alert (`script_error`: its script aborted on 3 bars in a row); null otherwise */
             disabled_reason: string | null;
+            /** @description Why an active alert is not evaluated yet, as far as it is known; null otherwise. After a create or a changed condition, null can also mean that the history is not checked yet: the next bar close decides. Today only an `indicator` alert on automatic support / resistance zones can have one. */
+            hold: components["schemas"]["AlertHold"] | null;
             condition: components["schemas"]["VolumeSpikeAlertCondition"];
             trigger: components["schemas"]["VolumeSpikeAlertTrigger"];
             /** @description Webhooks the fires are delivered to (empty = pull feed and WebSocket only) */
@@ -16605,6 +16901,8 @@ export interface components {
             status: "active" | "paused" | "scheduled" | "triggered" | "expired" | "disabled";
             /** @description Why the platform disabled the alert (`script_error`: its script aborted on 3 bars in a row); null otherwise */
             disabled_reason: string | null;
+            /** @description Why an active alert is not evaluated yet, as far as it is known; null otherwise. After a create or a changed condition, null can also mean that the history is not checked yet: the next bar close decides. Today only an `indicator` alert on automatic support / resistance zones can have one. */
+            hold: components["schemas"]["AlertHold"] | null;
             condition: components["schemas"]["PriceReminderAlertCondition"];
             trigger: components["schemas"]["PriceReminderAlertTrigger"];
             /** @description Webhooks the fires are delivered to (empty = pull feed and WebSocket only) */
@@ -16742,6 +17040,8 @@ export interface components {
             status: "active" | "paused" | "scheduled" | "triggered" | "expired" | "disabled";
             /** @description Why the platform disabled the alert (`script_error`: its script aborted on 3 bars in a row); null otherwise */
             disabled_reason: string | null;
+            /** @description Why an active alert is not evaluated yet, as far as it is known; null otherwise. After a create or a changed condition, null can also mean that the history is not checked yet: the next bar close decides. Today only an `indicator` alert on automatic support / resistance zones can have one. */
+            hold: components["schemas"]["AlertHold"] | null;
             condition: components["schemas"]["IndicatorAlertCondition"];
             trigger: components["schemas"]["IndicatorAlertTrigger"];
             /** @description Webhooks the fires are delivered to (empty = pull feed and WebSocket only) */
@@ -17050,6 +17350,8 @@ export interface components {
             status: "active" | "paused" | "scheduled" | "triggered" | "expired" | "disabled";
             /** @description Why the platform disabled the alert (`script_error`: its script aborted on 3 bars in a row); null otherwise */
             disabled_reason: string | null;
+            /** @description Why an active alert is not evaluated yet, as far as it is known; null otherwise. After a create or a changed condition, null can also mean that the history is not checked yet: the next bar close decides. Today only an `indicator` alert on automatic support / resistance zones can have one. */
+            hold: components["schemas"]["AlertHold"] | null;
             condition: components["schemas"]["ScriptAlertCondition"];
             trigger: components["schemas"]["ScriptAlertTrigger"];
             /** @description Webhooks the fires are delivered to (empty = pull feed and WebSocket only) */
@@ -17243,6 +17545,8 @@ export interface components {
             status: "active" | "paused" | "scheduled" | "triggered" | "expired" | "disabled";
             /** @description Why the platform disabled the alert (`script_error`: its script aborted on 3 bars in a row); null otherwise */
             disabled_reason: string | null;
+            /** @description Why an active alert is not evaluated yet, as far as it is known; null otherwise. After a create or a changed condition, null can also mean that the history is not checked yet: the next bar close decides. Today only an `indicator` alert on automatic support / resistance zones can have one. */
+            hold: components["schemas"]["AlertHold"] | null;
             condition: components["schemas"]["MacroAlertCondition"];
             trigger: components["schemas"]["MacroAlertTrigger"];
             /** @description Webhooks the fires are delivered to (empty = pull feed and WebSocket only) */
@@ -17383,6 +17687,8 @@ export interface components {
             status: "active" | "paused" | "scheduled" | "triggered" | "expired" | "disabled";
             /** @description Why the platform disabled the alert (`script_error`: its script aborted on 3 bars in a row); null otherwise */
             disabled_reason: string | null;
+            /** @description Why an active alert is not evaluated yet, as far as it is known; null otherwise. After a create or a changed condition, null can also mean that the history is not checked yet: the next bar close decides. Today only an `indicator` alert on automatic support / resistance zones can have one. */
+            hold: components["schemas"]["AlertHold"] | null;
             condition: components["schemas"]["InsiderTradeAlertCondition"];
             trigger: components["schemas"]["InsiderTradeAlertTrigger"];
             /** @description Webhooks the fires are delivered to (empty = pull feed and WebSocket only) */
@@ -17507,6 +17813,8 @@ export interface components {
             status: "active" | "paused" | "scheduled" | "triggered" | "expired" | "disabled";
             /** @description Why the platform disabled the alert (`script_error`: its script aborted on 3 bars in a row); null otherwise */
             disabled_reason: string | null;
+            /** @description Why an active alert is not evaluated yet, as far as it is known; null otherwise. After a create or a changed condition, null can also mean that the history is not checked yet: the next bar close decides. Today only an `indicator` alert on automatic support / resistance zones can have one. */
+            hold: components["schemas"]["AlertHold"] | null;
             condition: components["schemas"]["HolderChangeAlertCondition"];
             trigger: components["schemas"]["HolderChangeAlertTrigger"];
             /** @description Webhooks the fires are delivered to (empty = pull feed and WebSocket only) */
@@ -17624,6 +17932,8 @@ export interface components {
             status: "active" | "paused" | "scheduled" | "triggered" | "expired" | "disabled";
             /** @description Why the platform disabled the alert (`script_error`: its script aborted on 3 bars in a row); null otherwise */
             disabled_reason: string | null;
+            /** @description Why an active alert is not evaluated yet, as far as it is known; null otherwise. After a create or a changed condition, null can also mean that the history is not checked yet: the next bar close decides. Today only an `indicator` alert on automatic support / resistance zones can have one. */
+            hold: components["schemas"]["AlertHold"] | null;
             condition: components["schemas"]["IpoStageAlertCondition"];
             trigger: components["schemas"]["IpoStageAlertTrigger"];
             /** @description Webhooks the fires are delivered to (empty = pull feed and WebSocket only) */
@@ -17739,6 +18049,8 @@ export interface components {
             status: "active" | "paused" | "scheduled" | "triggered" | "expired" | "disabled";
             /** @description Why the platform disabled the alert (`script_error`: its script aborted on 3 bars in a row); null otherwise */
             disabled_reason: string | null;
+            /** @description Why an active alert is not evaluated yet, as far as it is known; null otherwise. After a create or a changed condition, null can also mean that the history is not checked yet: the next bar close decides. Today only an `indicator` alert on automatic support / resistance zones can have one. */
+            hold: components["schemas"]["AlertHold"] | null;
             condition: components["schemas"]["BeneficialOwnershipAlertCondition"];
             trigger: components["schemas"]["BeneficialOwnershipAlertTrigger"];
             /** @description Webhooks the fires are delivered to (empty = pull feed and WebSocket only) */
@@ -17862,6 +18174,8 @@ export interface components {
             status: "active" | "paused" | "scheduled" | "triggered" | "expired" | "disabled";
             /** @description Why the platform disabled the alert (`script_error`: its script aborted on 3 bars in a row); null otherwise */
             disabled_reason: string | null;
+            /** @description Why an active alert is not evaluated yet, as far as it is known; null otherwise. After a create or a changed condition, null can also mean that the history is not checked yet: the next bar close decides. Today only an `indicator` alert on automatic support / resistance zones can have one. */
+            hold: components["schemas"]["AlertHold"] | null;
             condition: components["schemas"]["InsiderSaleNoticeAlertCondition"];
             trigger: components["schemas"]["InsiderSaleNoticeAlertTrigger"];
             /** @description Webhooks the fires are delivered to (empty = pull feed and WebSocket only) */
@@ -17977,6 +18291,8 @@ export interface components {
             status: "active" | "paused" | "scheduled" | "triggered" | "expired" | "disabled";
             /** @description Why the platform disabled the alert (`script_error`: its script aborted on 3 bars in a row); null otherwise */
             disabled_reason: string | null;
+            /** @description Why an active alert is not evaluated yet, as far as it is known; null otherwise. After a create or a changed condition, null can also mean that the history is not checked yet: the next bar close decides. Today only an `indicator` alert on automatic support / resistance zones can have one. */
+            hold: components["schemas"]["AlertHold"] | null;
             condition: components["schemas"]["PoliticianTradeAlertCondition"];
             trigger: components["schemas"]["PoliticianTradeAlertTrigger"];
             /** @description Webhooks the fires are delivered to (empty = pull feed and WebSocket only) */
@@ -42907,6 +43223,209 @@ export interface operations {
             503: components["responses"]["ServiceUnavailable"];
         };
     };
+    getInsiderTradeSummary: {
+        parameters: {
+            query?: {
+                /**
+                 * @description Ticker (`AAPL`) or CIK of a company (all digits, any padding); a comma list of 1–50 reads several companies in one request (R2). A fund is not a company (GET /v1/funds): an ETF, closed-end fund or ETN answers one 404 `not_covered` naming what is served for it (`datasets` of GET /v1/instruments/{symbol}); a closed-end fund is served where its type has the family (earnings events, IPOs, Form D offerings, beneficial ownership filings). In a mixed list the served subjects answer. Optional: narrows the list to these companies.
+                 * @example AAPL
+                 */
+                company?: string;
+                /**
+                 * @description Reporting-owner CIK (all digits, any padding) or the insider's name: the insider's own rows across every issuer; a comma list of 1–50 reads several owners. Case, spaces, `-` and `_` do not matter (`nancy-pelosi`, `Nancy_Pelosi` and `pelosinancy` are one name). A name that fits several people answers 409 `ambiguous_name` with the candidates. Without `company` and `owner` the newest rows across every covered company are listed
+                 * @example 0001214156
+                 */
+                owner?: string;
+                /**
+                 * @description First trade day of the period; default 12 months before its end
+                 * @example 2025-01-01
+                 */
+                "transaction_date.gte"?: string;
+                /**
+                 * @description Last trade day of the period; default today
+                 * @example 2025-01-01
+                 */
+                "transaction_date.lte"?: string;
+                /**
+                 * @description Only these kinds of transaction, comma separated: purchase, sale, grant, exercise, conversion, tax_withholding, gift, other. purchase and sale are the market trades (codes P and S)
+                 * @example purchase,sale
+                 */
+                kind?: string;
+                /**
+                 * @description Omitted = derivative-security lines (options, RSUs, warrants) AND non-derivative lines, the default since release 5.7; true = only derivative-security lines; false = only non-derivative lines (the result of the releases before 5.7: use it for a buy / sell aggregate)
+                 * @example false
+                 */
+                is_derivative?: boolean;
+                /**
+                 * @description Comma list of root-level fields to keep (R7)
+                 * @example fiscal_year,period_end
+                 */
+                fields?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The summary */
+            200: {
+                headers: {
+                    "X-Request-Id": components["headers"]["X-Request-Id"];
+                    ETag: components["headers"]["ETag"];
+                    "Cache-Control": components["headers"]["Cache-Control"];
+                    "X-Credits-Charged": components["headers"]["X-Credits-Charged"];
+                    "X-Credits-Remaining": components["headers"]["X-Credits-Remaining"];
+                    "X-RateLimit-Limit-Second": components["headers"]["X-RateLimit-Limit-Second"];
+                    "X-RateLimit-Remaining-Second": components["headers"]["X-RateLimit-Remaining-Second"];
+                    "X-RateLimit-Limit-Minute": components["headers"]["X-RateLimit-Limit-Minute"];
+                    "X-RateLimit-Remaining-Minute": components["headers"]["X-RateLimit-Remaining-Minute"];
+                    "X-RateLimit-Reset": components["headers"]["X-RateLimit-Reset"];
+                    RateLimit: components["headers"]["RateLimit"];
+                    "RateLimit-Policy": components["headers"]["RateLimit-Policy"];
+                    Link: components["headers"]["Link"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "period": {
+                     *         "from": "2026-01-01",
+                     *         "to": null
+                     *       },
+                     *       "held_from": "2021-10-01",
+                     *       "rows_counted": 222,
+                     *       "largest_sale": {
+                     *         "reporting_person_name": "STEVENS MARK A",
+                     *         "transaction_date": "2026-09-18",
+                     *         "shares": 1356000,
+                     *         "share_price": 219.7219,
+                     *         "value": 297942896.40000004,
+                     *         "accession_number": "0001199039-26-000016"
+                     *       },
+                     *       "persons": [
+                     *         {
+                     *           "cik": "0001045810",
+                     *           "owner_cik": "0001696841",
+                     *           "reporting_person_name": "Teter Timothy S.",
+                     *           "reporting_person_officer_title": "EVP, General Counsel and Sec",
+                     *           "reporting_person_other_text": null,
+                     *           "reporting_person_is_officer": true,
+                     *           "reporting_person_is_director": false,
+                     *           "reporting_person_is_ten_percent_owner": false,
+                     *           "reporting_person_is_other": false,
+                     *           "as_filed_at": "2026-12-16T22:04:49Z",
+                     *           "activity": [
+                     *             {
+                     *               "kind": "sale",
+                     *               "coding_code": "S",
+                     *               "is_derivative": false,
+                     *               "rows": 24,
+                     *               "shares": 151383,
+                     *               "value": 28567726.9615,
+                     *               "unpriced_rows": 0,
+                     *               "rule_10b5_1_shares": 90923,
+                     *               "first_date": "2026-08-31",
+                     *               "last_date": "2026-12-14"
+                     *             },
+                     *             {
+                     *               "kind": "tax_withholding",
+                     *               "coding_code": "F",
+                     *               "is_derivative": false,
+                     *               "rows": 4,
+                     *               "shares": 173728,
+                     *               "value": 31736672.38,
+                     *               "unpriced_rows": 0,
+                     *               "rule_10b5_1_shares": 0,
+                     *               "first_date": "2026-03-18",
+                     *               "last_date": "2026-12-09"
+                     *             },
+                     *             {
+                     *               "kind": "grant",
+                     *               "coding_code": "A",
+                     *               "is_derivative": false,
+                     *               "rows": 4,
+                     *               "shares": 235353,
+                     *               "value": null,
+                     *               "unpriced_rows": 4,
+                     *               "rule_10b5_1_shares": 0,
+                     *               "first_date": "2026-03-02",
+                     *               "last_date": "2026-12-08"
+                     *             }
+                     *           ],
+                     *           "gifts": null,
+                     *           "footnotes": []
+                     *         },
+                     *         {
+                     *           "cik": "0001045810",
+                     *           "owner_cik": "0001588670",
+                     *           "reporting_person_name": "Kress Colette",
+                     *           "reporting_person_officer_title": "EVP & Chief Financial Officer",
+                     *           "reporting_person_other_text": null,
+                     *           "reporting_person_is_officer": true,
+                     *           "reporting_person_is_director": false,
+                     *           "reporting_person_is_ten_percent_owner": false,
+                     *           "reporting_person_is_other": false,
+                     *           "as_filed_at": "2026-12-11T22:04:47Z",
+                     *           "activity": [
+                     *             {
+                     *               "kind": "sale",
+                     *               "coding_code": "S",
+                     *               "is_derivative": false,
+                     *               "rows": 69,
+                     *               "shares": 235217,
+                     *               "value": 44415792.0045,
+                     *               "unpriced_rows": 0,
+                     *               "rule_10b5_1_shares": 200299,
+                     *               "first_date": "2026-01-13",
+                     *               "last_date": "2026-12-10"
+                     *             },
+                     *             {
+                     *               "kind": "tax_withholding",
+                     *               "coding_code": "F",
+                     *               "is_derivative": false,
+                     *               "rows": 4,
+                     *               "shares": 198768,
+                     *               "value": 36310927.8,
+                     *               "unpriced_rows": 0,
+                     *               "rule_10b5_1_shares": 158022,
+                     *               "first_date": "2026-03-18",
+                     *               "last_date": "2026-12-09"
+                     *             },
+                     *             {
+                     *               "kind": "grant",
+                     *               "coding_code": "A",
+                     *               "is_derivative": false,
+                     *               "rows": 4,
+                     *               "shares": 363654,
+                     *               "value": null,
+                     *               "unpriced_rows": 4,
+                     *               "rule_10b5_1_shares": 0,
+                     *               "first_date": "2026-03-02",
+                     *               "last_date": "2026-12-08"
+                     *             }
+                     *           ],
+                     *           "gifts": null,
+                     *           "footnotes": []
+                     *         }
+                     *       ]
+                     *     }
+                     */
+                    "application/json": components["schemas"]["InsiderTradeSummary"];
+                };
+            };
+            304: components["responses"]["NotModified"];
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            402: components["responses"]["PaymentRequired"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            429: components["responses"]["TooManyRequests"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
     listInsiderTrades: {
         parameters: {
             query?: {
@@ -52198,6 +52717,8 @@ export interface operations {
                         bar_source: "stored_instrument_candles";
                         /** @enum {string} */
                         status: "matched" | "not_matched" | "unavailable" | "unsupported";
+                        /** @description Present when `status` is `unsupported` because the script needs more history than a backtest reads; names the bars needed with the alert's inputs. */
+                        unsupported_reason?: string;
                         /** Format: date-time */
                         alert_updated_at: string;
                         /** @description Sync digest stored on the same alert snapshot, or null if absent. */

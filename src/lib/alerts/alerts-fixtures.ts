@@ -38,6 +38,7 @@ const base = {
     disabled_reason: null,
     external_user_id: null,
     fire_count: 0,
+    hold: null,
     last_fired_at: null,
     metadata: {},
     status: "active",
@@ -102,6 +103,19 @@ export const ALERT_INDICATOR = fixtureAlert("indicator", {
     status: "disabled",
     symbol: "SPY",
     trigger: { cooldown_bars: 3, mode: "every_time" },
+});
+
+/** An active alert on an automatic support zone whose instrument has too few bars. */
+export const ALERT_HELD_ZONE = fixtureAlert("indicator", {
+    condition: {
+        asset_class: "us_stock",
+        condition: { comparator: "entering", lhs: { kind: "price", source: "close" }, rhs: { indicator_id: "autoSr", kind: "indicator", params: { toleranceAtr: 1.5 }, series_key: "support-1-band" } },
+        interval: "1d",
+        symbol: "AAPL",
+    },
+    hold: { available_bars: 20, checked_at: "2026-12-31T14:31:00.000Z", reason: "insufficient_history", required_bars: 96 },
+    id: "alt_held_zone",
+    symbol: "AAPL",
 });
 
 export const ALERTS_PAGE_FIXTURE: AlertsListResponse = {

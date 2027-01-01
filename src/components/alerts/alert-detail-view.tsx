@@ -8,6 +8,7 @@ import type { FieldSpec } from "@/lib/alerts/condition-fields";
 import type { Alert } from "@/lib/api/types";
 
 import {
+    AlertHoldBadge,
     AlertStatusBadge,
     DetailRow,
     MoreActionsMenu,
@@ -16,10 +17,12 @@ import {
 import { AlertStructuredDetails, schemaMember } from "@/components/alerts/alert-structured-value";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { CopyButton } from "@/components/ui/copy-button";
+import { Notice } from "@/components/ui/notice";
 import { PageHeader } from "@/components/ui/page-header";
 import { Section } from "@/components/ui/section";
 import { Stat, StatGrid } from "@/components/ui/stat";
 import { fieldText } from "@/lib/alerts/alert-form";
+import { isHeld } from "@/lib/alerts/alert-hold";
 import { alertTarget } from "@/lib/alerts/alert-view";
 import {
     FIELD_SPECS,
@@ -32,6 +35,7 @@ import {
     canPause,
     canResume,
     enumWords,
+    holdInfo,
 } from "@/lib/alerts/labels";
 import { describeMacroThreshold } from "@/lib/alerts/macro-condition";
 import { ALERT_TYPE_FIELDS } from "@/lib/api/operations.gen";
@@ -87,7 +91,8 @@ export function valueText(spec: FieldSpec, value: unknown, detail?: {
 /**
  * One alert (pure; ui-redesign task 13): the title row — type, status, what it watches, the id — with its actions
  * (pause / resume, edit, duplicate; send a test event and delete in the `⋯` menu, each confirmed by the page), a
- * `StatGrid` (fires, last fired, version, created, updated), then the condition and trigger as stored (labels from the
+ * warning with both bar counts while it waits for history (`isHeld`), a `StatGrid` (fires, last fired, version,
+ * created, updated; the two counts while held), then the condition and trigger as stored (labels from the
  * field map), delivery and references; the alert's events below (`children`).
  */
 export function AlertDetailView({
@@ -129,6 +134,10 @@ export function AlertDetailView({
     const metadata = isRecord(alert.metadata)
         ? Object.entries(alert.metadata)
         : [];
+
+    const hold = isHeld(alert) ? alert.hold : null;
+
+    const held = hold && holdInfo(hold);
 
     return (
         <div className="flex flex-col gap-8">
@@ -199,6 +208,7 @@ export function AlertDetailView({
                             disabledReason={alert.disabled_reason}
                             status={alert.status}
                         />
+                        <AlertHoldBadge alert={alert} />
                         <span className="text-foreground font-medium">
                             {alertTarget(alert)}
                         </span>
@@ -213,6 +223,7 @@ export function AlertDetailView({
                 )}
                 title={`${ALERT_TYPE_INFO[alert.type].label} alert`}
             />
+            {held && <Notice title={held.text} tone="warn">{held.next}</Notice>}
             <StatGrid>
                 <Stat label="Fires" value={formatNumber(alert.fire_count)} />
                 <Stat
@@ -224,6 +235,8 @@ export function AlertDetailView({
                 <Stat label="Version" value={String(alert.version)} />
                 <Stat label="Created" value={formatInstant(alert.created_at)} />
                 <Stat label="Updated" value={formatInstant(alert.updated_at)} />
+                {hold && held?.bars && <Stat label="History needed" value={`${formatNumber(hold.required_bars)} bars`} />}
+                {hold && held?.bars && <Stat label="History available" value={`${formatNumber(hold.available_bars)} bars`} />}
             </StatGrid>
             <div className="grid gap-8 lg:grid-cols-2">
                 <Section title="Condition">

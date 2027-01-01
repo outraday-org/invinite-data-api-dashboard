@@ -16846,6 +16846,63 @@ export const OPERATIONS = {
         "summary": "Get an insider trade",
         "tier": "lite"
     },
+    "getInsiderTradeSummary": {
+        "cli": {
+            "action": "summary",
+            "group": "insider-trades",
+            "positional": "company"
+        },
+        "credits": 1,
+        "docsUrl": "https://data.invinite.com/docs/get--_v1_insider-trades_summary",
+        "freeTrial": true,
+        "method": "GET",
+        "path": "/v1/insider-trades/summary",
+        "sdk": {
+            "body": null,
+            "className": "InsiderTradesApi",
+            "params": {
+                "company": {
+                    "kind": "string",
+                    "py": "company",
+                    "ts": "company"
+                },
+                "owner": {
+                    "kind": "string",
+                    "py": "owner",
+                    "ts": "owner"
+                },
+                "transaction_date.gte": {
+                    "kind": "date",
+                    "py": "transaction_date_gte",
+                    "ts": "transactionDateGte"
+                },
+                "transaction_date.lte": {
+                    "kind": "date",
+                    "py": "transaction_date_lte",
+                    "ts": "transactionDateLte"
+                },
+                "kind": {
+                    "kind": "string",
+                    "py": "kind",
+                    "ts": "kind"
+                },
+                "is_derivative": {
+                    "kind": "boolean",
+                    "py": "is_derivative",
+                    "ts": "isDerivative"
+                },
+                "fields": {
+                    "kind": "string",
+                    "py": "fields",
+                    "ts": "fields"
+                }
+            },
+            "py": "get_insider_trade_summary",
+            "ts": "getInsiderTradeSummary"
+        },
+        "summary": "Get insider trades summed",
+        "tier": "lite"
+    },
     "getInstrument": {
         "cli": {
             "action": "get",
@@ -25532,6 +25589,7 @@ export const OPERATION_IDS_BY_ROUTE: Readonly<Record<string, OperationId>> = {
     "GET /v1/insider-sale-notices": "listInsiderSaleNotices",
     "GET /v1/insider-trades": "listInsiderTrades",
     "GET /v1/insider-trades/{id}": "getInsiderTrade",
+    "GET /v1/insider-trades/summary": "getInsiderTradeSummary",
     "GET /v1/insiders": "listInsiders",
     "GET /v1/insiders/{owner}": "getInsider",
     "GET /v1/insiders/{owner}/performance": "getInsiderPerformance",

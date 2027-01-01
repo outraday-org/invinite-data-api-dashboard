@@ -73,7 +73,12 @@ This is a TanStack Start (React SSR) dashboard for the Invinite financial data A
   `b0d5d5f5022c7e69a116fbc0e93371edd63a32e8ed6396ff6cdf87e9b05030f6`,
   `FINANCIAL_CONTRACT_PIN` `21.0.0:b0d5d5f5022c7e69`. Bulk downloads and exports have no daily count
   or volume quota; UI has no daily-reset hint. Ordinary API rates and measured-credit approval still apply.
-- **Pin: Data API 21.5.0** (live 2026-12-31; tag `deploy/4.2.3`, producer revision `c6da9315`, spec SHA-256
+- **Pin: Data API 21.7.0** (live 2027-01-01; tag `deploy/21.7.0` = `cb55990c`, producer revision `1a167b0f`, spec SHA-256
+  `a77f7372054f1ac9dfc65aeb82a12d9f6946e68a1f8be9f7567654fe4fd2a168`): the four bundle files byte-identical from the
+  tag's `reference/`, `schema.d.ts` the raw `generate:api` output; `FINANCIAL_CONTRACT_PIN` `21.0.0:a77f7372054f1ac9`
+  (196 operations + `streamEvents` = 197). Additive: `hold` on every alert ("Alerts waiting for history" below),
+  `getInsiderTradeSummary` (21.6.0, not mounted), `unsupported_reason` of `backtestScriptAlert` (not mounted), IPO texts.
+- **Previous pin: Data API 21.5.0** (live 2026-12-31; tag `deploy/4.2.3`, producer revision `c6da9315`, spec SHA-256
   `3ae894aa2e11522a56d475d46abb8de89a6b5788a6287a31ee0d8c5a72627048`; backend `tasks/one-row-per-ipo/` task 4): the four
   bundle files byte-identical from the tag's `reference/`, `schema.d.ts` the raw `generate:api` output;
   `FINANCIAL_CONTRACT_PIN` `21.0.0:3ae894aa2e11522a`. Descriptions only (195 operations): one IPO is one entry, also
@@ -1338,6 +1343,12 @@ Declining is final and also withdraws an approval that was not applied yet. In n
   (`client.server.ts`), `fetch(` only in the reviewed public-file readers, no XHR / beacon / EventSource, `new WebSocket`
   only in `lib/live/use-live-*.ts` through `liveWsUrl` (`/v1/stream`) and in `lib/live/stream-socket.ts`, whose every
   caller is a `use-live-*` hook passing `liveWsUrl(…)`, the host named only by `env.ts` and the request panel (`request-panel.tsx`, its curl text).
+- **Alerts waiting for history (`hold`, Data API 21.7.0)**: `isHeld` (`src/lib/alerts/alert-hold.ts`) is the only reader
+  of `alert.hold`: an `active` alert only (any other status can carry an old one), a missing field is not held. `null`
+  never reads as "enough history": after a create it can mean "not checked yet", so nothing says so. Words: `holdInfo`
+  (`labels.ts`; an unknown `reason` = "Not evaluated yet" without counts). Shown as `AlertHoldBadge` beside the status
+  (list, an end user's list, detail), a warning `Notice` and two stats on the detail page, and a warning toast from the
+  create's / update's own answer. "Check" (204) and Resume say nothing.
 - **Typed alert fields (Data API 13.0)**: `scripts/alert-fields.mjs`, part of `generate:api`, walks the `createAlert` discriminator and corresponding fired payload components. `ALERT_TYPE_FIELDS` in `operations.gen.ts` supplies condition/trigger order, editor shape, required flags, enums, bounds, descriptions, examples and normalized validation schemas. `condition-fields.ts` holds presentation overrides only; no applicability is inferred from prose. `alert-contract.ts` lazily compiles the selected schema with Zod. Invalid forms have a null body plus inline field errors and never submit. Type switches retain values only when the editor shape and new allowed values/bounds match, clear template state and field errors, keep delivery settings and apply macro defaults. Condition PATCHes keep the loaded `type` and `version`. `AlertDetailView` reads schema order; fire events show `alert_type`, summary and schema-described detail rows, with raw JSON in a disclosure. Missing optional/historical detail fields remain safe; the six stored event types keep their labels.
 - **Routes** (`src/routes/alerts/`, Browse entry "Alerts"; tabs `src/lib/alerts/tabs.ts` — A3 / A4 append theirs):
   `route.tsx` (tabs + plan gate: `me.allowed_families` holds "Alerts"), `/alerts` (`?status=&type=&external_user_id=
@@ -1951,6 +1962,7 @@ missing, duplicate or unknown id: a new operation of the spec needs its row (pag
 | `listHolderChanges` | `GET /v1/holder-changes` | `/$ticker/holders?tab=changes` (`type`, `filer`, `prior_period_end`) |
 | `listHolders` | `GET /v1/holders` | `/$ticker/holders` (`instruments=` on the overview / 13F; `source=13dg` on the 13D / 13G tab) |
 | `listInsiderTrades` | `GET /v1/insider-trades` | `/$ticker/insider-trades` (filed / traded days, `is_derivative`, `sort`, `owner` = "Insider CIKs"); `/insider-politician-trades` (no filter = every covered company; `returns_after` on every row; Data API 19.7.0); `/insiders/$owner` Trade history (`owner=` id or name) |
+| `getInsiderTradeSummary` | `GET /v1/insider-trades/summary` | Not mounted (Data API 21.6.0: a period summed per person; the pages list the single trades). |
 | `listPoliticians` | `GET /v1/politicians` | `/politicians` (name search, chamber / party / state / in office, "Best timing" = `sort=-excess_m3_filed&min_trades=5`) |
 | `getPolitician` | `GET /v1/politicians/{politician}` | `/politicians/$politician` header (id or name: `meta.resolved` replaces the URL with the id, a 409 `ambiguous_name` lists `candidates`) |
 | `listPoliticianTrades` | `GET /v1/politician-trades` | `/insider-politician-trades` (Politicians / All tabs), `/politicians/$politician` Trade history (`politician=`), `/$ticker/politician-trades` (`company=`) |

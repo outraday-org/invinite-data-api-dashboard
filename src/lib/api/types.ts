@@ -575,6 +575,8 @@ export type AlertsListResponse = SecJson<ApiResponse<"/v1/alerts", "get">>;
 export type Alert = AlertsListResponse["data"][number];
 export type AlertType = Alert["type"];
 export type AlertStatus = Alert["status"];
+/** Why an active alert is not evaluated yet; read it through `isHeld` (`src/lib/alerts/alert-hold.ts`) only. */
+export type AlertHold = NonNullable<Alert["hold"]>;
 export type AlertQuotaUsage = NonNullable<AlertsListResponse["meta"]["quota"]>;
 export type AlertsListQuery = ApiQuery<"/v1/alerts">;
 export type AlertConditionInput<T extends AlertType = AlertType> = Extract<CreateAlertRequest, { type: T }>["condition"];

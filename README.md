@@ -67,10 +67,10 @@ classifies past reactions, not future performance or trade instructions.
 ## API types
 
 `openapi.json`, `sdk-contract.json`, `alert-field-manifest.json` and `filing-form-selection.json` currently adopt the
-`reference/` files of the Data API tag `deploy/4.2.3` (`22c31692`, API 21.5.0 live 2026-12-31, one entry per IPO;
-OpenAPI SHA-256 `3ae894aa2e11522a56d475d46abb8de89a6b5788a6287a31ee0d8c5a72627048`, `FINANCIAL_CONTRACT_PIN`
-`21.0.0:3ae894aa2e11522a`; the pin prefix is not the SDK release version).
-Previously they pinned `deploy/21.4.0` (`166049788b47b8a4...`), before that the `2-permanent-instrument-ids` bundle (`615e955bf0f87ffc...`, SDK `21.1.0`), the `data-sdk-v21.0.0` quota-free bundle (`b0d5d5f5022c7e69...`) and `data-sdk-v20.8.0`
+`reference/` files of the Data API tag `deploy/21.7.0` (`cb55990c`, live 2027-01-01, `hold` on alerts;
+OpenAPI SHA-256 `a77f7372054f1ac9dfc65aeb82a12d9f6946e68a1f8be9f7567654fe4fd2a168`, `FINANCIAL_CONTRACT_PIN`
+`21.0.0:a77f7372054f1ac9`; the pin prefix is not the SDK release version).
+Previously they pinned `deploy/4.2.3` (API 21.5.0, `3ae894aa2e11522a...`), before that `deploy/21.4.0` (`166049788b47b8a4...`), before that the `2-permanent-instrument-ids` bundle (`615e955bf0f87ffc...`, SDK `21.1.0`), the `data-sdk-v21.0.0` quota-free bundle (`b0d5d5f5022c7e69...`) and `data-sdk-v20.8.0`
 (`ab3cc06f820c9dbf487a97205a2f209ecf1a67ff8f003acac34fbb0c83fbeeee`). The dashboard generates locally from the pinned
 SDK contract; it does not install the SDK package. How to adopt a new bundle: `CLAUDE.md`, "Data contract ownership".
 Filings, transcript, investor-document and news search each have a two-credit base cost per request. A filings

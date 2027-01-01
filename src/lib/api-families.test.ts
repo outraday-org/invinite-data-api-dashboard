@@ -58,7 +58,7 @@ describe("API_FAMILIES (the landing page's coverage list)", () => {
     });
 
     it("counts the three Positions operations under Ownership", () => {
-        expect(API_FAMILY_OPERATIONS.ownership).toHaveLength(22);
+        expect(API_FAMILY_OPERATIONS.ownership).toHaveLength(23);
 
         expect(API_FAMILY_OPERATIONS.ownership.filter(id => OPERATIONS[id].path.startsWith("/v1/insider-positions"))).toEqual([
             "getInsiderPosition", "listInsiderPositionObservations", "listInsiderPositions",
