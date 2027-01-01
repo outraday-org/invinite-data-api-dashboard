@@ -19,6 +19,7 @@ import {
     canPause,
     canResume,
     disabledReasonText,
+    holdInfo,
 } from "./labels";
 
 type Schema = {
@@ -145,5 +146,25 @@ describe("alert labels against discriminated contract variants", () => {
         expect(batchResultText({ alert: null, error: null, index: 0, ok: true, op: "pause", result: "paused" })).toBe("Paused");
 
         expect(batchResultText({ alert: null, error: { code: "not_found", detail: "No alert.", param: null, remedy: "r" }, index: 1, ok: false, op: "pause", result: null })).toBe("Refused: not_found — No alert.");
+    });
+});
+
+describe("holdInfo (`hold`, Data API 21.7.0)", () => {
+    it("names both counts for a short history; a reason this dashboard does not know reads without them", () => {
+        const counts = { available_bars: 20, required_bars: 1096 };
+
+        expect(holdInfo({ ...counts, reason: "insufficient_history" })).toEqual({
+            bars: true,
+            label: "Waiting for history",
+            next: "The alert starts by itself once the bars exist.",
+            text: "Not evaluated yet: 20 of 1,096 bars of history",
+        });
+
+        expect(holdInfo({ ...counts, reason: "zero_atr" })).toEqual({
+            bars: false,
+            label: "Not evaluated yet",
+            next: "The alert starts by itself.",
+            text: "Not evaluated yet",
+        });
     });
 });

@@ -23,7 +23,9 @@ import {
     toCreateBody,
     toUpdateBody,
 } from "@/lib/alerts/alert-form";
+import { isHeld } from "@/lib/alerts/alert-hold";
 import { indicatorCatalogState } from "@/lib/alerts/indicator-capabilities";
+import { holdInfo } from "@/lib/alerts/labels";
 import { createAlertSubjectLookup } from "@/lib/alerts/subject-lookup";
 import { subjectEntriesOf, subjectEntriesWithApiProblems } from "@/lib/alerts/subject-selection-state";
 import { ApiRequestError, paramProblemsOf } from "@/lib/api/errors";
@@ -33,6 +35,19 @@ import { useApiKeyStore } from "@/lib/stores/api-key-store";
 
 const isAlert = (value: Alert | AlertWriteDone): value is Alert =>
     "type" in value;
+
+/** The toast of a saved alert: a warning with the bar counts when the write's own answer says it waits for history. */
+function toastSaved(id: string, result: Alert | AlertWriteDone) {
+    if (!isAlert(result) || !isHeld(result)) {
+        toast.success(`Alert ${id} saved`);
+
+        return;
+    }
+
+    const info = holdInfo(result.hold);
+
+    toast.warning(`Alert ${id} saved`, { description: `${info.text}. ${info.next}` });
+}
 
 function stateWithSubjectProblems(state: AlertFormState, error: unknown, condition: unknown): AlertFormState {
     if (!(error instanceof ApiRequestError) || typeof condition !== "object" || condition === null) return state;
@@ -382,7 +397,7 @@ function CreateAlertFormBody({
 
             if (!isAlert(result)) return;
 
-            toast.success(`Alert ${result.id} saved`);
+            toastSaved(result.id, result);
 
             void navigate({ params: { id: result.id }, to: "/alerts/$id" });
         }
@@ -590,11 +605,11 @@ function EditAlertFormBody({
         const unchanged = () => current() && JSON.stringify(toUpdateBody(draft.current, saved, templates.data?.data ?? [], now, scriptVersions, capabilities).body) === submitted;
 
         try {
-            await update.mutateAsync({ body, id: alert.id });
+            const result = await update.mutateAsync({ body, id: alert.id });
 
             if (!current()) return;
 
-            toast.success(`Alert ${alert.id} saved`);
+            toastSaved(alert.id, result);
 
             onDone();
         }

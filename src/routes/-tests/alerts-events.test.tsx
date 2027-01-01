@@ -20,6 +20,7 @@ import {
     ALERT_DIVIDEND,
     ALERT_EARNINGS_CALL,
     ALERT_FILING,
+    ALERT_HELD_ZONE,
     ALERT_INDICATOR,
     ALERT_NEWS_KEYWORD,
     ALERT_PRICE,
@@ -446,6 +447,37 @@ describe("/alerts/$id (one alert)", () => {
         expect(screen.getByText("Earnings calls").nextSibling).toHaveTextContent(
             /^started, transcript ready$/,
         );
+    });
+
+    it("an active alert short of history explains the wait with both counts", () => {
+        render(<AlertDetailView alert={ALERT_HELD_ZONE} busy={false} onAction={vi.fn()} onEdit={vi.fn()} />);
+
+        const notice = screen.getByRole("status");
+
+        expect(notice).toHaveTextContent("Not evaluated yet: 20 of 96 bars of history");
+
+        expect(notice).toHaveTextContent("The alert starts by itself once the bars exist.");
+
+        expect(notice).toHaveAttribute("data-tone", "warn");
+
+        expect(screen.getByText("Active")).toBeInTheDocument();
+
+        expect(screen.getByText("Waiting for history")).toBeInTheDocument();
+
+        expect(screen.getByText("History needed").nextSibling).toHaveTextContent("96 bars");
+
+        expect(screen.getByText("History available").nextSibling).toHaveTextContent("20 bars");
+    });
+
+    it.each([
+        ["a paused alert with an old hold", { ...ALERT_HELD_ZONE, status: "paused" as const }],
+        ["an active alert with `hold: null`", { ...ALERT_HELD_ZONE, hold: null }],
+    ])("%s shows nothing about history", (_, alert) => {
+        render(<AlertDetailView alert={alert} busy={false} onAction={vi.fn()} onEdit={vi.fn()} />);
+
+        expect(screen.queryByRole("status")).not.toBeInTheDocument();
+
+        expect(screen.queryByText(/history (needed|available)|waiting for history|not evaluated/iu)).not.toBeInTheDocument();
     });
 
     it("the actions follow the status: pause an active alert, resume a triggered one; Duplicate opens the form pre-filled", () => {

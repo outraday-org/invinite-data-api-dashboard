@@ -35,6 +35,7 @@ import {
 } from "@/lib/alerts/alert-form";
 import {
     ALERT_FILING,
+    ALERT_HELD_ZONE,
     ALERT_PRICE,
     fixtureAlert,
     SCRIPT_FIXTURE,
@@ -242,7 +243,7 @@ const navigate = vi.hoisted(() => vi.fn());
 
 vi.mock("@tanstack/react-router", () => ({ useNavigate: () => navigate }));
 
-vi.mock("sonner", () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
+vi.mock("sonner", () => ({ toast: { error: vi.fn(), success: vi.fn(), warning: vi.fn() } }));
 
 beforeEach(() => {
     useApiKeyStore.setState({ apiKeyUpdatedAt: 0 });
@@ -278,6 +279,8 @@ beforeEach(() => {
     scriptCatalog.error = null;
 
     vi.mocked(toast.success).mockClear();
+
+    vi.mocked(toast.warning).mockClear();
 
     mutations.calls = [];
 
@@ -2560,6 +2563,62 @@ describe("event condition editor round-trips", () => {
         expect(screen.getByText(/Rule 2: enter valid/u)).toBeInTheDocument();
 
         expect(screen.getAllByRole("button", { name: "Only when" })[1]).toHaveTextContent("Revenue");
+    });
+});
+
+describe("the toast of a saved alert that waits for history", () => {
+    const warning = { description: "Not evaluated yet: 20 of 96 bars of history. The alert starts by itself once the bars exist." };
+
+    const notHeld = [
+        ["`hold: null`", { hold: null }],
+        ["a paused alert with an old hold", { status: "paused" }],
+        ["an older API without the field", { hold: undefined }],
+    ] as const;
+
+    const save = async (mode: "create" | "edit", answer: unknown) => {
+        mutations.next.push(() => Promise.resolve(answer));
+
+        const onDone = vi.fn();
+
+        render(mode === "create"
+            ? <CreateAlertForm initial={fromAlert(ALERT_PRICE, { duplicate: true })} />
+            : <EditAlertForm alert={ALERT_PRICE} initial={fromAlert(ALERT_PRICE)} onDone={onDone} onReload={vi.fn()} />);
+
+        const name = mode === "create" ? "Create alert" : "Save changes";
+
+        await waitFor(() => expect(screen.getByRole("button", { name })).not.toBeDisabled());
+
+        fireEvent.change(screen.getByRole("spinbutton", { name: "Price" }), { target: { value: "201" } });
+
+        fireEvent.click(screen.getByRole("button", { name }));
+
+        await waitFor(() => (mode === "create" ? expect(navigate).toHaveBeenCalled() : expect(onDone).toHaveBeenCalled()));
+    };
+
+    it("create: a warning with the counts instead of the success, then the alert's page", async () => {
+        await save("create", ALERT_HELD_ZONE);
+
+        expect(toast.warning).toHaveBeenCalledExactlyOnceWith("Alert alt_held_zone saved", warning);
+
+        expect(toast.success).not.toHaveBeenCalled();
+
+        expect(navigate).toHaveBeenCalledWith({ params: { id: "alt_held_zone" }, to: "/alerts/$id" });
+    });
+
+    it("update: the same warning from the update's own answer", async () => {
+        await save("edit", { ...ALERT_HELD_ZONE, id: ALERT_PRICE.id });
+
+        expect(toast.warning).toHaveBeenCalledExactlyOnceWith(`Alert ${ALERT_PRICE.id} saved`, warning);
+
+        expect(toast.success).not.toHaveBeenCalled();
+    });
+
+    it.each(notHeld.flatMap(([name, patch]) => (["create", "edit"] as const).map(mode => ({ mode, name, patch }))))("$mode: $name keeps the plain success", async ({ mode, patch }) => {
+        await save(mode, { ...ALERT_HELD_ZONE, ...patch });
+
+        expect(toast.success).toHaveBeenCalledOnce();
+
+        expect(toast.warning).not.toHaveBeenCalled();
     });
 });
 

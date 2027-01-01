@@ -4,7 +4,7 @@ import { Link } from "@tanstack/react-router";
 import { MoreHorizontalIcon } from "lucide-react";
 
 import type { BatchItemResult } from "@/lib/alerts/labels";
-import type { AlertQuotaUsage, AlertStatus } from "@/lib/api/types";
+import type { Alert, AlertQuotaUsage, AlertStatus } from "@/lib/api/types";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -12,7 +12,8 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem,
 import { ErrorState } from "@/components/ui/error-state";
 import { Notice } from "@/components/ui/notice";
 import { StatusBadge } from "@/components/ui/status-badge";
-import { ALERT_STATUS_INFO, batchResultText, disabledReasonText } from "@/lib/alerts/labels";
+import { isHeld } from "@/lib/alerts/alert-hold";
+import { ALERT_STATUS_INFO, batchResultText, disabledReasonText, holdInfo } from "@/lib/alerts/labels";
 import { ApiRequestError, isTierError } from "@/lib/api/errors";
 import { formatNumber } from "@/lib/format";
 
@@ -23,6 +24,15 @@ export function AlertStatusBadge({ disabledReason, status }: { disabledReason: n
     const reason = disabledReasonText(disabledReason);
 
     return <StatusBadge label={info.label} reason={reason} tone={info.tone} tooltip={reason ? `${info.meaning} ${reason}` : info.meaning} />;
+}
+
+/** The second badge of an active alert that is not evaluated yet (`isHeld`); nothing for any other alert. */
+export function AlertHoldBadge({ alert }: { alert: Pick<Alert, "hold" | "status"> }) {
+    if (!isHeld(alert)) return null;
+
+    const info = holdInfo(alert.hold);
+
+    return <StatusBadge label={info.label} reason={info.bars ? info.text : null} tone="outline" tooltip={`${info.text}. ${info.next}`} />;
 }
 
 /** Webhook ids as chips linking each webhook's page (empty = "Feed only": the pull feed and the WebSocket). */

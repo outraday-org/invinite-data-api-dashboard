@@ -3871,10 +3871,10 @@
   "provenance": {
     "repository": "https://github.com/outraday-org/invinite-data-api",
     "version": "1.0.0",
-    "specSha256": "3ae894aa2e11522a56d475d46abb8de89a6b5788a6287a31ee0d8c5a72627048",
+    "specSha256": "a77f7372054f1ac9dfc65aeb82a12d9f6946e68a1f8be9f7567654fe4fd2a168",
     "sourceHashes": {
-      "openapi.json": "3ae894aa2e11522a56d475d46abb8de89a6b5788a6287a31ee0d8c5a72627048",
-      "package.json": "f29d54e2fa9b78f202b4e2515fbbb5a62caca41fd2668641249e908685ca61fa",
+      "openapi.json": "a77f7372054f1ac9dfc65aeb82a12d9f6946e68a1f8be9f7567654fe4fd2a168",
+      "package.json": "332ff3a5d1cd613f3fc00daefbc43bbf02e5887fa54c1afc9b081381390d365b",
       "scripts/alert-field-manifest.ts": "23f995e46cd9fb1c39e8a4c1459721038e6e8e752f5e8b0ff9585be9f41bba25",
       "scripts/export-reference.ts": "09bdb603983b5b6e8b98ffdfca67c1d452f78dabaee1e0d48b67b19aa8ebe0b2",
       "scripts/generate-alert-contract.ts": "c40b85d3e34cddcaff89f60b33285d0553801330dfa59ccff07455304ffa8d37",
@@ -3907,11 +3907,11 @@
       "src/alerts/fieldManifestFacts.ts": "0083b346126cf05fbda47138f663ffd9a55a4eea0d8a50aa523fc91878d6e1be",
       "src/alerts/rules/filingFormRules.ts": "0bcd38826c2806530fdd84e385555ffdaef3818aa2f4a7e6135fefafe28f3af7",
       "src/alerts/rules/filingFormSelection.ts": "9f5181d391e4ccca6610b5991010844ee020b7e82dd1c819df91da38bdd9e074",
-      "src/alerts/types.ts": "7f014ee71f1c582e8791e9a577359c724558971ff8e92f2e37f69c9c0c588ae7",
+      "src/alerts/types.ts": "31e3c9fe9c17f99391641d15ab81233af3ec2f697fc34e119081c6b9b092a134",
       "src/lib/macro/catalog.ts": "2130d3a030bd3d5f1fc5bc6099a2fc35942f68033ad98058620d30177f7e9be8",
       "src/lib/news/constants.ts": "f071269c4d6e3a97f2247dd2694d26227dc4a571d3933938bc79af18022ef7f3"
     },
-    "revision": "c6da9315f30a7f1e84fd5a22cbc960a2261b388b",
-    "fingerprint": "47a5a55619487bc3729cb65ef145269b3a7d1402befa2a0be2d814d04c5d5cfc"
+    "revision": "1a167b0f8c2996135b4354ffbd06e19a61281814",
+    "fingerprint": "6276ea2582b9ae934671e2be58ac39e84afb5918b2eb1883ddf85bbfbbf3e3e3"
   }
 }

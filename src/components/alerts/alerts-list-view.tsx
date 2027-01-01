@@ -7,7 +7,7 @@ import { BellPlusIcon, MoreHorizontalIcon } from "lucide-react";
 import type { AlertAction } from "@/components/alerts/use-alert-actions";
 import type { Alert, AlertsListResponse } from "@/lib/api/types";
 
-import { AlertsState, AlertStatusBadge, WebhookChips } from "@/components/alerts/alert-parts";
+import { AlertHoldBadge, AlertsState, AlertStatusBadge, WebhookChips } from "@/components/alerts/alert-parts";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { DataTable } from "@/components/ui/data-table";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -95,7 +95,12 @@ function columnsOf({ busy, onAction, onSelect, selected }: Selection, rows: Read
             id: "target",
         },
         {
-            cell: ({ row }) => <AlertStatusBadge disabledReason={row.original.disabled_reason} status={row.original.status} />,
+            cell: ({ row }) => (
+                <div className="flex flex-wrap gap-1">
+                    <AlertStatusBadge disabledReason={row.original.disabled_reason} status={row.original.status} />
+                    <AlertHoldBadge alert={row.original} />
+                </div>
+            ),
             header: "Status",
             id: "status",
         },
@@ -216,10 +221,10 @@ function emptyTextOf(scope: "account" | "end-user", filtered: boolean, onResetFi
 
 /**
  * The alerts list (pure): bulk bar, one row per alert (type + reference, what it watches, status with the disabled
- * reason in its tooltip, webhooks as chips, end user, fire count, last fired, row actions), "Load more". The
- * account's quota line is the list page's `PageHeader meta` (ui-redesign task 13). `scope` "end-user" (an end user's
- * page): an empty text without filters. The account list: a first-time empty list is an invitation
- * (`AlertsEmptyState`); with a filter set (`filtered`) "No alert matches these filters" + "Reset filters"
+ * reason in its tooltip and "Waiting for history" beside Active, webhooks as chips, end user, fire count, last fired,
+ * row actions), "Load more". The account's quota line is the list page's `PageHeader meta` (ui-redesign task 13).
+ * `scope` "end-user" (an end user's page): an empty text without filters. The account list: a first-time empty list is
+ * an invitation (`AlertsEmptyState`); with a filter set (`filtered`) "No alert matches these filters" + "Reset filters"
  * (`onResetFilters`).
  */
 export function AlertsListView({ filtered = false, onResetFilters, scope = "account", selection, state }: { filtered?: boolean; onResetFilters?: () => void; scope?: "account" | "end-user"; selection: Selection; state: AlertsListState }) {

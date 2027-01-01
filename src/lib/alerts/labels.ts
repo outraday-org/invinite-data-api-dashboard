@@ -1,4 +1,6 @@
-import type { AlertBatchResult, AlertEventType, AlertStatus, AlertType } from "@/lib/api/types";
+import type { AlertBatchResult, AlertEventType, AlertHold, AlertStatus, AlertType } from "@/lib/api/types";
+
+import { formatNumber } from "@/lib/format";
 
 import type { IndicatorPreset } from "./indicator-presets";
 
@@ -124,6 +126,21 @@ export function disabledReasonText(reason: null | string) {
     if (reason === "script_error") return "Its script aborted on 3 bars in a row.";
 
     return reason.replaceAll("_", " ");
+}
+
+/**
+ * A hold in words: the badge `label`, the `text` with the counts, what `next` says about the start. `bars` = the counts
+ * mean bars of history (`insufficient_history`); a later reason of the API reads "Not evaluated yet" without them.
+ */
+export function holdInfo(hold: Pick<AlertHold, "available_bars" | "required_bars"> & { reason: string }) {
+    if (hold.reason !== "insufficient_history") return { bars: false, label: "Not evaluated yet", next: "The alert starts by itself.", text: "Not evaluated yet" };
+
+    return {
+        bars: true,
+        label: "Waiting for history",
+        next: "The alert starts by itself once the bars exist.",
+        text: `Not evaluated yet: ${formatNumber(hold.available_bars)} of ${formatNumber(hold.required_bars)} bars of history`,
+    };
 }
 
 /** Which row actions a status offers: pause an active / scheduled alert, resume a paused / triggered one. */

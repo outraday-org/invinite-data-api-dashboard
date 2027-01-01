@@ -10,7 +10,7 @@ import { BatchResultsView } from "@/components/alerts/alert-parts";
 import { AlertsListView } from "@/components/alerts/alerts-list-view";
 import { batchChunks, confirmWords } from "@/components/alerts/use-alert-actions";
 import { affectedText, ConfirmAction } from "@/components/ui/confirm-action";
-import { ALERT_FILING, ALERT_INDICATOR, ALERT_PRICE, ALERTS_PAGE_FIXTURE, BATCH_PARTIAL, fixtureAlert } from "@/lib/alerts/alerts-fixtures";
+import { ALERT_FILING, ALERT_HELD_ZONE, ALERT_INDICATOR, ALERT_PRICE, ALERTS_PAGE_FIXTURE, BATCH_PARTIAL, fixtureAlert } from "@/lib/alerts/alerts-fixtures";
 import { ApiRequestError } from "@/lib/api/errors";
 import { useAlertsInfinite } from "@/lib/api/queries";
 import { alertsRequest, Route } from "@/routes/alerts/index";
@@ -88,6 +88,18 @@ describe("/alerts list (`GET /v1/alerts`)", () => {
         render(<AlertsListView selection={selection()} state={state()} />);
 
         expect(screen.getByLabelText("Status Disabled: Its script aborted on 3 bars in a row.")).toBeInTheDocument();
+    });
+
+    it.each(["account", "end-user"] as const)("an active alert short of history says so beside Active (%s list); a paused one and `hold: null` do not", (scope) => {
+        const paused = { ...ALERT_HELD_ZONE, id: "alt_paused_zone", status: "paused" as const };
+
+        render(<AlertsListView scope={scope} selection={selection()} state={state({ pages: [{ ...ALERTS_PAGE_FIXTURE, data: [ALERT_HELD_ZONE, paused, ALERT_PRICE] }] })} />);
+
+        const badge = screen.getByLabelText("Status Waiting for history: Not evaluated yet: 20 of 96 bars of history");
+
+        expect(within(badge.closest("td")!).getByText("Active")).toBeInTheDocument();
+
+        expect(screen.getAllByText("Waiting for history")).toHaveLength(1);
     });
 
     it("selection → the bulk bar hands the picked alerts to the action (confirmed by the page)", () => {
