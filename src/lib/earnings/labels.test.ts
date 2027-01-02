@@ -247,6 +247,14 @@ describe("Guidance names and kinds (Data API 16)", () => {
         expect(guidanceCanonicalNote({ metric: "other", metric_normalized: "other_income_expense_net" })).toBeNull();
     });
 
+    it("names no kind for an item whose basis is not stated", () => {
+        expect(guidanceMetricLabel({ basis: "unknown", metric: null, metric_normalized: "eps_gaap" })).toBe("EPS (basis not stated)");
+
+        expect(guidanceCanonicalNote({ basis: "unknown", metric: "earnings per share", metric_normalized: "eps_gaap" })).toBe("EPS (basis not stated)");
+
+        expect(guidanceMetricLabel({ basis: "gaap", metric: null, metric_normalized: "eps_gaap" })).toBe("GAAP earnings per share");
+    });
+
     it("offers history for canonical keys only, never for an event-local unresolved identity", () => {
         expect(guidanceHistoryMetric({ metric_normalized: "other:tax-benefit--0123456789abcdef01234567" })).toBe("other:tax-benefit--0123456789abcdef01234567");
 

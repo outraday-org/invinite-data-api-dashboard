@@ -109,11 +109,18 @@ const slugWords = (slug: string) => sentenceCase(slug.replaceAll("-", " "));
 const isInternalMetricKey = (text: string) =>
     text.toLowerCase() === "other" || text in GUIDANCE_METRIC_LABELS || /^[a-z0-9_]+:[a-z0-9:_-]+$/.test(text);
 
+/** The name of a key that carries a kind, for an item whose basis is not stated: its label names none. */
+const kindless = (label: string): string => `${label.replace(/(?:non-)?gaap earnings per share/iu, "EPS").replace(/(?:non-)?gaap\s*/iu, "")} (basis not stated)`;
+
 /** The canonical key's name: known keys by catalog label, "Services growth" for `segment_growth:services`, a custom key by its slug. */
-export function guidanceCanonicalLabel(normalized: null | string): null | string {
+export function guidanceCanonicalLabel(normalized: null | string, basis?: null | string): null | string {
     if (!normalized) return null;
 
-    if (normalized in GUIDANCE_METRIC_LABELS) return GUIDANCE_METRIC_LABELS[normalized];
+    if (normalized in GUIDANCE_METRIC_LABELS) {
+        const label = GUIDANCE_METRIC_LABELS[normalized];
+
+        return basis === "unknown" && /gaap/iu.test(label) ? kindless(label) : label;
+    }
 
     if (UNRESOLVED_METRIC.test(normalized)) return null;
 
@@ -134,10 +141,10 @@ export function guidanceCanonicalLabel(normalized: null | string): null | string
  * The Guidance row's name: the metric as stated first, else the canonical name. A stated text that is only an internal
  * key (`other`, `dividend_per_share`, `other:x`) yields the canonical name; no bare slug or generic "Other" shows.
  */
-export function guidanceMetricLabel(item: Pick<V2GuidanceItem, "metric" | "metric_normalized">): string {
+export function guidanceMetricLabel(item: Partial<Pick<V2GuidanceItem, "basis">> & Pick<V2GuidanceItem, "metric" | "metric_normalized">): string {
     const stated = item.metric?.trim();
 
-    const canonical = guidanceCanonicalLabel(item.metric_normalized);
+    const canonical = guidanceCanonicalLabel(item.metric_normalized, item.basis);
 
     if (stated && !isInternalMetricKey(stated)) return stated;
 
@@ -145,10 +152,10 @@ export function guidanceMetricLabel(item: Pick<V2GuidanceItem, "metric" | "metri
 }
 
 /** The canonical name beside a stated one that does not already say it ("OINE" → "Other income and expense, net"). */
-export function guidanceCanonicalNote(item: Pick<V2GuidanceItem, "metric" | "metric_normalized">): null | string {
+export function guidanceCanonicalNote(item: Partial<Pick<V2GuidanceItem, "basis">> & Pick<V2GuidanceItem, "metric" | "metric_normalized">): null | string {
     const stated = item.metric?.trim();
 
-    const canonical = guidanceCanonicalLabel(item.metric_normalized);
+    const canonical = guidanceCanonicalLabel(item.metric_normalized, item.basis);
 
     if (!stated || !canonical || isInternalMetricKey(stated)) return null;
 
