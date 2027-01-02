@@ -131,7 +131,9 @@ function insiderColumns(horizon: V2ReturnHorizon): Array<ColumnDef<V2InsiderTrad
                 <div className="flex items-center gap-1.5">
                     <Badge variant={row.original.kind === "purchase" ? "secondary" : "outline"}>{INSIDER_KIND_LABELS[row.original.kind]}</Badge>
                     <span className="text-muted-foreground text-xs" title={insiderCodeText(row.original.coding_code) ?? undefined}>{row.original.coding_code}</span>
-                    {row.original.is_derivative && <Badge title="A derivative security (option, RSU, warrant)" variant="outline">Deriv.</Badge>}
+                    {row.original.is_derivative && (row.original.share_class
+                        ? <Badge title="A share class filed with the derivative securities" variant="outline">{row.original.share_class}</Badge>
+                        : <Badge title="A derivative security (option, RSU, warrant)" variant="outline">Deriv.</Badge>)}
                 </div>
             ),
             header: "Transaction",

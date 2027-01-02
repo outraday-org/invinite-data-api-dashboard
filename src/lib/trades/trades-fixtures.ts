@@ -136,6 +136,7 @@ export const INSIDER_TRADE: V2InsiderTrade = {
     reporting_person_officer_title: "Chief Executive Officer",
     returns_after: RETURNS_AFTER_SALE,
     security_title: "Common Stock",
+    share_class: null,
     share_price: 254.12,
     shares: 129_963,
     shares_owned_following_transaction: 3_280_180,

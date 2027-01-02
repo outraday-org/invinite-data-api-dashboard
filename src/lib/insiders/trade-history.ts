@@ -66,16 +66,51 @@ function validDay(day: null | string): day is string {
     return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === day;
 }
 
+/** One share class of the loaded trades; `key` is the row's `share_class`, "" where the filed title names none. */
+export type InsiderShareClass = { key: string; label: string; value: number };
+
+/** A derivative row without a share class is an option, warrant or convertible: its quantity is no shares. */
+const isShares = (row: V2InsiderTrade): boolean => !row.is_derivative || Boolean(row.share_class);
+
+const isTrade = (row: V2InsiderTrade): boolean => row.kind === "purchase" || row.kind === "sale";
+
+const isPlottable = (row: V2InsiderTrade): boolean => validDay(row.transaction_date) && Number.isFinite(row.shares) && row.shares >= 0;
+
+/** The classes traded in the loaded rows, the one with the largest dollar value first. */
+export function insiderShareClasses(rows: ReadonlyArray<V2InsiderTrade>): Array<InsiderShareClass> {
+    const values = new Map<string, number>();
+
+    for (const row of rows) {
+        if (!isTrade(row) || !isShares(row) || !isPlottable(row)) continue;
+
+        const key = row.share_class ?? "";
+
+        values.set(key, (values.get(key) ?? 0) + (row.total ?? row.shares * (row.share_price ?? 0)));
+    }
+
+    return [...values]
+        .map(([key, value]) => ({ key, label: key || "Other shares", value }))
+        .sort((a, b) => b.value - a.value || a.label.localeCompare(b.label));
+}
+
 /**
  * The loaded rows' open-market purchases (`bought`) and sales (`sold`), ordered by actual transaction day rather than
  * filing day. Grants, exercises, gifts and the other kinds are not trades: counted in `otherCount`, never plotted.
+ * Share counts of different classes are never added: one class is plotted (`shareClass`, else the largest by value),
+ * the rest is counted in `otherClassCount`. Options, warrants and convertibles are counted in `notSharesCount`.
  */
-export function insiderTradeHistory(rows: ReadonlyArray<V2InsiderTrade>) {
+export function insiderTradeHistory(rows: ReadonlyArray<V2InsiderTrade>, shareClass?: string) {
+    const classes = insiderShareClasses(rows);
+
+    const selected = classes.find(one => one.key === shareClass)?.key ?? classes[0]?.key;
+
     const days = new Map<string, Map<string, InsiderDayActivity>>();
 
     let plottedCount = 0;
 
-    let derivativeCount = 0;
+    let otherClassCount = 0;
+
+    let notSharesCount = 0;
 
     let otherCount = 0;
 
@@ -86,7 +121,19 @@ export function insiderTradeHistory(rows: ReadonlyArray<V2InsiderTrade>) {
             continue;
         }
 
+        if (!isShares(row)) {
+            notSharesCount++;
+
+            continue;
+        }
+
         if (!validDay(row.transaction_date) || !Number.isFinite(row.shares) || row.shares < 0) continue;
+
+        if ((row.share_class ?? "") !== selected) {
+            otherClassCount++;
+
+            continue;
+        }
 
         const owners = days.get(row.transaction_date) ?? new Map<string, InsiderDayActivity>();
 
@@ -102,8 +149,6 @@ export function insiderTradeHistory(rows: ReadonlyArray<V2InsiderTrade>) {
         days.set(row.transaction_date, owners);
 
         plottedCount++;
-
-        if (row.is_derivative) derivativeCount++;
     }
 
     const points: Array<InsiderHistoryPoint> = [];
@@ -124,5 +169,7 @@ export function insiderTradeHistory(rows: ReadonlyArray<V2InsiderTrade>) {
         points.push({ bought, cumulative, day, insiders, sold });
     }
 
-    return { derivativeCount, otherCount, plottedCount, points, skippedCount: rows.length - plottedCount - otherCount };
+    const skippedCount = rows.length - plottedCount - otherCount - otherClassCount - notSharesCount;
+
+    return { classes, notSharesCount, otherClassCount, otherCount, plottedCount, points, selected, skippedCount };
 }

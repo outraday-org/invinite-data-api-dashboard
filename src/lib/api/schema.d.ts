@@ -9535,6 +9535,11 @@ export interface components {
             reporting_person_other_text?: string | null;
             /** @description Security title */
             security_title: string;
+            /**
+             * @description The share class of the line (`Class A`, `Class B`, `Preferred`, or the filed title of a share class filed as a derivative). On a derivative row null = an option, warrant or convertible, no shares; on a non-derivative row null = the title names no class. Do not add the shares of different classes
+             * @example Class A
+             */
+            share_class: string | null;
             /** @description A for acquisition, D for disposition */
             acquired_disposed: string;
             /** @description SEC transaction code */
@@ -9715,7 +9720,7 @@ export interface components {
         };
         /**
          * InsiderTradeSummaryLargestSale
-         * @description The largest single market sale (code S, not derivative, with a price) of the period
+         * @description The largest single market sale (code S, counted as shares, with a price) of the period
          */
         InsiderTradeSummaryLargestSale: {
             /**
@@ -9744,6 +9749,11 @@ export interface components {
              * @example 20510000
              */
             value: number;
+            /**
+             * @description Share class of the shares sold; null where the filed title names none
+             * @example Class A
+             */
+            share_class: string | null;
             /**
              * @description Accession of the filing
              * @example 0000320193-26-000001
@@ -9810,7 +9820,7 @@ export interface components {
         };
         /**
          * InsiderTradeSummaryActivity
-         * @description One person's rows of one transaction code, summed over the period
+         * @description One person's rows of one transaction code and share class, summed over the period
          */
         InsiderTradeSummaryActivity: {
             /**
@@ -9829,6 +9839,11 @@ export interface components {
              * @example false
              */
             is_derivative: boolean;
+            /**
+             * @description The share class the sums belong to (`Class A`, `Class B`, `Preferred`, or the filed title of a share class filed as a derivative). On a derivative row null = an option, warrant or convertible, no shares; on a non-derivative row null = the title names no class. Do not add the shares of different classes
+             * @example Class A
+             */
+            share_class: string | null;
             /**
              * @description Transaction lines summed
              * @example 12
@@ -12126,7 +12141,7 @@ export interface components {
             started_at: string | null;
             /**
              * Format: date-time
-             * @description When the call ended: the last spoken words of a live capture, or the announced start plus the recording's length (see ended_at_source) (approximate)
+             * @description When the call ended: the last spoken words of a live capture, or the announced start plus the recording's length (approximate)
              */
             ended_at: string | null;
             /**
@@ -42321,7 +42336,8 @@ export interface operations {
                      *         "shares": 1356000,
                      *         "share_price": 219.7219,
                      *         "value": 297942896.40000004,
-                     *         "accession_number": "0001199039-26-000016"
+                     *         "accession_number": "0001199039-26-000016",
+                     *         "share_class": null
                      *       },
                      *       "persons": [
                      *         {
@@ -42340,6 +42356,7 @@ export interface operations {
                      *               "kind": "sale",
                      *               "coding_code": "S",
                      *               "is_derivative": false,
+                     *               "share_class": null,
                      *               "rows": 24,
                      *               "shares": 151383,
                      *               "value": 28567726.9615,
@@ -42352,6 +42369,7 @@ export interface operations {
                      *               "kind": "tax_withholding",
                      *               "coding_code": "F",
                      *               "is_derivative": false,
+                     *               "share_class": null,
                      *               "rows": 4,
                      *               "shares": 173728,
                      *               "value": 31736672.38,
@@ -42364,6 +42382,7 @@ export interface operations {
                      *               "kind": "grant",
                      *               "coding_code": "A",
                      *               "is_derivative": false,
+                     *               "share_class": null,
                      *               "rows": 4,
                      *               "shares": 235353,
                      *               "value": null,
@@ -42392,6 +42411,7 @@ export interface operations {
                      *               "kind": "sale",
                      *               "coding_code": "S",
                      *               "is_derivative": false,
+                     *               "share_class": null,
                      *               "rows": 69,
                      *               "shares": 235217,
                      *               "value": 44415792.0045,
@@ -42404,6 +42424,7 @@ export interface operations {
                      *               "kind": "tax_withholding",
                      *               "coding_code": "F",
                      *               "is_derivative": false,
+                     *               "share_class": null,
                      *               "rows": 4,
                      *               "shares": 198768,
                      *               "value": 36310927.8,
@@ -42416,6 +42437,7 @@ export interface operations {
                      *               "kind": "grant",
                      *               "coding_code": "A",
                      *               "is_derivative": false,
+                     *               "share_class": null,
                      *               "rows": 4,
                      *               "shares": 363654,
                      *               "value": null,
@@ -42557,6 +42579,7 @@ export interface operations {
                      *           "reporting_person_officer_title": "SVP, GC and Government Affairs",
                      *           "reporting_person_other_text": null,
                      *           "security_title": "Common Stock",
+                     *           "share_class": null,
                      *           "acquired_disposed": "D",
                      *           "coding_code": "S",
                      *           "shares": 2399,
@@ -42682,6 +42705,7 @@ export interface operations {
                      *       "reporting_person_officer_title": "SVP, GC and Government Affairs",
                      *       "reporting_person_other_text": null,
                      *       "security_title": "Common Stock",
+                     *       "share_class": null,
                      *       "acquired_disposed": "D",
                      *       "coding_code": "S",
                      *       "shares": 2399,
@@ -46130,7 +46154,7 @@ export interface operations {
                  */
                 fiscal_quarter?: number;
                 /**
-                 * @description Date certainty. Left out: confirmed and announced dates, and estimates a results filing backs. `any` or `estimated` also lists our own predicted date of a company's next earnings call (`date_status` `estimated`, not announced by the company).
+                 * @description Date certainty. Left out: confirmed and announced dates, and estimates a results filing backs. `any` or `estimated` also lists the estimated date of a company's next earnings call (`date_status` `estimated`, not announced by the company).
                  * @example any
                  */
                 date_kind?: "confirmed" | "estimated" | "any";

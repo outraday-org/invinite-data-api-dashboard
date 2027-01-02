@@ -66,7 +66,10 @@ classifies past reactions, not future performance or trade instructions.
 
 ## API types
 
-**Data API 22.0.0 candidate** (not yet released; OpenAPI SHA-256
+**Current pin: Data API 22.4.0** (tag `deploy/22.4.0`, live 2027-01-02; OpenAPI SHA-256 `c103210f0b463a21ef2bcfb4a28d0c5f1b66d0a087cc7bd698f29a2ff673c79d`, `FINANCIAL_CONTRACT_PIN`
+`22.4.0:c103210f0b463a21`): insider trade rows carry `share_class`.
+
+**Data API 22.0.0** (live since 2027-01-01; OpenAPI SHA-256
 `72a94696398c42176cb915e8f59c34a9eada1c0067b9c9199c88871cd2bcfe0e`, `FINANCIAL_CONTRACT_PIN` `22.0.0:72a94696398c4217`):
 a hard cut without aliases. Deploy this dashboard with or after that API release. The paragraph below is the history
 before it.

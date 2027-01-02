@@ -52,19 +52,47 @@ describe("insiderTradeHistory", () => {
             trade({ coding_code: "G", kind: "sale", owner_cik: "1", reporting_person_name: "Same name", shares: 20 }),
             trade({ kind: "purchase", owner_cik: "1", reporting_person_name: "Same name", shares: 5 }),
             trade({ kind: "purchase", owner_cik: "1", reporting_person_name: "Same name", shares: 2 }),
-            trade({ is_derivative: true, kind: "purchase", owner_cik: "2", reporting_person_name: "Same name", shares: 50, underlying_shares: 500 }),
+            trade({ is_derivative: true, kind: "purchase", owner_cik: "2", reporting_person_name: "Same name", share_class: null, shares: 50, underlying_shares: 500 }),
         ];
 
         const history = insiderTradeHistory(rows);
 
-        expect(history.points[1]).toMatchObject({ bought: 57, cumulative: 37, sold: 20 });
+        expect(history.points[1]).toMatchObject({ bought: 7, cumulative: -13, sold: 20 });
 
-        expect(history.points[1].insiders).toEqual([
-            { bought: 7, id: "1", name: "Same name", sold: 20 },
-            { bought: 50, id: "2", name: "Same name", sold: 0 },
+        expect(history.points[1].insiders).toEqual([{ bought: 7, id: "1", name: "Same name", sold: 20 }]);
+
+        expect(history.notSharesCount).toBe(1);
+    });
+
+    // BRK-B: class A is filed with the derivative securities; 25 class A shares are worth far more than 1,445 class B.
+    it("never adds two share classes: one at a time, the largest by value first", () => {
+        const rows = [
+            trade({ kind: "purchase", share_class: "Class B", shares: 1445, total: 750_825 }),
+            trade({ is_derivative: true, kind: "purchase", share_class: "Class A", shares: 25, total: 18_600_000 }),
+        ];
+
+        const history = insiderTradeHistory(rows);
+
+        expect(history.classes.map(one => one.key)).toEqual(["Class A", "Class B"]);
+
+        expect(history.points.at(-1)).toMatchObject({ bought: 25 });
+
+        expect(history.otherClassCount).toBe(1);
+
+        expect(insiderTradeHistory(rows, "Class B").points.at(-1)).toMatchObject({ bought: 1445 });
+    });
+
+    it("does not plot a warrant and looks as before for a company with one class", () => {
+        const history = insiderTradeHistory([
+            trade({ kind: "purchase", share_class: null, shares: 10 }),
+            trade({ is_derivative: true, kind: "purchase", security_title: "Pre-Funded Warrant", share_class: null, shares: 73_399_882 }),
         ]);
 
-        expect(history.derivativeCount).toBe(1);
+        expect(history.points.at(-1)).toMatchObject({ bought: 10 });
+
+        expect(history).toMatchObject({ notSharesCount: 1, otherClassCount: 0 });
+
+        expect(history.classes).toHaveLength(1);
     });
 
     it("counts undated, invalid dates and invalid quantities as exclusions without using filing dates", () => {

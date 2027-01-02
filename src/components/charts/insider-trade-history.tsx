@@ -69,7 +69,9 @@ export function InsiderTradeHistory({ rows }: { rows: ReadonlyArray<V2InsiderTra
 
     const [mode, setMode] = React.useState<"cumulative" | "daily">("cumulative");
 
-    const history = React.useMemo(() => insiderTradeHistory(rows), [rows]);
+    const [shareClass, setShareClass] = React.useState<string>();
+
+    const history = React.useMemo(() => insiderTradeHistory(rows, shareClass), [rows, shareClass]);
 
     const bars = React.useMemo(() => insiderBarHistory(history.points), [history.points]);
 
@@ -83,13 +85,15 @@ export function InsiderTradeHistory({ rows }: { rows: ReadonlyArray<V2InsiderTra
         <>
             <span className="tabular-nums">{`${formatShares(rows.length)} loaded ${rows.length === 1 ? "row" : "rows"} · ${formatShares(history.plottedCount)} plotted`}</span>
             {history.otherCount > 0 && <span>{` · ${formatShares(history.otherCount)} not an open-market purchase or sale`}</span>}
+            {history.classes.length > 1 && <span>{` · ${formatShares(history.otherClassCount)} of another share class`}</span>}
+            {history.notSharesCount > 0 && <span>{` · ${formatShares(history.notSharesCount)} options, warrants or convertibles (no shares)`}</span>}
             {history.skippedCount > 0 && <span>{` · ${formatShares(history.skippedCount)} excluded: transaction date or valid quantity unavailable`}</span>}
             <span className="mt-1 block">
                 {mode === "cumulative" ? "Cumulative shares bought minus sold from 0" : "Daily shares bought (positive) and sold (negative)"}
                 , by traded day, for the table’s current filters. Open-market purchases and sales only: grants, exercises, tax withholding and gifts are not counted; not an ownership balance.
             </span>
             {chartType === "bar" && <span className="block">{mode === "cumulative" ? "Bars show each insider’s cumulative net quantity; the line shows the total net." : "Bars are colored by insider; buys stack above 0 and sells below 0."}</span>}
-            {history.derivativeCount > 0 && <span className="block">Includes reported derivative units alongside shares.</span>}
+            {history.classes.length > 1 && <span className="block">{`${history.classes.find(one => one.key === history.selected)?.label} only: share counts of different classes are not added.`}</span>}
         </>
     );
 
@@ -108,6 +112,7 @@ export function InsiderTradeHistory({ rows }: { rows: ReadonlyArray<V2InsiderTra
             <ChartFrame
                 controls={(
                     <>
+                        {history.classes.length > 1 && <SegmentedButtons aria-label="Share class" onChange={setShareClass} options={history.classes.map(one => ({ label: one.label, value: one.key }))} value={history.selected} />}
                         <SegmentedButtons aria-label="Insider history aggregation" onChange={setMode} options={MODE_OPTIONS} value={mode} />
                         <SegmentedButtons aria-label="Insider history chart type" onChange={setChartType} options={CHART_OPTIONS} value={chartType} />
                     </>

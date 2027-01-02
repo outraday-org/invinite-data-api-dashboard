@@ -171,11 +171,11 @@ describe("InsiderTradeHistory", () => {
 
         expect(screen.getByText("Start", { selector: "tspan" })).toBeInTheDocument();
 
-        rerender(<InsiderTradeHistory rows={[...rows, trade({ is_derivative: true, kind: "purchase", shares: 30, transaction_date: "2026-10-01" })]} />);
+        rerender(<InsiderTradeHistory rows={[...rows, trade({ is_derivative: true, kind: "purchase", share_class: null, shares: 30, transaction_date: "2026-10-01" })]} />);
 
-        expect(screen.getByText("3 loaded rows · 2 plotted")).toBeInTheDocument();
+        expect(screen.getByText("3 loaded rows · 1 plotted")).toBeInTheDocument();
 
-        expect(screen.getByText(/Includes reported derivative units/)).toBeInTheDocument();
+        expect(screen.getByText(/1 options, warrants or convertibles \(no shares\)/)).toBeInTheDocument();
 
         rerender(<InsiderTradeHistory rows={[rows[0]]} />);
 
@@ -234,5 +234,23 @@ describe("InsiderTradeHistory", () => {
         rerender(<InsiderTradeHistory rows={[]} />);
 
         expect(screen.queryByText("Insider trading history")).not.toBeInTheDocument();
+    });
+
+    it("offers a choice of share class where the rows hold two, and none for one", () => {
+        const classB = trade({ kind: "purchase", share_class: "Class B", shares: 1445, total: 750_825 });
+
+        const { rerender } = render(<InsiderTradeHistory rows={[classB]} />);
+
+        expect(screen.queryByRole("group", { name: "Share class" })).not.toBeInTheDocument();
+
+        rerender(<InsiderTradeHistory rows={[classB, trade({ is_derivative: true, kind: "purchase", share_class: "Class A", shares: 25, total: 18_600_000 })]} />);
+
+        const choice = screen.getByRole("group", { name: "Share class" });
+
+        expect(within(choice).getByRole("button", { name: "Class A" })).toHaveAttribute("aria-pressed", "true");
+
+        fireEvent.click(within(choice).getByRole("button", { name: "Class B" }));
+
+        expect(screen.getByText(/Class B only: share counts of different classes are not added/)).toBeInTheDocument();
     });
 });
