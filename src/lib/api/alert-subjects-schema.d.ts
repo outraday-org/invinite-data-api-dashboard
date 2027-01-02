@@ -47,6 +47,19 @@ export interface components {
             /** @enum {string} */
             status: "found" | "unknown" | "ambiguous" | "unverified";
             subjects: components["schemas"]["AlertSubject"][];
+            /** @description For a CIK of an earlier legal entity: the listed company that goes on in its place ({symbol, cik}); else null. */
+            successor: {
+                /**
+                 * @description Ticker
+                 * @example XOM
+                 */
+                symbol: string;
+                /**
+                 * @description SEC CIK, 10 digits
+                 * @example 0002115436
+                 */
+                cik: string;
+            } | null;
         };
         AlertSubjectIdentifier: {
             /** @enum {string} */

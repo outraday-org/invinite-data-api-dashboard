@@ -10,7 +10,7 @@ import { fileRequests } from "./request-meta";
  * `openapi.json` SHA-256, verified by `statements.test.ts`). An already-running pre-cutover tab sends no pin or an
  * older pin and fails closed before any Data API request is forwarded.
  */
-export const FINANCIAL_CONTRACT_PIN = "22.6.0:d9c106e24533e54b";
+export const FINANCIAL_CONTRACT_PIN = "22.7.0:f67c09927dc5bc25";
 
 export const CONTRACT_PIN_MISMATCH_CODE = "contract_pin_mismatch";
 

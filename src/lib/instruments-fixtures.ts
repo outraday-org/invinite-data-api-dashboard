@@ -29,7 +29,7 @@ const STOCK_DATASETS: V2Instrument["datasets"] = [
 
 const FUND_DATASETS: V2Instrument["datasets"] = ["profile", "filings", "dividends", "splits", "holders", "fund_holdings", "fund_weights", "alerts"];
 
-const listing = { country_code: "US", currency: "USD", is_active: true, logo_url: null };
+const listing = { country_code: "US", currency: "USD", is_active: true, logo_url: null, matched_former: null };
 
 export const AAPL_INSTRUMENT: V2Instrument = {
     ...listing,

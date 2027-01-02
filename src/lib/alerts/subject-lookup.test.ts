@@ -16,7 +16,7 @@ vi.mock("@/lib/api/server-functions-alert-subjects", () => ({ resolveAlertSubjec
 
 const stock: V2Instrument = {
     company: { cik: "0000320193" }, country_code: "US", currency: "USD", cusip: "037833100", datasets: ["profile", "financials"], exchange: "XNAS", fund: null,
-    is_active: true, list_date: null, logo_url: "https://example.test/apple.png", name: "Apple",
+    is_active: true, list_date: null, logo_url: "https://example.test/apple.png", matched_former: null, name: "Apple",
     structure: null, symbol: "AAPL", type: "stock",
 };
 

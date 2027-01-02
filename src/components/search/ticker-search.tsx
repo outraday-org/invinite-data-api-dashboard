@@ -289,7 +289,7 @@ export function TickerSearch() {
                             servedDatasets(instrument),
                         ),
                     ),
-                    sub: instrument.name,
+                    sub: instrument.matched_former ? `${instrument.name} · formerly ${instrument.matched_former.name}` : instrument.name,
                 });
             }
         }

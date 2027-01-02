@@ -253,7 +253,8 @@
         "required": [
           "input",
           "status",
-          "subjects"
+          "subjects",
+          "successor"
         ],
         "properties": {
           "input": {
@@ -272,6 +273,27 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/AlertSubject"
+            }
+          },
+          "successor": {
+            "type": "object",
+            "nullable": true,
+            "description": "For a CIK of an earlier legal entity: the listed company that goes on in its place ({symbol, cik}); else null.",
+            "required": [
+              "symbol",
+              "cik"
+            ],
+            "properties": {
+              "symbol": {
+                "type": "string",
+                "description": "Ticker",
+                "example": "XOM"
+              },
+              "cik": {
+                "type": "string",
+                "description": "SEC CIK, 10 digits",
+                "example": "0002115436"
+              }
             }
           }
         }

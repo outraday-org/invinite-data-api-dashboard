@@ -4598,6 +4598,25 @@ export interface components {
             /** @description The data families served for this instrument: its type’s table for listed subjects, or its measured eligible historical families for a delisted subject. Dividends are omitted when no dividend row is stored or when a delisted symbol was reused. A current instrument record includes its own profile; a delisted row without a verified historical identity lists only that profile. Actual depth: `expand=coverage` on the company or fund */
             datasets: ("profile" | "filings" | "xbrl_facts" | "dividends" | "splits" | "holders" | "financials" | "metrics" | "segments" | "fiscal_periods" | "events" | "transcripts" | "guidance" | "insider_trades" | "insider_holdings" | "beneficial_ownership" | "insider_sale_notices" | "politician_trades" | "people" | "investor_documents" | "news" | "ipos" | "offerings" | "alerts" | "fund_holdings" | "fund_weights")[];
             instrument_id?: components["schemas"]["InstrumentId"] | null;
+            /** @description In a `q` search: the former name through which this row was found, of the company itself or of an earlier legal entity. Null when its current name or ticker matched, and without `q`; null too for a match of its website name (`SpaceX`). */
+            matched_former: {
+                /**
+                 * @description The former name
+                 * @example Facebook Inc
+                 */
+                name: string;
+                /**
+                 * @description CIK that carried it: the company's own, or the earlier legal entity's
+                 * @example 0001326801
+                 */
+                cik: string;
+                /**
+                 * Format: date
+                 * @description Last day of the name, where stated
+                 * @example 2021-10-27
+                 */
+                until: string | null;
+            } | null;
         };
         /**
          * @description Permanent 32-character lowercase hexadecimal UUIDv7 identifier for one exchange-traded US security (no hyphens or prefix). Stable across ticker renames; distinct per share class and ETF security; proved duplicate IDs resolve to the canonical survivor.
@@ -4709,6 +4728,25 @@ export interface components {
             fiscal_year_end: string | null;
             /** @description Permanent logo URL */
             logo_url: string | null;
+            /** @description In a `q` search: the former name through which this row was found, of the company itself or of an earlier legal entity. Null when its current name or ticker matched, and without `q`; null too for a match of its website name (`SpaceX`). */
+            matched_former: {
+                /**
+                 * @description The former name
+                 * @example Facebook Inc
+                 */
+                name: string;
+                /**
+                 * @description CIK that carried it: the company's own, or the earlier legal entity's
+                 * @example 0001326801
+                 */
+                cik: string;
+                /**
+                 * Format: date
+                 * @description Last day of the name, where stated
+                 * @example 2021-10-27
+                 */
+                until: string | null;
+            } | null;
         };
         /**
          * Company
@@ -13656,7 +13694,7 @@ export interface components {
             /** @description ISO currency */
             currency: string | null;
             /**
-             * @description Accounting basis
+             * @description Accounting basis. unknown = the call named no kind; the metric key eps_gaap then does not mean GAAP
              * @enum {string}
              */
             basis: "gaap" | "non_gaap" | "unknown";
@@ -26098,6 +26136,19 @@ export interface components {
             /** @enum {string} */
             status: "found" | "unknown" | "ambiguous" | "unverified";
             subjects: components["schemas"]["AlertSubject"][];
+            /** @description For a CIK of an earlier legal entity: the listed company that goes on in its place ({symbol, cik}); else null. */
+            successor: {
+                /**
+                 * @description Ticker
+                 * @example XOM
+                 */
+                symbol: string;
+                /**
+                 * @description SEC CIK, 10 digits
+                 * @example 0002115436
+                 */
+                cik: string;
+            } | null;
         };
         AlertSubjectIdentifier: {
             /** @enum {string} */
@@ -28398,7 +28449,8 @@ export interface operations {
                      *             "fund_holdings",
                      *             "fund_weights",
                      *             "alerts"
-                     *           ]
+                     *           ],
+                     *           "matched_former": null
                      *         }
                      *       ],
                      *       "has_more": false,
@@ -28508,7 +28560,8 @@ export interface operations {
                      *         "fund_holdings",
                      *         "fund_weights",
                      *         "alerts"
-                     *       ]
+                     *       ],
+                     *       "matched_former": null
                      *     }
                      */
                     "application/json": components["schemas"]["Instrument"];
@@ -29190,7 +29243,8 @@ export interface operations {
                      *           "exchange": "XNAS",
                      *           "sector": "Technology",
                      *           "fiscal_year_end": null,
-                     *           "logo_url": "https://storage.invinite.com/company_logos/AAPL.png"
+                     *           "logo_url": "https://storage.invinite.com/company_logos/AAPL.png",
+                     *           "matched_former": null
                      *         }
                      *       ],
                      *       "has_more": false,

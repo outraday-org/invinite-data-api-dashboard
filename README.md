@@ -66,8 +66,8 @@ classifies past reactions, not future performance or trade instructions.
 
 ## API types
 
-**Current pin: Data API 22.6.0** (tag `deploy/22.6.0`, live 2027-01-02; OpenAPI SHA-256 `d9c106e24533e54bf29cffbaf6d2fa96fdbb89628edfd0e2bce10f14c11b4767`, `FINANCIAL_CONTRACT_PIN`
-`22.6.0:d9c106e24533e54b`): searches come best match first.
+**Current pin: Data API 22.7.0** (tag `deploy/22.7.0`, live 2027-01-02; OpenAPI SHA-256 `f67c09927dc5bc255885309e2cff3be82fa6a5f987f83ad7cad1654c902c5160`, `FINANCIAL_CONTRACT_PIN`
+`22.7.0:f67c09927dc5bc25`): a search hit says by which former name it was found.
 
 **Data API 22.0.0** (live since 2027-01-01; OpenAPI SHA-256
 `72a94696398c42176cb915e8f59c34a9eada1c0067b9c9199c88871cd2bcfe0e`, `FINANCIAL_CONTRACT_PIN` `22.0.0:72a94696398c4217`):

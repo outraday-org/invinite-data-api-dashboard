@@ -109,8 +109,8 @@ export const V2_MAPPING_RULES: V2MappingRulesResponse = {
 
 export const V2_COMPANIES: V2CompaniesResponse = {
     data: [
-        { cik: "0000320193", exchange: "XNAS", fiscal_year_end: null, logo_url: "https://storage.invinite.com/company_logos/AAPL.png", name: "Apple Inc.", sector: "Technology", ticker: "AAPL" },
-        { cik: "0001652044", exchange: "XNAS", fiscal_year_end: "12-31", logo_url: null, name: "Alphabet Inc.", sector: "Technology", ticker: "GOOGL" },
+        { cik: "0000320193", exchange: "XNAS", fiscal_year_end: null, logo_url: "https://storage.invinite.com/company_logos/AAPL.png", matched_former: null, name: "Apple Inc.", sector: "Technology", ticker: "AAPL" },
+        { cik: "0001652044", exchange: "XNAS", fiscal_year_end: "12-31", logo_url: null, matched_former: null, name: "Alphabet Inc.", sector: "Technology", ticker: "GOOGL" },
     ],
     has_more: true,
     meta: {},

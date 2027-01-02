@@ -4272,6 +4272,7 @@
       "AlertSubjectIdentifier",
       "AlertSubjectIdentifierInput",
       "AlertSubjectResolution",
+      "AlertSubjectResolutionSuccessor",
       "AlertTemplate",
       "AlertTemplateEquivalentCondition",
       "AlertTemplateInput",
@@ -4759,6 +4760,7 @@
       "Instrument",
       "InstrumentCompany",
       "InstrumentFund",
+      "InstrumentMatchedFormer",
       "InvestorDocument",
       "InvestorDocumentSearchHit",
       "Ipo",
@@ -5261,6 +5263,7 @@
       "AlertSubjectIdentifier",
       "AlertSubjectIdentifierInput",
       "AlertSubjectResolution",
+      "AlertSubjectResolutionSuccessor",
       "AlertTemplate",
       "AlertTemplateEquivalentCondition",
       "AlertTemplateInput",
@@ -5748,6 +5751,7 @@
       "Instrument",
       "InstrumentCompany",
       "InstrumentFund",
+      "InstrumentMatchedFormer",
       "InvestorDocument",
       "InvestorDocumentSearchHit",
       "Ipo",
@@ -6228,9 +6232,9 @@
   "provenance": {
     "repository": "https://github.com/outraday-org/invinite-data-api",
     "version": "1.0.0",
-    "specSha256": "d9c106e24533e54bf29cffbaf6d2fa96fdbb89628edfd0e2bce10f14c11b4767",
+    "specSha256": "f67c09927dc5bc255885309e2cff3be82fa6a5f987f83ad7cad1654c902c5160",
     "sourceHashes": {
-      "openapi.json": "d9c106e24533e54bf29cffbaf6d2fa96fdbb89628edfd0e2bce10f14c11b4767",
+      "openapi.json": "f67c09927dc5bc255885309e2cff3be82fa6a5f987f83ad7cad1654c902c5160",
       "openapitools.json": "0350a3db0a0a0adf49a7c7cdefe7eff466964480780e911b197763d202db1390",
       "package.json": "332ff3a5d1cd613f3fc00daefbc43bbf02e5887fa54c1afc9b081381390d365b",
       "scripts/check-data-sdk-names.ts": "c9a457198b6002ee3050acae3a16c6411500347766e30df3b5768f19c3ca0d0f",
@@ -6262,7 +6266,7 @@
       "sdks/data/templates/typescript/pagination.mustache": "791dca34379f51b41544f3af56b50b404fa77e7ceaa1e38d8d3ebca9f1da7be2",
       "sdks/data/templates/typescript/webhooks.mustache": "ccac959040569b6b0077e4f0d2ea12faeba39059576588ddd6f0bffda21274da"
     },
-    "revision": "63af1f0a3ee81edeca3cdd6cd8b34896a059eb6a",
-    "fingerprint": "7b6492bcb0b9c78f0a15652af84374773f1e9fb2f40832f60218d25babd1d773"
+    "revision": "e43cfea75b9846b8127edc1a91756beedb1a8195",
+    "fingerprint": "beea4874825eb320788f2b35dd0ca1a0a79b55221cba55a307c6a018f66b549f"
   }
 }
