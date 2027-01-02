@@ -76,8 +76,13 @@ const isTrade = (row: V2InsiderTrade): boolean => row.kind === "purchase" || row
 
 const isPlottable = (row: V2InsiderTrade): boolean => validDay(row.transaction_date) && Number.isFinite(row.shares) && row.shares >= 0;
 
+/** One row per trade: rows with the same `trade_id` are one trade reported by several owners (the API's rule). */
+const oneRowPerTrade = (rows: ReadonlyArray<V2InsiderTrade>): Array<V2InsiderTrade> => [...new Map(rows.map(row => [row.trade_id, row])).values()];
+
 /** The classes traded in the loaded rows, the one with the largest dollar value first. */
-export function insiderShareClasses(rows: ReadonlyArray<V2InsiderTrade>): Array<InsiderShareClass> {
+export function insiderShareClasses(loaded: ReadonlyArray<V2InsiderTrade>): Array<InsiderShareClass> {
+    const rows = oneRowPerTrade(loaded);
+
     const values = new Map<string, number>();
 
     for (const row of rows) {
@@ -99,7 +104,11 @@ export function insiderShareClasses(rows: ReadonlyArray<V2InsiderTrade>): Array<
  * Share counts of different classes are never added: one class is plotted (`shareClass`, else the largest by value),
  * the rest is counted in `otherClassCount`. Options, warrants and convertibles are counted in `notSharesCount`.
  */
-export function insiderTradeHistory(rows: ReadonlyArray<V2InsiderTrade>, shareClass?: string) {
+export function insiderTradeHistory(loaded: ReadonlyArray<V2InsiderTrade>, shareClass?: string) {
+    const rows = oneRowPerTrade(loaded);
+
+    const jointCount = loaded.length - rows.length;
+
     const classes = insiderShareClasses(rows);
 
     const selected = classes.find(one => one.key === shareClass)?.key ?? classes[0]?.key;
@@ -171,5 +180,5 @@ export function insiderTradeHistory(rows: ReadonlyArray<V2InsiderTrade>, shareCl
 
     const skippedCount = rows.length - plottedCount - otherCount - otherClassCount - notSharesCount;
 
-    return { classes, notSharesCount, otherClassCount, otherCount, plottedCount, points, selected, skippedCount };
+    return { classes, jointCount, notSharesCount, otherClassCount, otherCount, plottedCount, points, selected, skippedCount };
 }

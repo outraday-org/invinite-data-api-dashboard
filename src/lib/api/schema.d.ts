@@ -9540,6 +9540,11 @@ export interface components {
              * @example Class A
              */
             share_class: string | null;
+            /**
+             * @description Rows with the same trade_id are one trade reported by several owners: count it once.
+             * @example 9f2b1c0a7d5e4f3a8b6c1d2e3f4a5b6c
+             */
+            trade_id: string;
             /** @description A for acquisition, D for disposition */
             acquired_disposed: string;
             /** @description SEC transaction code */
@@ -9713,6 +9718,8 @@ export interface components {
             largest_sale: components["schemas"]["InsiderTradeSummaryLargestSale"] | null;
             /** @description One row per person and company, never paged */
             persons: components["schemas"]["InsiderTradeSummaryPerson"][];
+            /** @description The period's lines summed over every person, a trade that several owners report (one joint filing, or several filings naming the same holding) counted once. Use this for any total over persons: persons[].activity repeats such a trade under each of its owners. Share gifts are in persons[].gifts, not here. */
+            totals: components["schemas"]["InsiderTradeSummaryTotal"][];
             /** @description The `owner` names that were read as a reporting owner */
             resolved?: Record<string, never>[];
             /** @description Only when rows of an earlier legal entity of a requested company (asked by ticker or instrument_id) can be in the answer; an `as_of` day before the link between the two was confirmed includes them too. A request by CIK reads that legal entity only; financials, metrics and insider trades of a CIK that is no longer listed stay refused. A change of the links between two pages answers 400 cursor_mismatch; it can take up to 5 minutes to show. */
@@ -9902,6 +9909,54 @@ export interface components {
              * @example 5000
              */
             moved_between_own_holdings_shares: number;
+        };
+        /**
+         * InsiderTradeSummaryTotal
+         * @description One transaction code and share class over every person, each trade counted once
+         */
+        InsiderTradeSummaryTotal: {
+            /**
+             * @description What the code says the rows are
+             * @example purchase
+             */
+            kind: string;
+            /**
+             * @description SEC Form 4 transaction code
+             * @example P
+             */
+            coding_code: string;
+            /**
+             * @description Lines of derivative securities
+             * @example false
+             */
+            is_derivative: boolean;
+            /** @description Share class, as on the activity lines; null where none */
+            share_class: string | null;
+            /**
+             * @description Lines, a joint trade counted once
+             * @example 1
+             */
+            trades: number;
+            /**
+             * @description Shares or units of those trades
+             * @example 73399882
+             */
+            shares: number;
+            /**
+             * @description Shares times price over the priced lines; null where none has a price
+             * @example 25000000
+             */
+            value: number | null;
+            /**
+             * @description Trades without a price above 0
+             * @example 0
+             */
+            unpriced_trades: number;
+            /**
+             * @description Owners who report these lines
+             * @example 18
+             */
+            reporting_persons: number;
         };
         /**
          * InsiderHolding
@@ -42339,6 +42394,19 @@ export interface operations {
                      *         "accession_number": "0001199039-26-000016",
                      *         "share_class": null
                      *       },
+                     *       "totals": [
+                     *         {
+                     *           "kind": "sale",
+                     *           "coding_code": "S",
+                     *           "is_derivative": false,
+                     *           "share_class": null,
+                     *           "trades": 24,
+                     *           "shares": 151383,
+                     *           "value": 28567726.96,
+                     *           "unpriced_trades": 0,
+                     *           "reporting_persons": 1
+                     *         }
+                     *       ],
                      *       "persons": [
                      *         {
                      *           "cik": "0001045810",
@@ -42580,6 +42648,7 @@ export interface operations {
                      *           "reporting_person_other_text": null,
                      *           "security_title": "Common Stock",
                      *           "share_class": null,
+                     *           "trade_id": "9f2b1c0a7d5e4f3a8b6c1d2e3f4a5b6c",
                      *           "acquired_disposed": "D",
                      *           "coding_code": "S",
                      *           "shares": 2399,
@@ -42706,6 +42775,7 @@ export interface operations {
                      *       "reporting_person_other_text": null,
                      *       "security_title": "Common Stock",
                      *       "share_class": null,
+                     *       "trade_id": "9f2b1c0a7d5e4f3a8b6c1d2e3f4a5b6c",
                      *       "acquired_disposed": "D",
                      *       "coding_code": "S",
                      *       "shares": 2399,

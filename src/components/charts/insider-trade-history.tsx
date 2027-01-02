@@ -86,6 +86,7 @@ export function InsiderTradeHistory({ rows }: { rows: ReadonlyArray<V2InsiderTra
             <span className="tabular-nums">{`${formatShares(rows.length)} loaded ${rows.length === 1 ? "row" : "rows"} · ${formatShares(history.plottedCount)} plotted`}</span>
             {history.otherCount > 0 && <span>{` · ${formatShares(history.otherCount)} not an open-market purchase or sale`}</span>}
             {history.classes.length > 1 && <span>{` · ${formatShares(history.otherClassCount)} of another share class`}</span>}
+            {history.jointCount > 0 && <span>{` · ${formatShares(history.jointCount)} further ${history.jointCount === 1 ? "report" : "reports"} of a trade counted once`}</span>}
             {history.notSharesCount > 0 && <span>{` · ${formatShares(history.notSharesCount)} options, warrants or convertibles (no shares)`}</span>}
             {history.skippedCount > 0 && <span>{` · ${formatShares(history.skippedCount)} excluded: transaction date or valid quantity unavailable`}</span>}
             <span className="mt-1 block">

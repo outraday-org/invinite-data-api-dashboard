@@ -141,6 +141,7 @@ export const INSIDER_TRADE: V2InsiderTrade = {
     shares: 129_963,
     shares_owned_following_transaction: 3_280_180,
     total: 33_026_197.56,
+    trade_id: "trade-ades-fixtures-1",
     transaction_date: "2026-12-01",
     underlying_security_title: null,
     underlying_shares: null,

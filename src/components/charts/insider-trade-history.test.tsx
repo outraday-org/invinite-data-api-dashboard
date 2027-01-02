@@ -22,7 +22,10 @@ vi.mock("recharts", async (importOriginal) => {
 
 afterEach(cleanup);
 
-const trade = (patch: Partial<V2InsiderTrade>): V2InsiderTrade => ({ ...V2_INSIDER_TRADES.data[0], transaction_date: "2026-11-02", ...patch });
+let nextTrade = 0;
+
+// Every row its own trade unless a test says otherwise.
+const trade = (patch: Partial<V2InsiderTrade>): V2InsiderTrade => ({ ...V2_INSIDER_TRADES.data[0], trade_id: `t${++nextTrade}`, transaction_date: "2026-11-02", ...patch });
 
 describe("InsiderTradeHistory", () => {
     it("keeps person colors and both selections stable across loading/filter transitions, with controls below the description", () => {

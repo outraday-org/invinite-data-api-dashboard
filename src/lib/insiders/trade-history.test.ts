@@ -5,7 +5,10 @@ import type { V2InsiderTrade } from "@/lib/api/types";
 import { insiderBarHistory, insiderTradeHistory } from "@/lib/insiders/trade-history";
 import { V2_INSIDER_TRADES } from "@/lib/sec/v2-fixtures";
 
-const trade = (patch: Partial<V2InsiderTrade>): V2InsiderTrade => ({ ...V2_INSIDER_TRADES.data[0], transaction_date: "2026-11-02", ...patch });
+let nextTrade = 0;
+
+// Every row its own trade unless a test says otherwise.
+const trade = (patch: Partial<V2InsiderTrade>): V2InsiderTrade => ({ ...V2_INSIDER_TRADES.data[0], trade_id: `t${++nextTrade}`, transaction_date: "2026-11-02", ...patch });
 
 describe("insiderTradeHistory", () => {
     it("keeps per-owner daily buy/sell stacks separate and cumulative contributions equal to the total net", () => {
@@ -80,6 +83,16 @@ describe("insiderTradeHistory", () => {
         expect(history.otherClassCount).toBe(1);
 
         expect(insiderTradeHistory(rows, "Class B").points.at(-1)).toMatchObject({ bought: 1445 });
+    });
+
+    it("counts a trade that several owners report once", () => {
+        const joint = { kind: "purchase", shares: 500, trade_id: "joint" } as const;
+
+        const history = insiderTradeHistory([trade({ ...joint, owner_cik: "1" }), trade({ ...joint, owner_cik: "2" }), trade({ kind: "purchase", shares: 500 })]);
+
+        expect(history.points.at(-1)).toMatchObject({ bought: 1000 });
+
+        expect(history.jointCount).toBe(1);
     });
 
     it("does not plot a warrant and looks as before for a company with one class", () => {
