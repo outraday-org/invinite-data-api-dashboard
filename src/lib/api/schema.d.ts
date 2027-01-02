@@ -83,11 +83,11 @@ export interface paths {
          * List instruments
          * @description List US stocks, ETFs, closed-end funds and ETNs.
          *
-         *     Search by ticker prefix or part of a name with `q`, or look a security up by its identifier with `cusip` or `isin` (one of the two; a US ISIN is `US` + the CUSIP + a check digit). Results are symbols listed today, in ticker order. Use `is_active=all` to include delisted symbols, `is_active=false` for delisted ones only.
+         *     Search with `q` by ticker prefix or name; punctuation, spaces and case are ignored, and a former legal entity's name or CIK finds the company listed today. Or look a security up with `cusip` or `isin` (one of the two; a US ISIN is `US` + CUSIP + check digit).
          *
-         *     Each instrument identifies its eligible datasets. Delisted rows name only the historical families served for their verified identity; their current instrument record remains available. A stock points to its company and a fund to its fund profile.
+         *     Symbols listed today, in ticker order; with `q` and no `sort`, best match first (exact ticker, then name; stocks first). `is_active=all` adds delisted symbols, `is_active=false` returns only them.
          *
-         *     An identifier is matched in this order, and the first source that names a listed instrument answers: the CUSIP stored on a fund's or ETN's own listing; a share class's CUSIP (its ticker, else its company's primary listing); the CUSIP of the SEC registrant (its primary listing). An identifier without a match returns an empty page; a malformed one or a wrong check digit is a 400.
+         *     Each instrument names its eligible datasets; a delisted row only those served for its identity. A stock points to its company, a fund to its profile. An identifier is matched against a fund's or ETN's own CUSIP, then a share class's, then the SEC registrant's (primary listing); the first that names a listed instrument answers. No match is an empty page; a malformed one is a 400.
          */
         get: operations["listInstruments"];
         put?: never;
@@ -133,7 +133,7 @@ export interface paths {
          * List funds
          * @description List ETFs and closed-end funds listed today.
          *
-         *     Search by ticker prefix or part of a fund name in `q`. Use `is_active=all` to include delisted funds, `is_active=false` for delisted ones only. Use `structure=exchange_traded_trust` for exchange-traded trusts. Use the ticker or `fund_key` from a result to retrieve its profile.
+         *     Search by ticker prefix or fund name in `q`; punctuation, spaces and case are ignored, and with no `sort` the best match comes first. Use `is_active=all` to include delisted funds, `is_active=false` for delisted ones only. Use `structure=exchange_traded_trust` for exchange-traded trusts. Use the ticker or `fund_key` from a result to retrieve its profile.
          */
         get: operations["listFunds"];
         put?: never;
@@ -231,7 +231,7 @@ export interface paths {
          * List listed companies
          * @description List operating companies with a US stock listing.
          *
-         *     Use `q` to find a ticker or part of a company name, and narrow by exchange or sector. Results appear in ticker order. For ETFs and closed-end funds, use `GET /v1/funds`.
+         *     Use `q` to find a ticker or a company name, and narrow by exchange or sector. Punctuation, spaces and case are ignored, and the name or CIK of a former legal entity finds the company listed today. Results appear in ticker order; with `q` and no `sort`, the best match comes first: exact ticker, then name, then the larger company. For ETFs and closed-end funds, use `GET /v1/funds`.
          */
         get: operations["listCompanies"];
         put?: never;
@@ -8054,6 +8054,18 @@ export interface components {
             } | null;
         };
         /**
+         * MetaCover
+         * @description What the filing's cover page states.
+         */
+        MetaCover: {
+            /** @description Positions the cover counts */
+            table_entry_total?: number | null;
+            /** @description Their total value in US dollars */
+            table_value_total_usd?: number | null;
+            /** @description true = the filing asks for confidential treatment, so the table leaves out positions; the totals may include them or not */
+            confidential_omitted?: boolean | null;
+        };
+        /**
          * FilingFact
          * @description One numeric fact of a filing (SEC financial statement data sets)
          */
@@ -9500,6 +9512,20 @@ export interface components {
              * @enum {string}
              */
             prior_availability: "complete" | "complete_empty" | "partial" | "pending" | "excluded" | "quarter_unavailable";
+        };
+        /**
+         * MetaFilerCover
+         * @description What the filing's cover page states.
+         */
+        MetaFilerCover: {
+            /** @description The 13F the quarter stands on */
+            accession_number?: string;
+            /** @description Positions the cover counts */
+            table_entry_total?: number | null;
+            /** @description Their total value in US dollars */
+            table_value_total_usd?: number | null;
+            /** @description true = the filing asks for confidential treatment, so the table leaves out positions; the totals may include them or not */
+            confidential_omitted?: boolean | null;
         };
         /** InsiderTrade */
         InsiderTrade: {
@@ -28257,7 +28283,7 @@ export interface operations {
         parameters: {
             query?: {
                 /**
-                 * @description Ticker prefix or a part of the name (case-insensitive)
+                 * @description Ticker prefix, name, or a former legal entity's name or CIK
                  * @example TQQ
                  */
                 q?: string;
@@ -28297,7 +28323,7 @@ export interface operations {
                  */
                 is_active?: "true" | "false" | "all";
                 /**
-                 * @description Sort field (`-` = descending); the symbol tiebreaker is always appended. Default `symbol`
+                 * @description Sort field (`-` = descending); the symbol tiebreaker is always appended. Default `symbol`; with `q`, best match first
                  * @example symbol
                  */
                 sort?: "symbol" | "-symbol" | "name" | "-name";
@@ -28503,7 +28529,7 @@ export interface operations {
         parameters: {
             query?: {
                 /**
-                 * @description Ticker prefix or a part of the name (case-insensitive)
+                 * @description Ticker prefix or fund name
                  * @example TQQ
                  */
                 q?: string;
@@ -28528,7 +28554,7 @@ export interface operations {
                  */
                 is_active?: "true" | "false" | "all";
                 /**
-                 * @description Sort field (`-` = descending); the symbol tiebreaker is always appended. Default `symbol`
+                 * @description Sort field (`-` = descending); the symbol tiebreaker is always appended. Default `symbol`; with `q`, best match first
                  * @example symbol
                  */
                 sort?: "symbol" | "-symbol" | "name" | "-name";
@@ -29094,7 +29120,7 @@ export interface operations {
         parameters: {
             query?: {
                 /**
-                 * @description Name or ticker prefix
+                 * @description Ticker, name, or a former legal entity's name or CIK
                  * @example apple
                  */
                 q?: string;
@@ -29109,7 +29135,7 @@ export interface operations {
                  */
                 sector?: string;
                 /**
-                 * @description Sort field (`-` = descending); the id tiebreaker is always appended. Default `ticker`
+                 * @description Sort field (`-` = descending); the id tiebreaker is always appended. Default `ticker`; with `q`, best match first
                  * @example ticker
                  */
                 sort?: "ticker" | "-ticker" | "name" | "-name";
@@ -39750,6 +39776,7 @@ export interface operations {
                             family?: "13f" | "nport" | null;
                             /** @description How positions are counted (the documented rule of the source) */
                             counting?: string | null;
+                            cover?: components["schemas"]["MetaCover"];
                         };
                     };
                 };
@@ -42128,6 +42155,7 @@ export interface operations {
                             pinned_at?: string | null;
                             /** @description How positions are counted (the documented rule of the source) */
                             counting?: string | null;
+                            cover?: components["schemas"]["MetaFilerCover"];
                             /** @description Only with period_end.gte / period_end.lte: every quarter of the range, newest first, with what the store holds for it */
                             periods?: components["schemas"]["MetaPeriod"][];
                         };

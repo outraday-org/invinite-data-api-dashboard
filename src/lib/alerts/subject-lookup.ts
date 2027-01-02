@@ -7,7 +7,6 @@ import {
     getV2Filers,
 } from "@/lib/api/server-functions";
 import { resolveAlertSubjects } from "@/lib/api/server-functions-alert-subjects";
-import { rankInstruments } from "@/lib/instrument-search";
 
 import type {
     AlertSubject,
@@ -236,7 +235,7 @@ export function createAlertSubjectLookup(
                     ]);
 
                     const results = [
-                        ...rankInstruments(text, instruments?.data ?? []).map(instrumentSubject),
+                        ...(instruments?.data ?? []).map(instrumentSubject),
                         ...(filers?.data ?? []).filter(verifiedOrganization).map(filerSubject),
                         ...spots.flatMap(spot => spot.status === "found" ? spot.subjects.filter(subject => kinds.includes(subject.kind)) : []),
                     ];

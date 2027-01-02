@@ -82,7 +82,7 @@ export function CompanyFilter({
 }
 
 /**
- * The picker: a search box over `/v1/instruments?q=` (stocks, `rankInstruments`'s order, a pause before each request)
+ * The picker: a search box over `/v1/instruments?q=` (stocks, the API's order, a pause before each request)
  * and a list of toggles. Without a query it lists the picked companies, so one is switched off in a click; a typed
  * ticker or CIK the search does not list can be added as typed. Toggles change a draft; "Apply" hands it over, Cancel /
  * Escape drops it.
@@ -124,12 +124,8 @@ export function CompanyPickerDialog({
     const hits = React.useMemo<Array<CompanyOption>>(() => {
         if (!asked) return [];
 
-        const text = asked.toLowerCase();
-
-        return [...(search.data?.data ?? [])]
-            .sort((a, b) => Number(b.symbol.toLowerCase() === text) - Number(a.symbol.toLowerCase() === text)
-                || Number((b.name ?? "").toLowerCase().startsWith(text)) - Number((a.name ?? "").toLowerCase().startsWith(text))
-                || Number(b.is_active) - Number(a.is_active))
+        // The API's order: the best match of the typed text first.
+        return (search.data?.data ?? [])
             .slice(0, HIT_LIMIT)
             .map(instrument => ({ logoUrl: instrument.logo_url, name: instrument.name, symbol: instrument.symbol.toUpperCase() }));
     }, [asked, search.data]);

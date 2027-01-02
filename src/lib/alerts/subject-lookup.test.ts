@@ -161,8 +161,8 @@ describe("public authoritative alert subject lookup", () => {
         expect(calls.resolve.mock.calls.map(([request]) => request.data.inputs.length)).toEqual([100, 1]);
     });
 
-    it("ranks exact tickers and excludes people from institution searches without any People endpoint", async () => {
-        calls.instruments.mockResolvedValue({ data: [{ ...stock, symbol: "DNUT" }, { ...stock, symbol: "SPY", type: "etf" }] });
+    it("keeps the API's order of instruments and excludes people from institution searches without any People endpoint", async () => {
+        calls.instruments.mockResolvedValue({ data: [{ ...stock, symbol: "SPY", type: "etf" }, { ...stock, symbol: "DNUT" }] });
 
         calls.filers.mockResolvedValue({ data: [
             { cik: "1", entity_type: "other", name: "Institution", sic: "6282" },

@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { V2FilersResponse } from "@/lib/api/types";
 
-import { mergeFilers, rankInstruments, TickerSearch } from "@/components/search/ticker-search";
+import { mergeFilers, TickerSearch } from "@/components/search/ticker-search";
 import { useInstrumentSearch, useV2Filers, useV2PeopleSearch } from "@/lib/api/queries";
 import { AAPL_INSTRUMENT, ACA_INSTRUMENT, GLD_INSTRUMENT, INSTRUMENT_SEARCH } from "@/lib/instruments-fixtures";
 import { PERSON_ANALYST, V2_PEOPLE } from "@/lib/people-fixtures";
@@ -320,17 +320,5 @@ describe("top-bar search: groups, pills, keyboard, recents", () => {
         const listedManager = { ...VANGUARD.data[0], cik: "0001067983", files_13f: true, name: "BERKSHIRE HATHAWAY INC", phase: "public" as const };
 
         expect(mergeFilers([], [company, listedManager]).map(filer => filer.cik)).toEqual(["0001067983", "0000000001"]);
-    });
-});
-
-describe("rankInstruments", () => {
-    it("a typed name: the instrument whose name starts with it before ETFs that mention it", () => {
-        const leveraged = { is_active: true, name: "Direxion Daily AAPL Bull 2X Shares", symbol: "AAPU", type: "etf" as const };
-
-        const apple = { is_active: true, name: "Apple Inc.", symbol: "AAPL", type: "stock" as const };
-
-        expect(rankInstruments("apple", [leveraged, apple]).map(hit => hit.symbol)).toEqual(["AAPL", "AAPU"]);
-
-        expect(rankInstruments("aapu", [apple, leveraged]).map(hit => hit.symbol)).toEqual(["AAPU", "AAPL"]);
     });
 });

@@ -4935,8 +4935,10 @@
       "MeAccount",
       "MeCredits",
       "MeLimits",
+      "MetaCover",
       "MetaCoverage",
       "MetaCoverageLeftOut",
+      "MetaFilerCover",
       "MetaPeriod",
       "MetaPeriodPair",
       "MetaResolved",
@@ -5922,8 +5924,10 @@
       "MeAccount",
       "MeCredits",
       "MeLimits",
+      "MetaCover",
       "MetaCoverage",
       "MetaCoverageLeftOut",
+      "MetaFilerCover",
       "MetaPeriod",
       "MetaPeriodPair",
       "MetaResolved",
@@ -6224,9 +6228,9 @@
   "provenance": {
     "repository": "https://github.com/outraday-org/invinite-data-api",
     "version": "1.0.0",
-    "specSha256": "30fab224279ec8fd5c88b58a4d567ae5a91bc7d18d4e606f5e1761d12ff51899",
+    "specSha256": "d9c106e24533e54bf29cffbaf6d2fa96fdbb89628edfd0e2bce10f14c11b4767",
     "sourceHashes": {
-      "openapi.json": "30fab224279ec8fd5c88b58a4d567ae5a91bc7d18d4e606f5e1761d12ff51899",
+      "openapi.json": "d9c106e24533e54bf29cffbaf6d2fa96fdbb89628edfd0e2bce10f14c11b4767",
       "openapitools.json": "0350a3db0a0a0adf49a7c7cdefe7eff466964480780e911b197763d202db1390",
       "package.json": "332ff3a5d1cd613f3fc00daefbc43bbf02e5887fa54c1afc9b081381390d365b",
       "scripts/check-data-sdk-names.ts": "c9a457198b6002ee3050acae3a16c6411500347766e30df3b5768f19c3ca0d0f",
@@ -6258,7 +6262,7 @@
       "sdks/data/templates/typescript/pagination.mustache": "791dca34379f51b41544f3af56b50b404fa77e7ceaa1e38d8d3ebca9f1da7be2",
       "sdks/data/templates/typescript/webhooks.mustache": "ccac959040569b6b0077e4f0d2ea12faeba39059576588ddd6f0bffda21274da"
     },
-    "revision": "3e7ef1b75f17968cb5a8301d83b338d0ae2b346f",
-    "fingerprint": "1622ee615bed4a979514bddf1a2eed0b2b87e9d731f95ea13c926b1d76e12b10"
+    "revision": "63af1f0a3ee81edeca3cdd6cd8b34896a059eb6a",
+    "fingerprint": "7b6492bcb0b9c78f0a15652af84374773f1e9fb2f40832f60218d25babd1d773"
   }
 }

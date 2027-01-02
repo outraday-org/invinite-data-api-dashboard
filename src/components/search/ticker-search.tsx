@@ -29,7 +29,6 @@ import {
     useV2Filers,
     useV2PeopleSearch,
 } from "@/lib/api/queries";
-import { rankInstruments } from "@/lib/instrument-search";
 import {
     INSTRUMENT_TYPE_PLURALS,
     instrumentBadges,
@@ -109,8 +108,6 @@ export function mergeFilers(
 
     return [...managers, ...rest];
 }
-
-export { rankInstruments } from "@/lib/instrument-search";
 
 /** "⌘K" on Apple platforms, "Ctrl K" elsewhere (read once in the browser; "⌘K" during the server render). */
 function useShortcutLabel() {
@@ -279,10 +276,7 @@ export function TickerSearch() {
         const list: Array<SearchOption> = [];
 
         if (instrumentPill && debounced === query) {
-            for (const instrument of rankInstruments(
-                query,
-                instruments.data?.data ?? [],
-            )) {
+            for (const instrument of instruments.data?.data ?? []) {
                 list.push({
                     badges: instrumentBadges(instrument),
                     group: "Instruments",
