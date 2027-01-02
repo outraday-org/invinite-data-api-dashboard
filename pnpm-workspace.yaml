@@ -46,3 +46,6 @@ overrides:
   "@isaacs/brace-expansion": "^5.0.1"
   "@modelcontextprotocol/sdk": "^1.25.4"
   "picomatch@^4.0.0": "^4.0.4"
+  # @tailwindcss/typography pins 6.0.10 exactly (advisories up to 6.1.6) and 0.5.20 is its newest release. Remove
+  # when a typography release names a fixed version. Build time only: it reads our own CSS selectors.
+  "postcss-selector-parser@6.0.10": "6.1.6"
